@@ -44,7 +44,8 @@ uniform float uFlicker; // how much the whole fire's light wavers
 uniform float uScorch;  // the ground charred dark under the flames
 uniform float uDrift;   // tiny sparks that rise fast and die young
 
-float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+// ⚠ The hash wraps its input and keeps small constants, or the noise splits into seams on some GPUs (playerFogShader.js).
+float hash(vec2 p){ vec3 p3 = fract(vec3(mod(p, 289.).xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float noise(vec2 p){
   vec2 i=floor(p), f=fract(p);
   float a=hash(i), b=hash(i+vec2(1.,0.)), c=hash(i+vec2(0.,1.)), d=hash(i+vec2(1.,1.));
