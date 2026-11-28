@@ -2,8 +2,8 @@
 
 // The design system, checked against every stylesheet. The lists (radii, heights, type sizes, the atom
 // registry, what stays outside, the contrast pairs) are the tables in
-// .claude/rules/design-system.md. What today's CSS breaks sits in designSystem.allow.json, counted per file;
-// a count may only shrink, and must be lowered as it does.
+// .claude/rules/design-system.md. What today's CSS breaks sits in designSystem.allow.json, counted per file
+// (an owned property outside components.css per atom too); a count may only shrink, and must be lowered as it does.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -141,14 +141,14 @@ const touches = (sel, frags) => frags.some((f) => sel.includes(f));
 
 // The simple parts of a compound: tags, classes, ids, attributes.
 const parts = (compound) => compound.match(/\.[\w-]+|#[\w-]+|\[[^\]]+\]|^[a-z][\w-]*/gi) || [];
-// The atoms whose selector names this one's subject; a pseudo-element is another box and names none.
-function atomsOf(sel) {
+// The entries (atoms by default) whose selector names this one's subject; a pseudo-element is another box and names none.
+function atomsOf(sel, list = LISTS.atoms) {
   const bare = sel.replace(/::?[\w-]+(\([^)]*\))?/g, (p) => (p.startsWith('::') ? p : ''));
   const chain = bare.split(/\s*[\s>+~]\s*/).filter(Boolean);
   const subject = chain[chain.length - 1] || '';
   if (subject.includes('::')) return [];
   const have = new Set(parts(subject));
-  return LISTS.atoms.filter((a) => {
+  return list.filter((a) => {
     const ac = a.sel.split(/\s*[\s>]\s*/);
     const want = parts(ac[ac.length - 1]);
     if (!want.every((p) => have.has(p))) return false;
@@ -220,7 +220,7 @@ function scan(dir) {
       if (rule.sels[0].startsWith('@font-face')) continue;
       const tokenHome = file === 'base.css' && rule.sels.length === 1 && rule.sels[0] === ':root';
       const outside = rule.sels.every((s) => touches(s, LISTS.outside));
-      const atoms = rule.sels.flatMap(atomsOf);
+      const atoms = rule.sels.flatMap((sel) => atomsOf(sel));
       for (const { prop, value } of rule.decls) {
         if (!tokenHome && !outside) {
           for (const lit of colourLiterals(value)) if (!exempt(prop, lit, rule.body)) hit('colours', file, label + ' ' + lit);
@@ -263,6 +263,99 @@ function scan(dir) {
   return { found, where };
 }
 
+// ── Components: an atom with a component is drawn in components.css alone ──
+// Every row of the Atom table, its Selectors and its Hooks, plus a bare `button`, which no screen may draw either.
+const ENTRIES = table(RULES, 'Atom').flatMap((r) => [...ticks(r[1]), ...ticks(r[4] || '')].map((sel) => ({ sel, atom: r[0] })))
+  .concat({ sel: 'button', atom: 'button' });
+const HOOKS = table(RULES, 'Atom').flatMap((r) => ticks(r[4] || ''));
+const OWNED = /^(?:height|min-height|padding(?:-(?:top|right|bottom|left|inline|block)(?:-start|-end)?)?|border(?:-(?:top|bottom)-(?:left|right))?-radius|background(?:-color|-image)?|color|font(?:-size|-weight|-family|-style)?|line-height|text-box(?:-trim|-edge)?|(?:row-|column-)?gap|align-items)$/;
+// Inside an atom, its label's trim and line height and its icon's size are the atom's too.
+const INNER = /^(?:line-height|text-box(?:-trim|-edge)?)$/;
+const single = ENTRIES.filter((e) => !/[\s>]/.test(e.sel) && e.sel !== 'button');
+
+function ownedScan(dir, skip = 'components.css') {
+  const found = {}, where = {};
+  const hit = (atom, file, what) => {
+    (found[atom] = found[atom] || {})[file] = (found[atom][file] || 0) + 1;
+    (where[atom + ' ' + file] = where[atom + ' ' + file] || []).push(what);
+  };
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css') && f !== skip).sort()) {
+    const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      for (const sel of rule.sels) {
+        const own = atomsOf(sel, ENTRIES).sort((a, b) => b.sel.length - a.sel.length)[0];
+        const chain = sel.replace(/::?[\w-]+(\([^)]*\))?/g, '').split(/\s*[\s>+~]\s*/).filter(Boolean);
+        const subject = parts(chain[chain.length - 1] || '');
+        const box = chain.slice(0, -1).map(parts).map((have) => single.find((e) => parts(e.sel).every((p) => have.includes(p))))
+          .filter(Boolean).pop();
+        for (const { prop } of rule.decls) {
+          if (own && OWNED.test(prop)) hit(own.atom, file, sel + ' { ' + prop + ' }');
+          else if (!own && box && (INNER.test(prop) || (subject.includes('svg') && /^(?:width|height)$/.test(prop)))) {
+            hit(box.atom, file, sel + ' { ' + prop + ' }');
+          }
+        }
+      }
+    }
+  }
+  return { found, where };
+}
+
+// A <button> in index.html or a script carries a component class, or a script makes it through components.js. A
+// convention the system leaves alone (the switch, a colour swatch: the Outside table) is its own class.
+const BARE_BUTTON = [/<button\b[^>]*>/g, /createElement\(\s*['"]button['"]\s*\)/g, /\(\s*['"]button['"]\s*,/g];
+const OUTSIDE_CLASSES = LISTS.outside.filter((s) => /^\.[\w-]+$/.test(s)).map((s) => s.slice(1));
+function buttonScan(files) {
+  const found = {}, where = {};
+  for (const [rel, text] of files) {
+    for (const re of BARE_BUTTON) {
+      for (const m of text.matchAll(re)) {
+        const cls = m[0].startsWith('<button') && (/\bclass\s*=\s*["']([^"']*)/.exec(m[0]) || [])[1];
+        if (cls && cls.split(/\s+/).some((c) => c.startsWith('ui-') || OUTSIDE_CLASSES.includes(c))) continue;
+        found[rel] = (found[rel] || 0) + 1;
+        (where['buttons ' + rel] = where['buttons ' + rel] || []).push(text.slice(0, m.index).split('\n').length + ': ' + m[0].slice(0, 60));
+      }
+    }
+  }
+  return { found, where };
+}
+function appFiles() {
+  const out = [['index.html', fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')]];
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
+      const r = rel + '/' + e.name;
+      if (e.isDirectory()) walk(r);
+      else if (e.name.endsWith('.js') && !['src/ui/components.js', 'src/ui/changelogData.js'].includes(r)) out.push([r, fs.readFileSync(path.join(ROOT, r), 'utf8')]);
+    }
+  };
+  walk('src');
+  return out;
+}
+
+// A box set right by a few pixels up or down is centred by hand; a component centres its own content. A keyframe is a
+// moment of a motion, not a place; the Outside conventions draw their own insides, and the Exempt selectors are the
+// map's own (the Campaign's cards and marker), placed by their own rules.
+function nudgeScan(dir) {
+  const found = {}, where = {};
+  const small = (v) => { const n = Math.abs(parseFloat(v)); return n >= 0.5 && n <= 4; };
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css')).sort()) {
+    const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside.concat(LISTS.exempt)))) continue;
+      for (const { prop, value } of rule.decls) {
+        const px = /^(-?\d*\.?\d+)px$/.exec(value);
+        const ys = [...value.matchAll(/translateY\(\s*(-?[\d.]+)px\s*\)|translate\(\s*[^,()]+,\s*(-?[\d.]+)px\s*\)/g)].map((m) => m[1] || m[2]);
+        if (prop === 'translate') { const w = value.split(/\s+/); if (/px$/.test(w[1] || '')) ys.push(w[1]); }
+        if ((/^(?:top|bottom|margin-top|margin-bottom)$/.test(prop) && px && small(px[1])) || ys.some(small)) {
+          found[file] = (found[file] || 0) + 1;
+          (where['nudges ' + file] = where['nudges ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+        }
+      }
+    }
+  }
+  return { found, where };
+}
+
 const WHY = {
   colours: 'a colour comes from a token on :root in base.css; only near-black shadows and veils and white on a solid fill stay literal',
   radii: 'a radius comes from the Radius table',
@@ -276,8 +369,7 @@ const WHY = {
 };
 
 // Counts held against the frozen allowance: no growth, no slack, no stale entry.
-function ratchet(rule, found, where) {
-  const allowed = ALLOW[rule] || {};
+function ratchet(rule, found, where, allowed = ALLOW[rule] || {}) {
   const faults = [];
   for (const [file, n] of Object.entries(found)) {
     const cap = allowed[file] || 0;
@@ -383,21 +475,117 @@ describe('design system: stylesheets', () => {
   });
 });
 
+describe('design system: components', () => {
+  const allowed = ALLOW.owned || {};
+  it('sets an atom\'s own properties only in components.css, frozen exceptions aside', () => {
+    const { found, where } = ownedScan(CSS_DIR);
+    const faults = [...new Set(Object.keys(found).concat(Object.keys(allowed)))].flatMap((atom) =>
+      ratchet(atom, found[atom] || {}, where, allowed[atom] || {}).map((f) => atom + ' in ' + f));
+    assert.deepEqual(faults, [], 'an atom\'s height, padding, radius, fill, colour, font, line height, text-box, gap, ' +
+      'align-items and icon size live in src/css/components.css; a screen keeps only width, margins and place ' +
+      '(design-system.md, "Atoms"). The allowance is owned in test/designSystem.allow.json, per atom.');
+  });
+
+  it('builds every button as a component', () => {
+    const { found, where } = buttonScan(appFiles());
+    assert.deepEqual(ratchet('buttons', found, where), [], 'give a <button> its component class (ui-btn …) or make it ' +
+      'with uiButton / uiButtonHtml (src/ui/components.js); the allowance is buttons in test/designSystem.allow.json');
+  });
+
+  it('nudges nothing up or down by a few pixels', () => {
+    const { found, where } = nudgeScan(CSS_DIR);
+    assert.deepEqual(ratchet('nudges', found, where), [], 'a 0.5-4px top, bottom, margin-top, margin-bottom or ' +
+      'translateY centres by hand; centre with align-items and the text trimmed to its capitals (design-system.md, "Alignment")');
+  });
+
+  it('names in the Hooks column only classes and ids the app still uses', () => {
+    const app = appFiles().map(([, text]) => text).join('\n');
+    const gone = HOOKS.filter((h) => !parts(h.split(/\s*[\s>]\s*/).pop()).every((p) => !/^[.#]/.test(p) ||
+      new RegExp('(?:class(?:Name)?\\s*[=:+]\\s*["\'`][^"\'`]*|[\\s"\'`(])' + p.slice(1).replace(/-/g, '\\-') + '(?![\\w-])').test(app)));
+    assert.deepEqual(gone, [], 'a hook no markup or script carries any more - drop it from the Hooks cell');
+  });
+
+  it('builds a button\'s classes from its kind, label and variants', () => {
+    const { uiButtonClass, uiButtonHtml } = require('../src/ui/components.js');
+    assert.equal(uiButtonClass({ label: 'Add' }), 'ui-btn');
+    assert.equal(uiButtonClass({ kind: 'primary' }), 'ui-btn primary icon-only');
+    assert.equal(uiButtonClass({ kind: 'icon', dense: true, cls: 'lib-more' }), 'ui-btn icon dense lib-more');
+    assert.equal(uiButtonClass({ kind: 'danger', label: '', solid: true }), 'ui-btn danger solid');
+    assert.equal(uiButtonHtml({ label: 'Tom & <Jerry>', chevron: true, attrs: { 'data-a': 'x', disabled: true, hidden: false } }),
+      '<button type="button" class="ui-btn" data-a="x" disabled><span>Tom &amp; &lt;Jerry&gt;</span><span class="ui-chev"></span></button>');
+  });
+
+  it('builds a menu row\'s classes and a well of items', () => {
+    const { uiMenuRowClass, uiWellHtml } = require('../src/ui/components.js');
+    assert.equal(uiMenuRowClass({ label: 'Rename' }), 'ui-menu-row');
+    assert.equal(uiMenuRowClass({ kind: 'danger', on: true, hint: 'why', cls: 'sm-mi' }), 'ui-menu-row danger on two sm-mi');
+    assert.equal(uiWellHtml([{ label: 'Off', on: true, cls: 'cp-segtab' }, { icon: '<svg></svg>', title: 'A & B', attrs: { 'data-v': 2 } }],
+      { tint: true, attrs: { id: 'w' } }),
+    '<span class="ui-well tint" id="w"><button type="button" class="ui-well-item on cp-segtab"><span>Off</span></button>' +
+      '<button type="button" class="ui-well-item" title="A &amp; B" data-v="2"><svg></svg></button></span>');
+  });
+});
+
+describe('design system: list row and thing builders', () => {
+  const { uiRowClass, uiRowHtml, uiThingHtml } = require('../src/ui/components.js');
+  it('builds a list row\'s classes and its parts', () => {
+    assert.equal(uiRowClass({ label: 'A' }), 'ui-row');
+    assert.equal(uiRowClass({ edge: true, head: true, on: true, cls: 'lib-gh' }), 'ui-row edge head on lib-gh');
+    assert.equal(uiRowHtml({ tag: 'button', plate: true, icon: '<svg></svg>', label: 'Tom & Jerry', meta: '3:42', attrs: { 'data-k': 1 } }),
+      '<button type="button" class="ui-row plate" data-k="1"><span class="ic"><svg></svg></span><span class="nm">Tom &amp; Jerry</span><span class="mt">3:42</span></button>');
+    assert.equal(uiRowHtml({ tree: true, html: '<b>x</b>' }), '<div class="ui-row tree"><b>x</b></div>');
+  });
+  it('builds a thing with its words in a span', () => {
+    assert.equal(uiThingHtml({ kind: 'warn', clip: true, label: 'Poisoned', cls: 'cb-chip', title: 'A & B' }),
+      '<span class="ui-thing warn clip cb-chip" title="A &amp; B"><span>Poisoned</span></span>');
+    assert.equal(uiThingHtml({ kind: 'add', icon: '<svg></svg>' }), '<span class="ui-thing add"><svg></svg></span>');
+  });
+});
+
+describe('design system: the component scans bite', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-c-'));
+  fs.writeFileSync(path.join(dir, 'components.css'), '.ui-btn { height: 28px; padding: 0 12px; }');
+  fs.writeFileSync(path.join(dir, 'x.css'), [
+    '.ui-btn.primary { width: 84px; margin-left: auto; }',
+    '.bs-f { padding: 0 10px; } .cb-head .ui-btn.icon { background: none; } .dk-card-acts button:first-child { border-bottom-left-radius: 6px; }',
+    '.lib-more svg { width: 16px; } .tv-go > span { text-box: trim-both cap alphabetic; } .lib-more .x { color: red; }',
+    '#tv-ui button { font-family: serif; } .dk-switch { height: 16px; }',
+    '.mu-row:hover { background: var(--g-hover); } .cb-chip > span { text-box: trim-both cap alphabetic; } .lg-row .k { gap: 4px; }',
+    '.sm-field { padding: 0 9px; } .cb-menu div:hover { background: var(--b-tint); } .ui-menu-row .ky { text-box: trim-both cap alphabetic; }',
+    '.a { top: 2px; } .b { margin-bottom: -1px; transform: translate(-50%, -50%); } .c { transform: translateY(3px); translate: 0 1px; } .d { top: 8px; }',
+    '@keyframes bob { 50% { transform: translateY(-3px); } } .dk-switch::after { top: 2px; } .sm-tick.on::after { transform: translateY(-1px); }',
+  ].join('\n'));
+  it('sees an owned property on a component or a hook outside components.css, an icon size or label trim inside one, and a bare button', () => {
+    const { found } = ownedScan(dir);
+    assert.deepEqual(found, { 'Secondary button': { 'x.css': 1 }, 'Icon button': { 'x.css': 2 }, 'Tertiary button': { 'x.css': 1 },
+      'Primary button': { 'x.css': 1 }, button: { 'x.css': 1 }, Field: { 'x.css': 1 }, 'Menu row': { 'x.css': 2 },
+      'List row': { 'x.css': 1 }, Thing: { 'x.css': 1 } });
+  });
+  it('sees a <button> with no component class and a button made outside components.js', () => {
+    const { found } = buttonScan([['a.js', '`<button class="ui-btn">` "<button class=\'sm-x\'>" createElement(\'button\') make(\'button\', c) closest(\'button, input\')'],
+      ['b.html', '<button id="x">x</button><button class="tool-btn ui-btn primary"><button class="dk-switch" role="switch">']]);
+    assert.deepEqual(found, { 'a.js': 3, 'b.html': 1 });
+  });
+  it('sees a nudge of 0.5 to 4px, not a centring translate, a real offset, a keyframe or a convention\'s insides', () => {
+    assert.deepEqual(nudgeScan(dir).found, { 'x.css': 4 });
+  });
+});
+
 describe('design system: the scan bites', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-'));
   fs.writeFileSync(path.join(dir, 'base.css'), ':root { --g-bg: #1e1e21; --x: #123456; }\n.a { color: #abcdef; }');
   fs.writeFileSync(path.join(dir, 'x.css'), [
-    '.sm-hbtn { border-radius: 5px; height: 26px; font-size: 11.5px; }',
-    '.sm-hbtn .label { height: 26px; }',
+    '.ui-btn { border-radius: 5px; height: 26px; font-size: 11.5px; }',
+    '.ui-btn .label { height: 26px; }',
     '.box2 { border-radius: 7px; text-transform: uppercase; border-left: 3px solid var(--b-solid); }',
     '.sep { border-left: 1px solid rgba(255, 255, 255, 0.08); color: white; }',
     '.cp-slider-knob { border-radius: 3px; background: #fff; }',
     '.side-enemy input { color: #f0937f; border-radius: calc(5px * 2); }',
     '.pop { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); background: #0b0b0d; border-color: #2a2b2f; }',
     '.go { background: var(--b-solid); color: #fff; } .x:hover { color: #fff; }',
-    '.sm-whead { height: 48px; } .rail-ind { height: 30px; } .sm-hbtn { height: 30px; }',
+    '.ui-whead { height: 48px; } .ui-rail { height: 30px; } .ui-btn { height: 30px; }',
     '.row { gap: 5px 8px; font: 500 12.5px/1 sans-serif; } .col { row-gap: 16px; column-gap: var(--x); }',
-    '.sm-wtitle { font: 600 14px/1 sans-serif; } .dk-sub { font-size: 11px; }',
+    '.ui-wtitle { font: 600 14px/1 sans-serif; } .ui-sub { font-size: 11px; }',
     '.fade { transition: opacity .3s; } .ok { transition: opacity var(--m-menu-in) linear, transform var(--m-menu-in) var(--m-enter); }',
     '.hov { transition: background .12s, color .12s; } .spin { animation: bsSpin .8s linear infinite; } .pop { animation: smPopIn .16s ease; }',
     '.car { transition: transform .12s; } .slow { transition: background .3s; }',

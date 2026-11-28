@@ -85,7 +85,7 @@ function _tviField(display, value) {
   const had = document.activeElement && document.activeElement.id === 'tv-size-other';
   const inp = document.createElement('input');
   inp.id = 'tv-size-other';
-  inp.className = 'tvs-field' + (value ? '' : ' empty');
+  inp.className = 'ui-field tvs-field' + (value ? '' : ' empty');
   inp.inputMode = 'numeric';
   inp.maxLength = 3;
   inp.value = value ? String(value) : '';
@@ -94,7 +94,7 @@ function _tviField(display, value) {
     if (tvSizeValid(n)) _tviStore(display, n);
     inp.classList.toggle('empty', !tvSizeValid(n));
     const row = inp.closest('.tvs-size');
-    if (row && tvSizeStored(display)) row.classList.remove('need');
+    if (row && tvSizeStored(display)) row.classList.remove('need', 'ask');
   });
   if (had) requestAnimationFrame(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
   return _tvMake('div', 'tvs-other', [inp, _tvText('sm-dim', t('inches'))]);
@@ -107,10 +107,11 @@ function tvSizeRowEls() {
   _tviAsk(display);
   const stored = tvSizeStored(display);
   const pick = _tviOther ? 'other' : tvSizePick(stored);
-  const wrap = _tvMake('div', 'tvs-size' + (_tviMark && !stored ? ' need' : ''));
-  const seg = _tvMake('div', 'cp-tabs');
+  const wrap = _tvMake('div', 'tvs-size');
+  if (_tviMark && !stored) wrap.classList.add('need', 'ask');
+  const seg = _tvMake('div', 'ui-well cp-tabs');
   for (const v of TV_INCH_SIZES.concat('other')) {
-    const b = _tvBtn('cp-segtab' + (pick === v ? ' active' : ''), '', [document.createTextNode(v === 'other' ? t('Other') : String(v))], () => {
+    const b = _tvWire(uiWellItem({ cls: 'cp-segtab' + (pick === v ? ' active' : ''), label: v === 'other' ? t('Other') : String(v) }), () => {
       if (v === 'other') _tviOther = true;
       else _tviStore(display, v);
       _tvSetupRender();
@@ -118,7 +119,7 @@ function tvSizeRowEls() {
     b.setAttribute('data-tv-size', v);
     seg.append(b);
   }
-  wrap.append(_tvText('sm-sub', t('TV size')), seg);
+  wrap.append(_tvText('ui-sub sm-sub', t('TV size')), seg);
   if (pick === 'other') wrap.append(_tviField(display, TV_INCH_SIZES.includes(stored) ? null : stored));
   const said = _tviReported[tvSizeKey(display)];
   if (said) wrap.append(_tvText('sm-dim', t.plural(said, 'Your TV says it is {n} inch.', 'Your TV says it is {n} inches.', { n: said })));

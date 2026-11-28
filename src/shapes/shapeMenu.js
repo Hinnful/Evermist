@@ -78,22 +78,17 @@ function openBarList(kind, anchor, chevEl, rows, picked, onPick, shapeRows) {
   if (chevEl) chevEl.classList.add('open');
   const dd = document.createElement('div');
   dd.id = 'tb-dd';
-  // No tick column when nothing in the list is picked, or the rows start with empty space.
-  dd.classList.toggle('nock', !rows.some(r => Array.isArray(r) && r[0] === picked));
+  // The menu skin; with nothing in the list picked it keeps no tick column (components.css).
+  dd.className = 'ui-menu';
   for (const r of rows) {
     if (r === null) { const sep = document.createElement('div'); sep.className = 'dd-sep'; dd.appendChild(sep); continue; }
     if (typeof r === 'string') { const h = document.createElement('div'); h.className = 'dd-lbl'; h.textContent = t(r); dd.appendChild(h); continue; }
     const [id, name, key, off, icon] = r;
-    const row = document.createElement('button');
-    row.className = 'dd-it' + (off ? ' off' : '');
-    row.dataset.dd = id;
-    row.disabled = off;
+    const row = uiMenuRow({ label: name, on: id === picked, icon: icon ? '<span class="ui-ic">' + icon + '</span>' : '',
+      keyHtml: '', cls: 'dd-it' + (off ? ' off' : ''), disabled: off, attrs: { 'data-dd': id } });
     if (off && shapeRows && SHAPE_FAMILY.indexOf(id.slice(4)) >= 0) row.title = t('Effects only');
-    row.innerHTML = '<span class="ck"></span><span class="ic"></span><span class="nm"></span><span class="ky" data-no-i18n></span>';
-    row.querySelector('.ck').innerHTML = id === picked ? uiIcon('check', 12, 2.2) : '';
-    row.querySelector('.ic').innerHTML = icon || '';
-    row.querySelector('.nm').textContent = name;
-    row.querySelector('.ky').textContent = key;
+    if (key) row.insertAdjacentHTML('beforeend', '<span class="ky" data-no-i18n></span>');
+    if (key) row.lastChild.textContent = key;
     dd.appendChild(row);
   }
   document.body.appendChild(dd);

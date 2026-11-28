@@ -11,7 +11,7 @@ function companionStoredOn() {
 function companionSwitchInit() {
   const host = document.getElementById('settings-companion');
   if (!host) return;
-  host.innerHTML = '<div class="dk-swrow" data-no-i18n><span></span>' +
+  host.innerHTML = '<div class="ui-swrow dk-swrow" data-no-i18n><span></span>' +
     '<button type="button" class="dk-switch" role="switch" aria-checked="false"></button></div>';
   const row = host.firstChild, sw = row.querySelector('.dk-switch');
   row.firstChild.textContent = t('Crystal companion');

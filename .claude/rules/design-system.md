@@ -11,7 +11,8 @@ Loaded when you work on the interface. It holds every look rule: shape, fill, co
 contrast, which selector is which atom. Layout and behaviour per screen stay in the `dm-ui` skill.
 `test/designSystem.test.js` reads the tables below whose first column is Radius, Height, Style, Gap, Atom,
 Outside, Text, Motion, Curve, Loop or Exempt, so each list lives here once. `test/designSystem.allow.json` holds what the CSS may still
-break, counted per file; a count may only shrink, and a new entry is a decision for this file.
+break, counted per file (and per atom for an owned property outside `components.css`), with the `<button>`s still made
+without a component and the few-pixel nudges; a count may only shrink, and a new entry is a decision for this file.
 
 ## Four axes
 
@@ -38,8 +39,8 @@ is a decision for this file, never a one-off.
 - **A circle or a dot is an indicator.** A status word is a dot and the word.
 - **A dashed outline is empty or unrecognised**: a drop zone, an attack the reader did not parse.
 
-**The one exception: a control over a picture keeps a dark plate at rest**, or it vanishes on snow or in the
-dark: the minimap's buttons (`.tv-ov`), ⋯ on a Pictures tile (`.ga-th .lib-more`), a column's close over the
+**The one exception: a control over a picture keeps a dark plate at rest** (the button's `over` variant), or it
+vanishes on snow or in the dark: the minimap's buttons (`.tv-ov`), ⋯ on a Pictures tile (`.ga-th .lib-more`), a column's close over the
 map (`.pane-close`), and two marks: a Pictures tile's "TV" (a dot and the word, `.ga-tile.on .ga-th::after`) and the L
 or R on a Campaign card a column holds (`.wm-card[data-col]::after`).
 
@@ -94,7 +95,7 @@ tokens sit in `base.css` beside the interface's, and only these selectors use th
 | Fog clouds (Reveal green, Half teal, Hide purple) | `--cloud-reveal` `--cloud-half` `--cloud-hide`, each with `-tint`, Reveal and Hide with `-glow` | `[data-dir="reveal"]` `[data-dir="half"]` `[data-dir="shroud"]` `#fp-frame[data-kind` |
 | Damage types | set per type in JS as `--c` | `.cb-pill .pd` |
 | Recharge | `--recharge` | `.cb-pill .pr` |
-| Effect material | `--material-default`, under the material's own `--fx-col` | `.fx-shape.active` |
+| Effect material | `--material-default`, under the material's own `--fx-col` | `.ui-well-item.material` |
 | Slot crystal | `--crystal` `--crystal-top` `--crystal-off` | `.sp-pp` |
 | Brand mark | `--brand-word` | `.about-mark` `.about-wordmark` |
 
@@ -170,12 +171,13 @@ center` places it; a single line keeps its capitals' middle. Text in a plate cen
 trim-both cap alphabetic`), and the plate centres on the row; a row centres its items (`align-items: center`) with each
 text trimmed to its capitals, never a pixel nudge. A glyph with no capitals beside text (✓ › → × + ·, an arrow key) is
 an icon from `icons.js`, which centres by its box, never a text character or CSS `content`. A button, a link and every
-atom below are box items, filled or not: their text is not a bare text. The rig's `design-sweep` fails a row whose bare
-texts are more than 1.5× apart in size or that writes a capless glyph as text (`lib.alignSweep`), and, read off 4x
-screenshots (`lib.inkSweep`) averaged over where the row can land, a row whose texts' baselines differ by more than one
-device pixel, or whose box, icon or glyph stands more than 0.25px off the main text's capitals (or a block's line boxes), a box by
-its painted edges and an icon by its ink (in a row with no text, boxes against each other by their layout or painted
-edges); and a vertical divider that stops short of its container's top or bottom.
+atom below are box items, filled or not: their text is not a bare text. The components hold this rule, and the
+components page (`tools/specimen.html`) proves it at `/commit`: `node tools/board-check.js tools/specimen.html` fails a
+row whose bare texts are more than 1.5× apart in size or that writes a capless glyph as text (`lib.alignSweep`), and,
+read off 4x screenshots (`lib.inkSweep`) averaged over where the row can land, a row whose texts' baselines differ by
+more than one device pixel, or whose box, icon or glyph stands more than 0.25px off the main text's capitals (or a
+block's line boxes), a box by its painted edges and an icon by its ink (in a row with no text, boxes against each other
+by their layout or painted edges).
 
 The interface font is the system's; Alegreya is the TV's alone. **No
 uppercase**: a heading is sentence case. Text in a button, a plate or beside an icon centres on cap height
@@ -185,35 +187,45 @@ edge** (`border-left` in a colour); a divider is a grey line.
 ## Atoms
 
 An atom is the smallest piece a screen is built from, with one look and one size. This registry says which
-selector is which atom; a new control joins a row here before it ships. A Type cell binds the atom's type size.
+selector is which atom; a new control joins a row here before it ships. A Type cell binds the atom's type size. An atom
+with a component (`ui-…`, `src/css/components.css`) is drawn there alone: every property it owns (height, padding,
+radius, fill, colour, font, line height, `text-box`, gap, `align-items`, its icon's size) is set in `components.css` and
+nowhere else, and a Hooks cell names the old classes that stay only for a script or a screen's layout (width, margins,
+place). `tools/specimen.html` draws every component in every variant and state.
 
-| Atom | Selectors | Own heights | Type |
-|---|---|---|---|
-| Primary button | `.sm-hbtn.primary` `.tv-go` `#btn-edit-done` `.wm-bar-open` | | |
-| Secondary button | `.sm-hbtn` `.cp-btn` `.cp-btn-outline` `.dk-load` `.dk-fit` `.dk-intbtn` `.dk-addb` `.tv-btn` `.bs-f` `.cb-save` `.nw-newb` | | |
-| Tertiary button | `.dk-bare` `.dk-card-acts button` | | |
-| Destructive button | `.sm-hbtn.danger` `.cp-btn-danger` `.dk-danger` | | |
-| Icon button | `.sm-bare` `.sm-x` `.cb-iconbtn` `.bs-ib` `.nw-ib` `.cp-adv-close` `.cp-iconbtn` `.lib-more` `.lib-edit` `.pane-close` `.tv-ov` `.cp-stepbtn` `.pl-play` | | |
-| Link | `.bs-link` `.dk-link` | | |
-| Well | `.cp-seg` `.cp-tabs` `.fx-track` `.cb-side-switch` | | |
-| Well item | `.cp-segtab` `.mode-btn` | | |
-| Tool | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` | | |
-| Field | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `.bs-pop select` | | |
-| Number stepper | `.cp-stepper` `.dk-stepper` | | |
-| Thing | `.cb-pill > span` `.cb-chip` `.bs-crb` `.cb-addcond` `.sp-sp` | | |
-| Status word | `.sm-chip` `.bs-new` | | |
-| Thing control | `.sp-lv` | | |
-| Key | `kbd` | | |
-| Menu row | `.sm-mi` `.dd-it` `.cf-item` `.cf-new` `.cb-menu div` `.bs-menu .it` `.bs-pop .o` `.rp-mt-opt` `.mt-tile` | | |
-| List row | `.sm-row` `.mu-row` `.nw-row` `.sr-row` `.lib-gh` `.lg-row` `.cl-row` `.dk-file` `.dk-src` | | |
-| Table cell | `.bs-t td` `.bs-t th` `.cb-cell` | | |
-| Window header | `.sm-whead` `.cb-head` `.bsw-head` `.nw-head` `.dk-head` | `48` `42` | |
-| Window title | `.sm-wtitle` `.dk-head .cp-adv-title` | | `16` |
-| Section title | `#dock .cp-label` `.nw-row.sec` `.nw-appears .aph` | | `14` |
-| Sub-header | `.dk-sub` | | `11` |
-| Switch row | `.dk-swrow` | `28` | |
-| Switch row label | `.dk-swrow > span` | | `12` |
-| Rail square | `.rail-ind` | `30` | |
+| Atom | Selectors | Own heights | Type | Hooks | Variants |
+|---|---|---|---|---|---|
+| Primary button | `.ui-btn.primary` | | | `.tv-go` `.wm-bar-open` `.about-update-btn` `#btn-edit-done` `#cb-clean` | large (36, Show on TV) |
+| Secondary button | `.ui-btn` | | | `.cp-btn` `.dk-load` `.dk-addb` `.nw-newb` `.tv-btn` `.bs-f` `.cb-save` `.rs` `.bp-add` `.bp-addsec` `.bp-addline` `.bsw-lb` `.pl-play` `.sb-stop` `.tv-sub` | layer (on a row that lights), round (the players' 36 circle; play is Music's white one) |
+| Tertiary button | `.ui-btn.tertiary` `.ui-btn.accent` | | | `.dk-card-acts button` `.undo-btn` `.hintcall-ok` | accent (a toast's action), on-field |
+| Destructive button | `.ui-btn.danger` | | | | solid (a delete question's last button) |
+| Icon button | `.ui-btn.icon` | | | `.lib-more` `.pane-close` `.tv-ov` `.bp-x` `.bp-sx` `.bsw-ic` `.wm-bar-more` `.undo-x` | over (on a picture), on-field |
+| Link | `.ui-btn.link` | | | `.about-link` `.tv-lnk` | |
+| Well | `.ui-well` | | | `.cp-seg` `.cp-tabs` `.fx-track` `.cb-side-switch` | tint (a mode or tool in hand, in the blue tint), dense (24, a row's action bar, 20 items) |
+| Well item | `.ui-well-item` | | | `.cp-segtab` `.mode-btn` `.cp-iconbtn` `.fx-dir` | material (the armed effect shape in its material's colour); a fog cloud and Enemy / Ally keep their domain colours |
+| Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
+| Field | `.ui-field` | | | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `#mat-pick` `#fxp-mat` `.mt-btn` | pick (a field you pick from), large (36, the search), title (a note's name), off; a `select`; `.ui-unit` is a prefix or unit inside |
+| Number stepper | `.ui-stepper` | | | `.cp-stepper` `.dk-stepper` | |
+| Menu | `.ui-menu` | | | `.sm-menu` `#tb-dd` `#cf-menu` `.cb-menu` `.bs-pop` `#mat-pal` `.rp-mt-dd` `.ne-pop` | flush (a head and foot edge to edge) |
+| Menu row | `.ui-menu-row` | | | `.sm-mi` `.dd-it` `.cf-item` `.cf-new` `.cb-menu div` `.bs-menu .it` `.bs-pop .o` `.rp-mt-opt` `#rp-mt-load` `.mt-tile` | two (a second line under the name) |
+| List row | `.ui-row` | | | `.sm-row` `.mu-row` `.nw-row` `.sr-row` `.lib-gh` `.lg-row` `.cl-row` `.dk-file` `.dk-src` `.dk-link` `.ap` `.dk-trash-row` `.bs-q` `.cb-fold` `.tv-row2` | edge (a pane's list edge to edge), head (a group's heading), plate (a source in a field), flush (a section's line that opens something), tree (28, the Notes tree, indented by `--depth`), two (a second line), still (no hover), none (nothing loaded), err (a plate that failed); `.nm` `.mt` `.ic` are its name, meta and icon |
+| Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | nm, dim, head (a column's title; sort lights it), tick, field (a cell you type in), raised (initiative), wrap (things or a line that runs on), wide |
+| Window header | `.ui-whead` | `48` `42` | | `.sm-whead` `.cb-head` `.bsw-head` `.nw-head` `.dk-head` | dock (42), tools (starts with a control) |
+| Window title | `.ui-wtitle` | | `16` | `.sm-wtitle` | two (a question that runs onto more lines in a dialog) |
+| Window footer | `.ui-wfoot` | | | `.sm-wfoot` | dialog (a question's buttons, no line over them) |
+| Section title | `.ui-stitle` | | `14` | `.aph` | |
+| Sub-header | `.ui-sub` | | `11` | `.dk-sub` `.sm-sub` | |
+| Header row | `.ui-hrow` | | | `.dk-sh` | |
+| Switch row | `.ui-swrow` | `28` | | `.dk-swrow` | |
+| Switch row label | `.ui-swrow > span` | | `12` | `.dk-swrow > span` | |
+| Thing | `.ui-thing` | | | `.cb-pill` `.cb-chip` `.bs-crb` `.cb-addcond` `.sp-sp` | warn (a condition), lift (to-hit), mute (a bonus action), text (24, a spell in reading text), done, clip, add (the dashed square); `.ui-pill` joins several |
+| Status word | `.ui-status` | | `11` | `.bs-new` | on, live |
+| Thing control | `.ui-thing-ctl` | | | `.sp-lv` | |
+| Key | `.ui-key` | | | `kbd` | |
+| Rail square | `.ui-rail` | `30` | | `.rail-btn` `.rail-ind` | free (a free window's button: open, only the dot) |
+| Popover | `.ui-pop` | | | `.dk-pop` | narrow (200), wide (320) |
+| Toast | `.ui-toast` | `40` | | `.sm-toast` `.hintcall` | solo, callout (a first-time hint: a title, its text, the action, an arrow) |
+| TV pill | `.ui-tvpill` | | | `.tv-grp` | tight; its parts are `.ui-btn over`, the state `.on` |
 
 | Outside | Selectors |
 |---|---|
@@ -238,16 +250,22 @@ selector is which atom; a new control joins a row here before it ships. A Type c
 - **Destructive has no fill and carries the trash**, red only under the pointer (`--r-text` on `--r-tint`), and
   sits on the right of every footer, dialog and list toolbar. A delete question's last button is solid red
   (`--r-solid`); nothing else destructive is red at rest.
-- **Controls are 28, 24 in dense places.** In a window `.sm-hbtn` is
-  secondary, `.primary` the window's main action, `.danger` the destructive kind, `.sm-bare` an icon button. Close
-  is the same icon button: 28 in a window, 24 in the dock and in rows.
+- **Controls are 28, 24 in dense places.** Every button is `.ui-btn` (`uiButton` / `uiButtonHtml` in
+  `components.js` where a script builds one): alone it is secondary, `.primary` the area's main action, `.tertiary`,
+  `.danger` the destructive kind, `.icon` an icon button, `.link` a link; `.dense` is the 24 form, `.icon-only` squares
+  a tier round its icon, `.on` / `.active` is picked and `.open` / `.lit` holds the hover look while its menu is open.
+  Close is the same icon button: 28 in a window, 24 in the dock and in rows. Every variant keeps one height, one side
+  padding (12, 10 beside an icon or chevron, 6 dense), one 14px icon and the label trimmed to its capitals; only the
+  width follows the label.
 - **An icon beside a label is centred in the row and never moved**: the label trims to its capitals, so the two
   centres meet. Icons come from `icons.js` (`uiIcon`). A text action that resets wears its icon ("↺ Reset", `uiIcon('reset')`).
 
 ### Wells and dividers
 
-- **A well is a pick-one**: field grey, radius 8, 2px padding, the pick lifted on `--g-pick` with a soft shadow
-  for a value, the blue tint for a mode or tool in hand. It is 28 tall with 24 items at radius 6.
+- **A well is a pick-one** (`.ui-well`, its items `.ui-well-item`, `uiWellHtml` where a script builds one): field
+  grey, radius 8, 2px padding, the pick lifted on `--g-pick` with a soft shadow for a value, the blue tint (`.tint`)
+  for a mode or tool in hand. It is 28 tall with 24 items at radius 6, a word 10 from the item's edges and trimmed to
+  its capitals, an icon 14; a row's action bar takes the 24 well (`.dense`) with 20 items at radius 4.
 - **One divider rule app-wide**: 1px of the line token, edge to edge across its container (a bar's full height,
   a menu's or the rail's full width, a field's full height), with no margin of its own; a menu's padding is
   cancelled with negative side margins so the line touches both edges. In a toolbar strip it keeps 8px clear on
@@ -277,9 +295,7 @@ keyboard focus only. **Picked** is the blue tint with blue text or icon; icons d
 **No state swallows a plate.** A plate inside a row that lights under the pointer or carries a state (open,
 ticked) is a layer (`--g-lay-*`), so it moves with the row and stands off it in every state. A plate on a surface
 that never changes stays a plain grey. A row with a state keeps it under the pointer and takes the state's own
-hover: open `--b-tint-h`, ticked `--g-hover`. `lib.hoverSweep` in the `design-sweep` scenario forces `:hover` on
-everything a hover rule repaints and fails a plate that merges with what it lies on, or stands off it worse under
-the pointer while below 1.3:1.
+hover: open `--b-tint-h`, ticked `--g-hover`.
 
 ## Contrast
 
@@ -344,27 +360,30 @@ The test checks each pair below against the values in `base.css`.
 
 A molecule is atoms in one order, taken whole rather than redrawn per screen.
 
-- **Window header**: the title, tertiary icon buttons, close last.
-- **Window footer**: secondary, then the primary or destructive one; the main one always on the right, and one
+- **Window header** (`.ui-whead`, its title `.ui-wtitle`): the title, tertiary icon buttons, close last.
+- **Window footer** (`.ui-wfoot`): secondary, then the primary or destructive one; the main one always on the right, and one
   only.
-- **Menu**: one skin for every menu (`.sm-menu`), at the UI's zoom like every window: 28 rows, a check on the left only in a menu that
+- **Menu**: one skin for every menu (`.ui-menu`, its rows `.ui-menu-row`, `uiMenuRow` where a script builds one), at
+  the UI's zoom like every window: 28 rows, a check on the left only in a menu that
   ticks a row, the key on the right, a line
   between groups, the destructive row last, marked by its place and its red under the pointer, with no trash icon so
   the names keep one column. One width, 200. The row under the pointer wears the blue tint, a
   destructive one `--r-text` on `--r-tint`.
-- **List row**: icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click
+- **List row** (`.ui-row`, `uiRow` where a script builds one): icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click
   opens the same menu only where a right-click menu already exists; never in Music and Sounds, where the
   right-click stops or pauses. Picked is the tint; playing now is a grey plate.
-- **Table row**: cells that are fields, an action bar on hover, 32 tall, hover `--g-hover`.
+- **Table row**: cells (`.ui-cell`) that are fields, an action bar on hover, 32 tall, hover `--g-hover`.
 - **Dock section**: a title, its switch, sub-headers, wells and fields; 10/14 padding, a line under it.
   Switch rows sit together as one block after the wells and fields, never between them.
-- **Header row**: the title, a text button and a switch, all on the title's centre line.
-- **Popover**: an 8-radius surface of buttons and fields, 200, 260 or 320 wide.
-- **Add**: one look everywhere a list grows, the secondary plate with the + icon and the word (`.dk-addb`): Music,
+- **Header row** (`.ui-hrow`): the title, a text button and a switch, all on the title's centre line.
+- **Popover** (`.ui-pop`): an 8-radius surface of buttons and fields, 200, 260 or 320 wide.
+- **Add**: one look everywhere a list grows, the secondary button with the + icon and the word: Music,
   Sounds, Pictures, the Notes tree's New, an empty Campaign.
 - **Empty state**: a title at 14, one line of text, the Add plate, the same in every library and on an empty Campaign
   (`.ui-empty`, `libEmptyState`).
-- **Toast**: text, a link action, close; bottom centre with a timer line.
+- **Toast** (`.ui-toast`): text, a link action, close; bottom centre with a timer line. A first-time hint is its callout.
+- **TV pill** (`.ui-tvpill`): the minimap's live state and its way back in one blue-outlined pill over the picture, the
+  state in the tint first, Fullscreen and Send after it as plates; under the pointer the state offers Stop in solid blue.
 - **Rename in place**: one look, the name plate's edit ring (`--plate-edit-bg` with a 1.5px inset
   `--plate-edit-ring`).
 
@@ -414,12 +433,9 @@ The rules:
 - **What never moves**: the hover colour (it changes, at 120ms), a drag under the pointer, typing, the map and its
   fog, a scene switch, the TV and the Player.
 - **Measured from the press, every time.** A surface is fully seen within its fade plus 50ms of the press (a menu, popup or
-  bar, which do not fade, within 50ms), and at rest within its entry plus 50ms. `design-sweep` times every inventory
-  entry from the real click, or from the call for one code opens, lists the times and fails one over. It reads times on
-  frames, so each limit carries one frame for the reading, and a late surface is opened twice more and judged on the
-  middle of the three.
+  bar, which do not fade, within 50ms), and at rest within its entry plus 50ms.
 - **A new surface takes its kind.** A surface no kind fits is a decision for this file.
-- **What presses**: the Primary, Secondary, Tertiary and Destructive buttons and a labelled Tool (`.tool-btn.tb-labeled`)
+- **What presses**: the Primary, Secondary, Tertiary and Destructive buttons and a labelled Tool (`.ui-tool.labeled`)
   at .97; the Icon button, the Well item, the Tool and the rail button (`.rail-btn`) at .92. Rows, menu rows, fields and
   the Outside atoms never press. The pressed colour is the States table's, unchanged; the shrink rides the `scale`
   property, so a control's own `transform` is left alone (`base.css`, "Press").

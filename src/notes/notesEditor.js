@@ -145,13 +145,9 @@ function _neAtQuery(el) {
   return m ? { node, start: upto.length - m[2].length - 1, end: upto.length, q: m[2] } : null;
 }
 
-function _nePopRow(text, small, i) {
-  const d = document.createElement('div');
-  d.dataset.i = i;
-  d.append(text);
-  if (small) { const s = document.createElement('small'); s.textContent = small; d.append(s); }
-  return d;
-}
+// A picker row is a menu row: the name, and its kind and place where the key would be.
+const _nePopRow = (text, small, i) => uiMenuRow({ label: text, key: small, attrs: { 'data-i': i } });
+const _nePopHead = text => { const h = document.createElement('div'); h.className = 'ui-sub hd'; h.textContent = text; return h; };
 
 function _nePickerUpdate(el) {
   const at = _neAtQuery(el);
@@ -161,22 +157,19 @@ function _nePickerUpdate(el) {
   const named = at.q.trim() && !all.some(c => c.name.toLowerCase() === at.q.trim().toLowerCase());
   const items = hits.map(c => ({ label: c.name, small: t(c.word) + (c.where ? ', ' + c.where : ''), run: () => _neInsertMention(el, at, c.name, c.kind, c.id()) }));
   const pop = _nePick ? _nePick.pop : document.createElement('div');
-  pop.className = 'ne-pop';
+  pop.className = 'ui-menu ne-pop';
   pop.dataset.noI18n = '';
   pop.textContent = '';
   items.forEach((it, i) => pop.append(_nePopRow(it.label, it.small, i)));
   if (named) {
-    const h = document.createElement('div');
-    h.className = 'hd';
-    h.textContent = t('Create “{name}” in', { name: at.q.trim() });
-    pop.append(h);
+    pop.append(_nePopHead(t('Create “{name}” in', { name: at.q.trim() })));
     for (const [kind, word] of NE_CREATE) {
       const row = { label: t(word), small: '', run: () => { const m = _neCreate(kind, at.q.trim()); if (m) _neInsertMention(el, at, m.name, m.kind, m.id); } };
       pop.append(_nePopRow(row.label, '', items.length));
       items.push(row);
     }
   }
-  if (!items.length) { const h = document.createElement('div'); h.className = 'hd'; h.textContent = t('Keep typing a name'); pop.append(h); }
+  if (!items.length) pop.append(_nePopHead(t('Keep typing a name')));
   _nePick = { el, ...at, items, at: 0, pop };
   const fresh = !pop.isConnected;
   if (fresh) {
@@ -199,7 +192,7 @@ function _nePickerUpdate(el) {
 
 function _nePickPaint() {
   if (!_nePick) return;
-  for (const d of _nePick.pop.querySelectorAll('[data-i]')) d.classList.toggle('on', +d.dataset.i === _nePick.at);
+  for (const d of _nePick.pop.querySelectorAll('[data-i]')) d.classList.toggle('hot', +d.dataset.i === _nePick.at);
 }
 
 // A new entry from a name typed after "@". Answers the mention to put in, or null.

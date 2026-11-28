@@ -21,39 +21,8 @@
     border-left: 1px solid transparent;   /* always there, or opening the pane widens the rail and shifts the toolbar */
   }
   #dock.open .dk-rail { border-left-color: var(--g-line); }
-  /* The button is the whole hit area; only the indicator behind the icon is ever highlighted. */
-  .rail-btn {
-    position: relative; width: 60px; flex: none; padding: 0;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    border: 0; background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
-  }
-  .rail-ind {
-    width: 34px; height: 30px; border-radius: 8px; flex: none;
-    display: flex; align-items: center; justify-content: center;
-    transition: background .12s, color .12s;
-  }
-  .rail-btn svg { width: 17px; height: 17px; display: block; flex: none; }
-  .rail-lbl {
-    font: 500 9.5px/11px system-ui, -apple-system, sans-serif; color: var(--g-dim); text-align: center;
-    white-space: nowrap; text-box: trim-both cap alphabetic;
-  }
-  /* min-content puts each word of the one two-line label on its own line, in either language. */
-  .rail-lbl-2 { white-space: normal; width: min-content; }
-  .rail-btn:hover:not(.active):not(:disabled) { color: var(--g-text); }
-  .rail-btn:hover:not(.active):not(:disabled) .rail-ind { background: var(--g-field); }
-  .rail-btn:hover:not(.active):not(:disabled) .rail-lbl { color: var(--g-body); }
-  .rail-btn.active, .rail-btn.active:hover { color: var(--b-icon); }
-  .rail-btn.active .rail-ind { background: var(--b-tint); }
-  .rail-btn.active .rail-lbl, .rail-btn.active:hover .rail-lbl { color: var(--b-icon); }
+  /* Each button is the rail square (.ui-rail, components.css); the fight table and the Bestiary are free windows (.free). */
   #dock [inert] { opacity: 0.4; }
-  .rail-btn.win::after {
-    content: ''; position: absolute; top: 0; left: calc(50% + 11px);
-    width: 5px; height: 5px; border-radius: 50%; background: var(--b-icon);
-  }
-  /* The fight table and the Bestiary are free windows: open, they wear the dot alone, never the tab's tint. */
-  #btn-combat.active:not(:hover), #btn-bestiary.active:not(:hover) { color: var(--g-dim); }
-  #btn-combat.active .rail-ind, #btn-bestiary.active .rail-ind { background: transparent; }
-  #btn-combat.active:hover .rail-ind, #btn-bestiary.active:hover .rail-ind { background: var(--g-field); }
   .rail-sep { align-self: stretch; height: 1px; background: var(--g-line); margin: 0; flex: none; }
   .rail-end { margin-top: auto; }
 
@@ -67,13 +36,8 @@
   #dock-edge { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
   #dock-edge:hover, #dock.resizing #dock-edge { background: var(--b-tint); }
 
-  .dk-head {
-    height: 42px; min-height: 42px; flex: none; padding: 0 8px 0 14px;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    border-bottom: 1px solid var(--g-line);
-  }
-  .dk-head .cp-adv-title { font: 600 16px/1 system-ui, -apple-system, sans-serif; color: var(--g-text); min-width: 0;
-                           white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
+  /* The pane's header is the window header's dock form (.ui-whead.dock), its title at the left and its buttons at the right. */
+  .dk-head { justify-content: space-between; }
   .dk-scroll { flex: 1; overflow-y: auto; min-height: 0; }
   .dk-scroll::-webkit-scrollbar { width: 0; }
 
@@ -82,54 +46,33 @@
   .dk-scene { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
   #dock .cp-group { padding: 10px 10px 14px 14px; gap: 16px; border-bottom: 1px solid var(--g-line); }
-  #dock .cp-label { font: 600 14px/1 system-ui, -apple-system, sans-serif; color: var(--g-text); }
-  /* A header row and a switch row centre every item on the title's capitals. */
-  .dk-sh > .cp-label, #dock .dk-bare > span, .dk-swrow > span { text-box: trim-both cap alphabetic; }
-  /* Blocks of a section stand 16 apart, the title 12 from the first. */
-  .dk-sh { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin: 0 -2px -4px 0; }
+  /* A section's title is the header row (.ui-hrow) round the section title (.ui-stitle). Blocks of a section stand 16
+     apart, the title 12 from the first. */
+  .dk-sh { margin: 0 -2px -4px 0; }
   .dk-blk { display: flex; flex-direction: column; gap: 4px; }
-  .dk-sub { font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
   .dk-secbody { display: flex; flex-direction: column; gap: 16px; }
   .dk-dim > * { opacity: 0.4; }
 
-  #dock .cp-adv-close.active, #dock .cp-adv-close.active:hover { background: var(--b-tint); color: var(--b-icon); }
-
-  #dock .cp-btn-live { gap: 6px; }
-  #dock .cp-btn-live.live { background: var(--b-tint); color: var(--b-icon); }
   #dock .cp-btnrow { gap: 6px; flex-wrap: wrap; }
   #dock .cp-btnrow .cp-btn { flex: 1 1 auto; width: auto; }
 
-  #dock .cp-seg { align-self: stretch; display: flex; }
-  #dock .cp-seg .cp-iconbtn { width: auto; flex: 1; }
+  #dock .cp-seg { align-self: stretch; }
+  #dock .cp-seg .cp-iconbtn { flex: 1; }
 
-  #dock .cp-field, .dk-pop .cp-field { padding: 0 8px; gap: 6px; }
   #dock .cp-swatch, .dk-pop .cp-swatch { width: 14px; height: 14px; border-radius: 3px; }
-  #dock .cp-hex, #dock .cp-alphanum, #dock .cp-hash, .dk-pop .cp-hex, .dk-pop .cp-alphanum, .dk-pop .cp-hash { font: 500 11px/1 system-ui, -apple-system, sans-serif; }
-  #dock .cp-hex { flex: 1; }
   #dock .cp-hint, .dk-pop .cp-hint { color: var(--g-dim); }
 
-  #dock .cp-slider-fill, .dk-pop .cp-slider-fill, #anim-advanced-panel .cp-slider-fill { background: var(--g-text); }
-  #dock .cp-slider-track, .dk-pop .cp-slider-track, #anim-advanced-panel .cp-slider-track { background: #3a3c42; }
-  #dock .cp-chip, #anim-advanced-panel .cp-chip { height: 24px; border: 0; border-radius: 6px; background: var(--g-field);
-                                                font: 500 11px/1 system-ui, -apple-system, sans-serif; }
+  #dock .cp-slider-fill, .dk-pop .cp-slider-fill { background: var(--g-text); }
+  #dock .cp-slider-track, .dk-pop .cp-slider-track { background: #3a3c42; }
   #dock .cp-advrow { grid-template-columns: max-content 1fr 42px; }
-  #dock input.cp-chip-num { width: 42px; }
 
   /* A row of fields side by side; the row's own action is a 24px icon at its right end. */
   .dk-r { display: flex; align-items: center; gap: 6px; }
-  .dk-r > :not(.cp-adv-close) { flex: 1; min-width: 0; }
+  .dk-r > :not(.ui-btn.icon) { flex: 1; min-width: 0; }
 
-  /* A source: what is loaded, in a field, with its one action at the right. */
-  .dk-src { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border-radius: 6px;
-            background: var(--g-field); min-width: 0; border: 0; text-align: left; font: inherit; cursor: var(--cur-pointer); }
-  .dk-src:hover:not(:disabled) { background: var(--g-hover); }
-  .dk-src:active:not(:disabled) { background: var(--g-pick); }
-  .dk-src .ic { color: var(--g-dim); display: flex; flex: none; }
-  /* Words in a plate or a row trim to their capitals, so each centres with its icon. */
-  .dk-src .nm { color: var(--g-text); font: 500 12px/1 system-ui, sans-serif; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
-  .dk-src .mt { margin-left: auto; color: var(--g-dim); font: 400 11px/1 system-ui, sans-serif; white-space: nowrap; flex: none; }
-  .dk-src.none .nm { color: var(--g-dim); font-weight: 400; }
-  .dk-src[hidden], .dk-card[hidden], .dk-subval[hidden] { display: none; }
+  /* A source: what is loaded, a list row on a plate (.ui-row.plate), with its one action at the right. */
+  .dk-src { min-width: 0; }
+  .dk-card[hidden], .dk-subval[hidden] { display: none; }
 
   /* ===== SHARED PARTS: the knob switch, the frameless button, the file card ===== */
   /* A switch: a <button role="switch">, on = tinted track with the blue knob at the right. */
@@ -140,16 +83,6 @@
   .dk-switch[aria-checked="true"] { background: var(--b-tint); }
   .dk-switch[aria-checked="true"]::after { left: 14px; background: var(--b-icon); }
 
-  /* A frameless button: dim words, a grey fill only under the pointer; a leading icon optional. */
-  #dock .dk-bare { height: 24px; padding: 0 6px; flex: none; display: flex; align-items: center; gap: 6px;
-                   border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--g-dim);
-                   font: 500 12px/1 system-ui, -apple-system, sans-serif; cursor: var(--cur-pointer); white-space: nowrap; }
-  #dock .dk-bare svg { flex: none; color: inherit; }
-  #dock .dk-bare svg.i-reset { margin-left: -1px; }
-  #dock .dk-bare:hover:not(:disabled) { background: var(--g-field); color: var(--g-text); }
-  #dock .dk-bare:active:not(:disabled) { background: var(--g-hover); color: var(--g-text); }
-  #dock .dk-bare.active, #dock .dk-bare.active:hover { background: var(--b-tint); color: var(--b-icon); }
-
   /* A file card: the loaded file's name and what it holds, its trash, and actions under a divider. */
   .dk-card { border-radius: 6px; background: var(--g-field); }
   .dk-card-head { display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 9px; border-radius: 6px; cursor: var(--cur-pointer); }
@@ -157,49 +90,19 @@
   .dk-card:has(.dk-card-acts) .dk-card-head { border-radius: 6px 6px 0 0; }
   .dk-card-head .ic { color: var(--g-dim); display: flex; flex: none; }
   .dk-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .dk-card-txt .nm { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dk-card-txt .nm { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-card-txt .mt { font: 400 11px/1 system-ui, sans-serif; color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  #dock .dk-card .cp-adv-close { display: flex; align-items: center; justify-content: center; flex: none; }
+  .dk-card .ui-btn.icon, .dk-file .ui-btn.icon { flex: none; }
   .dk-card-acts { display: flex; border-top: 1px solid var(--g-line); }
-  .dk-card-acts button { flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; background: transparent; color: var(--g-text);
-                         font: 500 12px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: var(--cur-pointer); }
+  .dk-card-acts button { flex: 1; min-width: 0; }
   .dk-card-acts button + button { border-left: 1px solid var(--g-line); }
-  .dk-card-acts button:first-child { border-bottom-left-radius: 6px; }
-  .dk-card-acts button:last-child { border-bottom-right-radius: 6px; }
-  .dk-card-acts button:hover:not(:disabled) { background: var(--g-hover); }
-  .dk-card-acts button:active:not(:disabled) { background: var(--g-pick); }
-  .dk-card-acts button svg { flex: none; color: var(--g-dim); }
-  .dk-card-acts button span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; text-box: trim-both cap alphabetic; }
 
   /* ===== SETTINGS ===== */
   #dock-pane-settings [hidden] { display: none !important; }
   /* A file to load, and Export and Import: a grey button with an icon and a verb, never dim (dim reads as disabled). */
-  #dock .dk-load { height: 28px; min-width: 0; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px;
-                   border: 0; border-radius: 6px; background: var(--g-field); color: var(--g-text);
-                   font: 500 12px/1 system-ui, sans-serif; white-space: nowrap; cursor: var(--cur-pointer); }
-  #dock .dk-load:hover:not(:disabled) { background: var(--g-hover); }
-  #dock .dk-load:active:not(:disabled) { background: var(--g-pick); }
-  #dock .dk-load svg { flex: none; color: var(--g-dim); }
-  #dock .dk-load span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
-  /* A loaded file: a grey line with its icon, its name and a trash that asks first. */
-  .dk-file { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 2px 0 8px; border-radius: 6px;
-             background: var(--g-field); cursor: var(--cur-pointer); }
-  .dk-file:hover { background: var(--g-hover); }
-  .dk-file .ic { color: var(--g-dim); display: flex; flex: none; }
-  .dk-file .nm { flex: 1; min-width: 0; color: var(--g-text); font: 500 12px/1 system-ui, sans-serif;
-                 white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
-  #dock .dk-file .cp-adv-close { display: flex; align-items: center; justify-content: center; flex: none; }
-  #dock .dk-file .cp-adv-close:hover { background: var(--g-pick); }
-  /* A line that opens a pop-out: its name, then its state and a chevron. */
-  #dock .dk-link { height: 28px; padding: 0; display: flex; align-items: center; justify-content: space-between; border: 0;
-                   background: transparent; color: var(--g-text); font: 400 12px/1 system-ui, sans-serif; cursor: var(--cur-pointer); }
-  #dock .dk-link .r { display: flex; align-items: center; gap: 6px; color: var(--g-dim); }
-  #dock .dk-link:hover:not(:disabled) .r, #dock .dk-link.open .r { color: var(--g-text); }
-  #dock .dk-link > span:first-child, #dock .dk-link .r > span { text-box: trim-both cap alphabetic; }
-  /* The one chevron, shut: it opens a pop-out to the side. */
-  #dock .dk-link .r > svg { display: none; }
-  #dock .dk-link .r::after { content: ''; width: 10px; height: 10px; flex: none; background: currentColor; transform: rotate(-90deg);
-                             -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat; }
+  #dock .dk-load { min-width: 0; }
+  /* A loaded file is a list row on a plate (.ui-row.plate): its icon, its name and a trash that asks first. A line that
+     opens a pop-out (.ui-row.flush) is its name, then its state and a chevron turned to the side. */
   /* An integration: logo, name, status under it, one button at the right. */
   .dk-int { display: flex; align-items: center; gap: 8px; min-height: 30px; }
   .dk-logo { width: 22px; height: 22px; flex: none; border-radius: 6px; background: var(--g-field);
@@ -216,27 +119,17 @@
                                    background: var(--g-mute); vertical-align: 1px; }
   .dk-int-tx .mt.on::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
                               background: var(--live); vertical-align: 1px; }
-  #dock .dk-intbtn, .dk-pop .dk-intbtn { height: 28px; padding: 0 12px; flex: none; border: 0; border-radius: 6px; background: var(--g-field);
-                     color: var(--g-text); font: 500 12px/1 system-ui, sans-serif; cursor: var(--cur-pointer); text-box: trim-both cap alphabetic; }
-  #dock .dk-intbtn:hover:not(:disabled), .dk-pop .dk-intbtn:hover:not(:disabled) { background: var(--g-hover); }
-  #dock .dk-intbtn:active:not(:disabled), .dk-pop .dk-intbtn:active:not(:disabled) { background: var(--g-pick); }
+  .dk-int > .ui-btn, .dk-trash-row > .ui-btn { flex: none; }
   /* Recently deleted's pop-out: each map with its date and Restore, then the 30 days and Empty now. */
-  /* Restore lies on a row that lights, so it is a layer and lights with it. */
-  .dk-trash-row .dk-intbtn { background: var(--g-lay-field); }
   .dk-trash-list { padding: 6px; max-height: 320px; overflow-y: auto; }
-  .dk-trash-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; }
-  .dk-trash-row:hover { background: var(--g-field); }
+  /* A row is a list row (.ui-row.two): the name over the days left, Restore on the right. */
+  .dk-trash-row { cursor: var(--cur-arrow); }
   /* Clipped sideways only: a 1-line-high name cut at its box would lose the tails of р and у. */
   .dk-trash-row .dk-int-tx .nm { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  #sy-trash-pop { width: 290px; }
   .dk-trash-foot > * { white-space: nowrap; }
-  .dk-trash-foot > .cp-hint, #sy-empty > span { text-box: trim-both cap alphabetic; }
+  .dk-trash-foot > .cp-hint { text-box: trim-both cap alphabetic; }
   .dk-trash-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 10px 14px;
                    border-top: 1px solid var(--g-line); }
-  .dk-pop .dk-danger { height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 6px;
-                       background: transparent; color: var(--g-text); font: 500 12px/1 system-ui, sans-serif; cursor: var(--cur-pointer); }
-  .dk-pop .dk-danger:hover:not(:disabled) { background: var(--r-tint); color: var(--r-text); }
-  .dk-pop .dk-danger:active:not(:disabled) { background: var(--r-tint-p); color: var(--r-text); }
 
   /* ===== MAP SETTINGS ===== */
   .dk-hr { display: flex; align-items: center; gap: 6px; }
@@ -244,20 +137,8 @@
   .dk-subrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .dk-subval { font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); white-space: nowrap; }
   .dk-cellrow { display: flex; gap: 6px; }
-  .dk-stepper { flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; padding: 0 2px;
-                border-radius: 6px; background: var(--g-field); }
-  .dk-stepper:focus-within { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
-  .dk-stepper .cp-stepbtn { height: 24px; }
-  .dk-stepper .cp-stepval input { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); text-align: right; }
-  .dk-stepper .cp-stepval .u { flex: 1; margin-left: 2px; color: var(--g-dim); font: 500 12px/1 system-ui, sans-serif; text-box: trim-both cap alphabetic; }
-  #dock .dk-fit { height: 28px; padding: 0 12px 0 10px; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
-                  border: 0; border-radius: 6px; background: var(--g-field); color: var(--g-text);
-                  font: 500 12px/1 system-ui, sans-serif; white-space: nowrap; cursor: var(--cur-pointer); }
-  #dock .dk-fit:hover:not(:disabled) { background: var(--g-hover); }
-  #dock .dk-fit:active:not(:disabled) { background: var(--g-pick); }
-  #dock .dk-fit svg { flex: none; color: var(--g-dim); }
-  #dock .dk-fit > span { text-box: trim-both cap alphabetic; }
-  #dock .dk-fit.active { background: var(--b-tint); color: var(--b-icon); }
+  .dk-stepper { flex: 1; min-width: 0; }
+  .dk-cellrow > .ui-btn { flex: none; }
   /* Colour presets: fixed squares, a fixed gap, never stretched; the pick wears a blue ring. */
   .dk-swatches { display: flex; gap: 8px; padding: 2px 0 2px 2px; }
   .dk-swatch { width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 5px; cursor: var(--cur-pointer); box-sizing: border-box; }
@@ -267,19 +148,13 @@
   .dk-fogthemes .cp-iconbtn svg { display: block; opacity: 0.75; }
   .dk-fogthemes .cp-iconbtn.active svg { opacity: 1; }
   .dk-swlist { display: flex; flex-direction: column; gap: 0; }
-  .dk-swrow { display: flex; align-items: center; justify-content: space-between; height: 28px; cursor: var(--cur-pointer); }
-  .dk-swrow > span { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); }
 
   /* ===== POP-OUTS: beside the dock, level with their row ===== */
-  .dk-pop, #anim-advanced-panel {
-    position: fixed; z-index: 110; zoom: var(--ui-zoom, 1.2); width: 250px; left: 0; top: 0;
-    background: var(--panel-bg); border: var(--panel-border); border-radius: var(--panel-radius);
-    box-shadow: var(--panel-shadow); overflow: hidden;
-  }
-  .dk-pop[hidden], #anim-advanced-panel[hidden] { display: none; }
-  .dk-pop .cp-adv-title, #anim-advanced-panel .cp-adv-title { font: 600 12px/1 system-ui, sans-serif; color: var(--g-text); }
+  /* Each is a popover (.ui-pop). */
+  .dk-pop { position: fixed; z-index: 110; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
+  .dk-pop[hidden] { display: none; }
+  .dk-pop .cp-adv-title { font: 600 12px/1 system-ui, sans-serif; color: var(--g-text); }
   .dk-pop .cp-sv-canvas { height: 130px; }
-  .dk-pop.dk-small { width: 190px; }
 
   /* ===== THE MINIMAP: bottom left, the TV's shape; minimap.js sets its width and height ===== */
   #minimap-panel {

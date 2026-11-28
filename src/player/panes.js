@@ -147,11 +147,8 @@ function buildPaneRow() {
     frame.src = paneUrl(id, panes[id].sceneId);
     panes[id].frame = frame;
     col.appendChild(frame);
-    const close = document.createElement('button');
-    close.className = 'sm-x pane-close';
-    close.title = 'Close this map and keep the other';
-    close.innerHTML = uiIcon('x');
-    close.addEventListener('click', () => closePaneColumn(id));
+    const close = uiButton({ kind: 'icon', over: true, icon: 'x', title: 'Close this map and keep the other', cls: 'pane-close',
+      onClick: () => closePaneColumn(id) });
     col.appendChild(close);
     row.appendChild(col);
   }

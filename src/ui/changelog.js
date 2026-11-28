@@ -17,9 +17,9 @@ function _clBuild() {
   _clRoot.innerHTML =
     '<div id="cl-backdrop"></div>' +
     '<div id="cl-modal" class="sm-win w-m" tabindex="-1">' +
-      '<div class="sm-whead">' +
-        '<span class="sm-wtitle">What\'s new</span><span class="sm-sp"></span>' +
-        '<button type="button" class="sm-x" id="cl-close" title="Close" aria-label="Close">' + uiIcon('x') + '</button>' +
+      '<div class="ui-whead sm-whead">' +
+        '<span class="ui-wtitle sm-wtitle">What\'s new</span><span class="sm-sp"></span>' +
+        uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Close', attrs: { id: 'cl-close', 'aria-label': 'Close' } }) +
       '</div>' +
       '<div id="cl-body" class="sm-wbody" data-no-i18n></div>' +
     '</div>';
@@ -72,21 +72,17 @@ function _clFill() {
     row.className = 'cl-entry';
 
     // The whole row is the control: a chevron alone is a 10px target in a list of 68 rows.
-    const head = document.createElement('button');
-    head.type = 'button';
-    head.className = 'cl-row';
-    head.setAttribute('aria-expanded', 'false');
-    head.innerHTML = '<span class="v"></span><span class="n"></span>';
+    const head = uiRow({ tag: 'button', cls: 'cl-row', html: '<span class="tx v"></span><span class="nm n"></span>', attrs: { 'aria-expanded': 'false' } });
     head.querySelector('.v').textContent = entry.version;
     head.querySelector('.n').textContent = entry.note;
     if (entry.version === _clVersion) {
       const chip = document.createElement('span');
-      chip.className = 'sm-chip on';
-      chip.appendChild(document.createElement('span')).textContent = t('Installed');
+      chip.className = 'ui-status on';
+      chip.textContent = t('Installed');
       head.appendChild(chip);
     }
     const date = document.createElement('span');
-    date.className = 'd';
+    date.classList.add('tx', 'd');
     const when = new Date(entry.date + 'T00:00:00');
     date.textContent = isNaN(when) ? entry.date : day.format(when);
     head.appendChild(date);
@@ -98,12 +94,7 @@ function _clFill() {
 
     // Only a tagged version has a page to open; the rest released nothing.
     if (entry.tag && window.electronAPI && window.electronAPI.openReleasePage) {
-      const link = document.createElement('button');
-      link.type = 'button';
-      link.className = 'sm-hbtn';
-      link.innerHTML = uiIcon('external') + '<span></span>';
-      link.lastChild.textContent = t('View on GitHub');
-      link.addEventListener('click', () => window.electronAPI.openReleasePage(entry.tag));
+      const link = uiButton({ icon: 'external', label: t('View on GitHub'), onClick: () => window.electronAPI.openReleasePage(entry.tag) });
       full.appendChild(link);
     }
 
@@ -114,9 +105,10 @@ function _clFill() {
         full.hidden = !full.hidden;
         head.setAttribute('aria-expanded', full.hidden ? 'false' : 'true');
         row.classList.toggle('cl-open', !full.hidden);
+        head.classList.toggle('open', !full.hidden);
       });
     } else {
-      head.classList.add('bare');
+      head.classList.add('still', 'bare');
     }
 
     row.append(head, full);

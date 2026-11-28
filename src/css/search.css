@@ -1,4 +1,4 @@
-/* Search (search.js): one box over a veil, from any view. It is the app's window parts: .sm-win, .sm-x, the .sm-field
+/* Search (search.js): one box over a veil, from any view. It is the app's window parts: .sm-win, the icon button, the .sm-field
    skin, the window scroll bar and the menus' divider. It opens and closes as a dialog (motion.js); the shade under
    the box is the backdrop, and only the shade and the box take clicks, so neither does while it leaves. */
   #sr-veil { position: fixed; inset: 0; z-index: 450; display: none; pointer-events: none; }
@@ -8,10 +8,8 @@
     overflow: hidden; pointer-events: auto;
   }
   .sr-q { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; border-bottom: 1px solid var(--g-line); }
-  .sr-q .sm-field { flex: 1; height: 36px; padding: 0 10px; gap: 8px; }
-  .sr-q .sm-field svg { width: 16px; height: 16px; }
-  .sr-q .sm-field input { height: 36px; font: 400 14px/36px system-ui, -apple-system, sans-serif; padding: 0; }
-  #sr-bar { flex: none; height: 2px; margin-top: -1px; position: relative; overflow: hidden; }
+  .sr-q .sm-field { flex: 1; }
+  #sr-bar { flex: none; height: 2px; position: relative; overflow: hidden; }
   #sr-bar.load::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; background: var(--b-icon); animation: srSlide 1.1s ease-in-out infinite; }
   @keyframes srSlide { from { left: -35%; } to { left: 100%; } }
   #sr-list { max-height: min(400px, calc(100vh / var(--ui-zoom, 1.2) - 200px)); overflow-y: auto; padding: 4px; min-width: 0; }
@@ -22,13 +20,11 @@
   .sr-gh { display: flex; align-items: center; padding: 10px 8px 6px; font: 600 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-body); }
   .sr-more { margin-left: auto; font-weight: 500; color: var(--g-dim); cursor: var(--cur-pointer); }
   .sr-more:hover { color: var(--g-text); }
-  .sr-row { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; cursor: var(--cur-pointer); font-size: 12px; color: var(--g-text); }
-  .sr-row.two { height: auto; padding-top: 6px; padding-bottom: 6px; }
-  .sr-row.on { background: var(--b-tint); }
+  /* A result is a list row (.ui-row, .two with a note's excerpt); the keys' row (.hot) wears the tint and names its action. */
   .sr-ti, .sr-thumb { width: 30px; height: 20px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--g-dim); }
   .sr-ti svg { width: 14px; height: 14px; display: block; }
-  .sr-row.on .sr-ti { color: var(--b-icon); }
-  .sr-row.on .sr-wh, .sr-row.on .sr-sn { color: var(--g-body); }
+  .sr-row.hot .sr-ti { color: var(--b-icon); }
+  .sr-row.hot .sr-wh, .sr-row.hot .sr-sn { color: var(--g-body); }
   .sr-thumb { border-radius: 4px; background: var(--g-raised) center / cover; }
   .sr-tx { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
   /* The first line's words share the name's size and trim to their capitals, so every item centres on one line. */
@@ -42,7 +38,7 @@
   /* The match is bold in its own line's colour, in a name and in a note excerpt alike. */
   .sr-row b { font-weight: 700; }
   .sr-act { margin-left: auto; flex: none; display: none; color: var(--b-icon); white-space: nowrap; }
-  .sr-row.on .sr-act { display: block; }
+  .sr-row.hot .sr-act { display: block; }
   /* The map on the TV: the minimap pill's pulsing dot and its word. */
   .sr-live { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 4px; color: var(--b-icon); font: 600 12px/1 system-ui, -apple-system, sans-serif; }
   .sr-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
@@ -58,5 +54,4 @@
   .sr-keys { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 16px 10px; border-top: 1px solid var(--g-line); color: var(--g-dim); font: 400 11px/1 system-ui, -apple-system, sans-serif; }
   /* Keys and words centre on one line: an arrow key is drawn and centred by its box, words trim to their capitals. */
   .sr-keys > span { display: inline-flex; align-items: center; gap: 4px; }
-  .sr-keys kbd { display: inline-flex; align-items: center; height: 20px; box-sizing: border-box; padding: 0 5px; font: 600 11px/1 system-ui, sans-serif; color: var(--g-text); background: var(--g-field); border-radius: 4px; }
   .sr-keys .t { text-box: trim-both cap alphabetic; }

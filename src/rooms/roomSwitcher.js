@@ -16,7 +16,7 @@ function initRoomSwitcher() {
   if (!el) return;
   el.innerHTML = fogCloudsHtml(RF_TIPS) +
     '<i class="tb-mdiv"></i>' +
-    '<button type="button" class="tool-btn rf-door">' + uiIcon('door', 18, 1.5) + '</button>';
+    '<button type="button" class="ui-tool rf-door">' + uiIcon('door', 18, 1.5) + '</button>';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.querySelectorAll('.fx-dir').forEach(b => b.onclick = () => _rfSetMode(b.dataset.dir));
   el.querySelector('.rf-door').onclick = () => setShape(shape === 'door' ? 'select' : 'door');

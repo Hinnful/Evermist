@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Evermist components</title>
+<!-- The components page: every component of src/css/components.css in every variant and every state a class sets,
+     drawn by src/ui/components.js on the app's own stylesheets in index.html's order. Outside the build.
+     `node tools/board-check.js tools/specimen.html` holds it to design-system.md's "Alignment". -->
+<link rel="stylesheet" href="../src/css/base.css">
+<link rel="stylesheet" href="../src/css/components.css">
+<link rel="stylesheet" href="../src/css/controlPanel.css">
+<link rel="stylesheet" href="../src/css/toolbar.css">
+<link rel="stylesheet" href="../src/css/roomCard.css">
+<link rel="stylesheet" href="../src/css/playerPane.css">
+<link rel="stylesheet" href="../src/css/legend.css">
+<link rel="stylesheet" href="../src/css/sceneManager.css">
+<link rel="stylesheet" href="../src/css/about.css">
+<link rel="stylesheet" href="../src/css/music.css">
+<link rel="stylesheet" href="../src/css/gallery.css">
+<link rel="stylesheet" href="../src/css/panes.css">
+<link rel="stylesheet" href="../src/css/combat.css">
+<link rel="stylesheet" href="../src/css/dock.css">
+<link rel="stylesheet" href="../src/css/notesWindow.css">
+<link rel="stylesheet" href="../src/css/worldMap.css">
+<link rel="stylesheet" href="../src/css/search.css">
+<link rel="stylesheet" href="../src/css/hints.css">
+<link rel="stylesheet" href="../src/css/overlays.css">
+<style>
+  /* The app's body is a fixed, clipped window; this page scrolls. */
+  html, body { height: auto; overflow: visible; }
+  body { display: block; background: var(--g-bg); user-select: text; }
+  /* Two columns, so the whole page stays inside the height board-check reads. */
+  main { padding: 16px 16px 40px; columns: 2; column-gap: 32px; }
+  main > * { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  h3 { break-after: avoid; }
+  h1 { font: 600 16px/1.3 system-ui, sans-serif; color: var(--g-text); margin: 0 0 4px; }
+  h2 { font: 600 14px/1.3 system-ui, sans-serif; color: var(--g-text); margin: 24px 0 4px; }
+  h3 { font: 500 11px/1.3 system-ui, sans-serif; color: var(--g-dim); margin: 12px 0 4px; }
+  p { font: 400 12px/1.6 system-ui, sans-serif; color: var(--g-body); margin: 0 0 8px; max-width: 640px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; }
+  .row.field { background: var(--g-field); }
+  .row.lit { background: var(--g-hover); }
+  .row.field-bar { gap: 8px; }
+  .row.picture { background: linear-gradient(90deg, #eef1f4, #8a929c 45%, #101114); }
+  .surface { width: 300px; padding: 6px; border-radius: 8px; background: var(--g-bg); box-shadow: inset 0 0 0 1px var(--g-line); }
+  .surface.flat { padding: 0; overflow: hidden; }
+  .surface.edge { padding: 6px 0; }
+  .surface.win { width: 440px; padding: 0; overflow: hidden; border-radius: 10px; }
+  .surface.section { padding: 10px 10px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .rail { width: 60px; padding: 10px 0; display: flex; flex-direction: column; align-items: center; gap: 12px; border-radius: 8px; background: var(--g-bg); }
+  .grid-row { width: 100%; background: var(--g-bg); --cb-init: 48px; --cb-name: 190px; --cb-hp: 70px; --cb-ac: 44px; }
+</style>
+<script src="../src/ui/icons.js" defer></script>
+<script src="../src/ui/components.js" defer></script>
+<script>
+'use strict';
+// In the head and run once the page is parsed: a script in the body would be a row the alignment check tries to move.
+document.addEventListener('DOMContentLoaded', () => {
+const main = document.getElementById('specimen');
+const add = (html) => main.insertAdjacentHTML('beforeend', html);
+
+// Each form a button takes: its words, an icon beside them, a chevron, the icon alone.
+const FORMS = [
+  { label: 'Добавить' },
+  { icon: 'plus', label: 'Новое чудовище' },
+  { label: 'Импортировать', chevron: true },
+  { icon: 'filter', label: 'Размер', chevron: true },
+  { icon: 'dup' },
+];
+// The states a class sets; hover and pressed are the pointer's and stay off this page.
+const STATES = [
+  ['в покое', {}],
+  ['выбрана (.on)', { on: true }],
+  ['меню открыто (.open)', { cls: 'open' }],
+  ['недоступна (disabled)', { attrs: { disabled: true } }],
+];
+const SIZES = [['28', {}], ['плотная, 24 (.dense)', { dense: true }]];
+
+function rows(title, kind, extra = {}, where = '') {
+  add('<h2>' + title + '</h2>');
+  for (const [size, s] of SIZES) {
+    for (const [state, st] of STATES) {
+      add('<h3>' + size + ' · ' + state + '</h3><div class="row ' + where + '">' + FORMS.map((f) => uiButtonHtml(Object.assign(
+        { kind }, f, extra, s, st, { attrs: Object.assign({}, st.attrs), cls: [extra.cls, st.cls].filter(Boolean).join(' ') || undefined },
+      ))).join('') + '</div>');
+    }
+  }
+}
+
+add('<h1>Компоненты</h1><p>Каждая деталь интерфейса нарисована здесь одним компонентом во всех вариантах и состояниях. ' +
+  'Ширина кнопки идёт только от подписи; высота, поля, иконка и центровка подписи у всех кнопок одного вида одинаковые.</p>');
+
+rows('Основная кнопка (.ui-btn.primary)', 'primary');
+add('<h3>большая, 36 (.large): Показать на ТВ</h3><div class="row">' +
+  uiButtonHtml({ kind: 'primary', large: true, icon: 'open', label: 'Показать на ТВ' }) +
+  uiButtonHtml({ kind: 'primary', large: true, label: 'Показать на ТВ' }) + '</div>');
+rows('Вторичная кнопка (.ui-btn)', undefined);
+add('<h3>слоем на строке под указателем (.layer)</h3><div class="row lit">' +
+  uiButtonHtml({ layer: true, label: 'Восстановить' }) + uiButtonHtml({ layer: true, icon: 'reset', label: 'Восстановить всё' }) + '</div>');
+add('<h3>круглая, 36 (.round): Музыка и Звуки</h3><div class="row">' +
+  '<button type="button" class="ui-btn round play">' + uiIcon('play', 16) + '</button>' +
+  '<button type="button" class="ui-btn round">' + uiIcon('stop') + '</button>' +
+  '<button type="button" class="ui-btn round" disabled>' + uiIcon('stop') + '</button></div>');
+rows('Третичная кнопка (.ui-btn.tertiary)', 'tertiary');
+add('<h3>на сером поле (.on-field)</h3><div class="row field">' +
+  uiButtonHtml({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Нарисовать комнаты' }) +
+  uiButtonHtml({ kind: 'tertiary', cls: 'on-field', label: 'Перерисовать свет' }) + '</div>');
+rows('Действие тоста (.ui-btn.accent)', 'accent');
+rows('Опасная кнопка (.ui-btn.danger)', 'danger', { icon: 'trash' });
+add('<h3>последняя кнопка вопроса об удалении (.solid)</h3><div class="row">' +
+  uiButtonHtml({ kind: 'danger', solid: true, icon: 'trash', label: 'Удалить' }) +
+  uiButtonHtml({ kind: 'danger', solid: true, label: 'Очистить корзину' }) + '</div>');
+
+add('<h2>Кнопка-иконка (.ui-btn.icon)</h2>');
+for (const [size, s] of SIZES) {
+  for (const [state, st] of STATES) {
+    add('<h3>' + size + ' · ' + state + '</h3><div class="row">' + ['x', 'more', 'dup', 'book', 'trash'].map((icon) =>
+      uiButtonHtml(Object.assign({ kind: 'icon', icon }, s, st, { kind: icon === 'trash' ? 'icon danger' : 'icon' }))).join('') + '</div>');
+  }
+}
+add('<h3>на сером поле (.on-field): степпер</h3><div class="row field">' +
+  uiButtonHtml({ kind: 'icon', dense: true, cls: 'on-field', icon: 'dash' }) +
+  uiButtonHtml({ kind: 'icon', dense: true, cls: 'on-field', icon: 'plus' }) + '</div>');
+add('<h3>поверх картинки (.over): миникарта, плитка Картинок, закрыть колонку</h3><div class="row picture">' +
+  uiButtonHtml({ kind: 'icon', over: true, icon: 'more' }) +
+  uiButtonHtml({ kind: 'icon', over: true, on: true, icon: 'more' }) +
+  uiButtonHtml({ kind: 'icon', over: true, dense: true, icon: 'more' }) +
+  uiButtonHtml({ over: true, icon: 'scrub', label: 'Синхр.' }) +
+  uiButtonHtml({ kind: 'icon', over: true, icon: 'x' }) + '</div>');
+
+add('<h2>Ссылка (.ui-btn.link)</h2><h3>отдельно</h3><div class="row">' +
+  uiButtonHtml({ kind: 'link', label: 'Ещё фильтры' }) + uiButtonHtml({ kind: 'link', label: 'Сбросить все' }) +
+  uiButtonHtml({ kind: 'link', label: 'Что нового' }) + uiButtonHtml({ kind: 'link', label: 'Открыть в окне', attrs: { disabled: true } }) + '</div>');
+add('<h3>в предложении</h3><p>Ослабьте фильтр или ' + uiButtonHtml({ kind: 'link', label: 'сбросьте их все' }) + '.</p>');
+
+// ── Wells ──
+const WELL_STATES = [['в покое', {}], ['недоступен (disabled)', { attrs: { disabled: true } }]];
+add('<h2>Колодец (.ui-well) и его пункты (.ui-well-item)</h2>');
+add('<h3>слова: выбранное значение приподнято (.on)</h3><div class="row">' +
+  uiWellHtml([{ label: 'Выкл' }, { label: '1080p', on: true }, { label: '2K' }, { label: '4K' }]) + '</div><div class="row">' +
+  uiWellHtml([{ label: 'English' }, { label: 'Русский', on: true }]) + '</div>');
+add('<h3>иконки: тип сетки, погода</h3><div class="row">' +
+  uiWellHtml([{ icon: 'plan', on: true }, { icon: 'line' }, { icon: 'wall' }]) +
+  uiWellHtml([{ icon: 'cloud' }, { icon: 'cloudHalf', on: true }, { icon: 'tv' }, { icon: 'brush' }]) + '</div>');
+add('<h3>режим или инструмент в руке синим (.tint), со стрелкой списка внутри</h3><div class="row">' +
+  '<span id="T1">' + uiWellHtml([{ icon: 'open', on: true }, { icon: 'pen' }, { icon: 'bend' }], { tint: true }) + '</span>' +
+  uiWellHtml([{ icon: 'open' }, { icon: 'plan', on: true, cls: 'material' }], { tint: true }).replace(/<\/span>$/,
+    '<button type="button" class="ui-tool chev">' + uiIcon('chev', 8) + '</button></span>') +
+  '</div>');
+add('<h3>облака тумана в своих цветах; недоступное облако</h3><div class="row">' +
+  ['reveal', 'half', 'shroud'].map((d) => uiWellHtml(['reveal', 'half', 'shroud'].map((x) => ({ icon: x === 'reveal' ? 'cloudOff' : x === 'half' ? 'cloudHalf' : 'cloudSolid', on: x === d, attrs: { 'data-dir': x } })))).join('') +
+  uiWellHtml([{ icon: 'cloudOff', on: true, attrs: { 'data-dir': 'reveal', disabled: true } }, { icon: 'cloudSolid', attrs: { 'data-dir': 'shroud', disabled: true } }]) + '</div>');
+add('<h3>плотный, 24 (.dense): Враг и Союзник в строке боя</h3><div class="row">' +
+  uiWellHtml([{ icon: 'devil', on: true, attrs: { 'data-side': 'enemy' } }, { icon: 'angel', attrs: { 'data-side': 'ally' } }], { dense: true }) +
+  uiWellHtml([{ icon: 'devil', attrs: { 'data-side': 'enemy' } }, { icon: 'angel', on: true, attrs: { 'data-side': 'ally' } }], { dense: true }) +
+  uiButtonHtml({ kind: 'icon', dense: true, icon: 'book' }) + '</div>');
+for (const [state, st] of WELL_STATES) {
+  add('<h3>пункты · ' + state + '</h3><div class="row">' + uiWellHtml([{ label: 'Авто', attrs: st.attrs }, { label: 'Вручную', on: true, attrs: st.attrs }]) + '</div>');
+}
+
+// ── Tools ──
+const tool = (cls, inner, extra = '') => '<button type="button" class="ui-tool ' + cls + '"' + extra + '>' + inner + '</button>';
+add('<h2>Инструмент (.ui-tool)</h2>');
+for (const [state, cls, extra] of [['в покое', '', ''], ['в руке (.on)', 'on', ''], ['список открыт (.open)', 'open', ''],
+  ['недоступен (disabled)', '', ' disabled'], ['серый в этом режиме (.tb-off)', 'tb-off', '']]) {
+  add('<h3>' + state + '</h3><div class="row field-bar">' +
+    tool(cls, uiIcon('open', 17)) + tool(cls, uiIcon('brush', 17)) +
+    '<span style="display:flex;gap:2px">' + tool('labeled ' + cls, uiIcon('plan', 17) + '<span class="tb-shape-label">Комната</span>') +
+    tool('chev ' + cls, uiIcon('chev', 8)) + '</span>' + tool(cls, uiIcon('cloudOff', 17)) + tool(cls, uiIcon('search', 17)) + '</div>');
+}
+
+// ── Fields ──
+add('<h2>Поле (.ui-field)</h2>');
+add('<h3>с иконкой впереди; само поле ввода; с подсказкой</h3><div class="row">' +
+  '<label class="ui-field" style="width:200px">' + uiIcon('search') + '<input value="Гоблин-шаман"></label>' +
+  '<input class="ui-field" style="width:160px" value="Огонь">' +
+  '<input class="ui-field" style="width:160px" placeholder="Найти материал"></div>');
+add('<h3>с приставкой и единицей (.ui-unit); число со стрелкой списка</h3><div class="row">' +
+  '<div class="ui-field cp-chip-pre" style="width:90px"><span class="ui-unit">Ш</span><input value="100" style="text-align:right"><span class="ui-unit">%</span></div>' +
+  '<span class="ui-field sz-field">' + uiIcon('scrub') + '<input class="sz-in" value="20" style="flex:none;width:38px"><span class="ui-unit">фт</span>' +
+  tool('chev', uiIcon('chev', 8)) + '</span>' +
+  '<span class="ui-field off sz-field">' + uiIcon('scrub') + '<span>Вручную</span>' + tool('chev', uiIcon('chev', 8)) + '</span></div>');
+add('<h3>поле выбора (.pick): материал; список (select)</h3><div class="row">' +
+  '<span class="ui-field pick"><button type="button" class="ui-field-value">' + uiIcon('plan') + '<span>Ядовитое облако</span></button>' +
+  tool('chev', uiIcon('chev', 8)) + '</span>' +
+  '<select class="ui-field" style="width:120px"><option>От 0</option><option>1/2</option></select></div>');
+add('<h3>большое, 36 (.large): поиск</h3><div class="row"><label class="ui-field large" style="width:360px">' + uiIcon('search', 16) +
+  '<input placeholder="Искать карты, комнаты, заметки"></label>' + uiButtonHtml({ kind: 'icon', icon: 'x' }) + '</div>');
+add('<h3>заголовок (.title): имя комнаты</h3><div class="row"><input class="ui-field title" style="width:260px" value="Склеп под часовней">' +
+  uiButtonHtml({ kind: 'icon', icon: 'trash', cls: 'danger' }) + '</div>');
+
+// ── Number stepper ──
+add('<h2>Степпер (.ui-stepper)</h2><h3>значение с единицей между − и +</h3><div class="row">' +
+  ['70|пикс', '3|клетки'].map((v) => { const [n, u] = v.split('|'); return '<div class="ui-stepper" style="width:140px">' +
+    uiButtonHtml({ kind: 'icon', dense: true, cls: 'on-field', icon: 'dash' }) + '<span><input value="' + n + '"><span class="ui-unit">' + u + '</span></span>' +
+    uiButtonHtml({ kind: 'icon', dense: true, cls: 'on-field', icon: 'plus' }) + '</div>'; }).join('') +
+  uiButtonHtml({ icon: 'plan', label: 'Подогнать' }) + '</div>');
+
+// ── Menus ──
+add('<h2>Меню (.ui-menu) и его строки (.ui-menu-row)</h2>');
+const menu = (rows, extra = '') => '<div class="ui-menu" style="width:240px"' + extra + '>' + rows + '</div>';
+add('<h3>с галочкой у выбранной (.on), иконки, клавиши; строка под клавишами (.hot); опасная последней</h3><div class="row" style="align-items:flex-start">' +
+  menu(uiMenuRowHtml({ label: 'Многоугольник', icon: 'plan', key: 'P', on: true }) + uiMenuRowHtml({ label: 'Прямоугольник', icon: 'line', key: 'R', cls: 'hot' }) +
+    uiMenuRowHtml({ label: 'Конус', icon: 'wall', key: 'C', disabled: true }) + '<div class="sm-msep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' })) +
+  menu(uiMenuRowHtml({ label: 'Переименовать', key: 'Ctrl+R' }) + uiMenuRowHtml({ label: 'В группу', keyHtml: uiIcon('next', 12) }) +
+    uiMenuRowHtml({ label: 'Показать на карте', cls: 'hot' }) + uiMenuRowHtml({ label: 'Разгруппировать', hint: 'Сначала выберите карту в группе', disabled: true })) + '</div>');
+add('<h3>две строки (.two); список без галочек</h3><div class="row" style="align-items:flex-start">' +
+  menu(uiMenuRowHtml({ label: 'Вставить ссылки', hint: 'Одна или много страниц с любого сайта' }) + uiMenuRowHtml({ label: 'Из файла', hint: 'Экспорт Evermist или книга PDF', cls: 'hot' })) +
+  menu(uiMenuRowHtml({ label: 'Гоблин', key: '12' }) + uiMenuRowHtml({ label: 'Огр', key: '3', cls: 'hot' }) + uiMenuRowHtml({ label: 'Новый бой', icon: 'plus' })) + '</div>');
+
+// ── List rows ──
+const sv = (k) => uiIcon(k, 12);
+add('<h2>Строка списка (.ui-row)</h2>');
+const ROW_STATES = [['в покое', {}], ['выбрана (.on)', { on: true }], ['строка клавиш (.hot)', { cls: 'hot' }], ['отмечена (.sel)', { sel: true }],
+  ['играет (.play)', { play: true }], ['держит наведение (.lit)', { cls: 'lit' }], ['серая (.off)', { cls: 'off' }]];
+add('<h3>32 · иконка, имя, мета; все состояния</h3><div class="row" style="align-items:flex-start"><div class="surface">' +
+  ROW_STATES.map(([w, st]) => uiRowHtml(Object.assign({ icon: sv('file'), label: 'Склеп под часовней, ' + w, meta: '3:42' }, st))).join('') + '</div>' +
+  '<div class="surface edge">' + uiRowHtml({ edge: true, head: true, html: '<span class="car sm-chev"></span><span class="nm">Таверна</span><span class="mt">4</span><span class="sp"></span>' + uiButtonHtml({ kind: 'icon', dense: true, icon: 'more' }) }) +
+  uiRowHtml({ edge: true, icon: sv('play'), label: 'Дождь над болотом (.edge)', meta: '2:10' }) +
+  uiRowHtml({ edge: true, play: true, icon: sv('play'), label: 'Играет сейчас', meta: '5:02' }) +
+  uiRowHtml({ edge: true, on: true, icon: sv('play'), label: 'Найдено поиском', meta: '1:30' }) + '</div></div>');
+add('<h3>на плашке (.plate), пусто (.none), с корзиной; строка-ссылка (.flush) в покое и открыта</h3><div class="row" style="align-items:flex-start"><div class="surface section">' +
+  uiRowHtml({ tag: 'button', plate: true, none: true, icon: sv('file'), label: 'Загрузить план этажа…' }) +
+  uiRowHtml({ tag: 'button', plate: true, icon: sv('file'), label: 'Древний храм.dd2vtt', meta: '14 комнат' }) +
+  uiRowHtml({ plate: true, html: '<span class="ic">' + sv('file') + '</span><span class="nm">Проклятие Страда</span>' + uiButtonHtml({ kind: 'icon', dense: true, cls: 'danger', icon: 'trash' }) }) +
+  uiRowHtml({ tag: 'button', flush: true, html: '<span class="nm">Корзина</span><span class="mt">3</span><span class="ui-chev side"></span>' }) +
+  uiRowHtml({ tag: 'button', flush: true, cls: 'open', html: '<span class="nm">Корзина, открыта</span><span class="mt">Пусто</span><span class="ui-chev side"></span>' }) + '</div>' +
+  '<div class="surface">' + uiRowHtml({ still: true, html: '<span class="tx sm-num">1</span><span class="nm">Вход в подземелье (.still)</span><span class="ui-status">Пусто</span>' }) +
+  uiRowHtml({ two: true, html: '<span class="ic">' + sv('search') + '</span><span class="nm">Две строки (.two): имя и под ним отрывок заметки, который переносится на вторую строку</span>' }) +
+  uiRowHtml({ plate: true, still: true, none: true, html: '<span class="nm">Читаю dndbeyond.com…</span>' + uiButtonHtml({ kind: 'link', label: 'Отмена' }) }) +
+  uiRowHtml({ plate: true, still: true, two: true, err: true, html: '<span class="nm">https://example.org/goblin<span style="display:block;font-size:11px;color:var(--g-body)">Не нашёл блок характеристик (.err)</span></span>' +
+    uiButtonHtml({ kind: 'link', label: 'Повторить' }) }) +
+  uiRowHtml({ still: true, flush: true, two: true, html: '<span class="tx">Отменить</span><span style="margin-left:auto;display:flex;gap:4px"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Z</span></kbd></span>' }) + '</div></div>');
+const tree = (d, label, extra = {}) => uiRowHtml(Object.assign({ tree: true, attrs: { style: '--depth:' + d },
+  html: '<span class="nw-tw"></span><span class="ic nw-ti">' + sv('file') + '</span><span class="nm nw-tn">' + label + '</span>' }, extra));
+add('<h3>дерево Заметок, 28 (.tree), отступ --depth; заголовок раздела (.ui-stitle)</h3><div class="row"><div class="surface">' +
+  uiRowHtml({ tree: true, still: true, cls: 'sec', html: '<span class="nw-tw"></span><span class="nm nw-tn ui-stitle">Фракции</span>' }) +
+  tree(0, 'Кампания') + tree(1, 'Баровия', { on: true }) + tree(2, 'Деревня', { cls: 'lit' }) + tree(2, 'Замок Равенлофт', { cls: 'off' }) + '</div></div>');
+
+// ── Table cells ──
+add('<h2>Ячейка таблицы (.ui-cell)</h2>');
+const tr = (cls, nm) => '<tr class="' + cls + '"><td class="ui-cell tick"><span class="bs-cb' + (cls === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' + nm +
+  (cls === 'open' ? '<span class="ui-status on bs-new">Новое</span>' : '') + '</td><td class="ui-cell num">' + uiThingHtml({ label: '1/2', cls: 'bs-crb' }) +
+  '</td><td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>';
+add('<h3>таблица: заголовки (.head .sort), имя (.nm), источник (.dim), галочки (.tick); строка в покое, отмечена (.sel), открыта (.open)</h3>' +
+  '<div class="row"><div class="surface flat" style="width:520px"><table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th>' +
+  '<th class="ui-cell head sort num">ПО</th><th class="ui-cell head sort">Размер</th><th class="ui-cell head sort">Источник</th></tr></thead><tbody>' +
+  tr('', 'Гоблин-шаман') + tr('sel', 'Огр') + tr('open', 'Вампир-отродье') + '</tbody></table></div></div>');
+const pill = '<span class="ui-pill cb-pill"><span class="ui-thing mute pb"><span>Бонус</span></span><span class="ui-thing pn"><span class="px">2×</span><span>Когти</span></span>' +
+  '<span class="ui-thing lift ph"><span>+5</span></span><span class="ui-thing pd" style="--c:#d98b5f"><span>2к6+3</span></span></span>';
+add('<h3>строка боя: поля (.field), инициатива (.raised), состояния и квадрат добавления, атаки (.wrap)</h3><div class="row"><div class="grid-row">' +
+  '<div class="cb-row side-enemy"><div class="ui-cell field raised cb-cell num init"><input value="14"></div>' +
+  '<div class="ui-cell field cb-cell name"><input value="Огр" style="width:auto;field-sizing:content"><span class="cb-conds">' +
+  uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + uiThingHtml({ clip: true, label: '+2', cls: 'cb-chip more' }) + '</span>' +
+  '<button class="ui-thing add cb-addcond" style="display:inline-flex">' + uiIcon('plus', 12, 2) + '</button></div>' +
+  '<div class="ui-cell field cb-cell hp"><input value="-12"></div><div class="ui-cell field cb-cell num ac"><input value="11"></div>' +
+  '<div class="ui-cell wrap cb-cell atk"><span class="cb-atk pills">' + pill + '</span></div></div></div></div>');
+
+// ── Things ──
+add('<h2>Вещь, пилюля (.ui-thing)</h2><h3>20: в покое, состояние (.warn), попадание (.lift), бонус (.mute); 24 в тексте (.text), потрачено (.done); квадрат добавления (.add) в покое и открыт</h3><div class="row">' +
+  uiThingHtml({ label: '1/4' }) + uiThingHtml({ kind: 'warn', label: 'Ослеплён' }) + uiThingHtml({ kind: 'lift', label: '+7' }) + uiThingHtml({ kind: 'mute', label: 'Бонус' }) +
+  uiThingHtml({ kind: 'text', label: 'Огненный шар' }) + uiThingHtml({ kind: 'text', done: true, label: 'Щит' }) +
+  '<button class="ui-thing add">' + uiIcon('plus', 12, 2) + '</button><button class="ui-thing add open">' + uiIcon('plus', 12, 2) + '</button></div>');
+add('<h3>атака из вещей (.ui-pill); не разобранная (.fb)</h3><div class="row">' + pill +
+  '<span class="ui-pill fb cb-pill"><span class="ui-thing pn"><span>Дыхание</span></span></span></div>');
+add('<h2>Управление вещью (.ui-thing-ctl), слово статуса (.ui-status), клавиша (.ui-key)</h2><h3>уровень заклинаний; слово в покое, синее (.on), зелёное (.live); клавиши со словом и со стрелкой</h3><div class="row">' +
+  '<span class="ui-thing-ctl"><span>3 уровень</span></span>' + uiThingHtml({ kind: 'text', label: 'Контрзаклинание' }) +
+  '<span class="ui-status">Пусто</span><span class="ui-status on">Установлена</span><span class="ui-status live">На ТВ</span>' +
+  '<kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Shift+S</span></kbd><kbd class="ui-key">' + uiIcon('open', 11, 2.4) + '</kbd></div>');
+
+// ── Rail ──
+const rail = (cls, label, extra = '') => '<button class="ui-rail ' + cls + '"' + extra + '><span class="rail-ind">' + uiIcon('book', 16, 1.6) + '</span><span class="rail-lbl">' + label + '</span></button>';
+add('<h2>Квадрат рельса (.ui-rail)</h2><h3>в покое, открытая вкладка (.active), окно открыто (.win), свободное окно открыто (.free.active.win), недоступна</h3><div class="row">' +
+  '<div class="rail">' + rail('', 'Музыка') + rail('active', 'Звуки') + rail('win', 'Заметки') + rail('free active win', 'Бои') + rail('', 'Справка', ' disabled') + '</div></div>');
+
+// ── Window parts ──
+add('<h2>Шапка окна (.ui-whead), заголовок (.ui-wtitle), подвал (.ui-wfoot)</h2>');
+add('<h3>48: заголовок, число, закрыть; с кнопок слева (.tools); 42 в доке (.dock); подвал</h3><div class="row"><div class="surface win">' +
+  '<div class="ui-whead"><span class="ui-wtitle">Текст модуля</span><span class="sm-wcount">24</span><span class="sm-sp"></span>' + uiButtonHtml({ kind: 'icon', icon: 'x' }) + '</div>' +
+  '<div class="ui-whead tools">' + uiButtonHtml({ kind: 'icon', icon: 'collapse' }) + uiButtonHtml({ kind: 'icon', icon: 'next' }) +
+  '<div class="nw-crumbs"><span class="nw-crumb">Кампания</span><span class="nw-sep">' + uiIcon('chev', 10) + '</span><span class="nw-crumb last">Баровия</span></div>' + uiButtonHtml({ kind: 'icon', icon: 'x' }) + '</div>' +
+  '<div class="ui-whead dock" style="justify-content:space-between"><span class="ui-wtitle">Музыка</span>' + uiButtonHtml({ kind: 'tertiary', dense: true, icon: 'plus', label: 'Добавить' }) + '</div>' +
+  '<div class="ui-wfoot">' + uiButtonHtml({ label: 'Отмена' }) + uiButtonHtml({ kind: 'primary', label: 'Показать на ТВ' }) + '</div></div></div>');
+add('<h2>Раздел: заголовок (.ui-stitle), строка заголовка (.ui-hrow), подзаголовок (.ui-sub), строка переключателя (.ui-swrow)</h2><div class="row"><div class="surface section">' +
+  '<div class="ui-hrow"><span class="ui-stitle">Сетка</span><span style="display:flex;align-items:center;gap:6px">' + uiButtonHtml({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
+  '<button class="dk-switch" role="switch" aria-checked="true"></button></span></div>' +
+  '<div class="dk-blk"><span class="ui-sub">Тип</span>' + uiWellHtml([{ icon: 'plan', on: true }, { icon: 'line' }]) + '</div>' +
+  '<div class="dk-swlist"><div class="ui-swrow"><span>Названия комнат</span><button class="dk-switch" role="switch" aria-checked="true"></button></div>' +
+  '<div class="ui-swrow"><span>Свет</span><button class="dk-switch" role="switch" aria-checked="false"></button></div></div>' +
+  '<div class="ui-stitle" style="display:flex"><span class="car sm-chev"></span><span>Встречается в</span><span class="n" style="font-weight:500;color:var(--g-dim)">3</span></div></div></div>');
+
+// ── Popover, toast ──
+add('<h2>Всплывашка (.ui-pop) и тост (.ui-toast)</h2><h3>260; узкая 200 (.narrow); широкая 320 (.wide)</h3><div class="row" style="align-items:flex-start">' +
+  ['', 'narrow', 'wide'].map((w) => '<div class="ui-pop ' + w + '"><div class="cp-adv-head"><span class="cp-adv-title">Цвет сетки</span>' + uiButtonHtml({ kind: 'icon', icon: 'x' }) +
+    '</div><div class="cp-adv-body">' + uiButtonHtml({ label: 'Сбросить' }) + '</div></div>').join('') + '</div>');
+add('<h3>иконка, сообщение, действие, закрыть, полоса таймера; одиночный (.solo)</h3><div class="row" style="flex-direction:column;align-items:flex-start">' +
+  '<div class="ui-toast">' + uiIcon('trash', 16) + '<span class="m">Карта «Склеп» в корзине</span>' + uiButtonHtml({ kind: 'accent', label: 'Вернуть' }) +
+  uiButtonHtml({ kind: 'icon', icon: 'x' }) + '<i class="timer" style="width:60%"></i></div>' +
+  '<div class="ui-toast solo">' + uiIcon('info', 16) + '<span class="m">Нечего отменять</span></div></div>');
+add('<h3>подсказка (.callout): заголовок, текст, действие</h3><div class="row"><div class="ui-toast callout"><b>Откройте комнату</b>' +
+  '<span>Нарисуйте комнату и щёлкните облако, чтобы игроки её увидели.</span>' + uiButtonHtml({ kind: 'accent', label: 'Понятно' }) + '</div></div>');
+
+// ── TV pill ──
+const tvIc = (k) => '<span class="ui-ic">' + uiIcon(k, 14) + '</span>';
+const live = '<span class="st"><i style="width:7px;height:7px;border-radius:50%;background:var(--b-icon)"></i><span>На ТВ</span></span><span class="ac">' + tvIc('x') + '<span>Остановить</span></span>';
+const tvPill = (cls, parts) => '<div class="ui-tvpill' + cls + '">' + uiButtonHtml({ over: true, on: true, cls: 'sw', html: '' }).replace('<span></span>', live) + parts + '</div>';
+add('<h2>Плашка ТВ (.ui-tvpill)</h2><h3>состояние, во весь экран, отправить; узкая (.tight)</h3><div class="row picture">' +
+  tvPill('', uiButtonHtml({ over: true, icon: 'open', label: 'Во весь экран' }) + uiButtonHtml({ over: true, icon: 'play', label: 'Отправить' })) +
+  tvPill(' tight', uiButtonHtml({ over: true, icon: 'open' }) + uiButtonHtml({ over: true, icon: 'play' })) + tvPill('', '') + '</div>');
+add('<h3>экран под «Показать на ТВ» (.over.dense с шевроном)</h3><div class="row picture">' + uiButtonHtml({ over: true, dense: true, label: 'Samsung TV', chevron: true }) + '</div>');
+});
+</script>
+</head>
+<body>
+<main id="specimen"></main>
+</body>
+</html>

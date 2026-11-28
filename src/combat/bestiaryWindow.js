@@ -189,12 +189,12 @@ const BSW_SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 
 // The shell's markup around the parts bestiary.js puts in its slots.
 function bswHtml(tools, top, list, page) {
-  return `<div class="bsw-head" id="bs-head">
-      <button class="nw-ib" id="bs-list-btn">${BSW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
-      <button class="nw-ib" id="bs-back" title="Back (Alt+Left)" disabled>${BSW_SVG('<path d="M15 6l-6 6 6 6"/>')}</button>
-      <button class="nw-ib" id="bs-fwd" title="Forward (Alt+Right)" disabled>${BSW_SVG('<path d="M9 6l6 6-6 6"/>')}</button>
+  return `<div class="ui-whead tools bsw-head" id="bs-head">
+      <button class="ui-btn icon" id="bs-list-btn">${BSW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
+      <button class="ui-btn icon" id="bs-back" title="Back (Alt+Left)" disabled>${BSW_SVG('<path d="M15 6l-6 6 6 6"/>')}</button>
+      <button class="ui-btn icon" id="bs-fwd" title="Forward (Alt+Right)" disabled>${BSW_SVG('<path d="M9 6l6 6-6 6"/>')}</button>
       <div class="nw-crumbs" id="bs-crumbs"></div>${tools}
-      <button class="nw-ib" data-a="close" title="Close (Esc)">${BSW_SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button>
+      <button class="ui-btn icon" data-a="close" title="Close (Esc)">${BSW_SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button>
     </div>${top}
     <div class="bsw-body"><div class="bsw-list" id="bs-list">${list}<div class="bsw-edge" id="bs-edge" title="Drag to resize"></div></div>${page}</div>`;
 }

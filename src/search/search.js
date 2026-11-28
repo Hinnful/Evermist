@@ -119,7 +119,7 @@ function _srBold(parent, text, q) {
 }
 
 function _srRow(row, q, i) {
-  const e = row.entry, el = _srEl('div', 'sr-row');
+  const e = row.entry, el = _srEl('div', 'ui-row sr-row');
   el.dataset.i = i;
   const pic = _srEl('span', e.kind === 'map' ? 'sr-thumb' : 'sr-ti');
   if (e.kind === 'map') { const u = thumbURLs.get(e.id); if (u) pic.style.backgroundImage = 'url("' + u + '")'; }
@@ -178,8 +178,8 @@ function _srShow(keep) {
 }
 
 function _srPaintOn() {
-  for (const el of _srList.querySelectorAll('.sr-row')) el.classList.toggle('on', +el.dataset.i === _srAt);
-  const on = _srList.querySelector('.sr-row.on');
+  for (const el of _srList.querySelectorAll('.sr-row')) el.classList.toggle('hot', +el.dataset.i === _srAt);
+  const on = _srList.querySelector('.sr-row.hot');
   if (on) on.scrollIntoView({ block: 'nearest' });
 }
 

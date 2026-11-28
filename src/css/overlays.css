@@ -46,14 +46,9 @@
   #cd-backdrop { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
   #cd-modal { outline: none; pointer-events: auto; }
   .cd-body { padding: 18px 18px 4px; }
-  #cd-title { line-height: 1.35; margin-bottom: 8px; }
+  #cd-title { margin-bottom: 8px; }
   /* pre-line keeps a caller's own line breaks. */
   .cd-msg { color: var(--g-body); white-space: pre-line; }
-  .cd-foot { border: 0; padding: 16px 18px 18px; }
-  /* A delete question's last button is the one destructive control that is red at rest. */
-  .cd-foot .sm-hbtn.danger { background: var(--r-solid); color: #fff; }
-  .cd-foot .sm-hbtn.danger:hover:not(:disabled) { background: var(--r-solid-h); color: #fff; }
-  .cd-foot .sm-hbtn.danger:active:not(:disabled) { background: var(--r-solid-p); color: #fff; }
   #cd-anchor.cd-solo #cd-cancel { display: none; }
 
   /* ===== SCENE FADE (player transition) ===== */

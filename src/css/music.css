@@ -6,18 +6,14 @@
   /* Players, not forms: Scene control's field rules stop here, and volume is always a slider. */
   .dk-player { padding: 14px 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--g-line); }
   .pl-top { display: flex; align-items: center; gap: 12px; }
-  .pl-play {
-    width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--g-text); color: var(--g-bg); cursor: var(--cur-pointer); transition: transform var(--m-hover) var(--m-move), background .12s;
-  }
-  .pl-play:hover { background: var(--g-text); transform: scale(1.04); }
+  .pl-play { flex: none; transition: transform var(--m-hover) var(--m-move), background .12s; }
+  .pl-play:hover { transform: scale(1.04); }
   .mu-resting .pl-play { opacity: 0.35; cursor: var(--cur-arrow); transform: none; }
-  .pl-meta { min-width: 0; flex: 1; }
+  .pl-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .pl-title { font: 600 14px/1.25 system-ui, -apple-system, sans-serif; color: var(--g-text);
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-resting .pl-title { color: var(--g-dim); font-weight: 500; }
-  .pl-sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; font: 400 11px/1 system-ui, sans-serif;
+  .pl-sub { display: flex; align-items: center; gap: 6px; font: 400 11px/1 system-ui, sans-serif;
             color: var(--g-dim); }
   .pl-sub > span:last-child { min-width: 0; line-height: 1.3; }
   .mu-resting .pl-sub .pl-bars { display: none; }
@@ -57,47 +53,22 @@
   .mu-filterfield input::placeholder { color: var(--g-dim); }
 
   .mu-list { padding-bottom: 12px; }
-  .mu-row {
-    display: flex; align-items: center; gap: 8px;
-    height: 32px; padding: 0 10px 0 14px;
-    font: 500 12px/1 system-ui, -apple-system, sans-serif; color: var(--g-text);
-    cursor: var(--cur-pointer);
-  }
-  .mu-row:hover { background: var(--g-hover); }
-  /* A row's texts and the Add plate's word trim to their capitals, so each centres on the row with its icon. */
-  .mu-row-name { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; text-box: trim-both cap alphabetic; }
-  .mu-row-meta { flex: none; font: 400 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim);
-                 font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
-  /* 11px meta beside a 12px name, lifted onto the name's baseline. */
-  .mu-row-meta, .sb-row .sb-count { translate: 0 calc(1cap / 22); }
-  .mu-row-on { background: var(--g-field); cursor: var(--cur-arrow); }
-  .mu-row-pick { background: var(--b-tint); color: var(--b-icon); }
-  .mu-row-pick .lib-ico { color: var(--b-icon); }
-  .mu-row-pick .mu-row-meta { color: var(--g-body); }
-  .mu-row-on .mu-row-name { color: var(--g-text); font-weight: 600; }
+  /* A track is a list row edge to edge (.ui-row.edge): the one playing is .play, a search's pick .on. */
+  /* 11px count beside a 12px name, lifted onto the name's baseline as a row's meta is. */
+  .sb-count { translate: 0 calc(1cap / 22); }
+  /* A click on the track playing does nothing. */
+  .mu-row-on { cursor: var(--cur-arrow); }
 
   /* ===== THE LIBRARY: Music, Sounds and Pictures (libraryList.js) ===== */
-  /* "+ Add" is a grey word button, icon and word, as every other labelled control in the dock. */
-  .dk-addb { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; border: 0; border-radius: 6px;
-             background: var(--g-field); color: var(--g-text); cursor: var(--cur-pointer);
-             font: 500 12px/1 system-ui, -apple-system, sans-serif; }
-  .dk-addb > span { text-box: trim-both cap alphabetic; }
-  .dk-addb:hover:not(:disabled) { background: var(--g-hover); }
-  .dk-addb:active:not(:disabled) { background: var(--g-pick); }
-  .dk-addb.lit { background: var(--g-pick); }
   /* The one empty state: a title, one line, the Add plate; the Campaign's callout wears it too. */
   .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; text-align: center; }
   .ui-empty b { font: 600 14px/18px system-ui, -apple-system, sans-serif; color: var(--g-text); }
   .ui-empty > span { max-width: 240px; font: 400 12px/16px system-ui, -apple-system, sans-serif; color: var(--g-dim); }
   .ui-empty .dk-addb { margin-top: 8px; }
   .mu-list { position: relative; user-select: none; }
-  .lib-ico { flex: none; color: var(--g-dim); }
   /* ⋯ shows on the item under the pointer only, so a list of a hundred is not a wall of buttons. */
-  .lib-more { width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 6px; display: none;
-              align-items: center; justify-content: center; background: transparent; color: var(--g-dim); cursor: var(--cur-pointer); }
-  .lib-more:hover { background: var(--g-field); color: var(--g-text); }
-  .lib-more:active { background: var(--g-hover); color: var(--g-text); }
-  .lib-more.lit { display: inline-flex; background: var(--g-pick); color: var(--g-text); }
+  .lib-more { flex: none; display: none; }
+  .lib-more.lit { display: inline-flex; }
   [data-lib-key]:hover > .lib-more, .lib-gh:hover > .lib-more { display: inline-flex; }
   .lib-dragging [data-lib-key]:hover > .lib-more { display: none; }
   /* Rename in place: the name plate's edit ring. */
@@ -105,17 +76,13 @@
               background: var(--plate-edit-bg); color: var(--plate-text); font: inherit; box-shadow: inset 0 0 0 1.5px var(--plate-edit-ring); outline: none; }
   .lib-gh .lib-edit { flex: none; min-width: 84px; field-sizing: content; font-weight: 600; }
 
-  /* Group headings, the scene library's way: a click folds, ⋯ holds Rename and Ungroup. */
-  .lib-gh { display: flex; align-items: center; gap: 6px; height: 32px; margin-top: 6px; padding: 0 8px 0 12px;
-            color: var(--g-text); font: 600 12px/1 system-ui, -apple-system, sans-serif; cursor: var(--cur-pointer); }
-  .lib-gh:hover { background: var(--g-hover); }
-  .lib-gh .car { color: var(--g-dim); }
-  .lib-gh .car { flex: none; transition: transform .12s; }
+  /* Group headings (.ui-row.edge.head), the scene library's way: a click folds, ⋯ holds Rename and Ungroup. */
+  .lib-gh { margin-top: 6px; }
+  .lib-sec .car { flex: none; color: var(--g-dim); transition: transform .12s; }
   .lib-sec.shut .car { transform: rotate(-90deg); }
   .lib-sec.shut .lib-body { display: none; }
-  .lib-gh .lib-name { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; text-box: trim-both cap alphabetic; }
-  .lib-gh .c { font-weight: 400; color: var(--g-dim); text-box: trim-both cap alphabetic; }
-  .lib-gh .sp { flex: 1; }
+  .lib-gh > .lib-name.nm { flex: 0 1 auto; }
+  .lib-sec .sp { flex: 1; }
   .lib-sec.lib-empty { display: none; }
   .lib-dragging .lib-sec.lib-empty { display: block; }
 
@@ -127,25 +94,17 @@
   .lib-line { position: absolute; left: 14px; right: 10px; height: 2px; border-radius: 999px; background: var(--b-icon); z-index: 2; pointer-events: none; }
   .lib-line.up { right: auto; width: 3px; height: auto; box-shadow: 0 0 6px var(--b-icon); }
   .lib-merge { background: var(--b-tint) !important; color: var(--b-icon); box-shadow: inset 0 0 0 1px var(--b-icon); border-radius: 6px; }
-  .lib-gh.lib-join { background: var(--b-tint); color: var(--b-icon); border-radius: 6px; }
   .lib-filedrop { box-shadow: inset 0 0 0 2px var(--b-icon); }
   .lib-menu { position: fixed; z-index: 610; }
-  .lib-menu .sm-mi svg { flex: none; }
-  /* Trimmed to their capitals, so the name and the key centre on the icons' line. */
-  .lib-menu .sm-mi .nm { overflow-x: clip; text-overflow: ellipsis; max-width: 220px; }
-  .lib-menu .sm-mi .nm, .lib-menu .sm-mi .ky { text-box: trim-both cap alphabetic; }
+  .lib-menu .sm-mi .nm { max-width: 220px; }
 
   /* ===== SOUNDS: rows, as Music's ===== */
-  .sb-row .sb-count { flex: none; font: 600 11px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-                      color: var(--g-text); opacity: .7; text-box: trim-both cap alphabetic; }
+  .sb-count { flex: none; font: 600 11px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+               color: var(--g-text); opacity: .7; text-box: trim-both cap alphabetic; }
   .sb-row { position: relative; }
   .sb-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--g-text); }
-  .sb-row-on { background: var(--g-field); }
-  .sb-row-on .lib-name { color: var(--g-text); font-weight: 600; }
   /* Stop every sound: the play button's shape on the field grey, greyed out while nothing plays. */
-  .sb-stop { background: var(--g-field); color: var(--g-text); }
-  .sb-stop:hover { background: var(--g-hover); }
-  .sb-stop:disabled { transform: none; background: var(--g-field); }
+  .sb-stop:disabled { transform: none; }
   .sb-resting .pl-title { color: var(--g-dim); font-weight: 500; }
   .sb-resting .pl-sub .pl-bars { display: none; }
 
@@ -171,14 +130,11 @@
   @keyframes muSpin { to { transform: rotate(360deg); } }
 
   .mu-picklist { flex: 1; }
-  .mu-pick { cursor: var(--cur-pointer); }
-  .mu-pick:hover { background: var(--g-hover); }
   .mu-pick-name { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
   .mu-pick-meta { flex: none; }
   /* A track already on disk is shown rather than hidden: pasting the same playlist before the
      next session is how the next ten get picked, so which ten are left has to be obvious. */
   .mu-pick-have { color: var(--g-dim); cursor: var(--cur-arrow); }
-  .mu-pick-have:hover { background: transparent; }
 
   /* The Player window is served from this same file, so the bubble has to be taken out there.
      It sits beside the other player-mode overrides' logic, not in a file of its own. */

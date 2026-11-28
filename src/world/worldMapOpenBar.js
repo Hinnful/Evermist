@@ -9,8 +9,8 @@ function worldMapOpenBarInit() {
   _wmBar.id = 'wm-bar';
   _wmBar.dataset.noI18n = '';
   _wmBar.innerHTML =
-    '<button class="wm-bar-open" title="' + t('Open') + '">' + uiIcon('open', 16, 1.9) + '<span>' + t('Open') + '</span></button>' +
-    '<button class="wm-bar-more" title="' + t('More') + '">' + uiIcon('more', 16) + '</button>';
+    uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14, 1.9), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
+    uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' });
   _wmBar.addEventListener('mousedown', e => e.stopPropagation());
   _wmBar.querySelector('.wm-bar-open').addEventListener('click', () => {
     const id = worldMapPicked()[0];

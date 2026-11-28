@@ -20,7 +20,7 @@ function initAbout() {
       '<div class="about-wordmark">EVERMIST</div>' +
       '<div class="about-version" id="about-version" style="display:none"></div>' +
       '<div class="about-repo">github.com/Hinnful/Evermist</div>' +
-      '<button type="button" class="about-link" id="about-whatsnew">What’s new</button>' +
+      '<button type="button" class="ui-btn link about-link" id="about-whatsnew"><span>What’s new</span></button>' +
       '<div class="about-update" id="about-update" style="display:none"></div>' +
     '</div>';
 

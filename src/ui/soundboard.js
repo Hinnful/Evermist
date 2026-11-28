@@ -203,12 +203,12 @@ function _sbRender() {
 function _sbRow(key) {
   const file = _sbPlayId(key), name = soundLabel(key);
   const row = document.createElement('div');
-  row.className = 'mu-row sb-row';
+  row.className = 'ui-row edge mu-row sb-row';
   row.dataset.libKey = key;
   row.dataset.file = file;
   row.title = t('{name}: click plays one more, right-click stops the newest', { name });
-  row.innerHTML = '<svg class="lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-    'stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="mu-row-name lib-name"></span><span class="sb-count"></span>';
+  row.innerHTML = '<svg class="ic lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="nm mu-row-name lib-name"></span><span class="sb-count"></span>';
   row.querySelector('.lib-name').textContent = name;
   row.append(libMoreBtn());
   row.insertAdjacentHTML('beforeend', '<span class="sb-bar"></span>');
@@ -410,7 +410,7 @@ function _sbPaint(file) {
   if (!row) return;
   const list = _sbPlaying[file];
   const n = list ? list.length : 0;
-  row.classList.toggle('sb-row-on', n > 0);
+  row.classList.toggle('play', n > 0);
   const newest = n ? list[n - 1] : null;
   const left = newest ? Math.max(0, 1 - (performance.now() - newest.start) / newest.dur) : 0;
   row.querySelector('.sb-bar').style.width = (left * 100) + '%';

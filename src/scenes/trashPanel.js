@@ -17,13 +17,12 @@ function trashPanelDrive(on) {
 }
 
 function _tpRow(item) {
-  const row = document.createElement('div');
-  row.className = 'dk-trash-row';
-  row.innerHTML = '<span class="dk-int-tx"><span class="nm"></span><span class="mt"></span></span><button class="dk-intbtn"></button>';
+  const row = uiRow({ two: true, cls: 'dk-trash-row', html: '<span class="dk-int-tx"><span class="nm"></span><span class="mt"></span></span>' +
+    uiButtonHtml({ layer: true, label: '' }) });
   row.querySelector('.nm').textContent = item.name || t('Unnamed map');
   row.querySelector('.mt').textContent = t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left');
   const back = row.querySelector('button');
-  back.textContent = t('Restore');
+  back.firstChild.textContent = t('Restore');
   back.dataset.restore = item.id;
   back.addEventListener('click', () => _tpRun(() => _tpRestore(item)));
   return row;

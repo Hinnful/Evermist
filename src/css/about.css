@@ -37,36 +37,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 3px;
     font: 400 11px/1 system-ui, -apple-system, sans-serif;
     color: var(--g-dim);
   }
-  #dock .about-update-btn {
-    font: 500 11px/1 system-ui, -apple-system, sans-serif;
-    color: var(--b-icon);
-    background: var(--b-tint);
-    border: 0;
-    border-radius: 6px;
-    padding: 4px 8px;
-    cursor: var(--cur-pointer);
-  }
-  #dock .about-update-btn:hover {
-    background: var(--b-tint-h);
-  }
   /* A text link, not a .cp-btn: the footer is four lines of quiet metadata and a filled button
      would outrank the mark beside it. */
-  #dock .about-link {
-    align-self: flex-start;
-    padding: 0;
-    border: none;
-    background: none;
-    font: 500 11px/1 system-ui, -apple-system, sans-serif;
-    color: var(--g-dim);
-    cursor: var(--cur-pointer);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  #dock .about-link:hover { color: var(--g-text); }
+  #dock .about-link { align-self: flex-start; }
 
   /* ===== WHAT'S NEW (changelog.js): the .sm-win shell at the list width =====
      One step above the legend it opens from. */
@@ -85,21 +61,13 @@
   }
   #cl-modal { z-index: 1; pointer-events: all; outline: none; }
   #cl-body { flex: 1; padding: 8px; }
-  .cl-row {
-    width: 100%; height: 32px; display: flex; align-items: center; gap: 8px;
-    padding: 0 8px; border: 0; border-radius: 6px; background: none; text-align: left;
-    color: var(--g-text); font: inherit; cursor: var(--cur-pointer);
-  }
-  .cl-row.bare { cursor: var(--cur-arrow); }
-  .cl-row:hover { background: var(--g-hover); }
+  /* Each release is a list row (.ui-row): version, note, the installed mark, the date, a chevron. */
+  .cl-row { width: 100%; }
   .cl-row .v { flex: none; width: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .cl-row .n { flex: 1; min-width: 0; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; color: var(--g-body); }
+  .cl-row .n { color: var(--g-body); }
   .cl-row .d { flex: none; color: var(--g-dim); }
-  /* Trimmed to their capitals, so the texts and the chip centre as one line. */
-  .cl-row > span:not(.sm-chev, .sm-chip), .cl-row .sm-chip > span { text-box: trim-both cap alphabetic; }
   .cl-row .sm-chev { transform: rotate(-90deg); transition: transform .12s; }
-  .cl-open { background: var(--g-field); border-radius: 6px; margin-bottom: 2px; }
-  .cl-open .cl-row:hover { background: none; }
+  .cl-open { background: var(--g-field); border-radius: 6px; }
   .cl-open .cl-row .n { color: var(--g-text); }
   .cl-open .sm-chev { transform: none; }
   .cl-body { padding: 0 10px 12px 62px; color: var(--g-body); }

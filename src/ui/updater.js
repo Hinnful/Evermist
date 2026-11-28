@@ -41,11 +41,7 @@ function initUpdater() {
     const label = document.createElement('span');
     label.textContent = t('Version {v} is ready', { v: status.version });
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'about-update-btn';
-    btn.textContent = 'Restart to update';
-    btn.addEventListener('click', installUpdateAfterSave);
+    const btn = uiButton({ kind: 'primary', dense: true, label: 'Restart to update', cls: 'about-update-btn', onClick: installUpdateAfterSave });
 
     slot.append(label, btn);
     upToast(t('Version {v} is ready to install', { v: status.version }), 'Restart now',
@@ -57,11 +53,7 @@ function initUpdater() {
     const label = document.createElement('span');
     label.textContent = 'Updates are manual on this platform';
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'about-update-btn';
-    btn.textContent = 'Open releases page';
-    btn.addEventListener('click', () => api.openReleasesPage());
+    const btn = uiButton({ kind: 'primary', dense: true, label: 'Open releases page', cls: 'about-update-btn', onClick: () => api.openReleasesPage() });
 
     slot.append(label, btn);
   }
@@ -73,11 +65,7 @@ function initUpdater() {
     const label = document.createElement('span');
     label.textContent = 'Move to Applications to get updates';
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'about-update-btn';
-    btn.textContent = 'Move and restart';
-    btn.addEventListener('click', () => api.moveToApplications());
+    const btn = uiButton({ kind: 'primary', dense: true, label: 'Move and restart', cls: 'about-update-btn', onClick: () => api.moveToApplications() });
 
     slot.append(label, btn);
     let offered = true;
@@ -137,20 +125,8 @@ function upToast(message, ctaLabel, onCta, hideMs) {
   msg.className = 'm';
   msg.textContent = message;
 
-  const cta = document.createElement('button');
-  cta.type = 'button';
-  cta.className = 'sm-hbtn primary';
-  cta.innerHTML = '<span></span>';
-  cta.firstChild.textContent = ctaLabel;
-  cta.addEventListener('click', () => { hideUpdateToast(); onCta(); });
-
-  const x = document.createElement('button');
-  x.type = 'button';
-  x.className = 'sm-x';
-  x.title = 'Dismiss';
-  x.setAttribute('aria-label', 'Dismiss');
-  x.innerHTML = uiIcon('x');
-  x.addEventListener('click', hideUpdateToast);
+  const cta = uiButton({ kind: 'accent', label: ctaLabel, onClick: () => { hideUpdateToast(); onCta(); } });
+  const x = uiButton({ kind: 'icon', icon: 'x', title: 'Dismiss', attrs: { 'aria-label': 'Dismiss' }, onClick: hideUpdateToast });
 
   _upToast.append(msg, cta, x);
   showToast(_upToast);

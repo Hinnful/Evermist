@@ -62,7 +62,7 @@ function _bcStripHtml(row, e) {
   if (d.ac) say.push(`<b>${_cbEsc(t('AC'))} ${v(d.ac[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.ac[1] || '—' }))}`);
   if (d.hp) say.push(`<b>${_cbEsc(t('HP'))} ${v(d.hp[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.hp[1] || '—' }))}`);
   const saved = _bcSavedRow === row.id && !row.sbChanged;
-  return `<span class="t" data-no-i18n>${say.join(' ')}</span><button class="sm-hbtn cb-save" data-save ${row.sbChanged ? '' : 'disabled'}>`
+  return `<span class="t" data-no-i18n>${say.join(' ')}</span><button class="ui-btn cb-save" data-save ${row.sbChanged ? '' : 'disabled'}>`
     + `<span data-no-i18n>${_cbEsc(t(saved ? 'Saved' : 'Save to Bestiary'))}</span></button>`;
 }
 
@@ -70,10 +70,10 @@ function bcHtml(row) {
   const e = _bcEntry(row), name = `<h2 data-no-i18n>${_cbEsc(row.name)}</h2>`;
   const head = bs.editing
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(cbRowBlock(row))}</div>
-        <button class="sm-hbtn primary bs-done" data-c="edit">${BS_ICONS.done}<span>Done</span></button></div>`
+        <button class="ui-btn primary" data-c="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t">${name}</div><div class="bs-tools">${bpRestoreHtml('data-c')}
-        <button class="bs-ib" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
-  e ? `<button class="bs-ib" data-c="book" title="Open the Bestiary entry">${uiIcon('book')}</button>` : ''}</div></div>`;
+        <button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
+  e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('book')}</button>` : ''}</div></div>`;
   return `${head}<div class="bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(cbRowBlock(row), bs.editing, !e, row.spent)}</div>`;
 }
 

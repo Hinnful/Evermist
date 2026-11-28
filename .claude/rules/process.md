@@ -71,14 +71,19 @@ rig runs or commits. Studies follow the `research` skill; UI options and new UI,
 - **Every DoD line is marked in the spec** after the main session re-checks it against the builder's report:
   `[rig: <scenario> "<check>"]`, `[unit: <test>]`, `[eye]` or `[unreachable: <what>; around: <check>]`. A
   reachable line is never reported unchecked. `ship.js --accept <spec>` refuses an unmarked line.
-- **A fix's scenario runs once and is deleted.** Only `blockers/`, `design-sweep` and `record.js` stay.
-- **While building, the rig is a probe, never a gate**, so variants come fast. The release gate runs the
-  blocker set on three platforms. The DM may ask for `blockers` at low priority.
-- **`/commit` runs the design sweep once, on a release that changes the app**, and ship.js refuses one whose app
-  files changed since the last clean sweep. Never during iterations, never in CI. It opens every screen and shoots
-  only the states drawn differently from a clean read; every fault it finds is fixed in that release. An audit walks `tools/rig/inventory.js`, never
-  a sample; its close-ups go to a fresh reviewer with only `design-system.md`; its report opens with what it did
-  not check; a finding the DM makes afterwards gets a line in `docs/decisions/audit-misses.md`.
+- **A fix's scenario runs once and is deleted.** Only `blockers/` and `record.js` stay.
+- **While building, the rig is a probe, never a gate**, so variants come fast.
+- **`/commit` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
+  lint, size guards, the components page, the blocker set at low priority, about four minutes); `ship.js` refuses a
+  release whose app files changed since the last clean run. CI runs the same set on the packaged app and every
+  platform. A red found locally costs minutes; one found in CI costs a whole gate.
+- **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
+  (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
+  `board-check`, locally and in CI (one runner, Noto Sans pinned). Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
+  text, a surface at the window's edge, a covered control and a control with no component, and never fail a
+  scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
+  only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
+  line in `docs/decisions/audit-misses.md`.
 - **Never ask the DM to hand-verify, run a build, or open Chrome.** Look, feel and speed are the DM's;
   correctness is Claude's. Backup, export and restore are the exception: their save dialog is native.
 

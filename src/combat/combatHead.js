@@ -4,11 +4,11 @@
 // suggestions the search and a row's Name field share.
 
 function cbHeadHtml() {
-  return `<div class="cb-head" data-drag><span id="cb-fightslot"></span>
-      <label class="sm-field cb-search">${uiIcon('search')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
+  return `<div class="ui-whead tools cb-head" data-drag><span id="cb-fightslot"></span>
+      <label class="ui-field sm-field cb-search">${uiIcon('search')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
       <span class="cb-sp"></span>
-      <button class="sm-hbtn primary ic n" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom', 15)}<span data-no-i18n></span></button>
-      <button class="sm-x" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
+      <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span data-no-i18n></span></button>
+      <button class="ui-btn icon" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
 }
 
 function initCombatHead() {
@@ -70,10 +70,10 @@ function _cbSuggestOpen(input, items, at, pick) {
   _cbSuggestClose();
   if (!items.length) return;
   const el = document.createElement('div');
-  el.className = 'cb-menu';
+  el.className = 'ui-menu cb-menu';
   el.id = 'cb-suggest';
   el.dataset.noI18n = ''; el.dataset.keepsFocus = '';
-  el.innerHTML = items.map((b, i) => `<div data-i="${i}" class="${i === at ? 'on' : ''}${b.isNew ? ' new' : ''}">${b.isNew ? uiIcon('plus') : ''}<span class="lb">${_cbEsc(b.label)}</span><span class="src">${_cbEsc(b.src)}</span></div>`).join('');
+  el.innerHTML = items.map((b, i) => `<div data-i="${i}" class="ui-menu-row${i === at ? ' hot' : ''}${b.isNew ? ' new' : ''}">${b.isNew ? uiIcon('plus') : ''}<span class="nm lb">${_cbEsc(b.label)}</span>${b.src ? `<span class="ky src">${_cbEsc(b.src)}</span>` : ''}</div>`).join('');
   // mousedown, not click: the field's blur would close the list first.
   el.addEventListener('mousedown', e => {
     e.preventDefault(); e.stopPropagation();
@@ -84,7 +84,7 @@ function _cbSuggestOpen(input, items, at, pick) {
     const d = e.target.closest('[data-i]');
     if (!d || !_cbSug) return;
     _cbSug.at = +d.dataset.i;
-    el.querySelectorAll('[data-i]').forEach((x, i) => x.classList.toggle('on', i === _cbSug.at));
+    el.querySelectorAll('[data-i]').forEach((x, i) => x.classList.toggle('hot', i === _cbSug.at));
   });
   document.body.appendChild(el);
   placeSurface(el, input, { side: 'below', gap: 4 });
@@ -116,7 +116,7 @@ function _cbSuggestKey(e) {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     _cbSug.at = ((_cbSug.at < 0 && e.key === 'ArrowUp' ? 0 : _cbSug.at) + (e.key === 'ArrowDown' ? 1 : -1) + _cbSug.items.length) % _cbSug.items.length;
-    _cbSug.el.querySelectorAll('[data-i]').forEach((d, i) => d.classList.toggle('on', i === _cbSug.at));
+    _cbSug.el.querySelectorAll('[data-i]').forEach((d, i) => d.classList.toggle('hot', i === _cbSug.at));
     return true;
   }
   if (e.key === 'Enter' && _cbSug.at >= 0) { e.preventDefault(); _cbSuggestPick(_cbSug.at); return true; }

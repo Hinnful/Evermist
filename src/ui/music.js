@@ -187,7 +187,7 @@ function _muRenderList() {
 
 function _muRenderRow(list, track) {
   const row = document.createElement('div');
-  row.className = 'mu-row' + (track.name === _muPlaying ? ' mu-row-on' : '') + (track.name === _muSearchPick ? ' mu-row-pick' : '');
+  row.className = 'ui-row edge mu-row' + (track.name === _muPlaying ? ' play mu-row-on' : '') + (track.name === _muSearchPick ? ' on' : '');
   row.dataset.track = track.name;
   row.dataset.libKey = track.name;
   if (track.name === _muPlaying) {
@@ -195,17 +195,17 @@ function _muRenderRow(list, track) {
     bars.className = 'pl-bars sm';
     bars.innerHTML = '<i></i><i></i><i></i>';
     row.appendChild(bars);
-  } else row.insertAdjacentHTML('beforeend', '<svg class="lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+  } else row.insertAdjacentHTML('beforeend', '<svg class="ic lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>');
 
   const label = document.createElement('span');
-  label.className = 'mu-row-name lib-name';
+  label.className = 'nm mu-row-name lib-name';
   label.textContent = track.display;
   label.title = track.display;
   row.appendChild(label);
 
   const meta = document.createElement('span');
-  meta.className = 'mu-row-meta';
+  meta.className = 'mt mu-row-meta';
   const secs = _muDurations[track.name];
   meta.textContent = secs ? formatDuration(secs) : formatBytes(track.size);
   row.append(meta, libMoreBtn());

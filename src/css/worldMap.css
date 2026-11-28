@@ -160,11 +160,6 @@
     transform: translate(-50%, -100%); border-radius: 10px; background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow);
   }
   #wm-bar.on { display: flex; }
-  #wm-bar button { width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--g-dim); cursor: var(--cur-pointer); display: grid; place-items: center; }
-  #wm-bar button:hover { background: var(--g-field); color: var(--g-text); }
-  #wm-bar .wm-bar-open { width: auto; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1; }
-  #wm-bar .wm-bar-open > span { text-box: trim-both cap alphabetic; }
-  #wm-bar .wm-bar-open, #wm-bar .wm-bar-open:hover { background: var(--b-solid); color: #fff; box-shadow: none; }
   #wm-bar::after {
     content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: var(--panel-bg);
     border-right: var(--panel-border); border-bottom: var(--panel-border); transform: rotate(45deg);
@@ -184,7 +179,6 @@
   body.world #wm-marker { order: 5; }
   body.world #wm-div { order: 6; }
   body.world #wm-find { order: 7; }
-  body.world #toolbar-bottom .tb-chev.open { color: var(--b-icon); }
   /* The options row is the scene's (Straight walls, Snap, the clouds): the Campaign has none of it. */
   body.world #context-row { visibility: hidden !important; }
   body.world #minimap-panel { display: none !important; }
@@ -214,7 +208,7 @@
   #wm-cols button:hover { background: var(--g-bg); }
   #wm-cols button.active, #wm-cols button.active:hover { background: var(--b-tint); color: var(--b-icon); }
   .wm-col-side { font-weight: 600; flex: none; }
-  .wm-col-nm { color: var(--g-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wm-col-nm { color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   #wm-cols button.active .wm-col-nm { color: var(--b-icon); }
   .wm-card[data-col]:not([data-col=""])::after, .wm-lm[data-col]:not([data-col=""])::after {
     content: attr(data-col); position: absolute; z-index: 2; box-sizing: border-box; min-width: calc(18px * var(--wz)); height: calc(18px * var(--wz)); padding: 0 calc(5px * var(--wz));
@@ -230,7 +224,7 @@
   #wm-party { pointer-events: none; }
   .wp-here { position: absolute; width: 0; height: 0; transition: left .4s cubic-bezier(.2, .8, .2, 1), top .4s cubic-bezier(.2, .8, .2, 1); }
   .wp-fix { position: absolute; left: 0; top: 0; transform: scale(calc(1.4 * var(--iz))); }
-  .wp-shadow { position: absolute; left: -11px; top: -4px; width: 22px; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0)); }
+  .wp-shadow { position: absolute; left: -11px; top: 0; translate: 0 -50%; width: 22px; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0)); }
   .wp-body {
     position: absolute; left: -18px; top: -56px; width: 36px; height: 44px; cursor: var(--cur-grab); pointer-events: auto;
     filter: drop-shadow(0 0 5px var(--b-tint-h)); animation: wpBob 2.6s ease-in-out infinite;

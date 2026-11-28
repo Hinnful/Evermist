@@ -25,15 +25,17 @@ function _bsFilterButton(F) {
   let val = '';
   if (F.range) { if (bs.f.cr[0] !== null || bs.f.cr[1] !== null) val = `${bs.f.cr[0] || '0'}–${bs.f.cr[1] || '30'}`; }
   else val = bs.f[F.k].length === 1 ? bs.f[F.k][0] : bs.f[F.k].length ? String(bs.f[F.k].length) : '';
-  return `<button class="bs-f ${val ? 'on' : ''}" data-filter="${F.k}"><span class="lb">${F.label}${val ? ` <span class="v" data-no-i18n>${_cbEsc(t(val))}</span>` : ''}</span><span class="car">▼</span></button>`;
+  return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${F.label}${val ? ` <span class="v" data-no-i18n>${_cbEsc(t(val))}</span>` : ''}</span><span class="ui-chev"></span></button>`;
 }
 
+// A link in the queue is a plate row (.ui-row.plate): a spinner, what it reads, the way out; a failed one says why in red.
+const _bsQRow = (html, err) => uiRowHtml({ plate: true, still: true, two: err, err, none: !err, cls: 'bs-q', html });
 function _bsQueueHtml() {
   return cbImportQueue.map(q => q.state === 'failed'
-    ? `<div class="bs-q err"><span class="u">${_cbEsc(q.url)}<span class="why">${_cbEsc(t(q.why))}</span></span>
-        <button data-q="retry" data-qid="${q.id}">Retry</button><button class="dim" data-q="drop" data-qid="${q.id}">Remove</button></div>`
-    : `<div class="bs-q"><span class="bs-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
-        <span class="u">${t(q.state === 'waiting' ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(q.host) })}</span><button data-q="drop" data-qid="${q.id}">Cancel</button></div>`).join('');
+    ? _bsQRow(`<span class="nm">${_cbEsc(q.url)}<span class="why">${_cbEsc(t(q.why))}</span></span>
+        <button class="ui-btn link" data-q="retry" data-qid="${q.id}"><span>Retry</span></button><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>Remove</span></button>`, true)
+    : _bsQRow(`<span class="bs-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
+        <span class="nm">${t(q.state === 'waiting' ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(q.host) })}</span><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>Cancel</span></button>`)).join('');
 }
 
 function _bsCrTitle(cr) {
@@ -43,25 +45,25 @@ function _bsCrTitle(cr) {
 }
 
 function _bsCell(b, k) {
-  if (k === 'cr') return `<td class="num"><span class="bs-crb"${_bsCrTitle(bsCr(b))}>${_cbEsc(bsCr(b))}</span></td>`;
-  if (k === 'name') return `<td class="nm">${_cbEsc(b.name)}${bs.fresh.has(b.id) ? '<span class="bs-new">' + t('New') + '</span>' : ''}</td>`;
-  if (k === 'size') return `<td>${_cbEsc(t(bsSize(b)))}</td>`;
-  if (k === 'type') return `<td>${_cbEsc(t(bsType(b)))}</td>`;
-  if (k === 'ac' || k === 'hp') return `<td class="num">${_cbEsc(combatFirstNum(b[k]) || '—')}</td>`;
-  return `<td class="src">${_cbEsc(b.source || '')}</td>`;
+  if (k === 'cr') return `<td class="ui-cell num"><span class="ui-thing bs-crb"${_bsCrTitle(bsCr(b))}><span>${_cbEsc(bsCr(b))}</span></span></td>`;
+  if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(b.name)}${bs.fresh.has(b.id) ? '<span class="ui-status on bs-new">' + t('New') + '</span>' : ''}</td>`;
+  if (k === 'size') return `<td class="ui-cell">${_cbEsc(t(bsSize(b)))}</td>`;
+  if (k === 'type') return `<td class="ui-cell">${_cbEsc(t(bsType(b)))}</td>`;
+  if (k === 'ac' || k === 'hp') return `<td class="ui-cell num">${_cbEsc(combatFirstNum(b[k]) || '—')}</td>`;
+  return `<td class="ui-cell dim src">${_cbEsc(b.source || '')}</td>`;
 }
 
 function _bsTableHtml(list) {
   if (!list.length) {
-    return `<div class="bs-empty"><b>${_bsAll().length ? 'Nothing matches' : 'No monsters yet'}</b>${
-      _bsAll().length ? 'Loosen a filter, or <button class="bs-link" data-a="clear">clear them all</button>.' : 'Import from a link or a PDF book, or add a new one.'}</div>`;
+    return `<div class="bs-empty"><b>${_bsAll().length ? 'Nothing matches' : 'No monsters yet'}</b><span>${
+      _bsAll().length ? 'Loosen a filter, or <button class="ui-btn link" data-a="clear"><span>clear them all</span></button>.' : 'Import from a link or a PDF book, or add a new one.'}</span></div>`;
   }
   const cols = bswdCols();
   // The arrow is an icon after the title, pointing up while the sort ascends.
   const arrow = k => bs.sort.k === k ? `<span class="ar${bs.sort.d > 0 ? '' : ' dn'}">${uiIcon('open', 12)}</span>` : '';
-  return `<table class="bs-t"><thead data-no-i18n><tr><th class="cbc"></th>${cols.map(([k, l, c]) => `<th class="${c || ''}" data-sort="${k}">${_cbEsc(t(l))}${arrow(k)}</th>`).join('')}</tr></thead>
+  return `<table class="bs-t"><thead data-no-i18n><tr><th class="ui-cell head tick cbc"></th>${cols.map(([k, l, c]) => `<th class="ui-cell head sort${c ? ' ' + c : ''}" data-sort="${k}">${_cbEsc(t(l))}${arrow(k)}</th>`).join('')}</tr></thead>
     <tbody data-no-i18n>${list.map(b => `<tr class="${bs.picked.has(b.id) ? 'sel' : ''} ${bs.open === b.id ? 'open' : ''}" data-id="${b.id}">
-      <td class="cbc"><span class="bs-cb ${bs.picked.has(b.id) ? 'on' : ''}" data-tick></span></td>${cols.map(([k]) => _bsCell(b, k)).join('')}</tr>`).join('')}</tbody></table>`;
+      <td class="ui-cell tick cbc"><span class="bs-cb ${bs.picked.has(b.id) ? 'on' : ''}" data-tick></span></td>${cols.map(([k]) => _bsCell(b, k)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 // The pencil's ink, stroke included, spans 3.8 to 20.2 of its 24 box: centred, so it stands on a name's capitals by its box.
@@ -75,12 +77,12 @@ const BS_ICONS = {
 function _bsPageHtml(b) {
   const head = bs.editing
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(b)}</div>
-        <button class="sm-hbtn primary bs-done" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
+        <button class="ui-btn primary" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(b.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(b.source || t('no source'))}</div></div>
-        <div class="bs-tools">${bpRestoreHtml('data-a')}<button class="bs-ib" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
-          <button class="bs-ib" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
-          <button class="bs-ib danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
-        <span class="bs-div"></span><button class="bs-ib" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
+        <div class="bs-tools">${bpRestoreHtml('data-a')}<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
+          <button class="ui-btn icon" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
+          <button class="ui-btn icon danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
+        <span class="bs-div"></span><button class="ui-btn icon" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
   return `${head}<div class="bs-page-body">${bpHtml(b, bs.editing, false, bpEntrySpent(b))}</div>`;
 }
 
@@ -99,11 +101,11 @@ function bestiaryRender() {
   tick.title = bs.picked.size ? t('Clear the selection') : t('Select all');
   panel.querySelector('.bs-importbar').style.display = bs.importing ? '' : 'none';
   panel.querySelector('.bs-fbtns').innerHTML = BS_FILTERS.filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
-    + `<button class="bs-link" data-a="more"><span>${bs.more ? 'Fewer filters' : 'More filters'}</span></button>`
-    + (bsFiltered(bs.f) ? '<button class="bs-link" data-a="clear"><span>Clear all</span></button>' : '');
+    + `<button class="ui-btn link" data-a="more"><span>${bs.more ? 'Fewer filters' : 'More filters'}</span></button>`
+    + (bsFiltered(bs.f) ? '<button class="ui-btn link" data-a="clear"><span>Clear all</span></button>' : '');
   panel.querySelector('.bs-shown').textContent = t('{shown} of {all} monsters', { shown: list.length, all: _bsAll().length });
   const queue = _bsEl('bs-queue');
-  queue.innerHTML = (cbBookReading ? `<div class="bs-q"><span class="bs-spin"></span><span class="u">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span></div>` : '') + _bsQueueHtml();
+  queue.innerHTML = (cbBookReading ? _bsQRow(`<span class="bs-spin"></span><span class="nm">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span>`) : '') + _bsQueueHtml();
   queue.style.display = cbImportQueue.length || cbBookReading ? '' : 'none';
   const table = _bsEl('bs-table'), top = table.scrollTop;
   table.innerHTML = _bsTableHtml(list);
@@ -154,18 +156,18 @@ function _bsFilterPop(anchor, k) {
   _bsClosePop();
   if (same) return;
   const F = BS_FILTERS.find(x => x.k === k), el = document.createElement('div');
-  el.className = 'bs-pop';
+  el.className = 'ui-menu bs-pop';
   el.dataset.k = k;
   if (F.range) {
     const opts = (v, none) => `<option value="">${none}</option>` + BS_CRS.map(c => `<option ${v === c ? 'selected' : ''}>${c}</option>`).join('');
-    el.innerHTML = `<div class="top"><span class="lbl">Challenge</span><button data-p="none">${uiIcon('reset', 13)}<span>Clear</span></button></div>
-      <div class="range"><select data-r="0">${opts(bs.f.cr[0], 'From 0')}</select><span>to</span><select data-r="1">${opts(bs.f.cr[1], 'Up to 30')}</select></div>`;
+    el.innerHTML = `<div class="top"><span class="lbl">Challenge</span><button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>
+      <div class="range"><select class="ui-field" data-r="0">${opts(bs.f.cr[0], 'From 0')}</select><span>to</span><select class="ui-field" data-r="1">${opts(bs.f.cr[1], 'Up to 30')}</select></div>`;
     el.addEventListener('change', e => { bs.f.cr[+e.target.dataset.r] = e.target.value || null; bestiaryRender(); });
   } else {
     const draw = () => {
-      el.innerHTML = `<div class="top"><button data-p="all"><span>Select all</span></button><button data-p="none">${uiIcon('reset', 13)}<span>Clear</span></button></div>
-        <div class="opts" data-no-i18n>${bsOptions(_bsAll(), bs.f, k).map(o => `<div class="o" data-v="${_cbEsc(o.value)}">
-          <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span>${_cbEsc(t(o.value))}</span><span class="c">${o.count}</span></div>`).join('')}</div>`;
+      el.innerHTML = `<div class="top"><button class="ui-btn" data-p="all"><span>Select all</span></button><button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>
+        <div class="opts" data-no-i18n>${bsOptions(_bsAll(), bs.f, k).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
+          <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(t(o.value))}</span><span class="ky c">${o.count}</span></div>`).join('')}</div>`;
     };
     draw();
     el.addEventListener('click', e => {
@@ -189,9 +191,9 @@ function _bsFilterPop(anchor, k) {
 function _bsImportMenu(anchor) {
   _bsClosePop();
   const el = document.createElement('div');
-  el.className = 'bs-pop bs-menu';
-  el.innerHTML = `<div class="it" data-m="links">Paste links<small>One or many monster pages, from any site</small></div>
-    <div class="it" data-m="file">From a file<small>An Evermist export (.json) or a PDF book</small></div>`;
+  el.className = 'ui-menu bs-pop bs-menu';
+  el.innerHTML = `<div class="ui-menu-row two it" data-m="links">Paste links<small>One or many monster pages, from any site</small></div>
+    <div class="ui-menu-row two it" data-m="file">From a file<small>An Evermist export (.json) or a PDF book</small></div>`;
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
@@ -415,28 +417,28 @@ function initBestiary() {
   panel.className = 'bsw';
   panel.tabIndex = -1;
   panel.hidden = true;
-  const ib = (a, icon, title) => `<button class="nw-ib bsw-ic" data-a="${a}" title="${title}">${uiIcon(icon)}</button>`;
+  const ib = (a, icon, title) => `<button class="ui-btn icon bsw-ic" data-a="${a}" title="${title}">${uiIcon(icon)}</button>`;
   panel.innerHTML = bswHtml(`<span class="bsw-hslot" id="bs-hslot"></span>
-      <button class="sm-hbtn bsw-lb" data-a="new">${uiIcon('plus')}<span>New monster</span></button>
-      <button class="sm-hbtn primary bsw-lb" data-a="import"><span>Import</span><span class="sm-chev"></span></button>
+      <button class="ui-btn bsw-lb" data-a="new">${uiIcon('plus')}<span>New monster</span></button>
+      <button class="ui-btn primary bsw-lb" data-a="import"><span>Import</span><span class="ui-chev"></span></button>
       ${ib('new', 'plus', 'New monster')}${ib('import', 'download', 'Import')}`,
   `<div class="bs-importbar">
       <textarea id="bs-links" spellcheck="false" placeholder="Paste one or more monster page links, one per line"></textarea>
-      <div class="col"><button class="sm-hbtn primary" data-a="go"><span>Import</span></button><button class="sm-hbtn" data-a="no-import"><span>Cancel</span></button></div>
+      <div class="col"><button class="ui-btn primary" data-a="go"><span>Import</span></button><button class="ui-btn" data-a="no-import"><span>Cancel</span></button></div>
     </div>
     <div class="bsw-top" id="bs-top">
     <div class="sm-ltb bs-filters">
       <span class="sm-tick" id="bs-tickall"></span>
       <span class="bs-fbtns"></span>
       <span class="bs-acts"><span class="cnt on bs-picked"></span>
-        <button class="sm-hbtn" data-a="dup" title="Duplicate">${uiIcon('dup')}<span>Duplicate</span></button>
-        <button class="sm-hbtn" data-a="export" title="Export">${uiIcon('export')}<span>Export</span></button>
-        <button class="sm-hbtn danger" data-a="del" title="Delete">${uiIcon('trash')}<span>Delete</span></button></span>
+        <button class="ui-btn" data-a="dup" title="Duplicate">${uiIcon('dup')}<span>Duplicate</span></button>
+        <button class="ui-btn" data-a="export" title="Export">${uiIcon('export')}<span>Export</span></button>
+        <button class="ui-btn danger" data-a="del" title="Delete">${uiIcon('trash')}<span>Delete</span></button></span>
       <span class="end bs-shown"></span>
     </div>
     <div id="bs-queue" class="bs-queue" style="display:none"></div></div>`,
-  `<div class="bsw-ltop" id="bs-ltop"><label class="sm-field">${uiIcon('search')}<input id="bs-search" placeholder="Search by name" spellcheck="false" autocomplete="off"></label>
-      <button class="sm-hbtn bsw-fold" id="bs-fold" title="Filters">${uiIcon('filter')}</button></div>
+  `<div class="bsw-ltop" id="bs-ltop"><label class="ui-field sm-field">${uiIcon('search')}<input id="bs-search" placeholder="Search by name" spellcheck="false" autocomplete="off"></label>
+      <button class="ui-btn icon" id="bs-fold" title="Filters">${uiIcon('filter')}</button></div>
     <div id="bs-table"></div>`,
   `<div id="bs-page" style="display:none"></div>
     <input type="file" id="bs-file" accept=".json,.pdf,application/json,application/pdf" style="display:none">`);

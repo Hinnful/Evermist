@@ -18,8 +18,8 @@ function _cbSumHtml(v) { return v === null ? '' : uiIcon('equals') + '<span>' + 
 function _cbCondChips(r) {
   if (!r.conds.length) return '';
   const all = _cbEsc(r.conds.map(c => t(c)).join(', '));
-  return `<span class="cb-chip" data-cond title="${all}">${_cbEsc(r.conds[0])}</span>${
-    r.conds.length > 1 ? `<span class="cb-chip more" data-cond title="${all}" data-no-i18n>+${r.conds.length - 1}</span>` : ''}`;
+  return `<span class="ui-thing warn clip cb-chip" data-cond title="${all}">${_cbEsc(r.conds[0])}</span>${
+    r.conds.length > 1 ? `<span class="ui-thing clip cb-chip more" data-cond title="${all}" data-no-i18n>+${r.conds.length - 1}</span>` : ''}`;
 }
 
 function _cbHpClass(hp) { return hp.down ? 'dead' : hp.bloodied ? 'low' : ''; }
@@ -36,16 +36,16 @@ function _cbRowHtml(r, shown, ex) {
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(hp), r.id === shown ? 'shown' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
-      <div class="cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
-      <div class="cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span><button class="cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button></div>
-      <div class="cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
-      <div class="cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
-      <div class="cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb)}
+      <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
+      <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span><button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button></div>
+      <div class="ui-cell field cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
+      <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
+      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb)}
         <span class="cb-acts">
-          <button class="cb-iconbtn" data-b="stat" title="Stat block">${uiIcon('book', 14)}</button>
-          <button class="cb-iconbtn" data-b="dup" title="Duplicate (Ctrl+D)">${CB_ICON_DUP}</button>
-          <span class="cp-tabs cb-side-switch">${['enemy', 'ally'].map(s => `<button class="cp-segtab${(r.side === 'ally') === (s === 'ally') ? ' active' : ''}" data-b="side" data-side="${s}" title="${s === 'ally' ? 'Ally' : 'Enemy'}">${uiIcon(s === 'ally' ? 'angel' : 'devil', 14)}</button>`).join('')}</span>
-          <button class="cb-iconbtn del" data-b="del" title="Delete">${uiIcon('trash', 14)}</button>
+          <button class="ui-btn icon dense" data-b="stat" title="Stat block">${uiIcon('book')}</button>
+          <button class="ui-btn icon dense" data-b="dup" title="Duplicate (Ctrl+D)">${CB_ICON_DUP}</button>
+          <span class="ui-well dense cb-side-switch">${['enemy', 'ally'].map(s => `<button class="ui-well-item cp-segtab${(r.side === 'ally') === (s === 'ally') ? ' active' : ''}" data-b="side" data-side="${s}" title="${s === 'ally' ? 'Ally' : 'Enemy'}">${uiIcon(s === 'ally' ? 'angel' : 'devil', 14)}</button>`).join('')}</span>
+          <button class="ui-btn icon dense danger" data-b="del" title="Delete">${uiIcon('trash')}</button>
         </span></div>
     </div>`;
 }
@@ -62,7 +62,8 @@ function _cbDraw(list) {
   const shown = bcRowId(), ex = cbState.rows.filter(r => r.side !== 'ally' && !String(r.hp || '').trim() && combatFirstNum(cbRowBlock(r).hp)).slice(0, 2);   // the HP line's sample
   const { live, gone } = combatRenderOrder(cbState.rows);
   list.innerHTML = (cbState.rows.length ? '' : '<div class="cb-empty">No creatures yet.</div>') + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
-    (gone.length ? `<div class="cb-fold${_cbFoldOpen ? ' open' : ''}" data-fold><span class="sm-chev"></span><span>Defeated</span><span class="n" data-no-i18n>${gone.length}</span></div>` +
+    (gone.length ? uiRowHtml({ head: true, edge: true, cls: 'cb-fold' + (_cbFoldOpen ? ' fold-open' : ''), attrs: { 'data-fold': true },
+      html: `<span class="sm-chev"></span><span class="nm">${t('Defeated')}</span><span class="mt" data-no-i18n>${gone.length}</span>` }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
   cbSortRefresh(); cbHeadRefresh();

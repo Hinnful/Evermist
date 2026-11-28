@@ -6,14 +6,15 @@ say (tokens, sizes, radii, contrast, which selector is which atom) is
 
 ## CSS
 
-Split by screen region: `base.css`, `controlPanel.css`, `toolbar.css`, `roomCard.css`,
-`playerPane.css`, `legend.css`, `sceneManager.css`, `about.css`, `music.css`, `panes.css`,
-`combat.css`, `dock.css`, `notesWindow.css`, `worldMap.css`, `search.css`, `overlays.css`.
+`components.css` draws every atom of the design system, one component each; the rest is split by screen region:
+`base.css`, `controlPanel.css`, `toolbar.css`, `roomCard.css`, `playerPane.css`, `legend.css`, `sceneManager.css`,
+`about.css`, `music.css`, `panes.css`, `combat.css`, `dock.css`, `notesWindow.css`, `worldMap.css`, `search.css`,
+`overlays.css`.
 
 - **`index.html` has no `<style>` block.** A guard hook blocks one in the head.
 - **The `<link>` order in `index.html` IS the cascade.** `base.css` first (it defines
-  `--ui-zoom` and the motion tokens), `overlays.css` last. `dock.css` sits after every stylesheet whose
-  controls it reskins.
+  `--ui-zoom` and the motion tokens), `components.css` right after it, `overlays.css` last. `dock.css` sits after
+  every stylesheet whose controls it reskins.
 - **No stylesheet opens or closes a surface.** A window, menu, popup, pane, dialog or toast moves through
   `motion.js`; a `transition` or `animation` here rides the `--m-*` tokens, is the hover colour, plays a Loop or sits on
   an Exempt selector (design-system.md, "Motion"), and `designSystem.test.js` fails anything else.

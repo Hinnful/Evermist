@@ -14,8 +14,8 @@ const FOG_CLOUDS = [
 
 // The well of three clouds, shared with the selected room's popup, which words the titles its own way.
 function fogCloudsHtml(tips) {
-  return '<span class="fx-track">' + FOG_CLOUDS.map(([d, ic, tip]) =>
-    '<button type="button" class="mode-btn fx-dir" data-dir="' + d + '" title="' + t((tips && tips[d]) || tip) + '">' + uiIcon(ic, 18, 1.6) + '</button>').join('') + '</span>';
+  return uiWellHtml(FOG_CLOUDS.map(([d, ic, tip]) => ({ cls: 'fx-dir', title: t((tips && tips[d]) || tip), icon: uiIcon(ic, 18, 1.6),
+    attrs: { 'data-dir': d } })), { cls: 'fx-track' });
 }
 
 function initFogBar() {

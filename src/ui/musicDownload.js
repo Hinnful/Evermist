@@ -171,7 +171,7 @@ function _muRenderLookup() {
     const done = entry.have || entry.done;
     const picked = _muPicked.has(entry.id);
     const row = document.createElement('div');
-    row.className = 'sm-row mu-pick' + (done ? ' mu-pick-have' : '') + (picked ? ' sm-sel' : '');
+    row.className = 'ui-row sm-row mu-pick' + (done ? ' still mu-pick-have' : '') + (picked ? ' sel' : '');
 
     const box = document.createElement('span');
     box.className = 'sm-tick' + (done ? ' done' : picked ? ' on' : '');
@@ -184,7 +184,7 @@ function _muRenderLookup() {
     row.appendChild(label);
 
     const meta = document.createElement('span');
-    meta.className = entry.have && !entry.done ? 'sm-chip' : 'sm-num mu-pick-meta';
+    meta.className = entry.have && !entry.done ? 'ui-status' : 'sm-num mu-pick-meta';
     if (entry.failed) { meta.textContent = t('failed'); meta.classList.add('sm-err'); }
     else if (_muProgress[entry.id] !== undefined) meta.textContent = Math.round(_muProgress[entry.id]) + '%';
     else if (entry.done) meta.textContent = t('done');

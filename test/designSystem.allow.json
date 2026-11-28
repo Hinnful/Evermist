@@ -1,1 +1,12 @@
-{}
+{
+  "buttons": {
+    "src/player/tvControl.js": 1,
+    "src/world/worldMapColumns.js": 1
+  },
+  "owned": {
+    "button": {
+      "playerPane.css": 5,
+      "worldMap.css": 13
+    }
+  }
+}

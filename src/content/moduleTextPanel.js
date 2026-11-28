@@ -29,22 +29,22 @@ function _mtRenderModal(status, isError) {
     list.style.display = n ? '' : 'none';
     if (n) {
       const sub = document.createElement('div');
-      sub.className = 'sm-sub';
+      sub.className = 'ui-sub sm-sub';
       sub.textContent = t('Rooms found');
       list.appendChild(sub);
     }
     mtEntries.forEach(e => {
       const row = document.createElement('div');
-      row.className = 'sm-row mt-row';
+      row.className = 'ui-row still sm-row mt-row';
       const num = document.createElement('span');
-      num.className = 'sm-num mt-num';
+      num.className = 'tx sm-num mt-num';
       num.textContent = e.num;
       const nm = document.createElement('span');
-      nm.className = 'mt-name';
+      nm.className = 'nm mt-name';
       nm.dataset.noI18n = '';
       nm.textContent = e.name;
       const ch = document.createElement('span');
-      ch.className = e.body ? 'sm-num mt-chars' : 'sm-chip mt-chars mt-empty';
+      ch.className = e.body ? 'tx sm-num mt-chars' : 'ui-status mt-chars mt-empty';
       ch.textContent = e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : t('Empty');
       row.appendChild(num); row.appendChild(nm); row.appendChild(ch);
       list.appendChild(row);
@@ -246,13 +246,13 @@ let _mtActive = -1;      // keyboard-highlighted row
 
 function _mtBuildDropdown(identEl) {
   const dd = document.createElement('div');
-  dd.className = 'rp-mt-dd';
+  dd.className = 'ui-menu flush rp-mt-dd';
   dd.id = 'rp-mt-dd';
   dd.style.display = 'none';
   dd.innerHTML =
     '<div class="rp-mt-head" id="rp-mt-head"></div>' +
     '<div class="rp-mt-list" id="rp-mt-list"></div>' +
-    '<div class="rp-mt-foot"><button type="button" id="rp-mt-load"></button></div>';
+    '<div class="rp-mt-foot"><button type="button" class="ui-menu-row" id="rp-mt-load"><span class="nm"></span></button></div>';
   identEl.appendChild(dd);
 
   // ⚠ TWO listeners, and the split matters. mousedown only PREVENTS THE DEFAULT, or the pointer
@@ -301,19 +301,14 @@ function _mtRender() {
   const list = _mtEl('rp-mt-list');
   list.innerHTML = '';
   _mtShown.forEach((e, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'rp-mt-opt' + (i === _mtActive ? ' active' : '') +
-                  (placed.has(e.title) ? ' placed' : '');
-    b.dataset.idx = String(i);
+    const b = uiMenuRow({ label: e.name, noI18n: true, attrs: { 'data-idx': String(i) },
+      cls: 'rp-mt-opt' + (i === _mtActive ? ' hot' : '') + (placed.has(e.title) ? ' placed' : '') });
     const num = document.createElement('span');
     num.className = 'rp-mt-num';
     num.textContent = e.num + '.';
-    const nm = document.createElement('span');
-    nm.className = 'rp-mt-name';
-    nm.dataset.noI18n = '';
-    nm.textContent = e.name;
-    b.appendChild(num); b.appendChild(nm);
+    const nm = b.querySelector('.nm');
+    nm.classList.add('rp-mt-name');
+    b.insertBefore(num, nm);
     // Marked but still selectable — one heading can legitimately serve several polygons.
     if (placed.has(e.title)) {
       const dot = document.createElement('span');
@@ -331,7 +326,7 @@ function _mtRender() {
     list.appendChild(none);
   }
 
-  _mtEl('rp-mt-load').textContent = mtEntries.length
+  _mtEl('rp-mt-load').firstChild.textContent = mtEntries.length
     ? 'Replace module text…' : 'Load module text…';
 }
 

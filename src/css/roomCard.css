@@ -4,21 +4,17 @@
   .dk-room { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
   .dk-room::-webkit-scrollbar { width: 0; }
   .dk-rhead { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 14px 10px 0 12px; }
-  .dk-rhead .cp-adv-close { margin-top: 2px; flex: none; }
-  .dk-rhead .cp-adv-close:hover:not(:disabled) { color: var(--r-text); background: var(--r-tint); }
-  .dk-rhead .cp-adv-close:active:not(:disabled) { color: var(--r-text); background: var(--r-tint-p); }
+  .dk-rhead .ui-btn { flex: none; }
 
-  .rp-name, .rp-desc {
-    width: 100%; box-sizing: border-box; padding: 4px; border: 0; border-radius: 6px;
-    background: transparent; outline: none; transition: background .12s;
+  /* The name is a title field (.ui-field.title); the notes under it show their plate the same way. */
+  .rp-name { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; }
+  .rp-desc {
+    width: 100%; box-sizing: border-box; min-height: 120px; margin: 6px 0 0; padding: 4px 16px 12px; border: 0; border-radius: 0;
+    background: transparent; outline: none; transition: background .12s; resize: none; overflow: hidden;
+    color: var(--g-body); font: 400 13px/1.6 system-ui, -apple-system, sans-serif;
   }
-  .rp-name { flex: 1; min-width: 0; height: 28px; color: var(--g-text);
-             font: 600 14px/1.2 system-ui, -apple-system, sans-serif; text-overflow: ellipsis; }
-  .rp-desc { min-height: 120px; margin: 6px 0 0; padding: 4px 16px 12px; border-radius: 0; resize: none; overflow: hidden;
-             color: var(--g-body); font: 400 13px/1.6 system-ui, -apple-system, sans-serif; }
-  .rp-name:hover, .rp-desc:hover { background: var(--g-raised); }
-  .rp-name:focus, .rp-desc:focus { background: var(--g-raised); }
-  .rp-name::placeholder, .rp-desc::placeholder { color: var(--g-dim); font-weight: 400; }
+  .rp-desc:hover, .rp-desc:focus { background: var(--g-raised); }
+  .rp-desc::placeholder { color: var(--g-dim); font-weight: 400; }
 
 
   /* ===== MODULE TEXT DROPDOWN (the book, inside the name field) ===== */
@@ -28,13 +24,7 @@
      It sits INSIDE the room's header, absolutely positioned under the name, so the panel's zoom applies
      and it can never be left on screen when the tab goes. It covers the notes while open, which
      is the right trade: at that moment the DM is naming the room, not reading it. */
-  .rp-mt-dd {
-    position: absolute; left: 12px; right: 10px; top: 100%; z-index: 4;
-    background: var(--g-bg);
-    border: 1px solid var(--g-line); border-radius: 8px;
-    box-shadow: var(--pop-shadow);
-    overflow: hidden;
-  }
+  .rp-mt-dd { position: absolute; left: 12px; right: 10px; top: 100%; z-index: 4; }
 
   /* Progress, because "31 of 88 placed" is the one number that tells a DM mid-prep how much of
      the dungeon is left — and it is free here, since it is derived from the room names that are
@@ -49,14 +39,7 @@
   .rp-mt-list::-webkit-scrollbar { width: 6px; }
   .rp-mt-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.13); border-radius: 3px; }
 
-  .rp-mt-opt {
-    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px;
-    padding: 6px 10px 6px 6px; border: none; border-radius: 6px;
-    background: none; color: var(--g-text); cursor: var(--cur-pointer); text-align: left;
-    font: 400 12px/16px system-ui, -apple-system, sans-serif;
-  }
-  .rp-mt-opt:hover, .rp-mt-opt.active { background: var(--b-tint); color: var(--b-icon); }
-  .rp-mt-opt:hover .rp-mt-num, .rp-mt-opt.active .rp-mt-num { color: var(--b-icon); opacity: .75; }
+  .rp-mt-opt:is(:hover, .hot) .rp-mt-num { color: var(--b-icon); opacity: .75; }
   /* Tabular digits so the numbers form a column and the names line up beside them — a list of
      eighty rooms is scanned by number as much as by name. The floor is sized for the WIDEST key
      the parser produces, a prefixed number with a sub-location letter ("N6А."), because the
@@ -64,9 +47,8 @@
      a key wider than the floor widens its box and shoves that one row's name out of line. */
   .rp-mt-num {
     flex: none; min-width: 34px; text-align: right;
-    color: var(--g-dim); font-variant-numeric: tabular-nums;
+    color: var(--g-dim); font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic;
   }
-  .rp-mt-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Placed = this entry's title is already some room's name on this map. It is MARKED, not
      disabled, and the dot rather than a strikethrough is the reason why: sub-locations mean one
@@ -86,10 +68,4 @@
   /* The import panel's way in from here: the one moment a DM wants the module is the moment
      they are looking at this list. Scene control's Sources row is the other. */
   .rp-mt-foot { border-top: 1px solid var(--g-line); padding: 4px; }
-  .rp-mt-foot button {
-    width: 100%; padding: 6px 8px;
-    border: none; border-radius: 6px; background: none;
-    color: var(--b-icon); cursor: var(--cur-pointer); text-align: left;
-    font: 500 11px/1.25 system-ui, -apple-system, sans-serif;
-  }
-  .rp-mt-foot button:hover { background: var(--b-tint); }
+

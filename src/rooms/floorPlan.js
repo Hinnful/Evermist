@@ -205,8 +205,8 @@ function _fpBuildNotice() {
   const root = toastEl('fp-notice', 'plan');
   root.querySelector('.m').id = 'fp-notice-msg';
   root.insertAdjacentHTML('beforeend',
-    '<button type="button" class="sm-hbtn primary" id="fp-notice-cta"><span>Draw them</span></button>' +
-    '<button type="button" class="sm-x" id="fp-notice-x" title="Dismiss" aria-label="Dismiss">' + uiIcon('x') + '</button>');
+    uiButtonHtml({ kind: 'accent', label: 'Draw them', attrs: { id: 'fp-notice-cta' } }) +
+    uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Dismiss', attrs: { id: 'fp-notice-x', 'aria-label': 'Dismiss' } }));
   _fpNoticeRoot = root;
   document.getElementById('fp-notice-x').addEventListener('click', hideFloorPlanNotice);
   // A keystroke must not reach the global map shortcuts.

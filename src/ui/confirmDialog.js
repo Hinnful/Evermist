@@ -42,8 +42,8 @@ function _cdShowConfirm(o) {
   _cdEl('cd-cancel').innerHTML = '<span></span>';
   _cdEl('cd-cancel').lastChild.textContent = o.cancelLabel || 'Cancel';
   // Danger is about the ACTION, not the dialog: a question is not destructive, the
-  // button that answers it yes might be.
-  _cdEl('cd-ok').className = 'sm-hbtn ' + (o.danger ? 'danger' : 'primary');
+  // button that answers it yes might be. A delete question's last button is the one destructive control red at rest.
+  _cdEl('cd-ok').className = o.danger ? 'ui-btn danger solid' : 'ui-btn primary';
   _cdOnConfirm = typeof o.onConfirm === 'function' ? o.onConfirm : null;
   _cdOnCancel  = typeof o.onCancel  === 'function' ? o.onCancel  : null;
 
@@ -65,7 +65,7 @@ function _cdShowMessage(o) {
   _cdEl('cd-msg').textContent   = o.message || '';
   _cdEl('cd-ok').innerHTML = '<span></span>';
   _cdEl('cd-ok').lastChild.textContent = o.buttonLabel || 'OK';
-  _cdEl('cd-ok').className      = 'sm-hbtn primary';
+  _cdEl('cd-ok').className      = 'ui-btn primary';
   // Both slots hold the same handler: with nothing to decline, every way out is the same way out.
   const fn = typeof o.onClose === 'function' ? o.onClose : null;
   _cdOnConfirm = _cdOnCancel = fn;
@@ -107,10 +107,10 @@ function _cdBuild() {
   root.innerHTML =
     '<div id="cd-backdrop"></div>' +
     '<div id="cd-modal" class="sm-win w-s" tabindex="-1" role="alertdialog" aria-modal="true">' +
-      '<div class="sm-wbody cd-body"><div class="sm-wtitle" id="cd-title"></div><div class="cd-msg" id="cd-msg"></div></div>' +
-      '<div class="sm-wfoot cd-foot">' +
-        '<button type="button" class="sm-hbtn" id="cd-cancel"></button>' +
-        '<button type="button" class="sm-hbtn primary" id="cd-ok"></button>' +
+      '<div class="sm-wbody cd-body"><div class="ui-wtitle two sm-wtitle" id="cd-title"></div><div class="cd-msg" id="cd-msg"></div></div>' +
+      '<div class="ui-wfoot dialog sm-wfoot cd-foot">' +
+        '<button type="button" class="ui-btn" id="cd-cancel"></button>' +
+        '<button type="button" class="ui-btn primary" id="cd-ok"></button>' +
       '</div>' +
     '</div>';
   document.body.appendChild(root);
@@ -136,7 +136,7 @@ function _cdBuild() {
 function toastEl(id, icon, solo) {
   const el = document.createElement('div');
   el.id = id;
-  el.className = 'sm-toast' + (solo ? ' solo' : '');
+  el.className = 'ui-toast sm-toast' + (solo ? ' solo' : '');
   el.style.display = 'none';
   el.innerHTML = uiIcon(icon, 16) + '<span class="m"></span>';
   el.addEventListener('mousedown', e => e.stopPropagation());

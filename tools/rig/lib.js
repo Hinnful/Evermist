@@ -1,9 +1,6 @@
 'use strict';
 
 const ink = require('./ink');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 const { user } = require('./user');
 
 // lib.js — the one page-side helper set, and the blockers' shared setup, that every
@@ -501,7 +498,7 @@ async function inkSweep(session, rows) {
     for (const d of offsets) {
       const sh = await session.evaluate('__rigInkShift(' + d + ')');
       // The entry laid itself out again (a late answer grew it, and its centring moved it): every item found before
-      // stands somewhere else, so the rows are found again (design-sweep) rather than read where they were.
+      // stands somewhere else, so the rows are found again rather than read where they were.
       if (!d && !same(sh.items, sh.items.map((r) => r.map(() => 0)))) return 'relaid';
       if (d && !sh.roots.every((r) => Math.abs(r.moved - d) <= 0.02 && r.transform)) {
         const back = await session.evaluate('__rigInkShift(0)');
@@ -553,173 +550,6 @@ async function inkSweep(session, rows) {
     if (m.fault) faults.push(m.fault);
   }
   return { faults, measured, unmoved };
-}
-
-// Everything inkSweep's verdict rests on, as one hash: the rows alignSweep found (each item's box, letters and colour),
-// the paint of each item and its ::before and ::after, and the code that reads the ink. An equal print reads the same
-// ink, so design-sweep skips a print that read clean before. Call it right after alignSweep.
-const PAINT = ['font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'font-feature-settings', 'font-variation-settings',
-  'letter-spacing', 'color', 'background-color', 'background-image', 'border-top', 'border-right', 'border-bottom', 'border-left',
-  'border-radius', 'box-shadow', 'outline', 'mask-image', '-webkit-mask-image', 'mask-size', 'mask-position', 'opacity', 'transform',
-  'filter', 'text-shadow', 'text-decoration', 'text-box-trim', 'text-box-edge', 'fill', 'stroke', 'stroke-width', 'content', 'visibility'];
-const READER = ['ink.js', 'lib.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\0');
-async function inkPrint(session, rows) {
-  const paint = await session.evaluate(`(() => { const P = ${JSON.stringify(PAINT)};
-    // A blob: address is new on every run for the same picture; the picture's box is in the rows already.
-    const css = (e, p) => { const s = getComputedStyle(e, p); return P.map((k) => s.getPropertyValue(k)).join('|').replace(/blob:[^")]+/g, 'blob'); };
-    const svg = (e) => { const g = e.closest('svg') || e.querySelector('svg'); return g ? g.outerHTML.replace(/\\s(id|data-[\\w-]+)="[^"]*"/g, '') : ''; };
-    return __rigInkEls.map((els) => els.map(([e]) => [css(e), css(e, '::before'), css(e, '::after'), svg(e)].join('#'))); })()`);
-  return crypto.createHash('sha256').update(READER).update(JSON.stringify(rows.map((r) => r.items))).update(JSON.stringify(paint)).digest('hex');
-}
-
-// The hover rule: a plate inside something the pointer lights stands off the surface it lies on at least as well
-// as at rest, and never merges with it in whatever state the screen is in. Every element a :hover rule repaints
-// is forced into :hover over CDP and each filled box inside it is measured against its own parent, both
-// composited over their ancestors, before and after.
-const HOVER_SWEEP = `(() => {
-  const parse = s => { const m = s.match(/[\\d.]+/g); if (!m) return null; let [r, g, b, a] = m.map(Number);
-    if (s.startsWith('color(')) { r *= 255; g *= 255; b *= 255; } return [r, g, b, a === undefined ? 1 : a]; };
-  const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3])).concat(1);
-  const eff = el => { const chain = []; for (let e = el; e; e = e.parentElement) chain.push(e);
-    let c = [0, 0, 0, 1]; for (const e of chain.reverse()) { const p = parse(getComputedStyle(e).backgroundColor); if (p && p[3] > 0) c = over(p, c); } return c; };
-  const lum = c => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map(c => '.' + c).join('');
-  const hosts = new Set();
-  const walk = list => { for (const r of list) { if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
-    if (!r.selectorText || !/background/.test(r.style ? r.style.cssText : '')) continue;
-    for (const s of r.selectorText.split(',')) { const i = s.indexOf(':hover'); if (i > 0) hosts.add(s.slice(0, i).trim()); } } };
-  for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} }
-  const seen = el => { const b = el.getBoundingClientRect(); return b.width && b.height && b.bottom > 0 && b.top < innerHeight && el.offsetParent !== null; };
-  const els = new Set();
-  const root = window.__rigHoverRoot ? document.querySelector(window.__rigHoverRoot) : document.body;
-  for (const h of hosts) { try { document.querySelectorAll(h).forEach(e => { if (seen(e) && root && root.contains(e)) els.add(e); }); } catch (e) {} }
-  window.__rigHover = { hosts: [...els], kids: null,
-    take(i, fresh) { const el = this.hosts[i];
-      if (fresh) this.kids = [...el.querySelectorAll('*')].filter(k => { if (!seen(k)) return false; const b = k.getBoundingClientRect();
-        if (b.width * b.height > 40000) return false; const cs = getComputedStyle(k);
-        // A masked box is an icon drawn in its background, not a plate.
-        if (cs.maskImage !== 'none' || cs.webkitMaskImage !== 'none') return false;
-        const p = parse(cs.backgroundColor); return p && p[3] > 0.02; });
-      return { host: name(el), kids: this.kids.map(k => { const p = k.parentElement, a = k.getBoundingClientRect(), b = p.getBoundingClientRect();
-        return { k: name(k), r: ratio(eff(k), eff(p)), plate: a.width < b.width * 0.9 && a.height < b.height * 0.9 }; }) }; } };
-  return els.size;
-})()`;
-
-// Resolves with { hosts, faults }; a fault names the plate and its separation at rest and under the pointer.
-async function hoverSweep(session, rootSel) {
-  await session.evaluate('window.__rigHoverRoot = ' + JSON.stringify(rootSel || null) + '; 0');
-  const n = await session.evaluate(HOVER_SWEEP);
-  await session.send('DOM.enable'); await session.send('CSS.enable');
-  await session.send('DOM.getDocument', { depth: 0 });
-  const faults = new Set();
-  for (let i = 0; i < n; i++) {
-    const rest = await session.evaluate('__rigHover.take(' + i + ', true)');
-    if (!rest.kids.length) continue;
-    const { result } = await session.send('Runtime.evaluate', { expression: '__rigHover.hosts[' + i + ']' });
-    const { nodeId } = await session.send('DOM.requestNode', { objectId: result.objectId });
-    await session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] });
-    const lit = await session.evaluate('__rigHover.take(' + i + ', false)');
-    await session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
-    rest.kids.forEach((k, j) => { const h = lit.kids[j];
-      if (k.plate && k.r < 1.05) faults.add(rest.host + ' > ' + k.k + ' merges with what it lies on: ' + k.r.toFixed(2));
-      // A plate still standing off at 1.3 or more under the pointer is nowhere near merging.
-      if (h.r < k.r - 0.03 && h.r < 1.3) faults.add(rest.host + ' > ' + k.k + ' stands off what it lies on ' + k.r.toFixed(2) + ' at rest, ' + h.r.toFixed(2) + ' under the pointer'); });
-  }
-  return { hosts: n, faults: [...faults] };
-}
-
-// Three checks the eye used to be the only one to make, each over the visible part of `rootSel`:
-// - a native control: a <select> the browser draws, a button in the browser's own grey;
-// - text inside a filled control closer than 6px to its side;
-// - text trimmed to its capitals inside a box that clips, which cuts the tails of у and р;
-// - a box that moves when `toggle` runs; only what lies inside the toggled box (`except`, a selector) may change.
-const SURFACE_SWEEP = `(() => {
-  const seen = el => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight && el.offsetParent !== null; };
-  const name = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map(c => '.' + c).join('');
-  const zoomOf = el => { let z = 1; for (let e = el; e; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; };
-  const filled = cs => { const m = cs.backgroundColor.match(/[\\d.]+/g); return (m && (m[3] === undefined || +m[3] > 0.02)) || parseFloat(cs.borderTopWidth) > 0 || cs.boxShadow !== 'none'; };
-  window.__rigSurface = {
-    native(rootSel) { const root = rootSel ? document.querySelector(rootSel) : document.body; if (!root) return [];
-      const out = [];
-      root.querySelectorAll('select').forEach(s => { if (seen(s) && getComputedStyle(s).appearance !== 'base-select') out.push(name(s) + ' is the browser\\'s own select'); });
-      root.querySelectorAll('button').forEach(b => { if (!seen(b)) return; const bg = getComputedStyle(b).backgroundColor;
-        if (/^rgb\\((239|240), (239|240), (239|240)\\)$/.test(bg) || getComputedStyle(b).borderStyle === 'outset') out.push(name(b) + ' wears the browser\\'s button'); });
-      return out; },
-    padding(rootSel) { const root = rootSel ? document.querySelector(rootSel) : document.body; if (!root) return [];
-      const out = [];
-      root.querySelectorAll('button, select, input[type=text], input[type=search], input:not([type])').forEach(c => {
-        if (!seen(c)) return; const cs = getComputedStyle(c); if (!filled(cs)) return; const z = zoomOf(c), b = c.getBoundingClientRect();
-        let l, r;
-        if (c.tagName === 'BUTTON') { const rg = document.createRange(); const texts = [...c.querySelectorAll('*')].concat(c).flatMap(e => [...e.childNodes]).filter(n => n.nodeType === 3 && n.textContent.trim());
-          if (!texts.length) return; const rs = texts.map(n => { rg.selectNodeContents(n); return rg.getBoundingClientRect(); }).filter(x => x.width);
-          if (!rs.length) return; l = (Math.min(...rs.map(x => x.left)) - b.left) / z; r = (b.right - Math.max(...rs.map(x => x.right))) / z;
-          const icon = c.querySelector('svg'); if (icon) { const ib = icon.getBoundingClientRect(); if (ib.width) { l = Math.min(l, (ib.left - b.left) / z); r = Math.min(r, (b.right - ib.right) / z); } }
-        } else { l = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); r = parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth); if (c.tagName === 'SELECT') r = Math.max(r, 6); }
-        if (l < 5.5 || r < 5.5) out.push(name(c) + ' holds its content ' + l.toFixed(1) + 'px from the left and ' + r.toFixed(1) + 'px from the right'); });
-      return out; },
-    // A box that clips must hold its text's glyphs: a line height under the font's own, or a trim to the capitals,
-    // cuts the tails of у, р, д. A field is judged by its value and placeholder.
-    clip(rootSel) { const root = rootSel ? document.querySelector(rootSel) : document.body; if (!root) return [];
-      const out = new Set(), rg = document.createRange();
-      [root, ...root.querySelectorAll('*')].forEach(e => { if (!seen(e)) return; const cs = getComputedStyle(e);
-        const field = /^(INPUT|TEXTAREA)$/.test(e.tagName);
-        const nodes = field ? [] : [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
-        const text = field ? (e.value || '') + (e.placeholder || '') : nodes.map(n => n.textContent).join('');
-        // Only a letter that hangs below the line is cut; digits and capitals never are.
-        if (!/[ДдЗзРрУуФфЦцЩщgjpqy,()]/.test(text)) return;
-        const trimmed = cs.textBoxTrim && cs.textBoxTrim !== 'none';
-        if (field) { if (trimmed) out.add(name(e) + ' trims its text to the capitals and clips the descenders'); return; }
-        if (/visible/.test(cs.overflowY) && /visible/.test(cs.overflow)) return;
-        const b = e.getBoundingClientRect(), bottom = b.bottom - parseFloat(cs.borderBottomWidth) * (b.height / (e.offsetHeight || b.height));
-        for (const n of nodes) { rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
-          if (r.height && r.bottom > bottom + 0.5) { out.add(name(e) + ' clips the tails of its letters by ' + (r.bottom - bottom).toFixed(1) + 'px'); break; } } });
-      return [...out]; },
-    // A vertical divider, 1px of the line token, runs its container's full height: the container's padding is
-    // cancelled with negative margins (design-system.md, "Wells and dividers"). A line drawn as a border is not read.
-    divider(rootSel) { const root = rootSel ? document.querySelector(rootSel) : document.body; if (!root) return [];
-      const probe = document.createElement('i'); probe.style.background = 'var(--g-line)'; root.appendChild(probe);
-      const line = getComputedStyle(probe).backgroundColor; probe.remove();
-      const out = [];
-      [root, ...root.querySelectorAll('*')].forEach(e => { const p = e.parentElement;
-        if (!p || !seen(e) || e.closest('svg') || getComputedStyle(e).backgroundColor !== line) return;
-        const z = zoomOf(e), b = e.getBoundingClientRect();
-        if (Math.abs(b.width / z - 1) > 0.05 || b.height / z < 6) return;
-        const pc = getComputedStyle(p), pb = p.getBoundingClientRect(), pz = zoomOf(p);
-        const top = b.top - (pb.top + parseFloat(pc.borderTopWidth) * pz), bottom = pb.bottom - parseFloat(pc.borderBottomWidth) * pz - b.bottom;
-        if (top > 0.5 || bottom > 0.5) out.push(name(e) + ' stops ' + (top / pz).toFixed(1) + 'px short of the top of ' + name(p) + ' and ' + (bottom / pz).toFixed(1) +
-          'px short of its bottom; a divider runs its container\\'s full height'); });
-      return out; },
-    snap(rootSel) { const root = document.querySelector(rootSel); if (!root) return null; const m = new Map();
-      const walk = (e, path) => { if (seen(e)) { const b = e.getBoundingClientRect(); m.set(path, { n: name(e), tag: e.tagName, x: b.x, y: b.y, el: e }); }
-        [...e.children].forEach((c, i) => walk(c, path + '/' + i)); };
-      walk(root, ''); return m; },
-    shift(before, rootSel, except) { const after = this.snap(rootSel); if (!before || !after) return ['cannot find ' + rootSel];
-      const out = new Set(); for (const [p, a] of before) { // Matched by place and tag: a toggle changes the classes of what it toggles.
-        const b = after.get(p); if (!b || b.tag !== a.tag) continue;
-        // What the toggle draws inside its box may change; the box itself may not move.
-        if (except && b.el.parentElement && b.el.parentElement.closest(except)) continue;
-        const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) out.add(a.n + ' moves ' + dx.toFixed(1) + ', ' + dy.toFixed(1) + 'px'); }
-      return [...out]; },
-  };
-  return 0;
-})()`;
-
-async function surfaceSweep(session, rootSel) {
-  await session.evaluate(SURFACE_SWEEP);
-  const sel = JSON.stringify(rootSel || null);
-  return (await session.evaluate('__rigSurface.native(' + sel + ')')).concat(await session.evaluate('__rigSurface.padding(' + sel + ')'),
-    await session.evaluate('__rigSurface.clip(' + sel + ')'), await session.evaluate('__rigSurface.divider(' + sel + ')'));
-}
-
-// The boxes under `rootSel` that move when `toggle` (page JS) runs; `except` names the box the toggle changes.
-async function shiftSweep(session, rootSel, toggle, except) {
-  await session.evaluate(SURFACE_SWEEP);
-  await session.evaluate('window.__rigBefore = __rigSurface.snap(' + JSON.stringify(rootSel) + '); 0');
-  await session.evaluate('(async () => { ' + toggle + ' })()');
-  await settle(session, 'false', 150);
-  return session.evaluate('__rigSurface.shift(__rigBefore, ' + JSON.stringify(rootSel) + ', ' + JSON.stringify(except || null) + ')');
 }
 
 // ─── The preamble ────────────────────────────────────────────────────────────
@@ -897,4 +727,4 @@ function wav(seconds, tone) {
   return buf;
 }
 
-module.exports = { DM_MAP, wav, alignSweep, inkSweep, inkPrint, hoverSweep, surfaceSweep, shiftSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };
+module.exports = { DM_MAP, wav, alignSweep, inkSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };

@@ -68,10 +68,10 @@ function _bpSpells(e, r, spent) {
   const keys = spellKeys(e.n, r.groups);
   const rows = r.groups.map((g, gi) => {
     const key = keys[gi].key;
-    const lv = `<span class="sp-lv" title="${_cbEsc(g.label)}"><span class="tx">${_cbEsc(_bpChip(g))}</span>${g.kind === 'slots' || g.kind === 'day' ? _bpCells(key, g.n, spent) : ''}</span>`;
+    const lv = `<span class="ui-thing-ctl sp-lv" title="${_cbEsc(g.label)}"><span class="tx">${_cbEsc(_bpChip(g))}</span>${g.kind === 'slots' || g.kind === 'day' ? _bpCells(key, g.n, spent) : ''}</span>`;
     return `<div class="sp-grp">${lv}${g.spells.map((sp, si) => {
       const each = g.kind === 'dayEach', k = each ? keys[gi].spells[si] : '';
-      return `<span class="sp-sp${each && spellSpent(spent, k, g.n) >= g.n ? ' done' : ''}"><span class="tx">${_cbEsc(sp.name)}${
+      return `<span class="ui-thing text sp-sp${each && spellSpent(spent, k, g.n) >= g.n ? ' done' : ''}"><span class="tx">${_cbEsc(sp.name)}${
         sp.note ? ` <span class="tag">${_cbEsc(sp.note)}</span>` : ''}</span>${each ? _bpCells(k, g.n, spent) : ''}</span>`;
     }).join('')}</div>`;
   }).join('');
@@ -83,7 +83,7 @@ function _bpSpells(e, r, spent) {
 const BP_USE_LABEL = { day: '{n}/day', shortRest: '{n}/short rest', longRest: '{n}/long rest', round: '{n}/round' };
 
 function _bpCtr(key, n, kind, printed, spent) {
-  return `<span class="sp-lv ctr" title="${_cbEsc(printed)}"><span class="tx">${_cbEsc(t(BP_USE_LABEL[kind], { n }))}</span>${_bpCells(key, n, spent)}</span>`;
+  return `<span class="ui-thing-ctl sp-lv ctr" title="${_cbEsc(printed)}"><span class="tx">${_cbEsc(t(BP_USE_LABEL[kind], { n }))}</span>${_bpCells(key, n, spent)}</span>`;
 }
 
 // Every counter on the page with its key, so a repeated name keys the same on every render.
@@ -108,7 +108,7 @@ function _bpEntry(e, spent, ed, ctr) {
   if (ed) {
     const p = `secs.${ed.sec}.${ed.i}`;
     return `<p class="bp-ent">${_cbEd(p + '.n', e.n, 'Entry name', 'n')}<span class="n bp-dot">.</span> ${_cbEd(p + '.t', e.t, 'What it does', 'bp-t')}`
-      + `<button tabindex="-1" class="cb-iconbtn bp-x" data-delentry="${ed.i}" title="${_cbEsc(t('Remove'))}">${CB_ICON_X}</button></p>`;
+      + `<button tabindex="-1" class="ui-btn icon bp-x" data-delentry="${ed.i}" title="${_cbEsc(t('Remove'))}">${CB_ICON_X}</button></p>`;
   }
   const r = spellcastingRead(e.n, e.t);
   if (r) return _bpSpells(e, r, spent);
@@ -140,28 +140,29 @@ function bpRestoreSync(page) {
   if (!page.querySelector('.bs-page-body .sp-pp')) { btn.remove(); return; }
   const spent = !!page.querySelector('.bs-page-body .sp-pp > i.off');
   btn.setAttribute('aria-disabled', String(!spent));
+  btn.classList.toggle('tertiary', !spent);
   btn.title = t(spent ? 'Restore all' : 'All crystals are full');
 }
 
 function bpRestoreHtml(attr) {
-  return `<button class="sm-hbtn rs" ${attr}="restore">${uiIcon('reset')}<span data-no-i18n>${_cbEsc(t('Restore all'))}</span></button>`;
+  return `<button class="ui-btn rs" ${attr}="restore">${uiIcon('reset')}<span data-no-i18n>${_cbEsc(t('Restore all'))}</span></button>`;
 }
 
 // The words go only when the name would otherwise take a second line, or, a word too long to wrap, run under the buttons.
 function bpFitHead(page) {
   const btn = page.querySelector('.bs-tools .rs'), h2 = page.querySelector('.bs-page-head h2');
   if (!btn || !h2) return;
-  btn.classList.remove('ic');
+  btn.classList.remove('icon-only');
   const r = document.createRange();
   r.selectNodeContents(h2);
   const wraps = new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1;
-  if (wraps || h2.scrollWidth > h2.clientWidth + 0.5) btn.classList.add('ic');
+  if (wraps || h2.scrollWidth > h2.clientWidth + 0.5) btn.classList.add('icon-only');
 }
 
 function _bpSection(key, title, body, del, plate) {
   return `<div class="bp-sec ${_bpShut.has(key) ? 'shut' : ''}" data-fold="${key}"${del ? ` data-sec="${key}"` : ''}>
     <div class="bp-sec-h"><span class="car">▼</span><span class="tl">${t(title)}</span>${plate || ''}${del
-  ? `<button tabindex="-1" class="cb-iconbtn bp-sx" data-delsec title="${_cbEsc(t('Remove section'))}">${CB_ICON_X}</button>` : ''}</div><div class="bp-sec-b">${body}</div></div>`;
+  ? `<button tabindex="-1" class="ui-btn icon bp-sx" data-delsec title="${_cbEsc(t('Remove section'))}">${CB_ICON_X}</button>` : ''}</div><div class="bp-sec-b">${body}</div></div>`;
 }
 
 // The sign hangs to the left of the digits, so a column of numbers centres on the digits alone.
@@ -213,14 +214,14 @@ function _bpEditLines(b, shown) {
   const lines = BP_EDIT_LINES.filter(([k]) => has(k) || shown.has(k));
   const ph = k => k === 'quick' ? combatAttackLine(b) || '—' : '—';
   return lines.map(([k, label]) => `<div class="bp-kv" data-line="${k}"><b>${t(label)}:</b> ${_cbEd(k, b[k] === undefined ? '' : b[k], ph(k))}</div>`).join('')
-    + (lines.length < BP_EDIT_LINES.length ? `<button tabindex="-1" class="dk-addb bp-addline" data-addline>${uiIcon('plus')}<span>${t('Add line')}</span><span class="sm-chev"></span></button>` : '');
+    + (lines.length < BP_EDIT_LINES.length ? `<button tabindex="-1" class="ui-btn bp-addline" data-addline>${uiIcon('plus')}<span>${t('Add line')}</span><span class="ui-chev"></span></button>` : '');
 }
 
 function _bpEditSecs(b) {
   const secs = CB_SECTIONS.filter(s => b.secs[s]);
-  const add = `<button tabindex="-1" class="dk-addb bp-add" data-addentry>${uiIcon('plus')}<span>${t('Add')}</span></button>`;
+  const add = `<button tabindex="-1" class="ui-btn bp-add" data-addentry>${uiIcon('plus')}<span>${t('Add')}</span></button>`;
   return secs.map(s => _bpSection(s, s, b.secs[s].map((e, i) => _bpEntry(e, null, { sec: s, i })).join('') + add, true)).join('')
-    + (secs.length < CB_SECTIONS.length ? `<button tabindex="-1" class="dk-addb bp-addsec" data-addsec>${uiIcon('plus')}<span>${t('Add section')}</span></button>` : '');
+    + (secs.length < CB_SECTIONS.length ? `<button tabindex="-1" class="ui-btn bp-addsec" data-addsec>${uiIcon('plus')}<span>${t('Add section')}</span></button>` : '');
 }
 
 // `ed` is edit mode: the same page with each value typeable, and the lines "Add line" has put there.

@@ -380,7 +380,9 @@ function _gaTile(p) {
   const name = document.createElement('div');
   name.className = 'ga-name lib-name';
   name.title = t('Double-click to rename');
-  th.append(img, libMoreBtn(), name);
+  const more = libMoreBtn();
+  more.classList.add('over');
+  th.append(img, more, name);
   tile.append(th);
   tile.dataset.libKey = p.id;
   th.onclick = e => {

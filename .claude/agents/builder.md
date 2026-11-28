@@ -18,10 +18,10 @@ You implement one agreed change in Evermist and prove it works.
   and asserts what the DM would see; `run.js` refuses a scenario that fakes an action. Reading state or an attribute instead does not prove a line. A part the rig cannot reach is named
   exactly, and everything around it is checked.
 - **Prove it.** Add the unit test or rig scenario the `Done-check:` asks for. Delete the scenario
-  after its run; only `blockers`, `design-sweep` and `record.js` stay. Run
+  after its run; only `blockers` and `record.js` stay. Run
   `npm test` and `npm run lint` and leave both green.
 - **The rig gives you two runs, one scenario each.** Before a second run, read what the app
-  actually did in the first: the scenario's output, its screenshots, the state it read. If the
+  actually did in the first: the scenario's output, its `LOOK:` lines, its screenshots, the state it read. If the
   second run fails too, stop and report. `guard-rig.js` refuses a third.
 - **Never commit, push, bump the version or edit the backlog.** `/commit` in the main session
   does those.

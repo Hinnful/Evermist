@@ -1,0 +1,554 @@
+/* components.css — one component per atom of .claude/rules/design-system.md, linked right after base.css. Every
+   property an atom owns (height, padding, radius, fill, colour, font, line height, text-box, gap, align-items, the
+   icon's size) is written here and nowhere else; a screen's stylesheet keeps only width, margins and position, and
+   test/designSystem.test.js fails an owned property set on a component or one of its hook classes anywhere else.
+   One scheme for every atom: `ui-<atom>` is the component, a bare word beside it is a variant (primary, dense …),
+   and `.on` / `.active` is the picked state. src/ui/components.js builds the ones with inner structure. */
+
+/* ===== BUTTON ===== */
+/* .ui-btn alone is the secondary button: the grey plate round one label. The label is a <span> trimmed to its
+   capitals, so it centres on the plate with any icon beside it, never by a nudge. */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 12px; border: 0; border-radius: 6px;
+  background: var(--g-field); color: var(--g-text);
+  font: 500 12px/16px system-ui, -apple-system, sans-serif; white-space: nowrap; text-decoration: none;
+  cursor: var(--cur-pointer);
+}
+.ui-btn[hidden] { display: none; }
+.ui-btn, .ui-btn > span:not(.ui-chev, .ui-ic) { text-box: trim-both cap alphabetic; }
+.ui-btn > span:not(.ui-chev, .ui-ic) { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-btn svg { flex: none; width: 14px; height: 14px; }
+.ui-btn .ui-ic { display: inline-flex; flex: none; }
+/* An icon first or a chevron last stands 10 from the edge, 2 closer than a label, so the ink reads even. */
+.ui-btn:not(.dense, .icon, .icon-only, .round, .link):has(> svg:first-child, > .ui-ic:first-child) { padding-left: 10px; }
+.ui-btn:not(.dense, .icon, .icon-only, .round, .link):has(> .ui-chev:last-child) { padding-right: 10px; }
+.ui-chev {
+  display: inline-block; flex: none; width: 10px; height: 10px; font-size: 0; opacity: 0.7;
+  background: currentColor; -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat;
+}
+.ui-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+.ui-btn:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); }
+/* Open: its menu or list is open, so it holds the look of the pointer on it (.lit in the shared list parts). */
+.ui-btn:is(.open, .lit) { background: var(--g-hover); color: var(--g-text); }
+/* A secondary plate inside a row that lights under the pointer is a layer, so it stands off the row in every state. */
+.ui-btn.layer { background: var(--g-lay-field); }
+
+/* Primary: solid blue, the action an area exists for. */
+.ui-btn.primary { background: var(--b-solid); color: #fff; }
+.ui-btn.primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid-h); color: #fff; }
+.ui-btn.primary:active:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid-p); color: #fff; }
+/* Large: the one large primary on a screen, Show on TV. */
+.ui-btn.large { height: 36px; padding: 0 16px; gap: 8px; font-size: 13px; font-weight: 600; }
+.ui-btn.large:has(> svg:first-child, > .ui-ic:first-child) { padding-left: 14px; }
+.ui-btn.large svg { width: 16px; height: 16px; }
+
+/* Tertiary: no fill until hover, only inside something that already reads as clickable. */
+.ui-btn.tertiary { background: transparent; color: var(--g-dim); }
+.ui-btn.tertiary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-field); color: var(--g-text); }
+.ui-btn.tertiary:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+/* The toast's action: a tertiary in the blue of an action that undoes. */
+.ui-btn.accent { background: transparent; color: var(--b-icon); font-weight: 600; }
+.ui-btn.accent:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint); color: var(--b-icon); }
+.ui-btn.accent:active:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint-h); color: var(--b-icon); }
+
+/* Destructive: no fill, red only under the pointer. Solid is a delete question's last button. */
+.ui-btn.danger { background: transparent; color: var(--g-text); }
+.ui-btn.danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint); color: var(--r-text); }
+.ui-btn.danger:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint-p); color: var(--r-text); }
+.ui-btn.danger.solid { background: var(--r-solid); color: #fff; }
+.ui-btn.danger.solid:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-solid-h); color: #fff; }
+.ui-btn.danger.solid:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-solid-p); color: #fff; }
+
+/* Icon button: a lone icon, no plate at rest; .icon-only squares any other tier round its icon. */
+.ui-btn:is(.icon, .icon-only) { width: 28px; padding: 0; }
+.ui-btn.icon { background: transparent; color: var(--g-dim); }
+.ui-btn.icon:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-field); color: var(--g-text); }
+.ui-btn.icon:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+.ui-btn.icon.danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint); color: var(--r-text); }
+.ui-btn.icon.danger:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint-p); color: var(--r-text); }
+.ui-btn.icon:is(.open, .lit) { background: var(--g-field); color: var(--g-text); }
+/* Over a picture a button keeps a plate at rest, or it vanishes on snow or in the dark. */
+.ui-btn.over { background: var(--g-hover); color: var(--g-text); }
+.ui-btn.over:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); color: var(--g-text); }
+.ui-btn.over:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); color: var(--g-text); }
+.ui-btn.over:is(.open, .lit) { background: var(--g-pick); color: var(--g-text); }
+/* Round: the players' 36 circle, the secondary plate (Stop every sound); .play is Music's white play and pause. */
+.ui-btn.round { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.ui-btn.round.play { background: var(--g-text); color: var(--g-bg); }
+.ui-btn.round.play:hover:not(:disabled):not([aria-disabled="true"]),
+.ui-btn.round.play:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-text); color: var(--g-bg); }
+.ui-btn.round.play svg { width: 16px; height: 16px; }
+
+/* On a field-grey surface (a stepper, a file card) a plateless button's hover steps once more, or it would vanish
+   into the surface. */
+.ui-btn:is(.icon, .tertiary).on-field:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); }
+.ui-btn:is(.icon, .tertiary).on-field:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); }
+
+/* Dense: 24, for the dock, rows and small places. */
+.ui-btn.dense { height: 24px; padding: 0 6px; }
+.ui-btn.dense:is(.icon, .icon-only) { width: 24px; padding: 0; }
+
+/* Picked, on, in hand: the blue tint with a blue label and icon, on every tier. */
+.ui-btn:is(.on, .active), .ui-btn:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint); color: var(--b-icon); }
+.ui-btn:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint-h); }
+.ui-btn.primary.on, .ui-btn.primary.active { background: var(--b-solid); color: #fff; }
+/* Over a picture the tint lies on the plate, so the picture never shows through it. */
+.ui-btn.over:is(.on, .active), .ui-btn.over:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) {
+  background: linear-gradient(var(--b-tint), var(--b-tint)), var(--g-hover); color: var(--b-icon);
+}
+
+/* Link: words that act, with no plate; standalone or inside a sentence. */
+.ui-btn.link { height: auto; padding: 0; border-radius: 0; background: none; color: var(--g-dim); font-size: 12px; font-weight: 500; line-height: inherit; }
+.ui-btn.link:hover:not(:disabled):not([aria-disabled="true"]), .ui-btn.link:active:not(:disabled):not([aria-disabled="true"]) {
+  background: none; color: var(--g-text); text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ===== WELL ===== */
+/* A pick-one: field grey, 28 tall, its 24 items 2 apart. Alone the picked value lifts on --g-pick; .tint puts a mode
+   or tool in hand in the blue tint. .dense is the 24 well of a row's action bar, its 20 items rounded concentric. */
+.ui-well {
+  display: flex; align-items: center; gap: 2px; height: 28px; padding: 2px; box-sizing: border-box;
+  border: 0; border-radius: 8px; background: var(--g-field);
+}
+.ui-well.dense { height: 24px; border-radius: 6px; }
+
+/* ===== WELL ITEM ===== */
+/* 24 tall, at least square; a word is a <span> trimmed to its capitals and stands 10 from the item's edges, an icon
+   is 14 like every button's. Hover lights the ink only: the well is the plate. */
+.ui-well-item {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 24px; min-width: 24px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 6px;
+  background: transparent; color: var(--g-dim); font: 500 12px/16px system-ui, -apple-system, sans-serif;
+  white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-well-item:not(:has(> span)) { padding: 0; }
+.ui-well-item, .ui-well-item > span { text-box: trim-both cap alphabetic; }
+.ui-well-item svg { flex: none; width: auto; height: 14px; }
+.ui-well-item:hover:not(:disabled, .on, .active) { background: transparent; color: var(--g-text); }
+.ui-well-item:is(.on, .active), .ui-well-item:is(.on, .active):hover { background: var(--g-pick); color: var(--g-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.ui-well-item:disabled, .ui-well-item:disabled:hover { background: transparent; box-shadow: none; }
+.ui-well.tint > .ui-well-item:is(.on, .active), .ui-well.tint > .ui-well-item:is(.on, .active):hover { background: var(--b-tint); color: var(--b-icon); box-shadow: none; }
+.ui-well.dense > .ui-well-item { height: 20px; min-width: 20px; border-radius: 4px; }
+.ui-well.dense > .ui-well-item:not(:has(> span)) { padding: 0 3px; }
+/* Domain picks keep their own colours (design-system.md, "The domain set"): a fog cloud lit in the colour of the room
+   outline it will draw, Enemy and Ally in the colours of the names in the fight table. */
+.ui-well > .ui-well-item[data-dir="reveal"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="reveal"]:is(.on, .active):hover { background: var(--cloud-reveal-tint); color: var(--cloud-reveal); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir="half"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="half"]:is(.on, .active):hover { background: var(--cloud-half-tint); color: var(--cloud-half); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir="shroud"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="shroud"]:is(.on, .active):hover { background: var(--cloud-hide-tint); color: var(--cloud-hide); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir]:is(.on, .active):disabled { background: transparent; color: var(--g-dim); }
+.ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active), .ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active):hover { background: var(--enemy-tint); color: var(--enemy); box-shadow: none; }
+.ui-well > .ui-well-item[data-side="ally"]:is(.on, .active), .ui-well > .ui-well-item[data-side="ally"]:is(.on, .active):hover { background: var(--ally-tint); color: var(--ally); box-shadow: none; }
+/* The armed effect shape wears its material's colour (--fx-col, effectsTool.js). */
+.ui-well > .ui-well-item.material:is(.on, .active), .ui-well > .ui-well-item.material:is(.on, .active):hover {
+  background: color-mix(in srgb, var(--fx-col, var(--material-default)) 22%, transparent); color: var(--fx-col, var(--material-default)); box-shadow: none;
+}
+
+/* ===== TOOL ===== */
+/* A bar's tool: a 28 square round its 18.5 icon, no plate at rest, the tool in hand in the blue tint. .labeled adds
+   its word (Room, Effects, Map), .chev is the 13-wide arrow that opens its list, 24 tall inside a well or a field. */
+.ui-tool {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-tool svg { flex: none; width: 18.5px; height: 18.5px; }
+.ui-tool:hover:not(:disabled) { background: var(--g-field); color: var(--g-text); }
+.ui-tool:active:not(:disabled, .on, .active) { background: var(--g-hover); color: var(--g-text); }
+.ui-tool:is(.on, .active), .ui-tool:is(.on, .active):hover { background: var(--b-tint); color: var(--b-icon); }
+.ui-tool:is(.open, .lit) { background: var(--g-field); color: var(--g-text); }
+/* A tool the mode cannot use greys in place and does nothing, so nothing on the bar moves. */
+.ui-tool.tb-off, .ui-tool.tb-off:hover { opacity: 0.4; background: transparent; cursor: var(--cur-arrow); }
+.ui-tool.labeled { width: auto; padding: 0 11px 0 9px; }
+.ui-tool.labeled svg { width: 16px; height: 16px; display: block; }
+.ui-tool.labeled .tb-shape-label { font: 400 12px/16px system-ui, -apple-system, sans-serif; white-space: nowrap; text-box: trim-both cap alphabetic; }
+.ui-tool.chev { width: 13px; border-radius: 4px; }
+.ui-tool.chev > svg { display: none; }
+.ui-tool.chev::before {
+  content: ''; flex: none; width: 10px; height: 10px; background: currentColor;
+  -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat;
+}
+:is(.ui-well, .ui-field) > .ui-tool.chev { height: 24px; }
+
+/* ===== FIELD ===== */
+/* A sunk rectangle you type into or pick from: grey, no outline, 28 tall, 8 from its edges; focus lifts one step and
+   draws a 1px blue line. Text is Control type and stays untrimmed, so a field never cuts the tails of у and р. It is
+   the <input> or <select> itself, or a box round one with a 14 icon, a prefix or a unit (.ui-unit) and a chevron. */
+.ui-field {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; box-sizing: border-box;
+  border: 0; border-radius: 6px; outline: 0; background: var(--g-field); color: var(--g-text);
+  font: 500 12px/16px system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+}
+.ui-field input {
+  flex: 1; width: 0; min-width: 0; align-self: stretch; padding: 0; border: 0; outline: 0; background: none;
+  color: var(--g-text); font: inherit; text-box: normal;
+}
+.ui-field::placeholder, .ui-field input::placeholder { color: var(--g-dim); font-weight: 500; }
+.ui-field svg { flex: none; width: 14px; height: 14px; color: var(--g-dim); }
+.ui-field:focus-within, .ui-field:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
+.ui-field:has(> .ui-tool.chev:last-child) { padding-right: 2px; }
+/* Words in a field that are not typed (By hand) centre on their capitals as any label does. */
+.ui-field > span:not(.ui-ic) { text-box: trim-both cap alphabetic; }
+/* A prefix or a unit beside the value: dim Meta, trimmed to its capitals. */
+.ui-field .ui-unit, .ui-stepper .ui-unit { flex: none; color: var(--g-dim); font: 500 11px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+/* A field you pick from (the material): the whole field lights under the pointer, its value and arrow with it. */
+.ui-field.pick { cursor: var(--cur-pointer); }
+.ui-field.pick:hover { background: var(--g-hover); }
+.ui-field.pick > .ui-tool.chev, .ui-field.pick > .ui-tool.chev:hover { background: transparent; color: var(--g-dim); }
+.ui-field-value {
+  display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: inherit; font: inherit; cursor: var(--cur-pointer);
+}
+.ui-field-value > span:not(.ui-ic) { color: var(--g-text); text-box: trim-both cap alphabetic; }
+.ui-field-value > .ui-ic { display: inline-flex; flex: none; }
+/* Off: nothing to type (a size by hand); the field and its parts go mute. */
+.ui-field.off, .ui-field.off svg, .ui-field.off > .ui-tool.chev, .ui-field.off > .ui-tool.chev:hover { color: var(--g-mute); background: var(--g-field); cursor: var(--cur-arrow); }
+.ui-field.off > .ui-tool.chev, .ui-field.off > .ui-tool.chev:hover { background: transparent; }
+/* A select is drawn by the app, list and all: the field with its chevron, and the menu skin with menu rows. */
+select.ui-field, select.ui-field::picker(select) { appearance: base-select; }
+select.ui-field { padding: 0 8px; cursor: var(--cur-pointer); }
+select.ui-field:hover { background: var(--g-hover); }
+select.ui-field::picker-icon {
+  content: ''; width: 10px; height: 10px; background: currentColor; color: var(--g-dim);
+  -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat;
+}
+select.ui-field::picker(select) {
+  margin: 4px 0 0; padding: 4px; max-height: 320px; border: 1px solid var(--g-line); border-radius: 8px;
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text); scrollbar-width: thin; scrollbar-color: var(--g-pick) transparent;
+}
+select.ui-field option {
+  min-height: 28px; padding: 0 10px 0 6px; gap: 8px; border-radius: 6px; font: 400 12px/16px system-ui, -apple-system, sans-serif; cursor: var(--cur-pointer);
+}
+select.ui-field option:hover, select.ui-field option:focus-visible { outline: none; background: var(--b-tint); color: var(--b-icon); }
+select.ui-field option::checkmark { width: 14px; text-align: center; font-size: 11px; }
+/* Large: the search's own box, the one field a window exists for. */
+.ui-field.large { height: 36px; padding: 0 10px; gap: 8px; font-size: 14px; font-weight: 400; }
+.ui-field.large svg { width: 16px; height: 16px; }
+/* Title: a note's name, typed in place as the window's heading; it shows its plate only under the pointer and while
+   typing (Section title type). */
+.ui-field.title { padding: 0 4px; background: transparent; color: var(--g-text); font: 600 14px/20px system-ui, -apple-system, sans-serif; font-variant-numeric: normal; }
+.ui-field.title:hover, .ui-field.title:focus { background: var(--g-raised); box-shadow: none; }
+.ui-field.title::placeholder { font-weight: 400; }
+
+/* ===== NUMBER STEPPER ===== */
+/* A field holding a number between − and +: the value and its unit meet in the middle. */
+.ui-stepper {
+  display: flex; align-items: center; gap: 0; height: 28px; padding: 0 2px; box-sizing: border-box;
+  border-radius: 6px; background: var(--g-field); color: var(--g-text);
+}
+.ui-stepper:focus-within { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
+.ui-stepper > span { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.ui-stepper input {
+  flex: 1; width: 0; min-width: 0; align-self: stretch; padding: 0; border: 0; outline: 0; background: transparent;
+  color: var(--g-text); text-align: right; font: 500 12px/16px system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+}
+.ui-stepper .ui-unit { flex: 1; }
+
+/* ===== MENU ===== */
+/* The one menu skin (design-system.md, "Molecules"): 200 wide at least, 4 round its rows. .flush is a menu whose
+   head and foot run edge to edge, its list keeping the 4. */
+.ui-menu {
+  min-width: 200px; padding: 4px; box-sizing: border-box; border: 1px solid var(--g-line); border-radius: 8px;
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text); font: 400 12px/16px system-ui, -apple-system, sans-serif;
+}
+.ui-menu.flush { padding: 0; overflow: hidden; }
+
+/* ===== MENU ROW ===== */
+/* 28 tall: a check column (.ui-mk) only in a menu that ticks a row, a 16 icon, the name (.nm) trimmed to its
+   capitals, the key or count (.ky) on the right. The row under the pointer or the keys (.hot) wears the blue tint, a
+   destructive one red; .on ticks it; .two holds a second line under the name. */
+.ui-menu-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 10px 0 6px; box-sizing: border-box;
+  border: 0; border-radius: 6px; background: none; color: var(--g-text); text-align: left;
+  font: 400 12px/16px system-ui, -apple-system, sans-serif; white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-menu-row > .ui-mk { width: 14px; flex: none; display: flex; justify-content: center; color: var(--g-text); visibility: hidden; }
+.ui-menu-row > .ui-mk svg { display: block; width: 12px; height: 12px; }
+.ui-menu-row.on > .ui-mk { visibility: visible; }
+/* A submenu inside a menu answers for itself. */
+.ui-menu:not(:has(> .ui-menu-row.on, > :not(.ui-menu) > .ui-menu-row.on)) > :is(.ui-menu-row, :not(.ui-menu) > .ui-menu-row) { padding-left: 10px; }
+.ui-menu:not(:has(> .ui-menu-row.on, > :not(.ui-menu) > .ui-menu-row.on)) > :is(.ui-menu-row, :not(.ui-menu) > .ui-menu-row) > .ui-mk { display: none; }
+.ui-menu-row > svg, .ui-menu-row > .ui-ic svg { flex: none; display: block; width: 16px; height: 16px; }
+.ui-menu-row > .ui-ic { flex: none; display: flex; }
+.ui-menu-row > .nm { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-menu-row > .nm, .ui-menu-row > .ky { text-box: trim-both cap alphabetic; }
+.ui-menu-row > .ky { flex: none; margin-left: auto; padding-left: 24px; color: var(--g-dim); font-weight: 400; }
+.ui-menu-row > .ky svg { display: block; width: 12px; height: 12px; }
+.ui-menu-row:is(:hover, .hot):not(:disabled, .off) { background: var(--b-tint); color: var(--b-icon); }
+.ui-menu-row:is(:hover, .hot):not(:disabled, .off) :is(.ky, .sm-dim) { color: var(--b-icon); opacity: .75; }
+.ui-menu-row.danger:hover:not(:disabled, .off) { background: var(--r-tint); color: var(--r-text); }
+.ui-menu-row:is(:disabled, .off) { opacity: 0.4; cursor: var(--cur-arrow); }
+.ui-menu-row.two { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+.ui-menu-row.two > small { display: block; margin: 0; color: var(--g-dim); font-size: 11px; font-weight: 400; }
+.ui-menu-row.two:is(:hover, .hot):not(:disabled, .off) > small { color: var(--b-icon); opacity: .75; }
+/* A greyed row that says why keeps its words readable: the dim colour is its only state. */
+.ui-menu-row.two:is(:disabled, .off) { opacity: 1; color: var(--g-dim); }
+
+/* ===== LIST ROW ===== */
+/* 32 tall, 28 in the Notes tree: an icon (.ic), the name (.nm) and its meta (.mt), each text trimmed to its capitals so
+   every item centres on the row; ⋯ on hover. The row under the pointer lights grey. States: .on / .active picked (the
+   tint), .hot the keyboard's row (the tint), .sel ticked (field grey), .play playing now (a grey plate, the name bold),
+   .lit holds the hover look, .off greyed. */
+.ui-row {
+  display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; box-sizing: border-box;
+  border: 0; border-radius: 6px; background: none; color: var(--g-text); text-align: left;
+  font: 500 12px/16px system-ui, -apple-system, sans-serif; white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-row[hidden] { display: none; }
+.ui-row > :is(.nm, .mt, .tx):not(:has(input)) { text-box: trim-both cap alphabetic; }
+.ui-row > .nm { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-row > .mt { flex: none; color: var(--g-dim); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* 11px meta beside a 12px name, lifted onto the name's baseline. */
+.ui-row > .mt { translate: 0 calc(1cap / 22); }
+.ui-row > .ic { flex: none; display: flex; color: var(--g-dim); }
+.ui-row .ui-chev.side { rotate: -90deg; }
+.ui-row:where(:hover:not(:disabled, .still, .flush), .lit:not(.flush)) { background: var(--g-hover); }
+.ui-row:is(.sel, .play) { background: var(--g-field); }
+.ui-row:is(.sel, .play):hover { background: var(--g-hover); }
+.ui-row.play > .nm { font-weight: 600; }
+.ui-row:is(.on, .active, .hot, .lib-join) { background: var(--b-tint); color: var(--b-icon); }
+.ui-row:is(.on, .active):hover { background: var(--b-tint-h); }
+.ui-row:is(.on, .active, .hot) > .ic { color: var(--b-icon); }
+.ui-row:is(.on, .active, .hot) > .mt { color: var(--g-body); }
+.ui-row.off { opacity: 0.4; }
+/* The head of an open block lies on the block's plate and lights nothing of its own. */
+.ui-row.open:not(.flush) { background: none; }
+.ui-row.still { cursor: var(--cur-arrow); }
+/* Nothing loaded yet: the words say so in the dim colour. */
+.ui-row.none > .nm { color: var(--g-dim); font-weight: 400; }
+/* Edge: a pane's list, edge to edge, its words on the pane's own 14. */
+.ui-row.edge { padding: 0 10px 0 14px; border-radius: 0; }
+.ui-row.edge:is(.lib-join, .lib-merge) { border-radius: 6px; }
+/* Dragged, a row follows the pointer as a plate of its own. */
+.ui-row.lib-ghost { border-radius: 6px; background: var(--g-hover); }
+/* Head: a group's heading, the name bold and the count beside it in the name's size. */
+.ui-row.head { font-weight: 600; }
+.ui-row.head > .mt { font-size: 12px; translate: none; }
+/* Plate: a source in a field (a loaded file, a floor plan); a 24 button at its end stands 4 from the edge. */
+.ui-row.plate { background: var(--g-field); }
+.ui-row.plate:hover:not(:disabled, .still) { background: var(--g-hover); }
+.ui-row.plate:active:not(:disabled, .still) { background: var(--g-pick); }
+/* Err: a plate that failed (a stat block link that would not read), the name in the error red. */
+.ui-row.plate.err { background: var(--r-tint); }
+.ui-row.err > .nm { color: var(--r-text); }
+.ui-row.plate:has(> .ui-btn:last-child) { padding-right: 4px; }
+/* Flush: a line in a section that opens something (the Trash), its words on the section's edge and no plate; under
+   the pointer or open its state and chevron light. */
+.ui-row.flush { padding: 0; border-radius: 0; }
+.ui-row.flush:is(:hover:not(:disabled), .open, .lit) > :is(.mt, .ui-chev) { color: var(--g-text); }
+/* Tree: the Notes tree's 28 rows, indented 11 a level by --depth. */
+.ui-row.tree { min-height: 28px; gap: 0; padding: 0 4px 0 calc(var(--depth, 0) * 11px); }
+/* Two: words that run onto a second line (a note's excerpt, a long label). */
+.ui-row.two { white-space: normal; padding-top: 6px; padding-bottom: 6px; }
+
+/* ===== TABLE CELL ===== */
+/* 32 tall, reading-text grey, 10 from its sides. .nm is the name column, .dim a source; .head the column's title (Meta,
+   dim, white under the pointer where it sorts, .sort); .tick the narrow column of ticks. A cell that is a field (.field)
+   lays its input edge to edge and draws the edit ring while typed in; .raised is the initiative column, .wrap a cell of
+   things or a line of text that may run on. Row states colour every cell of the row. */
+.ui-cell {
+  min-height: 32px; padding: 0 10px; box-sizing: border-box; align-items: center; vertical-align: middle;
+  color: var(--g-body); font: 400 12px/16px system-ui, -apple-system, sans-serif;
+}
+:is(td, th).ui-cell { height: 32px; }
+.ui-cell.nm { color: var(--g-text); font-weight: 500; }
+.ui-cell.dim { color: var(--g-dim); }
+.ui-cell.head { background: var(--g-bg); color: var(--g-dim); font-size: 11px; font-weight: 500; }
+.ui-cell.head.sort:hover { color: var(--g-text); }
+.ui-cell.tick { width: 30px; padding: 0 0 0 14px; line-height: 0; }
+.ui-cell.field { padding: 0; gap: 4px; }
+.ui-cell.field:focus-within, .ui-cell.field.open { background: var(--g-field); box-shadow: inset 0 0 0 2px var(--b-icon); }
+.ui-cell.raised, .ui-cell.raised:focus-within { background: var(--g-lay-raised); }
+/* A field cell that ends in an add square keeps the square's width clear. */
+.ui-cell.field:has(> .ui-thing.add) { padding-right: 30px; }
+/* Typed past its width, the cell widens over its neighbours on the window's ground. */
+.ui-cell.field.wide { background: var(--g-bg); }
+.ui-cell.wrap { padding: 5px 6px; }
+tbody tr:hover > .ui-cell { background: var(--g-raised); }
+tbody tr.sel > .ui-cell { background: var(--g-field); }
+tbody tr.sel:hover > .ui-cell { background: var(--g-hover); }
+tbody tr.open > .ui-cell { background: var(--b-tint); }
+tbody tr.open:hover > .ui-cell { background: var(--b-tint-h); }
+tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
+
+/* ===== THING ===== */
+/* A pill is hover for details: 20 tall, a layer plate, Meta type, its words trimmed to their capitals. Several sit
+   joined in a .ui-pill (an attack), only its ends round. .warn is a condition, .lift the to-hit, .mute a bonus action;
+   .text is a spell in reading text (24, plain type), .done spent; .clip ends in an ellipsis in a narrow place; .add the
+   dashed square that adds one. */
+.ui-thing {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; padding: 0 6px;
+  box-sizing: border-box; border: 0; border-radius: 999px; background: var(--g-lay-field); color: var(--g-text);
+  font: 500 11px/16px system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ui-thing > span { text-box: trim-both cap alphabetic; }
+.ui-thing svg { flex: none; }
+.ui-thing.warn { background: var(--y-tint); color: var(--y-text); }
+.ui-thing.lift { background: var(--g-lay-pick); font-weight: 600; }
+.ui-thing.mute { background: var(--g-lay-raised); color: var(--g-dim); }
+.ui-thing.text { height: 24px; padding: 0 10px; gap: 6px; background: var(--g-field); font-size: 12px; font-weight: 400; }
+.ui-thing.done { color: var(--g-mute); }
+.ui-thing.clip { display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-pointer); }
+.ui-thing.add {
+  width: 20px; padding: 0; border: 1px dashed var(--g-pick); border-radius: 4px;
+  background: var(--under, var(--g-bg)); color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-thing.add:is(:hover, .open) { border-style: solid; color: var(--g-text); }
+.ui-pill { display: inline-flex; border-radius: 999px; overflow: hidden; white-space: nowrap; }
+.ui-pill > .ui-thing { border-radius: 0; }
+/* An attack the reader did not parse: dashed and empty, the same height. */
+.ui-pill.fb { outline: 1px dashed var(--g-pick); outline-offset: -1px; }
+.ui-pill.fb > .ui-thing { background: transparent; color: var(--g-dim); }
+
+/* ===== THING CONTROL ===== */
+/* A plate that leads things and counts something (a spell level and its crystals): 24, bold Control type. */
+.ui-thing-ctl {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; box-sizing: border-box;
+  border-radius: 6px; background: var(--g-hover); color: var(--g-text); font: 700 12px/16px system-ui, -apple-system, sans-serif;
+  white-space: nowrap;
+}
+.ui-thing-ctl > span { text-box: trim-both cap alphabetic; }
+
+/* ===== STATUS WORD ===== */
+/* A dot and the word, no plate; the dot is drawn at the middle of the word's capitals. .on in the blue, .live green. */
+.ui-status {
+  --dot: var(--g-dim);
+  display: inline-block; flex: none; padding-left: 10px; text-box: trim-both cap alphabetic; white-space: nowrap;
+  background: radial-gradient(circle at 3px 50%, var(--dot) 2.6px, transparent 3.2px) no-repeat;
+  color: var(--g-body); font: 500 11px/16px system-ui, -apple-system, sans-serif;
+}
+.ui-status.on { --dot: var(--b-icon); color: var(--b-icon); }
+.ui-status.live { --dot: var(--live); }
+
+/* ===== KEY ===== */
+/* A key to press: a small field-grey plate, Meta type, its word trimmed; an arrow key is a drawn icon. */
+.ui-key {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
+  box-sizing: border-box; border-radius: 4px; background: var(--g-field); color: var(--g-text);
+  font: 500 11px/16px system-ui, -apple-system, sans-serif; white-space: nowrap;
+}
+.ui-key > span { text-box: trim-both cap alphabetic; }
+.ui-key svg { flex: none; display: block; }
+
+/* ===== RAIL SQUARE ===== */
+/* A rail button: the whole 60 wide button is the hit area, and the only highlight is the 34x30 square behind its 17
+   icon; the name sits 4 under it. .active is the open pane's tab; .free a free window's, which wears only the dot (.win)
+   while open. */
+.ui-rail {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 60px;
+  padding: 0; border: 0; background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-rail > .rail-ind {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 34px; height: 30px; border-radius: 8px;
+  transition: background .12s, color .12s;
+}
+.ui-rail svg { flex: none; display: block; width: 17px; height: 17px; }
+.ui-rail > .rail-lbl {
+  color: var(--g-dim); font: 500 9.5px/11px system-ui, -apple-system, sans-serif; text-align: center; white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+/* min-content puts each word of the one two-line label on its own line, in either language. */
+.ui-rail > .rail-lbl.two { white-space: normal; width: min-content; }
+.ui-rail:hover:not(.active, :disabled) { color: var(--g-text); }
+.ui-rail:hover:not(.active, :disabled) > .rail-ind { background: var(--g-field); }
+.ui-rail:hover:not(.active, :disabled) > .rail-lbl { color: var(--g-body); }
+.ui-rail.active, .ui-rail.active:hover { color: var(--b-icon); }
+.ui-rail.active > .rail-ind { background: var(--b-tint); }
+.ui-rail.active > .rail-lbl { color: var(--b-icon); }
+.ui-rail.win::after {
+  content: ''; position: absolute; top: 0; left: calc(50% + 11px); width: 5px; height: 5px; border-radius: 50%; background: var(--b-icon);
+}
+.ui-rail.free.active:not(:hover) { color: var(--g-dim); }
+.ui-rail.free.active > .rail-ind { background: transparent; }
+.ui-rail.free.active:hover > .rail-ind { background: var(--g-field); }
+
+/* ===== WINDOW HEADER, WINDOW TITLE ===== */
+/* 48 in a window, 42 in the dock (.dock): the title, tertiary icon buttons, close last, all on the title's centre line.
+   A header that starts with a control (.tools) stands it 10 from the edge, as the close at the other end. */
+.ui-whead {
+  flex: none; display: flex; align-items: center; gap: 6px; height: 48px; min-height: 48px; padding: 0 10px 0 16px;
+  border-bottom: 1px solid var(--g-line);
+}
+.ui-whead.tools { padding-left: 10px; }
+.ui-whead.dock { height: 42px; min-height: 42px; padding: 0 8px 0 14px; }
+.ui-whead > .ui-btn { flex: none; }
+.ui-wtitle { min-width: 0; color: var(--g-text); font: 600 16px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+.ui-whead .ui-wtitle { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+/* A question's title in a dialog's body runs onto more lines. */
+.ui-wtitle.two { line-height: 1.35; }
+
+/* ===== WINDOW FOOTER ===== */
+/* Secondary, then the one main action on the right. */
+.ui-wfoot {
+  flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px;
+  border-top: 1px solid var(--g-line);
+}
+.ui-wfoot > .ui-btn { flex: none; }
+/* A question's buttons sit in the dialog's own padding, with no line over them. */
+.ui-wfoot.dialog { padding: 16px 18px 18px; border-top: 0; }
+
+/* ===== SECTION TITLE, SUB-HEADER, HEADER ROW ===== */
+/* A dock section's title, a group's title in a window: 14 bold, trimmed. A title with a fold or a count lays them on its
+   line. */
+.ui-stitle { align-items: center; gap: 6px; color: var(--g-text); font: 600 14px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+.ui-stitle > span:not(.car, .sm-chev, .ui-chev) { text-box: trim-both cap alphabetic; }
+/* The dim 11 over the control it names; blue over a control that waits for an answer (.ask on its block). */
+.ui-sub { color: var(--g-dim); font: 500 11px/1 system-ui, -apple-system, sans-serif; }
+.ask > .ui-sub { color: var(--b-icon); }
+/* A title with its text button and switch, every item on the title's centre line. */
+.ui-hrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
+
+/* ===== SWITCH ROW ===== */
+/* A label and its switch, 28 tall; rows of one group touch and read as one list. */
+.ui-swrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; cursor: var(--cur-pointer); }
+.ui-swrow > span { color: var(--g-text); font: 500 12px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+
+/* ===== POPOVER ===== */
+/* An 8-radius surface of buttons and fields beside what opened it: 260 wide, 200 (.narrow) or 320 (.wide). */
+.ui-pop {
+  width: 260px; box-sizing: border-box; overflow: hidden; border: 1px solid var(--g-line); border-radius: 8px;
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text);
+}
+.ui-pop.narrow { width: 200px; }
+.ui-pop.wide { width: 320px; }
+
+/* ===== TOAST ===== */
+/* An icon, the message trimmed to its capitals, at most a blue action and a close; a countdown runs along its top. */
+.ui-toast {
+  position: relative; overflow: hidden; max-width: 460px; min-height: 40px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px;
+  border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-raised); box-shadow: var(--pop-shadow);
+  color: var(--g-text); font: 400 12px/16px system-ui, -apple-system, sans-serif; pointer-events: auto;
+}
+.ui-toast.solo { padding-right: 12px; }
+.ui-toast > svg { flex: none; width: 16px; height: 16px; color: var(--g-dim); }
+.ui-toast > .m { flex: 1; min-width: 0; text-box: trim-both cap alphabetic; }
+.ui-toast > .ui-btn { flex: none; }
+/* Callout: a first-time hint, a title over its text and the toast's action under them, with an arrow at what it points
+   to (hints.css places the arrow). */
+.ui-toast.callout { display: block; overflow: visible; width: 240px; padding: 10px 6px 6px 12px; pointer-events: none; }
+.ui-toast.callout > b { display: block; margin: 0 6px 2px 0; color: var(--g-text); font: 600 12px/16px system-ui, -apple-system, sans-serif; }
+.ui-toast.callout > span { display: block; margin-right: 6px; color: var(--g-text); font: 400 12px/16px system-ui, -apple-system, sans-serif; }
+.ui-toast.callout > .ui-btn { display: flex; margin: 4px 0 0 auto; pointer-events: auto; }
+.ui-toast.callout::after { content: ''; position: absolute; width: 10px; height: 10px; background: var(--g-raised); }
+.ui-toast > .timer { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--b-icon); }
+
+/* ===== TV PILL ===== */
+/* The minimap's live state and its way back in one outlined pill (tvControl.js): the state first, the tint over a plate
+   (.ui-btn.over.on), then Fullscreen and Send as plates over the picture, edge to edge inside the blue outline. Under the
+   pointer the state offers Stop in solid blue, both words in one cell (.sw) so the pill keeps its width; .tight narrows
+   every part. */
+.ui-tvpill {
+  display: inline-flex; align-items: stretch; height: 28px; box-sizing: border-box; overflow: hidden;
+  border: 1.5px solid var(--b-icon); border-radius: 8px;
+}
+/* flex: none: a part never shrinks, so a pill too wide for the minimap overflows and tvControl.js drops its words. */
+.ui-tvpill > .ui-btn { flex: none; height: auto; padding: 0 10px; gap: 6px; border-radius: 0; font-weight: 600; white-space: nowrap; }
+.ui-tvpill > .ui-btn.icon-only { width: auto; }
+.ui-tvpill.tight > .ui-btn { padding: 0 7px; }
+.ui-tvpill > .ui-btn.over.on:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid); color: #fff; }
+.ui-tvpill > .ui-btn.sw { display: inline-grid; align-items: center; justify-items: center; }
+.ui-tvpill > .sw > :is(.st, .ac) { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6px; }
+.ui-tvpill > .sw > .ac, .ui-tvpill > .sw:hover > .st { visibility: hidden; }
+.ui-tvpill > .sw:hover > .ac { visibility: visible; }
+.ui-tvpill > .sw > :is(.st, .ac) > span:not(.ui-ic) { text-box: trim-both cap alphabetic; }

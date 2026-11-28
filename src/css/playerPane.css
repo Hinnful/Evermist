@@ -16,7 +16,6 @@
   #minimap-panel.tv-off #minimap-canvas { filter: brightness(0.8) saturate(0.7); }
 
   #tv-ui { position: absolute; inset: 0; pointer-events: none; }
-  #tv-ui button { font-family: system-ui, -apple-system, sans-serif; }
   #tv-ui .tv-ic { display: inline-flex; flex: none; }
   .tv-row { position: absolute; z-index: 5; display: flex; gap: 4px; align-items: center; }
   .tv-row.tl { top: 7px; left: 7px; }
@@ -25,59 +24,27 @@
 
   /* The picture's tools: faint at rest, full under the pointer. */
   .tv-ov {
-    pointer-events: auto; position: relative; height: 28px; min-width: 28px; padding: 0; border-radius: 6px;
-    border: 1px solid var(--g-pick); background: var(--g-hover); color: var(--g-text);
-    display: inline-flex; align-items: center; justify-content: center; cursor: var(--cur-pointer);
+    pointer-events: auto; position: relative; border: 1px solid var(--g-pick);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); opacity: 0.4; transition: opacity var(--m-hover) linear;
   }
   #minimap-panel:hover .tv-ov, .tv-ov.active { opacity: 1; }
-  .tv-ov:hover { background: var(--g-pick); }
-  /* 1 inch and Sync carry their words, at the buttons' height. */
-  .tv-ov.wd { padding: 0 9px 0 8px; gap: 6px; font: 500 12px/1 system-ui, -apple-system, sans-serif; }
   /* The ··· button glows for a moment when TV setup has flown into it. */
   .tv-ov.hot { opacity: 1; box-shadow: 0 0 0 2px var(--b-icon), 0 0 14px 3px var(--b-icon); }
-  .tv-ov.active { background: linear-gradient(var(--b-tint), var(--b-tint)), var(--g-hover); color: var(--b-icon); }
 
   /* Off: the one button the DM needs, and the screen it will use. */
   .tv-cta { position: absolute; z-index: 5; left: 50%; top: 52%; transform: translate(-50%, -50%);
             display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100% - 16px); }
-  .tv-go {
-    pointer-events: auto; height: 36px; padding: 0 16px 0 14px; border-radius: 6px; border: 0;
-    background: var(--b-solid); color: #fff; white-space: nowrap; font: 600 13px/1 system-ui;
-    display: inline-flex; align-items: center; gap: 8px; cursor: var(--cur-pointer); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-  }
-  .tv-go > .tx { text-box: trim-both cap alphabetic; }
-  .tv-go:hover { background: var(--b-solid-h); }
-  .tv-go:active { background: var(--b-solid-p); }
-  /* No TV found (.none) it stays solid blue: the line under it says so, and the press opens the help box. */
-  .tv-go.small { height: 28px; padding: 0 10px; font-size: 12px; box-shadow: none; }
-  .tv-sub {
-    pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 0; background: none;
-    padding: 3px 5px; border-radius: 4px; cursor: var(--cur-pointer); color: var(--g-text); font: 500 12px/1 system-ui;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-  }
-  .tv-sub:hover { background: rgba(0, 0, 0, 0.5); }
-  .tv-sub .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .tv-sub .car { flex: none; width: 10px; height: 10px; font-size: 0; background: var(--g-dim);
-                 -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat; }
+  /* Show on TV is the large primary; narrowed (.small) it is the stock one. No TV found (.none) it stays solid blue: the
+     line under it says so, and the press opens the help box. */
+  .tv-go { pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+  .tv-go.small { box-shadow: none; }
+  .tv-sub { pointer-events: auto; max-width: 100%; }
 
   /* Live: the state and its way back in one pill. At rest it states the fact; under the pointer it
      offers Stop, and both words share one cell so the pill keeps its width. */
-  .tv-grp { pointer-events: auto; display: inline-flex; align-items: stretch; height: 28px; max-width: 100%; border-radius: 8px;
-            overflow: hidden; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); border: 1.5px solid var(--b-icon); }
-  .tv-grp > * { border: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; font: 600 12px/1 system-ui;
-                cursor: var(--cur-pointer); white-space: nowrap; position: relative; }
-  .tv-grp.tight > * { padding: 0 7px; }
-  .tv-grp .lv { background: linear-gradient(var(--b-tint-h), var(--b-tint-h)), var(--g-bg); color: var(--g-text); }
-  .tv-grp .lv.sw { display: inline-grid; align-items: center; justify-items: center; }
-  .tv-grp .sw .st, .tv-grp .sw .ac { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6px; }
-  .tv-grp .sw .ac { visibility: hidden; }
-  .tv-grp .sw:hover .st { visibility: hidden; }
-  .tv-grp .sw:hover .ac { visibility: visible; }
-  .tv-grp .lv.sw:hover { background: var(--b-solid); }
-  .tv-grp .lv i { width: 7px; height: 7px; border-radius: 50%; background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
-  .tv-grp .sd { background: var(--g-hover); color: var(--g-text); }
-  .tv-grp .sd:hover { background: var(--g-pick); }
+  /* Live: the TV pill (components.css .ui-tvpill), its shadow over the picture. */
+  .tv-grp { pointer-events: auto; max-width: 100%; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+  .tv-grp .lv i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
   .tv-grp .unsent { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--b-icon); }
   @keyframes tvPulse { 50% { opacity: 0.3; } }
 
@@ -89,10 +56,7 @@
   @keyframes tvSpin { to { transform: rotate(360deg); } }
   .tv-note { pointer-events: auto; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: 7px 9px; border-radius: 6px;
              background: var(--g-bg); color: var(--g-text); font: 400 12px/1.35 system-ui; }
-  .tv-btn { pointer-events: auto; height: 28px; padding: 0 10px; border-radius: 6px; border: 0; background: var(--g-field);
-            color: var(--g-text); font: 500 12px/1 system-ui; cursor: var(--cur-pointer); }
-  .tv-btn:hover:not(:disabled) { background: var(--g-hover); }
-  .tv-btn:active:not(:disabled) { background: var(--g-pick); }
+  .tv-btn { pointer-events: auto; }
 
   /* The screen question and the help box open above the picture, in Scene control's type. */
   #tv-pop {
@@ -106,21 +70,12 @@
   .tv-menu .q { font: 600 12px/1.3 system-ui, -apple-system, sans-serif; color: var(--g-text); }
   .tv-menu .blk { display: flex; flex-direction: column; gap: 4px; }
   .tv-menu .lbl { font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
-  .tv-row2 { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px;
-             background: var(--g-field); color: var(--g-text); font: 500 12px/1 system-ui, sans-serif; cursor: var(--cur-pointer);
-             text-align: left; min-width: 0; }
-  .tv-row2:hover { background: var(--g-hover); }
-  .tv-row2 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .tv-row2 .mt { margin-left: auto; flex: none; color: var(--g-dim); font: 400 11px/1 system-ui, sans-serif; }
+  .tv-row2 { min-width: 0; }
   .tv-help { padding: 12px; font: 400 12px/1.45 system-ui; color: var(--g-text); }
   .tv-help .t { display: block; font: 600 14px/1.2 system-ui; margin-bottom: 7px; }
   .tv-help .b { font-weight: 600; }
-  .tv-help .kbd { font: 600 11px/1 system-ui; padding: 2px 5px; border-radius: 4px; background: var(--g-field); }
   .tv-help .act { display: flex; gap: 6px; margin-top: 10px; }
-  /* The text link: dim, underlined only under the pointer (.bs-link is the same). */
-  .tv-lnk { margin-top: 10px; border: 0; background: none; padding: 0; color: var(--g-dim); font: 500 12px/1 system-ui;
-            cursor: var(--cur-pointer); }
-  .tv-lnk:hover { color: var(--g-text); text-decoration: underline; text-underline-offset: 3px; }
+  .tv-lnk { margin-top: 10px; }
 
   /* ===== TV SETUP (tvControl.js): an .sm-win at the question width, centred over the map ===== */
   .tvs { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; }
@@ -129,8 +84,8 @@
   .tvs .sm-sub { margin: 16px 0 4px; }
   .tvs .sm-sub:first-child { margin-top: 0; }
   .tvs .tv-ic { display: inline-flex; flex: none; }
-  .tvs .sm-hbtn.dd { width: 100%; padding: 0 9px; }
-  .tvs .sm-hbtn.dd .sm-dim { font-weight: 400; }
+  .tvs .ui-btn.dd { width: 100%; }
+  .tvs .ui-btn.dd .sm-dim { font-weight: 400; }
   .tvs .ddw { position: relative; }
   /* Fixed, so a short window's scrolling body does not clip it; tvControl.js gives it the button's width and its place. */
   .tvs #tb-dd { position: fixed; zoom: 1; min-width: 0; }
@@ -147,14 +102,11 @@
      With no size and 1 inch pressed, the label and the picker are marked blue. */
   .tvs-size { display: flex; flex-direction: column; }
   .tvs-size { margin-top: 16px; }
-  .tvs-size .cp-segtab { flex: 1 0 auto; padding: 0 10px; }
+  .tvs-size .cp-segtab { flex: 1 0 auto; }
   .tvs-size > .sm-dim { margin-top: 6px; }
-  .tvs-size.need > .sm-sub { color: var(--b-icon); }
   .tvs-size.need > .cp-tabs { box-shadow: 0 0 0 1.5px var(--b-icon); }
   .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; }
-  .tvs-field { width: 64px; height: 28px; box-sizing: border-box; padding: 0 8px; border: 0; border-radius: 6px;
-               background: var(--g-field); color: var(--g-text); text-align: right; font: 500 12px/1 system-ui, -apple-system, sans-serif; outline: none; }
-  .tvs-field:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
+  .tvs-field { width: 64px; text-align: right; }
   .tvs-field.empty { box-shadow: 0 0 0 2px var(--b-icon); }
   .tvs-note { margin-top: 16px; color: var(--g-dim); font: 400 11px/1.4 system-ui, -apple-system, sans-serif; }
   .tvs-note .kmore { display: inline-grid; place-items: center; width: 18px; height: 16px; margin: 0 1px; border-radius: 4px;
@@ -164,45 +116,11 @@
   /* Row of controls: a flexible group on the left, independent buttons trailing it.
      Buttons are centred against a taller toggle pill rather than stretched. */
   .cp-row .cp-tabs { flex: 1; min-width: 0; }
-  .cp-row .cp-btn-live { flex: 1 1 auto; min-width: 0; }
 
   /* − / value / + stepper (the calibration count). A field: it holds a value, it isn't a pick-one well. */
-  .cp-stepper {
-    flex: 1; min-width: 0; height: 28px;
-    display: flex; align-items: center;
-    padding: 0 2px; border-radius: 6px;
-    background: var(--g-field);
-  }
-  .cp-stepper:focus-within { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
-  .cp-stepbtn {
-    width: 24px; height: 24px; flex: none; padding: 0;
-    display: flex; align-items: center; justify-content: center;
-    border: none; border-radius: 6px;
-    background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
-    transition: background .12s, color .12s;
-  }
-  .cp-stepbtn:hover:not(:disabled) { background: var(--g-hover); color: var(--g-text); }
-  .cp-stepbtn:active:not(:disabled) { background: var(--g-pick); color: var(--g-text); }
-  .cp-stepval { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0; }
-  .cp-stepval input {
-    /* width:0 is required here for the same reason as .cp-chip-pre input: an <input>'s
-       intrinsic width wins over min-width:0 alone. Not an old-engine workaround. */
-    flex: 1; width: 0; min-width: 0; border: none; background: transparent;
-    text-align: center; color: var(--g-text);
-    font: 500 12px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
-    align-self: stretch; text-box: trim-both cap alphabetic;
-  }
-  .cp-stepval input:focus { outline: none; }
+  .cp-stepper { flex: 1; min-width: 0; }
+  .ui-stepper > .ui-btn { flex: none; }
 
-  /* Go-live button — outline at rest, blue outline + fill while the Player is open. The
-     blue state is the only live indicator; there is no separate dot. */
-  .cp-btn-live { gap: 6px; border: 1.5px solid var(--g-line); background: transparent; color: var(--g-text); }
-  .cp-btn-live:hover { border-color: var(--g-pick); background: var(--g-field); }
-  .cp-btn-live.live {
-    border-color: var(--b-icon);
-    background: var(--b-tint);
-    color: var(--b-icon);
-  }
 
   .cp-hint {
     font: 500 11px/1.3 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;

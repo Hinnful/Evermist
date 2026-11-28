@@ -177,7 +177,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
 - **Integrations is two `.dk-int` lines, no box**: logo, name, status under the name, one button on the right
   (Connect or Disconnect). Google Drive has no Sync now. Claude's Disconnect makes Evermist refuse its calls until
   Connect; the rules line under it stays word for word.
-- **The right-click menu is the `.sm-menu` look** (`sceneManager.css`). Delete works on any scene: deleting the open
+- **The right-click menu is the menu skin** (`.ui-menu`, `components.css`). Delete works on any scene: deleting the open
   one switches the window to the first scene, as it always did.
 
 ## Half-shroud
@@ -246,7 +246,7 @@ red, Split yellow) and the fog clouds, which grey.
 
 ## Search (`search.js`, `search.css`)
 
-One box from any view: Ctrl+F (not while a text field has focus), the bar's last button (a divider, then Find) or the Campaign's Find. It is the window parts, not its own look: `.sm-win` and its scroll bar, `.sm-x` beside the field, the field in `.sm-field`'s skin, the menus' divider between groups, list rows, one 30px column for a map's thumbnail or a kind's icon, the match bold in its own line's colour in names and note excerpts alike.
+One box from any view: Ctrl+F (not while a text field has focus), the bar's last button (a divider, then Find) or the Campaign's Find. It is the window parts, not its own look: `.sm-win` and its scroll bar, `.sm-x` beside the field, the large field (`.ui-field.large`), the menus' divider between groups, list rows, one 30px column for a map's thumbnail or a kind's icon, the match bold in its own line's colour in names and note excerpts alike.
 
 - **Empty it lists the 6 most recently opened things** on every view, no Clear; first use says "Type a name or words from a note".
 - **Typing lists groups by their own strongest result, ties maps first**; the best match is the first row of the first group, selected, and a result appears once. Five a group; "N more" opens the rest in place and typing again folds it. A note hit shows its words from a whole word.

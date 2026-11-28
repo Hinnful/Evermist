@@ -70,9 +70,9 @@ function buildLanguageSwitch() {
   const box = document.createElement('div');
   box.className = 'about-lang';
   box.innerHTML =
-    '<div class="cp-tabs" data-no-i18n>' +
-      '<button type="button" class="cp-segtab" data-lang="en">English</button>' +
-      '<button type="button" class="cp-segtab" data-lang="ru">Русский</button>' +
+    '<div class="ui-well cp-tabs" data-no-i18n>' +
+      '<button type="button" class="ui-well-item cp-segtab" data-lang="en"><span>English</span></button>' +
+      '<button type="button" class="ui-well-item cp-segtab" data-lang="ru"><span>Русский</span></button>' +
     '</div>' +
     '<div class="about-lang-note" style="display:none">' + t('Applies after restart') + '</div>';
   const note = box.querySelector('.about-lang-note');

@@ -20,7 +20,7 @@ function readings(items, at) {
 const LANDINGS = [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9];
 const verdicts = (items) => LANDINGS.map((at) => !!judgeRow({ row: 'r', items: [] }, readings(items, at)).fault);
 
-describe('the design sweep judges a row the same wherever it lands', () => {
+describe('the ink judge judges a row the same wherever it lands', () => {
   it('passes an icon that sits on its text, though one reading alone flips', () => {
     const row = [{ what: 'icon', box: true, y: 10.4 }, { what: '"Reset"', size: 12, y: 10.5 }];
     assert.deepEqual(verdicts(row), LANDINGS.map(() => false));
@@ -45,7 +45,7 @@ describe('the design sweep judges a row the same wherever it lands', () => {
   });
 });
 
-describe('the design sweep stands texts of any size on one baseline', () => {
+describe('the ink judge stands texts of any size on one baseline', () => {
   it('passes a 24px name and an 11px tag on one baseline, and fails them half a pixel apart with their capitals level', () => {
     // On one baseline the tag's caps middle stands 4.5px under the name's.
     assert.deepEqual(verdicts([{ what: '"Name"', size: 24, y: 10, base: 18.5 }, { what: '"MM14"', size: 11, y: 14.5, base: 18.5 }]), LANDINGS.map(() => false));
@@ -80,7 +80,7 @@ const token = (name) => {
   return v.startsWith('#') ? [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) : v.match(/[\d.]+/g).map(Number);
 };
 
-describe('the design sweep reads a faint plate by its edges', () => {
+describe('the ink judge reads a faint plate by its edges', () => {
   const bg = token('--g-bg'), INK = [228, 230, 234];
   const over = (lay) => bg.map((c, i) => Math.round(lay[i] * lay[3] + c * (1 - lay[3])));
   const fills = { '--g-field': token('--g-field'), '--g-lay-field': over(token('--g-lay-field')),
@@ -104,7 +104,7 @@ describe('the design sweep reads a faint plate by its edges', () => {
   });
 });
 
-describe('the design sweep reads a text\'s cap line from flat capitals only', () => {
+describe('the ink judge reads a text\'s cap line from flat capitals only', () => {
   // Baseline at device 40, cap height 7 CSS px (28 device): flat capitals top out at 12, a round one or a digit at 11.
   const text = (what, x, letters) => {
     const rects = [], chars = [];
@@ -137,7 +137,7 @@ describe('the design sweep reads a text\'s cap line from flat capitals only', ()
   });
 });
 
-describe('the design sweep reads a text\'s ink as the step toward its own colour', () => {
+describe('the ink judge reads a text\'s ink as the step toward its own colour', () => {
   // A "7" in a pill's last segment, CSS 2..18 (device 8..72): the pill's rounded end leaves the darker cell showing in
   // the top right of the text's region. The 7 stands from device 20 to its baseline at 48.
   const cell = [30, 30, 33], pill = [40, 50, 70], COLD = [120, 170, 255];
@@ -156,7 +156,7 @@ describe('the design sweep reads a text\'s ink as the step toward its own colour
   });
 });
 
-describe('the design sweep judges a box against texts on one baseline by their shared caps middle', () => {
+describe('the ink judge judges a box against texts on one baseline by their shared caps middle', () => {
   // Two texts of one size on one baseline whose cap middles read a quarter pixel apart, and a box between them.
   const rows = (boxAt) => OFFSETS.map(() => ({ scale: 4, lost: [], items: [
     { j: 0, what: '"5.14.3"', box: false, size: 12, c: 10.0, base: 14 },
@@ -179,7 +179,7 @@ describe('the design sweep judges a box against texts on one baseline by their s
   });
 });
 
-describe('the design sweep centres a box beside a two-line block on the block as laid out', () => {
+describe('the ink judge centres a box beside a two-line block on the block as laid out', () => {
   // A name over its source: the block's middle runs from its first line's line box top to its last line's line box
   // bottom, as `align-items: center` places a button beside it.
   it('passes a box on the block\'s middle and fails one half a pixel off, wherever the row lands', () => {
@@ -230,7 +230,7 @@ describe('the design sweep centres a box beside a two-line block on the block as
   });
 });
 
-describe('the design sweep judges a row with no text by its boxes as laid out', () => {
+describe('the ink judge judges a row with no text by its boxes as laid out', () => {
   // Tool buttons of one size, centred alike: each icon's drawing sits differently inside its viewBox, so their ink
   // middles part while their boxes do not.
   const row = (lays, inks) => OFFSETS.map(() => ({ scale: 4, lost: [], items: lays.map((lay, j) => ({ j, what: 'tool' + j, box: true, c: inks[j], lay })) }));
@@ -258,7 +258,7 @@ describe('the design sweep judges a row with no text by its boxes as laid out', 
   });
 });
 
-describe('the design sweep reads a text in a plate too faint to read by its capitals', () => {
+describe('the ink judge reads a text in a plate too faint to read by its capitals', () => {
   // A plate under the fill step, CSS 5..15; its text's capitals 6..14 (device 24..56) and an р hanging to device 66.
   const faint = [40, 40, 40], INK = [228, 230, 234];
   const plateWith = (capTop) => {
@@ -279,7 +279,7 @@ describe('the design sweep reads a text in a plate too faint to read by its capi
   });
 });
 
-describe('the design sweep reads an all-digit text\'s cap line from its flat-topped digits', () => {
+describe('the ink judge reads an all-digit text\'s cap line from its flat-topped digits', () => {
   // Baseline at device 40; the font's cap height says 7.25 CSS px (top at 11), the digits stand 7 (top at 12), and a
   // round 0 overshoots to 11.
   const digits = (letters) => {

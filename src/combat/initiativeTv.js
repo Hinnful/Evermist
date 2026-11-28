@@ -10,9 +10,7 @@ let _itvSent = null;   // the slot list last sent, as JSON
 let _itvTimer = 0;
 
 function initInitiativeTv() {
-  const b = document.createElement('button');
-  b.className = 'sm-hbtn ic';
-  b.id = 'cb-tv';
+  const b = uiButton({ kind: 'icon', icon: 'play', attrs: { id: 'cb-tv' } });
   document.querySelector('#cb-fight .cb-head').insertBefore(b, document.getElementById('cb-close'));
   b.addEventListener('click', () => initiativeTvSet(!initiativeTvOn()));
   initiativeTvButton();

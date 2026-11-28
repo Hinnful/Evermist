@@ -31,8 +31,8 @@ belongs to anyone. Linux has no display, so launch through `xvfb-run -a` as `rig
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
 builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: launch, prep,
 a table session, work kept) and `launch` alone on Linux. All three block: a red means no tag, no
-release and no installers. `/commit` runs none of it. **`design-sweep` runs at `/commit`**, once per release that changes the app: a clean
-run stamps the app's files, and `ship.js` refuses a release whose files changed since (`.claude/commit/sweepStamp.js`).
+release and no installers. `/commit` runs the same blocker set first, on the working files at low priority, inside
+its local gate (`.claude/commit/gateStamp.js`), so a red costs three minutes here rather than a whole gate there.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or
 deleted the same day, never loosened.** No longer timeout, no wider tolerance, no rerun count. A
@@ -153,20 +153,19 @@ covers the same packaging bugs and needs no portable step.
 `scenarios/blockers/*.js` is the release set, one file per journey. Any other file under `scenarios/`
 is run by name as a one-scenario probe.
 
-**`design-sweep` is kept, and `/commit` runs it** (`.claude/rules/process.md`, "Proving it works"): it opens each screen and
-measures every row with `lib.alignSweep`, reads its rendered ink with `lib.inkSweep` (`ink.js`),
-and every hover with `lib.hoverSweep`. **The ink is judged on the mean of readings taken with the entry moved down
-by fractions of a pixel by layout, never one reading**: Chromium snaps a text's baseline and an svg's top to whole
-pixels apart, so one reading of a row flips with where its window lands.
+**Every DM window a run opens carries the observer** (`look.js`), installed at boot and again after `rig.restart`.
+Each time the page comes to rest it reads what is on screen for clipped text (cut vertically, or sideways with no
+ellipsis), a floating surface within 8px of the window's edge or past it, a visible control something covers, and a
+`<button>` or `<input>` with no component class. Each fault prints once as a `LOOK:` line under its scenario; it
+never fails one. Read them after every run, as you read its notes.
 
-**A state whose ink print read clean before is not shot again** (`lib.inkPrint`): the print hashes the rows
-alignSweep found, each item's letters, box and paint, and the ink reader's own code, and the clean prints sit in the
-main checkout's `.claude/commit/runs/sweep-ink-clean.json`, shared by every worktree. Everything else runs on every
-state every time; `DS_FULL=1` shoots every row. A paint property the reader depends on joins `PAINT` in `lib.js`, or a
-change to it alone would reuse a stale pass.
+**`lib.alignSweep` and `lib.inkSweep` (`ink.js`) are `board-check`'s**: they measure the rows of a page in one
+window. **The ink is judged on the mean of readings taken with the entry moved down by fractions of a pixel by
+layout, never one reading**: Chromium snaps a text's baseline and an svg's top to whole pixels apart, so one reading
+of a row flips with where its window lands.
 
-**A build's scenario is run once and then deleted, data guards included.** Only `blockers/`, `design-sweep`
-and `record.js` (the recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
+**A build's scenario is run once and then deleted, data guards included.** Only `blockers/` and `record.js` (the
+recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
 
 **A file's criteria ARE its header.** Plain-language lines at the top, each with its check directly
 beneath, in the same order. There is no separate criteria document.

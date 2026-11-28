@@ -16,9 +16,8 @@
     background: radial-gradient(circle at 9px 50%, var(--live) 3px, transparent 3.5px), rgba(0, 0, 0, 0.65);
   }
   /* ⋯ sits where the trash was: the tile's top right corner, on a dark plate. */
-  .ga-th .lib-more { position: absolute; top: 5px; right: 5px; background: rgba(0, 0, 0, 0.65); color: var(--g-text); }
+  .ga-th .lib-more { position: absolute; top: 5px; right: 5px; }
   .ga-th:hover .lib-more { display: inline-flex; }
-  .ga-th .lib-more:hover, .ga-th .lib-more.lit { background: var(--g-pick); color: var(--g-text); }
   .lib-dragging .ga-th:hover .lib-more { display: none; }
   .ga-tile.lib-merge { box-shadow: none !important; background: none !important; }
   .ga-tile.lib-merge .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }

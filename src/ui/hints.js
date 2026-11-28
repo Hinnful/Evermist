@@ -52,8 +52,8 @@ function hintClose(id) {
 function _hintShow(id, title, body, blink, place) {
   if (!_hintsMayShow(id)) return;
   const el = document.createElement('div');
-  el.className = 'hintcall hintcall-' + id;
-  el.innerHTML = '<b></b><span></span><button type="button" class="sm-hbtn primary hintcall-ok" tabindex="-1"><span></span></button>';
+  el.className = 'ui-toast callout hintcall hintcall-' + id;
+  el.innerHTML = '<b></b><span></span><button type="button" class="ui-btn accent hintcall-ok" tabindex="-1"><span></span></button>';
   el.children[0].textContent = t(title);
   el.children[1].textContent = t(body);
   const ok = el.querySelector('.hintcall-ok');
@@ -157,7 +157,7 @@ function _hintSeat() {
 function _hintsInitSwitch() {
   const host = document.getElementById('settings-hints');
   if (!host) return;
-  host.innerHTML = '<div class="dk-swrow" data-no-i18n><span></span>' +
+  host.innerHTML = '<div class="ui-swrow dk-swrow" data-no-i18n><span></span>' +
     '<button type="button" class="dk-switch" role="switch" aria-checked="false"></button></div>';
   const row = host.firstChild, sw = row.querySelector('.dk-switch');
   row.firstChild.textContent = t('Hints');

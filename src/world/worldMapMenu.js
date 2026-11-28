@@ -152,21 +152,13 @@ function worldMapPartyMenuOpen(e) {
 
 function _wmMenuShow(rows, e) {
   const menu = document.createElement('div');
-  menu.className = 'sm-menu wm-menu';
+  menu.className = 'ui-menu sm-menu wm-menu';
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
     if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
-    const b = document.createElement('button');
-    b.className = 'sm-mi' + (r.danger ? ' danger' : '');
-    const text = r.raw ? r.label : t(r.label);
-    if (r.key) {
-      // The key sits at the right of its row, as in the bar's lists.
-      b.innerHTML = '<span class="nm"></span><span class="ky"></span>';
-      b.firstChild.textContent = text;
-      b.lastChild.textContent = r.key;
-    } else b.textContent = text;
-    b.disabled = !!r.off;
+    // The key sits at the right of its row, as in the bar's lists.
+    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', key: r.key, cls: 'sm-mi', disabled: !!r.off });
     b.addEventListener('click', () => { worldMapMenuClose(); r.run(); });
     menu.appendChild(b);
   }

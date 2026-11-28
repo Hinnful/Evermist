@@ -570,7 +570,8 @@ The DM wants the Actions list to read as one row per version: green when every c
 ### keeps-work flaked on a slow runner because the app had two save-order bugs · `SETTLED` (5.17.1, 2026-11-20)
 The Windows runner failed `keeps-work`; the check was sound. On a slow machine an older autosave's fog encode could finish after a newer one and overwrite it, so a room revealed just after Draw rooms reopened fogged, and a delete still moving into the Trash could take the record and video of a map a backup restore had just brought back. Fixed in the app: autosaves write in order (`_autoSaveTail`), and a restore awaits `commitPendingDelete()`. The blocker was rewritten, not loosened: section B empties the library through `deleteScenesWithUndo` and that await, the DM's own path, instead of its own store and file deletes that raced the Trash. Proven both ways: without the fix it fails with the CI's messages, with it it passes.
 
-### design-sweep's ink check is a local tool, never in CI · `SETTLED` (2026-11-26)
+### design-sweep's ink check is a local tool, never in CI · `REVERTED` (2026-11-26, reversed 2026-11-28)
+**Reversed** by "CI runs a Components page job" below.
 `design-sweep` judges rows on 4x screenshots averaged over four layout offsets, and `guard-board.js` runs `tools/board-check.js` on every board that links `src/css/`, refusing a misaligned one (an option showing today's look carries `data-as-is`). CI ships a working app; the sweep keeps misaligned rows from reaching the DM, so it stays out of CI.
 
 ### The ink reader misread four rows the app draws aligned · `SETTLED` (2026-11-27)
@@ -587,14 +588,16 @@ grant. Rewritten, the blockers pass at 88 and 29 checks; the rewrite moved click
 tool bar, the minimap and the window's edge. A video of each run for the DM was rejected: the rig exists so the
 DM never checks by hand.
 
-### The design sweep runs at `/commit`, once per release · `SETTLED` (2026-11-27)
+### The design sweep runs at `/commit`, once per release · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it" below.
 **Reverses** "The design sweep runs in CI as a trial" (`process.md`, the same day). CI exists to stop an app nobody
 can use, and a misaligned row is no such fault; on a runner with no graphics card the sweep covered 10 of 52
 surfaces in 13 minutes. Running it at the end of every build was rejected too: it slows the variants the DM wants
 fast. `/commit` runs it once on a release that changes the app, about four minutes here, and a clean run stamps
 the app's files (`sweepStamp.js`); `ship.js` refuses a release whose files changed since.
 
-### The design sweep reuses clean ink prints instead of choosing screens · `SETTLED` (2026-11-27)
+### The design sweep reuses clean ink prints instead of choosing screens · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it" below.
 The sweep still opens every inventory entry in every state, but a state whose ink print (the aligned rows with each
 item's box, letters and colour, its paint and pseudo-elements, the reader's own code) matches one that read clean
 is not shot again. Clean prints sit in the main checkout's `.claude/commit/runs/sweep-ink-clean.json`, shared by
@@ -618,5 +621,18 @@ back; and two maps on the TV, each with its own fog. Each joined the walk-throug
 scenario, since every scenario boots the app again. Sync through Drive stays outside: it needs two apps and a fake
 Drive, and runs as a probe when sync changes.
 
-### The fit pass lives in the design sweep, not in CI · `SETTLED` (2026-11-27)
+### The fit pass lives in the design sweep, not in CI · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it" below; `LOOK:` lines from `tools/rig/look.js` now report a surface within 8px of the window edge.
 `design-sweep` gained a fit pass (`tools/rig/fit.js`) that opens every inventory entry in a 1024x640 window, with movable anchors at nine spots, and fails a surface within 8px of or past a window edge, a control off screen or covered with no scroll to reach it, a surface that does not return inside after the window shrinks to 820x440, and (with a `DS_FIT_BASE` file) a surface opened mid-window that moved from where it stood before. Old code: 133 faults; new: 0. It stays out of the CI blocker set to keep CI time down; `DS_FIT=only` runs it alone and does not stamp the sweep. **Rig traps:** `run.js` drops a failed first attempt's `rig.note` lines on rerun, so a detail rides in the failed check's message; on Linux Wayland TV setup offers no screen list, so a real click cannot reach it.
+
+### The design sweep is deleted; the components page replaces it · `SETTLED` (2026-11-28)
+`tools/rig/scenarios/design-sweep.js`, `tools/rig/inventory.js` and `tools/rig/fit.js` are gone. The sweep had become a per-screen scenario set again: 58 of 60 inventory entries called app internals, its code grew to about 2,000 lines in 6 days, 9 of 13 commits touched it, and it blocked `/commit` on its own reader errors (about 9 faults of its own against about 24 real ones, 17 of them in shared atoms and nearly all in its first week). **Rejected:** smaller fixes to the sweep (a 1px threshold, dropping motion timing, an inventory of clicks only), since each kept the per-screen scope that grows with the app. Each design-system atom is now one component ("Every design-system atom is one component" in `ui-and-control-panel.md`), and `tools/specimen.html` shows every component in every variant and class-driven state through `tools/board-check.js`, which also fails a page that logs an error. **Accepted gaps:** a layout slip between two correct components, motion timing and edge-of-window placement at each anchor now reach the DM, not a check. `tools/rig/look.js` rides every rig run as a passive observer (`LOOK:` lines for clipped text, a surface within 8px of the window edge, a covered control, a button or input with no component) and never fails a scenario; it skips the Campaign's cards (they ride the camera) and the dock pane over the toolbar's end.
+
+### `/commit` runs the gate locally, rig included · `SETTLED` (2026-11-28)
+**Reverses** "No rig run is part of this step". `node .claude/commit/gateStamp.js` runs CI's checks on the working files: `npm test`, lint, the size guards, the components page and the blocker set at low priority (about 2 minutes), then stamps the app's files, and `ship.js` refuses a release whose app files changed since. A red found locally costs about 3 minutes; a red in CI costs a whole gate (10+ minutes) and reds can chain. CI still runs the same set on the packaged app and every platform. **Rejected:** only lint and unit tests locally, everything else in CI.
+
+### CI runs a Components page job · `SETTLED` (2026-11-28)
+`release.yml` gained a "Components page" job (ubuntu, about 30 s, parallel; `land` needs it) with Noto Sans pinned. The 2026-11-26 reason for keeping the ink check out of CI (a whole-app sweep on a GPU-less runner) does not hold for one page. One platform and one font on purpose: the interface font is the system's, the runner's DejaVu Sans read two specimen rows off that Noto Sans draws level, and a quarter-pixel rule over three fonts would go red on the font.
+
+### Bugs found and fixed with the components · `SHIPPED` (5.22.5, 2026-11-28)
+The rail's "Map settings" label stopped wrapping after the move (specificity). A click on a Sounds row hit its ⋯ button because a group-heading rule kept every row name from growing (caught by the `table-session` blocker, proven both ways). The TV live pill's parts shrank instead of overflowing, so it never dropped Fullscreen's word and cut the state text (caught by the observer). The floor-plan file name in Map settings and the Campaign column names lost their letters' tails (`overflow: hidden` became `overflow-x: clip`).

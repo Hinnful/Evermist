@@ -100,21 +100,16 @@ function libCloseMenu() {
 
 function _llMenuEl(rows, extra) {
   const menu = document.createElement('div');
-  menu.className = 'sm-menu lib-menu' + (extra || '');
+  menu.className = 'ui-menu sm-menu lib-menu' + (extra || '');
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
     if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
-    const b = document.createElement('button');
-    b.className = 'sm-mi' + (r.danger ? ' danger' : '') + (r.on ? ' on' : '');
-    // The tick is drawn, never a ✓ character: a glyph with no capitals centres by its box.
-    b.innerHTML = '<span class="sm-mk">' + uiIcon('check', 12, 2) + '</span>' + (r.icon ? uiIcon(r.icon, 13) : '') + '<span class="nm"></span><span class="ky"></span>';
-    b.querySelector('.nm').textContent = r.raw ? r.label : t(r.label);
-    // A submenu's arrow has no capitals to centre on, so it is drawn as an icon, which centres by its box.
-    if (r.sub) b.querySelector('.ky').innerHTML = uiIcon('next', 12); else b.querySelector('.ky').textContent = r.key || '';
-    b.disabled = !!r.off;
-    // A greyed row says why in the row itself: a disabled button shows no tooltip.
-    if (r.off && r.hint) { b.classList.add('why'); const w = document.createElement('span'); w.className = 'nw-why'; w.textContent = r.hint; b.appendChild(w); }
+    // A submenu's arrow has no capitals to centre on, so it is drawn as an icon, which centres by its box. A greyed row
+    // says why in the row itself: a disabled button shows no tooltip.
+    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', on: r.on, icon: r.icon,
+      key: r.key, keyHtml: r.sub ? uiIcon('next', 12) : undefined, cls: 'sm-mi' + (r.off && r.hint ? ' why' : ''),
+      hint: r.off ? r.hint : undefined, disabled: !!r.off });
     if (r.sub) b.addEventListener('mouseenter', () => _llSub(b, r.sub()));
     else b.addEventListener('mouseenter', () => { const s = menu.querySelector('.lib-sub'); if (s) s.remove(); });
     b.addEventListener('click', e => {
@@ -365,18 +360,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && _llMenu) {
 // ─── The parts each pane draws ───────────────────────────────────────────────
 
 function libMoreBtn() {
-  const b = document.createElement('button');
-  b.className = 'lib-more';
-  b.title = t('More');
-  b.innerHTML = uiIcon('more', 14);
-  return b;
+  return uiButton({ kind: 'icon', dense: true, icon: 'more', title: t('More'), cls: 'lib-more' });
 }
 
 // The one empty state of every library: a title, one line, the Add plate (music.css .ui-empty).
 function libEmptyState(title, line, onAdd) {
   const el = document.createElement('div');
   el.className = 'ui-empty';
-  el.innerHTML = '<b></b><span></span><button class="dk-addb" type="button">' + uiIcon('plus', 14, 2) + '<span></span></button>';
+  el.innerHTML = '<b></b><span></span>' + uiButtonHtml({ icon: uiIcon('plus', 14, 2), html: '', cls: 'dk-addb' });
   el.querySelector('b').textContent = title;
   el.querySelector('span').textContent = line;
   el.querySelector('button > span').textContent = t('Add');
@@ -390,8 +381,8 @@ function libSection(gk, name, count, shut) {
   sec.className = 'lib-sec' + (shut ? ' shut' : '');
   sec.dataset.libGroup = gk || '';
   const h = document.createElement('div');
-  h.className = 'lib-gh';
-  h.innerHTML = '<span class="car sm-chev"></span><span class="lib-name"></span><span class="c"></span><span class="sp"></span>';
+  h.className = 'ui-row edge head lib-gh';
+  h.innerHTML = '<span class="car sm-chev"></span><span class="nm lib-name"></span><span class="mt c"></span><span class="sp"></span>';
   h.querySelector('.lib-name').textContent = name;
   h.querySelector('.c').textContent = String(count);
   if (gk) h.appendChild(libMoreBtn());

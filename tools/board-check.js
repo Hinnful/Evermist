@@ -76,6 +76,8 @@ if (!process.versions.electron) {
         return r.result.value;
       },
     };
+    const thrown = [];
+    win.webContents.on('console-message', (e) => { if (e.level === 'error') thrown.push(String(e.message).split('\n')[0]); });
     await win.loadFile(file);
     await session.evaluate('document.fonts.ready.then(() => 1)');
     // The whole page in one viewport: the sweep reads only what is on screen.
@@ -86,6 +88,8 @@ if (!process.versions.electron) {
     const swept = await lib.alignSweep(session, '[data-board-check-root]');
     const inked = await lib.inkSweep(session, swept.ink);
     const faults = swept.faults.concat(inked.faults);
+    // A page whose script threw has drawn less than it holds, and what is missing would read as clean.
+    for (const e of thrown) faults.push('the page logged an error: ' + e);
     const notes = inked.unmoved.map((u) => 'unchecked: no layout offset moved the page (' + u + '), so its rows were judged at one position');
     if (height > MAX_HEIGHT) notes.push('unchecked: everything below ' + MAX_HEIGHT + 'px of a ' + height + 'px page');
     const head = path.basename(file) + ': ' + swept.rows + ' rows, ' + inked.measured.length + ' inked, ' + faults.length + ' faults\n';

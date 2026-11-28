@@ -89,13 +89,6 @@
   .panes-dragging .pane-frame { pointer-events: none; }
   .panes-dragging { cursor: var(--cur-col); }
 
-  /* The windows' close, on the window grey so it reads over any map. Shown on hover. */
-  .pane-close {
-    position: absolute; top: 8px; right: 8px;
-    zoom: var(--ui-zoom, 1.2);
-    background: var(--g-bg); color: var(--g-text);
-    opacity: 0;
-    transition: opacity var(--m-hover) linear, background .12s;
-  }
+  /* The windows' close, a plate over the map so it reads over any picture. Shown on hover. */
+  .pane-close { position: absolute; top: 8px; right: 8px; zoom: var(--ui-zoom, 1.2); opacity: 0; }
   .pane-col:hover .pane-close { opacity: 1; }
-  .pane-close:hover { background: var(--g-field); }

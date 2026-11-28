@@ -94,10 +94,10 @@ function _ntIcon(kind) {
 function _ntRow(r) {
   const n = r.node, sec = n.kind === 'section';
   const row = document.createElement('div');
-  row.className = 'nw-row' + (sec ? ' sec' : '') + (n.key === _ntSel ? ' sel' : '') + (n.key === _ntCur && n.key !== _ntSel ? ' cur' : '');
+  row.className = 'ui-row tree nw-row' + (sec ? ' still sec' : '') + (n.key === _ntSel ? ' on' : '') + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : '');
   row.dataset.key = n.key;
   row.dataset.libKey = n.key;
-  row.style.paddingLeft = (sec ? 0 : r.depth * 11) + 'px';
+  row.style.setProperty('--depth', sec ? 0 : r.depth);
   const tw = document.createElement('span');
   tw.className = 'nw-tw';
   if (!sec && r.hasKids && n.key !== 'campaign') {
@@ -106,9 +106,9 @@ function _ntRow(r) {
     if (!r.open) tw.classList.add('shut');
   }
   row.appendChild(tw);
-  if (!sec) { const ic = document.createElement('span'); ic.className = 'nw-ti'; ic.appendChild(_ntIcon(n.kind)); row.appendChild(ic); }
+  if (!sec) { const ic = document.createElement('span'); ic.className = 'ic nw-ti'; ic.appendChild(_ntIcon(n.kind)); row.appendChild(ic); }
   const nm = document.createElement('span');
-  nm.className = 'nw-tn';
+  nm.className = sec ? 'nm nw-tn ui-stitle' : 'nm nw-tn';
   nm.textContent = sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name;
   nm.dataset.noI18n = '';
   row.appendChild(nm);
@@ -131,7 +131,7 @@ function _ntDraw() {
   list.textContent = '';
   for (const r of _ntRows) list.appendChild(_ntRow(r));
   list.scrollTop = top;
-  const sel = list.querySelector('.nw-row.sel');
+  const sel = list.querySelector('.nw-row.on');
   if (sel) sel.scrollIntoView({ block: 'nearest' });
 }
 
@@ -334,17 +334,14 @@ function ntMenuAt(at, rows) {
   ntCloseMenu();
   if (!rows.length) return;
   const menu = document.createElement('div');
-  menu.className = 'sm-menu nw-menu';
+  menu.className = 'ui-menu sm-menu nw-menu';
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
     if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
-    const b = document.createElement('button');
-    b.className = 'sm-mi' + (r.danger ? ' danger' : '');
-    b.textContent = r.raw ? r.label : t(r.label);
-    b.disabled = !!r.off;
     // A greyed row says why in the row itself: a disabled button shows no tooltip.
-    if (r.off && r.hint) { b.classList.add('why'); const w = document.createElement('span'); w.className = 'nw-why'; w.textContent = r.hint; b.appendChild(w); }
+    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', cls: 'sm-mi' + (r.off && r.hint ? ' why' : ''),
+      hint: r.off ? r.hint : undefined, disabled: !!r.off });
     b.addEventListener('click', () => { ntCloseMenu(); r.run(); });
     menu.appendChild(b);
   }

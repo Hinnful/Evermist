@@ -179,12 +179,12 @@ function cbMenu(items, rect, owner) {
   cbCloseMenu();
   const multi = items.some(it => it.checked);
   const m = document.createElement('div');
-  m.className = 'cb-menu';
+  m.className = 'ui-menu cb-menu';
   m.id = 'cb-menu';
   const draw = () => {
-    m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="${it.danger ? 'danger' : ''}">${
-      multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}<span class="lb">${_cbEsc(it.label)}</span>${
-      it.key ? `<span class="key">${it.key}</span>` : ''}${it.sub ? `<span class="sub">${uiIcon('next')}</span>` : ''}</div>`).join('');
+    m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="ui-menu-row${it.danger ? ' danger' : ''}">${
+      multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}<span class="nm lb">${_cbEsc(it.label)}</span>${
+      it.key ? `<span class="ky key">${it.key}</span>` : ''}${it.sub ? `<span class="ky sub">${uiIcon('next')}</span>` : ''}</div>`).join('');
   };
   draw();
   m.addEventListener('mousedown', e => e.stopPropagation());
@@ -466,8 +466,8 @@ function cbSetOpen(open) {
   bcClose();
 }
 
-function _cbColHead(label, col, attrs = '') {
-  return `<span${attrs}><span class="lbl">${label}</span><i class="cb-colsize" data-col="${col}"></i></span>`;
+function _cbColHead(label, col, cls = '', attrs = '') {
+  return `<span class="ui-cell head${cls}"${attrs}><span class="lbl">${label}</span><i class="cb-colsize" data-col="${col}"></i></span>`;
 }
 
 function initCombatTracker() {
@@ -478,8 +478,8 @@ function initCombatTracker() {
   fight.tabIndex = -1;
   fight.innerHTML = `
     ${cbHeadHtml()}
-    <div class="cb-colhdr">${_cbColHead('Init', 'init', ' class="c cb-initsort" title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
-      _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' class="c"')}<span><span class="lbl">Attacks</span></span></div>
+    <div class="cb-colhdr">${_cbColHead('Init', 'init', ' sort c cb-initsort', ' title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
+      _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' c')}<span class="ui-cell head"><span class="lbl">Attacks</span></span></div>
     <div id="cb-list"></div>
     <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i>`;
   document.body.append(fight);

@@ -11,17 +11,8 @@ let _naSig = '';
 function _naEl() { return document.getElementById('nw-appears'); }
 
 function _naRow(r) {
-  const row = document.createElement('div'), small = document.createElement('small');
-  row.className = 'ap';
-  row.dataset.key = r.key;
-  row.dataset.target = JSON.stringify(r.target);
-  row.dataset.noI18n = '';
-  const name = document.createElement('span');
-  name.textContent = r.name;
-  row.append(name);
-  small.textContent = t(r.word) + (r.where ? ', ' + r.where : '');
-  row.append(small);
-  return row;
+  return uiRow({ cls: 'ap', label: r.name, meta: t(r.word) + (r.where ? ', ' + r.where : ''),
+    attrs: { 'data-no-i18n': true, 'data-key': r.key, 'data-target': JSON.stringify(r.target) } });
 }
 
 // `m` is the shown note's meta (notesPanel.js _npMeta).
@@ -36,7 +27,7 @@ function naSync(m) {
   box.hidden = false;
   box.textContent = '';
   const head = document.createElement('div'), car = document.createElement('span'), label = document.createElement('span'), n = document.createElement('span');
-  head.className = 'aph';
+  head.className = 'ui-stitle aph';
   car.className = 'car sm-chev' + (shut ? ' shut' : '');
   n.className = 'n';
   n.textContent = String(rows.length);

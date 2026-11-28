@@ -33,10 +33,10 @@ function _cfSwitch(id) {
 
 function _cfDraw() {
   _cfMenu.innerHTML = `<div class="cf-list">${cbState.fights.map(f => `
-    <div class="cf-item${f.id === cbState.openId ? ' on' : ''}" data-id="${_cbEsc(f.id)}">
-      <span class="ck">${f.id === cbState.openId ? uiIcon('check') : ''}</span><span class="nm" data-no-i18n>${_cbEsc(_cfName(f))}</span>${f.id === initiativeTvFight() ? '<span class="sm-chip cf-tv">On TV</span>' : ''}<span class="meta">${_cfCount(f)}</span>
-    </div>`).join('')}</div>
-    <button class="cf-new" data-new>${uiIcon('plus')}<span>New fight</span></button>`;
+    <div class="ui-menu-row cf-item${f.id === cbState.openId ? ' on' : ''}" data-id="${_cbEsc(f.id)}">
+      <span class="ui-mk ck">${uiIcon('check', 12, 2)}</span><span class="nm" data-no-i18n>${_cbEsc(_cfName(f))}</span>${f.id === initiativeTvFight() ? '<span class="ui-status live cf-tv">On TV</span>' : ''}<span class="ky meta">${_cfCount(f)}</span>
+    </div>`).join('')}</div><div class="sm-msep"></div>
+    <button type="button" class="ui-menu-row cf-new" data-new><span class="ui-mk"></span>${uiIcon('plus')}<span class="nm">New fight</span></button>`;
 }
 
 function cbCloseFights() {
@@ -104,6 +104,7 @@ function _cfToggle() {
   const head = document.querySelector('#cb-fight .cb-head'), z = cbZoom();
   _cfMenu = document.createElement('div');
   _cfMenu.id = 'cf-menu';
+  _cfMenu.className = 'ui-menu';
   document.body.appendChild(_cfMenu);
   _cfDraw();
   placeSurface(_cfMenu, () => { const r = head.getBoundingClientRect(); return { left: r.left + 6 * z, top: r.top, right: r.right, bottom: r.bottom }; },
@@ -151,11 +152,8 @@ function _cfToggle() {
 }
 
 function initCombatFights() {
-  const b = document.createElement('button');
-  b.id = 'cb-fightpick';
-  b.className = 'sm-hbtn';
-  b.title = 'Your fights';
-  b.innerHTML = '<span class="nm" data-no-i18n></span><span class="sm-chev"></span>';
+  const b = uiButton({ label: '', noI18n: true, chevron: true, title: 'Your fights', attrs: { id: 'cb-fightpick' } });
+  b.firstChild.className = 'nm';
   document.getElementById('cb-fightslot').appendChild(b);
   b.addEventListener('click', _cfToggle);
   b.addEventListener('dblclick', e => { e.preventDefault(); cbCloseFights(); _cfRename(b.querySelector('.nm'), _cfOpen()); });

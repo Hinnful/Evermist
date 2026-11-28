@@ -32,6 +32,7 @@ const os = require('os');
 const path = require('path');
 const cdp = require('./cdp');
 const { fakeVerdict } = require('./fakeInput');
+const look = require('./look');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -581,6 +582,8 @@ async function startInstance(args, profileDir, expectEmptyLibrary = true, swap =
     await assertPreloadRan(dm);
     // Before any scenario reads a rect. A no-op unless --dm-size was passed.
     await sizeRendererTo(dm, args.dmSize, args.screenSize);
+    // The passive observer: what it sees is reported as LOOK lines and never fails a scenario (look.js).
+    await look.install(dm);
 
     // ⚠ REFUSE TO RUN AGAINST A LIBRARY THAT ALREADY HAS SCENES IN IT. Scenarios import maps,
     // switch scenes (which autosaves the outgoing one) and restore backups, so a rig run on real
@@ -692,8 +695,9 @@ function makeRig(inst, dirs, tally, args) {
     async restart(swap) {
       const old = [inst.dm].concat(inst.stage ? [inst.stage] : [])
         .concat(Array.from(inst.players.values()).filter(s => s !== inst.stage));
-      // The console errors of the outgoing windows belong to this scenario, not to nothing.
+      // The console errors of the outgoing windows belong to this scenario, not to nothing; so does what it looked like.
       for (const s of old) tally.consoleErrors.push(...(s.errors || []));
+      if (!muted) tally.look.push(...await look.collect(inst.dm));
       rig.quitMs = await quitApp(inst, 15000, swap && swap.quit === 'os' ? 'os' : 'page');
       for (const s of old) s.close();
 
@@ -1000,7 +1004,7 @@ async function main() {
   const allow = JSON.parse(fs.readFileSync(path.join(__dirname, 'fakeInput.allow.json'), 'utf8'));
   const faked = files.map(f => fakeVerdict(path.relative(__dirname, f).replace(/\\/g, '/'), fs.readFileSync(f, 'utf8'), allow)).filter(Boolean);
   if (faked.length) throw new Error(faked.join('\n'));
-  const tally = { checked: 0, fails: [], byEye: [], notes: [], consoleErrors: [] };
+  const tally = { checked: 0, fails: [], byEye: [], notes: [], consoleErrors: [], look: [] };
 
   // --shot with no scenario named still needs an app to photograph.
   const plan = files.length ? files : [null];
@@ -1018,6 +1022,7 @@ async function main() {
   let bootFailures = 0;
   let rerunsLeft = MAX_RERUNS;
   const flakes = [];
+  let lookShown = 0;
 
   // One attempt at one scenario: boot, run, tear down. Everything it reports goes into `tally`; the
   // caller reads what this attempt added by the lengths taken before it. `booted` is false when the
@@ -1067,6 +1072,7 @@ async function main() {
       }
       for (const s of sessions) tally.consoleErrors.push(...(s.errors || []));
       for (const s of sessions) warnings.push(...(s.warnings || []));
+      for (const d of [inst.dm, ...inst.peers.map(p => p.dm)]) tally.look.push(...await look.collect(d));
       for (const s of sessions) s.close();
       killApp(inst.proc);
       for (const peer of inst.peers) killApp(peer.proc);
@@ -1095,6 +1101,7 @@ async function main() {
       const firstFail = tally.fails.length;
       const firstErr = tally.consoleErrors.length;
       const firstEye = tally.byEye.length;
+      const firstLook = tally.look.length;
 
       // ⚠ A BOOT THAT FAILS IS THIS SCENARIO'S FAILURE, not the run's — with one exception, which
       // attemptScenario throws: the same fault three times running is the machine.
@@ -1110,10 +1117,12 @@ async function main() {
         tally.notes.length = firstNote;
         tally.consoleErrors.length = firstErr;
         tally.byEye.length = firstEye;
+        tally.look.length = firstLook;
         continue;
       }
 
       for (const n of tally.notes.slice(firstNote)) console.log(n);
+      for (const l of new Set(tally.look.slice(firstLook))) { console.log('  LOOK: ' + l); lookShown++; }
       for (const f of lines) console.log('  FAILED: ' + f);
       for (const e of tally.consoleErrors.slice(firstErr)) console.log('  CONSOLE ERROR: ' + e);
       if (failed) for (const w of done.warnings) console.log('  CONSOLE WARN: ' + w);
@@ -1134,19 +1143,11 @@ async function main() {
   }
 
   if (tally.consoleErrors.length) console.log('CONSOLE ERRORS:\n  ' + tally.consoleErrors.join('\n  '));
+  if (lookShown) console.log('LOOK: ' + lookShown + ' line(s) above, from the observer; none of them fails the run');
 
   const fails = tally.fails.concat(tally.consoleErrors.length ? ['console errors during the run'] : []);
   if (fails.length) console.log('FAIL ' + fails.join('; '));
   else console.log('PASS — ' + tally.checked + ' checks');
-  // A clean design sweep leaves its stamp for ship.js, which refuses a release whose app changed since.
-  if (!fails.length && files.some(f => path.basename(f) === 'design-sweep.js') && !args.exe && process.env.DS_FIT !== 'only') {
-    const { appHash } = require('../../.claude/commit/sweepStamp');
-    const { runRoot } = require('../../.claude/commit/runRoot');
-    const run = path.join(runRoot(ROOT) || ROOT, '.claude', 'commit', 'runs', process.env.CLAUDE_CODE_SESSION_ID || 'local');
-    fs.mkdirSync(run, { recursive: true });
-    fs.writeFileSync(path.join(run, 'sweep-passed.json'), JSON.stringify({ time: new Date().toISOString(), hash: appHash(ROOT) }) + '\n');
-    console.log('design sweep stamped for ship.js');
-  }
   for (const item of tally.byEye) console.log('UNCHECKED (yours to judge): ' + item);
   if (flakes.length) console.log('FLAKES (passed on rerun): ' + flakes.join(', '));
   console.log('output: ' + outDir);

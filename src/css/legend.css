@@ -14,13 +14,6 @@
   #legend-win { pointer-events: auto; }
   .lg-body { padding: 12px 20px 16px; }
   .lg-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
-  /* A long Russian label wraps rather than pushing its keys out of the window. */
-  .lg-row { min-height: 28px; padding: 4px 0; display: flex; align-items: center; gap: 8px; line-height: 16px; }
+  /* Each line is a still list row on the column's edge (.ui-row.flush.still.two): a long Russian label wraps rather than
+     pushing its keys (.ui-key) out of the window. */
   .lg-row .k { margin-left: auto; display: flex; gap: 4px; }
-  /* A label and a key's text are trimmed to their capitals, so both centre on the row. */
-  .lg-row .t { text-box: trim-both cap alphabetic; }
-  #shortcut-legend kbd {
-    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 4px;
-    display: inline-grid; place-items: center; white-space: nowrap;
-    background: var(--g-field); color: var(--g-text); font: 500 12px/16px system-ui, -apple-system, sans-serif;
-  }

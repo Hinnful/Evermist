@@ -11,13 +11,13 @@ const FXP_SCRUB_PX = 14;   // pointer travel for one step while scrubbing, as in
 function initEffectPopup() {
   const el = document.getElementById('fx-pop');
   if (!el) return;
-  el.innerHTML = '<span class="tb-group" id="fxp-mat"><button type="button" class="mt-btn mt-named"><span class="fxp-glyph"></span><span class="fxp-name"></span></button>' +
-    '<button type="button" class="tb-chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>' +
-    '<span id="fxp-size"><span class="sz-field">' +
+  el.innerHTML = '<span class="tb-group ui-field pick" id="fxp-mat"><button type="button" class="ui-field-value mt-btn"><span class="ui-ic fxp-glyph"></span><span class="fxp-name"></span></button>' +
+    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>' +
+    '<span id="fxp-size"><span class="ui-field sz-field">' +
     '<span class="sz-scrub">' + uiIcon('scrub', 14, 1.7) + '</span>' +
-    '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="sz-unit">' + t('ft') + '</span>' +
+    '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="ui-unit sz-unit">' + t('ft') + '</span>' +
     '<span class="sz-hand"></span>' +
-    '<button type="button" class="tb-chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
+    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.querySelector('.sz-hand').textContent = t('By hand');
   el.querySelectorAll('#fxp-mat button').forEach(b => b.onclick = e => {

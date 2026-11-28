@@ -13,7 +13,8 @@ function initEffectsRow() {
   const pal = document.createElement('div');
   pal.id = 'mat-pal';
   pal.hidden = true;
-  pal.innerHTML = '<input id="mat-find" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off"><div id="mat-grid"></div>';
+  pal.className = 'ui-menu';
+  pal.innerHTML = '<input id="mat-find" class="ui-field" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off"><div id="mat-grid"></div>';
   document.getElementById('context-row').appendChild(pal);
   pal.querySelector('#mat-find').addEventListener('input', _renderPalette);
   pal.addEventListener('mousedown', e => e.stopPropagation());
@@ -30,10 +31,10 @@ function initEffectsRow() {
 function _buildShapeWell() {
   const box = document.getElementById('fx-shapes');
   if (!box) return;
-  box.innerHTML = '<span class="fx-track"><button type="button" class="mode-btn" data-fxshape="select" title="' + t('Select (V)') + '">' +
+  box.innerHTML = '<span class="fx-track ui-well tint"><button type="button" class="ui-well-item" data-fxshape="select" title="' + t('Select (V)') + '">' +
     document.getElementById('btn-select').querySelector('svg').outerHTML + '</button>' +
-    '<button type="button" class="mode-btn fx-shape"></button>' +
-    '<button type="button" class="tb-chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>';
+    '<button type="button" class="ui-well-item material fx-shape"></button>' +
+    '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>';
   box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
   const shapeBtn = box.querySelector('.fx-shape');
   shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArm(effectsShape); };
@@ -83,8 +84,9 @@ function refreshMaterialButton() {
   if (!box) return;
   const m = effectsMaterials().find(x => x[0] === currentMaterial) || effectsMaterials()[0];
   if (!m) return;
-  box.innerHTML = '<button type="button" class="mt-btn mt-named" title="' + t(m[1]) + ' - ' + t('click for every material') + '" style="color:' + effectsMaterialColor(m[0]) + '">' + m[2] + '<span></span></button>' +
-    '<button type="button" class="tb-chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button>';
+  box.className = 'tb-group ui-field pick';
+  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + t(m[1]) + ' - ' + t('click for every material') + '" style="color:' + effectsMaterialColor(m[0]) + '">' + m[2] + '<span></span></button>' +
+    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button>';
   box.querySelector('.mt-btn span').textContent = t(m[1]);
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
 }
@@ -138,12 +140,8 @@ function _renderPalette() {
     head.textContent = t(title);
     grid.appendChild(head);
     for (const [id, name, glyph] of inGroup) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'mt-tile' + (id === (pal.dataset.on || currentMaterial) ? ' on' : '');
-      b.dataset.material = id;
-      b.innerHTML = '<span class="mt-ck">' + uiIcon('check', 12, 2) + '</span><span class="mt-gl" style="color:' + effectsMaterialColor(id) + '">' + glyph + '</span><span></span>';
-      b.lastChild.textContent = t(name);
+      const b = uiMenuRow({ label: t(name), on: id === (pal.dataset.on || currentMaterial), cls: 'mt-tile', attrs: { 'data-material': id },
+        icon: '<span class="ui-ic" style="color:' + effectsMaterialColor(id) + '">' + glyph + '</span>' });
       b.onclick = () => { if (pal.dataset.picked) setPickedMaterial(id); else setMaterial(id); materialPaletteClose(); };
       if (id === 'light' && pal.dataset.nolight) { b.disabled = true; b.title = t('An effect of several pieces cannot become a light'); }
       grid.appendChild(b);
@@ -200,13 +198,13 @@ function _buildSizeField(row, kind) {
   row.dataset.kind = kind;
   const hasHand = !!PRESET_HAS_HAND[kind];
   const hand = document.getElementById('btn-' + kind).innerHTML.replace('<svg', '<svg stroke-dasharray="2.6 2.4"');
-  row.innerHTML = '<span id="fx-sizes"><span class="sz-field" title="' + t(hasHand
+  row.innerHTML = '<span id="fx-sizes"><span class="ui-field sz-field" title="' + t(hasHand
       ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand'
       : 'Size in feet - drag the arrows, type, or scroll; one step is one grid square') + '">' +
     '<span class="sz-scrub">' + uiIcon('scrub', 14, 1.7) + '</span>' +
     '<span class="sz-handv">' + hand + '</span>' +
-    '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="sz-unit">ft</span>' +
-    '<button type="button" class="tb-chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
+    '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="ui-unit sz-unit">ft</span>' +
+    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
   const field = row.querySelector('.sz-field');
   const input = field.querySelector('.sz-in');
   input.onchange = () => _typeSize(input);
