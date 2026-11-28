@@ -1,5 +1,5 @@
 'use strict';
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -7,8 +7,13 @@ const path = require('node:path');
 const { createSoundFiles, SOUND_MAX_BYTES } = require('../electron/soundFiles.js');
 const { createMusicHashes } = require('../electron/musicHashes.js');
 
+// Every test writes a 10 MB file, and /tmp is RAM on Linux, so the folders go when the file ends.
+const roots = [];
+after(() => { for (const r of roots) fs.rmSync(r, { recursive: true, force: true }); });
+
 const setup = () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'evsound-'));
+  roots.push(root);
   const dir = path.join(root, 'sounds'), src = path.join(root, 'src');
   fs.mkdirSync(src);
   return { root, dir, src, own: createSoundFiles(dir) };

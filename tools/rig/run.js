@@ -187,6 +187,21 @@ function assertOutputCannotBeCommitted(outDir) {
 // Every run leaves its own folder under TEMP_ROOT and nothing else deletes them, so the temp dir
 // grew by gigabytes a day. Only stamp-named folders go, and only past the age no run can still be
 // alive at (the watchdog ends the longest set well inside it), so a parallel run keeps its output.
+// A passed attempt's profiles go as soon as it ends, its peers' included: each holds its own copy of
+// the app's downloader and every map it imported, so a busy day of runs filled gigabytes of /tmp,
+// which is RAM on Linux. A failed attempt keeps them for its logs.
+function dropProfiles(scenarioDir, base) {
+  const dirs = [scenarioDir];
+  try {
+    for (const e of fs.readdirSync(scenarioDir, { withFileTypes: true })) {
+      if (e.isDirectory() && e.name.startsWith('peer-')) dirs.push(path.join(scenarioDir, e.name));
+    }
+  } catch (_) { return; }
+  for (const d of dirs) {
+    try { fs.rmSync(path.join(d, base), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (_) {}
+  }
+}
+
 const RUN_DIR_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/;
 const KEEP_NEWEST_RUNS = 10;
 const PRUNE_AFTER_MS = 6 * 60 * 60 * 1000;
@@ -1105,9 +1120,11 @@ async function main() {
 
       // ⚠ A BOOT THAT FAILS IS THIS SCENARIO'S FAILURE, not the run's — with one exception, which
       // attemptScenario throws: the same fault three times running is the machine.
-      const done = await attemptScenario(file, name, path.join(outDir, name, attempt === 1 ? PROFILE_DIR : PROFILE_DIR + '-2'));
+      const profileName = attempt === 1 ? PROFILE_DIR : PROFILE_DIR + '-2';
+      const done = await attemptScenario(file, name, path.join(outDir, name, profileName));
       const failed = tally.fails.length > firstFail;
       const lines = tally.fails.slice(firstFail);
+      if (!failed && tally.consoleErrors.length === firstErr) dropProfiles(path.join(outDir, name), profileName);
 
       if (failed && attempt === 1 && file && rerunsLeft > 0) {
         rerunsLeft--;
