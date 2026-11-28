@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 5 open items; IDs run to 317."
+description: "Open work only. 6 open items; IDs run to 318."
 metadata: 
   node_type: memory
   type: project
@@ -129,6 +129,15 @@ joins the effects"). Each joins one at a time, follows the
 Edge squares grid rule and one colour per material (`docs/decisions/map-effects.md`), and fits thin and small shapes.
 **Needs prototype looks for the DM to pick from, one effect per round.**
 **Play · Player**
+
+### 318. Rig runs and the sound test fill the computer's memory
+Filed 2026-11-28. On Linux `/tmp` lives in RAM. One day of rig runs left 81 run folders in `/tmp/evermist-rig`
+(6.1 GB), and `npm test` left 200 `evsound-*` folders (1.5 GB). The computer swapped 7 GB out and slowed down.
+`pruneOldRuns` in `tools/rig/run.js` deletes a run only past the newest 10 and older than 6 hours, so a busy day keeps
+every run. `test/soundFiles.test.js` makes an `evsound-` folder on every run and never deletes it. Done when a day of
+rig runs and tests leaves at most a few hundred MB in `/tmp`: the rig deletes a passed run's folder (or keeps only the
+newest few whatever their age), and the sound test deletes its folder when it ends.
+**Upkeep**
 
 ---
 
