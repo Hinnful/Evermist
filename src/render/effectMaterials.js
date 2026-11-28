@@ -36,6 +36,10 @@ const EFFECT_MATERIALS = {
   ice: { kind: 'frost', label: 'Ice', group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5' },
   web: { kind: 'orbweb', label: 'Web', group: 'ground', edge: '#ece8dc', grid: '#ece8dc' },
   grease: { kind: 'tar', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a' },
+  // Picked on item 294's boards 2 (A) and 4 (B).
+  radiant: { kind: 'radiance', label: 'Radiant ground', group: 'ground', edge: '#fff2c6', grid: '#fff2c6' },
+  tentacles: { kind: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e' },
+  thorns: { kind: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f' },
   darkness: { kind: 'billows', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff' },
   // Picked on `.claude/private/design/item-294/` round 6.
   fogcloud: { kind: 'fogbank', label: 'Fog cloud', group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6' },

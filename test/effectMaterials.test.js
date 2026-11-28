@@ -23,7 +23,8 @@ test('each material has a kind and the label the DM sees', () => {
   const got = Object.fromEntries(Object.entries(EFFECT_MATERIALS).map(([k, m]) => [k, [m.kind, m.label]]));
   assert.deepStrictEqual(got, {
     fire: ['flame', 'Fire'], acid: ['flame', 'Acid'], area: ['ward', 'Area'], terrain: ['rough', 'Difficult terrain'],
-    ice: ['frost', 'Ice'], web: ['orbweb', 'Web'], grease: ['tar', 'Grease'], darkness: ['billows', 'Darkness'],
+    ice: ['frost', 'Ice'], web: ['orbweb', 'Web'], grease: ['tar', 'Grease'], radiant: ['radiance', 'Radiant ground'],
+    tentacles: ['tentacles', 'Tentacles'], thorns: ['thorns', 'Thorns'], darkness: ['billows', 'Darkness'],
     fogcloud: ['fogbank', 'Fog cloud'], poisoncloud: ['miasma', 'Poison cloud'],
   });
   assert.strictEqual(effectMaterial('lava').kind, 'flame');
@@ -66,6 +67,24 @@ test('poison cloud is a green cloud after fog cloud, one colour for edge and gri
   assert.strictEqual(EFFECT_MATERIALS.poisoncloud.group, 'cloud');
   const keys = Object.keys(EFFECT_MATERIALS);
   assert.strictEqual(keys.indexOf('poisoncloud'), keys.indexOf('fogcloud') + 1);
+});
+
+test('radiant ground and tentacles are ground after grease, one colour for edge and grid', () => {
+  assert.strictEqual(effectEdgeColor('radiant'), '#fff2c6');
+  assert.strictEqual(effectEdgeColor('tentacles'), '#e6669e');
+  assert.strictEqual(EFFECT_MATERIALS.radiant.group, 'ground');
+  assert.strictEqual(EFFECT_MATERIALS.tentacles.group, 'ground');
+  const keys = Object.keys(EFFECT_MATERIALS);
+  assert.strictEqual(keys.indexOf('radiant'), keys.indexOf('grease') + 1);
+  assert.strictEqual(keys.indexOf('tentacles'), keys.indexOf('radiant') + 1);
+});
+
+test('thorns are ground after tentacles, one briar red for edge and grid', () => {
+  assert.strictEqual(effectEdgeColor('thorns'), '#d0563f');
+  assert.strictEqual(EFFECT_MATERIALS.thorns.grid, '#d0563f');
+  assert.strictEqual(EFFECT_MATERIALS.thorns.group, 'ground');
+  const keys = Object.keys(EFFECT_MATERIALS);
+  assert.strictEqual(keys.indexOf('thorns'), keys.indexOf('tentacles') + 1);
 });
 
 test('a material this release does not know, as the previous release reads ice, burns as fire', () => {

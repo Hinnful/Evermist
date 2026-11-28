@@ -35,6 +35,9 @@
   <linearGradient id="fxg-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9a441"/></linearGradient>
   <linearGradient id="fxg-terrain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6c3a4"/><stop offset="1" stop-color="#7d6b52"/></linearGradient>
   <linearGradient id="fxg-ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eefaff"/><stop offset="1" stop-color="#6fb4e0"/></linearGradient>
+  <linearGradient id="fxg-radiant" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#e8c56a"/></linearGradient>
+  <linearGradient id="fxg-tentacles" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1c38"/><stop offset="1" stop-color="#0a050c"/></linearGradient>
+  <linearGradient id="fxg-thorns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5a36"/><stop offset="1" stop-color="#3a2614"/></linearGradient>
   <linearGradient id="fxg-grease" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5630"/><stop offset="1" stop-color="#241d12"/></linearGradient>
   <radialGradient id="fxg-light"><stop offset="0" stop-color="#fffbe6"/><stop offset=".55" stop-color="#ffe39a"/><stop offset="1" stop-color="#ffd98a" stop-opacity=".15"/></radialGradient>
 </defs></svg>
@@ -93,6 +96,15 @@
         </button>
         <button class="ui-well-item mode-btn mat-btn" data-material="grease" title="Grease - slick ground you slip on">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16.57c0-1.7 2.4-2.6 4.6-2.5 1.3-1.4 4.8-1.6 6.6-0.3 2.4 0 4.3 1 4.3 2.6s-3.5 2.6-7.7 2.6S4 18.17 4 16.57z" fill="url(#fxg-grease)" stroke="#dca04a" stroke-width="1.2"/><ellipse cx="11" cy="15.77" rx="3.2" ry=".6" fill="#f4e2a0" opacity=".55"/><path d="M14.6 4.97c1.3 1.7 1.9 2.8 1.9 3.6a1.9 1.9 0 0 1-3.8 0c0-0.8 0.6-1.9 1.9-3.6z" fill="url(#fxg-grease)" stroke="#dca04a" stroke-width="1.1"/></svg>
+        </button>
+        <button class="ui-well-item mode-btn mat-btn" data-material="radiant" title="Radiant ground - holy light that burns">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="17.6" rx="8" ry="2.6" fill="url(#fxg-radiant)" stroke="#fff2c6" stroke-width="1.2"/><path d="M9 3.6l-2 10.6M13.2 3.6l-1.6 10.9M17.4 3.6l-1.2 10.6" stroke="#fff2c6" stroke-width="1.2"/></svg>
+        </button>
+        <button class="ui-well-item mode-btn mat-btn" data-material="tentacles" title="Tentacles - black tentacles that grab and crush">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="17.8" rx="8" ry="2.5" fill="url(#fxg-tentacles)" stroke="#e6669e" stroke-width="1.2"/><path d="M9.2 17c-0.6-3.4-2.6-4.6-2.4-7.6 0.2-2.6 3.4-3.6 4.2-1.4 0.5 1.4-0.6 2.4-1.6 1.8" stroke="#e6669e" stroke-width="1.3"/><path d="M14.6 17c0.4-2.8 2.6-3.6 2.6-6.4 0-2.2-2.6-3-3.4-1.2-0.5 1.2 0.4 2.2 1.4 1.6" stroke="#e6669e" stroke-width="1.3"/></svg>
+        </button>
+        <button class="ui-well-item mode-btn mat-btn" data-material="thorns" title="Thorns - a thorny thicket that hurts at every step">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="18" rx="8" ry="2.4" fill="url(#fxg-thorns)" stroke="#d0563f" stroke-width="1.2"/><path d="M6.4 17.2C8 12 11.6 7.6 17.4 4.4M17.6 17.2C16 12 12.4 7.6 6.6 4.4" stroke="#d0563f" stroke-width="1.3"/><path d="M9.6 11.6l-2.2-0.9M13.4 7.6l0.2-2.3M14.4 11.6l2.2-0.9M10.6 7.6l-0.2-2.3" stroke="#d0563f" stroke-width="1.1"/></svg>
         </button>
         <button class="ui-well-item mode-btn mat-btn" data-material="darkness" title="Darkness - magical dark no light gets through">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17.78h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 17.78z" fill="#120e1c" stroke="#a57cff" stroke-width="1.2"/><path d="M8.6 15.18h6" stroke="#4a3878" stroke-width="1.2"/></svg>
@@ -1092,6 +1104,9 @@
 <script src="src/render/effectKinds/ice.js"></script>
 <script src="src/render/effectKinds/web.js"></script>
 <script src="src/render/effectKinds/grease.js"></script>
+<script src="src/render/effectKinds/radiant.js"></script>
+<script src="src/render/effectKinds/tentacles.js"></script>
+<script src="src/render/effectKinds/thorns.js"></script>
 <script src="src/render/effects.js"></script>
 <script src="src/render/weatherShader.js"></script>
 <script src="src/render/timeOfDay.js"></script>

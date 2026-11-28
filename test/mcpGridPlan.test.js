@@ -137,7 +137,7 @@ describe('materials and finding one', () => {
       assert.deepEqual(mcpFxMaterial(ru), { material: key });
     }
     assert.deepEqual(mcpFxMaterial('огонь'), { material: 'fire' });
-    assert.match(mcpFxMaterial('lava').error, /Ice, Web, Grease, Darkness/);
+    assert.match(mcpFxMaterial('lava').error, /Ice, Web, Grease, Radiant ground, Tentacles, Thorns, Darkness/);
   });
   it('names Fog cloud by key, by label and by its Russian name, and lists it when refusing', () => {
     assert.deepEqual(mcpFxMaterial('fogcloud'), { material: 'fogcloud' });
@@ -152,6 +152,23 @@ describe('materials and finding one', () => {
     assert.deepEqual(mcpFxMaterial('poison CLOUD'), { material: 'poisoncloud' });
     assert.deepEqual(mcpFxMaterial('Ядовитое облако'), { material: 'poisoncloud' });
     assert.match(mcpFxMaterial('lava').error, /Fog cloud, Poison cloud/);
+  });
+  it('names Radiant ground, Tentacles and Thorns by key, by label and by their Russian names', () => {
+    const want = { radiant: ['Radiant ground', 'Сияющая земля'], tentacles: ['Tentacles', 'Щупальца'], thorns: ['Thorns', 'Шипы'] };
+    for (const [key, [en, ru]] of Object.entries(want)) {
+      assert.deepEqual(mcpFxMaterial(key), { material: key });
+      assert.deepEqual(mcpFxMaterial(' ' + en.toUpperCase() + ' '), { material: key });
+      assert.deepEqual(mcpFxMaterial(ru), { material: key });
+    }
+  });
+  it('offers the AI assistant every effect material in create_effect and edit_effect', () => {
+    const shim = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'mcpShim.js'), 'utf8');
+    const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
+    for (const tool of ['create_effect', 'edit_effect']) {
+      const line = shim.split('\n').findIndex(l => l.includes("name: '" + tool + "'"));
+      const block = shim.split('\n').slice(line, line + 2).join('\n');
+      for (const m of Object.values(EFFECT_MATERIALS)) assert.ok(block.includes("'" + m.label + "'"), tool + ' lacks ' + m.label);
+    }
   });
   const fx = [{ material: 'fire' }, { material: 'acid' }, { material: 'fire' }, {}];
   it('finds by index from 1', () => {

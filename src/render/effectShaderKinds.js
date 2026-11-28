@@ -1,7 +1,7 @@
 'use strict';
 // effectShaderKinds.js — the one-pass fragment shaders of the effects that are not flames: 'ward'
-// (Area: a bezel of edge lines, crawling ticks and glyphs) and 'rough' (Difficult terrain: heaving
-// relief under crawling shadow pools). Ported from `.claude/private/design/item-187/materials-lab-5.html`,
+// (Area: a bezel of edge lines, crawling ticks and glyphs) and 'rough' (Difficult terrain: mud with heaving
+// relief, crawling shadow pools, cracks that heave with it and a black rim). Ported from `.claude/private/design/item-187/materials-lab-5.html`,
 // modes 0 and 3, which the DM picked. The shared prefix here also serves the kinds in render/effectKinds/,
 // one file each, which add themselves to _FX_KIND_FRAG.
 //
@@ -153,13 +153,17 @@ void main(){
 
 const _FX_FRAG_ROUGH = _FX_KIND_COMMON + `
 float ragged(vec2 p, float d, float amp){ return d + (fbm(p * .05 + 7.) - .5) * amp; }
+float crackD(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){ vec2 g = vec2(float(x), float(y));
+    float d = length(g + .5 + .76 * (h22(i + g) - .5) - f); if (d < d1){ d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+  return d2 - d1; }
 void relief(vec2 p, float t, vec2 off, float la, float m, float kk){
   vec2 lp = p + off;
   float h0 = fbm(lp * .035), hx = fbm((lp + vec2(1., 0.)) * .035), hy = fbm((lp + vec2(0., 1.)) * .035);
   vec3 nrm = normalize(vec3((h0 - hx) * 30., (h0 - hy) * 30., 1.));
   float lit = dot(nrm, normalize(vec3(cos(la), sin(la), .9)));
-  over(vec3(.05, .04, .06), (.06 + smoothstep(.93, .7, lit) * .38) * m * kk);
-  over(vec3(1., .97, .9), smoothstep(.97, 1., lit) * .35 * m * kk);
+  over(vec3(.04, .03, .03), (.06 + smoothstep(.93, .7, lit) * .38) * 1.5 * m * kk);
+  over(vec3(.95, .82, .6), smoothstep(.95, 1., lit) * .6 * m * kk);
 }
 
 void main(){
@@ -169,16 +173,25 @@ void main(){
   float per;
   float d = sdPolyP(vMap, per) / k;
   if (d > 12.) discard;
-  vec3 ink = vec3(.08, .06, .05);
   K = k;
+  float se = fit(8., .4);
   float dd = ragged(p, d, 12. * fit(30., .15)); float m = smoothstep(.6, -.6, dd);
-  vec3 shade = vec3(.03, .02, .05);
-  relief(p, t, vec2(fbm(p * .01 + t * .12), fbm(p * .01 + 5. - t * .1)) * 16., 2.3, m, .9);
+  vec3 shade = vec3(.03, .02, .03), sand = vec3(.95, .82, .6);
+  // ⚠ LOUD ON PURPOSE: a TV crushes contrast and colour, and the faint first look vanished there.
+  over(vec3(.42, .3, .17), .42 * m);
+  vec2 off = vec2(fbm(p * .01 + t * .12), fbm(p * .01 + 5. - t * .1)) * 16.;
+  relief(p, t, off, 2.3, m, .9);
   vec2 wq = p * .014 + vec2(fbm(p * .008 + t * .07), fbm(p * .008 + 3. - t * .06)) * 1.8;
   float n = fbm(wq + vec2(t * .03, 0.));
-  over(shade, smoothstep(.5, .42, n) * .5 * m);
-  over(shade, smoothstep(.42, .34, n) * .25 * m);
-  over(ink, band(dd + 1., 1.2) * .4);
+  over(shade, smoothstep(.5, .42, n) * .6 * m);
+  over(shade, smoothstep(.42, .34, n) * .3 * m);
+  // The cracks ride the relief's own offset, so they heave with the lumps under them.
+  vec2 cp = p + off;
+  float cr = crackD(cp / 28. + (vec2(fbm(cp * .03), fbm(cp * .03 + 4.)) - .5) * .5) * 28.;
+  float cz = smoothstep(.37, .57, fbm(cp * .02 + 9.)) * m * smoothstep(-2., -8., dd);
+  over(vec3(.02, .015, .01), band(cr, 1.3) * .85 * cz);
+  over(sand, band(cr - 2.2, .5) * .35 * cz);
+  over(vec3(0.), band(dd + 1.6 * se, 1.9 * se) * .95);
   if (col.a <= .001) discard;
   gl_FragColor = col;
 }`;

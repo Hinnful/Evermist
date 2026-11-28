@@ -240,7 +240,8 @@ Ground (Fire, Acid, Difficult terrain, Ice, Web, Grease), Cloud (Darkness), Mark
 surfaces and clouds. Rejected: one flat list (Table Slayer); groups by what an effect does (Hurts, Slows, Blocks sight,
 Marks), because Cloudkill, Spike Growth and Hunger of Hadar belong to several; a form-by-harm grid (too much to read before
 a pick); tabs (a cloud takes two clicks and search must cross them). Damage-type grounds and clouds join one at a time
-when a spell needs them, not every type up front. Clouds are not one look in several colours: smoke and fog differ in
+when a spell needs them, not every type up front. (Reversed 2026-11-28: the whole set is scoped up front, see "The full set of effects is scoped by
+damage type"; each still joins one at a time.) Clouds are not one look in several colours: smoke and fog differ in
 particles and light, and Hunger of Hadar is its own cloud. Poison cloud and Fog wait for later rounds.
 
 ---
@@ -324,3 +325,28 @@ rescales from the shape's current outline, not the stored origin, so a moved or 
 reshape drops `preset`, and an outline that no longer matches it reads "By hand" with Size greyed; the vertex-count check
 catches an edit made by 5.14.8, which keeps the field. Booleans combine like with like (the first pick's material wins) and
 refuse a light. **Reversed** (2026-11-19): "turning light into fire and back" is built: the popup's palette moves a shape between the two lists, keeping id and outline, in one undo step. Booleans still refuse a light.
+
+### Difficult terrain turned loud, with a black rim · `SETTLED` (2026-11-28)
+The first look vanished on a TV, which crushes contrast and colour: a faint ink edge and dark pools on dark stone. It is now
+mud: a brown fill, relief with stronger shadows and sand highlights, deeper pools, a loose network of dark cracks with a sand
+lip that heave with the relief under them, and a black rim. Picked from three variants judged on stone, wood and snow and through a simulated weak TV. Rejected: a
+sand rim light over dark like the other kinds (black reads as a border on every map), relief and pools alone without a fill (still a dark
+blot), the fill without cracks. Still cracks were tried and rejected: they read as a pattern laid over the mud, like the rejected static
+hatching, and a denser network was too busy. Supersedes "Dark pools are faint on dark stone: accepted".
+
+### The full set of effects is scoped by damage type · `SETTLED` (2026-11-28)
+Every damage type was checked as a ground and as a cloud; a material joins where a spell or a common hazard leaves that area.
+Order: grounds first (Thorns, Radiant ground, Tentacles, Force wall, Necrotic ground), then clouds (Blades, Swarm, Fire cloud,
+Storm, Radiant cloud only if Radiant ground does not cover it), then unique effects (Void, Water, Smoke, Wind); within each,
+by how often the spell comes up at a table. 24 materials in all, replacing PRODUCT.md's "about a dozen". Left out because no
+spell leaves the area: a poison, slashing or lightning ground (a poison puddle is Acid's), an acid, cold, necrotic or force
+cloud (Hunger of Hadar's acid and cold are the Void's). Blade Barrier is Force, as the 2024 rules have it, so it is the Force
+wall's, not the Blades'.
+
+### Radiant ground, Tentacles and Thorns joined · `SETTLED` (2026-11-28)
+**Radiant ground** (#fff2c6): slanted light shafts falling across the patch, drifting dust and a glowing edge with a soft bloom past it. Rejected on product grounds: an oval glow (read as an egg), rays spreading from a centre point, a column of light with rings, orbiting guardians, caustic patterns (read as a maze).
+**Tentacles** (#e6669e): a black glossy pool with a ragged edge, about a dozen writhing tentacles over a back layer of small ones, rings where they break the surface, bubbles and a pink rim. Rejected: two or three tentacles with no ground effect, a hypnotic swirl, a violet acid pool with crescent tentacles, tentacles tapering from a wide base (read as crescents).
+**Thorns** (briar red #d0563f): dense low thorny bushes rooted inside the patch on dry brown ground, a winding thorny hedge laid along the outline, visible sway. The colour was chosen for being unlike every other effect's, since the edge squares look the same in any candidate under the hedge. Rejected: cartoon spikes and triangle thorns, a regular thorn fringe (centipedes), rigid canes whose bend swung and jumped, canes wiggled by a repeating wave with ring bands (worms), canes of straight pieces (low-poly), a warped-noise vine tangle (noodles), green moss underneath (read as poison), a static olive rim. For the edge, branches reaching past the outline, a heaved ridge of soil and a hedge-plus-overhang mix were offered; the hedge won.
+
+### An effect's edge is never a plain cut line · `SETTLED` (2026-11-28)
+The outline stays exact because it marks the rules area; a cloud edge that changed the drawn shape already confused the table. The material lives on the line instead: it moves along it, crosses it by up to a third of a cell, flickers. An effect's edge should almost never be a plain cut line. The seven effects still ending in one are BACKLOG 319.

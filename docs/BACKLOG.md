@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 5 open items; IDs run to 318."
+description: "Open work only. 7 open items; IDs run to 320."
 metadata: 
   node_type: memory
   type: project
@@ -120,18 +120,54 @@ Sync asks only for `drive.appdata`, which Google lists as non-sensitive, so why 
 confirming before the review.
 **First use · Upkeep**
 
-### 294. More effects
-Filed 2026-11-14, with 5.14.0; Fog cloud shipped in 5.14.3, Poison cloud in 5.14.4. Effects the palette's Ground, Cloud and
-Marks sections still lack, in this order: Thorns (Spike Growth, Entangle, Wall of
-Thorns; Table Slayer shipped Entangle in June 2026), Radiant ground (Moonbeam, Spirit Guardians, Sickening Radiance),
-Smoke cloud (Incendiary Cloud, burning buildings), Void (Hunger of Hadar, its own stinging cloud), Water (Table Slayer
-since January 2026), then Necrotic ground, Lightning ground and Force (Wall of Force, Forcecage). Thunder and Psychic stay
-out: their spells leave no area. Each cloud is a look of its own, never a recolour, with faint patches at most and never
-holes, and every cloud takes the rolling edge (`docs/decisions/map-effects.md`, "Fog cloud joins the effects" and "Poison cloud
-joins the effects"). Each joins one at a time, follows the
-Edge squares grid rule and one colour per material (`docs/decisions/map-effects.md`), and fits thin and small shapes.
-**Needs prototype looks for the DM to pick from, one effect per round.**
+### 294. The full set of effects
+Filed 2026-11-14, with 5.14.0; Fog cloud shipped in 5.14.3, Poison cloud in 5.14.4, Thorns, Radiant ground and Tentacles in
+5.23.0. Scoped whole on 2026-11-28: every damage
+type is checked as a ground and as a cloud, and joins where a spell or a common hazard leaves that area. Built in this order,
+three effects per board:
+1. **Grounds**: Force wall (Blade Barrier, which deals Force damage in the 2024 rules, Wall of Force, Forcecage), Necrotic
+   ground (Spirit Guardians' necrotic form, desecrated ground).
+2. **Clouds**: Blades (slashing: Cloud of Daggers), Swarm (piercing: Insect Plague), Fire cloud (Incendiary Cloud), Storm
+   (lightning: Storm Sphere), and Radiant cloud (Sickening Radiance) only if Radiant ground does not cover it.
+3. **Unique**: Void (Hunger of Hadar), Water (Tidal Wave, Maelstrom, a flooded floor), Smoke (Pyrotechnics, a burning
+   building), Wind (Wind Wall).
+Fire, Acid and Ice are the fire, acid and cold grounds; Poison cloud the poison cloud. No ground for poison, slashing or
+lightning and no cloud for acid, cold, necrotic or force: no spell leaves one. Thunder and Psychic stay out. Each cloud is a
+look of its own, never a recolour, with faint patches at most and never holes, and takes the rolling edge
+(`docs/decisions/map-effects.md`). Each follows the Edge squares grid rule and one colour per material, fits thin and small
+shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per
+board.**
 **Play · Player**
+
+---
+
+### 319. Living edges for every effect
+Filed 2026-11-28, from an audit of every effect's edge in the app. An effect's edge should almost never be a plain cut line.
+The outline stays exact, since it marks the rules area and a cloud edge that changed the shape once confused the table; the
+material lives on it instead: it moves along the line, crosses it by up to a third of a cell, flickers. Fire, the three clouds
+and Area already do. Seven end in a line or a frozen rim, to be redone one at a time in this order:
+1. **Acid**: the green flames barely show, leaving a neon line; the acid eats a ragged rim, fumes, bubbles burst on the edge.
+2. **Grease**: the rim moves too slowly to see; tar creeps past the line in tongues and draws back, a glint runs along it.
+3. **Ice**: a still blue line; rime fingers creep past the edge and recede, crystals glint on it.
+4. **Radiant ground**: a crisp line and a still glow; light spills past the edge in rays, dust drifts out, the glow trembles.
+5. **Tentacles**: a pink line round the pool; tentacle tips lap over the edge, ripples reach it.
+6. **Web**: a thick dead frame; anchor threads run out to the next squares, the web sags and sways.
+7. **Difficult terrain**: a still ragged black rim; the rim heaves with the mud, clods spill over it.
+**Needs prototype looks for the DM to pick from, one effect at a time.**
+**Play · Player**
+
+---
+
+### 320. Evermist starts slowly
+Filed 2026-11-28. The splash holds until the start-up work is done: the fog's cloud set, the warm TV window, and since this
+release every effect's WebGL program, compiled in the DM window and again in the TV window so the first placement of an
+effect never freezes the table. On the first launch after an update the effect programs alone add about 5 s (Thorns about
+4 s of it, measured on an RTX 3070 under Linux); later launches find them in the GPU's program cache and add about 0.1 s. The
+DM finds the start too long. Ways to look at: compile the programs in parallel (`KHR_parallel_shader_compile`) so they stop
+blocking the thread the DM and TV windows share, compile only the kinds the open map uses under the splash and the rest after
+it, and cut the heaviest shaders' compile time. Done when a first launch after an update takes no longer than before this
+release and the first placement of any effect still shows no freeze.
+**Upkeep · DM only**
 
 ---
 

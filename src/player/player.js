@@ -105,6 +105,8 @@ function initPlayer() {
   // the players a fully-revealed map until it finishes.
   generateCloudFrames(512, CLOUD_FRAME_COUNT);
 
+  // Before PLAYER_READY, which the DM's splash waits on for the warm window.
+  effectsWarm();
   if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_READY', ...playerScreenReport() }, '*');
   watchPlayerScreenScale();
 

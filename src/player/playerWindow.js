@@ -61,7 +61,7 @@ function bootUnderSplash() {
       setTimeout(afterClouds, 50);
       return;
     }
-    if (!appInBackground) { effectsBarFireWarm(); prewarmPlayer(); }
+    if (!appInBackground) { effectsBarFireWarm(); effectsWarm(); prewarmPlayer(); }
     const warm = _playerPrewarm;
     if (!warm) { tellMain(); return; }
     // toolbar.js's handler drops this window's messages until the button adopts it.

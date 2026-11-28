@@ -209,14 +209,12 @@ function _loadFxGeometry(inst, e) {
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
 }
 
-// A new effect's meshes over one shared geometry. A flame is two passes; any other kind is one.
-function _makeFxInstance(kind) {
-  const verts = new Float32Array(MAX_FX_VERTS * 2);
-  const breaks = new Float32Array(MAX_FX_VERTS);
-  const geom = new PIXI.Geometry()
-    .addAttribute('aVertexPosition', new Float32Array(8), 2)
-    .addIndex([0, 1, 2, 0, 2, 3]);
-  const mkShader = frag => PIXI.Shader.from(_FX_VERT, frag, {
+// ⚠ ONE FIXED PROGRAM NAME PER KIND AND PASS. PixiJS names an unnamed program by creation order, and the name is
+// part of the source the GPU's program cache keys on, so a kind first used in another order, or in the TV window,
+// compiled again: Thorns froze the window for seconds.
+function _fxShader(kind, pass, verts, breaks) {
+  const frag = kind !== 'flame' ? _FX_KIND_FRAG[kind] : pass === '-dark' ? _FX_FRAG_DARK : _FX_FRAG_LIGHT;
+  return new PIXI.Shader(PIXI.Program.from(_FX_VERT, frag, 'fx-' + kind + pass), {
     uVerts: verts, uBreak: breaks,
     uCount: 0, uTime: 0, uHeight: 40, uSpeed: FX_LOOK.speed, uAlong: 0.03,
     uDiss: 0, uWarm: 0.30, uFill: FX_LOOK.fill, uG: 70, uRamp: effectRamp('fire'),
@@ -225,16 +223,39 @@ function _makeFxInstance(kind) {
     uBub: 0, uBubSize: 0, uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
     uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4,
   });
+}
+
+// Every effect program compiled under the splash (playerWindow.js, player.js): compiled on the first placement of
+// a kind, it froze the window from a tenth of a second to several.
+function effectsWarm() {
+  if (!pixiApp) return;
+  const verts = new Float32Array(MAX_FX_VERTS * 2), breaks = new Float32Array(MAX_FX_VERTS);
+  const passes = [['flame', '-light'], ['flame', '-dark']].concat(Object.keys(_FX_KIND_FRAG).map(k => [k, '']));
+  for (const [kind, pass] of passes) {
+    const shader = _fxShader(kind, pass, verts, breaks);
+    pixiApp.renderer.shader.bind(shader);
+    shader.destroy();
+  }
+  pixiApp.renderer.shader.reset();
+}
+
+// A new effect's meshes over one shared geometry. A flame is two passes; any other kind is one.
+function _makeFxInstance(kind) {
+  const verts = new Float32Array(MAX_FX_VERTS * 2);
+  const breaks = new Float32Array(MAX_FX_VERTS);
+  const geom = new PIXI.Geometry()
+    .addAttribute('aVertexPosition', new Float32Array(8), 2)
+    .addIndex([0, 1, 2, 0, 2, 3]);
   // ⚠ EVERY PASS BLENDS NORMALLY. An animated map is a <video> under this canvas on the DM and a
   // sprite inside it on the Player, so ADD only added to the map on the Player: the same effect
   // came out see-through and hue-shifted on the TV. Painted over, it is one look on both.
-  const meshLight = new PIXI.Mesh(geom, mkShader(kind === 'flame' ? _FX_FRAG_LIGHT : _FX_KIND_FRAG[kind]));
+  const meshLight = new PIXI.Mesh(geom, _fxShader(kind, kind === 'flame' ? '-light' : '', verts, breaks));
   meshLight.blendMode = PIXI.BLEND_MODES.NORMAL;
   pixiEffectsLayer.addChild(meshLight);
   // The dark pass goes on top so its smoke reads over the fire.
   let meshDark = null;
   if (kind === 'flame') {
-    meshDark = new PIXI.Mesh(geom, mkShader(_FX_FRAG_DARK));
+    meshDark = new PIXI.Mesh(geom, _fxShader(kind, '-dark', verts, breaks));
     meshDark.blendMode = PIXI.BLEND_MODES.NORMAL;
     pixiEffectsLayer.addChild(meshDark);
   }
