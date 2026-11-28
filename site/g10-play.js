@@ -7,6 +7,10 @@ function playSite10() {
   var fog = window._fog = (window.FOG_FACTORY || pageFog10)();
   var roomEls = [].slice.call(document.querySelectorAll('[data-room]'));
   var dock = document.querySelector('.dock'), sw = dock.querySelector('.switch'), lbl = sw.querySelector('.lbl'), shelf = dock.querySelector('.shelf');
+  // On a phone the dock folds under the chevron in the corner; its badge counts the potions found.
+  var chev = dock.querySelector('.chev'), badge = chev.querySelector('i');
+  dock.classList.add('shut');
+  chev.onclick = function () { var open = dock.classList.toggle('shut') === false; chev.setAttribute('aria-expanded', open ? 'true' : 'false'); };
   var ring = document.querySelector('.ring'), chip = document.querySelector('.chip'), bubble = document.querySelector('.bubble');
   var down = null, prev = null, drag = false, swallow = false, brushed = false, lastE = null, mx = -1e4, my = -1e4;
   // The Russian page reads its own words from here; the theme names are the app's own.
@@ -182,30 +186,37 @@ function playSite10() {
       if (!clearAt(v)) return;
       e.preventDefault(); e.stopPropagation();
       var k = v.dataset.vial; got[k] = true; save();
-      fly(v.querySelector('svg'), shelf.querySelector('[data-k=' + k + ']'), function () { refreshShelf(); tell(k); });
+      var slot = shelf.querySelector('[data-k=' + k + ']');
+      fly(v.querySelector('svg'), slot.offsetWidth ? slot : chev, function () { refreshShelf(); tell(k); });
       v.hidden = true; pour(k, centre(v));
     });
   });
-  // Each potion sits where the fog stays deepest once every section is open, at the edge of the page beside its
-  // section: off the reading line, so only the brush finds it.
+  // Each potion sits where the fog stays deepest once every section is open, the nearest such spot beside its
+  // section's text: off the reading line, so only the brush finds it, and never lost at the edge of a wide screen.
   function hide() {
     loots.forEach(function (v) {
       var sec = v.parentElement, sb = sec.getBoundingClientRect(), top = sb.top + scrollY, w = v.offsetWidth, h = v.offsetHeight;
-      var right = v.dataset.side === 'right', best = null;
+      var right = v.dataset.side === 'right', best = null, tb = (sec.querySelector('[data-room]') || sec).getBoundingClientRect();
+      var lo = 30 + w / 2, hi = innerWidth - 30 - w / 2;
       for (var y = top - 140; y <= top + sb.height + 140; y += 12) {
-        for (var k = 0; k < 4; k++) {
-          var x = right ? innerWidth - 30 - w / 2 - k * 40 : 30 + w / 2 + k * 40, f = 1;
+        // Outward from the text, the first spot in full fog is this row's best; on a phone every step lands on the
+        // screen's edge, so a repeated spot is skipped, or the search stalls the page's start.
+        for (var k = 0, px = null; k < 16; k++) {
+          var x = Math.max(lo, Math.min(hi, right ? tb.right + w / 2 + k * 30 : tb.left - w / 2 - k * 30)), f = 1;
+          if (x === px) continue; px = x;
           [[0, 0], [-w / 2, -h / 2], [w / 2, -h / 2], [-w / 2, h / 2], [w / 2, h / 2]].forEach(function (d) { f = Math.min(f, fog.deepFog(x + d[0], y + d[1])); });
-          var score = f - k * .02 - Math.abs(y - (top + sb.height / 2)) / 1e5;
+          var score = f * 10 - k * .01 - Math.abs(y - (top + sb.height / 2)) / 1e5;
           if (!best || score > best.s) best = { s: score, x: x, y: y };
+          if (f >= 1) break;
         }
       }
       v.style.left = (best.x - w / 2 - sb.left) + 'px'; v.style.top = (best.y - h / 2 - top) + 'px'; v.style.right = v.style.bottom = 'auto';
-      v.dataset.depth = best.s.toFixed(2);
+      v.dataset.depth = (best.s / 10).toFixed(2);
     });
   }
   fog.onMeasure = hide; hide();
   function refreshShelf() {
+    var n = Object.keys(got).length; badge.innerHTML = n ? '<span>' + n + '</span>' : '';
     shelf.querySelectorAll('button').forEach(function (b) {
       var k = b.dataset.k, has = !!got[k];
       b.classList.toggle('got', has); b.classList.toggle('on', has && theme === k);
@@ -246,7 +257,12 @@ function playSite10() {
   }
   var swapSeq = 0;
   themeBtns.forEach(function (b) { b.addEventListener('click', function () { showTheme(b.dataset.theme); }); });
-  ['ice', 'fire', 'toxic', 'blood'].forEach(function (k) { new Image().src = 'img/r17/tv-' + k + '.jpg'; });
+  // The other themes' pictures load once the row nears the screen, so a phone that never gets there never pays for them.
+  var themeIO = new IntersectionObserver(function (es) {
+    if (!es[0].isIntersecting) return; themeIO.disconnect();
+    ['ice', 'fire', 'toxic', 'blood'].forEach(function (k) { new Image().src = 'img/r17/tv-' + k + '.jpg'; });
+  }, { rootMargin: '800px 0px' });
+  themeIO.observe(swapImg);
 
   // ─── A glint over a potion still in the fog, only while the pointer is within reach of it
   fog.onOverlay = function (g, now) {
@@ -276,8 +292,41 @@ function playSite10() {
     cur = (i + tabs.length) % tabs.length; t0 = performance.now();
     tabs.forEach(function (t, j) { t.setAttribute('aria-selected', j === cur ? 'true' : 'false'); t.tabIndex = j === cur ? 0 : -1; t.querySelector('.prog i').style.width = '0'; });
     shots.forEach(function (im, j) { im.classList.toggle('on', j === cur); });
-    place();
+    place(); carousel();
   }
+  // On a phone the lines give way to a carousel: the picked line's name above the picture, arrows on its sides,
+  // dots under it, and a sideways swipe.
+  var stage = document.querySelector('.stage'), ftitle = document.createElement('div'), fdots = document.createElement('div');
+  ftitle.className = 'ftitle'; fdots.className = 'fdots';
+  document.querySelector('.tabs').after(ftitle); stage.after(fdots);
+  var ARROW = { prev: 'M15 6l-6 6 6 6', next: 'M9 6l6 6-6 6' };
+  [['prev', -1, RU ? 'Предыдущая' : 'Previous'], ['next', 1, RU ? 'Следующая' : 'Next']].forEach(function (a) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'farrow ' + a[0]; b.setAttribute('aria-label', a[2]);
+    b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + ARROW[a[0]] + '"/></svg>';
+    b.onclick = function () { pick(cur + a[1], true); }; stage.appendChild(b);
+  });
+  tabs.forEach(function (t, i) {
+    var d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', t.querySelector('b').textContent);
+    d.onclick = function () { pick(i, true); }; fdots.appendChild(d);
+  });
+  function carousel() {
+    var t = tabs[cur]; ftitle.innerHTML = '<span class="ic">' + t.querySelector('.ic').innerHTML + '</span><b></b>';
+    ftitle.querySelector('b').textContent = t.querySelector('b').textContent;
+    [].forEach.call(fdots.children, function (d, j) { d.setAttribute('aria-current', j === cur ? 'true' : 'false'); });
+  }
+  // The name keeps the height of the longest, which may take two lines, so the picture never shifts.
+  function titleFit() {
+    var keep = cur, h = 0; ftitle.style.minHeight = '';
+    tabs.forEach(function (t, j) { cur = j; carousel(); h = Math.max(h, ftitle.getBoundingClientRect().height); });
+    cur = keep; carousel(); ftitle.style.minHeight = h + 'px';
+  }
+  addEventListener('resize', titleFit); if (document.fonts) document.fonts.ready.then(titleFit);
+  var swipe = null;
+  stage.addEventListener('touchstart', function (e) { var t = e.touches[0]; swipe = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }, { passive: true });
+  stage.addEventListener('touchend', function (e) {
+    if (!swipe) return; var t = e.changedTouches[0], dx = t.clientX - swipe[0], dy = t.clientY - swipe[1]; swipe = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) pick(cur + (dx < 0 ? 1 : -1), true);
+  }, { passive: true });
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () { pick(i, true); });
     t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick(cur + d, true); tabs[cur].focus(); } });
@@ -294,12 +343,22 @@ function playSite10() {
     else if (seen && !hovering && !still) { var k = (now - t0) / STEP; bar.style.width = Math.min(100, k * 100) + '%'; if (k >= 1) pick(cur + 1); }
     requestAnimationFrame(tick);
   })(performance.now());
-  pick(0);
+  pick(0); titleFit();
   window.showPick = pick; // a board drives the showcase from the scroll
 
   // ─── The questions fold open and shut, each on its own.
+  function fold(q, on) { q.classList.toggle('open', on); q.querySelector('button').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   document.querySelectorAll('.qa button').forEach(function (b) {
-    b.addEventListener('click', function () { var q = b.parentElement, on = !q.classList.contains('open'); q.classList.toggle('open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
+    b.addEventListener('click', function () { fold(b.parentElement, !b.parentElement.classList.contains('open')); });
+  });
+  // The whole card lights while a finger or the mouse presses it, and goes dark if the press turns into a scroll.
+  document.querySelectorAll('.qa').forEach(function (q) {
+    q.addEventListener('pointerdown', function () { q.classList.add('press'); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { q.addEventListener(t, function () { q.classList.remove('press'); }); });
+  });
+  // An open answer shuts on a click anywhere in it except a link.
+  document.querySelectorAll('.qa .ans').forEach(function (a) {
+    a.addEventListener('click', function (e) { if (a.parentElement.classList.contains('open') && !e.target.closest('a')) fold(a.parentElement, false); });
   });
 
   // The clip plays only while on screen.

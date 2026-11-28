@@ -14,8 +14,9 @@
     var R = .16 * H, hx = W / 2, hy = H / 2;
     for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
       var qx = Math.abs(x + .5 - hx) - (hx - R), qy = Math.abs(y + .5 - hy) - (hy - R);
-      var e = (R - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0)) / H, n = fbm(x / 70, y / 70) - .5;
-      var v = thin ? (e + n * .03 - .008) / .022 : (e + n * .07 - .016) / .04; v = v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+      // Past the band the fade is solid whatever the noise, so the noise is worked out only near the edge.
+      var e = (R - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0)) / H, v = 1;
+      if (e < .1) { var n = fbm(x / 70, y / 70) - .5; v = thin ? (e + n * .03 - .008) / .022 : (e + n * .07 - .016) / .04; v = v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v); }
       var i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = v * 255;
     }
     g.putImageData(im, 0, 0); return 'url(' + c.toDataURL() + ')';
@@ -23,11 +24,8 @@
   function hasUI(el) { var m = el.matches('img,video') ? el : el.querySelector('img,video'); return UI.test(m.getAttribute('src')); }
   document.querySelectorAll('.duo .tv,.swap,.shot,.hclip .tvb,.frame img,.frame video,.sphoto').forEach(function (el, i) { el.style.setProperty('--rough', rough(i + 1, hasUI(el))); });
 
-  // On a phone the app pictures show a large crop, and a tap opens the whole picture over the page.
-  var phone = matchMedia('(max-width:700px)'), RU = document.documentElement.lang === 'ru';
-  var lang = document.querySelector('.lang');
-  function langw() { document.documentElement.style.setProperty('--langw', lang.getBoundingClientRect().width + 'px'); }
-  langw(); addEventListener('resize', langw);
+  // A click on any picture opens the whole of it over the page; on a phone the pictures show a large crop.
+  var RU = document.documentElement.lang === 'ru';
   var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
   function zoom(src) {
     var z = document.createElement('div'); z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true');
@@ -41,10 +39,12 @@
     addEventListener('keydown', esc);
     document.body.appendChild(z); z.getBoundingClientRect(); z.classList.add('on'); z.querySelector('button').focus();
   }
-  var PICS = '.duo .tv,.duo .lap .scr,.shot,.stage .frame';
-  document.querySelectorAll(PICS).forEach(function (el) { el.classList.add('zoomable'); });
+  var PICS = '.duo .tv,.duo .lap .scr,.shot,.stage .frame,.swap,.sphoto';
+  // A phone shows each picture whole with a mark in its corner saying a tap opens it large.
+  var ZB = '<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+  document.querySelectorAll(PICS).forEach(function (el) { el.classList.add('zoomable'); var z = document.createElement('span'); z.className = 'zb'; z.innerHTML = ZB; el.appendChild(z); });
   document.addEventListener('click', function (e) {
-    if (!phone.matches || e.defaultPrevented) return;
+    if (e.defaultPrevented) return;
     var el = e.target.closest && e.target.closest(PICS); if (!el) return;
     var m = el.matches('.frame') ? el.querySelector('img.on,video.on') : el.querySelector('img,video');
     if (m) zoom(m.getAttribute('src'));
@@ -62,6 +62,14 @@
   function capText() { var s = document.querySelector('.tab[aria-selected=true]'); if (s) cap.textContent = s.querySelector('.more span').textContent; }
   new MutationObserver(capText).observe(document.querySelector('.tabs'), { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
   capText();
+  // The line keeps the height of the longest, so the picture and its arrows stay put as the pick changes.
+  function capFit() {
+    var probe = cap.cloneNode(); probe.style.cssText = 'position:absolute;visibility:hidden;min-height:0;width:' + cap.clientWidth + 'px';
+    show.appendChild(probe); var h = 0;
+    document.querySelectorAll('.tab .more span').forEach(function (s) { probe.textContent = s.textContent; h = Math.max(h, probe.getBoundingClientRect().height); });
+    probe.remove(); cap.style.minHeight = h + 'px';
+  }
+  capFit(); addEventListener('resize', capFit); if (document.fonts) document.fonts.ready.then(capFit);
 
   // The version on the buttons, and the button itself: the build writes the current version and the Mac and Linux files,
   // whose names never change; the page asks GitHub for the latest release and points the button at this system's own

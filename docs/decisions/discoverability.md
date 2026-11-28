@@ -55,11 +55,41 @@ Drive sync follow the domain.
 
 ### The home page on a phone · `SETTLED` (2026-11-28)
 - TV over laptop, stacked.
-- App pictures cropped large; a tap opens the whole picture.
-- The fog switch sits beside EN/RU.
+- App pictures show whole in their own proportions with an enlarge mark in the corner; the mark takes no taps, a tap
+  opens the picture large. Replaces "cropped large"; whole with no mark and a 4:3 crop were rejected.
+- The fog switch and the potion shelf fold under a chevron in the top-right corner, in one row with EN/RU (EN/RU moved
+  left). The chevron stays while the page scrolls, EN/RU scrolls away. Open, it drops the switch and shelf in one column
+  of equal widths; a gold badge counts potions found, and a potion found while shut flies into it. Replaces "the fog
+  switch sits beside EN/RU"; a side rail (covers line ends) and a bottom row like the desktop dock were rejected.
 - A still finger on the fog clears a growing circle with a vibration per step; a moving finger brushes.
 - A bottom pill says to hold a finger on the fog, until the first hold.
 - Only the potions line is a gold hint; other side lines are plain text.
 - The download button keeps "Windows".
 - No backdrop blur.
 - Every text sits on its capital-height centre.
+
+### The phone feature showcase is a carousel · `SETTLED` (2026-11-28)
+The row of feature pills became a carousel: icon and name above the picture, arrows at its sides, dots under it, a
+sideways swipe. It still steps by itself until the visitor picks. The name and caption hold the height of their longest
+text so the picture never shifts. A stacked list of all six and a scroll row with a fade and arrow hint were rejected.
+Desktop keeps its pills.
+
+### Any home-page picture opens large on a click, at every width · `SETTLED` (2026-11-28)
+It was phone only, and the table photo and the fog-theme TV never opened. Background photos behind text stay unclickable.
+
+### An open FAQ answer folds on a click anywhere in it, except on a link · `SETTLED` (2026-11-28)
+The whole card lights while pressed and goes dark if the press turns into a scroll. The browser's own tap flash is off site-wide.
+
+### Potions hide beside their section's text column · `SETTLED` (2026-11-28)
+Each hides in the nearest full fog next to the text column, not at the screen's edge: on a 2560px screen they sat 650px
+from the text and could not be found.
+
+### The home page paints its first screen before the fog · `SETTLED` (2026-11-28)
+Fogged sections stay hidden until the fog draws its first frame, with an 8-second fallback that shows them anyway. Only
+the first fog theme compiles before that frame, and the potion search and picture-edge masks were made cheap: on a phone
+the first frame came at about 0.5 s instead of 1.3 s. The effects and notes clips load only when played on screen, and
+the other fog-theme pictures once their row nears: a phone's first load fell from about 5.2 MB to 2.3 MB.
+
+### The home page's clips ship in git; the 404 resolves from the root · `SETTLED` (2026-11-28)
+`.gitignore` ignores every `*.mp4` and now excepts `site/img/**/*.mp4`; the three clips were missing from the live page
+because of that rule. Pages serves the 404 at any missing path however deep, so its links resolve from the site's root.

@@ -105,19 +105,28 @@ void sfPrepare(vec2 P){
 
   // ─── Programs: one per theme, as in the app
   var VERT = 'precision highp float;attribute vec2 a;uniform vec2 uRes;varying vec2 vScreen;void main(){vScreen=vec2((a.x*.5+.5)*uRes.x,(.5-a.y*.5)*uRes.y);gl_Position=vec4(a,0.,1.);}';
-  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; }
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   var NAMES = ['uCloud', 'uCloudM', 'uCloudO', 'uCloudA', 'uCloudC', 'uMaskM', 'uMaskO', 'uMaskLim', 'uBase', 'uTint', 'uRim', 'uDoorCol', 'uTintA', 'uCover', 'uFade', 'uHasPrev', 'uNow',
     'uDur', 'uRes', 'uPatM', 'uPatO', 'uTile', 'uTime', 'uCoverDir', 'uSwap', 'uSRect', 'uSLump', 'uSRoom', 'uSN', 'uSBrush', 'uSPage', 'uSNow', 'uSDur', 'uSPad', 'uSWob', 'uSAll', 'uSAllC', 'uSAllR', 'uSCell', 'uSSpread', 'uSDir'];
   function hex(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
-  var progs = {};
-  IDS.forEach(function (id, i) {
-    var rec = fogThemeRecord(id), p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, siteFrag(rec, i))); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(id, gl.getProgramInfoLog(p));
-    var u = {}; NAMES.forEach(function (k) { u[k] = gl.getUniformLocation(p, k); });
-    var cols = deriveFogColors(rec.hex);
-    progs[id] = { p: p, u: u, rec: rec, a: gl.getAttribLocation(p, 'a'), base: hex(cols.base), tint: hex(cols.tint) };
-  });
+  var progs = {}, PAR = gl.getExtension('KHR_parallel_shader_compile');
+  IDS.forEach(function (id, i) { var rec = fogThemeRecord(id), cols = deriveFogColors(rec.hex);
+    progs[id] = { i: i, rec: rec, p: null, u: null, base: hex(cols.base), tint: hex(cols.tint) }; });
+  // Only the first theme compiles before the first frame: a phone takes long over each, and the page waits under
+  // its cover meanwhile. The rest start after it, and any query blocks until a compile ends, so none is asked early.
+  function start(id) { var P = progs[id]; if (P.p) return P; var p = P.p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, siteFrag(P.rec, P.i))); gl.linkProgram(p); return P; }
+  function prog(id) {
+    var P = start(id); if (P.u) return P;
+    if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) { console.error(id, gl.getProgramInfoLog(P.p)); gl.getAttachedShaders(P.p).forEach(function (s) { console.error(gl.getShaderInfoLog(s)); }); }
+    var u = {}; NAMES.forEach(function (k) { u[k] = gl.getUniformLocation(P.p, k); }); P.u = u; P.a = gl.getAttribLocation(P.p, 'a'); return P;
+  }
+  var pending = IDS.slice(1);
+  function warm() {
+    if (!pending.length) return; var P = start(pending[0]), t = performance.now();
+    if (PAR ? !gl.getProgramParameter(P.p, PAR.COMPLETION_STATUS_KHR) : t - (P.t = P.t || t) < 1500) return;
+    prog(pending.shift());
+  }
   var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   function texture(wrap) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -254,9 +263,9 @@ void sfPrepare(vec2 P){
   size();
 
   var rect = new Float32Array(MAXR * 4), lump = new Float32Array(MAXR * LUMPS * 3), room = new Float32Array(MAXR * 4);
-  var last = performance.now();
+  var last = performance.now(), booting = true;
   function one(id, dir, v) {
-    var P = progs[id], u = P.u, rec = P.rec, an = rec.anim;
+    var P = prog(id), u = P.u, rec = P.rec, an = rec.anim;
     gl.useProgram(P.p);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(P.a); gl.vertexAttribPointer(P.a, 2, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tCloud); gl.uniform1i(u.uCloud, 0);
@@ -312,6 +321,7 @@ void sfPrepare(vec2 P){
     og.clearRect(0, 0, innerWidth, innerHeight);
     var any = api.onOverlay ? api.onOverlay(og, t) : false;
     ov.style.visibility = any ? '' : 'hidden';
+    if (booting) { booting = false; document.documentElement.classList.remove('fog-boot'); } else warm();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -20,6 +20,8 @@ evermist-data/
 *.mp4
 *.mov
 *.mkv
+# The home page's own clips ship with it
+!site/img/**/*.mp4
 
 # Stray map images dropped into the project root
 /*.png

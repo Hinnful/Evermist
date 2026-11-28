@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" class="pA fB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.classList.add('fog-boot');setTimeout(function(){document.documentElement.classList.remove('fog-boot')},8000)</script><style>html.fog-boot [data-room]{visibility:hidden}</style>
 <title>Evermist · Free fog of war for D&amp;D on a TV table</title>
 <meta name="description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -110,6 +111,10 @@ h3{font:400 21px/1.3 var(--display);margin-bottom:6px}
 .acc{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin-top:40px;align-items:start}
 .qa{border:1px solid var(--line);border-radius:12px;background:rgba(18,29,56,.6);transition:border-color .3s,background .3s}
 .qa.open{border-color:rgba(233,194,122,.35);background:rgba(18,29,56,.9)}
+.qa.open .ans{cursor:pointer}
+/* A phone's own tap flash marks only the part under the finger; the whole card lights instead */
+*{-webkit-tap-highlight-color:transparent}
+.qa.press{background:rgba(30,46,84,.95);transition:none}
 .qa button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;border:0;background:none;color:var(--text);font:400 20px/1.3 var(--display);text-align:left;cursor:pointer}
 .qa button i{position:relative;flex:none;width:14px;height:14px}
 .qa button i::before,.qa button i::after{content:"";position:absolute;left:0;top:6px;width:14px;height:1.6px;background:var(--gold);transition:transform .35s}
@@ -144,6 +149,14 @@ h3{font:400 21px/1.3 var(--display);margin-bottom:6px}
 .shelf button.got:hover{background:rgba(255,255,255,.06)}
 .shelf button.on{background:rgba(233,194,122,.12);box-shadow:inset 0 0 0 1px rgba(233,194,122,.45)}
 .shelf.pop{animation:pop .5s}
+.zoomable{cursor:zoom-in}
+.zb{display:none}
+.chev{display:none;position:relative;width:38px;height:38px;box-sizing:border-box;padding:0;align-items:center;justify-content:center;border-radius:19px;border:1px solid rgba(255,255,255,.14);background:rgba(10,18,38,.9);color:#d9e1f0;cursor:pointer}
+.chev svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.dock:not(.shut) .chev svg{transform:rotate(180deg)}
+.chev i{position:absolute;right:-4px;top:-4px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--gold);color:#1a1408;font:700 10px/1 var(--sans);font-style:normal}
+.chev i span{text-box:trim-both cap alphabetic}
+.chev i:empty{display:none}
 @keyframes pop{40%{transform:scale(1.08)}}
 .switch{gap:9px;padding:0 16px 0 14px;cursor:pointer;transition:background .2s}
 .switch:hover{background:rgba(26,32,50,.95)}
@@ -268,7 +281,23 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 .fB .tab[aria-selected=true]{background:rgba(127,176,255,.16);border-color:rgba(127,176,255,.5);color:var(--text)}
 .fcap{display:block;text-align:center;max-width:640px;margin:22px auto 26px;min-height:3.2em;color:var(--dim);font:400 17px/1.6 var(--sans);transition:opacity .3s}
 .fB .stage{order:0;max-width:1040px;width:100%;margin:0 auto}
-@media (max-width:700px){.fB .tabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.fB .tab{flex:none}}
+/* The feature carousel: a phone's alone */
+.ftitle,.farrow,.fdots{display:none}
+@media (max-width:700px){
+  .fB .tabs{display:none}
+  .ftitle{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font:600 18px/1.2 var(--sans)}
+  .ftitle b{font:inherit;text-box:trim-both cap alphabetic}
+  .ftitle .ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--ic-bg-on);color:var(--ic-c)}
+  .ftitle .ic svg{width:15px;height:15px;stroke-width:2}
+  .stage{position:relative;touch-action:pan-y}
+  .farrow{display:grid;place-items:center;position:absolute;top:50%;z-index:3;width:38px;height:38px;margin-top:-19px;box-sizing:border-box;padding:0;border-radius:19px;border:1px solid rgba(255,255,255,.14);background:rgba(10,18,38,.9);color:#d9e1f0;cursor:pointer}
+  .farrow.prev{left:-6px}.farrow.next{right:-6px}
+  .farrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .fdots{display:flex;justify-content:center;margin-top:8px}
+  .fdots button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:none;cursor:pointer}
+  .fdots button::before{content:"";width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.22);transition:width .3s,background .3s}
+  .fdots button[aria-current=true]::before{width:22px;background:var(--gold)}
+}
 </style><style>
 /* ─── The first screen: photo 9 behind it, darkened on the words' side; on a phone the photo sits above the words */
 .top{position:relative;overflow:hidden}
@@ -325,7 +354,7 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 .frame video.on{opacity:1;transform:none}
 .pA .frame video{inset:0;width:100%;height:100%;-webkit-mask-image:var(--rough);-webkit-mask-size:100% 100%;mask-image:var(--rough);mask-size:100% 100%}
 /* Phones (the DM's picks, 2026-11-28): a thin strip of fog on top and the photo's fog below the first screen; the TV
-   above the laptop; app pictures cropped large, each opening whole on a tap; the fog switch up by EN / RU */
+   above the laptop; app pictures whole, a mark in the corner saying a tap opens them large */
 @media (max-width:700px){
   header.top{position:relative}
   header.top .hero{min-height:0;padding-top:76px;padding-bottom:120px;grid-template-columns:minmax(0,1fr)}
@@ -339,26 +368,26 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
   .duo,.fduo{padding:0}
   .duo .lap,.fduo .lap{position:relative;right:auto;bottom:auto;width:100%;margin-top:34px}
   .duo .tv::after{left:12px;top:-14px}
-  .duo .lap .scr{overflow:hidden;aspect-ratio:5/4;border-radius:10px}
-  .duo .lap .scr img{width:150%;max-width:none;margin-left:-22%;border-radius:0;box-shadow:none}
-  .fduo .lap .scr{aspect-ratio:auto}
+  .duo .lap .scr{overflow:hidden;border-radius:10px}
+  .duo .lap .scr img{width:100%;margin:0;border-radius:0;box-shadow:none}
   .fduo .lap .scr img{width:100%;margin:0;border-radius:10px}
-  .pA .fduo .tv img{aspect-ratio:1080/789;object-fit:cover;object-position:0 0}
-  .shot{overflow:hidden;aspect-ratio:495/410;-webkit-mask-image:var(--rough);-webkit-mask-size:100% 100%;mask-image:var(--rough);mask-size:100% 100%}
-  .shot video{width:242.4%;max-width:none;-webkit-mask-image:none;mask-image:none}
-  .frame{aspect-ratio:1/1}
-  .frame img,.frame video{object-position:42% 50%}
-  .frame img[src*="f-campaign"]{object-position:35% 50%}
-  .frame img[src*="f-sounds"]{object-position:100% 50%}
-  .zoomable{cursor:zoom-in}
-  .dock{position:absolute;top:max(18px,env(safe-area-inset-top,0px));bottom:auto;right:calc(max(20px,env(safe-area-inset-right,0px)) + var(--langw,96px) + 8px)}
-  .dock .switch{height:38px;border-radius:19px;padding:0 11px}
+  .shot{overflow:hidden;-webkit-mask-image:var(--rough);-webkit-mask-size:100% 100%;mask-image:var(--rough);mask-size:100% 100%}
+  .shot video{width:100%;-webkit-mask-image:none;mask-image:none}
+  .zb{display:grid;place-items:center;position:absolute;right:10px;bottom:10px;z-index:4;width:30px;height:30px;box-sizing:border-box;border-radius:15px;border:1px solid rgba(255,255,255,.14);background:rgba(10,18,38,.9);color:#d9e1f0;pointer-events:none}
+  .zb svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .duo .lap .scr,.shot,.swap,.sphoto{position:relative}
+  .lang{right:calc(max(20px,env(safe-area-inset-right,0px)) + 46px);height:38px;box-sizing:border-box;align-items:center}
+  .dock{position:fixed;top:max(18px,env(safe-area-inset-top,0px));bottom:auto;right:max(20px,env(safe-area-inset-right,0px));flex-direction:column-reverse}
+  .dock.shut>:not(.chev){display:none}
+  .dock .chev{display:flex}
+  .dock .switch{width:38px;height:38px;border-radius:19px;padding:0;justify-content:center;box-sizing:border-box}
+  .dock .switch .lbl{display:none}
   .dock .switch svg{width:20px;height:20px}
   .dock{gap:8px;align-items:center}
-  .dock .shelf{height:38px;border-radius:19px;padding:0 7px;gap:3px;box-shadow:none;border-color:rgba(255,255,255,.14);background:rgba(10,18,38,.9)}
+  .dock .shelf{flex-direction:column;width:38px;height:auto;border-radius:19px;padding:5px 0;gap:2px;box-sizing:border-box;box-shadow:none;border-color:rgba(255,255,255,.14);background:rgba(10,18,38,.9)}
   /* Firefox on Android redraws a blurred backdrop over the moving fog in stale squares: no backdrop blur on phones */
   .lang{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(10,18,38,.9)}
-  .dock .shelf button{width:20px;height:28px;border-radius:6px}
+  .dock .shelf button{width:28px;height:30px;border-radius:6px}
   .dock .shelf button svg{opacity:.32}
   .dock .shelf button.got svg{opacity:1}
 }
@@ -448,7 +477,7 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
     <p class="lead">Load the adventure&#x27;s PDF, and every room gets its own piece of the text. Notes link to each other with an @, like in Obsidian</p>
     <p class="lead" style="margin-top:12px">Click a room mid-game to see what&#x27;s in it. None of it ever gets to the TV</p>
   </div>
-  <figure class="shot"><video src="img/r18/prep.mp4" width="1200" height="750" poster="img/r18/prep.jpg" muted loop playsinline preload="metadata" aria-label="A room's note getting a link to another note"></video></figure>
+  <figure class="shot"><video src="img/r18/prep.mp4" width="1200" height="750" poster="img/r18/prep.jpg" muted loop playsinline preload="none" aria-label="A room's note getting a link to another note"></video></figure>
 </div>
 <button class="vial" type="button" data-vial="toxic" data-side="right" aria-label="The Toxic potion" style="--glow:rgba(120,230,80,.7);right:26px;bottom:20px"></button>
 </section>
@@ -469,7 +498,7 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
   <h2>The rest of your DM kit</h2>
   <div class="show">
     <div class="tabs" role="tablist" aria-label="Features"><span class="ind" aria-hidden="true"></span><button class="tab" type="button" role="tab" id="ft0" aria-controls="fp" aria-selected="true"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span><span class="tx"><b>Use the maps you have</b><span class="more"><span>Pictures, MP4 or WebM - all of them work. Dungeon Alchemist and Dungeondraft maps come with rooms and doors already drawn</span></span><span class="prog"><i></i></span></span></button><button class="tab" type="button" role="tab" id="ft1" aria-controls="fp" aria-selected="false"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></span><span class="tx"><b>Spells on the map</b><span class="more"><span>Fire, ice, webs, grease, darkness or a poison cloud, animated, right where the spell lands</span></span><span class="prog"><i></i></span></span></button><button class="tab" type="button" role="tab" id="ft2" aria-controls="fp" aria-selected="false"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-columns-2" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></span><span class="tx"><b>Split the party, split the TV</b><span class="more"><span>Party split up? The TV shows both maps side by side, each under its own fog</span></span><span class="prog"><i></i></span></span></button><button class="tab" type="button" role="tab" id="ft3" aria-controls="fp" aria-selected="false"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-music" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="tx"><b>Music and sound effects</b><span class="more"><span>Music plays from the same window. Creaking doors, clashing swords and roaring monsters are one click away on the soundboard</span></span><span class="prog"><i></i></span></span></button><button class="tab" type="button" role="tab" id="ft4" aria-controls="fp" aria-selected="false"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ruler" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg></span><span class="tx"><b>Squares that fit your minis</b><span class="more"><span>Tell Evermist your TV size once. After that, the 1 inch button makes every square fit a mini</span></span><span class="prog"><i></i></span></span></button><button class="tab" type="button" role="tab" id="ft5" aria-controls="fp" aria-selected="false"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span><span class="tx"><b>Your campaign on every computer</b><span class="more"><span>All your maps live on one Campaign board. Sync takes it to your other computers through your own Google Drive</span></span><span class="prog"><i></i></span></span></button></div>
-    <div class="stage" id="fp" role="tabpanel"><div class="tv frame"><img src="img/r18/f-maps.jpg" width="1280" height="800" alt="The laptop: a lodge with every room outlined and named" class="on"><video src="img/r18/f-effects.mp4" poster="img/r18/f-effects.jpg" width="1280" height="800" muted loop autoplay playsinline aria-label="The TV: fire, ice, a web, grease, darkness and a poison cloud along a forest river"></video><img src="img/r18/f-two.jpg" width="1280" height="800" alt="The TV: two maps side by side" loading="lazy"><img src="img/r18/f-sounds.jpg" width="1280" height="800" alt="The laptop: the Sounds pane beside the map" loading="lazy"><img src="img/r18/f-grid.jpg" width="1280" height="800" alt="The TV: a river cabin under a hex grid that matches the map's own" loading="lazy"><img src="img/r18/f-campaign.jpg" width="1280" height="800" alt="The laptop: maps in groups on the Campaign board" loading="lazy"></div></div>
+    <div class="stage" id="fp" role="tabpanel"><div class="tv frame"><img src="img/r18/f-maps.jpg" width="1280" height="800" alt="The laptop: a lodge with every room outlined and named" class="on"><video src="img/r18/f-effects.mp4" poster="img/r18/f-effects.jpg" width="1280" height="800" muted loop playsinline preload="none" aria-label="The TV: fire, ice, a web, grease, darkness and a poison cloud along a forest river"></video><img src="img/r18/f-two.jpg" width="1280" height="800" alt="The TV: two maps side by side" loading="lazy"><img src="img/r18/f-sounds.jpg" width="1280" height="800" alt="The laptop: the Sounds pane beside the map" loading="lazy"><img src="img/r18/f-grid.jpg" width="1280" height="800" alt="The TV: a river cabin under a hex grid that matches the map's own" loading="lazy"><img src="img/r18/f-campaign.jpg" width="1280" height="800" alt="The laptop: maps in groups on the Campaign board" loading="lazy"></div></div>
   </div>
 </div>
 <button class="vial" type="button" data-vial="blood" data-side="left" aria-label="The Blood potion" style="--glow:rgba(230,60,60,.75);left:26px;bottom:24px"></button>
@@ -500,6 +529,7 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
     <svg class="ic ic-h" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z" fill="currentColor" fill-opacity=".65"/></svg>
     <span class="lbl">Reveal all</span>
   </button>
+  <button class="chev" type="button" aria-expanded="false" aria-label="Fog and potions"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><i></i></button>
 </div>
 <div class="ring" aria-hidden="true"></div>
 <div class="chip" aria-hidden="true"></div>
