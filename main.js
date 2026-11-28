@@ -124,6 +124,22 @@ function holdCloseForSave(win) {
   });
 }
 
+// The DM window's start-up steps passed on to the splash's bar (splash.html). Returns the sender, for the hand-off's
+// 'done'. The splash has no preload, so the step arrives as a call into its page.
+function relaySplashProgress(win, splash) {
+  const toSplash = (msg) => {
+    if (splash && !splash.isDestroyed()) splash.webContents.executeJavaScript('splashProgress(' + JSON.stringify(msg) + ')').catch(() => {});
+  };
+  const wc = win.webContents;
+  const onProgress = (event, msg) => {
+    if (event.sender !== wc || !msg || typeof msg.step !== 'string') return;
+    toSplash({ step: msg.step, ...(typeof msg.line === 'string' ? { line: msg.line.slice(0, 200) } : {}) });
+  };
+  ipcMain.on('boot-progress', onProgress);
+  win.once('closed', () => ipcMain.removeListener('boot-progress', onProgress));
+  return toSplash;
+}
+
 function createDMWindow() {
   const splash = inBackground ? null : createSplashWindow();
   const splashShownAt = Date.now();
@@ -178,11 +194,14 @@ function createDMWindow() {
   // the window answers the moment it shows. A minimum keeps it from flashing, and a cap keeps a slow
   // init from leaving the splash up.
   const MIN_SPLASH_MS = 1000;
+  const FILL_MS = 200;   // the splash's bar reaching its end once told the start is done
+  const toSplash = relaySplashProgress(win, splash);
   let handedOff = false;
   const handOff = () => {
     if (handedOff || !splash) return;
     handedOff = true;
-    const wait = Math.max(0, MIN_SPLASH_MS - (Date.now() - splashShownAt));
+    toSplash({ step: 'done' });
+    const wait = Math.max(FILL_MS, MIN_SPLASH_MS - (Date.now() - splashShownAt));
     setTimeout(() => {
       if (!splash.isDestroyed()) splash.destroy();
       if (win.isDestroyed()) return;   // closed during the wait, or during the 6s cap below

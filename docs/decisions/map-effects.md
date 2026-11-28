@@ -350,3 +350,12 @@ wall's, not the Blades'.
 
 ### An effect's edge is never a plain cut line · `SETTLED` (2026-11-28)
 The outline stays exact because it marks the rules area; a cloud edge that changed the drawn shape already confused the table. The material lives on the line instead: it moves along it, crosses it by up to a third of a cell, flickers. An effect's edge should almost never be a plain cut line. The seven effects still ending in one are BACKLOG 319.
+
+### Thorns' walk calls `bez` and `thornsOn` from one place · `SETTLED` (2026-11-28, BACKLOG 320)
+The walk's ends are straight pieces in the same loop, so the compiler inlines each call once; pixels unchanged, compile
+about a third shorter with no cache.
+
+### Thorns' bushes in one flat loop · `REJECTED` (2026-11-28, BACKLOG 320)
+Walking cell, stem and fork in one 300-step loop cut the compile on Linux from about 1.8 s to 0.6 s, but on Windows the
+D3D compiler unrolled it and one compile held the window for about 88 s (the release gate's Windows run). The bushes keep
+their nested loops, as in 5.23.0.

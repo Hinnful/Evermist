@@ -34,7 +34,7 @@ The fog is the heart of the app, so it's worth understanding.
    field), and it rides through Export/Import. `fogSettings` is passed through untouched. A theme
    stays inside fogged rooms and never seeps into revealed ones. All themes share Default's cloud
    warp, so a switch never rebuilds cloud frames. The Player has one shader per theme, the theme
-   baked in as a constant, compiled and drawn once at launch; edge effects read three blurred
+   baked in as a constant, compiled in the TV window's own context (`playerFogWarm.js`: the open map's theme under the splash, the rest when idle); the cloud set builds in blob workers (`fogCloudPlan.js` is their source); edge effects read three blurred
    copies of the fog mask built on the CPU at a capped 960x540, and the shader returns early on
    clear ground. Shrouded rooms are grown by a 2px stroke in the mask so two hidden rooms sharing a
    wall leave no seam. A pick reaches the TV like a colour change, colour and motion together (in

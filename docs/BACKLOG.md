@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 320."
+description: "Open work only. 8 open items; IDs run to 322."
 metadata: 
   node_type: memory
   type: project
@@ -158,16 +158,24 @@ and Area already do. Seven end in a line or a frozen rim, to be redone one at a 
 
 ---
 
-### 320. Evermist starts slowly
-Filed 2026-11-28. The splash holds until the start-up work is done: the fog's cloud set, the warm TV window, and since this
-release every effect's WebGL program, compiled in the DM window and again in the TV window so the first placement of an
-effect never freezes the table. On the first launch after an update the effect programs alone add about 5 s (Thorns about
-4 s of it, measured on an RTX 3070 under Linux); later launches find them in the GPU's program cache and add about 0.1 s. The
-DM finds the start too long. Ways to look at: compile the programs in parallel (`KHR_parallel_shader_compile`) so they stop
-blocking the thread the DM and TV windows share, compile only the kinds the open map uses under the splash and the rest after
-it, and cut the heaviest shaders' compile time. Done when a first launch after an update takes no longer than before this
-release and the first placement of any effect still shows no freeze.
-**Upkeep · DM only**
+### 321. The DM window lags at a high zoom
+Filed 2026-11-28. Zoomed far into a map, the DM window lags hard. The wheel lets the zoom reach 20 times the map's own
+size. Close in, the map, its fog and any effect fill the whole window, and an effect's shader runs for every pixel of it: a
+full-window Thorns draw took about 22 ms on an RTX 3070. Not yet measured: which layer costs the frame at a high zoom.
+Two ways to look at: a lower zoom limit, or drawing the costly layers at a lower resolution when zoomed close in. Done
+when zooming to the limit keeps the window smooth on the DM's own PC.
+**Bug · Play · DM only**
+
+---
+
+### 322. Thorns' cost on Windows and the Mac
+Filed 2026-11-28. Thorns is the heaviest effect to compile and to draw: about 1.3 s to compile with no cache and about
+22 ms for a full-window draw on an RTX 3070 under Linux. Its compile on Windows and the Mac is not measured: those use other
+shader compilers, and a rewrite of its bushes as one long loop that compiled three times faster on Linux held the Windows
+window for about 88 s (`docs/decisions/map-effects.md`). To do: measure Thorns' compile and draw on all three platforms,
+the release gate's Windows and Mac runners included, then make it cheaper where it is slow without changing its look.
+Done when the first Thorns of a session on Windows and the Mac compiles no slower than on Linux.
+**Play · Both**
 
 ---
 

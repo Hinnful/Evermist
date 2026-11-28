@@ -450,3 +450,15 @@ A measured method that used drawn lights to light rooms at night (a daytime Dung
 
 ### Shader hashes wrap their input and use small multipliers · `SETTLED` (2026-11-28)
 Every value-noise hash in the fog, weather and effect shaders wraps its input to 0..289 and uses the small-multiplier form; the old ones multiplied a raw coordinate by a large constant, and the effect-kinds hash used a sine of a dot product. Time feeds the fog's value noise, so the coordinate grows, a large multiplier loses fractional precision, and the hash amplifies the error. A GPU that rounds the two sides of a cell edge differently then gives one corner two values, and the fog splits into square seams that grow with time. It showed on a phone GPU running a copy of the Default theme's shader, and the same patch made it smooth; it has not been seen on the DM's PC, so the risk is latent on laptops, ARM Windows and Macs. The change moves only the random values: every fog theme, weather and effect material kept its look, checked side by side before and after.
+
+### Effect programs are ES 3.00 on WebGL2 · `SETTLED` (2026-11-28, BACKLOG 320)
+Effect shaders (`_fxEs3` in `effects.js`) and the toolbar fire, whose context is now WebGL2, are ES 3.00 programs. PixiJS links an ES 1.00 program a second time to bind its attribute, which doubled every effect's compile. Accepted after a before/after comparison: Thorns, Web and Tentacles draw with small shifts (`atan` evaluates differently under ES 3.00); the other ten materials are pixel-identical.
+
+### A kind compiles in the TV window at once, and its fog themes in its own context · `SETTLED` (2026-11-28, BACKLOG 320)
+A kind the DM window compiles is compiled in the TV window straight away (`tvWarmEffectKind`, `playerWindow.js`), while the GPU's in-memory program cache still holds it. The TV's fog theme programs compile in the TV window's own context (`playerFogWarm.js`): compiled in the DM window they were evicted by other programs before the TV asked, and the TV's first map froze both windows for seconds. The TV's first-map warm-up draws only themes already compiled there plus the one on screen.
+
+### Parallel shader compile was no way to avoid the stall · `REJECTED` (2026-11-28, BACKLOG 320)
+`KHR_parallel_shader_compile` as the way to compile without stalling: on this Linux/NVIDIA setup frames still stalled while the driver compiled, and a program linked through it compiled again in full when PixiJS bound the same source, so it doubled the work. The toolbar fire still reads `COMPLETION_STATUS_KHR` before its first draw of a program, which is harmless.
+
+### The cloud set builds in blob workers · `SETTLED` (2026-11-28, BACKLOG 320)
+The fog's cloud set builds in workers, one per spare core up to 4, with the first frame still on the page. They are blob workers because a page on `file://` cannot start a worker from a file. The pure kernel (noise, turbulence, one frame's pixels) moved to `src/fog/fogCloudPlan.js` and is the workers' source.

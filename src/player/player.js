@@ -94,6 +94,14 @@ function initPlayerFullscreenKeys() {
   document.addEventListener('dblclick', toggle);
 }
 
+// The effect kinds the window that opened this one has compiled; none when it cannot be read.
+function _fxSourceKinds() {
+  for (const w of [window.opener, window.parent !== window && window.parent, window.parent !== window && window.parent.opener]) {
+    try { if (w && w !== window && typeof w.effectsWarmedKinds === 'function') return w.effectsWarmedKinds(); } catch (e) { /* gone */ }
+  }
+  return [];
+}
+
 function initPlayer() {
   fogAnimEnabled = true; // player view always animates
   if (paneId) document.body.classList.add('stage-half');
@@ -105,8 +113,9 @@ function initPlayer() {
   // the players a fully-revealed map until it finishes.
   generateCloudFrames(512, CLOUD_FRAME_COUNT);
 
-  // Before PLAYER_READY, which the DM's splash waits on for the warm window.
-  effectsWarm();
+  // Before PLAYER_READY, which the DM's splash waits on for the warm window: the kinds the DM window has compiled,
+  // which this window then takes from the GPU's program cache.
+  effectsWarm(_fxSourceKinds());
   if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_READY', ...playerScreenReport() }, '*');
   watchPlayerScreenScale();
 

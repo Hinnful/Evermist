@@ -676,31 +676,6 @@ function animSliderFromVal(currentVal, baseVal) {
   return 500 + 500 * Math.log(currentVal / baseVal) / Math.log(50);
 }
 
-// ─── Cloud noise kernels ──────────────────────────────────────────────────────
-// Bilinear interpolation over a tiling n×n Float32Array grid. Wraps on both axes.
-function sampleWrappedNoise(grid, n, fx, fy) {
-  const x = ((fx % n) + n) % n;
-  const y = ((fy % n) + n) % n;
-  const x0 = x | 0, y0 = y | 0;
-  const x1 = (x0 + 1) % n, y1 = (y0 + 1) % n;
-  const sx = x - x0, sy = y - y0;
-  const tx = sx * sx * (3 - 2 * sx), ty = sy * sy * (3 - 2 * sy);
-  const a = grid[y0 * n + x0], b = grid[y0 * n + x1];
-  const c = grid[y1 * n + x0], d = grid[y1 * n + x1];
-  return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
-}
-
-// Multi-octave turbulence over a stack of { grid, n, scale } layers.
-// Pure: layers passed in, no global reads.
-function fogTurbulence(layers, px, py) {
-  let val = 0, total = 0;
-  for (const L of layers) {
-    val += sampleWrappedNoise(L.grid, L.n, px * L.n, py * L.n) * L.scale;
-    total += L.scale;
-  }
-  return val / total;
-}
-
 // ─── Node.js export guard (unit tests only) ──────────────────────────────────
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -748,8 +723,6 @@ if (typeof module !== 'undefined' && module.exports) {
     cloudBlendIndices,
     shouldRebuildCloudBlend,
     cloudBlendElapsedSec,
-    sampleWrappedNoise,
-    fogTurbulence,
     animLogScale,
     animSliderFromVal,
   };

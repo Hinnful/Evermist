@@ -636,3 +636,6 @@ Drive, and runs as a probe when sync changes.
 
 ### Bugs found and fixed with the components · `SHIPPED` (5.22.5, 2026-11-28)
 The rail's "Map settings" label stopped wrapping after the move (specificity). A click on a Sounds row hit its ⋯ button because a group-heading rule kept every row name from growing (caught by the `table-session` blocker, proven both ways). The TV live pill's parts shrank instead of overflowing, so it never dropped Fullscreen's word and cut the state text (caught by the observer). The floor-plan file name in Map settings and the Campaign column names lost their letters' tails (`overflow: hidden` became `overflow-x: clip`).
+
+### A cold start in the rig clears both shader caches · `SETTLED` (2026-11-28, BACKLOG 320)
+A cold run needs Chromium's cache folders removed from the profile (`GPUCache`, `GrShaderCache`, `ShaderCache`, `Code Cache`, ...) and the NVIDIA driver's own shader cache off (`__GL_SHADER_DISK_CACHE=0`, passed through `rig.restart({ env })`); without the second, a "cold" run compiled from the driver's cache. Long frames are read from the page's `long-animation-frame` buffer, counting only the part after the reveal.

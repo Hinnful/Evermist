@@ -14,6 +14,7 @@ language, present tense. The terse version every session carries is in
 | `companion.js` | The crystal companion on screen: one small canvas above everything that follows the pointer, drawn as the morphing core with a glowing orb. It runs only while the pointer is inside its own document, so a two-map column or a Player half shows the one crystal and its parent shows none. It reads the pointer kind off the computed cursor, works while a map or a PDF loads, hides while the cursor is hidden, and passes the switch on to every Player window and column. |
 | `renderer.js` | The PixiJS/WebGL wrapper: the drawing context, the layers everything else hangs off, the map sprite and the texture pool behind it. Each fog pass has its own file beside this one. |
 | `playerFogPass.js` | The Player's fog drawn as one pass over the whole window, shaders and all. Covering the window rather than the map is what leaves no edge for a seam to sit on. |
+| `playerFogWarm.js` | The TV's fog theme programs compiled before the first map reaches the TV: the DM window compiles them so the GPU's shared cache holds them, and the TV window's warm-up draws only the themes that cache holds. |
 | `playerFogShader.js` | The Player's fog shaders, as source. Data only. |
 | `playerFogTrans.js` | A fog change on the TV: the order texture the shader reads, changes that overlap in time each on their own clock, and the outgoing mask until the last has run. |
 | `fogTransitionPlan.js` | The pure order maths of a TV fog change: the changed pixels, their noise ranked over the region, and which pixels a new change takes from one still moving: every changed pixel, never a pixel only in its ring. Unit-tested. |
@@ -25,6 +26,7 @@ language, present tense. The terse version every session carries is in
 | `fogClouds.js` | The soft moving texture that stops the fog reading as a flat fill. One window builds the sixteen frames and every other window copies them, because building four sets at once freezes all of them for seconds. |
 | `fogControls.js` | The fog's door-size inputs behind Map settings, remembered between sittings. It reads and writes fog settings; it draws nothing. |
 | `fogGeometry.js` | The pure fog math: polygon insetting, rounded paths, cone vertices, tint-colour derivation, animation timing. Plain functions in, values out, no drawing. Unit-tested. |
+| `fogCloudPlan.js` | The pure cloud math: tiling noise, turbulence, one cloud frame's pixels. The cloud workers run its source. Unit-tested. |
 | `fogTheme.js` | The fog theme on a live window: the DM's pick (colour, tint and motion together, sent to the TV, held in Manual), a map's restore, and what the Player does with the theme it is sent, so the effects switch on once the colour has eased. |
 | `themes/fogThemes.js` | The fog themes' registry: the list the dropdown, the TV's shaders and a saved map read, and the pure `fogThemeNormalize` that turns any stored id into a known one. Unit-tested. |
 | `themes/default.js` | The Default fog theme: its colour, tint, motion and its own shader branch. One file per theme; `blood.js`, `toxic.js`, `ice.js` and `fire.js` sit beside it. |

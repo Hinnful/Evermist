@@ -5,6 +5,8 @@
 // English text with no entry here.
 
 const RU = {
+  // The splash
+  'Getting graphics ready after the update': 'Готовим графику после обновления',
   // Fog and toolbar for a first-time DM
   'Snap to grid (N) - corners land on the grid': 'Привязка к сетке (N) - углы встают на сетку',
   'Straight walls - walls stay horizontal or vertical while you draw and edit': 'Ровные стены - стены остаются горизонтальными или вертикальными при рисовании и правке',

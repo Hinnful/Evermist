@@ -93,22 +93,25 @@ Hit walk(vec2 p, vec2 q, vec2 goal, int n, float sl, float kink, float wave, flo
   float tot = float(n) * sl;
   float a = atan(goal.y - q.y, goal.x - q.x) + (hash(vec2(seed, 9.)) - .5) * .9;
   float acc = 0.; vec2 m0 = q;
-  for (int i = 0; i < 24; i++){
-    if (i >= n) break;
-    float fi = float(i);
-    float tg = atan(goal.y - q.y, goal.x - q.x);
-    a += kink * (hash(vec2(seed, fi)) - .5) + wave * (noise(vec2(seed * 3.1, fi * .5)) - .5) * 2.
-       + steer * wrapA(tg - a) + .012 * uMove * sin(t * .45 + seed + fi * .9);
-    vec2 nq = q + sl * vec2(cos(a), sin(a)), m1 = (q + nq) * .5;
-    if (i == 0){ sub(p, q, m1, acc, tot, h); float L0 = length(m1 - q); thornsOn(p, q, (q + m1) * .5, m1, acc, L0, tot, seed, h); acc += L0; }
+  // ⚠ ONE CALL OF bez AND thornsOn, the ends included: the compiler inlines every call site, and three of them cost
+  // Thorns seconds of compile on the first launch after an update. An end is a straight piece, its middle node half way.
+  for (int i = 0; i < 25; i++){
+    if (i > n) break;
+    vec2 A, B, C; float L;
+    if (i == n){ A = m0; B = (m0 + q) * .5; C = q; L = length(q - m0); }
     else {
-      float L = (2. * length(m1 - m0) + length(q - m0) + length(m1 - q)) / 3.;
-      bez(p, m0, q, m1, acc, tot, L, h); thornsOn(p, m0, q, m1, acc, L, tot, seed, h); acc += L;
+      float fi = float(i);
+      float tg = atan(goal.y - q.y, goal.x - q.x);
+      a += kink * (hash(vec2(seed, fi)) - .5) + wave * (noise(vec2(seed * 3.1, fi * .5)) - .5) * 2.
+         + steer * wrapA(tg - a) + .012 * uMove * sin(t * .45 + seed + fi * .9);
+      vec2 nq = q + sl * vec2(cos(a), sin(a)), m1 = (q + nq) * .5;
+      if (i == 0){ A = q; B = (q + m1) * .5; C = m1; L = length(m1 - q); }
+      else { A = m0; B = q; C = m1; L = (2. * length(m1 - m0) + length(q - m0) + length(m1 - q)) / 3.; }
+      if (i == (2 * n) / 3){ b1 = (m0 + 2. * q + m1) * .25; ba1 = a; }
+      m0 = m1; q = nq;
     }
-    if (i == (2 * n) / 3){ b1 = (m0 + 2. * q + m1) * .25; ba1 = a; }
-    m0 = m1; q = nq;
+    bez(p, A, B, C, acc, tot, L, h); thornsOn(p, A, B, C, acc, L, tot, seed, h); acc += L;
   }
-  sub(p, m0, q, acc, tot, h); float L1 = length(q - m0); thornsOn(p, m0, (m0 + q) * .5, q, acc, L1, tot, seed, h); acc += L1;
   h.len = acc;
   return h;
 }

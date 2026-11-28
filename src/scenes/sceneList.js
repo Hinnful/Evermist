@@ -54,7 +54,15 @@ function sceneListChanged() {
   if (worldMapOpen) worldMapRefresh();
 }
 
+// Settles once the start-up has opened the last map, or found none to open: the splash waits on it (playerWindow.js).
+let _scenesReadyDone;
+const scenesReady = new Promise(r => { _scenesReadyDone = r; });
+
 async function initScenes() {
+  try { await _initScenes(); } finally { _scenesReadyDone(); }
+}
+
+async function _initScenes() {
   try { await sceneStore.initSceneDB(); }
   catch (err) {
     // ⚠ REPORTED, NEVER JUST LOGGED. Every save and every import fails from here on, and a DM

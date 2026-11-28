@@ -67,46 +67,20 @@ function generateCloudFrames(size, numFrames) {
     { grid: makeGrid(53), n: 53, scale: 0.06 },
   ];
 
-  function turbulence(px, py) { return fogTurbulence(layers, px, py); }
-
-  function renderFrame(cvs, tNorm) {
-    const ctx = cvs.getContext('2d');
-    const img = ctx.createImageData(size, size);
-    const d   = img.data;
-    const tA  = tNorm * 2 * Math.PI;
-    const tC  = Math.cos(tA) * cloudWarpRadius;
-    const tS  = Math.sin(tA) * cloudWarpRadius;
-
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const nx = x / size, ny = y / size;
-        const w1 = turbulence(nx + tC, ny + tS);
-        const w2 = turbulence(nx + tS + 5.2, ny - tC + 1.3);
-        const v  = turbulence(nx + w1 * cloudWarpStrength, ny + w2 * cloudWarpStrength);
-
-        const i = (y * size + x) * 4;
-        // Neutral grey: R=G=B so the cloud adds brightness texture without
-        // baking in a hue. Fog color comes entirely from fogBaseColor/fogTintColor.
-        const grey = (20 + 110 * v) | 0;
-        d[i] = d[i + 1] = d[i + 2] = grey;
-        d[i + 3] = (140 + 115 * v) | 0;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-  }
-
-  function newFrame(i) {
+  const genWarp = { strength: cloudWarpStrength, radius: cloudWarpRadius };
+  function frameCanvas(px) {
     const cvs = document.createElement('canvas');
     cvs.width = size; cvs.height = size;
-    renderFrame(cvs, i / numFrames);
+    cvs.getContext('2d').putImageData(new ImageData(px, size, size), 0, 0);
     return cvs;
   }
 
+  function newFrame(i) { return frameCanvas(cloudFramePixels(layers, size, i / numFrames, genWarp)); }
+
   // ⚠ NEVER GENERATE THE WHOLE SET SYNCHRONOUSLY. One frame costs tens of milliseconds, and the
   // Player window pays the set at startup - twice over in two-map mode, where both halves share
-  // one thread. Either path builds its frames one per timeout.
+  // one thread. The frames come from workers, else one per timeout.
   const genId = ++generateCloudFrames._genId;
-  const genWarp = { strength: cloudWarpStrength, radius: cloudWarpRadius };
   const rest  = [];
   let idx = 0;
   function genNext() {
@@ -137,6 +111,12 @@ function generateCloudFrames(size, numFrames) {
     cloudBlendCtx.drawImage(first, 0, 0);
     cloudPattern = first.getContext('2d').createPattern(cloudBlendCanvas, 'repeat');
   }
+  if (_cloudFramesOffThread(layers, size, numFrames, genWarp, idx, (got) => {
+    if (genId !== generateCloudFrames._genId) return;
+    for (let i = idx; i < numFrames; i++) rest.push(frameCanvas(got[i]));
+    idx = numFrames;
+    genNext();
+  }, () => { if (genId === generateCloudFrames._genId) setTimeout(genNext, 0); })) return;
   // ⚠ A HIDDEN WINDOW FINISHES THE SET NOW. Nobody is looking, and its timers run at about 1Hz,
   // so a pre-warmed Player would otherwise still be filling its set when the button is pressed.
   if (typeof document !== 'undefined' && document.hidden) {
@@ -146,6 +126,39 @@ function generateCloudFrames(size, numFrames) {
   }
   setTimeout(genNext, 0);
 }
+
+// The frames from `from` on, built by one worker per spare core, each taking every k-th frame; `done` gets every
+// frame's pixels, `failed` runs if a worker cannot start or breaks. False when no worker can run here.
+// Building them on this thread held the splash about three seconds on every launch.
+// ⚠ A BLOB WORKER, never a file: a page on file:// may not start a worker from a file. Its code is the kernel's own
+// source, so a frame is the same pixels either way.
+let _cloudWorkerUrl = null;
+function _cloudFramesOffThread(layers, size, numFrames, warp, from, done, failed) {
+  if (typeof Worker === 'undefined' || from >= numFrames) return false;
+  const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1, numFrames - from));
+  let workers;
+  try {
+    if (!_cloudWorkerUrl) {
+      _cloudWorkerUrl = URL.createObjectURL(new Blob([[sampleWrappedNoise, fogTurbulence, cloudFramePixels].join('\n') +
+        '\nonmessage = (e) => { const d = e.data; for (const i of d.frames)' +
+        ' { const px = cloudFramePixels(d.layers, d.size, i / d.numFrames, d.warp); postMessage({ i, px }, [px.buffer]); } };'],
+        { type: 'text/javascript' }));
+    }
+    workers = Array.from({ length: n }, () => new Worker(_cloudWorkerUrl));
+  } catch (e) { return false; }
+  const got = [];
+  let left = numFrames - from, over = false;
+  const end = (ok) => { over = true; for (const w of workers) w.terminate(); if (ok) done(got); else failed(); };
+  workers.forEach((w, k) => {
+    const frames = [];
+    for (let i = from + k; i < numFrames; i += n) frames.push(i);
+    w.onmessage = (e) => { if (over) return; got[e.data.i] = e.data.px; if (--left === 0) end(true); };
+    w.onerror = () => { if (!over) end(false); };
+    w.postMessage({ layers, size, numFrames, warp, frames });
+  });
+  return true;
+}
+
 generateCloudFrames._initialized = false;
 generateCloudFrames._genId = 0;
-
+

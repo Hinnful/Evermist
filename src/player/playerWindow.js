@@ -42,17 +42,38 @@ function prewarmPlayer() {
   _playerPrewarm = openPlayerWindow();
 }
 
-// The start-up work runs under the splash: main reveals the DM window only once told it is idle.
+// The start-up work runs under the splash: main reveals the DM window only once told it is idle. The last map opens,
+// and the programs it needs at once compile while the cloud set builds in its workers: its effects and the bar's fire.
+// Then the TV window warms and compiles the map's fog theme. Every other program compiles after the reveal, while the
+// DM is idle.
 // ⚠ THE CLOUD SET BEFORE THE WARM PLAYER. That window shares this thread, and with no whole set to
-// copy it builds its own in one task, freezing the DM for seconds.
+// copy it builds its own.
 const BOOT_STEP_MS = 8000;
+const LAST_RUN_KEY = 'evermist.lastRunVersion';
+// A step done, for the splash's bar (main.js passes it on); `line` is the text under the bar.
+function _bootReport(step, line) {
+  if (window.electronAPI && window.electronAPI.bootProgress) window.electronAPI.bootProgress(step, line);
+}
+// The line under the bar on the first start after an update, when the programs compile anew.
+function _bootUpdateLine() {
+  if (!window.electronAPI || !window.electronAPI.getAppVersion) return;
+  window.electronAPI.getAppVersion().then((v) => {
+    let prev = null;
+    try { prev = localStorage.getItem(LAST_RUN_KEY); localStorage.setItem(LAST_RUN_KEY, v); } catch (e) { /* no storage */ }
+    if (prev && prev !== v) _bootReport('start', t('Getting graphics ready after the update'));
+  }).catch(() => {});
+}
+
 function bootUnderSplash() {
   if (isPane) return;
+  _bootUpdateLine();
   let told = false;
   const tellMain = () => {
     if (told) return;
     told = true;
     if (window.electronAPI && window.electronAPI.bootIdle) window.electronAPI.bootIdle();
+    // Every program not built under the splash, one at a time while the DM is idle, the TV's fog themes before the bar's.
+    if (!appInBackground) fxWhenIdle(() => effectsWarmNext() || _tvWarmFogThemeNext() || effectsBarFireWarmNext());
   };
   if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
   const started = Date.now();
@@ -61,19 +82,45 @@ function bootUnderSplash() {
       setTimeout(afterClouds, 50);
       return;
     }
-    if (!appInBackground) { effectsBarFireWarm(); effectsWarm(); prewarmPlayer(); }
+    _bootReport('clouds');
+    if (!appInBackground) prewarmPlayer();
     const warm = _playerPrewarm;
     if (!warm) { tellMain(); return; }
     // toolbar.js's handler drops this window's messages until the button adopts it.
     const onReady = (e) => {
       if (e.source !== warm || !e.data || e.data.type !== 'PLAYER_READY') return;
       window.removeEventListener('message', onReady);
+      try { warm.pixiWarmFogTheme(fogTheme); } catch (err) { /* the window went away */ }
       tellMain();
     };
     window.addEventListener('message', onReady);
     setTimeout(() => { window.removeEventListener('message', onReady); tellMain(); }, BOOT_STEP_MS);
   };
-  afterClouds();
+  const mapOpen = Promise.race([scenesReady, new Promise(r => setTimeout(r, BOOT_STEP_MS))]);
+  mapOpen.then(() => {
+    _bootReport('map');
+    if (!appInBackground) { effectsWarm(effectsKindsOnMap()); effectsBarFireBuild(); }
+    _bootReport('effects');
+    afterClouds();
+  });
+}
+
+// The TV window, warm or live, that the DM window compiles programs in ahead of their use; null when there is none.
+function _tvWindow() {
+  return playerWindow && !playerWindow.closed ? playerWindow : _playerPrewarm && !_playerPrewarm.closed ? _playerPrewarm : null;
+}
+
+// The next fog theme compiled in the TV window (playerFogWarm.js); false when none is left or there is no TV window.
+function _tvWarmFogThemeNext() {
+  const w = _tvWindow();
+  try { return !!w && typeof w.pixiWarmFogThemeNext === 'function' && w.pixiWarmFogThemeNext(); } catch (e) { return false; }
+}
+
+// An effect kind the DM window has just compiled, compiled in the TV window too while the GPU's cache holds it: left
+// to the first map on the TV, it compiled in full there and froze both windows.
+function tvWarmEffectKind(kind) {
+  const w = _tvWindow();
+  try { if (w && typeof w.effectsWarm === 'function') w.effectsWarm([kind]); } catch (e) { /* the window went away */ }
 }
 
 // Same name reuse, the other way round: a window still closing can answer to the name, so the

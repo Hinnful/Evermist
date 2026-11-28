@@ -45,26 +45,34 @@ function refreshEffectsBarFire() {
   }
 }
 
+// A program for the band, compiled on the driver's threads where the context can (KHR_parallel_shader_compile), so
+// building one never stalls the window: the band draws it once _bfReady says it is linked.
 function _bfProgram(gl, frag) {
-  const mk = (type, src) => {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
-  };
-  const vs = mk(gl.VERTEX_SHADER, BF_VERT), fs = mk(gl.FRAGMENT_SHADER, frag);
-  if (!vs || !fs) return null;
+  const es3 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const mk = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
   const p = gl.createProgram();
-  gl.attachShader(p, vs);
-  gl.attachShader(p, fs);
+  gl.attachShader(p, mk(gl.VERTEX_SHADER, es3 ? _fxEs3(BF_VERT, false) : BF_VERT));
+  gl.attachShader(p, mk(gl.FRAGMENT_SHADER, es3 ? _fxEs3(frag, true) : frag));
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+  return { p, u: null, a: -1, ext: gl.getExtension('KHR_parallel_shader_compile'), failed: false };
+}
+
+// Whether a band program is linked and its uniforms read; false while the driver still builds it, or when it failed.
+// `wait` reads the link at once, waiting for the build.
+function _bfReady(prog, wait) {
+  if (!prog || prog.failed) return false;
+  if (prog.u) return true;
+  const gl = _bf.gl, p = prog.p;
+  if (!wait && prog.ext && !gl.getProgramParameter(p, prog.ext.COMPLETION_STATUS_KHR)) return false;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { prog.failed = true; return false; }
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) {
     const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, '');
     u[name] = gl.getUniformLocation(p, name);
   }
-  return { p, u, a: gl.getAttribLocation(p, 'aVertexPosition') };
+  prog.a = gl.getAttribLocation(p, 'aVertexPosition');
+  prog.u = u;
+  return true;
 }
 
 function _bfBuild() {
@@ -72,21 +80,33 @@ function _bfBuild() {
   if (!row) return null;
   const cv = document.createElement('canvas');
   cv.id = 'bar-fire';
-  const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true });
-  const light = gl && _bfProgram(gl, _FX_FRAG_LIGHT), dark = gl && _bfProgram(gl, _FX_FRAG_DARK);
-  if (!light || !dark) { _bfBroken = true; return null; }
+  // WebGL2 so its programs are ES 3.00, compiled as the map's are (effects.js, _fxEs3).
+  const opts = { premultipliedAlpha: true, alpha: true };
+  const gl = cv.getContext('webgl2', opts) || cv.getContext('webgl', opts);
+  if (!gl) { _bfBroken = true; return null; }
+  const light = _bfProgram(gl, _FX_FRAG_LIGHT), dark = _bfProgram(gl, _FX_FRAG_DARK);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); _bf = null; });
   row.insertBefore(cv, row.firstChild);
   return { cv, gl, light, dark, kinds: {}, buf: gl.createBuffer() };
 }
 
-// Built under the splash (playerWindow.js, bootUnderSplash), every program at once: compiling them on the first press
-// of Effects, or the first pick of a material, froze the window for a few frames.
-function effectsBarFireWarm() {
-  if (isPlayer || isPane || _bf || _bfBroken) return;
-  _bf = _bfBuild();
-  if (!_bf) return;
-  for (const kind of Object.keys(_FX_KIND_FRAG)) _bf.kinds[kind] = _bfProgram(_bf.gl, _FX_KIND_FRAG[kind]);
+// The band's fire under the splash (playerWindow.js), so the first press of Effects never waits on it, and every
+// other kind's program one at a time while the DM is idle (effectsBarFireWarmNext): all of them under the splash cost
+// the first launch after an update seconds. A material picked before its program is built shows once it is.
+function effectsBarFireBuild() {
+  if (isPlayer || isPane || _bfBroken) return;
+  if (!_bf) _bf = _bfBuild();
+  if (_bf) { _bfReady(_bf.light, true); _bfReady(_bf.dark, true); }
+}
+
+// The next kind's program built now; false when none is left.
+function effectsBarFireWarmNext() {
+  if (isPlayer || isPane || _bfBroken || !_bf) return false;
+  const kind = Object.keys(_FX_KIND_FRAG).find(k => !(k in _bf.kinds));
+  if (!kind) return false;
+  _bf.kinds[kind] = _bfProgram(_bf.gl, _FX_KIND_FRAG[kind]);
+  _bfReady(_bf.kinds[kind], true);
+  return true;
 }
 
 function _bfRoundRect(x, y, w, h, r, n) {
@@ -192,11 +212,13 @@ function _bfDraw(now) {
   if (kind !== 'flame') {
     // Built on first use; one that fails to build leaves the border in the material's colour alone.
     if (!(kind in _bf.kinds)) _bf.kinds[kind] = _FX_KIND_FRAG[kind] ? _bfProgram(gl, _FX_KIND_FRAG[kind]) : null;
-    if (!_bf.kinds[kind]) return;
+    if (!_bfReady(_bf.kinds[kind])) return;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // the kinds paint premultiplied, over
     _bfKindPass(_bf.kinds[kind], rings, now / 1000, cssW, cssH);
     return;
   }
+  if (_bf.light.failed || _bf.dark.failed) { _bfBroken = true; return; }
+  if (!_bfReady(_bf.light) || !_bfReady(_bf.dark)) return;
   gl.blendFunc(gl.ONE, gl.ONE);
   _bfPass(_bf.light, rings, now / 1000, cssW, cssH);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

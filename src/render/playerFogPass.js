@@ -256,22 +256,6 @@ function pixiPlayerFogProgram(fragOf) {
   return prog;
 }
 
-// One program per theme, compiled and drawn once into a throwaway target, so the driver has them
-// ready before play: it compiles a program on its first draw, which stalls for seconds.
-function pixiWarmPlayerFogThemes() {
-  if (!pixiApp || !pixiPFogMesh) return;
-  const rt = PIXI.RenderTexture.create({ width: 16, height: 16 });
-  const active = pixiPFogMesh.shader;
-  try {
-    for (const sh of Object.values(pixiPFogShaders).concat(Object.values(pixiPFogBakeShaders))) {
-      pixiPFogMesh.shader = sh;
-      pixiApp.renderer.render(pixiPFogMesh, { renderTexture: rt, clear: true });
-    }
-  } catch (e) { console.error('[fog theme warm-up]', e); }
-  pixiPFogMesh.shader = active;
-  rt.destroy(true);
-}
-
 // blurCvs is the reveal mask (alpha = how fogged); cloudCvs is the 512² cross-faded cloud frame.
 // ⚠ A REBUILD KEEPS THE THEME ON SCREEN AND ANY FADE OR SWAP IN FLIGHT: a map of another size lands
 // mid-switch, and starting over from the new theme turned the swap under the cover into a cut.

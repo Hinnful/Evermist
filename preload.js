@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   playerReveal: (name) => ipcRenderer.send('player-reveal', name),
   // The start-up work is done (playerWindow.js): main hands off from the splash.
   bootIdle: () => ipcRenderer.send('boot-idle'),
+  // A start-up step done, for the splash's bar; `line` is the text under it.
+  bootProgress: (step, line) => ipcRenderer.send('boot-progress', { step, line }),
 
   // Show on TV (src/player/tvControl.js). Main owns the screens; the DM window only asks.
   listDisplays: () => ipcRenderer.invoke('displays-list'),

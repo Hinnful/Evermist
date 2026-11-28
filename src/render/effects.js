@@ -209,12 +209,28 @@ function _loadFxGeometry(inst, e) {
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
 }
 
+// An effect's ES 1.00 source as ES 3.00, for a WebGL2 renderer.
+// ⚠ PIXIJS LINKS AN ES 1.00 PROGRAM TWICE, the second time only to pin its attribute, which doubled every effect's
+// compile on the first launch after an update. An ES 3.00 program carries no name define, so its source alone is
+// the cache key.
+function _fxEs3(src, frag) {
+  return '#version 300 es\n' + (frag
+    ? src.replace('precision highp float;', 'precision highp float;\nout vec4 fxColor;').replace(/\bvarying\b/g, 'in')
+      .replace(/\bgl_FragColor\b/g, 'fxColor').replace(/\btexture2D\b/g, 'texture')
+    : src.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out')).trim();
+}
+
 // ⚠ ONE FIXED PROGRAM NAME PER KIND AND PASS. PixiJS names an unnamed program by creation order, and the name is
 // part of the source the GPU's program cache keys on, so a kind first used in another order, or in the TV window,
 // compiled again: Thorns froze the window for seconds.
-function _fxShader(kind, pass, verts, breaks) {
+function _fxProgram(kind, pass) {
   const frag = kind !== 'flame' ? _FX_KIND_FRAG[kind] : pass === '-dark' ? _FX_FRAG_DARK : _FX_FRAG_LIGHT;
-  return new PIXI.Shader(PIXI.Program.from(_FX_VERT, frag, 'fx-' + kind + pass), {
+  const es3 = pixiApp.renderer.context.webGLVersion === 2;
+  return PIXI.Program.from(es3 ? _fxEs3(_FX_VERT, false) : _FX_VERT, es3 ? _fxEs3(frag, true) : frag, 'fx-' + kind + pass);
+}
+
+function _fxShader(kind, pass, verts, breaks) {
+  return new PIXI.Shader(_fxProgram(kind, pass), {
     uVerts: verts, uBreak: breaks,
     uCount: 0, uTime: 0, uHeight: 40, uSpeed: FX_LOOK.speed, uAlong: 0.03,
     uDiss: 0, uWarm: 0.30, uFill: FX_LOOK.fill, uG: 70, uRamp: effectRamp('fire'),
@@ -225,18 +241,64 @@ function _fxShader(kind, pass, verts, breaks) {
   });
 }
 
-// Every effect program compiled under the splash (playerWindow.js, player.js): compiled on the first placement of
-// a kind, it froze the window from a tenth of a second to several.
-function effectsWarm() {
+// Effect programs compiled ahead of their first placement, which froze the window for up to a third of a second a kind.
+// The open map's kinds go under the splash (playerWindow.js, and the TV window's the same in player.js), every other
+// kind after it while the DM is idle (effectsWarmNext): all of them under the splash held the first launch after an
+// update seconds.
+const _fxWarmed = new Set();
+function effectsWarm(kinds) {
   if (!pixiApp) return;
+  for (const k of kinds) _fxWarmKind(k);
+  pixiApp.renderer.shader.reset();
+}
+
+// Every kind, the longest source first: it takes the longest to compile, so it is ready soonest after the reveal.
+function _fxAllKinds() {
+  const len = k => (k === 'flame' ? _FX_FRAG_LIGHT + _FX_FRAG_DARK : _FX_KIND_FRAG[k]).length;
+  return ['flame'].concat(Object.keys(_FX_KIND_FRAG)).sort((a, b) => len(b) - len(a));
+}
+
+// A kind compiled in this window; in the DM window, in the TV window too (playerWindow.js), which takes it from the
+// GPU's program cache while the cache still holds it.
+function _fxWarmKind(kind) {
+  if (_fxWarmed.has(kind)) return;
+  _fxWarmed.add(kind);
   const verts = new Float32Array(MAX_FX_VERTS * 2), breaks = new Float32Array(MAX_FX_VERTS);
-  const passes = [['flame', '-light'], ['flame', '-dark']].concat(Object.keys(_FX_KIND_FRAG).map(k => [k, '']));
-  for (const [kind, pass] of passes) {
+  for (const pass of kind === 'flame' ? ['-light', '-dark'] : ['']) {
     const shader = _fxShader(kind, pass, verts, breaks);
     pixiApp.renderer.shader.bind(shader);
     shader.destroy();
   }
+  if (!isPlayer) tvWarmEffectKind(kind);
+}
+
+// The kinds the open map's effects draw with, and the kinds this window has compiled (a TV window warms those).
+function effectsKindsOnMap() { return [...new Set(effects.map(e => effectMaterial(e.material).kind))]; }
+function effectsWarmedKinds() { return [..._fxWarmed]; }
+
+// The next kind not yet compiled, compiled now; false when none is left. playerWindow.js runs it while the DM is idle.
+function effectsWarmNext() {
+  const kind = pixiApp && _fxAllKinds().find(k => !_fxWarmed.has(k));
+  if (!kind) return false;
+  _fxWarmKind(kind);
   pixiApp.renderer.shader.reset();
+  return true;
+}
+
+// Runs `step` while the DM has touched nothing for a moment, again after each run until it returns false, so a
+// compile's stall never lands under the DM's hand.
+const FX_IDLE_MS = 1500;
+function fxWhenIdle(step) {
+  const evs = ['pointerdown', 'pointermove', 'keydown', 'wheel'];
+  let inputAt = performance.now();
+  const note = () => { inputAt = performance.now(); };
+  for (const ev of evs) window.addEventListener(ev, note, { capture: true, passive: true });
+  const next = () => {
+    if (performance.now() - inputAt < FX_IDLE_MS) { setTimeout(next, 500); return; }
+    if (step()) { setTimeout(next, 100); return; }
+    for (const ev of evs) window.removeEventListener(ev, note, true);
+  };
+  setTimeout(next, 100);
 }
 
 // A new effect's meshes over one shared geometry. A flame is two passes; any other kind is one.
@@ -274,7 +336,7 @@ function _syncFxInstances() {
     let inst = _fxInstances.get(e.id);
     // A material of another kind draws with other shaders, so its meshes are built again.
     if (inst && inst.kind !== kind) { _destroyFxInstance(inst); _fxInstances.delete(e.id); inst = null; }
-    if (!inst) { inst = _makeFxInstance(kind); _fxInstances.set(e.id, inst); }
+    if (!inst) { _fxWarmKind(kind); inst = _makeFxInstance(kind); _fxInstances.set(e.id, inst); }
     const key = _fxGeomKey(e);
     if (inst.geomKey !== key) { inst.geomKey = key; _loadFxGeometry(inst, e); }
   }
