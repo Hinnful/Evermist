@@ -71,6 +71,9 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
 5. **Land.** `main` fast-forwards to the gated commit.
 6. **Publish**, only for a new version: a draft release takes each file with retries, every size
    is checked, and only then does the release go public and the tag appear.
+   **Home page**, only when the change touched `site/`: after the land, the Pages job publishes `site/`
+   from the landed commit to GitHub Pages. `site/` is outside `build.files`, ships in no installer and
+   takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other

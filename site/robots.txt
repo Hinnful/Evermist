@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://evermist.is-a.dev/sitemap.xml

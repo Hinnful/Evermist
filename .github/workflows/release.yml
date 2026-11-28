@@ -43,6 +43,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
       release: ${{ steps.check.outputs.release }}
       rig: ${{ steps.rig.outputs.rig }}
+      site: ${{ steps.site.outputs.site }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -79,6 +80,16 @@ jobs:
             echo "tools/rig/ changed. Gating it whether or not anything ships."
           else
             echo "rig=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The home page in site/ is a built static page; a change to it goes live once main has landed.
+      - name: Did this change touch the home page?
+        id: site
+        run: |
+          if git diff --name-only origin/main...HEAD | grep -q '^site/'; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site=false" >> "$GITHUB_OUTPUT"
           fi
 
       # The branch, the bump and the files touched must agree before anything is built. The rules
@@ -251,6 +262,29 @@ jobs:
           fi
           git push origin "$GITHUB_SHA:refs/heads/main"
           echo "main is now $GITHUB_SHA"
+
+  # The home page goes live from the commit main just landed on, and only then.
+  site:
+    name: Publish the home page
+    needs: [decide, land]
+    if: needs.decide.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   # Only reachable with the gate green and main already landed. Creates the tag as a side effect
   # of creating the release, which is why no tag exists on a failure.

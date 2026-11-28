@@ -43,3 +43,21 @@ Google Search Console to show which searches find it. Parked until GitHub and th
 had a few weeks to show how far they reach on their own.
 Unparked on 2026-11-09 as a one-page home on a domain the project owns, carrying the privacy policy.
 BACKLOG 276 (Google's unverified-app warning) can only close with a privacy policy on a proven domain.
+
+### The home page, as built · `SETTLED` (2026-11-28; BACKLOG 289)
+`site/` holds the built static page: English, Russian, privacy in both, 404, sitemap, robots, two link-preview
+pictures, self-served fonts and a copy of the app's fog shaders in `site/app/`, so the page's fog is the app's. The
+pipeline that builds it stays off the repo. The release workflow publishes `site/` to GitHub Pages from the landed
+`main` commit, only when a change touched it. Address: `https://evermist.is-a.dev/`, requested once Pages serves the
+site at `hinnful.github.io/Evermist`; Search Console and the brand review for Drive sync follow.
+
+### The home page on a phone · `SETTLED` (2026-11-28)
+- TV over laptop, stacked.
+- App pictures cropped large; a tap opens the whole picture.
+- The fog switch sits beside EN/RU.
+- A still finger on the fog clears a growing circle with a vibration per step; a moving finger brushes.
+- A bottom pill says to hold a finger on the fog, until the first hold.
+- Only the potions line is a gold hint; other side lines are plain text.
+- The download button keeps "Windows".
+- No backdrop blur.
+- Every text sits on its capital-height centre.

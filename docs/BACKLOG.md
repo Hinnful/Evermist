@@ -105,8 +105,9 @@ exports; one question to their support settles it before shipping. Care point: t
 **First use · DM only**
 
 ### 289. A home page on Evermist's own domain
-Filed 2026-11-09. One page: what Evermist is, a laptop-to-TV setup picture, the download and the privacy policy, on a
-domain the project owns. It is the only route to closing 276, since Google reviews the app's brand only with a privacy
+Filed 2026-11-09. The page itself is built and ships from `site/` to GitHub Pages (2026-11-28); what remains is the
+domain, Search Console and brand verification. One page: what Evermist is, a laptop-to-TV setup picture, the download
+and the privacy policy, on a domain the project owns. It is the only route to closing 276, since Google reviews the app's brand only with a privacy
 policy on a proven domain. Unparks "A landing page" (`docs/decisions/discoverability.md`). Model: tableslayer.com's
 laptop-plus-HDMI setup picture. No paid domain: the page is hosted on GitHub Pages under `evermist.is-a.dev`, a free
 subdomain requested by pull request to is-a.dev, which sits on the Public Suffix List (since 2024-04-10) so Google can
