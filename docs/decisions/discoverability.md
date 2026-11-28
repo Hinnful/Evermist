@@ -48,8 +48,10 @@ BACKLOG 276 (Google's unverified-app warning) can only close with a privacy poli
 `site/` holds the built static page: English, Russian, privacy in both, 404, sitemap, robots, two link-preview
 pictures, self-served fonts and a copy of the app's fog shaders in `site/app/`, so the page's fog is the app's. The
 pipeline that builds it stays off the repo. The release workflow publishes `site/` to GitHub Pages from the landed
-`main` commit, only when a change touched it. Address: `https://evermist.is-a.dev/`, requested once Pages serves the
-site at `hinnful.github.io/Evermist`; Search Console and the brand review for Drive sync follow.
+`main` commit, only when a change touched it. It serves at `hinnful.github.io/Evermist`, and its canonical, sitemap and
+link-preview addresses point there until a domain is chosen. is-a.dev refuses gaming sites and AI-written requests, and
+js.org takes only JavaScript-ecosystem projects, so neither free subdomain fits; Search Console and the brand review for
+Drive sync follow the domain.
 
 ### The home page on a phone · `SETTLED` (2026-11-28)
 - TV over laptop, stacked.

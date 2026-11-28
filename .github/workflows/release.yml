@@ -267,7 +267,9 @@ jobs:
   site:
     name: Publish the home page
     needs: [decide, land]
-    if: needs.decide.outputs.site == 'true'
+    # ⚠ !cancelled() FIRST. The implicit success() also needs every job behind land, and the gate jobs
+    # a change skips would skip this one too: the first home page landed and never went live.
+    if: ${{ !cancelled() && needs.land.result == 'success' && needs.decide.outputs.site == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
