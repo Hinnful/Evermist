@@ -37,11 +37,13 @@
   }
   /* Hidden until main reports a download or a ready install, so the footer's height only
      changes when there is something to say. */
+  /* The line above its button: the column beside the mark is too narrow for both in a row. */
   #dock .about-update {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 400 11px/1 system-ui, -apple-system, sans-serif;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font: 400 11px/1.4 system-ui, -apple-system, sans-serif;
     color: var(--g-dim);
   }
   /* A text link, not a .cp-btn: the footer is four lines of quiet metadata and a filled button
