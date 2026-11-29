@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 5 open items; IDs run to 322."
+description: "Open work only. 3 open items; IDs run to 322."
 metadata: 
   node_type: memory
   type: project
@@ -76,12 +76,6 @@ categories. Effort and risk are judged once an item is picked, not here.
 
 # EVERYTHING ELSE
 
-### 276. Google's sign-in calls Evermist an unverified app
-Filed 2026-11-07, with 5.5.0. Connect to Google shows Google's "unverified app" warning until Google reviews the app's
-brand; that review needs the privacy policy on a domain the project owner proves to own (today `PRIVACY.md` sits on
-github.com). Every DM who connects sees the warning first.
-**First use · Polish · DM only**
-
 ### 287. Mist, ash and dust-storm weather
 Filed 2026-11-09. Three presets beside Rain, Storm, Snowfall, Blizzard and Fair weather: low Mist, falling Ash or
 Embers, and a Dust storm. Dungeon Alchemist's "Weather effects" request has 1,000 votes and is Planned; Table Slayer
@@ -89,22 +83,6 @@ added Blizzard, Dust Storm, Embers and Fireflies in June 2026; TableLair has mis
 weather shapes already refused. They must be shader work like the current presets, since a second video layer stays
 refused. **Needs a design round.**
 **Play · Player**
-
-### 289. A home page on Evermist's own domain
-Filed 2026-11-09. The page itself is built and ships from `site/` to GitHub Pages at `hinnful.github.io/Evermist`
-(2026-11-28); what remains is the domain, Search Console and brand verification. is-a.dev and js.org do not fit (see
-`docs/decisions/discoverability.md`). Next: Search Console and the brand review on the `github.io` address; a paid
-domain (about $10 a year) only if Google refuses it. One page: what Evermist is, a laptop-to-TV setup picture, the download
-and the privacy policy, on a domain the project owns. It is the only route to closing 276, since Google reviews the app's brand only with a privacy
-policy on a proven domain. Unparks "A landing page" (`docs/decisions/discoverability.md`). Model: tableslayer.com's
-laptop-plus-HDMI setup picture. No paid domain: the page is hosted on GitHub Pages under `evermist.is-a.dev`, a free
-subdomain requested by pull request to is-a.dev, which sits on the Public Suffix List (since 2024-04-10) so Google can
-treat it as a domain the project owns; it is verified in Search Console, then brand verification is submitted. A plain
-`github.io` address is likely refused, since its owner cannot be proven. Whether Google accepts is-a.dev is unconfirmed;
-if it refuses, the page still serves as the home page, and 276 needs a paid domain (about $10 a year) or stays open.
-Sync asks only for `drive.appdata`, which Google lists as non-sensitive, so why the warning shows at all is worth
-confirming before the review.
-**First use · Upkeep**
 
 ### 294. The full set of effects
 Filed 2026-11-14, with 5.14.0; Fog cloud shipped in 5.14.3, Poison cloud in 5.14.4, Thorns, Radiant ground and Tentacles in

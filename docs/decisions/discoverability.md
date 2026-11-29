@@ -93,3 +93,12 @@ the other fog-theme pictures once their row nears: a phone's first load fell fro
 ### The home page's clips ship in git; the 404 resolves from the root · `SETTLED` (2026-11-28)
 `.gitignore` ignores every `*.mp4` and now excepts `site/img/**/*.mp4`; the three clips were missing from the live page
 because of that rule. Pages serves the 404 at any missing path however deep, so its links resolve from the site's root.
+
+### Google's brand review needs the account's root domain; the site stays at /Evermist/ · `SETTLED` (2026-11-29)
+Google's brand review requires Search Console ownership of the top private domain. For `hinnful.github.io/Evermist/`
+that is `hinnful.github.io` itself: the URL-prefix property for `/Evermist/` is not enough, and the root answers 404
+because GitHub serves it only from a repo named `hinnful.github.io`. The review reported "home page unresponsive" and
+"not registered to you" while the page answered 200 in 0.6 s. Moving the site into that repo was rejected on product
+grounds: the address would lose the word Evermist. A paid domain is declined for now. The privacy policy gained a
+"Google user data" section (what is accessed, used, stored, shared, kept and deleted, the Limited Use line, the publisher)
+because the review found it did not have sufficient content.

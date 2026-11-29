@@ -470,3 +470,9 @@ Claude Desktop runs the extension in an Electron utility process whose environme
 
 ### A computer's first sync keeps every map it holds · `SETTLED` (2026-11-26)
 A map another computer deleted and purged comes back from a first sync: the deletion record is revived (`restoredAt` after `purgedAt`), the map goes up and returns on the computer that deleted it. A first sync that deletes nothing outranks a purge's permanence. **Rejected:** dropping the map because its deletion was purged, and asking per map. A purge without `purgedAt`, as 5.21.0 writes, always stands, and 5.21.0 treats a revived map as purged.
+
+### Drive sign-in ships without brand verification · `SETTLED` (2026-11-29)
+The OAuth app is In production, External, and asks only the non-sensitive `drive.appdata` scope, so data-access
+verification is not required. Consent shows the name "Evermist" with no "unverified app" warning. Brand verification
+would add only a logo and privacy/terms links on that screen, so it is not pursued until the site's domain can be
+verified (see `docs/decisions/discoverability.md`).
