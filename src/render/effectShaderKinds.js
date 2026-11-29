@@ -198,3 +198,5 @@ void main(){
 
 // The fragment source each non-flame kind draws with; a flame draws the two passes in effectShader.js.
 const _FX_KIND_FRAG = { ward: _FX_FRAG_WARD, rough: _FX_FRAG_ROUGH };
+// A kind's pre-pass source, for a kind whose draw reads a table the pre-pass writes each frame (effects.js).
+const _FX_PRE_FRAG = {};

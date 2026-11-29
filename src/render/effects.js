@@ -160,9 +160,11 @@ function _destroyFxInstance(inst) {
   _dropFxMask(inst);
   for (const m of _fxMeshes(inst)) {
     if (m.parent) m.parent.removeChild(m);
+    if (m.filters) m.filters[0].destroy();
     m.destroy();          // leaves the shared geometry and the cached shader alone
   }
   inst.geom.destroy();
+  _dropFxPre(inst);
 }
 
 // Load an effect's vertices into both meshes: the polygon into each shader uniform, the bounding
@@ -224,7 +226,9 @@ function _fxEs3(src, frag) {
 // part of the source the GPU's program cache keys on, so a kind first used in another order, or in the TV window,
 // compiled again: Thorns froze the window for seconds.
 function _fxProgram(kind, pass) {
-  const frag = kind !== 'flame' ? _FX_KIND_FRAG[kind] : pass === '-dark' ? _FX_FRAG_DARK : _FX_FRAG_LIGHT;
+  let frag = kind !== 'flame' ? _FX_KIND_FRAG[kind] : pass === '-dark' ? _FX_FRAG_DARK : _FX_FRAG_LIGHT;
+  if (pass === '-pre') frag = _FX_PRE_FRAG[kind];
+  else if (pass === '' && _fxPreOn(kind)) frag = '#define FX_PRE\n' + frag;
   const es3 = pixiApp.renderer.context.webGLVersion === 2;
   return PIXI.Program.from(es3 ? _fxEs3(_FX_VERT, false) : _FX_VERT, es3 ? _fxEs3(frag, true) : frag, 'fx-' + kind + pass);
 }
@@ -237,7 +241,7 @@ function _fxShader(kind, pass, verts, breaks) {
     uSpark: 0, uSmoke: 0, uHaze: 0, uCentroid: [0, 0],
     uSparkCol: [0, 0, 0], uSmokeCol: [0, 0, 0], uSteamCol: [0, 0, 0], uSteam: 0, uLiquid: 0,
     uBub: 0, uBubSize: 0, uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
-    uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4,
+    uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4, uNodes: PIXI.Texture.EMPTY, uCell0: [0, 0],
   });
 }
 
@@ -264,7 +268,7 @@ function _fxWarmKind(kind) {
   if (_fxWarmed.has(kind)) return;
   _fxWarmed.add(kind);
   const verts = new Float32Array(MAX_FX_VERTS * 2), breaks = new Float32Array(MAX_FX_VERTS);
-  for (const pass of kind === 'flame' ? ['-light', '-dark'] : ['']) {
+  for (const pass of _fxPasses(kind)) {
     const shader = _fxShader(kind, pass, verts, breaks);
     pixiApp.renderer.shader.bind(shader);
     shader.destroy();
@@ -276,13 +280,47 @@ function _fxWarmKind(kind) {
 function effectsKindsOnMap() { return [...new Set(effects.map(e => effectMaterial(e.material).kind))]; }
 function effectsWarmedKinds() { return [..._fxWarmed]; }
 
-// The next kind not yet compiled, compiled now; false when none is left. playerWindow.js runs it while the DM is idle.
+function _fxPasses(kind) { return kind === 'flame' ? ['-light', '-dark'] : _fxPreOn(kind) ? ['', '-pre'] : ['']; }
+
+// The next kind not yet compiled, compiled in the background and then taken up; false when none is left.
+// playerWindow.js runs it while the DM is idle.
 function effectsWarmNext() {
   const kind = pixiApp && _fxAllKinds().find(k => !_fxWarmed.has(k));
   if (!kind) return false;
-  _fxWarmKind(kind);
-  pixiApp.renderer.shader.reset();
-  return true;
+  return _fxCompileAside(kind).then(() => {
+    if (!pixiApp || _fxWarmed.has(kind)) return;
+    _fxWarmKind(kind);
+    pixiApp.renderer.shader.reset();
+  });
+}
+
+// ⚠ A KIND'S FIRST COMPILE FROZE THE WINDOW: Thorns took about 1 s on Linux and 5 s on a Windows CI runner, and a
+// DM who moved during the idle warm-up met it. Issued through KHR_parallel_shader_compile, the GPU process compiles it
+// while both windows keep drawing; PixiJS's own compile of the same source then comes from the GPU's program cache in
+// milliseconds. ⚠ THE SOURCES MUST BE PIXIJS'S OWN (vertexSrc, fragmentSrc after its processing), linked as it links
+// an ES 3.00 program, or the cache misses and the freeze comes back. Resolves at once with no extension or on WebGL1.
+function _fxCompileAside(kind) {
+  const r = pixiApp.renderer, gl = r.gl, ext = gl.getExtension('KHR_parallel_shader_compile');
+  if (!ext || r.context.webGLVersion !== 2) return Promise.resolve();
+  const objs = [];
+  for (const pass of _fxPasses(kind)) {
+    const p = _fxProgram(kind, pass);
+    if (p.glPrograms[r.CONTEXT_UID]) continue;
+    const v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(v, p.vertexSrc); gl.compileShader(v);
+    const f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(f, p.fragmentSrc); gl.compileShader(f);
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
+    objs.push({ v, f, pr });
+  }
+  return new Promise((done) => {
+    const poll = () => {
+      if (!gl.isContextLost() && !objs.every(o => gl.getProgramParameter(o.pr, ext.COMPLETION_STATUS_KHR))) { setTimeout(poll, 50); return; }
+      // ⚠ ASKED FOR ITS LINK STATUS BEFORE IT GOES: on Windows and the Mac the GPU process stores a program in its
+      // cache only then, and without the question PixiJS's compile after it missed and froze the window for seconds.
+      for (const o of objs) { gl.getProgramParameter(o.pr, gl.LINK_STATUS); gl.deleteProgram(o.pr); gl.deleteShader(o.v); gl.deleteShader(o.f); }
+      done();
+    };
+    poll();
+  });
 }
 
 // Runs `step` while the DM has touched nothing for a moment, again after each run until it returns false, so a
@@ -295,7 +333,8 @@ function fxWhenIdle(step) {
   for (const ev of evs) window.addEventListener(ev, note, { capture: true, passive: true });
   const next = () => {
     if (performance.now() - inputAt < FX_IDLE_MS) { setTimeout(next, 500); return; }
-    if (step()) { setTimeout(next, 100); return; }
+    const more = step();
+    if (more) { Promise.resolve(more).then(() => setTimeout(next, 100)); return; }
     for (const ev of evs) window.removeEventListener(ev, note, true);
   };
   setTimeout(next, 100);
@@ -321,7 +360,7 @@ function _makeFxInstance(kind) {
     meshDark.blendMode = PIXI.BLEND_MODES.NORMAL;
     pixiEffectsLayer.addChild(meshDark);
   }
-  return { meshLight, meshDark, geom, verts, breaks, geomKey: null, kind };
+  return { meshLight, meshDark, geom, verts, breaks, geomKey: null, kind, preOn: _fxPreOn(kind), pre: null };
 }
 
 function _syncFxInstances() {
@@ -447,5 +486,108 @@ function pumpEffects() {
       const u = m.shader.uniforms;
       u.uTime = t; u.uHeight = height; u.uAlong = along; u.uG = cell;
     }
+    if (inst.preOn) _fxPrePass(inst);
+    if (!isPlayer && _FX_PX_BUDGET[inst.kind]) _fxCapCost(inst, _FX_PX_BUDGET[inst.kind]);
   }
+}
+
+// ⚠ THORNS COSTS ABOUT 50 NS A SCREEN PIXEL ON AN RTX 3070, twenty times any other kind: zoomed in until a patch
+// filled a 2560 px window, it alone held the DM window near 6 frames a second (BACKLOG 321). Past this many device
+// pixels a kind's meshes draw into a smaller texture stretched over the same place, but never below
+// _FX_CELL_SAMPLES across a grid cell: Thorns draws in 36ths of a cell, and at one sample to each its canes broke
+// into dots at the usual zoom. So the saving starts once a cell is about twice that wide on screen. The DM's
+// window and its columns only: the TV keeps the look the DM picked.
+const _FX_PX_BUDGET = { thorns: 250000 };
+const _FX_CELL_SAMPLES = 72;
+const _FX_RES_STEPS = 8;   // the scale moves in eighths, or a zoom asks the texture pool for a new size every frame
+
+function _fxCapCost(inst, budget) {
+  const r = pixiApp.renderer, scr = r.screen, dpr = r.resolution;
+  for (const m of _fxMeshes(inst)) {
+    let k = 1;
+    if (m.visible) {
+      const b = m.getBounds(), wt = m.worldTransform;
+      const w = Math.max(0, Math.min(b.right, scr.right) - Math.max(b.left, scr.left));
+      const h = Math.max(0, Math.min(b.bottom, scr.bottom) - Math.max(b.top, scr.top));
+      const px = w * h * dpr * dpr, cellPx = _gridCell() * Math.hypot(wt.a, wt.b) * dpr;
+      const n = _FX_RES_STEPS;
+      k = Math.min(1, Math.max(Math.floor(Math.sqrt(budget / px) * n), Math.ceil(_FX_CELL_SAMPLES / cellPx * n), 1) / n);
+    }
+    if (k === 1) {
+      if (m.filters) { m.filters[0].destroy(); m.filters = null; }
+      continue;
+    }
+    if (!m.filters) m.filters = [new PIXI.AlphaFilter(1)];
+    m.filters[0].resolution = k * dpr;
+  }
+}
+
+// ─── The pre-pass ─────────────────────────────────────────────────────────────
+
+// A kind in _FX_PRE_FRAG reads per-cell work from a float table its pre-pass writes each frame (thorns.js), so the
+// work is done once a cell rather than once a pixel. WebGL2 with a float render target only; otherwise the kind's own
+// per-pixel source, the same picture.
+let _fxPreGl = null, _fxPreOk = false;
+function _fxPreOn(kind) {
+  if (!_FX_PRE_FRAG[kind]) return false;
+  const r = pixiApp.renderer;
+  if (_fxPreGl !== r.gl) { _fxPreGl = r.gl; _fxPreOk = r.context.webGLVersion === 2 && !!r.gl.getExtension('EXT_color_buffer_float'); }
+  return _fxPreOk;
+}
+
+// Past this the table would outgrow GPU memory (a fine grid on a huge map), and the instance draws per pixel instead.
+const _FX_PRE_MAX_TEXELS = 1 << 22;
+
+function _dropFxPre(inst) {
+  if (!inst.pre) return;
+  inst.pre.mesh.destroy();
+  inst.pre.geom.destroy();
+  inst.pre.rt.destroy(true);
+  inst.pre = null;
+}
+
+function _fxPreOff(inst) {
+  _dropFxPre(inst);
+  inst.preOn = false;
+  const m = inst.meshLight, old = m.shader;
+  m.shader = new PIXI.Shader(_fxProgram(inst.kind, '-plain'), old.uniforms);
+  old.destroy();
+}
+
+// The table covers every cell a drawn pixel's bush loop reaches: a pixel within 26 lab px of the outline, two cells
+// round its own, and one more for rounding. It is sized again when the shape or the grid changes.
+function _fxPrePass(inst) {
+  const u = inst.meshLight.shader.uniforms;
+  if (!inst.meshLight.visible) return;
+  const key = inst.geomKey + '|' + u.uG;
+  if (!inst.pre || inst.pre.key !== key) {
+    const lab = 36 / u.uG;
+    let loX = Infinity, loY = Infinity, hiX = -Infinity, hiY = -Infinity;
+    for (let i = 0; i < u.uCount; i++) {
+      const x = inst.verts[i * 2] * lab, y = inst.verts[i * 2 + 1] * lab;
+      if (x < loX) loX = x; if (x > hiX) hiX = x;
+      if (y < loY) loY = y; if (y > hiY) hiY = y;
+    }
+    const x0 = Math.floor((loX - 26) / 34) - 3, y0 = Math.floor((loY - 26) / 34) - 3;
+    const w = (Math.floor((hiX + 26) / 34) + 3 - x0 + 1) * 8, h = (Math.floor((hiY + 26) / 34) + 3 - y0 + 1) * 6;
+    const max = pixiApp.renderer.gl.getParameter(pixiApp.renderer.gl.MAX_TEXTURE_SIZE);
+    if (!(w * h <= _FX_PRE_MAX_TEXELS && w <= max && h <= max)) { _fxPreOff(inst); return; }
+    if (!inst.pre) {
+      const geom = new PIXI.Geometry().addAttribute('aVertexPosition', new Float32Array(8), 2).addIndex([0, 1, 2, 0, 2, 3]);
+      const mesh = new PIXI.Mesh(geom, _fxShader(inst.kind, '-pre', inst.verts, inst.breaks));
+      // ⚠ NO BLENDING: blending into a 32-bit float target needs an extension most GPUs lack, and the draw fails.
+      mesh.blendMode = PIXI.BLEND_MODES.NONE;
+      // ⚠ NEAREST, NO MIPMAPS: a 32-bit float texture filtered linearly is incomplete, and every read returns 0.
+      const rt = PIXI.RenderTexture.create({ width: w, height: h, resolution: 1, format: PIXI.FORMATS.RGBA,
+        type: PIXI.TYPES.FLOAT, scaleMode: PIXI.SCALE_MODES.NEAREST, mipmap: PIXI.MIPMAP_MODES.OFF });
+      inst.pre = { mesh, geom, rt, key: null };
+    } else if (inst.pre.rt.width !== w || inst.pre.rt.height !== h) inst.pre.rt.resize(w, h);
+    inst.pre.geom.getBuffer('aVertexPosition').update(new Float32Array([0, 0, w, 0, w, h, 0, h]));
+    inst.pre.mesh.shader.uniforms.uCell0 = u.uCell0 = [x0, y0];
+    u.uNodes = inst.pre.rt;
+    inst.pre.key = key;
+  }
+  const pu = inst.pre.mesh.shader.uniforms;
+  pu.uTime = u.uTime; pu.uG = u.uG; pu.uCount = u.uCount;
+  pixiApp.renderer.render(inst.pre.mesh, { renderTexture: inst.pre.rt, clear: false });
 }

@@ -359,3 +359,22 @@ about a third shorter with no cache.
 Walking cell, stem and fork in one 300-step loop cut the compile on Linux from about 1.8 s to 0.6 s, but on Windows the
 D3D compiler unrolled it and one compile held the window for about 88 s (the release gate's Windows run). The bushes keep
 their nested loops, as in 5.23.0.
+
+### Effect cost is capped on the DM window, not by a zoom limit · `SETTLED` (2026-11-29, BACKLOG 321)
+The DM window lagged zoomed close in over Thorns. Past a pixel budget per kind (Thorns: 250000 device px), a kind's meshes
+draw through an AlphaFilter at a lower resolution, in eighths and never below 72 samples across a grid cell; the TV draws full
+size. A lower zoom limit was the other way considered and rejected on product grounds: the range stays (DM window, TV and
+minimap 0.02-20; Campaign 0.06-5) and only the lag goes. The reduced look at about 3x was judged on screenshots and kept.
+
+### Thorns' cane nodes in a per-frame table · `SHIPPED` (2026-11-29, BACKLOG 322)
+Measured before: on Linux (RTX 3070) Thorns drew at about 72 ns a screen pixel (other kinds 0-2 ns), a TV full of it at 15 fps.
+Cane nodes depend on the cell, branch, time, grid and outline, never the pixel, so a pre-pass now fills them once a frame
+(RGBA32F) and the draw reads them: about 14 ns a pixel, 49 fps at 1920x1080, frames within 2-3 of 255 of the old shader. Rejected,
+no measurable gain: a per-branch distance cull of 1.6 L + 18 from the bush; an early stop of a stored walk once its rest is out of reach.
+
+### Effect programs compile in parallel at warm-up · `SHIPPED` (2026-11-29, BACKLOG 322)
+Idle warm-up issues each kind's programs through KHR_parallel_shader_compile and PixiJS's own compile then hits the GPU
+program cache. First compile of Thorns, worst DM-window frame: Windows runner 3.6 s to 47 ms, Mac runner 0.58 s to 84 ms, Linux
+0.75 s to 0.2 s. Thorns compiles no slower on Windows relative to other kinds (every kind is about 4.5x slower there than on Linux).
+Testing lessons: NVIDIA's driver cache outlives the rig's throwaway profile, so a Linux compile measurement needs a source no
+cache has seen (a nonce in the final colour); a stamped source must be stamped alike in the DM window and the TV prewarm window.
