@@ -32,7 +32,7 @@ function _cbAtkCell(sb) {
 
 function _cbRowHtml(r, shown, ex) {
   const sb = cbRowBlock(r), max = combatFirstNum(sb.hp), ac = combatFirstNum(sb.ac);
-  const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatAbilityMod(sb.abil[1]) : '';
+  const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(sb) : '';
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(hp), r.id === shown ? 'shown' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">

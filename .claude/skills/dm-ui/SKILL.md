@@ -108,8 +108,10 @@ The room card's module renders into the Notes window's room level; there is no f
 - **What is shown is a target** `{ kind, id, scene? }`: what the DM picked in the tree or a crumb
   (`notesLevelPick`, `state.js`), else what the selection follows - the Campaign's pick, the selected room, the open
   map. A new room pick, a deselect, a column switch or a scene switch puts the pick back to following.
-- **A room pick with the window shut leaves it shut and marks nothing on the rail**, as the Bestiary and the fight
-  table; a click on Notes opens the window on that room. The rail's only Notes mark is the dot while it is open. Grid calibration puts the window away, disables its
+- **A room pick with the window shut opens it on that room** (`nwFollowPick`): the first time ever small in the map's
+  top-left corner, 300 wide, without the tree, as tall as the note needs above the bottom bars; after that where the DM
+  left it. Once the DM shuts it with its ×, picks leave it shut (`followShut` in `evermist.notesWin`) until Notes on the
+  rail opens it. The rail's only Notes mark is the dot while it is open. Grid calibration puts the window away, disables its
   rail button and brings it back after.
 - **A note goes through whoever holds the map.** The open map: its live copy. A map in a column: that column's inbox
   (`pane-scene-notes`, `pane-room-patch`), never `paneForward`. A map nobody holds: `sceneStore.updateScene`, a

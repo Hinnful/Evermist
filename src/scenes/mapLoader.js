@@ -128,7 +128,25 @@ function _mapProgressAsk() {
   });
 }
 
+// A job of several steps holds the overlay up across them, at least `minMs` from the hold: a step's own show keeps the
+// held title and bar, and its hide leaves the overlay up until the job lets go.
+let _mapProgressHeld = null;
+function mapProgressHold(label) {
+  showMapProgress(label);
+  _mapProgressHeld = { at: performance.now() };
+}
+async function mapProgressRelease(minMs) {
+  const held = _mapProgressHeld;
+  if (!held) return;
+  const left = minMs - (performance.now() - held.at);
+  if (left > 0) await new Promise(r => setTimeout(r, left));
+  if (_mapProgressHeld !== held) return;
+  _mapProgressHeld = null;
+  hideMapProgress();
+}
+
 function showMapProgress(label) {
+  if (_mapProgressHeld) return;
   document.getElementById('map-progress-label').textContent = t(mapJobStopped() ? 'Stopping…' : label || 'Saving...');
   document.getElementById('map-progress-count').textContent = _mapProgressCount;
   document.getElementById('map-progress-file').textContent = _mapProgressFile;
@@ -141,6 +159,7 @@ function updateMapProgress(pct) {
   document.getElementById('map-progress-bar').style.width = Math.min(100, pct) + '%';
 }
 function hideMapProgress() {
+  if (_mapProgressHeld) return;
   _mapProgressUp = false;
   _mapProgressPaint();
   companionBusy('map', false);

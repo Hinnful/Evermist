@@ -4,7 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { combatBlankBlock } = require('../src/combat/combatPlan.js');
 const {
-  combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatAddFight, combatDuplicateFight, combatFightLabel,
+  combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight, combatDuplicateFight, combatFightLabel,
   combatRenameFight, combatDeleteFight, combatMerge, combatSavedParts, combatBackupData, combatStampEdits, combatFightKey,
 } = require('../src/combat/fightPlan.js');
 
@@ -82,6 +82,27 @@ describe('the list of fights', () => {
     combatDeleteFight(st, 'fB', ids());
     assert.deepEqual(st.fights.map(f => f.name), ['Fight']);
     assert.deepEqual(st.rows, []);
+  });
+  it('takes a ready-made fight open, in place of a fresh install\'s empty "Fight"', () => {
+    const fresh = combatFightsFrom(null, ids());
+    const st = combatTakeFight(Object.assign({ rows: [], blocks: {}, nextId: 1 }, fresh), { id: 'fX', name: 'Spider Hall', rows: [{ id: 1, name: 'Fighter' }] });
+    assert.deepEqual(st.fights.map(f => f.name), ['Spider Hall']);
+    assert.equal(st.openId, 'fX');
+    assert.deepEqual(st.rows.map(r => r.name), ['Fighter']);
+  });
+  it('keeps every fight of the DM\'s own beside a ready-made one: filled, named or more than one', () => {
+    const own = [
+      { rows: [{ id: 1, name: 'Goblin' }], openId: 'f1', fights: [{ id: 'f1', name: 'Fight' }] },
+      { rows: [], openId: 'f1', fights: [{ id: 'f1', name: 'Ambush' }] },
+      { rows: [], openId: 'f1', fights: [{ id: 'f1', name: 'Fight' }, { id: 'f2', name: 'Fight', rows: [] }] },
+      twoFights(),
+    ];
+    for (const st of own) {
+      const before = JSON.parse(JSON.stringify(st.fights.map(f => Object.assign({}, f, { rows: combatFightRows(st, f) }))));
+      combatTakeFight(st, { id: 'fX', name: 'Spider Hall', rows: [] });
+      assert.equal(st.openId, 'fX');
+      assert.deepEqual(st.fights.slice(0, -1).map(f => Object.assign({}, f, { rows: combatFightRows(st, f) })), before);
+    }
   });
   it('gives every fight an id no other install will share', () => {
     const seen = new Set(Array.from({ length: 200 }, combatFightId));

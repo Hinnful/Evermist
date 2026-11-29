@@ -60,3 +60,5 @@ and fights the list lacks, never replacing one. Column widths and where the pane
 Player window never builds any of it. `combatTracker.js` owns the table and saving, `combatRows.js` the rows, `combatHead.js` the header,
 `combatStatBlock.js` typing into a stat block in edit mode (an entry's page and a fight row's copy), `bestiary.js` the list and its logic, `bestiaryWindow.js` the shell, `statBlockImport.js`
 the queue and the book import, `combatPlan.js` the arithmetic and a row's copy.
+
+**A fight can take over an empty one.** `combatTakeFight` opens a fight an import or the example adds in place of a fresh install's untouched, empty "Fight"; a fight the DM touched or named stays. A stat block's printed Initiative is kept as `initExtra` and survives a DEX edit; the Bestiary page and the row's hint read it.

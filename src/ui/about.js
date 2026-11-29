@@ -20,10 +20,13 @@ function initAbout() {
       '<div class="about-wordmark">EVERMIST</div>' +
       '<div class="about-version" id="about-version" style="display:none"></div>' +
       '<div class="about-repo">github.com/Hinnful/Evermist</div>' +
+      // The Example Map's creatures are the SRD's, so its CC-BY 4.0 licence asks for this credit.
+      '<div class="about-srd" id="about-srd"></div>' +
       '<button type="button" class="ui-btn link about-link" id="about-whatsnew"><span>What’s new</span></button>' +
       '<div class="about-update" id="about-update" style="display:none"></div>' +
     '</div>';
 
+  document.getElementById('about-srd').textContent = t('Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0');
   document.getElementById('about-whatsnew').addEventListener('click', openChangelog);
   document.getElementById('settings-lang').appendChild(buildLanguageSwitch());
 

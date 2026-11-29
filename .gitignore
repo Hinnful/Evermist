@@ -22,6 +22,8 @@ evermist-data/
 *.mkv
 # The home page's own clips ship with it
 !site/img/**/*.mp4
+# The Example Map ships inside the app (scenes/exampleMap.js)
+!/sample/*.mp4
 
 # Stray map images dropped into the project root
 /*.png

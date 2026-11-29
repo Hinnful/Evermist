@@ -52,7 +52,7 @@ it, about 200 KB of installer) because names fell back to Georgia or the system 
 ### The fight table teaches itself · `SHIPPED` (5.13.2, 2026-11-14)
 A first-time DM missed the hidden sort, ran every fight as one so unmet and dead monsters reached the TV, never found the side icon, and did not know HP takes "-12" / "+5". Settled: (1) a "Sort" header-bar button, lit only when rows are out of order; rejected: auto-sort, an icon in the 64px Init header, icon-only, the header cell as a button. (2) The TV shows allies always and an enemy only with an initiative typed and above 0 HP, **reversing** "every row shows" (2026-11-11). (3) No automatic fight end, **reversing** the auto-end with Undo: initiative without monsters is real. (4) A dim "-12 damage" / "+5 healing" sample in the empty HP of the first two enemy rows with a max HP; rejected: popovers, a sample in normal contrast (reads as real damage). (5) AC editable in the row, writing to its stat-block copy, **reversing** the read-only AC. (6) Hover actions: a solid devil|angel switch, inline Duplicate (clicked fast, many times), and ⋯ with the right-click menu, **reversing** "no ⋯" in the 2026-09-26 table entry; rejected: text or letter switches, sword/shield, hand-drawn art, an always-visible switch, a saved party roster. (7) A missing side counts as enemy. Mockups in `.claude/private/prototypes/initiative/`.
 
-### Notes opening on a room pick, and a phone remote · `REJECTED` (2026-11-05)
+### Notes opening on a room pick, and a phone remote · `REJECTED` (2026-11-05; the room-pick half REVERSED in 5.24.0, see ui-and-control-panel.md)
 Opening the Notes window when a room is picked (was BACKLOG 249) and a phone remote for the DM (was BACKLOG 144) were dropped
 as not needed now. Closed unbuilt.
 

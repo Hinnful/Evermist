@@ -31,6 +31,10 @@
     font: 400 11px/1 system-ui, -apple-system, sans-serif;
     color: var(--g-dim);
   }
+  #dock .about-srd {
+    font: 400 11px/1.4 system-ui, -apple-system, sans-serif;
+    color: var(--g-dim);
+  }
   /* Hidden until main reports a download or a ready install, so the footer's height only
      changes when there is something to say. */
   #dock .about-update {

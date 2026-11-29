@@ -37,7 +37,8 @@ is a decision for this file, never a one-off.
 - **A lone icon is a press**, and at rest it has no plate; the plate comes only with a state.
 - **Plain text is text.** A count is plain dim text, never a badge.
 - **A circle or a dot is an indicator.** A status word is a dot and the word.
-- **A dashed outline is empty or unrecognised**: a drop zone, an attack the reader did not parse.
+- **A dashed outline is empty or unrecognised**: a drop zone, an attack the reader did not parse, a note's link to
+  something deleted.
 
 **The one exception: a control over a picture keeps a dark plate at rest** (the button's `over` variant), or it
 vanishes on snow or in the dark: the minimap's buttons (`.tv-ov`), ⋯ on a Pictures tile (`.ga-th .lib-more`), a column's close over the
@@ -91,7 +92,7 @@ tokens sit in `base.css` beside the interface's, and only these selectors use th
 
 | Domain | Tokens | Selectors |
 |---|---|---|
-| Enemy and ally | `--enemy` `--enemy-tint` `--enemy-line` `--ally` `--ally-tint` `--ally-line` | `.side-enemy` `.side-ally` `[data-side="enemy"]` `[data-side="ally"]` |
+| Enemy and ally | `--enemy` `--enemy-tint` `--enemy-tint-h` `--enemy-line` `--ally` `--ally-tint` `--ally-line` | `.side-enemy` `.side-ally` `[data-side="enemy"]` `[data-side="ally"]`; a note's link to a fight or a creature (`.ne .mn[data-kind]`) |
 | Fog clouds (Reveal green, Half teal, Hide purple) | `--cloud-reveal` `--cloud-half` `--cloud-hide`, each with `-tint`, Reveal and Hide with `-glow` | `[data-dir="reveal"]` `[data-dir="half"]` `[data-dir="shroud"]` `#fp-frame[data-kind` |
 | Damage types | set per type in JS as `--c` | `.cb-pill .pd` |
 | Recharge | `--recharge` | `.cb-pill .pr` |

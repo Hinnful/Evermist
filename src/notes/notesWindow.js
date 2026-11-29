@@ -9,7 +9,9 @@ const NW_TREE_MIN = 140;
 
 let _nwOpen = false;
 let _nwHeldForCal = false;   // open before grid calibration put it away
-let _nwGeo = { treeW: 200, treeHidden: false, appearsShut: false };
+// followShut: the DM shut the window with its × and a room pick leaves it shut until Notes on the rail opens it.
+let _nwGeo = { treeW: 200, treeHidden: false, appearsShut: false, followShut: false };
+let _nwPlaced = false;       // a place was ever saved; until then a room pick opens it small in the top-left corner
 let _nwHist = [], _nwHi = -1;
 let _nwNav = false;          // a back or forward is moving the window, so it records nothing
 let _nwCrumbsKey = '';
@@ -24,7 +26,8 @@ function _nwSave() {
   try {
     localStorage.setItem(NW_KEY, JSON.stringify({ left: parseFloat(w.style.left), top: parseFloat(w.style.top),
       width: parseFloat(w.style.width), height: parseFloat(w.style.height), treeW: _nwGeo.treeW, treeHidden: _nwGeo.treeHidden,
-      appearsShut: _nwGeo.appearsShut }));
+      appearsShut: _nwGeo.appearsShut, followShut: _nwGeo.followShut }));
+    _nwPlaced = true;
   } catch (_) {}
 }
 
@@ -37,6 +40,8 @@ function _nwLoad() {
   if (Number.isFinite(g.treeW)) _nwGeo.treeW = Math.max(NW_TREE_MIN, g.treeW);
   _nwGeo.treeHidden = g.treeHidden === true;
   _nwGeo.appearsShut = g.appearsShut === true;
+  _nwGeo.followShut = g.followShut === true;
+  _nwPlaced = Number.isFinite(g.left) && Number.isFinite(g.top);
 }
 
 function nwAppearsShut() { return _nwGeo.appearsShut; }
@@ -82,11 +87,42 @@ function nwHide() {
   _neHideTip();
   _nwOpen = false;
   const w = _nwEl(), btn = document.getElementById('dock-tab-notes');
+  // Focus left inside the shut window keeps the map's keys: the window's own keydown swallows them.
+  if (w.contains(document.activeElement)) document.activeElement.blur();
   motionHide(w, 'window', { from: btn, glow: true, done: () => { w.hidden = true; } });
   dockRefreshRail();
 }
 
-function nwToggle() { if (_nwOpen) nwHide(); else nwShow(); }
+// Notes on the rail. Opening it there makes a room pick open the window again.
+function nwToggle() {
+  if (_nwOpen) { nwHide(); return; }
+  if (_nwGeo.followShut) { _nwGeo.followShut = false; _nwSave(); }
+  nwShow();
+}
+
+// A new room pick with the window shut (notesPanelSync): it opens on the room unless the DM shut it with ×. The first
+// time ever it opens small in the map's top-left corner without the tree, as tall as the note needs above the bottom
+// bars; after that where the DM left it. Answers whether it opened.
+function nwFollowPick() {
+  if (_nwOpen || _nwHeldForCal || _nwGeo.followShut || worldMapOpen) return false;
+  const w = _nwEl(), z = _nwZoom(), first = !_nwPlaced;
+  if (first) {
+    const c = document.getElementById('canvas-container').getBoundingClientRect();
+    Object.assign(w.style, { left: (c.left + 8) / z + 'px', top: (c.top + 8) / z + 'px', width: '300px' });
+    _nwGeo.treeHidden = true;
+  }
+  nwShow();
+  if (first) {
+    // Measured from the smallest the window may be, so a short note leaves it small.
+    const body = document.getElementById('np-body');
+    const room = Math.max(220, (placeFloor() - 8) / z - parseFloat(w.style.top));
+    w.style.height = '220px';
+    w.style.height = Math.min(room, 220 + Math.max(0, body.scrollHeight - body.clientHeight)) + 'px';
+    _nwPlace();
+    _nwSave();
+  }
+  return true;
+}
 
 // Grid calibration needs the map to itself; the window comes back after unless the DM shut it meanwhile.
 function nwHoldForCalibration(on) {
@@ -253,7 +289,7 @@ function nwInit() {
   document.getElementById('nw-tree-btn').addEventListener('click', _nwToggleTree);
   document.getElementById('nw-back').addEventListener('click', () => _nwStep(-1));
   document.getElementById('nw-fwd').addEventListener('click', () => _nwStep(1));
-  document.getElementById('nw-x').addEventListener('click', nwHide);
+  document.getElementById('nw-x').addEventListener('click', () => { _nwGeo.followShut = true; _nwSave(); nwHide(); });
   window.addEventListener('keydown', _nwEscape, true);
   window.addEventListener('resize', () => { if (_nwOpen) _nwPlace(); });
   new ResizeObserver(() => {

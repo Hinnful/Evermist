@@ -133,3 +133,12 @@ Option C of three. Place notes are timeless: a group is the region and who lives
 
 ### Timing the search's first open · `REJECTED` (2026-11-02)
 Dropped unbuilt (was BACKLOG 248): no user value. A real item comes only if a DM feels a lag on the first Ctrl+F.
+
+### One sample adventure, built only on a click · `SHIPPED` (5.24.0, 2026-11-29, BACKLOG 288)
+The Example Map ships in `sample/`: an animated map with its floor plan, nine noted rooms, a lore entry, a fight, two SRD 5.2.1 creatures, Web and Poison cloud effects, three pictures and three music loops credited to their authors. The empty Campaign card offers "Open the example" as its primary button beside "Add maps". It is built in the interface language only on that click; Guard Hall starts revealed, Map settings closes, and the music goes in a group of its own and never writes over a track of the same file name. **Rejected:** loading it on first start, which would sync into a second computer's library or merge into a restored backup. The About pane credits SRD 5.2.1 (Wizards of the Coast LLC, CC-BY 4.0). The rig's blocker set gains `example-map`, so the packaged app proves it on Windows and Mac.
+
+### The example's fight takes the empty fight's place · `SETTLED` (5.24.0, 2026-11-29)
+A fight the example adds opens in place of a fresh install's untouched, empty "Fight" (`combatTakeFight`); a fight the DM touched or named stays. It carries the party as allies with AC and max HP and no stat blocks, so their initiative hint reads "+0": accepted. A stat block's printed Initiative is kept (`initExtra`; the SRD Mimic prints +3 with Dex +1) by the Bestiary page, the fight table's hint and a DEX edit.
+
+### Note links wear the colour of what they open · `SETTLED` (5.24.0, 2026-11-29; reverses part of "A fight is a mention kind")
+A link to a fight or a creature takes the enemy colour (`--enemy`, `--enemy-tint`, `--enemy-tint-h` on hover); rooms, maps, groups, roads and entries stay blue. A link whose target was deleted is a grey dashed frame drawn inside the label's own box, level with a live link, replacing "a deleted fight's link turns red". A label split over two lines keeps its padding and rounded ends on each piece. **Rejected:** struck-through grey, amber.

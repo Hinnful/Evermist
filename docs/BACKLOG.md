@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 322."
+description: "Open work only. 7 open items; IDs run to 322."
 metadata: 
   node_type: memory
   type: project
@@ -89,20 +89,6 @@ added Blizzard, Dust Storm, Embers and Fireflies in June 2026; TableLair has mis
 weather shapes already refused. They must be shader work like the current presets, since a second video layer stays
 refused. **Needs a design round.**
 **Play · Player**
-
-### 288. A sample adventure in the box
-Filed 2026-11-09. A fresh install offers one free sample: a small dungeon map with its `.dd2vtt` and a page of keyed
-module text, so one click shows rooms, doors, lights and fog before the DM brings a map. Today the floor plan and the
-module import show only once a DM brings both files. Rivals: Mappadux's Getting Started pack (numbered maps, each naming
-the control to try next), Digital TableTops' 554 free maps behind a Free Maps button, Shieldmaiden's demo encounter,
-D&D Beyond's Quickplay maps, Table Slayer's Learn checklist. No well-known free adventure can ship: Death House, Dragons
-of Stormwreck Isle and the Delian Tomb are free to download, not to redistribute. One Page Dungeon Contest entries (CC
-BY-SA) and Dyson Logos maps (free with credit) can ship, but have no floor plan and, for Dyson, no text. The chosen route
-is a sample built for Evermist: one small Dungeon Alchemist map exported as video with its `.dd2vtt`, plus a short keyed
-text of about six rooms written for it, so the sample shows the animated map, the drawn rooms and doors, and the module
-text at once. Dungeon Alchemist's terms allow content for "limited commercial purposes" but do not mention redistributing
-exports; one question to their support settles it before shipping. Care point: the installer's size.
-**First use · DM only**
 
 ### 289. A home page on Evermist's own domain
 Filed 2026-11-09. The page itself is built and ships from `site/` to GitHub Pages at `hinnful.github.io/Evermist`

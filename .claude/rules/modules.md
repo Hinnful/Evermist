@@ -97,6 +97,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `scenes/sceneTrash.js` | `evermist-trash`: a deleted map's whole record kept 30 days, its file moved to `userData/trash`, Restore with its road ends, the purge and the start-up reconcile; a deleted music track's entry (in `evermist-trash-tracks` where an old `evermist-trash` lacks the store), its file in `userData/trash/music`; `evermist-trash-more`: a deleted picture whole and a hidden built-in sound |
 | `scenes/sceneDelete.js` | The DM's delete and its undo toast, then the map into `sceneTrash.js` |
 | `scenes/mapImport.js` | Import: accepted kinds, the batch loop, video maps to disk |
+| `scenes/exampleMap.js` | The empty Campaign's Open the example: the shipped Example Map added with its plan's rooms, doors, lights and effects, noted in the interface language, the entrance revealed, opened; its lore entry, SRD creatures, fight, pictures and music loops beside it |
 | `scenes/sceneSwitch.js` | `switchScene` and each of its steps |
 | `scenes/sceneGroups.js` | Group names on scenes; heading order + collapse; the order/group kernel Music, Sounds and Pictures share (move, hold-to-group, merge, ungroup, new arrivals, built-in ids). Tested |
 | `scenes/editStamps.js` | Pure edit-time kernel: the time each part of a scene, room, effect last changed, from a save's diff, and the uids that match rooms across machines. Tested |
@@ -154,7 +155,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `notes/notesOrder.js` | The Notes tree's order and groups in `evermist.notesOrder`: read, written list by list, merged from sync or an import |
 | `notes/mentionPlan.js` | Pure rules for mentions between notes: the stored form parsed and written, shown names refreshed under the cap, a note's mentions of an id, ids remapped for a transfer import, plain words for search, the group uids. Tested |
 | `notes/mentionIndex.js` | What a mention points at: whether its entry exists and its name and note, the @ picker's entries and the ids minted on a pick, the notes that mention an entry, the group uids |
-| `notes/notesEditor.js` | The notes editor: a plain-text contenteditable with mention labels, its own undo, paste, the @ picker, create-from-name, the red label's menu, the hover preview |
+| `notes/notesEditor.js` | The notes editor: a plain-text contenteditable with mention labels, its own undo, paste, the @ picker, create-from-name, the dashed label's menu, the hover preview |
 | `notes/notesAppears.js` | The "Appears in" list at the end of every note in the Notes window and of a Bestiary page; a creature row opens its page |
 | `notes/notesTree.js` | The Notes window's tree: rows, clicks, keys, menus, the undo of its drops, and New, Rename, Delete and Show on map per kind |
 | `notes/notesTreeDrag.js` | The Notes tree on the shared list parts: ⋯ and Move to group, which row may go where, what a drop writes, Notes groups' Rename and Ungroup |
@@ -310,6 +311,7 @@ the windows, the display push and the app lifecycle, and hands every module its 
 | `electron/statBlockFetch.js` | A monster page, in a hidden window |
 | `electron/mapScan.js` | Pure: map files found in a folder or the DM's usual folders, a folder's maps listed, and their bytes. Tested |
 | `electron/mapFiles.js` | The IPC behind Claude's map tools: the folder search and the map bytes |
+| `electron/exampleMap.js` | The Example Map in `sample/`: its map, floor plan, text, pictures and music loops, read for Open the example |
 | `electron/fileHash.js` | Pure: a file's SHA-256, streamed. Tested |
 | `electron/musicHashes.js` | Pure: each track's content hash kept in `userData/sync/music-hashes.json`, a deleted track moved to `userData/trash/music` and back under a free name, a downloaded track placed under a free name, one deleted elsewhere moved only while it is that content. Tested |
 | `electron/syncConfig.js` | The Google client sync signs in with: built in, from the environment, or the `userData/sync/config.json` override; and whether there is one. Tested |
@@ -335,7 +337,7 @@ shapes/toolPreview.js →
 shapes/tools.js → shapes/shapeHit.js → shapes/shapeSelect.js → shapes/shapeEdit.js → shapes/openLine.js → shapes/shapeBox.js → shapes/cornerGeometry.js → shapes/cornerRound.js →
 shapes/shapeClipboard.js → scenes/mapLoader.js → scenes/mapConvert.js → undo.js →
 scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scenes/scenes.js → scenes/sceneList.js →
-scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/sceneSwitch.js →
+scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
 scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → render/effectShader.js → render/effectShaderKinds.js → render/effectKinds/darkness.js → render/effectKinds/fogCloud.js → render/effectKinds/poisonCloud.js → render/effectKinds/ice.js → render/effectKinds/web.js → render/effectKinds/grease.js → render/effectKinds/radiant.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js →
 render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/effectsBarFire.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →

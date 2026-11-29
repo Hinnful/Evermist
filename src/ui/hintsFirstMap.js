@@ -66,6 +66,7 @@ const _hfHit = (a, b) => a.l < b.right && a.r > b.left && a.t < b.bottom && a.b 
 // popup lands above the room on the next pick and a toast above would jump. Its arrow is on the side facing T and its
 // tip lands `_HF_GAP` from T's edge. Returns false when the map has no layout yet.
 function _hfPlace(el, T) {
+  if (motionOpen(el)) motionSettle(el);   // an opening toast is still scaled down, so it would be measured short (place.js)
   const area = _hfClear(), box = el.getBoundingClientRect(), W = box.width, H = box.height;
   if (!W || area.r - area.l < W || area.b - area.t < H) return false;
   const z = parseFloat(getComputedStyle(el).zoom) || 1;

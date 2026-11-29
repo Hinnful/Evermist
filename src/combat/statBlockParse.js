@@ -17,7 +17,8 @@ const SB_LABELS = [
   ['senses', ['senses', 'чувства', 'восприятие']],
   ['languages', ['languages', 'языки']],
   ['cr', ['challenge', 'уровень опасности', 'опасность', 'по', 'ко', 'cr']],
-  // Read so they are not mistaken for traits, and dropped: the popup has no place for them.
+  // Read so they are not mistaken for traits, and dropped: the popup has no place for them. Initiative is
+  // read on its own, below.
   [null, ['proficiency bonus', 'бонус мастерства', 'initiative', 'инициатива', 'habitat', 'среда обитания',
     'местность обитания', 'места обитания', 'treasure', 'сокровища', 'gear', 'снаряжение', 'инвентарь', 'источник']],
 ];
@@ -152,7 +153,7 @@ function statBlockFromLines(input) {
   const b = _sbBlank();
   b.name = lines[0].replace(/^#+\s*/, '').replace(/\s*\[[^\]]*\]\s*$/, '').trim();
   let sec = null, skipping = false, entry = null, seenAbil = false, derivedSaves = [], lore = null, lair = false;
-  let lastField = null, lastVal = '', abilRead = 0;
+  let lastField = null, lastVal = '', abilRead = 0, printedInit = null;
   const add = (field, value) => { b[field] = b[field] ? `${b[field]}; ${value}` : value; };
 
   for (let i = 1; i < lines.length; i++) {
@@ -197,6 +198,8 @@ function statBlockFromLines(input) {
         lastField = null;
         continue;
       }
+      const ini = printedInit === null && !seenAbil && line.match(new RegExp(`(?:^|\\s)(?:initiative|инициатива)[\\s:]+(${SB_SIGN}?\\d+)`, 'i'));
+      if (ini) printedInit = parseInt(ini[1].replace(/[−–]/, '-'), 10);
       // "Armor Class 17 Initiative +3 (13)": a newer layout sets two labels on one line.
       line = line.replace(/\s+(initiative|инициатива|proficiency bonus|бонус мастерства)[\s:]+\S.*$/i, '');
       // A label word alone in lower case is the wrapped end of the line above: "понимает известные вам" / "языки".
@@ -247,6 +250,9 @@ function statBlockFromLines(input) {
   for (const s of Object.keys(b.secs)) if (!b.secs[s].length) delete b.secs[s];
   if (!b.ac && !b.hp && !seenAbil) return null;
   b.hp = statBlockJoinHp(b.hp);
+  // A 2024 Initiative can carry proficiency: only what it adds to Dex is kept, so a Dex typed later still moves it.
+  const dex = Math.floor((parseInt(b.abil[1], 10) - 10) / 2);
+  if (printedInit !== null && seenAbil && !Number.isNaN(dex) && printedInit !== dex) b.initExtra = printedInit - dex;
   // Not enumerable, so it never reaches a saved entry.
   Object.defineProperty(b, 'abilRead', { value: abilRead });
   return b;

@@ -343,7 +343,12 @@ function notesPanelSync(room) {
   dockRefreshRail();
   bpAppearsSync();   // its "Reading maps…" ends with no mention changed
   const roomKey = room ? roomTabKey(room) : null;
-  if (roomKey !== _npRoomKey) { _npRoomKey = roomKey; notesLevelPick = null; }
+  if (roomKey !== _npRoomKey) {
+    _npRoomKey = roomKey;
+    notesLevelPick = null;
+    // A new room pick opens a shut window, which repaints through here (notesWindow.js).
+    if (room && !nwIsOpen() && !_npCalibrating() && nwFollowPick()) return;
+  }
   if (_npCalibrating() || !nwIsOpen()) {
     if (_npAim) { _npCommit(); _npAim = null; _npKey = null; }
     _npForeignLeave();

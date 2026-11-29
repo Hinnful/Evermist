@@ -888,7 +888,10 @@
   <div id="wm-empty" class="ui-empty" hidden>
     <b>Add your maps</b>
     <span>Any image or video of a map: a Dungeon Alchemist export, a scan, a photo of a sketch.</span>
-    <button id="wm-empty-add" class="ui-btn dk-addb" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add maps</span></button>
+    <div class="wm-empty-acts">
+      <button id="wm-empty-add" class="ui-btn dk-addb" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add maps</span></button>
+      <button id="wm-empty-example" class="ui-btn primary" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Open the example</span></button>
+    </div>
   </div>
 </div>
 
@@ -1076,6 +1079,7 @@
 <script src="src/scenes/sceneTrash.js"></script>
 <script src="src/scenes/sceneDelete.js"></script>
 <script src="src/scenes/mapImport.js"></script>
+<script src="src/scenes/exampleMap.js"></script>
 <script src="src/scenes/sceneSwitch.js"></script>
 <script src="src/render/viewport.js"></script>
 <script src="src/render/mapTurn.js"></script>

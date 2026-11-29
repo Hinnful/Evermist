@@ -81,9 +81,15 @@
   .nw .ne, .bp-notes.ne { user-select: text; cursor: var(--cur-text); white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }
   .ne:empty::before { content: attr(placeholder); color: var(--g-dim); pointer-events: none; }
   .ne[contenteditable="false"] { opacity: 0.5; }
-  .ne .mn { color: var(--b-icon); background: var(--b-tint); border-radius: 999px; padding: 0 6px; cursor: var(--cur-pointer); }
+  /* A label split over two lines keeps its padding and ends on each piece. */
+  .ne .mn { color: var(--b-icon); background: var(--b-tint); border-radius: 999px; padding: 0 6px; cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .ne .mn:hover { background: var(--b-tint-h); }
-  .ne .mn.miss { color: var(--r-text); background: var(--r-tint); }
+  /* A fight or a creature wears the enemy's colour. */
+  .ne .mn:is([data-kind="fight"], [data-kind="monster"]):not(.miss) { color: var(--enemy); background: var(--enemy-tint); }
+  .ne .mn:is([data-kind="fight"], [data-kind="monster"]):not(.miss):hover { background: var(--enemy-tint-h); }
+  /* Gone: a dashed frame drawn inside the pill's own box, so it sits where a live label's fill does. */
+  .ne .mn.miss { color: var(--g-dim); background: none; outline: 1px dashed var(--g-mute); outline-offset: -1px; }
+  .ne .mn.miss:hover { background: var(--g-field); }
   /* The @ picker is a menu (.ui-menu, its rows .ui-menu-row): a row's kind and place sit where a key would, and give way
      to a long name. */
   .ne-pop, .ne-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }

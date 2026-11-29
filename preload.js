@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   readBestiaryFile: (path) => ipcRenderer.invoke('read-bestiary-file', path),
   // Claude's import tools (src/mcp/mcpImport.js): a floor plan or module text named by path.
   readPrepFile: (path, kind) => ipcRenderer.invoke('read-prep-file', path, kind),
+  // The Example Map that ships inside the app (src/scenes/exampleMap.js): { video, plan, data, pictures } or { error }.
+  readExampleMap: () => ipcRenderer.invoke('example-map-read'),
 
   toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
 

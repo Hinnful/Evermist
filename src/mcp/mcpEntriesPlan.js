@@ -63,7 +63,7 @@ function mpeMonsterRefusal(blocks, name) {
 function mpeWouldDelete(word, path, below, mentions) {
   const lines = ['Would delete the ' + word + ' entry "' + path + '" with its note.'];
   if (below.length) lines.push(below.length + ' ' + (below.length === 1 ? 'entry' : 'entries') + ' inside it would go too: ' + below.map(p => '"' + p + '"').join(', ') + '.');
-  lines.push(mentions.length ? 'These notes mention it, and the mentions would turn red but keep their words: ' + mentions.map(m => m.word + ' "' + m.name + '"').join(', ') + '.' : 'No note mentions it.');
+  lines.push(mentions.length ? 'These notes mention it, and the mentions would turn into dashed links but keep their words: ' + mentions.map(m => m.word + ' "' + m.name + '"').join(', ') + '.' : 'No note mentions it.');
   return lines.join(' ') + ' Nothing was deleted. Tell the DM what goes and, on their yes, call again with confirmed: true.';
 }
 
@@ -140,7 +140,7 @@ function mpeUnresolvedSay(list) {
 // A note's stored text as Claude reads it: each mention as "@{Name}". `describe(kind, id)` answers { name, word }: the
 // name to show ("Map › Room" for a room) and its kind word, or null when the entry is gone. A name that is not exactly
 // one of `cands` reads as "@{word: Name}", or a read-then-set finds it ambiguous and unlinks it. A gone entry's mention
-// reads as its stored form, which a write passes through untouched, so a read-then-set keeps the DM's red label.
+// reads as its stored form, which a write passes through untouched, so a read-then-set keeps the DM's dashed label.
 function mpeReadBack(text, describe, cands) {
   if (typeof text !== 'string' || text.indexOf('@[') < 0) return typeof text === 'string' ? text : '';
   return _mpeDeps.mpParse(text).map(p => {

@@ -86,6 +86,7 @@ const _hintRectOf = id => () => { const el = document.getElementById(id), r = el
 // The toast on `side` of the box `rectOf` returns, kept inside the window, its arrow sliding to the box's centre.
 function _hintNear(rectOf, side) {
   return el => {
+    if (motionOpen(el)) motionSettle(el);   // measured at rest, as _hfPlace
     const a = rectOf(), box = el.getBoundingClientRect(), W = box.width, H = box.height;
     if (!a || !W) return false;
     const z = parseFloat(getComputedStyle(el).zoom) || 1;

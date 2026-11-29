@@ -42,6 +42,21 @@ function combatOpenFight(st, id) {
   return st;
 }
 
+// The one fight a fresh install starts with, still empty and unnamed.
+function _fpLoneEmpty(st) {
+  return st.fights.length === 1 && !st.rows.length && st.fights[0].name === 'Fight';
+}
+
+// A ready-made fight added and opened. The untouched empty "Fight" of a fresh install gives way to it; a fight the
+// DM named or filled stays.
+function combatTakeFight(st, fight) {
+  const empty = _fpLoneEmpty(st) && st.fights[0].id;
+  st.fights.push(fight);
+  combatOpenFight(st, fight.id);
+  if (empty) st.fights = st.fights.filter(f => f.id !== empty);
+  return st;
+}
+
 function combatAddFight(st, newId) {
   const f = { id: newId(), name: 'New fight', rows: [] };
   st.fights.push(f);
@@ -198,7 +213,7 @@ function combatMerge(cur, incoming, newId, now) {
   const added = inFights.filter(f => !have.has(f.id) && !FP.esGoneWins(goneHere.fights, f.id, time('fights', incoming.edits, f.id), moment)).map(f => ({ id: f.id, name: f.name, rows: renumber(f.rows) }));
   for (const f of added) { const ti = time('fights', incoming.edits, f.id); if (ti > 0) edits.fights[f.id] = { k: combatFightKey(f.name, f.rows), t: ti }; }
   // On a fresh install the one empty fight gives way, so the restore opens on a real fight.
-  const lone = st.fights.length === 1 && !st.rows.length && st.fights[0].name === 'Fight';
+  const lone = _fpLoneEmpty(st);
   st.fights.push(...added);
   st.nextId = nextId;
   if (lone && added.length) {
@@ -235,7 +250,7 @@ function combatBackupData(st) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatAddFight,
+  module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight,
     combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatBlockKey, combatFightKey, combatStampEdits, combatMerge,
     combatSavedParts, combatBackupData };
 }

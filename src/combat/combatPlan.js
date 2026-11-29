@@ -50,6 +50,13 @@ function combatAbilityMod(score) {
   return (m >= 0 ? '+' : '') + m;
 }
 
+// Initiative: the Dex modifier plus what a printed 2024 Initiative adds on top of it (`initExtra`, statBlockParse.js).
+function combatInitMod(b) {
+  const m = combatAbilityMod(b.abil[1]), x = Math.trunc(Number(b.initExtra)) || 0;
+  if (m === '' || !x) return m;
+  return (+m + x >= 0 ? '+' : '') + (+m + x);
+}
+
 function combatBlankBlock(id, name) {
   return { id, name, source: '', meta: '', ac: '', hp: '', speed: '', abil: ['10', '10', '10', '10', '10', '10'],
     saves: '', skills: '', vuln: '', resist: '', immune: '', senses: '', languages: '', cr: '', secs: {}, lore: '', notes: '' };
@@ -347,7 +354,7 @@ function combatBackfillUids(blocks, mint) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { combatHpSum, combatHpState, combatBaseName, combatSortByInit, combatIsSortedByInit, combatAbilityMod,
+  module.exports = { combatHpSum, combatHpState, combatBaseName, combatSortByInit, combatIsSortedByInit, combatAbilityMod, combatInitMod,
     combatBlankBlock, combatFirstNum, combatSetFirstNum, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid,
     combatAddEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowHpState, combatSourceName, combatNewBlocks,
     combatSearchBlocks, combatNextName, combatDuplicateRow, combatIsDefeated, combatIsCleaned, combatToClean, combatCleanUp,

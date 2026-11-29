@@ -179,7 +179,7 @@ function bpAbilSync(el, b, i) {
   const set = (sel, html) => { const x = el.querySelector(sel); if (x) x.innerHTML = html; };
   set(`[data-mod="${i}"]`, _bpAbMod(b, i));
   set(`[data-save="${i}"]`, _bpAbSave(b, i));
-  if (+i === 1) set('[data-init]', _bpAbMod(b, 1));
+  if (+i === 1) set('[data-init]', _bpSigned(combatInitMod(b)));
 }
 
 function _bpAbilities(b, ed) {
@@ -234,7 +234,7 @@ function _bpRead(b, noNotes, spent, ed) {
   return `<div class="bp-read${ed ? ' bp-ed' : ''}" data-no-i18n>
     ${meta}
     <div class="bp-vitals">${_bpBig('Armor Class', b.ac, ed && 'ac')}${_bpBig('Hit Points', b.hp, ed && 'hp')}
-      <div class="bp-minor"><span class="k">${t('Initiative')}</span><b class="bp-hi" data-init>${_bpAbMod(b, 1)}</b></div>
+      <div class="bp-minor"><span class="k">${t('Initiative')}</span><b class="bp-hi" data-init>${_bpSigned(combatInitMod(b))}</b></div>
       <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${ed ? _cbEd('speed', b.speed, '—') : b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16, 2.4)}</b></div></div>
     ${_bpAbilities(b, ed)}
     <div class="bp-lines">${ed ? _bpEditLines(b, ed.lines) : BP_LINES.map(([k, label]) => line(label, b[k])).join('')

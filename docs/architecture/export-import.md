@@ -53,3 +53,5 @@ The zip reading and writing happens in the Electron shell, driven by `backup.js`
 `transferPlan.js` decides which copy of each part wins; both are pure and tested.
 `moduleText.js` owns the module-text format at both ends: `backup.js` asks it for a payload
 and hands one back, and never touches storage itself.
+
+**The map import's progress window can be held.** `mapProgressHold` keeps it open from a click until `mapProgressRelease`, at least one second; Open the example uses it (`exampleMap.js`, the module map names it) so a fast open does not flicker.

@@ -9,9 +9,13 @@ function worldMapEmptySync() {
   dockRefreshRail();
 }
 
-// The button does what the bar's Add does. Its mousedown stops short of the layer, which would drop the pick and close menus.
+// Add does what the bar's Add does; Open the example builds the shipped map and opens it (exampleMap.js). Their
+// mousedown stops short of the layer, which would drop the pick and close menus.
 function worldMapEmptyInit() {
   const btn = document.getElementById('wm-empty-add');
   btn.addEventListener('mousedown', e => e.stopPropagation());
   btn.addEventListener('click', () => document.getElementById('wm-add').click());
+  const ex = document.getElementById('wm-empty-example');
+  ex.addEventListener('mousedown', e => e.stopPropagation());
+  ex.addEventListener('click', exampleMapOpen);
 }

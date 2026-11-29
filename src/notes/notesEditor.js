@@ -28,7 +28,7 @@ function _neLabel(p) {
   return s;
 }
 
-// Blue while the entry exists, red when it does not; the words are its current name, or its stored ones once it is gone.
+// Blue while the entry exists (a fight or a creature red, as an enemy), dashed when it does not; the words are its current name, or its stored ones once it is gone.
 function _neLabelPaint(s) {
   const r = mxResolve(s.dataset.kind, s.dataset.id);
   s.textContent = r && r.name != null ? r.name : s.dataset.name;
@@ -244,7 +244,7 @@ function _neInsertMention(el, at, name, kind, id, replacing) {
   if (document.activeElement !== el) el.dispatchEvent(new FocusEvent('blur'));
 }
 
-// ─── Opening, the red label's menu, the hover preview ────────────────────────
+// ─── Opening, the dashed label's menu, the hover preview ─────────────────────
 
 // The one way a note opens what it names: a creature on its Bestiary page, the Notes window left as it is; anything
 // else in the Notes window. `key` is the tree's, `target` what notesShow takes.

@@ -141,6 +141,12 @@ module.exports = async function tableSession(rig) {
     if (await dm.evaluate('placeMode') !== 'rooms') await u.press('e');
     await u.press('v');
     await u.click(await u.map(Math.round(r.cx + 150), Math.round(r.cy + 300)));
+    // A pick opens a shut Notes window (BACKLOG 288). Shut with its ×, it stays shut and leaves the map free, as before.
+    await lib.settle(dm, 'selectedPolygonId !== null', 8000);
+    if (!await dm.evaluate('_nwGeo.followShut') && await lib.settle(dm, 'nwIsOpen()', 2000)) {
+      await u.click('#nw-x');
+      await lib.settle(dm, '!nwIsOpen()', 8000);
+    }
   };
   // The picked room's own Reveal cloud.
   const revealRoom = async r => {
@@ -364,7 +370,7 @@ module.exports = async function tableSession(rig) {
     await typeInto('rp-desc', 'Двое стражников у фонтана.');
     const kept = await lib.settle(dm, 'polygons.find(p => p.id === ' + rooms[0].id + ').name === "Зал стражи" && polygons.find(p => p.id === ' + rooms[0].id + ').desc === "Двое стражников у фонтана."', 8000);
     rig.check(kept, '9: a name and a note typed in the Notes window did not reach the room');
-    await u.click('#dock-tab-notes');
+    await u.click('#nw-x');
     await lib.settle(dm, '!nwIsOpen()', 8000);
   });
   await secrecy('9');

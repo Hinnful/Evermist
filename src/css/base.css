@@ -124,6 +124,7 @@
     /* The domain set keeps its own colours; the interface palette never reaches them. */
     --enemy: #f0937f;
     --enemy-tint: rgba(217, 87, 74, 0.22);
+    --enemy-tint-h: rgba(217, 87, 74, 0.3);
     --enemy-line: rgba(240, 120, 100, 0.6);
     --ally: #93d19c;
     --ally-tint: rgba(95, 179, 107, 0.22);

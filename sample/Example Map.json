@@ -1,0 +1,975 @@
+{
+  "name": {
+    "en": "Example Map",
+    "ru": "Пример карты"
+  },
+  "planFile": "Example Map.dd2vtt",
+  "rooms": [
+    {
+      "plan": 1,
+      "en": {
+        "name": "Storeroom",
+        "notes": "Crates, barrels and sacks, all gnawed through by rats. One crate holds a potion of healing. Perception DC 11 - a copper key at the bottom of a flour barrel. The key fits no lock in this dungeon"
+      },
+      "ru": {
+        "name": "Кладовая",
+        "notes": "Ящики, бочки и мешки, всё прогрызено крысами. В одном ящике зелье лечения. Внимательность Сл 11 - на дне бочки с мукой медный ключ. Ключ не подходит ни к одному замку в подземелье"
+      }
+    },
+    {
+      "plan": 2,
+      "en": {
+        "name": "Alchemist's Shaft",
+        "notes": "A lab under webs, something purple still bubbling in the alembic. A wooden shaft drops into the dark, its rope snapped. Green vapour rises from it: anyone at the edge makes a DC 12 Constitution save or is poisoned until the end of their next turn. Arcana DC 12 - the alembic holds a nearly finished potion of fire resistance, enough for one"
+      },
+      "ru": {
+        "name": "Шахта алхимика",
+        "notes": "Лаборатория под паутиной, в перегонном кубе ещё булькает что-то фиолетовое. Деревянная шахта уходит в темноту, верёвка оборвана. Из шахты идёт зелёный пар: кто подходит к краю, делает спасбросок Телосложения Сл 12, провал - отравлен до конца своего следующего хода. Магия Сл 12 - в кубе почти готовое зелье сопротивления огню, на одного"
+      },
+      "outline": [
+        [
+          50,
+          50
+        ],
+        [
+          50,
+          38.4
+        ],
+        [
+          49.7,
+          37.89
+        ],
+        [
+          49.32,
+          37.58
+        ],
+        [
+          48.88,
+          37.39
+        ],
+        [
+          48.44,
+          37.22
+        ],
+        [
+          48.03,
+          36.99
+        ],
+        [
+          47.7,
+          36.6
+        ],
+        [
+          47.47,
+          36.02
+        ],
+        [
+          47.32,
+          35.31
+        ],
+        [
+          47.2,
+          34.54
+        ],
+        [
+          47.08,
+          33.77
+        ],
+        [
+          46.93,
+          33.07
+        ],
+        [
+          46.7,
+          32.5
+        ],
+        [
+          46.38,
+          32.11
+        ],
+        [
+          45.98,
+          31.85
+        ],
+        [
+          45.54,
+          31.65
+        ],
+        [
+          45.11,
+          31.46
+        ],
+        [
+          44.72,
+          31.2
+        ],
+        [
+          44.4,
+          30.8
+        ],
+        [
+          44.16,
+          30.27
+        ],
+        [
+          43.97,
+          29.64
+        ],
+        [
+          43.81,
+          28.96
+        ],
+        [
+          43.69,
+          28.22
+        ],
+        [
+          43.59,
+          27.46
+        ],
+        [
+          43.5,
+          26.7
+        ],
+        [
+          43.5,
+          20.9
+        ],
+        [
+          43.57,
+          19.91
+        ],
+        [
+          43.65,
+          18.9
+        ],
+        [
+          43.75,
+          17.9
+        ],
+        [
+          43.89,
+          16.92
+        ],
+        [
+          44.07,
+          15.98
+        ],
+        [
+          44.3,
+          15.1
+        ],
+        [
+          44.6,
+          14.26
+        ],
+        [
+          44.95,
+          13.45
+        ],
+        [
+          45.34,
+          12.68
+        ],
+        [
+          45.77,
+          11.98
+        ],
+        [
+          46.23,
+          11.34
+        ],
+        [
+          46.7,
+          10.8
+        ],
+        [
+          47.18,
+          10.36
+        ],
+        [
+          47.69,
+          10.02
+        ],
+        [
+          48.22,
+          9.75
+        ],
+        [
+          48.78,
+          9.53
+        ],
+        [
+          49.37,
+          9.36
+        ],
+        [
+          50,
+          9.2
+        ],
+        [
+          56.5,
+          9.2
+        ],
+        [
+          56.98,
+          9.39
+        ],
+        [
+          57.41,
+          9.61
+        ],
+        [
+          57.81,
+          9.87
+        ],
+        [
+          58.18,
+          10.18
+        ],
+        [
+          58.51,
+          10.55
+        ],
+        [
+          58.8,
+          11
+        ],
+        [
+          59.03,
+          11.58
+        ],
+        [
+          59.18,
+          12.29
+        ],
+        [
+          59.3,
+          13.06
+        ],
+        [
+          59.42,
+          13.83
+        ],
+        [
+          59.57,
+          14.53
+        ],
+        [
+          59.8,
+          15.1
+        ],
+        [
+          60.12,
+          15.48
+        ],
+        [
+          60.52,
+          15.72
+        ],
+        [
+          60.95,
+          15.9
+        ],
+        [
+          61.38,
+          16.07
+        ],
+        [
+          61.78,
+          16.32
+        ],
+        [
+          62.1,
+          16.7
+        ],
+        [
+          62.33,
+          17.28
+        ],
+        [
+          62.48,
+          18
+        ],
+        [
+          62.6,
+          18.79
+        ],
+        [
+          62.72,
+          19.59
+        ],
+        [
+          62.87,
+          20.31
+        ],
+        [
+          63.1,
+          20.9
+        ],
+        [
+          63.42,
+          21.3
+        ],
+        [
+          63.82,
+          21.56
+        ],
+        [
+          64.25,
+          21.75
+        ],
+        [
+          64.68,
+          21.95
+        ],
+        [
+          65.08,
+          22.21
+        ],
+        [
+          65.4,
+          22.6
+        ],
+        [
+          65.65,
+          23.1
+        ],
+        [
+          65.85,
+          23.65
+        ],
+        [
+          66.02,
+          24.27
+        ],
+        [
+          66.16,
+          24.97
+        ],
+        [
+          66.28,
+          25.77
+        ],
+        [
+          66.4,
+          26.7
+        ],
+        [
+          66.4,
+          50
+        ]
+      ]
+    },
+    {
+      "plan": 3,
+      "en": {
+        "name": "Treasury",
+        "notes": "Heaps of gold around a red chest. The chest is a mimic, it attacks the moment anyone touches it. Perception DC 15 - the chest has no keyhole. The real treasure is under a heap of coins: 200 gp and a ring of protection"
+      },
+      "ru": {
+        "name": "Сокровищница",
+        "notes": "Груды золота вокруг красного сундука. Сундук - мимик, нападает, как только его коснутся. Внимательность Сл 15 - у сундука нет замочной скважины. Настоящие сокровища под грудой монет: 200 зм и кольцо защиты"
+      }
+    },
+    {
+      "plan": 4,
+      "en": {
+        "name": "Gas Cell",
+        "notes": "The door is locked, its gaps stuffed with rags - behind it, green gas from broken flasks. Anyone who enters makes a DC 13 Constitution save or is poisoned for an hour. A skeleton in a robe lies in the far corner, on its belt a pouch with 30 gp and an empty vial labelled \"antidote\""
+      },
+      "ru": {
+        "name": "Камера с газом",
+        "notes": "Дверь заперта, щели заткнуты тряпками - внутри зелёный газ из разбитых колб. Кто входит, делает спасбросок Телосложения Сл 13, провал - отравлен на час. В дальнем углу скелет в мантии, на поясе кошель с 30 зм и пустой флакон с ярлыком \"противоядие\""
+      }
+    },
+    {
+      "plan": 5,
+      "en": {
+        "name": "Cell",
+        "notes": "An empty cot and a chain on the wall. The door is locked, its key hangs in the Guard Hall. Tally marks on the wall - a prisoner was kept here for almost a month. Under the cot lies the diary of the apprentice of @{lore}, last entry: \"The master went down the shaft and did not come back. The goblins came on the third day\""
+      },
+      "ru": {
+        "name": "Камера",
+        "notes": "Пустая койка и цепь на стене. Дверь заперта, ключ от неё висит в Караульной. На стене черточки - пленника держали здесь почти месяц. Под койкой дневник ученика @{lore}, последняя запись: \"Учитель спустился в шахту и не вернулся. Гоблины пришли на третий день\""
+      }
+    },
+    {
+      "plan": 6,
+      "en": {
+        "name": "Guard Hall",
+        "notes": "The way in. Torches still burn on the walls, bones and a broken spear on the floor. A goblin guard dozes by the wall - if the party is loud, he wakes and runs for the Altar Room. The key to both cells hangs on a hook by the door. Perception DC 12 - fresh tracks under the bones lead to the Altar Room"
+      },
+      "ru": {
+        "name": "Караульная",
+        "notes": "Вход в подземелье. На стенах ещё горят факелы, на полу кости и сломанное копьё. У стены дремлет гоблин-сторож, если партия шумит - просыпается и бежит к Алтарному залу. Ключ от обеих камер висит на крюке у двери. Внимательность Сл 12 - под костями свежие следы, ведут к Алтарному залу"
+      }
+    },
+    {
+      "plan": 7,
+      "en": {
+        "name": "Altar Room",
+        "notes": "A stone altar under cobwebs, skulls along the walls. The goblins made a fire here, the embers are still warm. Investigation DC 13 at the altar - the runes call to the fire under the earth, and @{lore} carved them. A cache under the altar slab holds two potions of healing"
+      },
+      "ru": {
+        "name": "Алтарный зал",
+        "notes": "Каменный алтарь под паутиной, вдоль стен черепа. Гоблины жгли здесь костёр, угли ещё тёплые. Анализ Сл 13 у алтаря - руны обращены к огню под землёй, вырезал их @{lore}. Под плитой алтаря тайник, в нём два зелья лечения"
+      }
+    },
+    {
+      "plan": 8,
+      "en": {
+        "name": "Spider Hall",
+        "notes": "Webs from wall to wall, man-sized cocoons caught in them. Two giant spiders wait in the corners under the ceiling - fight @{fight}. Perception DC 14 spots them before they drop. One cocoon holds a goblin, still alive - freed, he says the chest in the Treasury \"bites\""
+      },
+      "ru": {
+        "name": "Паучий зал",
+        "notes": "Паутина от стены до стены, в ней коконы размером с человека. Под потолком в углах ждут два гигантских паука - бой @{fight}. Внимательность Сл 14 - их замечают до того, как они спустятся. В одном коконе ещё жив гоблин, если освободить - расскажет, что сундук в Сокровищнице \"кусается\""
+      }
+    }
+  ],
+  "added": [
+    {
+      "outline": [
+        [
+          66.4,
+          50
+        ],
+        [
+          66.4,
+          40.5
+        ],
+        [
+          66.63,
+          40
+        ],
+        [
+          66.89,
+          39.63
+        ],
+        [
+          67.2,
+          39.35
+        ],
+        [
+          67.55,
+          39.13
+        ],
+        [
+          67.97,
+          38.96
+        ],
+        [
+          68.45,
+          38.79
+        ],
+        [
+          69,
+          38.6
+        ],
+        [
+          99.1,
+          38.6
+        ],
+        [
+          99.62,
+          39.82
+        ],
+        [
+          99.88,
+          41.24
+        ],
+        [
+          99.95,
+          42.81
+        ],
+        [
+          99.89,
+          44.51
+        ],
+        [
+          99.76,
+          46.3
+        ],
+        [
+          99.65,
+          48.14
+        ],
+        [
+          99.6,
+          50
+        ],
+        [
+          99.6,
+          52.58
+        ],
+        [
+          99.58,
+          55.38
+        ],
+        [
+          99.53,
+          58.31
+        ],
+        [
+          99.45,
+          61.3
+        ],
+        [
+          99.34,
+          64.3
+        ],
+        [
+          99.19,
+          67.22
+        ],
+        [
+          99,
+          70
+        ],
+        [
+          98.83,
+          72.48
+        ],
+        [
+          98.69,
+          75.02
+        ],
+        [
+          98.52,
+          77.54
+        ],
+        [
+          98.31,
+          79.97
+        ],
+        [
+          98.01,
+          82.24
+        ],
+        [
+          97.58,
+          84.27
+        ],
+        [
+          97,
+          86
+        ],
+        [
+          96.35,
+          87.23
+        ],
+        [
+          95.58,
+          88.27
+        ],
+        [
+          94.72,
+          89.15
+        ],
+        [
+          93.8,
+          89.9
+        ],
+        [
+          92.86,
+          90.52
+        ],
+        [
+          91.91,
+          91.05
+        ],
+        [
+          91,
+          91.5
+        ],
+        [
+          90.13,
+          91.84
+        ],
+        [
+          89.23,
+          92.07
+        ],
+        [
+          88.3,
+          92.2
+        ],
+        [
+          87.39,
+          92.24
+        ],
+        [
+          86.51,
+          92.22
+        ],
+        [
+          85.71,
+          92.13
+        ],
+        [
+          85,
+          92
+        ],
+        [
+          84.6,
+          91.93
+        ],
+        [
+          84.22,
+          91.89
+        ],
+        [
+          83.87,
+          91.84
+        ],
+        [
+          83.55,
+          91.73
+        ],
+        [
+          83.24,
+          91.53
+        ],
+        [
+          82.96,
+          91.2
+        ],
+        [
+          82.7,
+          90.7
+        ],
+        [
+          82.7,
+          50
+        ]
+      ],
+      "en": {
+        "name": "Lava Cave",
+        "notes": "A river of lava cuts the cave in two, the heat hits you at the entrance. Crossing takes a jump (Athletics DC 14) or a rope. Whoever falls takes 10 (3d6) fire damage. On the far bank - boot prints of @{lore} and a way down to the lower level, where the example ends"
+      },
+      "ru": {
+        "name": "Лавовая пещера",
+        "notes": "Пещеру режет надвое река лавы, жар чувствуется уже от входа. Перебраться - прыжком (Атлетика Сл 14) или по верёвке. Кто сорвётся, получает 10 (3к6) урона огнём. На том берегу следы сапог @{lore} и спуск на нижний уровень, здесь пример заканчивается"
+      }
+    }
+  ],
+  "reveal": [
+    6
+  ],
+  "lore": {
+    "en": {
+      "name": "The Alchemist",
+      "notes": "Master Ortwin wanted to bend the fire under the earth to his will. He built a lab over an old shaft and kept an apprentice at his side. A month ago he went down the shaft and never came back, and goblins took the upper halls. Whether he is alive, and what he found below, is your call"
+    },
+    "ru": {
+      "name": "Алхимик",
+      "notes": "Мастер Ортвин хотел подчинить себе огонь под землёй. Построил лабораторию над старой шахтой, держал при себе ученика. Месяц назад спустился в шахту и не вернулся, верхние залы заняли гоблины. Жив ли он и что нашёл внизу - решаешь ты"
+    }
+  },
+  "source": "SRD 5.2.1",
+  "monsters": {
+    "en": [
+      "Giant Spider\nLarge Beast, Unaligned\nAC 14\nInitiative +3 (13)\nHP 26 (4d10 + 4)\nSpeed 30 ft., Climb 30 ft.\nSTR 14 +2 +2\nDEX 16 +3 +3\nCON 12 +1 +1\nINT 2 -4 -4\nWIS 11 +0 +0\nCHA 4 -3 -3\nSkills Perception +4, Stealth +7\nSenses Darkvision 60 ft.; Passive Perception 14\nLanguages None\nCR 1 (XP 200; PB +2)\nTraits\nSpider Climb. The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.\nWeb Walker. The spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web.\nActions\nBite. Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 7 (2d6) Poison damage.\nWeb (Recharge 5–6). Dexterity Saving Throw: DC 13, one creature the spider can see within 60 feet. Failure: The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage).",
+      "Mimic\nMedium Monstrosity, Neutral\nAC 12\nInitiative +3 (13)\nHP 58 (9d8 + 18)\nSpeed 20 ft.\nSTR 17 +3 +3\nDEX 12 +1 +1\nCON 15 +2 +2\nINT 5 -3 -3\nWIS 13 +1 +1\nCHA 8 -1 -1\nSkills Stealth +5\nImmunities Acid; Prone\nSenses Darkvision 60 ft.; Passive Perception 11\nLanguages None\nCR 2 (XP 450; PB +2)\nTraits\nAdhesive (Object Form Only). The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.\nActions\nBite. Melee Attack Roll: +5 (with Advantage if the target is Grappled by the mimic), reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage—or 12 (2d8 + 3) Piercing damage if the target is Grappled by the mimic—plus 4 (1d8) Acid damage.\nPseudopod. Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Bludgeoning damage plus 4 (1d8) Acid damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.\nBonus Actions\nShape-Shift. The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn't transformed."
+    ],
+    "ru": [
+      "Гигантский паук\nБольшой зверь, без мировоззрения\nКД 14\nИнициатива +3 (13)\nХиты 26 (4к10 + 4)\nСкорость 30 фт., лазая 30 фт.\nСИЛ 14 +2 +2\nЛОВ 16 +3 +3\nТЕЛ 12 +1 +1\nИНТ 2 -4 -4\nМДР 11 +0 +0\nХАР 4 -3 -3\nНавыки Внимательность +4, Скрытность +7\nЧувства тёмное зрение 60 фт.; пассивная Внимательность 14\nЯзыки —\nОпасность 1 (200 опыта; БМ +2)\nОсобенности\nПаучье лазание. Паук может лазать по сложным поверхностям, в том числе вниз головой по потолку, не совершая проверок характеристик.\nХождение по паутине. Паук игнорирует ограничения перемещения, вызванные паутиной, и знает, где находится любое другое существо, касающееся той же паутины.\nДействия\nУкус. Бросок рукопашной атаки: +5, досягаемость 5 фт. Попадание: 7 (1к8 + 3) колющего урона плюс 7 (2к6) урона ядом.\nПаутина (перезарядка 5–6). Спасбросок Ловкости: Сл 13, одно существо, которое паук видит в пределах 60 футов. Провал: цель получает состояние «опутанный», пока паутина не будет уничтожена (КД 10; 5 хитов; уязвимость к урону огнём; иммунитет к урону ядом и психической энергией).",
+      "Мимик\nСредний монстр, нейтральный\nКД 12\nИнициатива +3 (13)\nХиты 58 (9к8 + 18)\nСкорость 20 фт.\nСИЛ 17 +3 +3\nЛОВ 12 +1 +1\nТЕЛ 15 +2 +2\nИНТ 5 -3 -3\nМДР 13 +1 +1\nХАР 8 -1 -1\nНавыки Скрытность +5\nИммунитет кислота; сбитый с ног\nЧувства тёмное зрение 60 фт.; пассивная Внимательность 11\nЯзыки —\nОпасность 2 (450 опыта; БМ +2)\nОсобенности\nЛипкий (только в облике предмета). Мимик прилипает ко всему, что его касается. Огромное или меньшее существо, прилипшее к мимику, получает состояние «схваченный» (Сл высвобождения 13). Проверки характеристик, чтобы высвободиться из этого захвата, совершаются с помехой.\nДействия\nУкус. Бросок рукопашной атаки: +5 (с преимуществом, если цель схвачена мимиком), досягаемость 5 фт. Попадание: 7 (1к8 + 3) колющего урона плюс 4 (1к8) урона кислотой. Если цель схвачена мимиком, колющий урон вместо этого 12 (2к8 + 3).\nЛожноножка. Бросок рукопашной атаки: +5, досягаемость 5 фт. Попадание: 7 (1к8 + 3) дробящего урона плюс 4 (1к8) урона кислотой. Если цель Большая или меньше, она получает состояние «схваченный» (Сл высвобождения 13). Проверки характеристик, чтобы высвободиться из этого захвата, совершаются с помехой.\nБонусные действия\nСмена облика. Мимик меняет облик, становясь похожим на Средний или Маленький предмет и сохраняя свои игровые характеристики, или возвращается в свой истинный облик бесформенной массы. Снаряжение, которое он носит или несёт, не превращается."
+    ]
+  },
+  "fight": {
+    "en": "Spider Hall",
+    "ru": "Паучий зал",
+    "party": [
+      {
+        "en": "Fighter",
+        "ru": "Воин",
+        "ac": 18,
+        "hp": 28
+      },
+      {
+        "en": "Cleric",
+        "ru": "Жрица",
+        "ac": 18,
+        "hp": 24
+      },
+      {
+        "en": "Rogue",
+        "ru": "Плут",
+        "ac": 14,
+        "hp": 21
+      },
+      {
+        "en": "Wizard",
+        "ru": "Волшебник",
+        "ac": 12,
+        "hp": 17
+      }
+    ],
+    "monster": 0,
+    "count": 2
+  },
+  "effects": [
+    {
+      "material": "web",
+      "outline": [
+        [
+          58.15,
+          59.88
+        ],
+        [
+          58.15,
+          62.97
+        ],
+        [
+          55.55,
+          63.87
+        ],
+        [
+          53.89,
+          61.14
+        ],
+        [
+          51.74,
+          58.66
+        ],
+        [
+          52.95,
+          56.21
+        ],
+        [
+          55.47,
+          53.14
+        ],
+        [
+          58.7,
+          55.96
+        ]
+      ]
+    },
+    {
+      "material": "web",
+      "outline": [
+        [
+          69.51,
+          69.54
+        ],
+        [
+          67.01,
+          73.76
+        ],
+        [
+          64.28,
+          76.75
+        ],
+        [
+          63.04,
+          76.86
+        ],
+        [
+          60.57,
+          71.66
+        ],
+        [
+          60.31,
+          69.89
+        ],
+        [
+          62.29,
+          65.29
+        ],
+        [
+          64.7,
+          66.76
+        ],
+        [
+          68.44,
+          66.94
+        ]
+      ]
+    },
+    {
+      "material": "web",
+      "outline": [
+        [
+          79.04,
+          58.95
+        ],
+        [
+          78.17,
+          62.65
+        ],
+        [
+          76.03,
+          64.07
+        ],
+        [
+          73.52,
+          61.61
+        ],
+        [
+          75,
+          56.69
+        ],
+        [
+          75.82,
+          55.46
+        ],
+        [
+          79.62,
+          54.67
+        ]
+      ]
+    },
+    {
+      "material": "web",
+      "outline": [
+        [
+          76.17,
+          82.72
+        ],
+        [
+          75.18,
+          84.22
+        ],
+        [
+          73.28,
+          87.05
+        ],
+        [
+          71.65,
+          83.99
+        ],
+        [
+          69.68,
+          83.1
+        ],
+        [
+          70.69,
+          79.32
+        ],
+        [
+          73.03,
+          76.11
+        ],
+        [
+          75.05,
+          78.4
+        ]
+      ]
+    },
+    {
+      "material": "poisoncloud",
+      "outline": [
+        [
+          4.7,
+          44.7
+        ],
+        [
+          13.5,
+          44.7
+        ],
+        [
+          13.5,
+          55.3
+        ],
+        [
+          4.7,
+          55.3
+        ]
+      ]
+    },
+    {
+      "material": "poisoncloud",
+      "outline": [
+        [
+          63.78,
+          35.41
+        ],
+        [
+          61.17,
+          41.96
+        ],
+        [
+          60.14,
+          42.69
+        ],
+        [
+          56.83,
+          45.21
+        ],
+        [
+          52.87,
+          39.6
+        ],
+        [
+          52.6,
+          35.75
+        ],
+        [
+          53.37,
+          29.87
+        ],
+        [
+          55.12,
+          28.67
+        ],
+        [
+          59.98,
+          27.63
+        ],
+        [
+          62.51,
+          30.31
+        ]
+      ]
+    }
+  ],
+  "pictures": {
+    "group": {
+      "en": "Example Map",
+      "ru": "Пример карты"
+    },
+    "items": [
+      {
+        "file": "alchemist.jpg",
+        "en": "Master Ortwin",
+        "ru": "Мастер Ортвин"
+      },
+      {
+        "file": "diary.jpg",
+        "en": "The Apprentice's Diary",
+        "ru": "Дневник ученика"
+      },
+      {
+        "file": "spider.jpg",
+        "en": "Giant Spider",
+        "ru": "Гигантский паук"
+      }
+    ]
+  },
+  "music": {
+    "group": {
+      "en": "Example Map",
+      "ru": "Пример карты"
+    },
+    "items": [
+      {
+        "file": "catacombs.opus",
+        "en": "Catacombs (@bardify)",
+        "ru": "Катакомбы (@bardify)"
+      },
+      {
+        "file": "battle.opus",
+        "en": "Battle Below (@bardify)",
+        "ru": "Бой в подземелье (@bardify)"
+      },
+      {
+        "file": "lava.opus",
+        "en": "Lava Cave (@MichaelGhelfiStudios)",
+        "ru": "Лавовая пещера (@MichaelGhelfiStudios)"
+      }
+    ]
+  }
+}

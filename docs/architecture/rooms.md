@@ -288,3 +288,5 @@ swallowed into the cavern.
 What a cave map cannot give is the cave's own chambers. They are one continuous space with no
 wall between them, so nothing in the file says where one ends. Splitting the cavern polygon by
 hand is the intended route.
+
+**A room pick opens the Notes window when it is shut.** It opens small (300 wide), top-left of the map area, without the tree, sized to the note, then keeps the place and size the DM gives it. Closing it with × sets `followShut` in `evermist.notesWin` and the pick stops opening it until Notes is reopened from the rail. Hiding the window returns focus to the map, so its keys keep answering. A note's link to a fight or creature wears the enemy colour, other links stay blue, and a link to a deleted target is a grey dashed frame inside the label's own box.

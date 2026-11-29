@@ -184,7 +184,7 @@ async function _mcpeDelete(args) {
   notesEntryDelete(e.id);
   mxBump();
   return mcpDone('deleted the ' + kind + ' entry "' + e.name + '"', async () => { notesEntriesAdopt(gone); mxBump(); },
-    'Deleted the ' + kind + ' entry "' + e.name + '"' + (belowIds.length ? ' and the ' + belowIds.length + ' inside it' : '') + '. Mentions of it now show red and keep their words.');
+    'Deleted the ' + kind + ' entry "' + e.name + '"' + (belowIds.length ? ' and the ' + belowIds.length + ' inside it' : '') + '. Mentions of it now show as dashed links and keep their words.');
 }
 
 async function _mcpeAppearsIn(args) {
