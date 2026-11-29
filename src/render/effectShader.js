@@ -43,6 +43,7 @@ uniform float uSpill;   // light thrown past the edge onto the floor
 uniform float uFlicker; // how much the whole fire's light wavers
 uniform float uScorch;  // the ground charred dark under the flames
 uniform float uDrift;   // tiny sparks that rise fast and die young
+uniform float uEdgeReach, uEdgeFreq, uEdgeSpeed, uEdgeBreath, uEdgeBorder;  // tongues past the outline; 0 reach = off
 
 // ⚠ The hash wraps its input and keeps small constants, or the noise splits into seams on some GPUs (playerFogShader.js).
 float hash(vec2 p){ vec3 p3 = fract(vec3(mod(p, 289.).xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -116,6 +117,16 @@ float toonField(vec2 p){
   float th = 0.60 - 0.16*smoothstep(0.4, 0.75, cn);
   return smoothstep(th, th + 0.38, f);
 }
+// How far past the outline the edge's tongue reaches here, in map units: two drifting noises along the outline,
+// breathing slowly.
+float edgeReach(vec2 p, vec2 seed){
+  float T = uTime*uEdgeSpeed;
+  float a = noise(p*(uEdgeFreq*1.3/uG) + vec2(T*0.07, -T*0.05))*0.7 + noise(p*(uEdgeFreq*2.7/uG) - vec2(T*0.11, T*0.04))*0.3;
+  float b = noise(seed*(uEdgeFreq*3.0/uG) + vec2(T*0.18, 3.0));
+  float br = 1.0 - uEdgeBreath*0.35*(0.5 + 0.5*sin(uTime*1.3 + dot(seed, vec2(0.05, 0.037))));
+  return uG*uEdgeReach*br*smoothstep(0.42, 0.8, a*0.8 + b*0.35);
+}
+float bandF(float x, float w){ return 1.0 - smoothstep(w*0.5, w*0.5 + 1.0, abs(x)); }
 // Straight-alpha "over" for the dark pass's premultiplied accumulation.
 void over(inout vec4 dst, vec3 c, float a){
   a = clamp(a, 0.0, 1.0);
@@ -131,7 +142,7 @@ void main(){
   vec2 p = vMap;
   float d; vec2 n, seed;
   polyInfo(p, d, n, seed);
-  if(d > (uSpill > 0.001 ? uG*0.8 : 1.5)) discard;   // light inside the zone, and its spill
+  if(d > (uEdgeReach > 0.0 ? uG*0.2 : uSpill > 0.001 ? uG*0.8 : 1.5)) discard;   // light inside the zone, its spill and edge
   float inside = smoothstep(1.5, -2.0, d);
   float inward = -d;
   float fl = mix(1.0, 0.78 + 0.4*noise(vec2(uTime*5.0, seed.x*0.004)), uFlicker);
@@ -173,7 +184,8 @@ void main(){
   inten = clamp(inten, 0.0, 1.0);
   inten *= smoothstep(0.03, 0.16, inten);
   inten *= inten;
-  acc += fireRamp(inten) * inten * fl;
+  if(uEdgeReach > 0.0) acc += fireRamp(inten) * inten * fl * uEdgeBorder;
+  else acc += fireRamp(inten) * inten * fl;
 
   if(uCore > 0.001){
     float cf = 0.25 + 0.9*fbm(seed*uAlong*1.7 + vec2(uTime*uSpeed*1.8, 30.0));
@@ -238,6 +250,20 @@ void main(){
     }
   }
 
+  // the living edge: liquid creeping past the outline in tongues, foam on their front, light running along it
+  if(uEdgeReach > 0.0){
+    float f = d - edgeReach(p, seed);
+    float out1 = smoothstep(-1.0, 1.0, d) * smoothstep(1.0, -1.0, f);
+    float f1 = fbm(p*(1.1/uG) + vec2(uTime*0.05, uTime*0.03));
+    float f2 = fbm(p*(2.6/uG) - vec2(uTime*0.07, -uTime*0.04) + f1*2.0);
+    float caust = smoothstep(0.5, 0.85, f2);
+    acc += out1 * (uFill*0.9*fireRamp(0.5) + uLiquid*(0.22 + 0.78*caust)*fireRamp(0.5 + 0.35*caust)*0.8);
+    float foamN = smoothstep(0.3, 0.8, noise(p*(5.0/uG) + vec2(uTime*0.6, -uTime*0.4)*uEdgeSpeed));
+    foamN *= 1.0 - uEdgeBreath*0.5*(0.5 + 0.5*sin(dot(seed, vec2(0.09, 0.06)) - uTime*2.4));
+    acc += bandF(f + 1.2, 2.2) * (0.4 + 0.6*foamN) * fireRamp(0.86) * 0.85;
+    acc += smoothstep(uG*0.08, 0.0, -f) * smoothstep(1.0, -1.0, f) * fireRamp(0.62) * 0.18;
+  }
+
   float a = clamp(max(acc.r, max(acc.g, acc.b)), 0.0, 1.0);
   if(a <= 0.001) discard;
   gl_FragColor = vec4(acc, a);   // premultiplied: rgb never exceeds a, since a is its largest channel
@@ -290,6 +316,12 @@ void main(){
     float s2 = fbm(p*(2.5/uG) + vec2(uTime*0.1, uTime*0.85) + s1*1.5);
     float st = smoothstep(0.42, 0.85, s1*0.55 + s2*0.55);
     over(R, uSteamCol, uSteam * max(within*0.75, rise) * st * 0.55);
+  }
+
+  // the floor etched dark behind the living edge's tongues
+  if(uEdgeReach > 0.0){
+    float f = d - edgeReach(p, seed);
+    over(R, vec3(0.05, 0.06, 0.015), step(0.0, f) * smoothstep(uG*uEdgeReach*0.45, 0.0, f) * (0.55 + 0.45*fbm(p*(3.2/uG))) * 0.6);
   }
 
   if(R.a <= 0.001) discard;

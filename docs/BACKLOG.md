@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 3 open items; IDs run to 322."
+description: "Open work only. 5 open items; IDs run to 324."
 metadata: 
   node_type: memory
   type: project
@@ -108,17 +108,41 @@ board.**
 ### 319. Living edges for every effect
 Filed 2026-11-28, from an audit of every effect's edge in the app. An effect's edge should almost never be a plain cut line.
 The outline stays exact, since it marks the rules area and a cloud edge that changed the shape once confused the table; the
-material lives on it instead: it moves along the line, crosses it by up to a third of a cell, flickers. Fire, the three clouds
-and Area already do. Seven end in a line or a frozen rim, to be redone one at a time in this order:
-1. **Acid**: the green flames barely show, leaving a neon line; the acid eats a ragged rim, fumes, bubbles burst on the edge.
-2. **Grease**: the rim moves too slowly to see; tar creeps past the line in tongues and draws back, a glint runs along it.
-3. **Ice**: a still blue line; rime fingers creep past the edge and recede, crystals glint on it.
-4. **Radiant ground**: a crisp line and a still glow; light spills past the edge in rays, dust drifts out, the glow trembles.
-5. **Tentacles**: a pink line round the pool; tentacle tips lap over the edge, ripples reach it.
-6. **Web**: a thick dead frame; anchor threads run out to the next squares, the web sags and sways.
-7. **Difficult terrain**: a still ragged black rim; the rim heaves with the mud, clods spill over it.
-**Needs prototype looks for the DM to pick from, one effect at a time.**
+material lives on it instead: it moves along the line, crosses it by a little, flickers. Fire, the three clouds, Area,
+Acid, Grease and Ice already do. Four end in a line or a frozen rim, to be redone in this order, three to a board:
+1. **Radiant ground**: a crisp line and a still glow; light spills past the edge in rays, dust drifts out, the glow trembles.
+2. **Tentacles**: a pink line round the pool; tentacle tips lap over the edge, ripples reach it.
+3. **Web**: a thick dead frame; anchor threads run out to the next squares, the web sags and sways.
+4. **Difficult terrain**: a still ragged black rim; the rim heaves with the mud, clods spill over it.
+**Needs prototype looks for the DM to pick from, three effects per board.**
 **Play · Player**
+
+---
+
+### 323. One effect picker for every damage type
+Filed 2026-11-29. Agreed on boards, not built. The material picker becomes three tabs: On the ground, In the air, Marks.
+Each of the first two lists the 13 damage types in one fixed order (fire, cold, lightning, thunder, acid, poison, necrotic,
+radiant, force, psychic, then bludgeoning, piercing, slashing), then its other effects: on the ground Tentacles, Thorns,
+Web, Grease and Difficult terrain; in the air Fog, Darkness and Smoke. Marks holds Area and Light. An effect not built yet
+shows at 40% with a "Coming soon" tooltip and cannot be picked. An effect is named by its damage type as the 2024 Russian
+references write it, so shipped ones are renamed (Ice to Cold, Radiant ground to Radiant, Poison cloud to Poison, Fog
+cloud to Fog, the long Difficult terrain name shortened in Russian). Every icon is a line in its effect's colour, the
+picked one too, in the picker, the field under it and an effect's popup; the picker has no check column, and the pick is
+the blue tint with a blue name. Search finds across the tabs and lists each result under its group. The same picker opens
+from a picked effect's popup. The 22 new icons are drawn in the design files. Turns 294's set, scoped by spells, into a
+framework of every damage type on the ground and in the air, which a DM fills with any effect. Needs a spec.
+**Prep · Polish · DM only**
+
+---
+
+### 324. A new way to build and draw effect shaders
+Filed 2026-11-29. Every effect is its own shader program, and each new effect or edge makes start-up and the TV slower to
+get ready. The cost keeps coming back one effect at a time: Thorns slowed the map until 5.24.2 compiled effects in the
+background, and in 5.24.3 the two-map TV stayed dark for minutes on a machine without a real GPU until its halves did the
+same. Each fix so far patches one effect or one window. The item is one architecture for how effect shaders are built,
+compiled, shared between windows and drawn, so that adding an effect costs no start-up time and no per-effect tuning.
+**Needs a technical plan before a build.**
+**Upkeep · Play**
 
 ---
 

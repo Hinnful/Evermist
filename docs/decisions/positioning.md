@@ -27,3 +27,6 @@ It is in git history if a translated app ever needs it back. The "no Russian int
 lapsed at 3.9.0, which shipped a Russian DM screen (see "A missing Russian entry fails the
 release" in [decisions/ui-and-control-panel.md](decisions/ui-and-control-panel.md)); the README
 stayed English-only.
+
+### Rival effect pickers were studied for the effect list · `SETTLED` (2026-11-29)
+Nobody marks future or locked items inside a picker. Table Slayer has 8 lasting effects as live animated tiles with no text. Token Magic FX covers 10 of the 13 damage types with about 10 presets plus a tint, and none for bludgeoning, piercing or slashing. Roll20 picks effect type and colour separately, for momentary effects. Foundry and Owlbear draw tool icons white and colour only the state. No rival groups lasting zones by damage type on the ground and in the air.

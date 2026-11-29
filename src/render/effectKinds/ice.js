@@ -5,6 +5,10 @@
 
 _FX_KIND_FRAG.frost = _FX_KIND_COMMON + `
 float ridge(vec2 p){ return 1. - abs(noise(p) * 2. - 1.); }
+// Noise along the outline sampled round a circle as long as the outline, so it closes on itself: 'per' restarts at
+// the ring's first point, and a plain noise of it steps there.
+float ringN(float per, float P, float f, float y){ float a = per / P * 6.28318; return noise(vec2(cos(a), sin(a)) * (P * f / 6.28318) + vec2(y, y * 1.7)); }
+float ringRidge(float per, float P, float f, float y){ return 1. - abs(ringN(per, P, f, y) * 2. - 1.); }
 vec3 worley(vec2 p, float t, out vec2 o){
   vec2 i = floor(p), f = fract(p); float f1 = 9., f2 = 9., id = 0.; o = vec2(0.);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
@@ -27,7 +31,7 @@ void main(){
   vec2 p = vMap / K;
   float t = uTime;
   float per; float d = sdLab(p, per);
-  if (d > 8.) discard;
+  if (d > 14.) discard;
   float m = smoothstep(.7, -.7, d), dep = -d;
   float sc = fit(45., .15), se = fit(8., .4), deps = dep / sc;
   over(vec3(.42, .7, .95), m * (.32 + .14 * smoothstep(0., 80., dep)));
@@ -48,9 +52,10 @@ void main(){
   float fr = fbm(p * .11) * .6 + fbm(p * .035) * .6;
   float thr = .18 + deps / 42. + .02 * sin(t * .4);
   float rime = smoothstep(thr, thr + .06, fr) * m;
-  float grow = .8 + .2 * sin(t * .25 + per * .01);
-  float cl = smoothstep(.4, .65, noise(vec2(per * .025, 7.)));
-  float spikes = (pow(ridge(vec2(per * .08, 1.)), 4.5) * 26. + pow(ridge(vec2(per * .2, 4.)), 4.) * 10.) * cl;
+  float P = uPerim / K;
+  float grow = .8 + .2 * sin(t * .25 + per / P * 6.28318 * floor(P * .01 / 6.28318 + .5));
+  float cl = smoothstep(.4, .65, ringN(per, P, .025, 7.));
+  float spikes = (pow(ringRidge(per, P, .08, 1.), 4.5) * 26. + pow(ringRidge(per, P, .2, 4.), 4.) * 10.) * cl;
   float reach = 2. * se + spikes * grow * sc;
   float fing = smoothstep(reach + 1.2, reach - 1.2, dep) * m;
   float fro = max(rime * (1. - fing * .3), fing);
@@ -61,9 +66,32 @@ void main(){
   over(vec3(.9, .97, 1.), band(fl * 24., .5) * smoothstep(40., 8., deps) * m * .5);
   over(vec3(1.), sparkle(p, t, 13., .2) * m);
   over(vec3(1.), sparkle(p + 5., t * 1.3, 9., .3) * fro);
-  over(vec3(.01, .04, .13), band(d + 1.6 * se, 2.4 * se) * .6);
-  over(vec3(.3, .62, 1.), band(d + 1.6 * se, 1.1 * se) * .95);
-  over(vec3(.85, .95, 1.), band(d + 3.6, .45) * .55 * smoothstep(.6, 1., se));
+  // Rime grows past the line in patches, up to an eighth of a cell, with feathery teeth. ⚠ EVERY TERM PAST THE LINE
+  // IS A FIELD OVER THE MAP, NEVER 'per': past each corner of the outline 'per' stands still, and the rime and cracks
+  // there fanned out in wedges.
+  float gr = smoothstep(.3, .85, noise(p * .05 + vec2(t * .04, t * .06 + 11.)));
+  float teeth = .55 + .45 * noise(p * .7 + 3.) * noise(p * .23 + 7.);
+  float rOut = 4.5 * gr * teeth;
+  float D = d - rOut;
+  float fo = smoothstep(.8, -.8, D) * step(-.5, d);
+  over(vec3(.25, .48, .78), fo * .45);
+  over(vec3(.76, .89, 1.), fo * .85);
+  // A faint frost haze just past the rime.
+  float haze = smoothstep(4., 0., D) * step(0., D) * (.35 + .65 * fbm(p * .12 + t * .05));
+  over(vec3(.7, .86, 1.), haze * .3);
+  // Hairline cracks: the seams of a coarse cell pattern, in a band past the rime that reaches out and closes again.
+  vec2 o2; vec3 wc = worley(p / 8., 0., o2);
+  float cr3 = (wc.y - wc.x) * 8. * .5;
+  float cReach = (2.5 + 2.5 * noise(p * .08 + 5.)) * (.5 + .5 * sin(t * .3 + wc.z * 20.));
+  float crk = band(cr3, .35) * step(.35, wc.z) * step(-1., D) * smoothstep(cReach, cReach - 1., D);
+  over(vec3(.02, .06, .16), crk * .5);
+  over(vec3(.82, .94, 1.), crk * .9);
+  // The blue rim round the rime, glinting crystal by crystal.
+  float wave = smoothstep(.7, 1., noise(p * .06 + vec2(-t * .5, t * .3))) * (.55 + .45 * noise(p * .5 + vec2(-t * 3., 9.)));
+  over(vec3(.01, .04, .13), band(D + 1.2 * se, 2. * se) * .5);
+  over(mix(vec3(.3, .62, 1.), vec3(.92, .98, 1.), wave), band(D + 1.2 * se, .85 * se) * .92);
+  over(vec3(1.), sparkle(p + 3., t * 1.2, 7., .35) * fo);
+  over(vec3(1.), sparkle(p + 11., t * 1.4, 9., .4) * band(D + 1.2, 2.));
   if (col.a <= .001) discard;
   gl_FragColor = col;
 }`;

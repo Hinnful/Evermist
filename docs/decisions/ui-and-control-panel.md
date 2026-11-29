@@ -1667,3 +1667,6 @@ The sample adventure needs its room notes to show without a hunt, so a room pick
 
 ### Opening the example holds the import's loading window · `SETTLED` (5.24.0, 2026-11-29)
 On a fast disk the example opened as a flicker. Its click holds the map import's own window ("Opening the example…", the bar by steps) until the map is ready, at least one second, then the Campaign flies in (`mapProgressHold`/`mapProgressRelease`). **Rejected:** a spinner inside the button and a bar inside the card, which would each add a second loading pattern.
+
+### Chevron lists stand 10px from their frame; a layout class sets no component gap · `SETTLED` (2026-11-29)
+The lists a toolbar chevron opens (shapes in the bottom toolbar, shapes and sizes in the effects row, sizes in an effect's popup) stand 10px from the frame the chevron sits in; measured from the chevron they stood 2px off the bar and one overlapped it. The material field's arrow stood 2-5px from its name because the toolbar group class set a 2px gap over the field component's own gap, so a layout class no longer sets a component's gap. A chevron ending a field or a well has as much room on its right as before it (padding 6, arrow 10px from the edge, was 5).

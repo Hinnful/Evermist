@@ -408,7 +408,7 @@ Work parked on side branches and worktrees (a `wip/item-180` branch, agent branc
 and invisible in the desktop app, and an instruction alone was ignored. `.claude/hooks/guard-main.js`
 now refuses a local branch, branch switch, worktree, stash, worktree-isolated agent, worktree
 session or cloud session. `session-status.js` names uncommitted edits, local branches, extra
-worktrees, stashes and commits `origin/main` lacks at session start, and is silent when clean; it
+worktrees, stashes and commits `origin/main` lacks when the DM starts `/brief` or `/commit` (moved off session start 2026-11-29: it repeated on every session), and is silent when clean; it
 also sets skip-worktree on `src/ui/changelogData.js`, tracked from before it was ignored and
 rewritten by every `npm test`. **Reverses** "A release removes the worktrees it ships" (2026-10-23):
 builders no longer use worktrees, and that `push.md` step is gone.

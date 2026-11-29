@@ -2,22 +2,24 @@
 'use strict';
 
 /*
- * Session-start status - names any work that has not landed on origin/main, so nothing is
+ * Unlanded-work status - names any work that has not landed on origin/main, so nothing is
  * forgotten between sessions: uncommitted edits, branches and worktrees holding commits
  * origin/main lacks, stashes, and unpushed run folders. Silent when everything is clean.
  *
- * SessionStart; stdout reaches the model as context. Fail-open on any internal error.
+ * UserPromptSubmit, and only for a prompt that starts /brief or /commit: the DM wants it where work
+ * is picked or shipped, never on every session. stdout reaches the model as context. Fail-open.
  */
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { ROOT } = require('./guard-lib');
+const { ROOT, readStdin } = require('./guard-lib');
 
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const lines = (s) => s.split('\n').filter(Boolean);
 
 function main() {
+  if (!/^\s*\/(brief|commit)\b/.test(String(readStdin().prompt || ''))) return;
   // Tracked from before it was ignored; every npm test rewrites it, so it would read dirty forever.
   git(['update-index', '--skip-worktree', 'src/ui/changelogData.js']);
 
@@ -67,7 +69,7 @@ function main() {
   if (!found.length) return;
   process.stdout.write(
     'UNLANDED WORK - every edit goes out through /commit, from main or a branch. Tell the DM about\n' +
-      'each item below in your first reply, one line each, and ask what to do with any no session is working on:\n- ' +
+      'each item below in this reply, one line each, and ask what to do with any no session is working on:\n- ' +
       found.join('\n- ') + '\n'
   );
 }

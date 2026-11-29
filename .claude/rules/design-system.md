@@ -263,6 +263,8 @@ place). `tools/specimen.html` draws every component in every variant and state.
 
 ### Wells and dividers
 
+- **A chevron that ends a field or a well** stands as far from the right edge as from what sits before it: 6 padding
+  past its own button, never the well's 2.
 - **A well is a pick-one** (`.ui-well`, its items `.ui-well-item`, `uiWellHtml` where a script builds one): field
   grey, radius 8, 2px padding, the pick lifted on `--g-pick` with a soft shadow for a value, the blue tint (`.tint`)
   for a mode or tool in hand. It is 28 tall with 24 items at radius 6, a word 10 from the item's edges and trimmed to
@@ -369,7 +371,8 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
   ticks a row, the key on the right, a line
   between groups, the destructive row last, marked by its place and its red under the pointer, with no trash icon so
   the names keep one column. One width, 200. The row under the pointer wears the blue tint, a
-  destructive one `--r-text` on `--r-tint`.
+  destructive one `--r-text` on `--r-tint`. A menu a button opens stands 10 from the frame that button sits in (a bar,
+  a row of controls, a popup), never from the button: measured from a chevron, the list stood 2px off the bar.
 - **List row** (`.ui-row`, `uiRow` where a script builds one): icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click
   opens the same menu only where a right-click menu already exists; never in Music and Sounds, where the
   right-click stops or pauses. Picked is the tint; playing now is a grey plate.

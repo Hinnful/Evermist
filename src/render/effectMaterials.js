@@ -27,7 +27,9 @@ const EFFECT_MATERIALS = {
     look: { heightMul: 0.28, diss: 0.30, smoke: 0.20, haze: 0, spark: 0.45,
             sparkCol: [0.94, 1.0, 0.5], smokeCol: [0.05, 0.05, 0.0],
             steam: 0.95, steamCol: [0.75, 0.8, 0.45], liquid: 0.28, bub: 0.35, bubSize: 0.55,
-            toon: 0, core: 0, spill: 0, flicker: 0, scorch: 0, drift: 0 },
+            toon: 0, core: 0, spill: 0, flicker: 0, scorch: 0, drift: 0,
+            // The living edge picked on `.claude/private/design/item-319/` (acid-B1); a flame without it has none.
+            edgeReach: 0.07, edgeFreq: 2.2, edgeSpeed: 2, edgeBreath: 0.6, edgeBorder: 0.3 },
   },
   // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
   area: { kind: 'ward', label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },

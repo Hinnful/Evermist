@@ -62,7 +62,8 @@
   }
   /* A group of related controls sitting bare in the row. Carries no background, border or
      radius on purpose; see the warning above. */
-  .tb-group {
+  /* A field that is also a group keeps its component's gap: at 2px the material's arrow touched its name. */
+  .tb-group:not(.ui-field) {
     display: flex;
     align-items: center;
     gap: 2px;

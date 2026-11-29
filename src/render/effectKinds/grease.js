@@ -15,7 +15,10 @@ void main(){
   if (d > 30.) discard;
   vec2 wob = vec2(sin(t * .05), cos(t * .043)) * 1.5;
   float sw = fit(30., .12), se = fit(8., .4);
-  float dd = d + (fbm(p * .035 + wob) - .5) * 14. * sw;
+  // The tar creeps past the line in slow tongues, up to an eighth of a cell, and draws back. A field over the map, not
+  // a position along the outline, which restarts where the ring closes (ice.js).
+  float rch = 4.5 * smoothstep(.45, .82, noise(p * .07 + vec2(t * .16, -t * .12)) * .7 + noise(p * .03 + vec2(-t * .1, 2.)) * .4);
+  float dd = d + (fbm(p * .035 + wob) - .5) * 6. * sw - rch;
   float m = smoothstep(.8, -.8, dd);
   vec2 fd = flowDir(p, t) * 34.;
   float ph0 = fract(t * .07), ph1 = fract(t * .07 + .5), bl = abs(ph0 - .5) * 2.;
@@ -58,7 +61,7 @@ void main(){
   // The amber rim.
   over(vec3(.01, .008, .005), band(dd + .3 * se, 2. * se) * .7);
   over(vec3(.6, .42, .2), band(dd + 1.8 * se, .8 * se) * .85);
-  float gl = smoothstep(.55, .8, noise(p * .05 + vec2(t * .2, 0.)));
+  float gl = smoothstep(.78, .97, noise(p * .06 + vec2(t * .5, -t * .35))) + smoothstep(.6, .85, noise(p * .05 + vec2(t * .2, 0.))) * .4;
   over(vec3(1., .9, .66), band(dd + 1.8 * se, .35) * gl * .6);
   if (col.a <= .001) discard;
   gl_FragColor = col;

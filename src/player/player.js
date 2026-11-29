@@ -102,6 +102,12 @@ function _fxSourceKinds() {
   return [];
 }
 
+// Every effect kind compiled one at a time behind the half's own drawing, so a later placement does not freeze it.
+function _fxWarmAside() {
+  const next = () => { const p = effectsWarmNext(); if (p) p.then(() => setTimeout(next, 200)); };
+  setTimeout(next, 1000);
+}
+
 function initPlayer() {
   fogAnimEnabled = true; // player view always animates
   if (paneId) document.body.classList.add('stage-half');
@@ -115,7 +121,9 @@ function initPlayer() {
 
   // Before PLAYER_READY, which the DM's splash waits on for the warm window: the kinds the DM window has compiled,
   // which this window then takes from the GPU's program cache.
-  effectsWarm(_fxSourceKinds());
+  // ⚠ A HALF OF THE TWO-MAP TV WARMS IN THE BACKGROUND INSTEAD: by then the DM window holds every kind, and two halves
+  // compiling them all before they reported kept both dark for minutes on a slow GPU (a Windows CI runner).
+  if (paneId) _fxWarmAside(); else effectsWarm(_fxSourceKinds());
   if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_READY', ...playerScreenReport() }, '*');
   watchPlayerScreenScale();
 

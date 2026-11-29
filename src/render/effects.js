@@ -207,6 +207,8 @@ function _loadFxGeometry(inst, e) {
     u.uSparkCol = L.sparkCol; u.uSmokeCol = L.smokeCol; u.uSteamCol = L.steamCol; u.uSteam = L.steam;
     u.uLiquid = L.liquid; u.uBub = L.bub; u.uBubSize = L.bubSize; u.uToon = L.toon; u.uCore = L.core;
     u.uSpill = L.spill; u.uFlicker = L.flicker; u.uScorch = L.scorch; u.uDrift = L.drift;
+    u.uEdgeReach = L.edgeReach || 0; u.uEdgeFreq = L.edgeFreq || 0; u.uEdgeSpeed = L.edgeSpeed || 0;
+    u.uEdgeBreath = L.edgeBreath || 0; u.uEdgeBorder = L.edgeBorder || 0;
   }
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
 }
@@ -241,6 +243,7 @@ function _fxShader(kind, pass, verts, breaks) {
     uSpark: 0, uSmoke: 0, uHaze: 0, uCentroid: [0, 0],
     uSparkCol: [0, 0, 0], uSmokeCol: [0, 0, 0], uSteamCol: [0, 0, 0], uSteam: 0, uLiquid: 0,
     uBub: 0, uBubSize: 0, uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
+    uEdgeReach: 0, uEdgeFreq: 0, uEdgeSpeed: 0, uEdgeBreath: 0, uEdgeBorder: 0,
     uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4, uNodes: PIXI.Texture.EMPTY, uCell0: [0, 0],
   });
 }

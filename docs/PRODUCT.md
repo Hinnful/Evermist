@@ -184,8 +184,7 @@ An effect marks WHERE an area effect sits so combat stays legible; it is a tool,
 VFX. It is drawn as a flaming border - the shape's outline burning inward with dissolving tongues,
 over a faint fill, with sparks and smoke, and the map grid relit along the zone's edge (one cell deep, in the effect's colour) so covered squares
 stay countable. Clipped to the true shape so a circle stays a circle. Typed by material (fire, acid,
-...), never per-spell: the combinatorics rule out a spell library. The set is scoped by damage type, a ground
-and a cloud for each type where a spell leaves that area, plus a few unique effects (BACKLOG 294), and size is drawn or picked from presets. No metrics on the shape - no rounds, damage or duration, just the
+...), never per-spell: the combinatorics rule out a spell library. The base set is a framework: every damage type as a ground and in the air, which a DM fills with any effect, plus a few special effects (BACKLOG 294, 323), and size is drawn or picked from presets. No metrics on the shape - no rounds, damage or duration, just the
 area. Whole-room fill is out of scope: rare in play, and easier to paint into the map in Dungeon
 Alchemist. Two looks were tried and dropped before this one - a filled seamless "material" per type,
 and a lit interior grid - see DECISIONS.

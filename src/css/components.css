@@ -186,7 +186,8 @@
 .ui-field::placeholder, .ui-field input::placeholder { color: var(--g-dim); font-weight: 500; }
 .ui-field svg { flex: none; width: 14px; height: 14px; color: var(--g-dim); }
 .ui-field:focus-within, .ui-field:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
-.ui-field:has(> .ui-tool.chev:last-child) { padding-right: 2px; }
+/* A chevron that ends a field or a well stands 6 from its right edge, as the icon on the left does: at 2 it touched it. */
+:is(.ui-field, .ui-well):has(> .ui-tool.chev:last-child) { padding-right: 6px; }
 /* Words in a field that are not typed (By hand) centre on their capitals as any label does. */
 .ui-field > span:not(.ui-ic) { text-box: trim-both cap alphabetic; }
 /* A prefix or a unit beside the value: dim Meta, trimmed to its capitals. */

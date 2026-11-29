@@ -92,7 +92,10 @@ function openBarList(kind, anchor, chevEl, rows, picked, onPick, shapeRows) {
     dd.appendChild(row);
   }
   document.body.appendChild(dd);
-  placeSurface(dd, () => { const r = anchor.getBoundingClientRect(); return { left: r.left - 6, top: r.top, right: r.right, bottom: r.bottom }; },
+  // The gap is from the frame the chevron sits in, not the chevron: from the chevron the list stood 2px off the bar.
+  const frame = anchor.closest('#context-row, #toolbar-bottom, #fx-pop') || anchor;
+  placeSurface(dd, () => { const r = anchor.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    return { left: r.left - 6, top: f.top, right: r.right, bottom: f.bottom }; },
     { side: 'above', gap: 10 });
   motionShow(dd, 'menu', { from: chevEl || anchor });
 }
