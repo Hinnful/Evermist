@@ -89,8 +89,17 @@ npm run rig -- --shot "#sel" --shot-setup "openDropdown()"   a cropped screensho
 npm run rig -- name-one name-two         several by name, in that order
 ```
 
-`--low-priority` runs the rig and the app at below-normal priority. An unrecognised flag stops the
+`--low-priority` runs the rig and the app at below-normal priority on Windows. An unrecognised flag stops the
 run rather than being ignored.
+
+**One run at a time, on every machine.** A run takes `evermist-rig.lock` in the OS temp folder, and a second run
+prints `waiting for another rig run` and starts when the first ends (`host.js`). A lock whose run is dead is taken
+over.
+
+**On a Linux desktop every run is confined, flag or not.** It re-runs itself in a `systemd-run --user` scope: CPU
+only when nothing else wants it, four cores at most, memory reclaimed past 8 GB. A nice value does not hold there,
+because Chromium sets its own threads to -8 where gamemode's limit allows it. The GPU stays the app's own, since
+SwiftShader dropped it to 2 frames a second, so a probe at the DM's full screen size still loads the card fully.
 
 **EVERY RUN USES ONE GEOMETRY, HERE AND IN CI: the DM at 1008x681 on a 1024x768 screen.** Those
 are a GitHub runner's own numbers, so a local run and a gate run are the same run, digit for

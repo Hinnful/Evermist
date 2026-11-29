@@ -9,7 +9,7 @@
 //   npm run rig -- --exe "dist/Evermist.exe"          drive a built installer instead
 //   npm run rig -- --shot "#world-map" --shot-setup "worldMapShow()"
 //   npm run rig -- --dm-size 1280x800 --player-size 1920x1080   run at a size other than the default
-//   npm run rig -- blockers --low-priority           below-normal priority, the DM's own apps win
+//   npm run rig -- blockers --low-priority           below-normal priority (Windows; a Linux desktop is always confined, host.js)
 //
 // EVERY RUN USES THE SAME GEOMETRY, here and in CI — see RUNNER_DM below. The two size flags
 // override it; nothing else varies between machines.
@@ -33,6 +33,7 @@ const path = require('path');
 const cdp = require('./cdp');
 const { fakeVerdict } = require('./fakeInput');
 const look = require('./look');
+const host = require('./host');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -366,13 +367,8 @@ async function startParker(args, outDir, budgetMs) {
 const HIDDEN_DISPLAY_READY_MS = 15000;
 let hiddenDisplay = null;
 
-function onLinuxDesktop() {
-  return process.platform === 'linux' &&
-    (!!process.env.WAYLAND_DISPLAY || /^(?:wayland|x11)$/.test(process.env.XDG_SESSION_TYPE || ''));
-}
-
 async function startHiddenDisplay(args, budgetMs) {
-  if (args.visible || !onLinuxDesktop()) return null;
+  if (args.visible || !host.onLinuxDesktop()) return null;
   if (spawnSync('which', ['kwin_wayland']).status !== 0) {
     throw new Error('this Linux desktop has no kwin_wayland, so the rig has no hidden screen to ' +
       'open the app on, and it stops rather than put every window on yours.');
@@ -446,7 +442,8 @@ const STAY_SILENT = ['--mute-audio'];
 const PIN_LANGUAGE = ['--lang=en-US'];
 
 // A Linux runner has no GPU, and Chromium no longer falls back to software WebGL on its own, so
-// PixiJS would get no context under xvfb.
+// PixiJS would get no context under xvfb. On a desktop the run keeps the GPU: forcing SwiftShader there dropped the
+// app to 2 frames a second on four full cores.
 const SOFTWARE_GL = process.platform === 'linux' ? ['--enable-unsafe-swiftshader'] : [];
 
 // ⚠ A sync scenario's safeStorage would ask the desktop's KWallet, whose access prompt opens on the DM's own screen.
@@ -1028,6 +1025,7 @@ async function main() {
   // Armed here, not at module scope: the budget depends on how many scenarios were asked for,
   // and the parker outlives the run by the same amount so no window can surface at the end.
   // A rerun is a whole second scenario, so the budget carries room for the capped number of them.
+  await host.takeTurn();
   const budgetMs = armWatchdog(plan.length + MAX_RERUNS);
   const parker = await startParker(args, outDir, budgetMs);
   hiddenDisplay = await startHiddenDisplay(args, budgetMs);
@@ -1211,4 +1209,4 @@ process.on('uncaughtException', die);
 process.on('SIGINT', () => { killAll(); process.exit(130); });
 process.on('exit', killAll);
 
-main().catch(die);
+if (!host.confine()) main().catch(die);

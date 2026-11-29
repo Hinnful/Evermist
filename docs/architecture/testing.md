@@ -16,7 +16,7 @@ outside over the Chrome DevTools Protocol: import a map, flip a switch, open the
 reveal an area. Then it reads back what actually happened. Each scenario reports as it finishes,
 so a long run shows where it is, and the last line is the verdict: PASS or FAIL.
 About ten seconds start to finish.
-On a Linux desktop session the rig runs every app on one virtual KWin screen of its own, and stops if there is none; elsewhere it uses the screen it is given.
+On a Linux desktop session the rig runs every app on one virtual KWin screen of its own, and stops if there is none; elsewhere it uses the screen it is given. There it also runs inside a `systemd-run --user` scope that limits its CPU, memory and disk weight (`tools/rig/host.js`). On every machine one run goes at a time: a second waits on a lock file in the temp folder.
 
 The whole suite also runs on every release, against the installed application rather than the
 source - see "How a version reaches you" below.
