@@ -112,12 +112,24 @@ opening still works out its reveal clock and rank per pixel. Rejected: a mask at
 (steps on edges), one at full sharpness (over 100 MB of video memory on a tall page), and reading the opening room's
 number from the picture (steps between two rooms opening side by side).
 
+### The brush's clearing is plain alpha bytes, with no canvas · `SETTLED` (2026-11-30)
+The brush's clearing is kept as alpha bytes at a quarter of the page's sharpness and uploaded to the fog as an alpha
+texture; there is no brush canvas. The fog reads the brush on every pointer move, and each canvas read-back stalled a busy
+page for 10-200 ms, so a weak laptop lagged on the first click. This replaces the brush's canvas in the entry above.
+
+### The home page's first screen is fixed in the HTML · `SETTLED` (2026-11-30)
+The fixed look (hero layout and night-sky classes, the star tile) is written into the `<html>` tag, the download button's
+system name is set by a small inline script that runs before the large scripts, pictures below the first screen load
+lazily and the hero photo loads at high priority. On a slow line the first screen used to re-lay itself and the button
+changed its label about two seconds in.
+
 ### The home page's start-up pictures are files, not worked out on load · `SETTLED` (2026-11-30)
 `tools/bake-site-edges.js` bakes the pictures' cloudy edge masks into `site/img/edge/e<n>-<thin>.png` (pictures 1-16,
 wide and thin edge); the fog's cloud frame and the night-sky star tile are baked once into `site/img/bg/`. Working them
 out on load held a weak laptop's page for seconds. The cloud picture is preloaded in both pages' head; if it fails to
-load, the page works the clouds out as before. The potion fog themes compile only once the visitor first brushes the fog
-or a theme is poured, not at start.
+load, the page works the clouds out as before. A potion's fog theme compiles only when it is poured, and the pour waits
+for its program (up to 1.5 s where the browser cannot report readiness): compiling all four at the first brush stuttered
+a weak laptop for seconds.
 
 ### The home page's fog draws less while nothing happens, and steps down on a slow machine · `SETTLED` (2026-11-30)
 While only the clouds' drift changes, the fog draws 30 times a second; a scroll, a room opening, Reveal all, the brush
@@ -133,6 +145,14 @@ sources were lost with a deleted worktree), so rebuilding `site/` from it would 
 
 ### Performance is measured only in a capped sandbox · `SETTLED` (2026-11-30)
 The rule is in `.claude/rules/process.md`.
+
+### Home page speed is checked on a weak CI machine · `SETTLED` (2026-11-30)
+The manual workflow `.github/workflows/site-check.yml` ("Home page on a weak machine") opens the home page (live, or a
+branch's `site/`) in Chrome and Edge on a Windows CI machine with no graphics chip, so the fog compiles through Windows'
+own shader compiler and draws in software, over a 10 Mbit line. `tools/site-check.js` reports when the page shows, when
+the fog appears, freezes on the first click and the brush, frame rates and a filmstrip. Its frame rates do not stand for
+real hardware; its times to show and its freezes do. Rejected: measuring on the DM's machine, and relying only on family
+laptops. Starting a run needs a yes like any CI run.
 
 ### A separate repository at the github.io root for the home page's icon and site name · `REJECTED` (2026-11-30)
 Google shows a globe icon and "GitHub Pages documentation" for the home page because it takes both from the host

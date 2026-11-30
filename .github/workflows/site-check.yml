@@ -1,0 +1,39 @@
+name: Home page on a weak machine
+# Started by hand. Chrome and Edge open the home page on a Windows machine with no graphics chip, so the fog's
+# programs go through Windows' own shader compiler and draw in software, as on a weak laptop. The summary holds the
+# times and freezes; the artifact holds the filmstrip of the load. Ships nothing.
+run-name: 'Home page check: ${{ inputs.live && ''live site'' || github.ref_name }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Check the live home page instead of this branch's site folder
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Home page on Windows without a graphics chip
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Chrome
+        run: node tools/site-check.js "${{ inputs.live && 'https://hinnful.github.io/Evermist/' || 'site' }}" chrome out/chrome
+      - name: Edge
+        if: ${{ !cancelled() }}
+        run: node tools/site-check.js "${{ inputs.live && 'https://hinnful.github.io/Evermist/' || 'site' }}" edge out/edge
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: home-page-check
+          path: out

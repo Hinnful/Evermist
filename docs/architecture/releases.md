@@ -78,7 +78,8 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
 **A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Mac 5, Linux 2) and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
-workflow runs on a release or change push. `platformrig/**` runs the gate's three installers,
+workflow runs on a release or change push. `site-check.yml` ("Home page on a weak machine") is manual only: it
+opens the home page on a Windows machine with no graphics chip and reports times and freezes; it ships nothing. `platformrig/**` runs the gate's three installers,
 three rig legs and the update proofs as one row named after the branch, and ships nothing.
 
 ## What `/commit` holds by script
