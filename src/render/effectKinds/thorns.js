@@ -1,12 +1,12 @@
 'use strict';
-// thorns.js — Thorns, the 'thorns' kind: dense thorny bushes rooted inside the shape on dry ground, and a winding
-// thorny hedge laid along its outer ring. Ported from item 294's board 10 (`thornA`) with dry ground and the
-// stronger motion fixed on, in lab pixels on a 36px cell (effectShaderKinds.js).
+// thorns.js — Thorns' layer: dense thorny bushes rooted inside the shape, and a winding thorny hedge laid along its
+// outer ring, drawn over the dry ground and rim the template lays (effectMaterials.js). Ported from item 294's board 10
+// (`thornA`) with the stronger motion fixed on, in lab pixels on a 36px cell (effectShaderKinds.js).
 
 // A bush's canes, shared by the draw and its pre-pass (_FX_PRE_FRAG below), so both walk the same numbers.
 const _THORNS_CANE = `
 float wrapA(float x){ return mod(x + 3.14159, 6.28318) - 3.14159; }
-const float uDry = 1., uMove = 3.;
+const float uMove = 3.;
 float walkA0(vec2 q, vec2 goal, float seed){ return atan(goal.y - q.y, goal.x - q.x) + (hash(vec2(seed, 9.)) - .5) * .9; }
 // A walk's turn at step fi: kink = a sharp random turn (wood), wave = a smooth slow one (vine), steer pulls to the goal.
 float walkTurn(float a, vec2 q, vec2 goal, float fi, float kink, float wave, float steer, float seed, float t){
@@ -45,26 +45,6 @@ void caneFork(vec2 o, float bpd, vec2 bn, float s, float L, vec2 b1, float ba1, 
 `;
 
 _FX_KIND_FRAG.thorns = _FX_KIND_COMMON + _THORNS_CANE + `
-void soil(vec2 p, float m, vec3 base, float a){
-  over(base, a * m);
-  float h0 = fbm(p * .09), hx = fbm((p + vec2(1., 0.)) * .09), hy = fbm((p + vec2(0., 1.)) * .09);
-  float lit = dot(normalize(vec3((h0 - hx) * 12., (h0 - hy) * 12., 1.)), normalize(vec3(-.6, -.7, .8)));
-  over(vec3(0.), smoothstep(.8, .5, lit) * .35 * m);
-  over(base * 2.4 + .05, smoothstep(.88, 1., lit) * .35 * m);
-}
-// Dry ground: dark soil, dry patches and leaf litter.
-void undergrowth(vec2 p, float m){
-  soil(p, m, vec3(.1, .09, .05), .8);
-  float g = fbm(p * .04 + 3.);
-  over(mix(vec3(.13, .16, .07), vec3(.16, .11, .06), uDry), smoothstep(.45, .62, g) * .7 * m);
-  over(mix(vec3(.21, .24, .1), vec3(.26, .18, .09), uDry), smoothstep(.6, .72, g) * .45 * m);
-  vec2 lc = floor(p / 5.); float lh = hash(lc + 12.);
-  vec2 lq = p - (lc + .5 + .4 * (h22(lc) - .5)) * 5.; float la = lh * 6.28;
-  vec2 lr = vec2(dot(lq, vec2(cos(la), sin(la))), dot(lq, vec2(-sin(la), cos(la))));
-  float leaf = smoothstep(1., .4, length(lr * vec2(.55, 1.2))) * step(.6, lh);
-  over(mix(vec3(.3, .21, .1), mix(vec3(.3, .31, .13), vec3(.38, .26, .12), uDry), hash(lc + 5.)), leaf * .8 * m);
-}
-
 // A stem is a walk: n straight steps, each turning a little from the last (walkTurn).
 // Its tip sways by a pixel or two, slowly. b1 returns the node two thirds along to branch from.
 struct Hit { float d; float al; float u; float len; float tot; vec2 s0; vec2 s1; float ta; float tf; float tc; };
@@ -258,7 +238,6 @@ void main(){
   float m = smoothstep(.7, -.7, d);
   vec2 b1; float ba1;
 
-  undergrowth(p, m);
   { vec2 cc = floor(p / 34.);
     for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++){
       vec2 ci = cc + vec2(float(x), float(y));
@@ -306,7 +285,8 @@ void main(){
       }
 #endif
     } }
-  over(vec3(0.), band(d + .5, 1.4) * .5);
+  // The bushes under the template's dark line at the edge, which they used to pass beneath; the hedge over it.
+  col *= 1. - band(d + .5, 1.4) * .5;
   hedge(p, per, d, t);
 
   if (col.a <= .001) discard;

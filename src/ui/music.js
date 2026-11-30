@@ -136,7 +136,10 @@ function _muScanDurations() {
     const done = (secs) => {
       _muDurations[track.name] = secs || 0;
       probe.onloadedmetadata = probe.onerror = null;
-      _muRenderList();
+      // ⚠ Only the row's length is written: a rebuild here replaces a row the DM is pressing, and the click is lost.
+      const row = _muEl('mu-list') && [..._muEl('mu-list').querySelectorAll('.mu-row')].find(r => r.dataset.track === track.name);
+      const meta = row && row.querySelector('.mu-row-meta');
+      if (meta && secs) meta.textContent = formatDuration(secs);
       next();
     };
     probe.onloadedmetadata = () => done(probe.duration);

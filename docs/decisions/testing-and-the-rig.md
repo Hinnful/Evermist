@@ -645,3 +645,10 @@ A cold run needs Chromium's cache folders removed from the profile (`GPUCache`, 
 
 ### The example's blocker keeps only what the packaged app can break · `SETTLED` (2026-11-29)
 On the Windows runner the example plays about ten times slower than on the Mac one, and the full example scenario (both languages, about 90 checks) added ten minutes or more to the release gate. `example-map` now opens the example in English and checks what reads from inside the build: the loading window, the map and its 9 rooms, doors, lights and effects, the Bestiary, the fight, the pictures and the music (21 checks, about 7 s here). The Notes window, the links, the TV, the hint and the Russian texts were proven once for 5.24.0 and left the gate, as any build's scenario does. **Rejected:** the Russian half on a second app beside the first, which ran past the per-scenario limit on Windows.
+
+### A release run is capped at 15 minutes · `SETTLED` (2026-11-30)
+Reruns are not counted. Every job in `release.yml`, `gate.yml`, `rig.yml` and `update-proofs.yml` has `timeout-minutes`; the rig takes `--budget <min>` per platform for its first pass (Windows 8, Mac 5, Linux 2) and its one rerun has an allowance outside the 15. `test/ciTimeLimits.test.js` walks the longest `needs` chain and fails past 15 (decide 1, gate-rig 9, land 1, publish 3, cleanup 1). The gate, the rig and the update proofs now start after `decide` without waiting for the unit tests (`verify`), which buys a minute; a red unit test still blocks land. This reverses "the unit tests run first, on one machine".
+
+### Two blocker flakes fixed in the table-session scenario and Music · `SHIPPED` (2026-11-30)
+`table-session` step 14 stops at once, naming its precondition, when step 13 left Updates on Manual. Step 4 waits on `!pixiPlayerFogChanging()`: `!viewportDirty && !fogDirty && !fogTransRafId` never holds on the TV, so it ran its full 30 s every run. In Music a duration landing writes into its own row instead of rebuilding the list, because a rebuild under a press lost the click (Windows CI flake, step 3); the same class as the TV setup's lost click of 5.24.4.
+

@@ -151,10 +151,19 @@ only while one is showing, and nothing of it is stored.
 
 ### Effects
 
-Effect looks beyond flames are one-pass kinds, one file each in `src/render/effectKinds/`, each adding itself to
-`_FX_KIND_FRAG`. `_fxShader` builds every effect shader with a fixed program name, `fx-<kind><pass>`, so the GPU program cache hits whatever order kinds are first used in. Effect programs are ES 3.00 on WebGL2 (`_fxEs3`). Under the splash `bootUnderSplash` (`playerWindow.js`) compiles only the open map's kinds, and each is compiled in the TV window at once (`tvWarmEffectKind`); `fxWhenIdle` in `effects.js` compiles every other kind after 1.5 s without input, longest source first, so a new kind is warmed with no extra line. The shared prefix in `effectShaderKinds.js` gives them `uHub` (the web hub: the outer ring's area centroid
-moved up 8% of its height), `uInR` (the shape's depth, from `ringsInRadius` in `shapeHit.js`) and `fit(ref, lo)`, which
-scales edge work down on thin shapes. It also carries the cloud helpers `sN`, `drift` and `cellsF`: faint patches riding the drift, each opening and closing on its own timer. Darkness, Fog cloud (`fogCloud.js`) and Poison cloud (`poisonCloud.js`, kind `miasma`) draw them; every cloud takes the Rolling edge. The palette renders sections from each material's `group` (Ground, Cloud, Marks; Light
+Every effect but Web and Area is a template material (`effectTemplate.js`): one fragment source of steps, each written
+once and set by uniforms from the record's `steps` (`fxtUniforms`), compiled as one program per base (`template-surface`,
+`template-cloud`, `template-flame`). Thorns and Tentacles draw a special layer of their own over it (`effectKinds/`, kind
+in `layer`); Web and Area are programs of their own. A material draws with `fxtPrograms(record)`, one mesh each.
+`_fxShader` builds every program with a fixed name, `fx-<program><pass>`, so the GPU program cache hits whatever order they
+are first used in. Effect programs are ES 3.00 on WebGL2 (`_fxEs3`); the template's loops run to uniforms, which only ES
+3.00 allows. Under the splash `bootUnderSplash` (`playerWindow.js`) compiles only the open map's programs, and each is
+compiled in the TV window at once (`tvWarmEffectKind`); `fxWhenIdle` in `effects.js` compiles every other program after
+1.5 s without input, longest source first. The shared prefix in `effectShaderKinds.js` gives them `uHub` (the web hub: the
+outer ring's area centroid moved up 8% of its height), `uInR` (the shape's depth, from `ringsInRadius` in `shapeHit.js`)
+and `fit(ref, lo)`, which scales edge work down on thin shapes. The template carries the cloud parts: `drift`, and faint
+patches riding it, each opening and closing on its own timer, which Darkness, Fog cloud and Poison cloud draw; every
+cloud takes the Rolling edge. The palette renders sections from each material's `group` (Ground, Cloud, Marks; Light
 is a mark). Every effect and light relights the grid at its edge: `grid.js` builds a falloff mask per shape and cell size
 (the shape less its blurred copy) and draws the lines in the material's colour, and `lights.js` marks the grid dirty.
 `shapeSelect.js` outlines a held effect in its material's colour. Claude's effect tools take a material by key or by its

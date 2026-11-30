@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 5 open items; IDs run to 324."
+description: "Open work only. 4 open items; IDs run to 324."
 metadata: 
   node_type: memory
   type: project
@@ -132,17 +132,6 @@ the blue tint with a blue name. Search finds across the tabs and lists each resu
 from a picked effect's popup. The 22 new icons are drawn in the design files. Turns 294's set, scoped by spells, into a
 framework of every damage type on the ground and in the air, which a DM fills with any effect. Needs a spec.
 **Prep · Polish · DM only**
-
----
-
-### 324. A new way to build and draw effect shaders
-Filed 2026-11-29. Every effect is its own shader program, and each new effect or edge makes start-up and the TV slower to
-get ready. The cost keeps coming back one effect at a time: Thorns slowed the map until 5.24.2 compiled effects in the
-background, and in 5.24.3 the two-map TV stayed dark for minutes on a machine without a real GPU until its halves did the
-same. Each fix so far patches one effect or one window. The item is one architecture for how effect shaders are built,
-compiled, shared between windows and drawn, so that adding an effect costs no start-up time and no per-effect tuning.
-**Needs a technical plan before a build.**
-**Upkeep · Play**
 
 ---
 

@@ -18,16 +18,18 @@ test('an unknown material previews as fire', () => {
   assert.strictEqual(effectEdgeRgb('lava'), effectEdgeRgb('fire'));
 });
 
-test('each material has a kind and the label the DM sees', () => {
+test('each material has a kind, a base or layer, and the label the DM sees', () => {
   const { effectMaterial } = require('../src/render/effectMaterials');
-  const got = Object.fromEntries(Object.entries(EFFECT_MATERIALS).map(([k, m]) => [k, [m.kind, m.label]]));
+  const got = Object.fromEntries(Object.entries(EFFECT_MATERIALS).map(([k, m]) => [k, [m.kind, m.base || null, m.layer || null, m.label]]));
   assert.deepStrictEqual(got, {
-    fire: ['flame', 'Fire'], acid: ['flame', 'Acid'], area: ['ward', 'Area'], terrain: ['rough', 'Difficult terrain'],
-    ice: ['frost', 'Ice'], web: ['orbweb', 'Web'], grease: ['tar', 'Grease'], radiant: ['radiance', 'Radiant ground'],
-    tentacles: ['tentacles', 'Tentacles'], thorns: ['thorns', 'Thorns'], darkness: ['billows', 'Darkness'],
-    fogcloud: ['fogbank', 'Fog cloud'], poisoncloud: ['miasma', 'Poison cloud'],
+    fire: ['template', 'flame', null, 'Fire'], acid: ['template', 'flame', null, 'Acid'], area: ['ward', null, null, 'Area'],
+    terrain: ['template', 'surface', null, 'Difficult terrain'], ice: ['template', 'surface', null, 'Ice'], web: ['orbweb', null, null, 'Web'],
+    grease: ['template', 'surface', null, 'Grease'], radiant: ['template', 'surface', null, 'Radiant ground'],
+    tentacles: ['template', 'surface', 'tentacles', 'Tentacles'], thorns: ['template', 'surface', 'thorns', 'Thorns'],
+    darkness: ['template', 'cloud', null, 'Darkness'], fogcloud: ['template', 'cloud', null, 'Fog cloud'],
+    poisoncloud: ['template', 'cloud', null, 'Poison cloud'],
   });
-  assert.strictEqual(effectMaterial('lava').kind, 'flame');
+  assert.strictEqual(effectMaterial('lava').label, 'Fire');
 });
 
 test('area and difficult terrain have their own outline colours', () => {

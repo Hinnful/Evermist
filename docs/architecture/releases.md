@@ -11,8 +11,7 @@ A push to that branch runs the release pipeline. It looks at `package.json`'s ve
 version has no tag yet, it treats the push as a release. A change that bumps nothing skips
 straight to the landing step and builds nothing.
 
-What happens then, in order. The unit tests run first, on one machine, because there is no point
-building anything if the arithmetic is wrong. Then the gate (`gate.yml` builds the installers, `rig.yml` drives the app) runs on Windows, macOS
+What happens then, in order. The gate (`gate.yml` builds the installers, `rig.yml` drives the app) runs on Windows, macOS
 and Linux at once. On each platform one machine builds the installer and checks its update
 pointer, and another builds the packaged app and drives it through the rig: the blocker set on
 Windows and Mac, `launch` alone on Linux, whose runner has no graphics card and draws at five
@@ -61,7 +60,7 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
 
 1. **Decide.** Is there an untagged version? Did the rig change? Do the branch, the version and
    the files agree?
-2. **Unit tests, lint and the size guards**, side by side.
+2. **Unit tests, lint and the size guards** (`verify`), side by side with the gate, the rig and the update proofs, which start after `decide`; a red unit test still blocks land.
 3. **The gate**, only for a new version or a rig change: Windows, Mac and Linux each build the
    installer, and the rig drives the packaged app, no sharding: `blockers` (launch, prep, a table
    session, work kept) on Windows and Mac, `launch` alone on Linux. A run whose app never started
@@ -75,6 +74,8 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    from the landed commit to GitHub Pages. `site/` is outside `build.files`, ships in no installer and
    takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
+
+**A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Mac 5, Linux 2) and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
 workflow runs on a release or change push. `platformrig/**` runs the gate's three installers,

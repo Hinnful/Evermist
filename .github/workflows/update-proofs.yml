@@ -39,7 +39,7 @@ jobs:
             script: tools/linux-update-proof.js
             run: xvfb-run -a -s "-screen 0 1024x768x24"
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 8
     defaults:
       run:
         shell: bash

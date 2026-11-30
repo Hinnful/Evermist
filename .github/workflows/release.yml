@@ -37,6 +37,7 @@ jobs:
   decide:
     name: Check version, branch and notes
     runs-on: ubuntu-latest
+    timeout-minutes: 1
     permissions:
       contents: read
     outputs:
@@ -117,6 +118,7 @@ jobs:
     name: Unit tests and lint
     needs: decide
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
         with:
@@ -140,6 +142,7 @@ jobs:
     name: Size guards
     needs: decide
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v5
         with:
@@ -157,6 +160,7 @@ jobs:
     name: Components page
     needs: decide
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v5
         with:
@@ -183,7 +187,7 @@ jobs:
   # "Gate / Windows", "Gate / Mac" and "Gate / Linux".
   gate:
     name: Gate
-    needs: [decide, verify]
+    needs: decide
     if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
     uses: ./.github/workflows/gate.yml
     secrets: inherit
@@ -191,7 +195,7 @@ jobs:
   # The rig's blocker set against the packaged app: Windows and Mac the full set, Linux launch only.
   gate-rig:
     name: Gate
-    needs: [decide, verify]
+    needs: decide
     if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
     uses: ./.github/workflows/rig.yml
     secrets: inherit
@@ -199,7 +203,7 @@ jobs:
   # Every platform walks back and forward through its own update path, which the rig never touches.
   update:
     name: Prove updates
-    needs: [decide, verify]
+    needs: decide
     if: needs.decide.outputs.release == 'true'
     uses: ./.github/workflows/update-proofs.yml
 
@@ -228,6 +232,7 @@ jobs:
       (needs.update.result == 'success' || (needs.update.result == 'skipped' &&
         needs.decide.outputs.release != 'true'))
     runs-on: ubuntu-latest
+    timeout-minutes: 1
     permissions:
       contents: write
       actions: read   # the run's own job list, for the check below
@@ -271,6 +276,7 @@ jobs:
     # a change skips would skip this one too: the first home page landed and never went live.
     if: ${{ !cancelled() && needs.land.result == 'success' && needs.decide.outputs.site == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions:
       pages: write
       id-token: write
@@ -295,6 +301,7 @@ jobs:
     needs: [decide, land]
     if: needs.decide.outputs.release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions:
       contents: write
     steps:
@@ -407,6 +414,7 @@ jobs:
       needs.land.result == 'success' &&
       needs.publish.result != 'failure' && needs.publish.result != 'cancelled'
     runs-on: ubuntu-latest
+    timeout-minutes: 1
     permissions:
       contents: write   # git push --delete, with the checkout's credentials
     steps:

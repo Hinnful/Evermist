@@ -1,7 +1,7 @@
 'use strict';
 // effectsBarFire.js — the toolbar burns while Effects mode is on: a band of the current material's real effect on the
-// bar's own border, which takes the material's colour (effectsTool.js): a flame with the app's own two fragment passes,
-// any other kind with its own one-pass shader (effectShaderKinds.js), each fed the material's record. A UI decoration, so it has a small canvas and WebGL context of its own (not the map's PixiJS one), sized to the bar plus a margin, under
+// bar's own border, which takes the material's colour (effectsTool.js): the material's own programs (effectTemplate.js's
+// fxtPrograms), each fed the material's record. A UI decoration, so it has a small canvas and WebGL context of its own (not the map's PixiJS one), sized to the bar plus a margin, under
 // the bar and out of the pointer's way. The DM window only.
 // ⚠ IT RUNS ITS LOOP ONLY WHILE THE MODE IS ON OR FADING. Off, there is no frame request and no draw.
 
@@ -13,8 +13,9 @@ const BF_FRAME_MS = 33;    // a decoration needs no more than ~30 frames a secon
 const BF_VERT = 'attribute vec2 aVertexPosition; uniform vec2 uRes; varying vec2 vMap; void main(){ vMap=aVertexPosition; vec2 c=aVertexPosition/uRes*2.0-1.0; gl_Position=vec4(c.x,-c.y,0.,1.); }';
 
 // Light has no record in EFFECT_MATERIALS (it is a light, not an effect), so the band gets a soft one of its
-// own: the fire's passes with a pale-yellow ramp, no toon, no smoke, a low flicker.
+// own: the fire's flame with a pale-yellow ramp, no toon, no smoke, a low flicker.
 const BF_LIGHT = {
+  kind: 'template', base: 'flame', steps: { flame: { HashK: [0.1031, 0.1030, 0.0973] } },
   warm: 0.6,
   ramp: new Float32Array([0.10, 0.08, 0.02,  0.45, 0.38, 0.12,  0.85, 0.72, 0.35,  1.0, 0.88, 0.55,  1.0, 0.95, 0.75,  1.0, 0.99, 0.92]),
   look: { heightMul: 0.55, diss: 0.5, smoke: 0, haze: 0, spark: 0,
@@ -23,7 +24,7 @@ const BF_LIGHT = {
           toon: 0, core: 0.3, spill: 0.2, flicker: 0.15, scorch: 0, drift: 0.5 },
 };
 
-let _bf = null;            // { cv, gl, light, dark, kinds, buf } once built; kinds holds each other kind's program, or null
+let _bf = null;            // { cv, gl, progs, buf } once built; progs holds each program by name, or null
 let _bfBroken = false;
 let _bfHeat = 0;           // 0..1, eased toward _bfOn
 let _bfOn = false;
@@ -84,28 +85,32 @@ function _bfBuild() {
   const opts = { premultipliedAlpha: true, alpha: true };
   const gl = cv.getContext('webgl2', opts) || cv.getContext('webgl', opts);
   if (!gl) { _bfBroken = true; return null; }
-  const light = _bfProgram(gl, _FX_FRAG_LIGHT), dark = _bfProgram(gl, _FX_FRAG_DARK);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); _bf = null; });
   row.insertBefore(cv, row.firstChild);
-  return { cv, gl, light, dark, kinds: {}, buf: gl.createBuffer() };
+  return { cv, gl, progs: { 'template-flame': _bfProgram(gl, fxtSource('template-flame')) }, buf: gl.createBuffer() };
 }
 
-// The band's fire under the splash (playerWindow.js), so the first press of Effects never waits on it, and every
-// other kind's program one at a time while the DM is idle (effectsBarFireWarmNext): all of them under the splash cost
+// The band's program by name, built on first use.
+function _bfProg(name) {
+  if (!(name in _bf.progs)) _bf.progs[name] = _bfProgram(_bf.gl, name.startsWith('template-') ? fxtSource(name) : _FX_KIND_FRAG[name]);
+  return _bf.progs[name];
+}
+
+// The band's flame under the splash (playerWindow.js), so the first press of Effects never waits on it, and every
+// other program one at a time while the DM is idle (effectsBarFireWarmNext): all of them under the splash cost
 // the first launch after an update seconds. A material picked before its program is built shows once it is.
 function effectsBarFireBuild() {
   if (isPlayer || isPane || _bfBroken) return;
   if (!_bf) _bf = _bfBuild();
-  if (_bf) { _bfReady(_bf.light, true); _bfReady(_bf.dark, true); }
+  if (_bf) _bfReady(_bf.progs['template-flame'], true);
 }
 
 // The next kind's program built now; false when none is left.
 function effectsBarFireWarmNext() {
   if (isPlayer || isPane || _bfBroken || !_bf) return false;
-  const kind = Object.keys(_FX_KIND_FRAG).find(k => !(k in _bf.kinds));
-  if (!kind) return false;
-  _bf.kinds[kind] = _bfProgram(_bf.gl, _FX_KIND_FRAG[kind]);
-  _bfReady(_bf.kinds[kind], true);
+  const name = FXT_BASES.map(b => 'template-' + b).concat(Object.keys(_FX_KIND_FRAG)).find(k => !(k in _bf.progs));
+  if (!name) return false;
+  _bfReady(_bfProg(name), true);
   return true;
 }
 
@@ -144,21 +149,25 @@ function _bfLoad(prog, rings, w, h, quad) {
   return { cx: cx / i, cy: cy / i };
 }
 
-// One flame pass over the band.
-function _bfPass(prog, rings, t, w, h) {
-  const gl = _bf.gl, u = prog.u, g = BF_CELL;
-  const light = currentMaterial === 'light', m = light ? BF_LIGHT : effectMaterial(currentMaterial), L = m.look;
-  const c = _bfLoad(prog, rings, w, h, (x1, y1, x2, y2) => [x1 - g * 0.9, y1 - g * 2.7, x2 + g * 0.9, y2 + g * 0.9]);
-  const f1 = (k, x) => { if (u[k]) gl.uniform1f(u[k], x); };
-  const f3 = (k, x) => { if (u[k]) gl.uniform3fv(u[k], x); };
-  f1('uTime', t); f1('uHeight', Math.max(8, Math.min(140, g * 0.55 * L.heightMul))); f1('uSpeed', FX_LOOK.speed);
-  f1('uAlong', 2.2 / Math.max(24, g)); f1('uDiss', L.diss); f1('uWarm', m.warm);
-  if (u.uRamp) gl.uniform3fv(u.uRamp, light ? m.ramp : effectRamp(currentMaterial));
-  f1('uFill', FX_LOOK.fill); f1('uG', g); f1('uSpark', L.spark); f1('uSmoke', L.smoke); f1('uHaze', L.haze);
-  gl.uniform2f(u.uCentroid, c.cx, c.cy);
-  f3('uSparkCol', L.sparkCol); f3('uSmokeCol', L.smokeCol); f3('uSteamCol', L.steamCol);
-  for (const k of ['steam', 'liquid', 'bub', 'bubSize', 'toon', 'core', 'spill', 'flicker', 'scorch', 'drift']) {
-    f1('u' + k[0].toUpperCase() + k.slice(1), L[k]);
+// The template's pass over the band: the material's uniforms, and a flame's look as on the map.
+function _bfTemplatePass(prog, rings, t, w, h, m) {
+  const gl = _bf.gl, u = prog.u, g = BF_CELL, L = m.look;
+  const c = _bfLoad(prog, rings, w, h, (x1, y1, x2, y2) => (L ? [x1 - g * 0.9, y1 - g * 2.7, x2 + g * 0.9, y2 + g * 0.9] : [0, 0, w, h]));
+  if (!prog.looks) prog.looks = new Map();
+  if (!prog.looks.has(m)) prog.looks.set(m, fxtLookUniforms(m));
+  fxtSetGl(gl, u, prog.looks.get(m));
+  _bfKindUniforms(prog, rings, t, c);
+  if (L) {
+    const f1 = (k, x) => { if (u[k]) gl.uniform1f(u[k], x); };
+    const f3 = (k, x) => { if (u[k]) gl.uniform3fv(u[k], x); };
+    f1('uHeight', Math.max(8, Math.min(140, g * 0.55 * L.heightMul))); f1('uSpeed', FX_LOOK.speed);
+    f1('uAlong', 2.2 / Math.max(24, g)); f1('uDiss', L.diss); f1('uWarm', m.warm);
+    if (u.uRamp) gl.uniform3fv(u.uRamp, m === BF_LIGHT ? m.ramp : effectRamp(currentMaterial));
+    f1('uFill', FX_LOOK.fill); f1('uSpark', L.spark); f1('uSmoke', L.smoke); f1('uHaze', L.haze);
+    if (u.uCentroid) gl.uniform2f(u.uCentroid, c.cx, c.cy);
+    f3('uSparkCol', L.sparkCol); f3('uSmokeCol', L.smokeCol); f3('uSteamCol', L.steamCol);
+    for (const k of ['steam', 'liquid', 'bub', 'bubSize', 'toon', 'core', 'spill', 'flicker', 'scorch', 'drift',
+      'edgeReach', 'edgeFreq', 'edgeSpeed', 'edgeBreath', 'edgeBorder']) f1('u' + k[0].toUpperCase() + k.slice(1), L[k] || 0);
   }
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
@@ -166,8 +175,12 @@ function _bfPass(prog, rings, t, w, h) {
 // Any other kind's one pass over the band, with the uniforms effects.js gives it on the map: the outer ring's length,
 // the hub (the bar's centre), and the band's half width as the shape's depth, so a look scales its edge work to fit.
 function _bfKindPass(prog, rings, t, w, h) {
-  const gl = _bf.gl, u = prog.u, g = BF_CELL, m = effectMaterial(currentMaterial), outer = rings[0];
   const c = _bfLoad(prog, rings, w, h, () => [0, 0, w, h]);
+  _bfKindUniforms(prog, rings, t, c);
+  _bf.gl.drawArrays(_bf.gl.TRIANGLES, 0, 6);
+}
+function _bfKindUniforms(prog, rings, t, c) {
+  const gl = _bf.gl, u = prog.u, g = BF_CELL, m = effectMaterial(currentMaterial), outer = rings[0];
   let perim = 0;
   for (let i = 0; i < outer.length; i++) {
     const a = outer[i], b = outer[(i + 1) % outer.length];
@@ -176,8 +189,7 @@ function _bfKindPass(prog, rings, t, w, h) {
   const f1 = (k, x) => { if (u[k]) gl.uniform1f(u[k], x); };
   f1('uTime', t); f1('uG', g); f1('uPerim', perim); f1('uInR', BF_PAD);
   if (u.uTint) gl.uniform3fv(u.uTint, m.tint || [1, 1, 1]);
-  if (u.uHub) gl.uniform2f(u.uHub, c.cx, c.cy);
-  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  if (u.uHub && c) gl.uniform2f(u.uHub, c.cx, c.cy);
 }
 
 function _bfDraw(now) {
@@ -208,21 +220,15 @@ function _bfDraw(now) {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.BLEND);
-  const kind = currentMaterial === 'light' ? 'flame' : effectMaterial(currentMaterial).kind;
-  if (kind !== 'flame') {
-    // Built on first use; one that fails to build leaves the border in the material's colour alone.
-    if (!(kind in _bf.kinds)) _bf.kinds[kind] = _FX_KIND_FRAG[kind] ? _bfProgram(gl, _FX_KIND_FRAG[kind]) : null;
-    if (!_bfReady(_bf.kinds[kind])) return;
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // the kinds paint premultiplied, over
-    _bfKindPass(_bf.kinds[kind], rings, now / 1000, cssW, cssH);
-    return;
-  }
-  if (_bf.light.failed || _bf.dark.failed) { _bfBroken = true; return; }
-  if (!_bfReady(_bf.light) || !_bfReady(_bf.dark)) return;
-  gl.blendFunc(gl.ONE, gl.ONE);
-  _bfPass(_bf.light, rings, now / 1000, cssW, cssH);
-  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  _bfPass(_bf.dark, rings, now / 1000, cssW, cssH);
+  const m = currentMaterial === 'light' ? BF_LIGHT : effectMaterial(currentMaterial);
+  // Built on first use; one that fails to build leaves the border in the material's colour alone.
+  const progs = fxtPrograms(m).map(_bfProg);
+  if (!progs.every(p => _bfReady(p))) return;
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);   // every program paints premultiplied, over
+  progs.forEach((p, i) => {
+    if (i === 0 && m.kind === 'template') _bfTemplatePass(p, rings, now / 1000, cssW, cssH, m);
+    else _bfKindPass(p, rings, now / 1000, cssW, cssH);
+  });
 }
 
 function _bfFrame(now) {

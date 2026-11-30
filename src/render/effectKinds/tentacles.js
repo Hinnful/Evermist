@@ -1,7 +1,7 @@
 'use strict';
-// tentacles.js — Tentacles, the 'tentacles' kind: a black glossy pool with a ragged edge, about a dozen tentacles
-// writhing out of it over a back layer of small ones, rings where they break the surface, bubbles and a pink rim.
-// Ported from item 294's board 4 (`tentB`), in lab pixels on a 36px cell (effectShaderKinds.js).
+// tentacles.js — Tentacles' layer: about a dozen tentacles writhing over a back layer of small ones, drawn over the
+// black glossy pool, its rings, bubbles and pink rim that the template lays (effectMaterials.js). Ported from item 294's
+// board 4 (`tentB`), in lab pixels on a 36px cell (effectShaderKinds.js).
 
 _FX_KIND_FRAG.tentacles = _FX_KIND_COMMON + `
 float wrapA(float x){ return mod(x + 3.14159, 6.28318) - 3.14159; }
@@ -59,35 +59,19 @@ void main(){
   K = uG / 36.;
   vec2 p = vMap / K;
   float t = uTime;
-  float per; float d = sdLab(p, per);
+  float d = sdLab(p);
   if (d > 16.) discard;
-  float se = fit(8., .4);
-  // The black pool, with slow sheen and rings spreading from where the tentacles rise.
-  float dd = ragged(p, d, 10. * fit(30., .15));
-  float mm = smoothstep(.6, -.6, dd);
-  over(vec3(.02, .01, .03), .88 * mm);
-  float sh = fbm(p * .025 + vec2(t * .05, -t * .035));
-  over(vec3(.38, .22, .4), smoothstep(.58, .74, sh) * .35 * mm);
-  over(vec3(.85, .7, .9), smoothstep(.72, .78, sh) * .25 * mm);
-  vec2 rc0 = floor(p / 39.);
-  float ring = 0.;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++){
-    vec2 ci = rc0 + vec2(float(x), float(y));
-    vec2 o = (ci + .3 + .4 * h22(ci + 3.)) * 39.;
-    float ph = fract(t * .25 + hash(ci));
-    ring = max(ring, band(length(p - o) - 6. - ph * 22., .8) * (1. - ph));
-  }
-  over(vec3(.6, .4, .62), ring * .45 * mm);
+  float dd = ragged(p, d, 10. * fit(30., .15)), mm = smoothstep(.6, -.6, dd), se = fit(8., .4);
   tf2(p + 23., t * .9, mm);
   tf(p, t, mm);
-  // Bubbles swelling and bursting on the surface.
+  // Bubbles swelling and bursting on the surface, over the tentacles.
   vec2 bc = floor(p / 9.); float bh = hash(bc + 31.);
   float bl = fract(t * .4 + bh);
   vec2 bo = (bc + .5 + .3 * (h22(bc + 2.) - .5)) * 9.;
   float br = 2.2 * smoothstep(0., .5, bl) * (1. - bl);
   over(vec3(.7, .5, .72), band(length(p - bo) - br, .5) * step(.86, bh) * .7 * mm);
-  over(vec3(0.), band(dd + 1.6 * se, 2.6 * se) * .8);
-  over(vec3(.9, .4, .64), band(dd + 1.6 * se, 1. * se) * .9);
+  // Under the template's rim, which the tentacles used to pass beneath: faded by what the rim covers.
+  col *= (1. - band(dd + 1.6 * se, 2.6 * se) * .8) * (1. - band(dd + 1.6 * se, 1. * se) * .9);
   if (col.a <= .001) discard;
   gl_FragColor = col;
 }`;

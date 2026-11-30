@@ -278,7 +278,9 @@ module.exports = async function tableSession(rig) {
     rig.check(!!shown, '4: the TV still shows fog over the room the DM revealed (' + await lib.tvFog(player, r.cx, r.cy) + ')');
     rig.check(!!(await tvFogged(rooms[1].cx, rooms[1].cy)), '4: the room next to the revealed one is no longer fogged on the TV');
     // Painted through the TV's own view: the revealed room is clear and its neighbour is fogged where each is on screen.
-    await lib.settle(player, '!viewportDirty && !fogDirty && !fogTransRafId', 30000);
+    // The TV's own fade, never `fogTransRafId` or the dirty flags: those are the DM's clock, and the TV re-dirties its
+    // fog every frame, so a wait on them ran its whole bound on every run.
+    await lib.settle(player, '!pixiPlayerFogChanging()', 30000);
     const on = await lib.poll(async () => {
       const a = await player.evaluate('__rigPainted(' + Math.round(r.cx) + ',' + Math.round(r.cy) + ')');
       const b = await player.evaluate('__rigPainted(' + Math.round(rooms[1].cx) + ',' + Math.round(rooms[1].cy) + ')');
@@ -516,6 +518,10 @@ module.exports = async function tableSession(rig) {
 
   // ── 14. Two maps ──────────────────────────────────────────────────────────
   await lib.step(rig, '14: two maps', async () => {
+    // ⚠ A STEP WHOSE PRECONDITION FAILED STOPS AT ONCE. In Manual the TV is sent nothing, so each wait below would run
+    // its whole two minutes and then fail for a reason step 13 already named.
+    if (!rig.check(await dm.evaluate('autoSync') === true, '14: precondition: Updates is still on Manual after step 13, ' +
+      'so the TV is sent no map and the two maps cannot be checked')) return;
     await lib.openPane(dm, 'scene');
     await u.click('#btn-two-maps');
     // The empty column picks the map once it is up: a pick made before it is ready is replaced by its saved one.

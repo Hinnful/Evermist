@@ -128,6 +128,10 @@ function parseArgs(argv) {
       a.screens = parseInt(t.slice(10), 10);
       if (!(a.screens >= 1 && a.screens <= 4)) throw new Error('--screens wants a count from 1 to 4');
     }
+    else if (t === '--budget') {
+      a.budgetMin = Number(argv[++i]);
+      if (!(a.budgetMin > 0)) throw new Error('--budget wants the first pass\'s minutes, e.g. 8');
+    }
     else if (t === '--visible') a.visible = true;
     else if (t === '--low-priority') a.lowPriority = true;
     else if (t.startsWith('--')) throw new Error('unknown flag ' + t);
@@ -141,8 +145,8 @@ function parseArgs(argv) {
 const SCEN_DIR = path.join(__dirname, 'scenarios');
 const BLOCKERS_DIR = path.join(SCEN_DIR, 'blockers');
 
-// The release blockers, in the order they run: the app starts, a map can be prepared, a table
-// session works, and the DM's work survives a restart and a backup.
+// The release blockers, in the order they run: the app starts, every effect builds in time, a map can be prepared, a
+// table session works, and the DM's work survives a restart and a backup.
 const BLOCKERS = ['launch', 'prep', 'example-map', 'table-session', 'keeps-work'];
 const blockerFiles = () => BLOCKERS.map(b => path.join(BLOCKERS_DIR, b + '.js'));
 
@@ -1032,6 +1036,7 @@ async function main() {
   const stopParker = () => { if (parker) try { parker.kill(); } catch (_) {} };
   process.once('exit', stopParker);
 
+  const pass = armFirstPass(args.budgetMin);
   let bootFailures = 0;
   let rerunsLeft = MAX_RERUNS;
   const flakes = [];
@@ -1107,9 +1112,11 @@ async function main() {
     // and a report that exists only afterwards says nothing about a run that hangs, nor about
     // WHICH scenario a random failure landed in. The end-of-run report keeps the verdict alone.
     console.log('── ' + name);
+    pass.scenario = name;
 
     let firstFailure = null;     // what the first attempt said, once a rerun is under way
     for (let attempt = 1; ; attempt++) {
+      if (attempt > 1) pass.rerunFrom = Date.now();
       const firstNote = tally.notes.length;
       const firstFail = tally.fails.length;
       const firstErr = tally.consoleErrors.length;
@@ -1120,6 +1127,7 @@ async function main() {
       // attemptScenario throws: the same fault three times running is the machine.
       const profileName = attempt === 1 ? PROFILE_DIR : PROFILE_DIR + '-2';
       const done = await attemptScenario(file, name, path.join(outDir, name, profileName));
+      if (pass.rerunFrom) { pass.rerunMs += Date.now() - pass.rerunFrom; pass.rerunFrom = 0; }
       const failed = tally.fails.length > firstFail;
       const lines = tally.fails.slice(firstFail);
       if (!failed && tally.consoleErrors.length === firstErr) dropProfiles(path.join(outDir, name), profileName);
@@ -1197,6 +1205,27 @@ function armWatchdog(scenarioCount) {
   }, ms);
   watchdog.unref();
   return ms;
+}
+
+// ⚠ A BUDGET, unlike the watchdog: `--budget N` (rig.yml, per platform) fails the run once its first pass has
+// taken N minutes. A scenario's rerun is not counted; it has its own allowance in the job's limit, outside the
+// release run's 15 minutes (test/ciTimeLimits.test.js). The message never says "could not start the app", so
+// rig.yml does not rerun the set for it.
+function armFirstPass(minutes) {
+  const pass = { scenario: '', rerunMs: 0, rerunFrom: 0 };
+  if (!minutes) return pass;
+  const start = Date.now();
+  const timer = setInterval(() => {
+    const spent = Date.now() - start - pass.rerunMs - (pass.rerunFrom ? Date.now() - pass.rerunFrom : 0);
+    if (spent <= minutes * 60000) return;
+    const said = 'the first pass ran past its ' + minutes + '-minute budget, in ' + pass.scenario;
+    console.log('FAIL ' + said);
+    annotate('error', 'Rig budget', said + ' on ' + platformName());
+    killAll();
+    process.exit(1);
+  }, 1000);
+  timer.unref();
+  return pass;
 }
 
 function die(err) {

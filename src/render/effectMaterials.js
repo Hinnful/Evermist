@@ -1,18 +1,31 @@
 'use strict';
-// effectMaterials.js — what an effect is made of: the colour ramp it burns through, its warmth,
-// the grid colour inside it, and the look its shader passes draw. One record per material.
-
-// A material is a warmth (0 = red ember, 1 = white-hot), the six-stop ramp its border burns
-// through (coolest first, then three rising stops, then the two the hottest core mixes between
-// under `warm`), the grid relight colour, and `look`: the uniforms effectShader.js reads.
-//
-// ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED in `.claude/private/design/item-46/acid-lab.html`.
-// Change one only on a fresh look call. A term a material does not use is 0, which skips it.
-// `kind` picks the shader: 'flame' reads ramp and look, 'ward' reads `tint`, the rest carry their own colours.
+// effectMaterials.js — what an effect is made of: its one colour, its palette group, and the look it draws.
+// `kind: 'template'` draws with the effect template (effectTemplate.js) from its `base`, with the `steps` it lists, each
+// setting named by the template uniform it sets without the u; `layer` names a special layer drawn over it. Web and Area
+// are kinds of their own, Area reading `tint`. A flame adds its warmth (0 ember, 1 white-hot), the six-stop ramp its border
+// burns through (coolest first; the hottest two mixed under `warm`) and `look`, its flame's amounts.
+// ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED on the boards each record names. Change one only on a fresh look call.
+// A stored effect keeps only its material's name, so a previous release reads every map unchanged.
 // `edge` (= `grid`) is its one colour everywhere; `group` its palette section: ground, cloud or marks.
+
+// Settings the template records share (effectTemplate.js reads them as uniforms).
+function _fxDir(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
+// A surface's relief: its height and two neighbours `step` lab px across and down, for its lighting.
+function _fxRelief(step) { return [{ Mul: 1, T: 1 }, { Mul: 1, T: 1, Off: [step, 0] }, { Mul: 1, T: 1, Off: [0, step] }]; }
+// Light shafts slanting along (x, y): the pattern stretched across them.
+function _fxShaft(x, y) { const l = Math.hypot(x, y), sx = x / l, sy = y / l; return [0.035 * sy, 0.006 * sx, -0.035 * sx, 0.006 * sy]; }
+// The Rolling edge every cloud takes: slow waves driven by the cloud's own body noise.
+function _fxRoll() { return { EdgeAmp: 22, EdgeFit: [60, 0.1], EdgeF: 0.02, EdgeCloud: 1, EdgeSet: 1 }; }
+// A colour aired out toward grey and lifted, as Poison cloud's gas.
+function _fxAir(c, k) { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, g = [0.92, 1.05, 0.9];
+  return c.map((v, i) => (v + (l * g[i] - v) * 0.25 * k) * (1 + 0.15 * k)); }
+
+// The flame step, with the flame's own hash, so Fire and Acid keep their noise.
+const _FX_FLAME = { flame: { HashK: [0.1031, 0.1030, 0.0973] } };
+
 const EFFECT_MATERIALS = {
   fire: {
-    kind: 'flame', label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
+    kind: 'template', base: 'flame', steps: _FX_FLAME, label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
     ramp: [[0.06, 0.0, 0.0], [0.62, 0.05, 0.0], [1.0, 0.30, 0.03],
            [1.0, 0.64, 0.14], [1.0, 0.84, 0.42], [1.0, 0.97, 0.85]],
     look: { heightMul: 0.80, diss: 0.60, smoke: 0.35, haze: 0, spark: 0,
@@ -21,7 +34,7 @@ const EFFECT_MATERIALS = {
             toon: 0.8, core: 0.45, spill: 0.35, flicker: 0.6, scorch: 0.6, drift: 1.0 },
   },
   acid: {
-    kind: 'flame', label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
+    kind: 'template', base: 'flame', steps: _FX_FLAME, label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
     ramp: [[0.04, 0.03, 0.0], [0.25, 0.30, 0.02], [0.60, 0.80, 0.05],
            [0.85, 1.0, 0.2], [0.95, 1.0, 0.5], [1.0, 1.0, 0.85]],
     look: { heightMul: 0.28, diss: 0.30, smoke: 0.20, haze: 0, spark: 0.45,
@@ -31,22 +44,130 @@ const EFFECT_MATERIALS = {
             // The living edge picked on `.claude/private/design/item-319/` (acid-B1); a flame without it has none.
             edgeReach: 0.07, edgeFreq: 2.2, edgeSpeed: 2, edgeBreath: 0.6, edgeBorder: 0.3 },
   },
-  // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
+    // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
   area: { kind: 'ward', label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
-  terrain: { kind: 'rough', label: 'Difficult terrain', group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a' },
+  terrain: { kind: 'template', base: 'surface', label: 'Difficult terrain', group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
+    shape: { Out: 12, Tmul: 1, M: [0.6, -0.6, 0], OffA: 16, RelF: 0.035, NrmS: 30, LDir: _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9) },
+    samples: _fxRelief(1),
+    edge: { EdgeAmp: 12, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+    // ⚠ LOUD ON PURPOSE: a TV crushes contrast and colour, and the faint first look vanished there.
+    fill: { FillA: 0.42, FillC: [0.42, 0.3, 0.17], FillC2: [0.42, 0.3, 0.17] },
+    light: { ShC: [0.04, 0.03, 0.03], ShA0: 0.081, ShA1: 0.513, ShE: [0.93, 0.7], HiC: [0.95, 0.82, 0.6], HiE: [0.95, 1], HiA: 0.54 },
+    pools: { PgM: [0.014, 0, 0, 0.014], PgV: [0.03, 0], PgWa: 1.8, PgWf: 0.008, PgWv1: [0.07, 0.07], PgWo2: [3, 3], PgWv2: [-0.06, -0.06],
+      PgC1: [0.03, 0.02, 0.03], PgE1: [0.5, 0.42], PgA1: 0.6, PgC2: [0.03, 0.02, 0.03], PgE2: [0.42, 0.34], PgA2: 0.3 },
+    // The cracks ride the relief's own offset, so they heave with the lumps under them.
+    cells: [{ Mode: 1, P: 1, S: 28, Wa: 0.5, Wf: 0.03, Wo: [4, 4] }],
+    cracks: [{ K: 28, DC: [0.02, 0.015, 0.01], DW: 1.3, DA: 0.85, LC: [0.95, 0.82, 0.6], LO: 2.2, LW: 0.5, LA: 0.35, Gate: 1 }],
+    rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 1.9, RimDA: 0.95 },
+  } },
   // Picked on `.claude/private/design/item-286/` round 4.
-  ice: { kind: 'frost', label: 'Ice', group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5' },
+  ice: { kind: 'template', base: 'surface', label: 'Ice', group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
+    shape: { Out: 14, Tmul: 1, M: [0.7, -0.7, 0], Ice: 1 },
+    fill: { FillA: 0.32, FillB: 0.14, FillC: [0.42, 0.7, 0.95], FillC2: [0.42, 0.7, 0.95] },
+    cells: [{ Mode: 0, S: 46 }, { Mode: 0, S: 17, O: [7, 7] }, { Mode: 2, S: 24, Wa: 0.6, Wf: 0.02, Wo: [7, 7] }, { Mode: 0, S: 8 }],
+    cracks: [{ K: 23, DC: [0.04, 0.1, 0.22], DW: 1.6, DA: 0.35, LC: [0.88, 0.96, 1], LW: 0.55, LA: 0.8 },
+             { K: 8.5, LC: [0.85, 0.94, 1], LW: 0.3, LA: 0.35, Hash: 1 }],
+    sparkles: [{ T: 1, C: 13, R: 0.2, A: 1, Col: [1, 1, 1] }, { O: [5, 5], T: 1.3, C: 9, R: 0.3, A: 1, Col: [1, 1, 1], M: 1 }],
+    sparklesEnd: [{ O: [3, 3], T: 1.2, C: 7, R: 0.35, A: 1, Col: [1, 1, 1], M: 2 }, { O: [11, 11], T: 1.4, C: 9, R: 0.4, A: 1, Col: [1, 1, 1], M: 3 }],
+    // The blue rim round the rime, glinting crystal by crystal.
+    rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.13], RimDO: 1.2, RimDW: 2, RimDA: 0.5, RimC: [0.3, 0.62, 1], RimO: 1.2, RimW: 0.85, RimA: 0.92,
+      GlMode: 2, GlC: [0.92, 0.98, 1], Gl1: [0.06, -0.5, 0.3, 0], Gl2: [0.5, -3, 0, 9] },
+  } },
   web: { kind: 'orbweb', label: 'Web', group: 'ground', edge: '#ece8dc', grid: '#ece8dc' },
-  grease: { kind: 'tar', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a' },
+  // Bubbling tar whose flow turns, with an amber rim (item-286 round 4, `grease4`).
+  grease: { kind: 'template', base: 'surface', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a', steps: {
+    shape: { Out: 30, Tmul: 1, SwRef: 30, M: [0.8, -0.8, 0], Flow: 1, RelF: 0.02, NrmS: 14, NrmS2: 1.8, LDir: _fxDir(-0.35, -0.45, 1) },
+    samples: _fxRelief(2),
+    // The tar creeps past the line in slow tongues, up to an eighth of a cell, and draws back.
+    edge: { Tongue: 4.5, EdgeAmp: 6, EdgeFit: [30, 0.12], EdgeF: 0.035, EdgeWob: 1 },
+    fill: { FillA: 0.95, FillC: [0.02, 0.017, 0.015], FillC2: [0.075, 0.06, 0.045], FillE: [0.35, 0.7] },
+    spots: { PgM: [0.018, 0, 0, 0.018], PgO: [3, 3], PgC1: [0, 0, 0], PgE1: [0.54, 0.6], PgA1: 0.55, PgC2: [0.12, 0.085, 0.05], PgE2: [0.36, 0.3], PgA2: 0.3 },
+    gloss: { SpC1: [0.95, 0.9, 0.8], SpP1: 160, SpA1: 0.6, SpC2: [0.3, 0.24, 0.17], SpP2: 18, SpA2: 0.18 },
+    bubbles: { BubA: 0.95, BubC: [0.1, 0.085, 0.07], BubHC: [0.97, 0.93, 0.85], BubLC: [0.4, 0.34, 0.27], BubPC: [0.55, 0.47, 0.36] },
+    inner: { InA: 0.6, InC: [0.26, 0.2, 0.13], InO: 1, InW: 1 },
+    // The amber rim, a glint running along it.
+    rim: { RimSe: 1, RimDC: [0.01, 0.008, 0.005], RimDO: 0.3, RimDW: 2, RimDA: 0.7, RimC: [0.6, 0.42, 0.2], RimO: 1.8, RimW: 0.8, RimA: 0.85,
+      GlMode: 1, GlC: [1, 0.9, 0.66], GlA: 0.6, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
+  } },
   // Picked on item 294's boards 2 (A) and 4 (B).
-  radiant: { kind: 'radiance', label: 'Radiant ground', group: 'ground', edge: '#fff2c6', grid: '#fff2c6' },
-  tentacles: { kind: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e' },
-  thorns: { kind: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f' },
-  darkness: { kind: 'billows', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff' },
+  radiant: { kind: 'template', base: 'surface', label: 'Radiant ground', group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
+    shape: { Out: 16, Tmul: 1, M: [0.7, -0.7, 0] },
+    fill: { FillA: 0.4, FillC: [1, 0.88, 0.52], FillC2: [1, 0.88, 0.52] },
+    // Light shafts slanting in from one side, drifting across the pool.
+    shafts: { PgM: _fxShaft(-0.55, 0.83), PgV: [0.05, 0], PgC1: [1, 0.95, 0.78], PgE1: [0.4, 0.7], PgA1: 0.5,
+      PgC2: [1, 0.98, 0.9], PgE2: [0.62, 0.8], PgA2: 0.25 },
+    // Dust in the beam, drifting slowly and catching the light.
+    sparkles: [{ V: [3, 5], T: 1, C: 9, R: 0.3, A: 0.9, Col: [1, 1, 1] }, { O: [4, 4], V: [-2, 3], T: 0.8, C: 14, R: 0.4, A: 0.7, Col: [1, 0.97, 0.85] }],
+    // A soft bloom spilling past the edge, a bright band just inside it, then the crisp line.
+    glow: { GlowOut: 1, GlowW: 50, GlowA: 0.4, GlowC: [1, 0.95, 0.78], RadInA: 0.45, RadInC: [1, 0.95, 0.78] },
+    rim: { RimSe: 1, RimDC: [0.08, 0.06, 0.02], RimDO: 1.6, RimDW: 2.6, RimDA: 0.45, RimC: [1, 0.99, 0.94], RimO: 1.6, RimW: 1.1, RimA: 1 },
+  } },
+  // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
+  tentacles: { kind: 'template', base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
+    shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
+    edge: { EdgeAmp: 10, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+    fill: { FillA: 0.88, FillC: [0.02, 0.01, 0.03], FillC2: [0.02, 0.01, 0.03] },
+    sheen: { PgM: [0.025, 0, 0, 0.025], PgV: [0.05, -0.035], PgC1: [0.38, 0.22, 0.4], PgE1: [0.58, 0.74], PgA1: 0.35,
+      PgC2: [0.85, 0.7, 0.9], PgE2: [0.72, 0.78], PgA2: 0.25 },
+    // Rings spreading from where the tentacles rise.
+    ripples: { RipA: 0.45, RipC: [0.6, 0.4, 0.62] },
+    rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 2.6, RimDA: 0.8, RimC: [0.9, 0.4, 0.64], RimO: 1.6, RimW: 1, RimA: 0.9 },
+  } },
+  // Dry ground: dark soil, dry patches and leaf litter; the bushes and the hedge are a layer of their own (thorns.js).
+  thorns: { kind: 'template', base: 'surface', layer: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f', steps: {
+    shape: { Out: 26, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.09, NrmS: 12, LDir: _fxDir(-0.6, -0.7, 0.8) },
+    samples: _fxRelief(1),
+    fill: { FillA: 0.8, FillC: [0.1, 0.09, 0.05], FillC2: [0.1, 0.09, 0.05] },
+    light: { ShC: [0, 0, 0], ShA1: 0.35, ShE: [0.8, 0.5], HiC: [0.29, 0.266, 0.17], HiE: [0.88, 1], HiA: 0.35 },
+    patches: { PgM: [0.04, 0, 0, 0.04], PgO: [3, 3], PgC1: [0.16, 0.11, 0.06], PgE1: [0.45, 0.62], PgA1: 0.7,
+      PgC2: [0.26, 0.18, 0.09], PgE2: [0.6, 0.72], PgA2: 0.45 },
+    leaves: { Leaf: 1, LeafC1: [0.3, 0.21, 0.1], LeafC2: [0.38, 0.26, 0.12] },
+    rim: { RimDC: [0, 0, 0], RimDO: 0.5, RimDW: 1.4, RimDA: 0.5 },
+  } },
+  darkness: { kind: 'template', base: 'cloud', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff', steps: {
+    // Slow churning billows: each point orbits out of phase with its neighbours, so eddies twist and return.
+    shape: { Out: 34, Tmul: 0.6, SwRef: 40, Churn: 1, M: [2, -6, 1], LitLin: 7 },
+    samples: [{ P: 1, F: 1, Mul: 1, T: 1.8 }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [9, 0] }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [0, 9] },
+              { P: 1, F: 1, Mul: 1, T: 1.8, Cfg: 1 }, { P: 1, F: 1, Mul: 1.6, T: 1.44, Off: [30, 30] }],
+    fields: [{ F: 0.009, S1: 1.3, B1: [0.05, 0], A2: [4, 0], B2: [0, -0.04], A: 1.6, C: [0.015, 0.01], Set1: 2, Set2: 3 },
+             { F: 0.009, S1: 1.3, B1: [0.05, 0], A2: [4, 0], B2: [0, -0.04], A: 1.6, C: [0.015, 0.01], Set1: 0, Set2: 0 }],
+    edge: _fxRoll(),
+    body: { Cc0: [0.008, 0.005, 0.018], Cc1: [0.07, 0.05, 0.12], Ce1: [-0.35, 0.55], Cs1: [1, 0.8, 0],
+      Cc2: [0.3, 0.16, 0.52], Ce2: [0.35, 0.95, 0.6], CA: [0.93, 0.93, 0] },
+    // Faint patches with a dark veil under each, so the map never shows bare.
+    patches: { Patch: 0.75, PhC: [0.4, 0.2, 0.75], PhA: 0.15, VeilC: [0.025, 0.015, 0.05], VeilA: 0.45, PkC: [0.26, 0.08, 0.44], PkA: 0.38,
+      DeepC: [0, 0, 0], DeepE: [-14, -70], DeepA: 0.38, DeepLate: 1 },
+    glow: { GlowC: [0.4, 0.2, 0.75], GlowO: 1, GlowW: 40, GlowA: 0.3 },
+    rim: { RimSe: 1, RimDC: [0.02, 0, 0.05], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.66, 0.46, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    sparklesEnd: [{ B: 1, V: [0, 5], T: 0.5, C: 27, R: 0.06, A: 0.6, Col: [0.45, 0.3, 0.75], M: 4 }],
+  } },
   // Picked on `.claude/private/design/item-294/` round 6.
-  fogcloud: { kind: 'fogbank', label: 'Fog cloud', group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6' },
+  fogcloud: { kind: 'template', base: 'cloud', label: 'Fog cloud', group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
+    shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
+    samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
+    fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
+    edge: _fxRoll(),
+    body: { Cc0: [0.5, 0.56, 0.64], Cc1: [0.74, 0.79, 0.85], Ce1: [0.3, 0.62], Cs1: [0, 0, 1],
+      Cc2: [0.93, 0.96, 1], Ce2: [0, 0.6, 0.7], Cc3: [0.45, 0.504, 0.576], Ce3: 0.45, CA: [0.92, 0.92, 0] },
+    patches: { Patch: 0.5, PDrift: -4, PhC: [0.93, 0.96, 1], PhA: 0.15, DeepC: [0.74, 0.79, 0.85], DeepE: [-12, -60], DeepA: 0.2 },
+    glow: { GlowC: [0.93, 0.96, 1], GlowO: 3, GlowW: 30, GlowA: 0.25 },
+    rim: { RimSe: 1, RimDC: [0.04, 0.06, 0.11], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.86, 0.92, 1], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
+  } },
   // Picked on `.claude/private/design/item-294-poison/` round 6.
-  poisoncloud: { kind: 'miasma', label: 'Poison cloud', group: 'cloud', edge: '#8fe060', grid: '#8fe060' },
+  poisoncloud: { kind: 'template', base: 'cloud', label: 'Poison cloud', group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
+    shape: { Out: 34, Tmul: 1, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
+    samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
+              { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],
+    fields: [{}, { F: 0.01, O: [2, 2], Set2: 1 }],
+    edge: _fxRoll(),
+    body: { Cc0: [0.104, 0.195, 0.065], Cc1: [0.28, 0.46, 0.14], Ce1: [0.1, 0.7], Cs1: [1, 0, 0],
+      Cc2: [0.6, 0.8, 0.36], Ce2: [0.55, 1, 0.55], Air: 1, CA: [0.66, 0.9, 1] },
+    patches: { Patch: 0.5, PhC: _fxAir([0.6, 0.8, 0.36], 1), PhA: 0.14 },
+    // Rings of gas swelling out from points and breaking into wisps, and a paler haze drifting on its own path.
+    rings: { Bloom: 1, BloomSC: [0.064, 0.12, 0.04], BloomRC: [0.672, 0.896, 0.4032], HzA: 0.38, HzC: _fxAir([0.6, 0.8, 0.36], 1.4) },
+    glow: { GlowC: [0.56, 0.88, 0.38], GlowO: 3, GlowW: 30, GlowA: 0.18 },
+    rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.01], RimDO: 1.5, RimDW: 2.4, RimDA: 0.55, RimC: [0.56, 0.88, 0.38], RimO: 1.5, RimW: 0.9, RimA: 0.95 },
+  } },
 };
 
 // The record for a stored name. An unknown one, from a newer release, burns as fire.

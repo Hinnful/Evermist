@@ -73,22 +73,24 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/wheelPlan.js` | Pure wheel kernel: mouse, touchpad or pinch, the zoom a delta is worth, the size steps a scroll adds up to. Tested |
 | `ui/effectsRow.js` | Effects row: the well of Select and the shape button with its list, the material button and palette, the size field |
 | `ui/effectsTool.js` | The Effects switch on the bar: the way in and out of Effects mode, its material glyph, the greyed Brush and Room |
-| `ui/effectsBarFire.js` | The bar burning while Effects mode is on: its own small canvas, the current material's passes, a fade |
+| `ui/effectsBarFire.js` | The bar burning while Effects mode is on: its own small canvas, the current material's programs, a fade |
 | `ui/effectPopup.js` | A picked effect's popup over it: material and size, By hand greyed |
 | `ui/editRow.js` | The edit row while a shape's edit is open: the Select, Pen and Bend well, Split and the booleans on the picked, Done; Enter, a held Ctrl, the press on empty map |
 | `ui/editRowPane.js` | The edit row in two-map mode: a column's row state reported up, the DM window's row drawn from the selected column's report, each click sent back to it |
 | `ui/input.js` | DM mouse/wheel/keyboard, legend. **Drag-drop is in `scenes/dragDrop.js`** |
 | `undo.js` | Undo/redo for fog edits |
-| `render/effects.js` | Map effects: the `effects` array's model and its meshes |
+| `render/effects.js` | Map effects: the `effects` array's model and its meshes, one per program a material draws with |
 | `render/weatherPlan.js` | Pure weather kernel: the six presets, strength over time, puddle and snow levels, the fade, a saved id read back. Tested |
 | `render/timeOfDayPlan.js` | Pure time-of-day kernel: the four ids, a saved id read back and written, each filter per pixel, the lamp mask, the fade's weights. Tested |
 | `render/weatherShader.js` | The weather pass's vertex and fragment shaders, Time of day's grade first. Data only |
 | `render/timeOfDay.js` | Time of day on a live window: the pick, its fade, the rooms' glow and lamp textures, the DM's animated map |
 | `render/weather.js` | Weather on a map: the meshes under the fog, the fade, the room mask, the push to the TV |
-| `render/effectMaterials.js` | One record per material: ramp, warmth, grid colour, look |
-| `render/effectShader.js` | An effect's two fragment passes and their vertex cap |
-| `render/effectShaderKinds.js` | The one-pass shaders of Area and Difficult terrain, which are not flames, and the prefix every one-pass kind shares |
-| `render/effectKinds/darkness.js` | The Darkness shader, registered in `_FX_KIND_FRAG`. One file per kind: `fogCloud.js`, `poisonCloud.js`, `ice.js`, `web.js`, `grease.js`, `radiant.js`, `tentacles.js` and `thorns.js` beside it. Data only |
+| `render/effectMaterials.js` | One record per material: its colour, and the template steps it lists with their settings (or a flame's ramp and look) |
+| `render/effectTemplate.js` | The effect template: one fragment source of steps, each written once and set by uniforms, compiled as one program per base (surface, cloud, flame); the programs a material draws with |
+| `render/effectFlame.js` | The template's flame step, Fire's and Acid's look, spliced into its source. Data only |
+| `render/effectTemplateUniforms.js` | A template material's record into the template's uniforms: its steps, its base's noise reads, zeros for the rest |
+| `render/effectShaderKinds.js` | What every effect program shares: the vertex cap, the vertex shader, the fragment prefix; and Area's one-pass shader |
+| `render/effectKinds/web.js` | Web's shader, registered in `_FX_KIND_FRAG`. One file per program of its own: the special layers `tentacles.js` and `thorns.js` beside it, drawn over the template. Data only |
 | `render/grid.js` | Grid config + render |
 | `render/gridCalibrate.js` | The calibration square that fits the grid to the map |
 | `scenes/scenes.js` | Fog persistence + scene fade helpers |
@@ -339,7 +341,7 @@ shapes/shapeClipboard.js → scenes/mapLoader.js → scenes/mapConvert.js → un
 scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scenes/scenes.js → scenes/sceneList.js →
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
-scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → render/effectShader.js → render/effectShaderKinds.js → render/effectKinds/darkness.js → render/effectKinds/fogCloud.js → render/effectKinds/poisonCloud.js → render/effectKinds/ice.js → render/effectKinds/web.js → render/effectKinds/grease.js → render/effectKinds/radiant.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js →
+scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
 render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/effectsBarFire.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →

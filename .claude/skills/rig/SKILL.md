@@ -29,8 +29,8 @@ except `blockers` or `launch` at `--low-priority`, which the DM may ask for.
 belongs to anyone. Linux has no display, so launch through `xvfb-run -a` as `rig.yml` does.
 
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
-builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: launch, prep,
-a table session, work kept) and `launch` alone on Linux. All three block: a red means no tag, no
+builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: launch, effect build
+time, prep, a table session, work kept) and `launch` alone on Linux. All three block: a red means no tag, no
 release and no installers. `/commit` runs the same blocker set first, on the working files at low priority, inside
 its local gate (`.claude/commit/gateStamp.js`), so a red costs three minutes here rather than a whole gate there.
 
@@ -250,7 +250,8 @@ Three separate failures on this branch were a settle that watched the DM while t
 still moving. The states worth knowing: `!viewportDirty && !fogDirty` (the render has painted),
 `!fogTransRafId` (the reveal/shroud crossfade has finished), `!fogColorRafId` (the colour ease
 has landed), `!viewLerpActive` (a view-snap has finished animating), `!minimapDirty` (the
-preview has repainted).
+preview has repainted). **On the Player, the first two never hold**: the TV re-dirties its fog every frame and runs
+its fade on its own clock, so wait on `!pixiPlayerFogChanging()` (the TV's fade has finished) there.
 
 A file exports one async function taking `rig`:
 

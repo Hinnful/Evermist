@@ -144,8 +144,8 @@ function _fxGeomKey(e) {
   return k + e.material;
 }
 
-// A flame has two passes; the other kinds have one, in meshLight.
-function _fxMeshes(inst) { return inst.meshDark ? [inst.meshLight, inst.meshDark] : [inst.meshLight]; }
+// An effect's meshes, one per program it draws with (fxtPrograms): its template base, and a special layer over it.
+function _fxMeshes(inst) { return inst.meshes; }
 
 function _ringLength(ring) {
   let len = 0;
@@ -184,25 +184,20 @@ function _loadFxGeometry(inst, e) {
     }
   }
   const mat = effectMaterial(e.material), L = mat.look;
-  if (mat.kind !== 'flame') {
-    // The ticks wrap on the outer ring's length, which the shader cannot sum cheaply per pixel.
-    const u = inst.meshLight.shader.uniforms;
+  let cx = 0, cy = 0;
+  for (const v of e.vertices) { cx += v.x; cy += v.y; }
+  const cen = [cx / e.vertices.length, cy / e.vertices.length];
+  for (const m of inst.meshes) {
+    const u = m.shader.uniforms;
+    if (m.fxProg.startsWith('template-')) Object.assign(u, _fxtLook(e.material));
     u.uVerts = inst.verts; u.uBreak = inst.breaks; u.uCount = n;
+    // The ticks wrap on the outer ring's length, which the shader cannot sum cheaply per pixel.
     u.uPerim = rings[0] ? _ringLength(rings[0]) : 0;
     u.uTint = mat.tint || [1, 1, 1];
     u.uHub = _fxHub(rings[0] || e.vertices);
     u.uInR = ringsInRadius(rings);
-    inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
-    return;
-  }
-  const ramp = effectRamp(e.material);
-  let cx = 0, cy = 0;
-  for (const v of e.vertices) { cx += v.x; cy += v.y; }
-  const cen = [cx / e.vertices.length, cy / e.vertices.length];
-  for (const m of _fxMeshes(inst)) {
-    const u = m.shader.uniforms;
-    u.uVerts = inst.verts; u.uBreak = inst.breaks; u.uCount = n;
-    u.uWarm = mat.warm; u.uCentroid = cen; u.uRamp = ramp;
+    if (!L) continue;
+    u.uWarm = mat.warm; u.uCentroid = cen; u.uRamp = effectRamp(e.material);
     u.uDiss = L.diss; u.uSpark = L.spark; u.uSmoke = L.smoke; u.uHaze = L.haze;
     u.uSparkCol = L.sparkCol; u.uSmokeCol = L.smokeCol; u.uSteamCol = L.steamCol; u.uSteam = L.steam;
     u.uLiquid = L.liquid; u.uBub = L.bub; u.uBubSize = L.bubSize; u.uToon = L.toon; u.uCore = L.core;
@@ -211,6 +206,13 @@ function _loadFxGeometry(inst, e) {
     u.uEdgeBreath = L.edgeBreath || 0; u.uEdgeBorder = L.edgeBorder || 0;
   }
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
+}
+
+// A template material's uniforms, built once per material.
+const _fxtLooks = {};
+function _fxtLook(name) {
+  const key = EFFECT_MATERIALS[name] ? name : 'fire';
+  return _fxtLooks[key] || (_fxtLooks[key] = fxtLookUniforms(EFFECT_MATERIALS[key]));
 }
 
 // An effect's ES 1.00 source as ES 3.00, for a WebGL2 renderer.
@@ -224,11 +226,13 @@ function _fxEs3(src, frag) {
     : src.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, 'out')).trim();
 }
 
-// ⚠ ONE FIXED PROGRAM NAME PER KIND AND PASS. PixiJS names an unnamed program by creation order, and the name is
-// part of the source the GPU's program cache keys on, so a kind first used in another order, or in the TV window,
-// compiled again: Thorns froze the window for seconds.
+// ⚠ ONE FIXED PROGRAM NAME PER PROGRAM AND PASS. PixiJS names an unnamed program by creation order, and the name is
+// part of the source the GPU's program cache keys on, so a program first used in another order, or in the TV window,
+// compiled again: Thorns froze the window for seconds. A program is a template base ('template-surface') or a kind of
+// _FX_KIND_FRAG; the old flame passes and one-pass kinds are gone, so no name is reused for another source.
+function _fxSource(kind) { return kind.startsWith('template-') ? fxtSource(kind) : _FX_KIND_FRAG[kind]; }
 function _fxProgram(kind, pass) {
-  let frag = kind !== 'flame' ? _FX_KIND_FRAG[kind] : pass === '-dark' ? _FX_FRAG_DARK : _FX_FRAG_LIGHT;
+  let frag = _fxSource(kind);
   if (pass === '-pre') frag = _FX_PRE_FRAG[kind];
   else if (pass === '' && _fxPreOn(kind)) frag = '#define FX_PRE\n' + frag;
   const es3 = pixiApp.renderer.context.webGLVersion === 2;
@@ -236,7 +240,7 @@ function _fxProgram(kind, pass) {
 }
 
 function _fxShader(kind, pass, verts, breaks) {
-  return new PIXI.Shader(_fxProgram(kind, pass), {
+  return new PIXI.Shader(_fxProgram(kind, pass), Object.assign(kind.startsWith('template-') ? fxtUniforms(null) : {}, {
     uVerts: verts, uBreak: breaks,
     uCount: 0, uTime: 0, uHeight: 40, uSpeed: FX_LOOK.speed, uAlong: 0.03,
     uDiss: 0, uWarm: 0.30, uFill: FX_LOOK.fill, uG: 70, uRamp: effectRamp('fire'),
@@ -245,7 +249,7 @@ function _fxShader(kind, pass, verts, breaks) {
     uBub: 0, uBubSize: 0, uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
     uEdgeReach: 0, uEdgeFreq: 0, uEdgeSpeed: 0, uEdgeBreath: 0, uEdgeBorder: 0,
     uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4, uNodes: PIXI.Texture.EMPTY, uCell0: [0, 0],
-  });
+  }));
 }
 
 // Effect programs compiled ahead of their first placement, which froze the window for up to a third of a second a kind.
@@ -259,10 +263,10 @@ function effectsWarm(kinds) {
   pixiApp.renderer.shader.reset();
 }
 
-// Every kind, the longest source first: it takes the longest to compile, so it is ready soonest after the reveal.
+// Every program, the longest source first: it takes the longest to compile, so it is ready soonest after the reveal.
 function _fxAllKinds() {
-  const len = k => (k === 'flame' ? _FX_FRAG_LIGHT + _FX_FRAG_DARK : _FX_KIND_FRAG[k]).length;
-  return ['flame'].concat(Object.keys(_FX_KIND_FRAG)).sort((a, b) => len(b) - len(a));
+  return FXT_BASES.map(b => 'template-' + b).concat(Object.keys(_FX_KIND_FRAG))
+    .sort((a, b) => _fxSource(b).length - _fxSource(a).length);
 }
 
 // A kind compiled in this window; in the DM window, in the TV window too (playerWindow.js), which takes it from the
@@ -279,11 +283,11 @@ function _fxWarmKind(kind) {
   if (!isPlayer) tvWarmEffectKind(kind);
 }
 
-// The kinds the open map's effects draw with, and the kinds this window has compiled (a TV window warms those).
-function effectsKindsOnMap() { return [...new Set(effects.map(e => effectMaterial(e.material).kind))]; }
+// The programs the open map's effects draw with, and the ones this window has compiled (a TV window warms those).
+function effectsKindsOnMap() { return [...new Set(effects.flatMap(e => fxtPrograms(effectMaterial(e.material))))]; }
 function effectsWarmedKinds() { return [..._fxWarmed]; }
 
-function _fxPasses(kind) { return kind === 'flame' ? ['-light', '-dark'] : _fxPreOn(kind) ? ['', '-pre'] : ['']; }
+function _fxPasses(kind) { return _fxPreOn(kind) ? ['', '-pre'] : ['']; }
 
 // The next kind not yet compiled, compiled in the background and then taken up; false when none is left.
 // playerWindow.js runs it while the DM is idle.
@@ -343,8 +347,8 @@ function fxWhenIdle(step) {
   setTimeout(next, 100);
 }
 
-// A new effect's meshes over one shared geometry. A flame is two passes; any other kind is one.
-function _makeFxInstance(kind) {
+// A new effect's meshes over one shared geometry: one per program, the special layer over the template's base.
+function _makeFxInstance(progs) {
   const verts = new Float32Array(MAX_FX_VERTS * 2);
   const breaks = new Float32Array(MAX_FX_VERTS);
   const geom = new PIXI.Geometry()
@@ -353,17 +357,15 @@ function _makeFxInstance(kind) {
   // ⚠ EVERY PASS BLENDS NORMALLY. An animated map is a <video> under this canvas on the DM and a
   // sprite inside it on the Player, so ADD only added to the map on the Player: the same effect
   // came out see-through and hue-shifted on the TV. Painted over, it is one look on both.
-  const meshLight = new PIXI.Mesh(geom, _fxShader(kind, kind === 'flame' ? '-light' : '', verts, breaks));
-  meshLight.blendMode = PIXI.BLEND_MODES.NORMAL;
-  pixiEffectsLayer.addChild(meshLight);
-  // The dark pass goes on top so its smoke reads over the fire.
-  let meshDark = null;
-  if (kind === 'flame') {
-    meshDark = new PIXI.Mesh(geom, _fxShader(kind, '-dark', verts, breaks));
-    meshDark.blendMode = PIXI.BLEND_MODES.NORMAL;
-    pixiEffectsLayer.addChild(meshDark);
-  }
-  return { meshLight, meshDark, geom, verts, breaks, geomKey: null, kind, preOn: _fxPreOn(kind), pre: null };
+  const meshes = progs.map((p) => {
+    const m = new PIXI.Mesh(geom, _fxShader(p, '', verts, breaks));
+    m.blendMode = PIXI.BLEND_MODES.NORMAL;
+    m.fxProg = p;
+    pixiEffectsLayer.addChild(m);
+    return m;
+  });
+  const preIdx = progs.findIndex(_fxPreOn);
+  return { meshes, geom, verts, breaks, geomKey: null, key: progs.join('+'), progs, preIdx, preOn: preIdx >= 0, pre: null };
 }
 
 function _syncFxInstances() {
@@ -374,11 +376,11 @@ function _syncFxInstances() {
   }
   for (const e of effects) {
     if (!e.vertices || e.vertices.length < 3) continue;
-    const kind = effectMaterial(e.material).kind;
+    const progs = fxtPrograms(effectMaterial(e.material));
     let inst = _fxInstances.get(e.id);
-    // A material of another kind draws with other shaders, so its meshes are built again.
-    if (inst && inst.kind !== kind) { _destroyFxInstance(inst); _fxInstances.delete(e.id); inst = null; }
-    if (!inst) { _fxWarmKind(kind); inst = _makeFxInstance(kind); _fxInstances.set(e.id, inst); }
+    // A material drawn with other programs gets its meshes built again.
+    if (inst && inst.key !== progs.join('+')) { _destroyFxInstance(inst); _fxInstances.delete(e.id); inst = null; }
+    if (!inst) { progs.forEach(_fxWarmKind); inst = _makeFxInstance(progs); _fxInstances.set(e.id, inst); }
     const key = _fxGeomKey(e);
     if (inst.geomKey !== key) { inst.geomKey = key; _loadFxGeometry(inst, e); }
   }
@@ -482,7 +484,7 @@ function pumpEffects() {
   for (const e of effects) {
     const inst = _fxInstances.get(e.id);
     if (!inst) continue;
-    const height = inst.kind === 'flame' ? _flameHeight(e.material) : 0;
+    const height = effectMaterial(e.material).look ? _flameHeight(e.material) : 0;
     // Only the four that move: the clock, and the three tied to grid size, which the DM can change
     // under a placed effect. The material's look is loaded with the geometry.
     for (const m of _fxMeshes(inst)) {
@@ -490,7 +492,8 @@ function pumpEffects() {
       u.uTime = t; u.uHeight = height; u.uAlong = along; u.uG = cell;
     }
     if (inst.preOn) _fxPrePass(inst);
-    if (!isPlayer && _FX_PX_BUDGET[inst.kind]) _fxCapCost(inst, _FX_PX_BUDGET[inst.kind]);
+    const budget = inst.progs.map(p => _FX_PX_BUDGET[p]).find(Boolean);
+    if (!isPlayer && budget) _fxCapCost(inst, budget);
   }
 }
 
@@ -552,16 +555,16 @@ function _dropFxPre(inst) {
 function _fxPreOff(inst) {
   _dropFxPre(inst);
   inst.preOn = false;
-  const m = inst.meshLight, old = m.shader;
-  m.shader = new PIXI.Shader(_fxProgram(inst.kind, '-plain'), old.uniforms);
+  const m = inst.meshes[inst.preIdx], old = m.shader;
+  m.shader = new PIXI.Shader(_fxProgram(m.fxProg, '-plain'), old.uniforms);
   old.destroy();
 }
 
 // The table covers every cell a drawn pixel's bush loop reaches: a pixel within 26 lab px of the outline, two cells
 // round its own, and one more for rounding. It is sized again when the shape or the grid changes.
 function _fxPrePass(inst) {
-  const u = inst.meshLight.shader.uniforms;
-  if (!inst.meshLight.visible) return;
+  const pm = inst.meshes[inst.preIdx], u = pm.shader.uniforms;
+  if (!pm.visible) return;
   const key = inst.geomKey + '|' + u.uG;
   if (!inst.pre || inst.pre.key !== key) {
     const lab = 36 / u.uG;
@@ -577,7 +580,7 @@ function _fxPrePass(inst) {
     if (!(w * h <= _FX_PRE_MAX_TEXELS && w <= max && h <= max)) { _fxPreOff(inst); return; }
     if (!inst.pre) {
       const geom = new PIXI.Geometry().addAttribute('aVertexPosition', new Float32Array(8), 2).addIndex([0, 1, 2, 0, 2, 3]);
-      const mesh = new PIXI.Mesh(geom, _fxShader(inst.kind, '-pre', inst.verts, inst.breaks));
+      const mesh = new PIXI.Mesh(geom, _fxShader(pm.fxProg, '-pre', inst.verts, inst.breaks));
       // ⚠ NO BLENDING: blending into a 32-bit float target needs an extension most GPUs lack, and the draw fails.
       mesh.blendMode = PIXI.BLEND_MODES.NONE;
       // ⚠ NEAREST, NO MIPMAPS: a 32-bit float texture filtered linearly is incomplete, and every read returns 0.

@@ -24,7 +24,7 @@ jobs:
           - { label: Mac, os: macos-15, flag: --mac, meta: dist/latest-mac.yml, name: dist-macos }
           - { label: Linux, os: ubuntu-latest, flag: --linux, meta: dist/latest-linux.yml, name: dist-linux }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 6
     defaults:
       run:
         shell: bash
