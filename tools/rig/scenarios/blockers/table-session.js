@@ -491,12 +491,18 @@ module.exports = async function tableSession(rig) {
     if (await dm.evaluate('autoSync') === !manual) return;
     await u.click({ sel: '#tv-ui .tv-ov', text: 'Настройка ТВ' });
     const tab = manual ? 'Вручную' : 'Сразу';
-    await u.click({ sel: '#tv-setup .cp-segtab', text: tab });
-    // What stood under the tab right after the click, so a red names why the click did nothing.
+    const at = await u.click({ sel: '#tv-setup .cp-segtab', text: tab });
+    // What stood under the tab and under the click right after it, and what was moving, so a red names why the click
+    // did nothing.
     const seen = await dm.evaluate(`(() => { const t = [...document.querySelectorAll('#tv-setup .cp-segtab')].filter(e => e.textContent.trim() === ${JSON.stringify(tab)});
       const e = t[t.length - 1]; if (!e) return 'no tab'; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return (e.classList.contains('active') ? 'tab picked' : 'tab not picked') + ', ' + t.length + ' tab(s), under it ' + (h ? h.tagName + '.' + h.className : 'nothing') +
-        ', setup windows ' + document.querySelectorAll('#tv-setup .sm-win').length + ', autoSync ' + autoSync; })()`);
+      const c = document.elementFromPoint(${at.x}, ${at.y}), row = document.getElementById('context-row');
+      const name = n => n ? n.tagName + '#' + n.id + '.' + String(n.className).replace(/ +/g, '.') + ' "' + (n.textContent || '').trim().slice(0, 20) + '"' : 'nothing';
+      return (e.classList.contains('active') ? 'tab picked' : 'tab not picked') + ', ' + t.length + ' tab(s), under it ' + name(h) +
+        ', the click at ${Math.round(at.x)},${Math.round(at.y)} landed on ' + name(c) + ', the tab at ' + [r.left, r.top, r.right, r.bottom].map(Math.round) +
+        ', setup windows ' + document.querySelectorAll('#tv-setup .sm-win').length + ', moving ' + document.getAnimations().length +
+        ', mode ' + placeMode + ', row ' + row.style.visibility + (row._ctxLeaving ? ' leaving' : '') + ', frame ' + (typeof _mfShown === 'undefined' ? '-' : _mfShown) +
+        ', autoSync ' + autoSync; })()`);
     await u.press('Escape');
     await lib.settle(dm, 'autoSync === ' + !manual, 5000);
     rig.check(await dm.evaluate('autoSync') === !manual, 'TV setup did not switch Updates to ' + (manual ? 'Manual' : 'Auto') + ' (' + seen + ')');

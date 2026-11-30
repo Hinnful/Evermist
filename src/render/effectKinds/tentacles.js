@@ -1,9 +1,12 @@
 'use strict';
 // tentacles.js — Tentacles' layer: about a dozen tentacles writhing over a back layer of small ones, drawn over the
 // black glossy pool, its rings, bubbles and pink rim that the template lays (effectMaterials.js). Ported from item 294's
-// board 4 (`tentB`), in lab pixels on a 36px cell (effectShaderKinds.js).
+// board 4 (`tentB`), in lab pixels on a 36px cell (effectShaderKinds.js). Small tips lap over the line from the
+// fx-edges board (`ten-ac`, BACKLOG 319).
 
-_FX_KIND_FRAG.tentacles = _FX_KIND_COMMON + `
+_FX_KIND_FRAG.tentacles = _FX_KIND_COMMON + _FX_NRM_LAB + `
+// 1 and 2, set by effects.js: the tips' loops run to them so the compiler cannot unroll them (effectTemplate.js).
+uniform int uL1, uL2;
 float wrapA(float x){ return mod(x + 3.14159, 6.28318) - 3.14159; }
 float ragged(vec2 p, float d, float amp){ return d + (fbm(p * .05 + 7.) - .5) * amp; }
 void tentacle(vec2 p, vec2 c, float base, float len, float curl, float t, float ph, float m, float w0){
@@ -72,6 +75,28 @@ void main(){
   over(vec3(.7, .5, .72), band(length(p - bo) - br, .5) * step(.86, bh) * .7 * mm);
   // Under the template's rim, which the tentacles used to pass beneath: faded by what the rim covers.
   col *= (1. - band(dd + 1.6 * se, 2.6 * se) * .8) * (1. - band(dd + 1.6 * se, 1. * se) * .9);
+  // Tips rising just inside the line, lapping over it and sinking back, faded out before a third of a square. Only a
+  // pixel a tip can reach walks the cells, each measuring the outline again.
+  if (d > -34. && d < 12.){
+    vec2 cE = floor(p / 30.);
+    float mt = smoothstep(12., 8., d);
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 ci = cE + vec2(float(x), float(y));
+      float hh = hash(ci + 71.);
+      if (hh < .25) continue;
+      vec2 c0 = (ci + .5) * 30.;
+      float s0 = sdLab(c0);
+      if (abs(s0) > 9.) continue;
+      vec2 nrm = nrmLab(c0), tg = vec2(nrm.y, -nrm.x);
+      for (int k = 0; k < uL2; k++){
+        float fk = float(k);
+        vec2 root = c0 - nrm * (s0 + 5. + 2. * hash(ci + 3. + fk)) + tg * ((hash(ci + 5. + fk) - .5) * 6. + (fk - .5) * 14.);
+        float L = 10. + 8. * (.5 + .5 * sin(t * .45 + hh * 17. + fk * 2.4));
+        float cu = (hash(ci + 9. + fk) - .5) * 2.2 + .6 * sin(t * .55 + hh * 9. + fk);
+        tentacle(p, root, atan(nrm.y, nrm.x) + (hash(ci + 4. + fk) - .5) * .7, L, cu, t, hh * 20. + fk * 5., mt, 4.2);
+      }
+    }
+  }
   if (col.a <= .001) discard;
   gl_FragColor = col;
 }`;

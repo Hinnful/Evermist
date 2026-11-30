@@ -50,6 +50,7 @@ function _fxtRequests(rec, u) {
       q(19, 0, 0.05, [0, 11], [0.04, 0.06], 2); q(20, 0, 0.7, [3, 3], 0, 2); q(21, 0, 0.23, [7, 7], 0, 2);
       q(22, 0, 0.12, [0, 0], [0.05, 0.05], 0); q(23, 0, 0.08, [5, 5], 0, 2);
     }
+    if (g('GlowFl')) q(9, 0, 0.05, [0, 0], [1.1, 0.7], 2);
     if (g('GlMode')) for (const [slot, G] of [[7, g('Gl1')], [8, g('Gl2')]]) q(slot, 0, G[0], [0, G[3]], [G[1], G[2]], 2);
   } else if (rec.base === 'cloud') {
     if (g('Bloom')) q(0, 1, 0.045, [0, 0], [0.05, -0.04], 1);
@@ -111,17 +112,6 @@ function fxtLookUniforms(rec) {
   const u = fxtUniforms(rec);
   for (const k of _FXT_OWN) delete u[k];
   return u;
-}
-
-// Uniforms into a program on a plain WebGL context (the toolbar band), by the types the template declares.
-function fxtSetGl(gl, locs, u) {
-  for (const [name, v] of Object.entries(u)) {
-    const loc = locs[name], dc = _FXT_DECLS[name];
-    if (!loc || !dc) continue;
-    if (dc.type === 'int') { if (dc.n > 1) gl.uniform1iv(loc, v); else gl.uniform1i(loc, v); continue; }
-    const f = { float: 'uniform1fv', vec2: 'uniform2fv', vec3: 'uniform3fv', vec4: 'uniform4fv' }[dc.type];
-    gl[f](loc, typeof v === 'number' ? [v] : v);
-  }
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { fxtUniforms, fxtLookUniforms, FXT_ARRAYS };

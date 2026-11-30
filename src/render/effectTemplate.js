@@ -72,6 +72,16 @@ uniform vec3 uGlowC, uRadInC, uInC;
 uniform float uRimSe, uRimDO, uRimDW, uRimDA, uRimO, uRimW, uRimA, uGlMode, uGlA;   // the rim and its glint
 uniform vec3 uRimDC, uRimC, uGlC;
 uniform vec4 uGl1, uGl2;                 // xy: frequency, velocity; zw: offset
+uniform vec2 uGlowFl, uGlowBr;           // the glow past the line flickering in patches, and breathing: alpha, width
+uniform float uMoteA, uMoteCell, uMoteDen, uMoteTravel, uMoteStar;   // motes rising at the edge and drifting out
+uniform vec2 uMoteSrc, uMoteSz, uMoteRate, uMoteFade;
+uniform vec3 uMoteC;
+uniform float uPulseA, uPulseG, uPulseN;   // pulses of light running round the rim
+uniform vec2 uPulseV;
+uniform vec3 uPulseC, uPulseGC;
+uniform float uClodA, uClodCell, uClodDen, uClodRate, uClodReach;   // clods pushed up past the line and sinking back
+uniform vec2 uClodSz;
+uniform vec3 uClodC1, uClodC2;
 
 // How far a drift whose direction turns slowly has carried by t: the integral of (cos .05t, sin .05t).
 // ⚠ Never a turning direction times t: that speeds up with the clock, which on the TV reaches hours.
@@ -102,11 +112,13 @@ float oct(vec2 q, int s){
 uniform int uNqN;
 uniform int uNqB[${FXT_NQ}], uNqS[${FXT_NQ}];
 uniform vec4 uNqM[${FXT_NQ}], uNqOV[${FXT_NQ}];
-vec4 nq0, nq1, nq2, nq3, nq4, nq5;
+// A slot the base skips stays 0 and costs only its test.
+vec4 nq0 = vec4(0.), nq1 = vec4(0.), nq2 = vec4(0.), nq3 = vec4(0.), nq4 = vec4(0.), nq5 = vec4(0.);
 void requests(vec2 b0, vec2 b1, vec2 b2, vec2 b3, vec2 b4, float t){
   for (int i = 0; i < uNqN; i++){
     int s = uNqS[i], b = uNqB[i];
-    float v = s < 0 ? 0. : oct(mat2(uNqM[i].xy, uNqM[i].zw) * (b == 0 ? b0 : b == 1 ? b1 : b == 2 ? b2 : b == 3 ? b3 : b4) + uNqOV[i].xy + uNqOV[i].zw * t, s);
+    if (s < 0) continue;
+    float v = oct(mat2(uNqM[i].xy, uNqM[i].zw) * (b == 0 ? b0 : b == 1 ? b1 : b == 2 ? b2 : b == 3 ? b3 : b4) + uNqOV[i].xy + uNqOV[i].zw * t, s);
     ${Array.from({ length: FXT_NQ }, (_, i) => 'if (i == ' + i + ') nq' + (i >> 2) + '.' + 'xyzw'[i & 3] + ' = v;').join(' else ')}
   }
 }
@@ -445,6 +457,60 @@ void main(){
     float crk = band(cr3, .35) * step(.35, v3.w) * step(-1., D) * smoothstep(cReach, cReach - 1., D);
     over(vec3(.02, .06, .16), crk * .5);
     over(vec3(.82, .94, 1.), crk * .9);
+  }
+#endif
+#ifdef FXT_SURFACE
+  // What lives on the line: motes, the glow breathing and flickering, pulses round the rim, clods. ⚠ EACH LOOP RUNS
+  // ONLY WHERE ITS REACH TOUCHES THE PIXEL: every cell it walks measures the outline again, so a whole screen of the
+  // effect would cost its inside too.
+  o = max(d, 0.);
+  if (uMoteA > 0. && d > uMoteSrc.x - uMoteTravel - uMoteCell && d < uMoteFade.x){
+    vec2 hub = uHub / K, ci = floor(p / uMoteCell);
+    float acc = 0.;
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 c = ci + vec2(float(x), float(y));
+      float hh = hs(c + 41.);
+      if (hh < 1. - uMoteDen) continue;
+      vec2 c0 = (c + .5) * uMoteCell;
+      float s0 = sdLab(c0);
+      if (s0 < uMoteSrc.x || s0 > uMoteSrc.y) continue;
+      vec2 dir = normalize(normalize(c0 - hub + .001) + (h2(c + 5.) - .5) * .9);
+      float ph = fract(t * (uMoteRate.x + uMoteRate.y * hs(c + 9.)) + hh * 7.);
+      vec2 v = p - c0 - (h2(c) - .5) * 5. - dir * ph * uMoteTravel - vec2(sin(t * .9 + hh * 20.), cos(t * .7 + hh * 13.));
+      float life = sin(3.14159 * ph), r = uMoteSz.x + uMoteSz.y * hs(c + 2.);
+      acc = max(acc, exp(-dot(v, v) / (r * r * 2.)) * life);
+      acc = max(acc, star(v, .35) * life * uMoteStar * step(.8, hs(c + 6.)));
+    }
+    over(uMoteC, min(acc * 1.3, 1.) * smoothstep(uMoteFade.x, uMoteFade.y, o) * uMoteA);
+  }
+  if (uGlowBr.x > 0.) over(uGlowC, exp(-o * o / uGlowBr.y) * step(0., d) * uGlowBr.x * (.5 + .5 * sin(t * .9)));
+  if (uPulseA > 0. && abs(d) < 9.){
+    // Round the hub, not along the outline: the angle runs on past corners and round a hole, and closes on itself.
+    vec2 hq = p - uHub / K;
+    float ph = atan(hq.y, hq.x), n3 = max(floor(uPerim / K / uPulseN), 2.);
+    // ⚠ Gone within two squares of the hub: where the rim passes by it (a thin wall) every pulse meets there in a star.
+    float pulse = (pow(.5 + .5 * sin(ph * n3 - t * uPulseV.x), 16.) + pow(.5 + .5 * sin(ph * (n3 + 2.) + t * uPulseV.y + 1.), 22.) * .7)
+      * smoothstep(36., 72., length(hq));
+    over(uPulseGC, exp(-(d + 1.6) * (d + 1.6) / 22.) * pulse * uPulseG);
+    over(uPulseC, band(dd + 1.6 * se, 1.6 * se) * step(-6., -abs(d)) * pulse * uPulseA);
+  }
+  if (uGlowFl.x > 0.) over(uGlowC, exp(-o * o / uGlowFl.y) * step(0., d) * uGlowFl.x * smoothstep(.35, .8, nq2.y));
+  if (uClodA > 0. && d > -6. && d < uClodReach + 6.){
+    vec2 cc = floor(p / uClodCell);
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 c = cc + vec2(float(x), float(y));
+      float hh = hs(c + 61.);
+      if (hh < 1. - uClodDen) continue;
+      vec2 c0 = (c + .5 + .6 * (h2(c + 2.) - .5)) * uClodCell;
+      float s0 = sdLab(c0);
+      if (s0 < .5 || s0 > uClodReach) continue;
+      float ph = fract(t * uClodRate * (.7 + .6 * hs(c + 4.)) + hh * 9.);
+      float r = (uClodSz.x + uClodSz.y * hs(c + 7.)) * pow(sin(3.14159 * ph), .6);
+      vec2 v = p - c0; float L = length(v);
+      over(vec3(0.), smoothstep(r + 1.6, r - .4, length(v - vec2(.8, 1.))) * .55 * uClodA);
+      vec3 nn = normalize(vec3(v / max(r, .1), sqrt(max(0., 1. - L * L / max(r * r, .01)))));
+      over(mix(uClodC1, uClodC2, clamp(dot(nn, uLDir), 0., 1.)), smoothstep(r + .5, r - .5, L) * uClodA);
+    }
   }
 #endif
   // The rim, and a glint running along it or a wave lighting it.

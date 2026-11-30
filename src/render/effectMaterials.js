@@ -1,12 +1,12 @@
 'use strict';
 // effectMaterials.js — what an effect is made of: its one colour, its palette group, and the look it draws.
-// `kind: 'template'` draws with the effect template (effectTemplate.js) from its `base`, with the `steps` it lists, each
-// setting named by the template uniform it sets without the u; `layer` names a special layer drawn over it. Web and Area
-// are kinds of their own, Area reading `tint`. A flame adds its warmth (0 ember, 1 white-hot), the six-stop ramp its border
-// burns through (coolest first; the hottest two mixed under `warm`) and `look`, its flame's amounts.
-// ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED on the boards each record names. Change one only on a fresh look call.
-// A stored effect keeps only its material's name, so a previous release reads every map unchanged.
-// `edge` (= `grid`) is its one colour everywhere; `group` its palette section: ground, cloud or marks.
+// `kind: 'template'` draws with the effect template (effectTemplate.js) from its `base` with the `steps` it lists, each
+// setting named by its uniform without the u; `layer` names a special layer over it; a last `live` step is the living
+// edge. Web and Area are kinds of their own, Area reading `tint`.
+// A flame adds its warmth (0 ember, 1 white-hot), its border's six-stop ramp (coolest first; the hottest two mixed under
+// `warm`) and `look`, its flame's amounts. ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED on the boards each record names;
+// change one only on a fresh look call. A stored effect keeps only its material's name, so a previous release reads
+// every map unchanged. `edge` (= `grid`) is its one colour everywhere; `group` its palette section: ground, cloud or marks.
 
 // Settings the template records share (effectTemplate.js reads them as uniforms).
 function _fxDir(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
@@ -59,6 +59,9 @@ const EFFECT_MATERIALS = {
     cells: [{ Mode: 1, P: 1, S: 28, Wa: 0.5, Wf: 0.03, Wo: [4, 4] }],
     cracks: [{ K: 28, DC: [0.02, 0.015, 0.01], DW: 1.3, DA: 0.85, LC: [0.95, 0.82, 0.6], LO: 2.2, LW: 0.5, LA: 0.35, Gate: 1 }],
     rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 1.9, RimDA: 0.95 },
+    // The ragged rim heaves with the mud, and clods push up just past it and sink back (BACKLOG 319, `ter-a`).
+    live: { EdgeWob: 1, EdgeCloud: 1, ClodA: 1, ClodCell: 9, ClodDen: 0.55, ClodRate: 0.09, ClodReach: 6, ClodSz: [1.6, 1.4],
+      ClodC1: [0.11, 0.075, 0.045], ClodC2: [0.5, 0.38, 0.24] },
   } },
   // Picked on `.claude/private/design/item-286/` round 4.
   ice: { kind: 'template', base: 'surface', label: 'Ice', group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
@@ -101,6 +104,12 @@ const EFFECT_MATERIALS = {
     // A soft bloom spilling past the edge, a bright band just inside it, then the crisp line.
     glow: { GlowOut: 1, GlowW: 50, GlowA: 0.4, GlowC: [1, 0.95, 0.78], RadInA: 0.45, RadInC: [1, 0.95, 0.78] },
     rim: { RimSe: 1, RimDC: [0.08, 0.06, 0.02], RimDO: 1.6, RimDW: 2.6, RimDA: 0.45, RimC: [1, 0.99, 0.94], RimO: 1.6, RimW: 1.1, RimA: 1 },
+    // Dust motes rise at the edge and drift out over the line; pulses of light run round the rim; the glow outside
+    // breathes and flickers in patches (BACKLOG 319, `rad-bc`).
+    live: { RimA: 0.5, GlowA: 0.25, GlowBr: [0.12, 60], GlowFl: [0.28, 70],
+      MoteA: 1, MoteC: [1, 0.98, 0.88], MoteCell: 13, MoteDen: 0.8, MoteSrc: [-11, 2], MoteSz: [1, 0.9], MoteRate: [0.13, 0.09],
+      MoteTravel: 9, MoteFade: [12, 4], MoteStar: 0.35,
+      PulseA: 1, PulseG: 0.75, PulseN: 120, PulseV: [1.1, 0.7], PulseC: [1, 1, 0.97], PulseGC: [1, 0.97, 0.85] },
   } },
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
   tentacles: { kind: 'template', base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
@@ -112,6 +121,9 @@ const EFFECT_MATERIALS = {
     // Rings spreading from where the tentacles rise.
     ripples: { RipA: 0.45, RipC: [0.6, 0.4, 0.62] },
     rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 2.6, RimDA: 0.8, RimC: [0.9, 0.4, 0.64], RimO: 1.6, RimW: 1, RimA: 0.9 },
+    // The ooze creeps past the line in slow tongues and a glint runs along the pink rim; the tips that lap over it are
+    // the layer's (BACKLOG 319, `ten-ac`).
+    live: { Tongue: 4.5, EdgeWob: 1, GlMode: 1, GlC: [1, 0.8, 0.94], GlA: 0.75, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Dry ground: dark soil, dry patches and leaf litter; the bushes and the hedge are a layer of their own (thorns.js).
   thorns: { kind: 'template', base: 'surface', layer: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f', steps: {

@@ -31,34 +31,46 @@ function updateContextPanels() {
   const door   = !cal && shape === 'door';
   const aids   = !cal && (edit || (!fx && (closed || shape === 'cut')));   // the Effects row has no Snap or Straight walls
   const clouds = !cal && placeMode === 'rooms' && (closed || shape === 'brush');
-  show('wa-mode', clouds);
-  show('panel-brush-bottom', brush);
-  show('div-brush', brush);
-  show('edit-row', edit);
-  show('div-er-done', edit);
-  show('er-done-grp', edit);
-  show('div-aids', aids && (clouds || edit));
-  show('fx-aids', aids);
-  refreshFogBar();
-  show('fx-shapes', fx);
-  show('div-fx-shapes', fx);
-  show('ctx-effects', fx);
-  show('ctx-presets', fx && !!effectsSizeKind());
-  refreshPresetRow();
-  show('ctx-door', door);
+  const row = document.getElementById('context-row');
+  const want = !!(brush || fx || door || aids);
+  // ⚠ A LEAVING ROW KEEPS THE CONTROLS IT HAD UNTIL IT HAS GONE: emptied at once, it shrank to a sliver on its way down
+  // and the mode frame drew round the sliver. The motion's end empties it.
+  const hold = !!row && !want && (row._ctxShown === true || row._ctxLeaving);
+  if (!hold) {
+    show('wa-mode', clouds);
+    show('panel-brush-bottom', brush);
+    show('div-brush', brush);
+    show('edit-row', edit);
+    show('div-er-done', edit);
+    show('er-done-grp', edit);
+    show('div-aids', aids && (clouds || edit));
+    show('fx-aids', aids);
+    refreshFogBar();
+    show('fx-shapes', fx);
+    show('div-fx-shapes', fx);
+    show('ctx-effects', fx);
+    show('ctx-presets', fx && !!effectsSizeKind());
+    refreshPresetRow();
+    show('ctx-door', door);
+  }
   // ⚠ visibility, NEVER display. A hidden box keeps its place, so the bar below does not jump up
   // by this strip's height every time the DM picks Select and drop back on the next shape.
-  const row = document.getElementById('context-row');
   if (row) {
     // It rises out of the toolbar and goes back into it (design-system.md, "Motion", bar). The first call only sets it.
-    const want = !!(brush || fx || door || aids), first = row._ctxShown === undefined;
+    const first = row._ctxShown === undefined;
     if (want !== row._ctxShown) {
       row._ctxShown = want;
-      if (want) { row.style.visibility = ''; if (!first) motionShow(row, 'bar'); }
+      if (want) { row._ctxLeaving = false; row.style.visibility = ''; if (!first) motionShow(row, 'bar'); }
       else if (first) row.style.visibility = 'hidden';
-      else motionHide(row, 'bar', { done: () => { if (!row._ctxShown) row.style.visibility = 'hidden'; } });
+      else {
+        row._ctxLeaving = true;
+        motionHide(row, 'bar', { done: () => {
+          row._ctxLeaving = false;
+          if (!row._ctxShown) { row.style.visibility = 'hidden'; updateContextPanels(); }
+        } });
+      }
     }
-    row.classList.toggle('er-on', edit);   // the blue frame of an open edit
+    refreshModeFrame(edit ? 'edit' : fx ? 'fx' : null);   // the row's blue or magenta frame (modeFrame.js)
   }
   const cellLabel = document.getElementById('door-cell-label');
   if (cellLabel) cellLabel.textContent = Math.round(gridSize);

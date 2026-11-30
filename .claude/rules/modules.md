@@ -73,7 +73,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/wheelPlan.js` | Pure wheel kernel: mouse, touchpad or pinch, the zoom a delta is worth, the size steps a scroll adds up to. Tested |
 | `ui/effectsRow.js` | Effects row: the well of Select and the shape button with its list, the material button and palette, the size field |
 | `ui/effectsTool.js` | The Effects switch on the bar: the way in and out of Effects mode, its material glyph, the greyed Brush and Room |
-| `ui/effectsBarFire.js` | The bar burning while Effects mode is on: its own small canvas, the current material's programs, a fade |
+| `ui/modeFrame.js` | The mode frame round the row over the toolbar: Effects magenta, an open edit blue; its own small canvas and one program |
 | `ui/effectPopup.js` | A picked effect's popup over it: material and size, By hand greyed |
 | `ui/editRow.js` | The edit row while a shape's edit is open: the Select, Pen and Bend well, Split and the booleans on the picked, Done; Enter, a held Ctrl, the press on empty map |
 | `ui/editRowPane.js` | The edit row in two-map mode: a column's row state reported up, the DM window's row drawn from the selected column's report, each click sent back to it |
@@ -342,7 +342,7 @@ scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scen
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
 scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
-render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/effectsBarFire.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
+render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/modeFrame.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/confirmDialog.js → rooms/floorPlan.js →

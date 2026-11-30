@@ -135,6 +135,31 @@ void main(){
   gl_FragColor = col;
 }`;
 
+// The shape's outward normal at a point, for the layers that hang things off the line: from the nearest point of the
+// outline, in one walk of it (every ring), so only for a cell a loop has already found near it. ⚠ ONE WALK: four, one per
+// side of a finite difference, put ninety copies of the outline's loop into Web and the build stalled the window.
+const _FX_NRM_LAB = `
+vec2 nrmLab(vec2 c){
+  vec2 q = c * K, near = q, ringStart = uVerts[0], vprev = uVerts[0];
+  float best = 1e12, s = 1.;
+  for (int i = 1; i <= ${MAX_FX_VERTS}; i++){
+    bool last = i >= uCount || i == ${MAX_FX_VERTS};
+    vec2 va = last ? ringStart : uVerts[i];
+    bool brk = !last && uBreak[i] > .5;
+    vec2 b = brk ? ringStart : va, e = b - vprev, w = q - vprev;
+    float tt = clamp(dot(w, e) / max(dot(e, e), 1e-6), 0., 1.), dd = length(w - e * tt);
+    if (dd < best){ best = dd; near = vprev + e * tt; }
+    bool c1 = q.y >= vprev.y, c2 = q.y < b.y, c3 = e.x * w.y > e.y * w.x;
+    if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) s = -s;
+    if (last) break;
+    if (brk) ringStart = va;
+    vprev = va;
+  }
+  vec2 v = q - near;
+  return dot(v, v) > 1e-8 ? normalize(v) * s : vec2(0., -1.);
+}
+`;
+
 // The fragment source of each kind that is not the template's: Area, Web and the special layers.
 const _FX_KIND_FRAG = { ward: _FX_FRAG_WARD };
 // A kind's pre-pass source, for a kind whose draw reads a table the pre-pass writes each frame (effects.js).

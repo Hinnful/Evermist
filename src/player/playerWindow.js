@@ -72,8 +72,8 @@ function bootUnderSplash() {
     if (told) return;
     told = true;
     if (window.electronAPI && window.electronAPI.bootIdle) window.electronAPI.bootIdle();
-    // Every program not built under the splash, one at a time while the DM is idle, the TV's fog themes before the bar's.
-    if (!appInBackground) fxWhenIdle(() => effectsWarmNext() || _tvWarmFogThemeNext() || effectsBarFireWarmNext());
+    // Every program not built under the splash, one at a time while the DM is idle, then the TV's fog themes.
+    if (!appInBackground) fxWhenIdle(() => effectsWarmNext() || _tvWarmFogThemeNext());
   };
   if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
   const started = Date.now();
@@ -99,7 +99,7 @@ function bootUnderSplash() {
   const mapOpen = Promise.race([scenesReady, new Promise(r => setTimeout(r, BOOT_STEP_MS))]);
   mapOpen.then(() => {
     _bootReport('map');
-    if (!appInBackground) { effectsWarm(effectsKindsOnMap()); effectsBarFireBuild(); }
+    if (!appInBackground) { effectsWarm(effectsKindsOnMap()); modeFrameBuild(); }
     _bootReport('effects');
     afterClouds();
   });

@@ -470,7 +470,6 @@ function initToolbar() {
   if (!isPane) { initFogBar(); initEffectsRow(); initEffectPopup(); }   // the bar and its row, which a column does not show
   initEditRow();   // a column holds the edit's keys and reports its row (editRowPane.js)
   initEffectsTool();   // the Effects switch
-  initEffectsBarFire();   // the bar burns in Effects mode (returns at once in a column)
 
   updateContextPanels(); // init: Select is the tool at load, so the strip starts blank
 

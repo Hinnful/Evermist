@@ -1,9 +1,13 @@
 'use strict';
 // web.js — Web, the 'orbweb' kind: one orb web per effect, spokes from a hub near the middle, broken spiral
 // threads, a thick frame thread. Ported from `.claude/private/design/item-286/` round 4 "Old web" (`web4`,
-// `orbWeb` worn), in lab pixels on a 36px cell (effectShaderKinds.js). The hub is uHub, which effects.js sets.
+// `orbWeb` worn), in lab pixels on a 36px cell (effectShaderKinds.js). The hub is uHub, which effects.js sets. Its living
+// edge is the fx-edges board's `web-b2` (BACKLOG 319): the frame sags between spokes and sways, loose strands hang off it
+// and short anchor threads run to knots past the line, and the web sways 2.5 times as much.
 
-_FX_KIND_FRAG.orbweb = _FX_KIND_COMMON + `
+_FX_KIND_FRAG.orbweb = _FX_KIND_COMMON + _FX_NRM_LAB + `
+// 1, set by effects.js: the edge's cell loops run to it so the compiler cannot unroll them (effectTemplate.js).
+uniform int uL1;
 vec2 HUB = vec2(0.);
 float rayHit(vec2 dir, vec2 a, vec2 b){
   vec2 e = b - a, w = a - HUB;
@@ -38,13 +42,13 @@ void main(){
   vec2 p = vMap / K;
   float t = uTime;
   float d = sdLab(p);
-  if (d > 6.) discard;
+  if (d > 12.5) discard;
   float worn = 1.;
   over(vec3(.95, .95, .92), exp(-(d + 7.) * (d + 7.) / 50.) * .1 * step(d, 0.));
   float m = smoothstep(.7, -.7, d);
   over(vec3(.9, .9, .86), m * (.04 + worn * .05 * fbm(p * .02 + t * .02)));
   vec2 q = p - HUB;
-  float sway = (1. + worn * 1.5);
+  float sway = (1. + worn * 1.5) * 2.5;
   float rq = length(q);
   q += vec2(sin(t * .8 + rq * .01), cos(t * .7 + rq * .012)) * .9 * sway * smoothstep(0., 60., rq) * smoothstep(20., -40., d);
   float a = atan(q.y, q.x); if (a < 0.) a += 6.2832;
@@ -84,8 +88,53 @@ void main(){
   float bead = step(.72, hash(vec2(j + 3., mod(k0, NS)))) * smoothstep(1.7, .7, length(vec2(spiral, (lam - lam0) * length(ch) * sT)));
   float tw = .55 + .45 * pow(max(0., sin(t * 1.3 + hash(vec2(j, k0)) * 30.)), 6.);
   over(vec3(1.), bead * tw * m);
-  over(vec3(.02, .02, .03), band(d + .6, 2.1) * .5);
-  over(vec3(.93, .93, .89), band(d + .6, .95) * .95);
+  if (d > -4.){
+    // Loose strands hanging off the frame past the line, and short anchor threads out to knots, faded out before a
+    // third of a square. Only a pixel they can reach walks the cells, each measuring the outline again.
+    float st = 99., th = 99., kn = 99., hq;
+    vec2 cS = floor(p / 26.), cA = floor(p / 24.);
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 ci = cS + vec2(float(x), float(y));
+      float hh = hash(ci + 51.);
+      if (hh < .25) continue;
+      vec2 c0 = (ci + .5) * 26.;
+      float s0 = sdLab(c0);
+      if (abs(s0) > 9.) continue;
+      vec2 nrm = nrmLab(c0), q0 = c0 - nrm * s0;
+      vec2 e = q0 + normalize(nrm + vec2(0., .9)) * (7. + 6. * hash(ci + 2.)) + vec2(sin(t * 1.1 + hh * 13.), 0.) * 3.84;
+      vec2 mid = (q0 + e) * .5 + vec2(sin(t * 1.3 + hh * 7.) * 1.92, .9);
+      st = min(st, min(segD(p, q0, mid, hq), segD(p, mid, e, hq)));
+    }
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 ci = cA + vec2(float(x), float(y));
+      float hh = hash(ci + 23.);
+      if (hh < .35) continue;
+      vec2 a = (ci + .5 + .5 * (h22(ci + 7.) - .5)) * 24.;
+      float sa = sdLab(a);
+      if (sa < 4. || sa > 9.) continue;
+      vec2 nrm = nrmLab(a), q0 = a - nrm * sa, tg = vec2(-nrm.y, nrm.x);
+      a += vec2(sin(t * .7 + hh * 9.), cos(t * .6 + hh * 7.)) * .8;
+      vec2 mid = (q0 + a) * .5 + tg * (1.4 + .7 * sin(t * .9 + hh * 11.)) * (hh > .65 ? 1. : -1.) + vec2(0., 1.);
+      th = min(th, min(segD(p, q0, mid, hq), segD(p, mid, a, hq)));
+      vec2 q1 = q0 + tg * (hash(ci + 3.) - .5) * 12.;
+      q1 -= nrm * sdLab(q1);
+      th = min(th, segD(p, q1, a, hq));
+      kn = min(kn, length(p - a));
+    }
+    float mt = smoothstep(12.5, 9., d);
+    over(vec3(.03, .03, .04), band(st, 1.1) * .3 * mt);
+    over(vec3(.94, .94, .9), band(st, .38) * .8 * mt);
+    over(vec3(.03, .03, .04), band(th, 1.2) * .35 * mt);
+    over(vec3(.94, .94, .9), band(th, .36) * .8 * mt);
+    over(vec3(.94, .94, .9), smoothstep(1.2, .5, kn) * .85 * mt);
+  }
+  // The frame thread, sagging between the spokes it hangs from and swaying: a field round the hub, so it has no step at
+  // a corner, at the ring's start or round a hole. ⚠ The sag shrinks with the span between two spokes and with the
+  // shape's depth, or a thin wall's frame, where the spokes crowd by the hub, and a thin ring zigzag.
+  float sagK = smoothstep(4., 30., length(ch)) * fit(30., .2);
+  float fd = d + .6 + sin(3.14159 * lam) * (2.6 + 2. * sin(t * .9 + mod(k0, NS) * 2.1)) * sagK * step(d, 5.);
+  over(vec3(.02, .02, .03), band(fd, 2.1) * .5);
+  over(vec3(.93, .93, .89), band(fd, .85) * .95);
   if (col.a <= .001) discard;
   gl_FragColor = col;
 }`;

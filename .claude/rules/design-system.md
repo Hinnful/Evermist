@@ -24,7 +24,13 @@ is a decision for this file, never a one-off.
 | Shape | How do I interact with it? | the shape rule below | promises what is not there: a pill with no hover details, a plate that does not press |
 | Fill | How important is it? | primary (solid blue), secondary (grey plate), tertiary (no fill until hover) | says whether it is picked |
 | Colour | What state is it in? | blue tint: picked, on, mode in hand; solid blue: press this; red: danger; amber: warning | colours an action at rest, except the primary |
-| Line | Where is focus, what is being edited? | the keyboard focus ring, the edit ring of a field, the insertion line of a drag | frames a thing or a button at rest |
+| Line | Where is focus, what is being edited? | the keyboard focus ring, the edit ring of a field, the insertion line of a drag, the mode frame | frames a thing or a button at rest |
+
+**The mode frame** is the one frame round the row over the toolbar (`#context-row`, `modeFrame.js`): a nebula with a
+few still stars slowly twinkling, blue while an edit is open (a room's or an effect's, a column's included), magenta
+while the row shows the Effects controls, none otherwise, and the row's border takes its colour. The toolbar itself
+never wears a frame. It rises and leaves
+with the row (`bar`).
 
 ## The shape rule
 
@@ -87,7 +93,7 @@ colour), and white text on a solid fill laid by the same rule.
 The name plate's `--plate-*` tokens are one skin for every name the DM can rename and stay as they are.
 
 **The domain set keeps its own colours**: enemy and ally, the three fog clouds, the damage types, the effect
-material, the slot crystal and the brand mark. The interface palette and the shape rule do not reach them; their
+material, the mode frame, the slot crystal and the brand mark. The interface palette and the shape rule do not reach them; their
 tokens sit in `base.css` beside the interface's, and only these selectors use them.
 
 | Domain | Tokens | Selectors |
@@ -97,6 +103,7 @@ tokens sit in `base.css` beside the interface's, and only these selectors use th
 | Damage types | set per type in JS as `--c` | `.cb-pill .pd` |
 | Recharge | `--recharge` | `.cb-pill .pr` |
 | Effect material | `--material-default`, under the material's own `--fx-col` | `.ui-well-item.material` |
+| Mode frame (Effects magenta, Edit blue) | `--frame-fx` `--frame-edit` | `#context-row.mf-fx` `#context-row.mf-edit` |
 | Slot crystal | `--crystal` `--crystal-top` `--crystal-off` | `.sp-pp` |
 | Brand mark | `--brand-word` | `.about-mark` `.about-wordmark` |
 
@@ -453,6 +460,7 @@ The rules:
 | Music bars | `plBar` | the player's level bars |
 | Search bar | `srSlide` | the search reading maps |
 | Hint blink | `hintcallBlink` | the control a hint points at, three times |
+| Mode frame | none: a canvas, modeFrame.js | the clouds drifting and the stars twinkling round the row while it wears the mode frame |
 
 | Exempt | Selectors | Why |
 |---|---|---|

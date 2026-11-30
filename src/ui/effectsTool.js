@@ -2,7 +2,7 @@
 // effectsTool.js — the Effects switch on the bar, the Room button's twin. A click or E turns Effects mode on with
 // the row's own Select in hand; another click, E, the bar's Select (unlit in the mode) or Esc with nothing picked
 // turns it off (Fog, Select). While it is on the button wears the blue tint, the options row stays up with every
-// tool, Brush and Room grey in place and do nothing, and the bar burns (effectsBarFire.js). The button wears the
+// tool, Brush and Room grey in place and do nothing, and the row wears its magenta frame (modeFrame.js). The button wears the
 // current material's glyph, in its colour while off. The shapes are the row's well (effectsRow.js).
 
 const FX_SHAPE_ORDER = ['rect', 'circle', 'cone', 'line', 'wall', 'ring', 'poly'];
@@ -59,12 +59,9 @@ function refreshEffectsTool() {
     glyph.innerHTML = src.outerHTML;
     glyph.style.color = fx ? '' : effectsMaterialColor(currentMaterial);
   }
-  // The bar's border and the armed shape in the well wear the material's colour while the mode is on.
-  const col = effectsMaterialColor(currentMaterial);
-  const bar = document.getElementById('toolbar-bottom');
-  if (bar) bar.style.borderColor = fx ? col + '99' : '';
+  // The armed shape in the well wears the material's colour; the bar's border stays grey (the row wears the frame).
   const well = document.getElementById('fx-shapes');
-  if (well) well.style.setProperty('--fx-col', col);
+  if (well) well.style.setProperty('--fx-col', effectsMaterialColor(currentMaterial));
   const off = [document.getElementById('btn-brush'), document.getElementById('btn-shape'),
                document.querySelector('#tb-grp-shape .tb-chev')];
   off.forEach(el => {
@@ -77,7 +74,6 @@ function refreshEffectsTool() {
   const chev = document.querySelector('#tb-grp-shape .tb-chev');
   if (chev) chev.title = t(fx ? 'Room - leave Effects to draw a room' : 'Shapes');
   refreshFxShapeWell();
-  refreshEffectsBarFire();
 }
 
 function initEffectsTool() {

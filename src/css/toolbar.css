@@ -72,9 +72,11 @@
      inline display on exactly this list; a group not on it — #material-row — must not start
      hidden, because nothing will ever turn it back on. */
   #ctx-rooms, #ctx-effects, #ctx-door, #ctx-presets, #panel-brush-bottom, #fx-aids, #fx-shapes, #edit-row, #er-done-grp { display: none; }
-  /* Every row sits centred over the bar (#tools-wrapper centres both) and points at no tool. An open edit
-     frames it in blue (editRow.js). */
-  #context-row.er-on { border-color: var(--b-icon); box-shadow: 0 0 0 1px var(--b-icon); }
+  /* Every row sits centred over the bar (#tools-wrapper centres both) and points at no tool. Effects mode and an open
+     edit frame it (modeFrame.js): a canvas under the row and the bar, and the row's border in the frame's colour. */
+  #mode-frame { position: absolute; z-index: -1; pointer-events: none; display: none; }
+  #context-row.mf-fx { border-color: var(--frame-fx); }
+  #context-row.mf-edit { border-color: var(--frame-edit); }
   /* The edit row: the well's pick in the blue tint, then the actions at the row's 8px gap, then Done. */
   #edit-row { gap: 8px; }
   #edit-row > .tb-mdiv { display: block; }
@@ -178,9 +180,6 @@
   /* The old Fog / Effects switch is never shown: the Effects tool drives the mode, and a .click() on its
      two buttons still sets it. */
   .tb-seg { display: none !important; }
-
-  /* The bar burns while Effects is the mode (effectsBarFire.js): a canvas under the bar, out of the pointer's way. */
-  #bar-fire { position: absolute; z-index: -1; pointer-events: none; display: none; }
 
   /* The Effects switch: the Room button's twin. Off, its glyph wears the current material's colour (effectsTool.js);
      on, the button wears the blue tint of a switch that is on, as Two maps and Lock do. */

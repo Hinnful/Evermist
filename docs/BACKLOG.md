@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 4 open items; IDs run to 324."
+description: "Open work only. 3 open items; IDs run to 324."
 metadata: 
   node_type: memory
   type: project
@@ -101,20 +101,6 @@ look of its own, never a recolour, with faint patches at most and never holes, a
 (`docs/decisions/map-effects.md`). Each follows the Edge squares grid rule and one colour per material, fits thin and small
 shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per
 board.**
-**Play · Player**
-
----
-
-### 319. Living edges for every effect
-Filed 2026-11-28, from an audit of every effect's edge in the app. An effect's edge should almost never be a plain cut line.
-The outline stays exact, since it marks the rules area and a cloud edge that changed the shape once confused the table; the
-material lives on it instead: it moves along the line, crosses it by a little, flickers. Fire, the three clouds, Area,
-Acid, Grease and Ice already do. Four end in a line or a frozen rim, to be redone in this order, three to a board:
-1. **Radiant ground**: a crisp line and a still glow; light spills past the edge in rays, dust drifts out, the glow trembles.
-2. **Tentacles**: a pink line round the pool; tentacle tips lap over the edge, ripples reach it.
-3. **Web**: a thick dead frame; anchor threads run out to the next squares, the web sags and sways.
-4. **Difficult terrain**: a still ragged black rim; the rim heaves with the mud, clods spill over it.
-**Needs prototype looks for the DM to pick from, three effects per board.**
 **Play · Player**
 
 ---
