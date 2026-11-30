@@ -28,9 +28,15 @@ jobs:
         with:
           node-version: 22
       - name: Chrome
+        timeout-minutes: 7
+        env:
+          LIMIT_MIN: 6
         run: node tools/site-check.js "${{ inputs.live && 'https://hinnful.github.io/Evermist/' || 'site' }}" chrome out/chrome
       - name: Edge
         if: ${{ !cancelled() }}
+        timeout-minutes: 7
+        env:
+          LIMIT_MIN: 6
         run: node tools/site-check.js "${{ inputs.live && 'https://hinnful.github.io/Evermist/' || 'site' }}" edge out/edge
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

@@ -137,7 +137,9 @@ and a pour draw every frame. The drift is slow, and a laptop's graphics chip get
 screen. When a second of frames runs long (a middle frame over 25 ms and over 1.5x the screen's own frame, or under 8
 frames), the fog steps down its sharpness: the page's own up to 1.25, then 1, .75, .5, stretched to the screen; past the
 last step its clouds stand still. The lowest step's look was approved from a screenshot of the four steps. Rejected:
-stepping back up in a visit, because the fog would flicker between sharpness steps.
+stepping back up in a visit, because the fog would flicker between sharpness steps. A frame of several seconds counts
+as long too: a gap over 2.5 s was once skipped, so a machine that slow never stepped down (found when the weak-machine
+check hung at full sharpness). Only the gap of a hidden tab is skipped; judging restarts when the tab is shown again.
 
 ### `site/` is the only source of the home page · `SETTLED` (2026-11-30)
 `site/` is edited directly. The private build pipeline kept as an archive lags the live pages (the phone round's
@@ -152,7 +154,8 @@ branch's `site/`) in Chrome and Edge on a Windows CI machine with no graphics ch
 own shader compiler and draws in software, over a 10 Mbit line. `tools/site-check.js` reports when the page shows, when
 the fog appears, freezes on the first click and the brush, frame rates and a filmstrip. Its frame rates do not stand for
 real hardware; its times to show and its freezes do. Rejected: measuring on the DM's machine, and relying only on family
-laptops. Starting a run needs a yes like any CI run.
+laptops. Starting a run needs a yes like any CI run. The check logs each phase, caps every browser call, gives each
+browser 6 minutes (`LIMIT_MIN`) inside a 7-minute step, and always writes its report with how far it got.
 
 ### A separate repository at the github.io root for the home page's icon and site name · `REJECTED` (2026-11-30)
 Google shows a globe icon and "GitHub Pages documentation" for the home page because it takes both from the host

@@ -325,12 +325,14 @@ void sfPrepare(vec2 muv){
   var last = performance.now(), booting = true;
   // A graphics chip that cannot keep up: while frames run long the fog drops a step of sharpness (the page's own, 1,
   // .75, .5, stretched to the screen), and past the last its clouds stand still. It never steps back up in a visit.
-  // Long is half again the screen's own frame, so a 30 Hz screen is not taken for a slow chip.
+  // Long is half again the screen's own frame, so a 30 Hz screen is not taken for a slow chip. A frame of seconds
+  // counts too; only the gap of a hidden tab does not.
   var frozen = false, frozenT = 0, judgeAt = 0, prevT = 0, best = 1e9, iv = [], ivAt = 0;
+  document.addEventListener('visibilitychange', function () { prevT = 0; });
   function levels() { var top = Math.min(1.25, devicePixelRatio || 1); return [top, 1, .75, .5].filter(function (d, i, a) { return d <= top && a.indexOf(d) === i; }); }
   function judge(t) {
-    var d = t - prevT; prevT = t;
-    if (document.hidden || d > 2500 || t < judgeAt) { iv.length = 0; ivAt = t; return; }
+    var d = t - prevT, first = !prevT; prevT = t;
+    if (first || document.hidden || t < judgeAt) { iv.length = 0; ivAt = t; return; }
     // A second of frames is judged at once: their middle length, or too few of them to judge at all.
     best = Math.min(best, d); iv.push(d); if (t - ivAt < 1000) return;
     var n = iv.length, m = iv.sort(function (a, b) { return a - b; })[n >> 1]; iv.length = 0; ivAt = t;

@@ -20,6 +20,24 @@ const EXE = {
 const W = 1366, H = 768, PORT = 9300 + Math.floor(Math.random() * 500);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(outDir, { recursive: true });
+const T0 = Date.now();
+const log = (...a) => console.log('[' + ((Date.now() - T0) / 1000).toFixed(1) + ' s]', ...a);
+// Software drawing can take seconds a frame, so every step has a ceiling and the run reports what it reached.
+const r = { url: target, browser: which, reached: 'start' };
+let browser = null;
+function finish() {
+  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(r, null, 2));
+  const fr = (f) => !f ? 'not reached' : f.timeout ? 'no frame within the limit' : f.fps + ' fps, middle frame ' + f.middle + ' ms, ' + f.over50 + ' over 50 ms' + (f.freezes ? '; freezes ' + f.freezes.count + ', longest ' + f.freezes.longest + ' ms' : '');
+  const fz = r.loadFreezes ? r.loadFreezes.count + ', longest ' + r.loadFreezes.longest + ' ms, total ' + r.loadFreezes.total + ' ms' : 'not reached';
+  const md = ['### ' + which + ' - ' + r.url, '', '| | |', '|---|---|', '| Reached | ' + r.reached + ' |', '| Renderer | ' + (r.renderer || '?') + ' |',
+    '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Page loaded | ' + r.loaded + ' ms |', '| Freezes while loading | ' + fz + ' |',
+    '| Fog sharpness after load | ' + (r.fogCanvas || '?') + ' |', '| Idle | ' + fr(r.idle) + ' |', '| First click on the fog | ' + fr(r.firstClick) + ' |', '| Brush | ' + fr(r.brush) + ' |', '| Scroll | ' + fr(r.scroll) + ' |', ''].join('\n');
+  console.log(md);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+  if (browser) browser.kill();
+  process.exit(0);
+}
+setTimeout(() => { log('time is up at', r.reached); finish(); }, (+process.env.LIMIT_MIN || 9) * 60000);
 
 // A site folder is served from here, so a branch is checked before it lands.
 function serve(dir) {
@@ -38,7 +56,8 @@ function serve(dir) {
 
 async function main() {
   const url = /^https?:/.test(target) ? target : await serve(path.resolve(target));
-  const browser = spawn(EXE, ['--headless=new', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=' + (process.env.ANGLE || 'd3d11-warp'),
+  r.url = url; log('opening', url, 'in', EXE);
+  browser = spawn(EXE, ['--headless=new', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=' + (process.env.ANGLE || 'd3d11-warp'),
     '--window-size=' + W + ',' + H, '--remote-debugging-port=' + PORT, '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'sc-')),
     '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let list = null;
@@ -47,7 +66,8 @@ async function main() {
   await new Promise((r) => { ws.onopen = r; });
   let id = 0; const pend = new Map();
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
-  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  const send = (method, params = {}, ms = 90000) => new Promise((res) => { const i = ++id; pend.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
+    setTimeout(() => { if (pend.has(i)) { pend.delete(i); log(method, 'gave no answer in', ms / 1000, 's'); res({ timeout: true }); } }, ms); });
   const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
   const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', ...extra });
 
@@ -59,60 +79,55 @@ async function main() {
     const __iv = setInterval(() => { const h = document.documentElement; if (!h) return;
       if (h.classList.contains('fog-boot')) window.__on = 1; else if (window.__on) { window.__shown = performance.now(); clearInterval(__iv); } }, 16);` });
 
+  r.reached = 'loading'; log('loading');
   const t0 = Date.now(); send('Page.navigate', { url });
   for (const ms of [500, 1000, 2000, 3000, 5000, 8000]) {
     while (Date.now() - t0 < ms) await sleep(20);
-    const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 60 });
+    const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 60 }, 20000);
     if (shot.result) fs.writeFileSync(path.join(outDir, 'load-' + ms + 'ms.jpg'), Buffer.from(shot.result.data, 'base64'));
   }
   for (let i = 0; i < 60 && !(await ev('window.__shown')); i++) await sleep(250);
+  log('page shown');
   await sleep(3000);
   await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
-  const r = { url, browser: which };
   r.renderer = await ev(`(() => { const g = document.createElement('canvas').getContext('webgl'); const x = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'webgl') : 'no webgl'; })()`);
   Object.assign(r, await ev(`({ firstText: Math.round((performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime || -1),
     fogShown: Math.round(window.__shown || -1), loaded: Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd) })`));
   const freezes = async (from) => ev(`(() => { const l = window.__lt.filter((e) => e[0] >= ${from}); return { count: l.length, longest: Math.max(0, ...l.map((e) => e[1])), total: l.reduce((a, e) => a + e[1], 0) }; })()`);
   r.loadFreezes = await freezes(0);
+  r.fogCanvas = await ev(`(() => { const c = document.querySelector('canvas.pagefog'); return c ? c.width + ' x ' + c.height + ' for a ' + innerWidth + ' px wide window' : 'no fog'; })()`);
+  log('loaded', JSON.stringify(r));
   // Frames over a window: how many a second, the middle frame, and the ones over 50 ms.
   const frames = (ms) => ev(`new Promise((res) => { const ts = [], s = performance.now(); (function f(t) { ts.push(t); if (t - s < ${ms}) requestAnimationFrame(f);
     else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); res({ fps: +(d.length / ((ts.at(-1) - ts[0]) / 1000)).toFixed(1), middle: Math.round(d[d.length >> 1]), over50: d.filter((x) => x > 50).length }); } })(s); })`);
-  r.idle = await frames(5000);
+  r.reached = 'idle'; r.idle = (await frames(5000)) || { timeout: true }; log('idle', JSON.stringify(r.idle));
 
   // A spot of fog on screen, picked by asking the fog itself; then a real click there and a real drag.
   await ev('scrollTo(0, innerHeight * 1.4)'); await sleep(2500);
   const spot = await ev(`(() => { for (let y = 60; y < innerHeight - 120; y += 30) for (let x = 20; x < innerWidth - 360; x += 30)
     if (window._fog && window._fog.fogAt(x + scrollX, y + scrollY) > .8 && !document.elementFromPoint(x, y).closest('a,button,.dock')) return [x, y]; return null; })()`);
-  r.spot = spot;
+  r.spot = spot; r.reached = 'first click'; log('fog spot', JSON.stringify(spot));
   if (spot) {
     let now = await ev('performance.now()');
     const after = frames(4000);
     await mouse('mouseMoved', spot[0], spot[1]); await mouse('mousePressed', spot[0], spot[1], { clickCount: 1 }); await mouse('mouseReleased', spot[0], spot[1], { clickCount: 1 });
-    r.firstClick = { ...(await after), freezes: await freezes(now) };
+    r.firstClick = { ...((await after) || { timeout: true }), freezes: await freezes(now) }; log('first click', JSON.stringify(r.firstClick)); r.reached = 'brush';
     now = await ev('performance.now()');
     const during = frames(3000);
     await mouse('mousePressed', spot[0], spot[1], { clickCount: 1 });
     for (let k = 1; k <= 20; k++) { await mouse('mouseMoved', spot[0] + k * 15, spot[1] + Math.round(Math.sin(k / 3) * 20), { buttons: 1 }); await sleep(60); }
     await mouse('mouseReleased', spot[0] + 300, spot[1], { clickCount: 1 });
-    r.brush = { ...(await during), freezes: await freezes(now) };
+    r.brush = { ...((await during) || { timeout: true }), freezes: await freezes(now) }; log('brush', JSON.stringify(r.brush));
   }
+  r.reached = 'scroll';
   const now = await ev('performance.now()');
   const scrolling = frames(5000);
   for (let k = 0; k < 50; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: W / 2, y: H / 2, deltaX: 0, deltaY: 120 }); await sleep(90); }
-  r.scroll = { ...(await scrolling), freezes: await freezes(now) };
+  r.scroll = { ...((await scrolling) || { timeout: true }), freezes: await freezes(now) }; log('scroll', JSON.stringify(r.scroll)); r.reached = 'end';
   const end = await send('Page.captureScreenshot', { format: 'jpeg', quality: 60 });
   if (end.result) fs.writeFileSync(path.join(outDir, 'after-scroll.jpg'), Buffer.from(end.result.data, 'base64'));
 
-  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(r, null, 2));
-  const fr = (f) => f ? f.fps + ' fps, middle frame ' + f.middle + ' ms, ' + f.over50 + ' over 50 ms' + (f.freezes ? '; freezes ' + f.freezes.count + ', longest ' + f.freezes.longest + ' ms' : '') : 'no fog spot found';
-  const md = ['### ' + which + ' - ' + url, '', '| | |', '|---|---|', '| Renderer | ' + r.renderer + ' |',
-    '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Page loaded | ' + r.loaded + ' ms |',
-    '| Freezes while loading | ' + r.loadFreezes.count + ', longest ' + r.loadFreezes.longest + ' ms, total ' + r.loadFreezes.total + ' ms |',
-    '| Idle | ' + fr(r.idle) + ' |', '| First click on the fog | ' + fr(r.firstClick) + ' |', '| Brush | ' + fr(r.brush) + ' |', '| Scroll | ' + fr(r.scroll) + ' |', ''].join('\n');
-  console.log(md);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
-  ws.close(); browser.kill();
-  process.exit(0);
+  finish();
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => { console.error(e); r.error = String(e); finish(); });
