@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en" class="pA fB hA bC" style="--tile:url(img/bg/stars.png);--tile-size:512px 512px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* The fog's drawing surface is set up once the first screen has painted, alongside the download: it takes a weak laptop over a second, and sf-app.js takes it over */requestAnimationFrame(function(){setTimeout(function(){if(window.FOG_GL)return;var c=document.createElement('canvas');window.FOG_GL=[c,c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})];performance.mark&&performance.mark('fog:early-context')})});</script>
 <script>document.documentElement.classList.add('fog-boot');setTimeout(function(){document.documentElement.classList.remove('fog-boot')},8000)</script><style>html.fog-boot [data-room]{visibility:hidden}</style>
 <title>Evermist · Free fog of war for D&amp;D on a TV table</title>
 <meta name="description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
@@ -254,7 +255,7 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 <link rel="canonical" href="https://hinnful.github.io/Evermist/"><link rel="alternate" hreflang="en" href="https://hinnful.github.io/Evermist/"><link rel="alternate" hreflang="ru" href="https://hinnful.github.io/Evermist/ru.html"><link rel="alternate" hreflang="x-default" href="https://hinnful.github.io/Evermist/">
 <meta name="google-site-verification" content="EK2cXvrlihGgHKlz1KQj5ZBL3EIBdv6X4vAhi_pe-8o">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="img/bg/clouds.png" as="image">
+<link rel="preload" href="img/bg/clouds.png" as="image" fetchpriority="high">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Evermist">
 <meta property="og:title" content="Evermist · Free fog of war for D&amp;D on a TV table">
 <meta property="og:description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">

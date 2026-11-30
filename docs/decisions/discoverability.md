@@ -130,6 +130,12 @@ out on load held a weak laptop's page for seconds. The cloud picture is preloade
 load, the page works the clouds out as before. A potion's fog theme compiles only when it is poured, and the pour waits
 for its program (up to 1.5 s where the browser cannot report readiness): compiling all four at the first brush stuttered
 a weak laptop for seconds.
+The fog's two start programs (the clearing masks and the current theme) are handed to the driver at once and not
+queried until the browser reports them done (`KHR_parallel_shader_compile`); querying early blocked the page until a
+compile ended, and a browser without the extension still blocks. The fog's WebGL context is made by a small script in
+each page's head one frame after the first paint, so the graphics set-up (over a second on a weak laptop) overlaps the
+download; `sf-app.js` takes the canvas and context over (`window.FOG_GL`) or makes its own if the head's has not run.
+The cloud picture's preload is fetched at high priority.
 
 ### The home page's fog draws less while nothing happens, and steps down on a slow machine · `SETTLED` (2026-11-30)
 While only the clouds' drift changes, the fog draws 30 times a second; a scroll, a room opening, Reveal all, the brush
@@ -155,7 +161,9 @@ own shader compiler and draws in software, over a 10 Mbit line. `tools/site-chec
 the fog appears, freezes on the first click and the brush, frame rates and a filmstrip. Its frame rates do not stand for
 real hardware; its times to show and its freezes do. Rejected: measuring on the DM's machine, and relying only on family
 laptops. Starting a run needs a yes like any CI run. The check logs each phase, caps every browser call, gives each
-browser 6 minutes (`LIMIT_MIN`) inside a 7-minute step, and always writes its report with how far it got.
+browser 6 minutes (`LIMIT_MIN`) inside a 7-minute step, and always writes its report with how far it got. `sf-app.js` sets `fog:*` performance marks
+(early-context, script, context, compiling, clouds, programs, first-frame) and the report lists them as "Fog start
+steps", so it names what the wait before the fog is made of.
 
 ### A separate repository at the github.io root for the home page's icon and site name · `REJECTED` (2026-11-30)
 Google shows a globe icon and "GitHub Pages documentation" for the home page because it takes both from the host

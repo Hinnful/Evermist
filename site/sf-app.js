@@ -7,10 +7,16 @@
 function pageFogApp() {
   var IDS = ['default', 'blood', 'toxic', 'ice', 'fire'];
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var cv = document.createElement('canvas'); cv.className = 'pagefog scrolls'; document.body.appendChild(cv);
+  // The page's head may have made the drawing surface already, while the page downloaded.
+  var early = window.FOG_GL && window.FOG_GL[1] ? window.FOG_GL : null;
+  var cv = early ? early[0] : document.createElement('canvas'); cv.className = 'pagefog scrolls'; document.body.appendChild(cv);
   var ov = document.createElement('canvas'); ov.className = 'pagefog-ol'; document.body.appendChild(ov);
   var og = ov.getContext('2d');
-  var gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+  // Marks for tools/site-check.js, which reports how long each step of the fog's start takes.
+  function mark(n) { if (performance.mark) performance.mark('fog:' + n); }
+  mark('script');
+  var gl = early ? early[1] : cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); window.FOG_GL = [cv, gl];
+  mark('context');
   var DERIV = !!gl.getExtension('OES_standard_derivatives');
   var MAXR = 12, LUMPS = 6, BS = .25, PAD = 44, OVER = 0, CH = 0, DPR = 1, DW = 0, DH = 0, SPEED = .5, q = 0;
   function grab(el, i) { return { el: el, open: 0, to: 0, at: 0, r: [0, 0, 0, 0], full: 0, seed: i * 3.17 + 1.3 }; }
@@ -158,10 +164,19 @@ void sfPrepare(vec2 muv){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; }
   var tCloud = texture(gl.REPEAT), tBrush = texture(gl.CLAMP_TO_EDGE);
+  // Both programs the first frame needs are handed to the graphics driver here and not asked about until it says
+  // they are done: asking early blocks the page until a compile ends, which held a weak laptop for over a second.
+  // A browser that cannot say waits for nothing and blocks as before.
   var mp = gl.createProgram(); gl.attachShader(mp, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(mp, sh(gl.FRAGMENT_SHADER, MASK)); gl.linkProgram(mp);
-  if (!gl.getProgramParameter(mp, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(mp));
-  var mu = {}; MNAMES.forEach(function (k) { mu[k] = gl.getUniformLocation(mp, k); }); var ma = gl.getAttribLocation(mp, 'a');
+  start(cur); mark('compiling');
+  var mu = null, ma = 0;
+  function maskProg() {
+    if (mu) return true;
+    if (PAR && !gl.getProgramParameter(mp, PAR.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(mp, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(mp));
+    mu = {}; MNAMES.forEach(function (k) { mu[k] = gl.getUniformLocation(mp, k); }); ma = gl.getAttribLocation(mp, 'a'); return true;
+  }
   // The mask pictures, a page-sized set at MSC of its pixels, and which of their rows still hold what the page shows.
   var MSC = .5, MW = 0, MH = 0, fresh = new Uint8Array(0), masks = [0, 1, 2].map(function () {
     var t = texture(gl.CLAMP_TO_EDGE), f = gl.createFramebuffer(); return { t: t, f: f }; });
@@ -179,7 +194,7 @@ void sfPrepare(vec2 muv){
   var SCALE = 4, TILE = 512, CLOUD_SIZE = 0.3, PATTERN = 1000, clouds = false;
   function cloudUpload(src) {
     gl.bindTexture(gl.TEXTURE_2D, tCloud); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); clouds = true;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); clouds = true; mark('clouds');
   }
   var cloudImg = new Image(); cloudImg.onload = function () { cloudUpload(cloudImg); }; cloudImg.onerror = cloudsWorkedOut; cloudImg.src = 'img/bg/clouds.png';
   function cloudsWorkedOut() {
@@ -387,7 +402,8 @@ void sfPrepare(vec2 muv){
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function frame(t) {
-    if (!clouds) { requestAnimationFrame(frame); return; }
+    if (!clouds || (booting && (!maskProg() || !(PAR ? ready(cur) : true)))) { requestAnimationFrame(frame); return; }
+    if (booting) { prog(cur); mark('programs'); }
     if (booting) judgeAt = t + 2000; else judge(t);
     var dt = Math.min(.1, (t - last) / 1000); last = t; var s = now();
     check(t);
@@ -428,7 +444,7 @@ void sfPrepare(vec2 muv){
     og.clearRect(0, 0, innerWidth, innerHeight);
     var any = api.onOverlay ? api.onOverlay(og, t) : false;
     ov.style.visibility = any ? '' : 'hidden';
-    if (booting) { booting = false; document.documentElement.classList.remove('fog-boot'); } else warm();
+    if (booting) { booting = false; document.documentElement.classList.remove('fog-boot'); mark('first-frame'); } else warm();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

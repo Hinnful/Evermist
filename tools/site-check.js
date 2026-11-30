@@ -31,6 +31,7 @@ function finish() {
   const fz = r.loadFreezes ? r.loadFreezes.count + ', longest ' + r.loadFreezes.longest + ' ms, total ' + r.loadFreezes.total + ' ms' : 'not reached';
   const md = ['### ' + which + ' - ' + r.url, '', '| | |', '|---|---|', '| Reached | ' + r.reached + ' |', '| Renderer | ' + (r.renderer || '?') + ' |',
     '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Page loaded | ' + r.loaded + ' ms |', '| Freezes while loading | ' + fz + ' |',
+    '| Fog start steps | ' + (r.fogSteps || 'none marked') + ' |',
     '| Fog sharpness after load | ' + (r.fogCanvas || '?') + ' |', '| Idle | ' + fr(r.idle) + ' |', '| First click on the fog | ' + fr(r.firstClick) + ' |', '| Brush | ' + fr(r.brush) + ' |', '| Scroll | ' + fr(r.scroll) + ' |', ''].join('\n');
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
@@ -96,6 +97,9 @@ async function main() {
     fogShown: Math.round(window.__shown || -1), loaded: Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd) })`));
   const freezes = async (from) => ev(`(() => { const l = window.__lt.filter((e) => e[0] >= ${from}); return { count: l.length, longest: Math.max(0, ...l.map((e) => e[1])), total: l.reduce((a, e) => a + e[1], 0) }; })()`);
   r.loadFreezes = await freezes(0);
+  // The fog marks each step of its start (sf-app.js): when its script ran, got its drawing surface, sent its
+  // programs to compile, had its clouds, had its programs back, and drew its first frame.
+  r.fogSteps = await ev(`performance.getEntriesByType('mark').filter((m) => m.name.startsWith('fog:')).map((m) => m.name.slice(4) + ' ' + Math.round(m.startTime) + ' ms').join(', ')`);
   r.fogCanvas = await ev(`(() => { const c = document.querySelector('canvas.pagefog'); return c ? c.width + ' x ' + c.height + ' for a ' + innerWidth + ' px wide window' : 'no fog'; })()`);
   log('loaded', JSON.stringify(r));
   // Frames over a window: how many a second, the middle frame, and the ones over 50 ms.
