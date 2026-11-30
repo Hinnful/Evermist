@@ -112,6 +112,28 @@ opening still works out its reveal clock and rank per pixel. Rejected: a mask at
 (steps on edges), one at full sharpness (over 100 MB of video memory on a tall page), and reading the opening room's
 number from the picture (steps between two rooms opening side by side).
 
+### The home page's start-up pictures are files, not worked out on load · `SETTLED` (2026-11-30)
+`tools/bake-site-edges.js` bakes the pictures' cloudy edge masks into `site/img/edge/e<n>-<thin>.png` (pictures 1-16,
+wide and thin edge); the fog's cloud frame and the night-sky star tile are baked once into `site/img/bg/`. Working them
+out on load held a weak laptop's page for seconds. The cloud picture is preloaded in both pages' head; if it fails to
+load, the page works the clouds out as before. The potion fog themes compile only once the visitor first brushes the fog
+or a theme is poured, not at start.
+
+### The home page's fog draws less while nothing happens, and steps down on a slow machine · `SETTLED` (2026-11-30)
+While only the clouds' drift changes, the fog draws 30 times a second; a scroll, a room opening, Reveal all, the brush
+and a pour draw every frame. The drift is slow, and a laptop's graphics chip gets half its time back, more on a 120 Hz
+screen. When a second of frames runs long (a middle frame over 25 ms and over 1.5x the screen's own frame, or under 8
+frames), the fog steps down its sharpness: the page's own up to 1.25, then 1, .75, .5, stretched to the screen; past the
+last step its clouds stand still. The lowest step's look was approved from a screenshot of the four steps. Rejected:
+stepping back up in a visit, because the fog would flicker between sharpness steps.
+
+### `site/` is the only source of the home page · `SETTLED` (2026-11-30)
+`site/` is edited directly. The private build pipeline kept as an archive lags the live pages (the phone round's
+sources were lost with a deleted worktree), so rebuilding `site/` from it would roll back live fixes.
+
+### Performance is measured only in a capped sandbox · `SETTLED` (2026-11-30)
+The rule is in `.claude/rules/process.md`.
+
 ### A separate repository at the github.io root for the home page's icon and site name · `REJECTED` (2026-11-30)
 Google shows a globe icon and "GitHub Pages documentation" for the home page because it takes both from the host
 root, which is a 404. A user-site repository would fix it. Rejected on product grounds: an extra repository is

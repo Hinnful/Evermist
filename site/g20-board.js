@@ -11,10 +11,10 @@
     i: { A: 'Illustrations A: the app\'s own crystal companion beside each section, blinking and bobbing. A character carries the brand, as 6 of 13 rivals do.', B: 'Illustrations B: small ink drawings in navy and gold.', C: 'Illustrations C: round views into a real map, framed in gold.' }
   };
 
-  // ─── Backgrounds B and C: one tile each, drawn once
-  function tile(kind) {
-    var S = kind === 'b' ? 640 : 512, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d');
-    if (kind === 'b') {
+  // ─── Background B: one tile, drawn once. C's stars are a file (img/bg/stars.png), drawn once at build time.
+  function tile() {
+    var S = 640, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d');
+    {
       var N = 64, grid = [], r = []; for (var k = 0; k < 4; k++) { var a = []; var n = [5, 9, 17, 33][k]; for (var q = 0; q < n * n; q++) a.push(Math.random()); r.push({ a: a, n: n }); }
       function nz(x, y) { var v = 0, w = .5; r.forEach(function (L) { var X = x * L.n, Y = y * L.n, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
         var A = function (i, j) { return L.a[((j % L.n) + L.n) % L.n * L.n + ((i % L.n) + L.n) % L.n]; };
@@ -33,10 +33,6 @@
         }
         g.stroke();
       });
-    } else {
-      for (var s = 0; s < 140; s++) { var x = Math.random() * S, y = Math.random() * S, rr = Math.random() < .08 ? 1.4 : .7;
-        g.fillStyle = 'rgba(220,230,255,' + (.15 + Math.random() * .35) + ')'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
-      // Stars only: lines in a repeating tile show the repeat.
     }
     return { url: 'url(' + c.toDataURL() + ')', size: S + 'px ' + S + 'px' };
   }
@@ -84,7 +80,7 @@
 
   function apply() {
     ['h', 'b', 'i'].forEach(function (g) { ['A', 'B', 'C'].forEach(function (v) { html.classList.toggle(g + v, st[g] === v); }); });
-    if (st.b !== 'A') { var k = st.b === 'B' ? 'b' : 'c'; tiles[k] = tiles[k] || tile(k); html.style.setProperty('--tile', tiles[k].url); html.style.setProperty('--tile-size', tiles[k].size); }
+    if (st.b !== 'A') { var k = st.b === 'B' ? 'b' : 'c'; tiles[k] = tiles[k] || (k === 'c' ? { url: 'url(img/bg/stars.png)', size: '512px 512px' } : tile()); html.style.setProperty('--tile', tiles[k].url); html.style.setProperty('--tile-size', tiles[k].size); }
     fill();
     if (!panel) return;
     panel.querySelectorAll('[data-g]').forEach(function (b) { b.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', st[b.dataset.g] === x.dataset.v); }); });

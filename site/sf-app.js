@@ -12,7 +12,7 @@ function pageFogApp() {
   var og = ov.getContext('2d');
   var gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
   var DERIV = !!gl.getExtension('OES_standard_derivatives');
-  var MAXR = 12, LUMPS = 6, BS = .25, PAD = 44, OVER = 0, CH = 0, DPR = 1, DW = 0, DH = 0, SPEED = .5;
+  var MAXR = 12, LUMPS = 6, BS = .25, PAD = 44, OVER = 0, CH = 0, DPR = 1, DW = 0, DH = 0, SPEED = .5, q = 0;
   function grab(el, i) { return { el: el, open: 0, to: 0, at: 0, r: [0, 0, 0, 0], full: 0, seed: i * 3.17 + 1.3 }; }
   var rooms = [].slice.call(document.querySelectorAll('[data-room]')).map(grab);
   var seeds = [].slice.call(document.querySelectorAll('[data-seed]')).map(function (el, i) { var o = grab(el, 40 + i); o.to = 1; o.done = true; o.isSeed = true; return o; });
@@ -146,9 +146,11 @@ void sfPrepare(vec2 muv){
     if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) { console.error(id, gl.getProgramInfoLog(P.p)); gl.getAttachedShaders(P.p).forEach(function (s) { console.error(gl.getShaderInfoLog(s)); }); }
     var u = {}; NAMES.forEach(function (k) { u[k] = gl.getUniformLocation(P.p, k); }); P.u = u; P.a = gl.getAttribLocation(P.p, 'a'); return P;
   }
-  var pending = IDS.slice(1);
+  // The other themes are for potions, which only the brush finds: they compile once the visitor first brushes or a
+  // theme is poured, so the first seconds of the page carry none of that work.
+  var pending = IDS.slice(1), warmOn = false;
   function warm() {
-    if (!pending.length) return; var P = start(pending[0]), t = performance.now();
+    if (!pending.length || !warmOn) return; var P = start(pending[0]), t = performance.now();
     if (PAR ? !gl.getProgramParameter(P.p, PAR.COMPLETION_STATUS_KHR) : t - (P.t = P.t || t) < 1500) return;
     prog(pending.shift());
   }
@@ -172,9 +174,16 @@ void sfPrepare(vec2 muv){
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); fresh = new Uint8Array(MH);
   }
 
-  // The cloud frame, built as fogClouds.js builds frame 0: warped wrapped value noise, denser where thicker.
-  var SCALE = 4, TILE = 512, CLOUD_SIZE = 0.3, PATTERN = 1000;
-  (function () {
+  // The cloud frame, as fogClouds.js builds frame 0: warped wrapped value noise, denser where thicker. One frame is
+  // baked into img/bg/clouds.png; working it out here held a weak laptop's page for a second, so only a page whose
+  // file did not load does. The fog waits for either before its first frame.
+  var SCALE = 4, TILE = 512, CLOUD_SIZE = 0.3, PATTERN = 1000, clouds = false;
+  function cloudUpload(src) {
+    gl.bindTexture(gl.TEXTURE_2D, tCloud); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); clouds = true;
+  }
+  var cloudImg = new Image(); cloudImg.onload = function () { cloudUpload(cloudImg); }; cloudImg.onerror = cloudsWorkedOut; cloudImg.src = 'img/bg/clouds.png';
+  function cloudsWorkedOut() {
     var size = TILE, c = document.createElement('canvas'); c.width = c.height = size;
     var cx = c.getContext('2d'), img = cx.createImageData(size, size), d = img.data;
     var layers = [7, 13, 23, 37, 53].map(function (n, i) { var g = new Float32Array(n * n); for (var k = 0; k < g.length; k++) g[k] = Math.random(); return { g: g, n: n, s: [1, .5, .25, .12, .06][i] }; });
@@ -187,9 +196,8 @@ void sfPrepare(vec2 muv){
       var nx = x / size, ny = y / size, w1 = turb(nx + R, ny), w2 = turb(nx + 5.2, ny - R + 1.3), v = turb(nx + w1 * S, ny + w2 * S), i = (y * size + x) * 4, gr = (20 + 110 * v) | 0;
       d[i] = d[i + 1] = d[i + 2] = gr; d[i + 3] = (140 + 115 * v) | 0;
     }
-    cx.putImageData(img, 0, 0); gl.bindTexture(gl.TEXTURE_2D, tCloud); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  })();
+    cx.putImageData(img, 0, 0); cloudUpload(c);
+  }
   var PASSES = [
     { scale: 1.0, angle: 0, alpha: 1.0, driftX: 14, driftY: 7, alphaFreq: 0.08, alphaPhase: 0 },
     { scale: 1.73, angle: 0.40, alpha: 0.4, driftX: -9, driftY: 11, alphaFreq: 0.12, alphaPhase: 1.8 },
@@ -234,7 +242,8 @@ void sfPrepare(vec2 muv){
     if (api && api.onMeasure) api.onMeasure();
   }
   function size() {
-    DPR = Math.min(1.25, devicePixelRatio || 1);
+    // A new size clears the canvas, so the next frame draws whatever is calm.
+    var L = levels(); DPR = L[Math.min(q, L.length - 1)]; lastTop = -1;
     PAD = innerWidth <= 900 ? 16 : innerWidth < 1300 ? 34 : 44;
     rooms.concat(seeds).forEach(function (o) { o.lumps = null; });
     OVER = Math.round(innerHeight / 4); CH = innerHeight + OVER * 2;
@@ -287,15 +296,15 @@ void sfPrepare(vec2 muv){
       return 1 - bg.getImageData(Math.floor(x * BS), Math.floor(y * BS), 1, 1).data[3] / 255;
     },
     deepFog: function (x, y) { var reach = (innerWidth <= 900 ? 12 : 20) + 12; return Math.max(0, Math.min(1, (clearDist(x, y) - reach) / 10)); },
-    dab: function (x, y, r) { paint(x, y, r); flag(x, y); },
-    stroke: function (a, b, r) { var d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(d / (r * .25))); for (var i = 1; i <= k; i++) paint(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, r); flag(b[0], b[1]); },
+    dab: function (x, y, r) { warmOn = true; paint(x, y, r); flag(x, y); },
+    stroke: function (a, b, r) { warmOn = true; var d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(d / (r * .25))); for (var i = 1; i <= k; i++) paint(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k, r); flag(b[0], b[1]); },
     setHover: function () {},
     isClear: function () { return all.to === 1; },
     revealAll: function () { all.to = 1; all.c = [scrollX + innerWidth / 2, scrollY + innerHeight / 2]; if (still) all.open = 1; },
     hideAll: function () { all.to = all.open = 0; rooms.forEach(function (o) { o.to = 0; o.done = false; }); bg.clearRect(0, 0, brush.width, brush.height); brushDirty = true; fresh.fill(0); },
     // A pour spreads the new theme from `from` (page pixels), or from the middle of the screen.
     setTheme: function (id, from) {
-      id = progs[id] ? id : 'default'; if (id === cur) return;
+      id = progs[id] ? id : 'default'; warmOn = true; if (id === cur) return;
       out = swap >= 0 && swap < .5 ? out : cur; cur = id; swap = still ? -1 : 0;
       swapC = from || [scrollX + innerWidth / 2, scrollY + innerHeight / 2];
     },
@@ -305,7 +314,22 @@ void sfPrepare(vec2 muv){
 
   var rect = new Float32Array(MAXR * 4), lump = new Float32Array(MAXR * LUMPS * 3), room = new Float32Array(MAXR * 4);
   var last = performance.now(), booting = true;
-  var pRect = new Float32Array(rect.length), pLump = new Float32Array(lump.length), pRoom = new Float32Array(room.length), lastN = -1, lastAll = -1, lastPad = 0, lastW = 0;
+  // A graphics chip that cannot keep up: while frames run long the fog drops a step of sharpness (the page's own, 1,
+  // .75, .5, stretched to the screen), and past the last its clouds stand still. It never steps back up in a visit.
+  // Long is half again the screen's own frame, so a 30 Hz screen is not taken for a slow chip.
+  var frozen = false, frozenT = 0, judgeAt = 0, prevT = 0, best = 1e9, iv = [], ivAt = 0;
+  function levels() { var top = Math.min(1.25, devicePixelRatio || 1); return [top, 1, .75, .5].filter(function (d, i, a) { return d <= top && a.indexOf(d) === i; }); }
+  function judge(t) {
+    var d = t - prevT; prevT = t;
+    if (document.hidden || d > 2500 || t < judgeAt) { iv.length = 0; ivAt = t; return; }
+    // A second of frames is judged at once: their middle length, or too few of them to judge at all.
+    best = Math.min(best, d); iv.push(d); if (t - ivAt < 1000) return;
+    var n = iv.length, m = iv.sort(function (a, b) { return a - b; })[n >> 1]; iv.length = 0; ivAt = t;
+    if (n >= 8 && m < Math.max(25, best * 1.5)) return;
+    if (q < levels().length - 1) { q++; size(); } else if (!frozen) { frozen = true; frozenT = now(); }
+    judgeAt = t + 1500;
+  }
+  var lastGL = -1e9, lastTop = -1, pRect = new Float32Array(rect.length), pLump = new Float32Array(lump.length), pRoom = new Float32Array(room.length), lastN = -1, lastAll = -1, lastPad = 0, lastW = 0;
   function same(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
   // Only the rows the canvas covers and that a change has made stale are drawn again.
   function drawMasks(top, n) {
@@ -345,13 +369,15 @@ void sfPrepare(vec2 muv){
     gl.uniform1f(u.uTintA, rec.tint); gl.uniform1f(u.uCover, 0); gl.uniform1f(u.uCoverDir, 0); gl.uniform1f(u.uFade, 1); gl.uniform1f(u.uSwap, -1);
     gl.uniform1f(u.uHasPrev, v.flight ? 1 : 0); gl.uniform1f(u.uNow, 0); gl.uniform2f(u.uDur, rec.trans.dur[0], rec.trans.dur[1]);
     gl.uniform2f(u.uRes, innerWidth, CH); gl.uniform2f(u.uPatM, 1 / PATTERN, 1 / PATTERN); gl.uniform2f(u.uPatO, -v.sx / PATTERN, -v.sy / PATTERN);
-    gl.uniform1f(u.uTile, SCALE * TILE * CLOUD_SIZE); gl.uniform1f(u.uTime, still ? 3 : v.t);
+    gl.uniform1f(u.uTile, SCALE * TILE * CLOUD_SIZE); gl.uniform1f(u.uTime, still ? 3 : frozen ? frozenT : v.t);
     gl.uniform4fv(u.uSRect, rect); gl.uniform3fv(u.uSLump, lump); gl.uniform4fv(u.uSRoom, room); gl.uniform1i(u.uSN, v.n); gl.uniform1f(u.uSWob, innerWidth <= 900 ? 24 : 40);
     gl.uniform2f(u.uSPage, DW, DH); gl.uniform1f(u.uSNow, v.t); gl.uniform1f(u.uSDur, durOf(cur)); gl.uniform1f(u.uSPad, PAD); gl.uniform1f(u.uSCell, Math.max(60, innerHeight / 5));
     gl.uniform3f(u.uSSpread, swapC[0], swapC[1], Math.max(0, swap) * Math.hypot(innerWidth, innerHeight) * 1.2); gl.uniform1f(u.uSDir, dir);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function frame(t) {
+    if (!clouds) { requestAnimationFrame(frame); return; }
+    if (booting) judgeAt = t + 2000; else judge(t);
     var dt = Math.min(.1, (t - last) / 1000); last = t; var s = now();
     check(t);
     // A room's change runs the theme's own time; Reveal all spreads over two seconds; a pour over two and a half.
@@ -359,11 +385,11 @@ void sfPrepare(vec2 muv){
     rooms.forEach(function (o) { if (o.to && !o.done) { if (s - o.at > durOf(cur) + .15) o.done = true; else flight = true; } });
     if (all.open !== all.to) all.open = all.to ? Math.min(1, all.open + dt / 2) : 0;
     if (swap >= 0) { swap += dt / 2.5; if (swap >= 1) { swap = -1; out = null; } }
-    var rec = progs[cur].rec, an = rec.anim; animT += dt * an.speed;
+    var rec = progs[cur].rec, an = rec.anim, cdt = frozen ? 0 : dt; animT += cdt * an.speed;
     PASSES.forEach(function (p, i) {
       var dx = rec.rise ? p.driftX * .25 : p.driftX, dy = rec.rise ? -(Math.abs(p.driftY) + 10) : p.driftY;
-      off[i].x = (((off[i].x + dx * DEPTH.drift[i] * an.drift * dt * an.speed) % TILE) + TILE) % TILE;
-      off[i].y = (((off[i].y + dy * DEPTH.drift[i] * an.drift * dt * an.speed) % TILE) + TILE) % TILE;
+      off[i].x = (((off[i].x + dx * DEPTH.drift[i] * an.drift * cdt * an.speed) % TILE) + TILE) % TILE;
+      off[i].y = (((off[i].y + dy * DEPTH.drift[i] * an.drift * cdt * an.speed) % TILE) + TILE) % TILE;
     });
     // Every box is read from the page each frame, so a room that moves carries its clearing along.
     var top = Math.max(0, Math.min(scrollY - OVER, DH - CH)), list = seeds.concat(rooms), n = Math.min(MAXR, list.length);
@@ -373,13 +399,21 @@ void sfPrepare(vec2 muv){
     }
     cv.style.transform = 'translate(' + scrollX + 'px,' + top + 'px)';
     var changed = n !== lastN || all.open !== lastAll || PAD !== lastPad || innerWidth !== lastW || !same(rect, pRect) || !same(lump, pLump) || !same(room, pRoom);
+    var brushed = brushDirty;
     if (brushDirty) { gl.bindTexture(gl.TEXTURE_2D, tBrush); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, brush); brushDirty = false; }
     if (changed) { fresh.fill(0); pRect.set(rect); pLump.set(lump); pRoom.set(room); lastN = n; lastAll = all.open; lastPad = PAD; lastW = innerWidth; }
-    drawMasks(top, n);
-    var v = { sx: scrollX, sy: top, t: s, n: n, flight: flight };
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (swap >= 0 && out) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); one(out, -1, v); one(cur, 1, v); gl.disable(gl.BLEND); }
-    else one(cur, 0, v);
+    // While nothing but the clouds' drift changes, the fog is drawn 30 times a second: the drift is slow enough that
+    // more frames do not show, and a laptop's graphics chip gets half its time back (more on a 120 Hz screen). A
+    // scroll, a room opening, Reveal all, the brush and a pour draw every frame. A frame not drawn keeps the last one.
+    var calm = !booting && !flight && !changed && !brushed && swap < 0 && all.open === all.to && top === lastTop;
+    if (!calm || (!frozen && t - lastGL >= 28)) {
+      lastGL = t; lastTop = top;
+      drawMasks(top, n);
+      var v = { sx: scrollX, sy: top, t: s, n: n, flight: flight };
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      if (swap >= 0 && out) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); one(out, -1, v); one(cur, 1, v); gl.disable(gl.BLEND); }
+      else one(cur, 0, v);
+    }
     og.clearRect(0, 0, innerWidth, innerHeight);
     var any = api.onOverlay ? api.onOverlay(og, t) : false;
     ov.style.visibility = any ? '' : 'hidden';
