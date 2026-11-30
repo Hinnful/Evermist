@@ -23,6 +23,7 @@ const TV_ICON = {
 };
 
 let _tvInited = false;
+let _tvSetupPress = false, _tvSetupStale = false;   // a press in TV setup holds its rebuild past the click, or the click is lost
 let _tvDisplays = [];        // every screen, as main reports them
 let _tvDmId = null;          // the screen holding this window
 let _tvCanPlace = true;      // false on Wayland: no screen is offered, and nothing fullscreens, which would fill the DM's screen
@@ -569,7 +570,7 @@ function tvRefresh() {
     if (_tvTooWide() && _tvFit < 4) { _tvFit++; continue; }
     break;
   }
-  if (_tvSetup && !_tvSetupBusy) _tvSetupRender();
+  if (_tvSetup && !_tvSetupBusy) { if (_tvSetupPress) _tvSetupStale = true; else _tvSetupRender(); }
 }
 
 function initTvControl() {
@@ -588,6 +589,8 @@ function initTvControl() {
     e.stopPropagation();
     if (_tvSetupDd) { _tvSetupDd = false; _tvSetupRender(); } else _tvSetupClose();
   }, true);
+  document.addEventListener('pointerdown', e => { _tvSetupPress = !!e.target.closest('#tv-setup'); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { if (_tvSetupPress && _tvSetupStale) setTimeout(() => { _tvSetupStale = false; if (_tvSetup && !_tvSetupBusy) _tvSetupRender(); }); _tvSetupPress = false; }, true);
   new ResizeObserver(tvRefresh).observe(_tvEl('minimap-panel'));
   if (window.electronAPI && window.electronAPI.onDisplaysChanged) window.electronAPI.onDisplaysChanged(_tvOnDisplays);
   setInterval(_tvTick, 1000);

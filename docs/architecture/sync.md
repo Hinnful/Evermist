@@ -102,7 +102,7 @@ small; the pill's last step leaves Stop as its icon. In two-map mode Send acts o
 
 **TV setup** is one centred window: the screen, Fullscreen when the screen is a window, Updates Auto/Manual,
 Turn as three pictures, and TV size (43, 50, 55, 65, 75, Other with a field for 10 to 120 inches), with a note that "…"
-reopens it. The size is kept per TV, by name and resolution, in `evermist.tvSizes` on this computer only. On the first
+reopens it. It is rebuilt only when the minimap's state changes, and a rebuild asked for while a press inside it is down waits until the pointer is released, then runs after the click. The size is kept per TV, by name and resolution, in `evermist.tvSizes` on this computer only. On the first
 look at a TV each launch `electron/tvSize.js` reads the size the TV reports in its EDID (the registry on Windows,
 `/sys/class/drm` on Linux, `ioreg` on a Mac); a believable one starts picked when nothing is stored, and a line under the
 picker says whether the TV gave it. Zero, an aspect ratio standing in for a size (16 x 9, 160 x 90 cm) and anything outside

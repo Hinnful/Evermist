@@ -1360,6 +1360,9 @@ Send, which solves looking at the next map privately (backlog 200, 217) with no 
 nothing while the TV shows another map. Two-map mode keeps Send per column. Labels are short words ("When I press
 Send" and "Match my view" rejected as too long); Russian Sync is "Подогнать".
 
+### TV setup holds a rebuild while a press is down · `SETTLED` (2026-11-30)
+TV setup is rebuilt whenever the minimap's state key changes. A rebuild between a press's pointerdown and pointerup replaced the element under the pointer, Chromium sent no click, and the press did nothing (the table-session blocker lost Updates → Auto on the Windows runner). A pointerdown inside the window now holds any rebuild until pointerup or pointercancel, and the held rebuild runs on the next task, after the click; a press outside holds nothing. Proven on the rig with real input both ways. Rejected: diagnosing a rebuild every second (the key check returns early, so only a real state change rebuilds) and patching the one state that hit the runner (not identified; the hold covers all).
+
 ### Fullscreen is asked when the Player reports loaded, and a map added to a group stays inside it · `SETTLED` (2026-10-23)
 A Player window the DM wanted fullscreen is asked once, through `tvPlayerLoaded()` in `tvControl.js`,
 when it reports loaded (PLAYER_READY or need-map, or a stage half binding). A fixed 700 ms timer in
