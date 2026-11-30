@@ -84,6 +84,8 @@ rig runs or commits. Studies follow the `research` skill; UI options and new UI,
   scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
   only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
   line in `docs/decisions/audit-misses.md`.
+- **Never measure speed or load on the DM's machine**: no benchmarks, GPU runs or frame-time loops. It outruns
+  users' machines and the runs lag it; judge speed from the work per pixel and per frame and from weak-machine reports.
 - **Never ask the DM to hand-verify, run a build, or open Chrome.** Look, feel and speed are the DM's;
   correctness is Claude's. Backup, export and restore are the exception: their save dialog is native.
 

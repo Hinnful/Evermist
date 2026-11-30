@@ -1,7 +1,8 @@
 // sf-app.js - the TV's own fog on the site, at the screen's sharpness. The app's shader and its five theme records
 // (app/*.js) run unchanged except for what they read from fog pictures: the mask, its outgoing copy, the three
-// blurred copies and each pixel's reveal clock are worked out here from the page's sections, every frame, so a
-// section that grows or moves carries its clearing along and no edge is ever a stretched picture.
+// blurred copies and each pixel's reveal clock are worked out here from the page's sections into page-sized
+// pictures at half the page's sharpness, redrawn only where the screen is and only when a section, the brush
+// or Reveal all changes them. Worked out per screen pixel every frame, they cost a laptop's graphics chip its frame.
 // Same calls as g10-fog.js, so g10-play.js drives it.
 function pageFogApp() {
   var IDS = ['default', 'blood', 'toxic', 'ice', 'fire'];
@@ -21,18 +22,18 @@ function pageFogApp() {
   function now() { return (performance.now() - T0) / 1000; }
 
   // ─── What the app's shader reads from fog pictures, worked out from the sections instead
-  var SITE = `
-uniform vec4 uSRect[${MAXR}];uniform vec3 uSLump[${MAXR * LUMPS}];uniform vec4 uSRoom[${MAXR}];uniform int uSN;
-uniform sampler2D uSBrush;uniform vec2 uSPage;uniform float uSNow;uniform float uSDur;uniform float uSPad;uniform float uSWob;
-uniform float uSAll;uniform vec2 uSAllC;uniform float uSAllR;uniform float uSCell;uniform vec3 uSSpread;uniform float uSDir;
+  var NOISE = `
 // The corners are wrapped to small whole numbers and hashed with small multipliers: a phone GPU rounds a big
 // product differently in the cell on each side of an edge, and the old hash turned that into square seams.
 float sfH(vec2 p){p=mod(p,64.);vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float sfN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sfH(i),sfH(i+vec2(1,0)),f.x),mix(sfH(i+vec2(0,1)),sfH(i+1.),f.x),f.y);}
 float sfF(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*sfN(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
 float sfBox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-// Per pixel, once: target and outgoing clearness, their three blurred copies, and the clock of a change in flight.
-float sfCT,sfCP; vec3 sfNT,sfNP; float sfStart=-1.,sfRank=0.;
+`;
+  var MASK = 'precision highp float;\n' + NOISE + `
+uniform vec4 uSRect[${MAXR}];uniform vec3 uSLump[${MAXR * LUMPS}];uniform vec4 uSRoom[${MAXR}];uniform int uSN;
+uniform sampler2D uSBrush;uniform vec2 uSPage;uniform float uSPad;uniform float uSWob;
+uniform float uSAll;uniform vec2 uSAllC;uniform float uSAllR;uniform vec2 uSMSize;uniform int uSOut;
 // The brush's mask, read through the same wobble a room's edge has, so a brushed edge is not a smooth blob.
 float sfBA(vec2 P){ vec2 w=vec2(sfN(P*.021),sfN(P*.021+7.3))*18.-9.; return texture2D(uSBrush,(P+w)/uSPage).a; }
 // Its near band, the edge the theme lights: the mask averaged over a ring at each of the rooms' three widths.
@@ -46,34 +47,57 @@ float sfShared(vec2 P){
   float b=smoothstep(.15,.85,sfBA(P));
   if(uSAll>0.){ float ad=length(P-uSAllC)+(sfF(P*.005)-.5)*160.; float ar=uSAll*uSAllR; b=max(b,smoothstep(ar+40.,ar-40.,ad)); }
   return b; }
-float sfClearAt(vec2 P,float which){
-  float c=sfShared(P), wob=(sfF(P*.007+3.1)-.5)*uSWob+(sfN(P*.03)-.5)*10.;
-  for(int i=0;i<${MAXR};i++){ if(i>=uSN) break; vec4 s=uSRoom[i]; float on=which>.5?s.x:s.z; if(on<.5) continue;
+// One texel of the page: out 0 = target and outgoing clearness; out 1 and 2 = the three blurred copies of each, and
+// in 1's alpha whether a room that is opening reaches here. It reaches a few texels too far: the fog finds the
+// exact edge itself, and a blended picture cut at a threshold shows its texels as steps.
+void main(){
+  vec2 P=gl_FragCoord.xy/uSMSize*uSPage;
+  float b=sfShared(P), wob=(sfF(P*.007+3.1)-.5)*uSWob+(sfN(P*.03)-.5)*10.;
+  vec3 bn=uSOut>0?max(vec3(b),sfBrushNear(P)):vec3(b);
+  float ct=b,cp=b,best=0.; vec3 nt=bn,np=bn;
+  for(int i=0;i<${MAXR};i++){ if(i>=uSN) break; vec4 s=uSRoom[i]; if(s.x<.5&&s.z<.5) continue;
     vec4 r=uSRect[i]; vec2 cc=r.xy+r.zw*.5, hb=r.zw*.5+uSPad; float d=sfBox(P-cc,hb,min(140.,min(hb.x,hb.y)));
     for(int k=0;k<${LUMPS};k++){ vec3 l=uSLump[i*${LUMPS}+k]; d=min(d,length(P-l.xy)-l.z); }
-    c=max(c,smoothstep(12.,-12.,d+wob)); }
-  return c; }
+    d+=wob;
+    float in0=smoothstep(12.,-12.,d); vec3 nb=vec3(smoothstep(19.,-19.,d),smoothstep(42.,-42.,d),smoothstep(96.,-96.,d));
+    if(s.x>.5){ ct=max(ct,in0); nt=max(nt,nb); }
+    if(s.z>.5){ cp=max(cp,in0); np=max(np,nb); }
+    if(s.x>.5&&s.z<.5&&d<110.+uSPage.x/uSMSize.x*3.) best=1.;
+  }
+  gl_FragColor=uSOut==0?vec4(ct,cp,0.,1.):uSOut==1?vec4(nt,best):vec4(np,1.);
+}
+`;
+  var SITE = NOISE + `
+uniform vec4 uSRect[${MAXR}];uniform vec3 uSLump[${MAXR * LUMPS}];uniform vec4 uSRoom[${MAXR}];uniform int uSN;uniform float uSWob;
+uniform sampler2D uSMask;uniform sampler2D uSNearT;uniform sampler2D uSNearP;uniform vec2 uSMSize;
+uniform vec2 uSPage;uniform float uSNow;uniform float uSDur;uniform float uSPad;uniform float uSCell;uniform vec3 uSSpread;uniform float uSDir;
 float sfRankOf(vec2 P,vec2 uv,float w){
   float n=clamp((sfN(P/uSCell+3.7)*.8+.2*sfN(P/uSCell*4.)-.25)/.5,0.,1.), f=clamp((sfN(P/(uSCell*.225)+40.)-.2)/.6,0.,1.);
   if(uTheme==3) return clamp((1.-w)*.9+.1*n,0.,1.);
   if(uTheme==2) return clamp(.6*n+.4*f,0.,1.);
   if(uTheme==1) return clamp((.5*uv.y+.3*sfN(vec2(uv.x*11.,uv.y*2.2+7.))+.1*sfN(vec2(uv.x*31.,uv.y*5.+2.))+.2*n-.15)/.85,0.,1.);
   return n; }
-void sfPrepare(vec2 P){
-  float b=sfShared(P), wob=(sfF(P*.007+3.1)-.5)*uSWob+(sfN(P*.03)-.5)*10.;
-  vec3 bn=max(vec3(b),sfBrushNear(P));
-  sfCT=b; sfCP=b; sfNT=bn; sfNP=bn; sfStart=-1.; float best=0.;
-  for(int i=0;i<${MAXR};i++){ if(i>=uSN) break; vec4 s=uSRoom[i]; if(s.x<.5&&s.z<.5) continue;
+// Per pixel, once, from the mask pictures. Where a room is opening, its clock and rank are worked out here exactly:
+// read from the pictures, the line between two rooms opening side by side shows their texels as steps.
+// The clearness is read through a smooth cubic over its texels: the themes draw lines from its slope, and a straight
+// blend between texels gives a slope that jumps at each one.
+vec4 sfMask(vec2 uv){
+  vec2 t=uv*uSMSize-.5, f=fract(t), i=t-f, f2=f*f, f3=f2*f;
+  vec2 w0=(1.-3.*f+3.*f2-f3)/6., w1=(4.-6.*f2+3.*f3)/6., w2=(1.+3.*f+3.*f2-3.*f3)/6., w3=f3/6.;
+  vec2 s0=w0+w1, s1=w2+w3, c0=(i-.5+w1/s0)/uSMSize, c1=(i+1.5+w3/s1)/uSMSize;
+  return s0.y*(s0.x*texture2D(uSMask,vec2(c0.x,c0.y))+s1.x*texture2D(uSMask,vec2(c1.x,c0.y)))
+       + s1.y*(s0.x*texture2D(uSMask,vec2(c0.x,c1.y))+s1.x*texture2D(uSMask,vec2(c1.x,c1.y))); }
+float sfCT,sfCP; vec3 sfNT,sfNP; float sfStart=-1.,sfRank=0.;
+void sfPrepare(vec2 muv){
+  vec4 A=sfMask(muv), N=texture2D(uSNearT,muv); sfCT=A.r; sfCP=A.g; sfNT=N.rgb; sfNP=texture2D(uSNearP,muv).rgb;
+  if(N.a<.01) return;
+  vec2 P=muv*uSPage; float wob=(sfF(P*.007+3.1)-.5)*uSWob+(sfN(P*.03)-.5)*10., best=0.;
+  for(int i=0;i<${MAXR};i++){ if(i>=uSN) break; vec4 s=uSRoom[i]; if(s.x<.5||s.z>.5) continue;
     vec4 r=uSRect[i]; vec2 cc=r.xy+r.zw*.5, hb=r.zw*.5+uSPad; float d=sfBox(P-cc,hb,min(140.,min(hb.x,hb.y)));
     for(int k=0;k<${LUMPS};k++){ vec3 l=uSLump[i*${LUMPS}+k]; d=min(d,length(P-l.xy)-l.z); }
-    d+=wob;
-    float in0=smoothstep(12.,-12.,d); vec3 nb=vec3(smoothstep(19.,-19.,d),smoothstep(42.,-42.,d),smoothstep(96.,-96.,d));
-    if(s.x>.5){ sfCT=max(sfCT,in0); sfNT=max(sfNT,nb); }
-    if(s.z>.5){ sfCP=max(sfCP,in0); sfNP=max(sfNP,nb); }
-    // A change in flight: the room asked to open and not yet done, its ring included, so the edge moves with it.
-    if(s.x>.5&&s.z<.5){ float wgt=smoothstep(110.,-12.,d); if(wgt>best){ best=wgt; sfStart=s.y;
-      vec2 lo=cc-hb*1.25, sz=hb*2.5; sfRank=sfRankOf(P,clamp((P-lo)/sz,0.,1.),clamp(-d/(min(hb.x,hb.y)*.85),0.,1.)); } }
-  } }
+    d+=wob; float wgt=smoothstep(110.,-12.,d);
+    if(wgt>best){ best=wgt; sfStart=s.y; vec2 lo=cc-hb*1.25, sz=hb*2.5; sfRank=sfRankOf(P,clamp((P-lo)/sz,0.,1.),clamp(-d/(min(hb.x,hb.y)*.85),0.,1.)); } }
+}
 `;
   // The clock of a change in flight: the app's own, read from the room that is opening here.
   var CLOCK = `void fogClock(vec2 muv, vec2 sp, float now) {
@@ -89,13 +113,13 @@ void sfPrepare(vec2 P){
     var s = (DERIV ? '#extension GL_OES_standard_derivatives : enable\n' : '') + playerFogFrag(rec, i, DERIV);
     s = s.replace('const int uTheme = ' + i + ';', 'const int uTheme = ' + i + ';\n' + SITE);
     s = s.replace(/void fogClock\(vec2 muv, vec2 sp, float now\) \{[\s\S]*?\n\}\n/, CLOCK);
-    s = s.replace('vec2 muv = sp * uMaskM - uMaskO;', 'vec2 muv = sp * uMaskM - uMaskO;\n  sfPrepare(muv * uSPage);');
+    s = s.replace('vec2 muv = sp * uMaskM - uMaskO;', 'vec2 muv = sp * uMaskM - uMaskO;\n  sfPrepare(muv);');
     s = s.replace(/texture2D\(uMask, m\)\.a/g, '(1. - sfCT)').replace(/texture2D\(uMaskPrev, m\)\.a/g, '(1. - sfCP)');
     s = s.replace(/texture2D\(uNear, m\)\.rgb/g, 'sfNT').replace(/texture2D\(uNearPrev, m\)\.rgb/g, 'sfNP');
     s = s.replace('abs(texture2D(uMask, muv).a - texture2D(uMaskPrev, muv).a)', 'abs(sfCT - sfCP)');
     s = s.replace('texture2D(uDoor, muv).rg', 'vec2(0.)');
     s = s.replace('float aC = texture2D(uMask, muv + w).a, aP = texture2D(uMaskPrev, muv + w).a;',
-      'float aC = 1. - sfClearAt((muv + w) * uSPage, 1.), aP = uHasPrev > .5 ? 1. - sfClearAt((muv + w) * uSPage, 0.) : aC;');
+      'vec2 aM = sfMask(muv + w).rg; float aC = 1. - aM.r, aP = uHasPrev > .5 ? 1. - aM.g : aC;');
     // A pour: the incoming theme inside a circle spreading from the bottle, the outgoing one outside it.
     s = s.replace(/void main\(\) \{/, 'void appMain() {');
     s += '\nvoid main() { appMain(); if (uSDir != 0.) { vec2 P = (vScreen * uMaskM - uMaskO) * uSPage; float d = length(P - uSSpread.xy) + (sfF(P * .006) - .5) * 200.;'
@@ -107,7 +131,8 @@ void sfPrepare(vec2 P){
   var VERT = 'precision highp float;attribute vec2 a;uniform vec2 uRes;varying vec2 vScreen;void main(){vScreen=vec2((a.x*.5+.5)*uRes.x,(.5-a.y*.5)*uRes.y);gl_Position=vec4(a,0.,1.);}';
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   var NAMES = ['uCloud', 'uCloudM', 'uCloudO', 'uCloudA', 'uCloudC', 'uMaskM', 'uMaskO', 'uMaskLim', 'uBase', 'uTint', 'uRim', 'uDoorCol', 'uTintA', 'uCover', 'uFade', 'uHasPrev', 'uNow',
-    'uDur', 'uRes', 'uPatM', 'uPatO', 'uTile', 'uTime', 'uCoverDir', 'uSwap', 'uSRect', 'uSLump', 'uSRoom', 'uSN', 'uSBrush', 'uSPage', 'uSNow', 'uSDur', 'uSPad', 'uSWob', 'uSAll', 'uSAllC', 'uSAllR', 'uSCell', 'uSSpread', 'uSDir'];
+    'uDur', 'uRes', 'uPatM', 'uPatO', 'uTile', 'uTime', 'uCoverDir', 'uSwap', 'uSRect', 'uSLump', 'uSRoom', 'uSN', 'uSWob', 'uSMask', 'uSNearT', 'uSNearP', 'uSMSize', 'uSPage', 'uSNow', 'uSDur', 'uSPad', 'uSCell', 'uSSpread', 'uSDir'];
+  var MNAMES = ['uSRect', 'uSLump', 'uSRoom', 'uSN', 'uSBrush', 'uSPage', 'uSPad', 'uSWob', 'uSAll', 'uSAllC', 'uSAllR', 'uSMSize', 'uSOut'];
   function hex(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
   var progs = {}, PAR = gl.getExtension('KHR_parallel_shader_compile');
   IDS.forEach(function (id, i) { var rec = fogThemeRecord(id), cols = deriveFogColors(rec.hex);
@@ -132,6 +157,20 @@ void sfPrepare(vec2 P){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; }
   var tCloud = texture(gl.REPEAT), tBrush = texture(gl.CLAMP_TO_EDGE);
+  var mp = gl.createProgram(); gl.attachShader(mp, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(mp, sh(gl.FRAGMENT_SHADER, MASK)); gl.linkProgram(mp);
+  if (!gl.getProgramParameter(mp, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(mp));
+  var mu = {}; MNAMES.forEach(function (k) { mu[k] = gl.getUniformLocation(mp, k); }); var ma = gl.getAttribLocation(mp, 'a');
+  // The mask pictures, a page-sized set at MSC of its pixels, and which of their rows still hold what the page shows.
+  var MSC = .5, MW = 0, MH = 0, fresh = new Uint8Array(0), masks = [0, 1, 2].map(function () {
+    var t = texture(gl.CLAMP_TO_EDGE), f = gl.createFramebuffer(); return { t: t, f: f }; });
+  var MAXT = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  function sizeMasks() {
+    var k = Math.min(MSC, MAXT / DW, MAXT / DH); MW = Math.max(1, Math.ceil(DW * k)); MH = Math.max(1, Math.ceil(DH * k));
+    masks.forEach(function (m) { gl.bindTexture(gl.TEXTURE_2D, m.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, MH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.t, 0); });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); fresh = new Uint8Array(MH);
+  }
 
   // The cloud frame, built as fogClouds.js builds frame 0: warped wrapped value noise, denser where thicker.
   var SCALE = 4, TILE = 512, CLOUD_SIZE = 0.3, PATTERN = 1000;
@@ -188,7 +227,7 @@ void sfPrepare(vec2 P){
     if (w !== DW || h !== DH) {
       var oldC = document.createElement('canvas'); oldC.width = brush.width || 1; oldC.height = brush.height || 1; if (brush.width) oldC.getContext('2d').drawImage(brush, 0, 0);
       DW = w; DH = h; brush.width = Math.ceil(w * BS); brush.height = Math.ceil(h * BS);
-      if (oldC.width > 1) bg.drawImage(oldC, 0, 0, brush.width, brush.height); brushDirty = true;
+      if (oldC.width > 1) bg.drawImage(oldC, 0, 0, brush.width, brush.height); brushDirty = true; sizeMasks();
     }
     measureFull();
     rooms.concat(seeds).forEach(function (o) { o.r = rectOf(o); });
@@ -212,6 +251,8 @@ void sfPrepare(vec2 P){
     g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     bg.fillStyle = g; bg.fillRect(X - R, Y - R, R * 2, R * 2);
     brushDirty = true;
+    // The mask reads the brush up to its widest ring and wobble away, so only that band goes stale.
+    var k = MH / DH; fresh.fill(0, Math.max(0, Math.floor((y - r - 240) * k)), Math.min(MH, Math.ceil((y + r + 240) * k)));
   }
   function inBox(r, x, y, p) { return x > r[0] - p && x < r[0] + r[2] + p && y > r[1] - p && y < r[1] + r[3] + p; }
   var checkAt = 0, flagged = [];
@@ -251,7 +292,7 @@ void sfPrepare(vec2 P){
     setHover: function () {},
     isClear: function () { return all.to === 1; },
     revealAll: function () { all.to = 1; all.c = [scrollX + innerWidth / 2, scrollY + innerHeight / 2]; if (still) all.open = 1; },
-    hideAll: function () { all.to = all.open = 0; rooms.forEach(function (o) { o.to = 0; o.done = false; }); bg.clearRect(0, 0, brush.width, brush.height); brushDirty = true; },
+    hideAll: function () { all.to = all.open = 0; rooms.forEach(function (o) { o.to = 0; o.done = false; }); bg.clearRect(0, 0, brush.width, brush.height); brushDirty = true; fresh.fill(0); },
     // A pour spreads the new theme from `from` (page pixels), or from the middle of the screen.
     setTheme: function (id, from) {
       id = progs[id] ? id : 'default'; if (id === cur) return;
@@ -264,12 +305,31 @@ void sfPrepare(vec2 P){
 
   var rect = new Float32Array(MAXR * 4), lump = new Float32Array(MAXR * LUMPS * 3), room = new Float32Array(MAXR * 4);
   var last = performance.now(), booting = true;
+  var pRect = new Float32Array(rect.length), pLump = new Float32Array(lump.length), pRoom = new Float32Array(room.length), lastN = -1, lastAll = -1, lastPad = 0, lastW = 0;
+  function same(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+  // Only the rows the canvas covers and that a change has made stale are drawn again.
+  function drawMasks(top, n) {
+    var k = MH / DH, r0 = Math.max(0, Math.floor(top * k) - 2), r1 = Math.min(MH - 1, Math.ceil((top + CH) * k) + 2), a = -1, b = -1;
+    for (var y = r0; y <= r1; y++) if (!fresh[y]) { if (a < 0) a = y; b = y; }
+    if (a < 0) return;
+    gl.useProgram(mp); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(ma); gl.vertexAttribPointer(ma, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBrush); gl.uniform1i(mu.uSBrush, 1);
+    gl.uniform4fv(mu.uSRect, rect); gl.uniform3fv(mu.uSLump, lump); gl.uniform4fv(mu.uSRoom, room); gl.uniform1i(mu.uSN, n);
+    gl.uniform2f(mu.uSPage, DW, DH); gl.uniform1f(mu.uSPad, PAD); gl.uniform1f(mu.uSWob, innerWidth <= 900 ? 24 : 40);
+    gl.uniform1f(mu.uSAll, all.open); var c0 = all.c || [0, 0]; gl.uniform2f(mu.uSAllC, c0[0], c0[1]); gl.uniform1f(mu.uSAllR, Math.hypot(DW, DH));
+    gl.uniform2f(mu.uSMSize, MW, MH);
+    gl.viewport(0, 0, MW, MH); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, a, MW, b - a + 1);
+    masks.forEach(function (m, i) { gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.uniform1i(mu.uSOut, i); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+    gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+    fresh.fill(1, a, b + 1);
+  }
   function one(id, dir, v) {
     var P = prog(id), u = P.u, rec = P.rec, an = rec.anim;
     gl.useProgram(P.p);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(P.a); gl.vertexAttribPointer(P.a, 2, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tCloud); gl.uniform1i(u.uCloud, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBrush); gl.uniform1i(u.uSBrush, 1);
+    masks.forEach(function (m, i) { gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, m.t); });
+    gl.uniform1i(u.uSMask, 2); gl.uniform1i(u.uSNearT, 3); gl.uniform1i(u.uSNearP, 4); gl.uniform2f(u.uSMSize, MW, MH);
     // The page is the map, one CSS pixel to one map pixel: the clouds and patterns are pinned to it and scroll with it.
     var cx = DW / 2 - v.sx, cy = DH / 2 - v.sy, hw = DW * .125, hh = DH * .125, M = [], O = [], A = [], C = [];
     PASSES.forEach(function (p, i) {
@@ -286,9 +346,8 @@ void sfPrepare(vec2 P){
     gl.uniform1f(u.uHasPrev, v.flight ? 1 : 0); gl.uniform1f(u.uNow, 0); gl.uniform2f(u.uDur, rec.trans.dur[0], rec.trans.dur[1]);
     gl.uniform2f(u.uRes, innerWidth, CH); gl.uniform2f(u.uPatM, 1 / PATTERN, 1 / PATTERN); gl.uniform2f(u.uPatO, -v.sx / PATTERN, -v.sy / PATTERN);
     gl.uniform1f(u.uTile, SCALE * TILE * CLOUD_SIZE); gl.uniform1f(u.uTime, still ? 3 : v.t);
-    gl.uniform4fv(u.uSRect, rect); gl.uniform3fv(u.uSLump, lump); gl.uniform4fv(u.uSRoom, room); gl.uniform1i(u.uSN, v.n);
-    gl.uniform2f(u.uSPage, DW, DH); gl.uniform1f(u.uSNow, v.t); gl.uniform1f(u.uSDur, durOf(cur)); gl.uniform1f(u.uSPad, PAD); gl.uniform1f(u.uSWob, innerWidth <= 900 ? 24 : 40);
-    gl.uniform1f(u.uSAll, all.open); var c0 = all.c || [0, 0]; gl.uniform2f(u.uSAllC, c0[0], c0[1]); gl.uniform1f(u.uSAllR, Math.hypot(DW, DH)); gl.uniform1f(u.uSCell, Math.max(60, innerHeight / 5));
+    gl.uniform4fv(u.uSRect, rect); gl.uniform3fv(u.uSLump, lump); gl.uniform4fv(u.uSRoom, room); gl.uniform1i(u.uSN, v.n); gl.uniform1f(u.uSWob, innerWidth <= 900 ? 24 : 40);
+    gl.uniform2f(u.uSPage, DW, DH); gl.uniform1f(u.uSNow, v.t); gl.uniform1f(u.uSDur, durOf(cur)); gl.uniform1f(u.uSPad, PAD); gl.uniform1f(u.uSCell, Math.max(60, innerHeight / 5));
     gl.uniform3f(u.uSSpread, swapC[0], swapC[1], Math.max(0, swap) * Math.hypot(innerWidth, innerHeight) * 1.2); gl.uniform1f(u.uSDir, dir);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -313,7 +372,10 @@ void sfPrepare(vec2 P){
       var ls = lumpsOf(o); for (var k = 0; k < LUMPS; k++) lump.set(lumpAt(o, ls[k], o.r), (i * LUMPS + k) * 3);
     }
     cv.style.transform = 'translate(' + scrollX + 'px,' + top + 'px)';
+    var changed = n !== lastN || all.open !== lastAll || PAD !== lastPad || innerWidth !== lastW || !same(rect, pRect) || !same(lump, pLump) || !same(room, pRoom);
     if (brushDirty) { gl.bindTexture(gl.TEXTURE_2D, tBrush); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, brush); brushDirty = false; }
+    if (changed) { fresh.fill(0); pRect.set(rect); pLump.set(lump); pRoom.set(room); lastN = n; lastAll = all.open; lastPad = PAD; lastW = innerWidth; }
+    drawMasks(top, n);
     var v = { sx: scrollX, sy: top, t: s, n: n, flight: flight };
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (swap >= 0 && out) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); one(out, -1, v); one(cur, 1, v); gl.disable(gl.BLEND); }

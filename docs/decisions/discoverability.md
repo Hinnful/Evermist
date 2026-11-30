@@ -102,3 +102,20 @@ because GitHub serves it only from a repo named `hinnful.github.io`. The review 
 grounds: the address would lose the word Evermist. A paid domain is declined for now. The privacy policy gained a
 "Google user data" section (what is accessed, used, stored, shared, kept and deleted, the Limited Use line, the publisher)
 because the review found it did not have sufficient content.
+
+### The home page's fog redraws its clearing only on change · `SETTLED` (2026-11-30)
+The page keeps the app's fog shader, but it reads the clearing from three page-sized pictures at half the page's
+sharpness, redrawn only for the rows the fog covers and only when a section moves, a room changes state, Reveal all
+spreads or the page resizes; a brush stroke redraws the rows near it. Working the clearing out per pixel every frame
+lagged integrated graphics and a Mac. The shader reads the pictures through a smooth cubic, and a room that is
+opening still works out its reveal clock and rank per pixel. Rejected: a mask at a quarter of the page's sharpness
+(steps on edges), one at full sharpness (over 100 MB of video memory on a tall page), and reading the opening room's
+number from the picture (steps between two rooms opening side by side).
+
+### A separate repository at the github.io root for the home page's icon and site name · `REJECTED` (2026-11-30)
+Google shows a globe icon and "GitHub Pages documentation" for the home page because it takes both from the host
+root, which is a 404. A user-site repository would fix it. Rejected on product grounds: an extra repository is
+clutter on the project's GitHub. It stays rejected until the page has its own domain.
+
+### Search work for general phrases such as "dnd map on tv" · `PARKED` (2026-11-30)
+Wanted later; it is slow and hard. Not on the backlog until it is picked up.
