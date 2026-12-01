@@ -49,7 +49,11 @@ const AIM = (sel, text, nth) => `(() => {
   const y = field ? r.top + Math.min(r.height / 2, 10) : r.top + r.height / 2;
   const hit = document.elementFromPoint(x, y);
   const name = (n) => n ? n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.classList[0] ? '.' + n.classList[0] : '') : 'nothing';
-  return { x, y, covered: hit && e.contains(hit) ? '' : name(hit) };
+  // A surface whose opening motion has not started yet stands still where it will not stay: a slow runner laid TV setup
+  // out, held its first frame, and the click aimed there landed 3px under the tab once the window slid in.
+  const moving = document.getAnimations().some((a) => (a.playState === 'running' || a.pending) && a.effect && a.effect.target &&
+    a.effect.target.contains && a.effect.target.contains(e) && a.effect.getTiming().iterations !== Infinity);
+  return { x, y, moving, covered: hit && e.contains(hit) ? '' : name(hit) };
 })()`;
 
 const aimOf = (target) => { const t = typeof target === 'string' ? { sel: target } : target; return AIM(t.sel, t.text, t.nth); };
@@ -77,7 +81,7 @@ function user(page) {
       if (p && !p.covered) {
         await new Promise((r) => setTimeout(r, 60));
         const q = await read();
-        if (q && !q.covered && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) return q;
+        if (q && !q.covered && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5 && (!q.moving || Date.now() >= end)) return q;
         if (Date.now() < end) continue;
       }
       if (Date.now() >= end) {
@@ -138,15 +142,17 @@ function user(page) {
     },
     keyDown: (key, m) => keyEvents(key, m).down(),
     keyUp: (key, m) => keyEvents(key, m).up(),
-    async drag(from, to, { button = 'left', steps = 8 } = {}) {
+    // A modifier ({ shift: true }) is held for the whole drag, as the DM holds Shift to merge a drawn shape in.
+    async drag(from, to, { button = 'left', steps = 8, ...m } = {}) {
       const a = await at(from);
       const b = await at(to);
-      await mouse('mouseMoved', a);
-      await mouse('mousePressed', a, { button, buttons: BUTTONS[button], clickCount: 1 });
+      const modifiers = mods(m);
+      await mouse('mouseMoved', a, { modifiers });
+      await mouse('mousePressed', a, { button, buttons: BUTTONS[button], clickCount: 1, modifiers });
       for (let i = 1; i <= steps; i++) {
-        await mouse('mouseMoved', { x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps }, { button, buttons: BUTTONS[button] });
+        await mouse('mouseMoved', { x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps }, { button, buttons: BUTTONS[button], modifiers });
       }
-      await mouse('mouseReleased', b, { button, buttons: 0, clickCount: 1 });
+      await mouse('mouseReleased', b, { button, buttons: 0, clickCount: 1, modifiers });
       return { from: a, to: b };
     },
     async wheel(target, deltaY, { deltaX = 0, ...m } = {}) {

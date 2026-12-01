@@ -75,7 +75,7 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
 
-**A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Mac 5, Linux 2) and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15.
+**A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Mac 5, Linux 2), past which it prints `SLOW` and a warning without stopping the run, and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
 workflow runs on a release or change push. `site-check.yml` ("Home page on a weak machine") is manual only: it

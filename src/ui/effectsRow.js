@@ -1,8 +1,8 @@
 'use strict';
 // effectsRow.js — Effects mode's row: a well of its own Select and the shape button with its list, a divider, the
 // material field (a button and its chevron on one grey field), then the size field of the shape, with no divider
-// between them. No Snap or Straight walls here. The material field opens a palette of the materials that exist in
-// Ground, Cloud and Marks sections, over a "Find a material" field. The size field steps one grid square (5 ft) at a
+// between them. No Snap or Straight walls here. The material field opens the effect picker: a "Find a material" field,
+// three tabs and their effects (effectPickerPlan.js), the ones not built yet faint. The size field steps one grid square (5 ft) at a
 // time: drag its arrows, type, scroll, or [ ]; it stops at both ends. Its chevron lists the sizes largest first, "By
 // hand" last for the shapes that have it. The buttons in #material-row are the back end that holds each
 // material's name, glyph and id; a pick calls setMaterial (toolbar.js), or setPickedMaterial from a popup.
@@ -13,8 +13,9 @@ function initEffectsRow() {
   const pal = document.createElement('div');
   pal.id = 'mat-pal';
   pal.hidden = true;
-  pal.className = 'ui-menu';
-  pal.innerHTML = '<input id="mat-find" class="ui-field" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off"><div id="mat-grid"></div>';
+  pal.className = 'ui-menu tint';
+  pal.innerHTML = '<input id="mat-find" class="ui-field" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off">' +
+    '<span class="ui-well" id="mat-tabs"></span><div id="mat-grid"></div>';
   document.getElementById('context-row').appendChild(pal);
   pal.querySelector('#mat-find').addEventListener('input', _renderPalette);
   pal.addEventListener('mousedown', e => e.stopPropagation());
@@ -91,14 +92,15 @@ function refreshMaterialButton() {
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
 }
 
-// The palette opens above whichever field asked: the row's, or a picked effect's or light's popup (`host`,
-// effectPopup.js), which ticks that shape's material, `on`, and sets that shape alone, Light included.
+// The picker opens above whichever field asked: the row's, or a picked effect's or light's popup (`host`,
+// effectPopup.js), which marks that shape's material, `on`, and sets that shape alone, Light included.
 // `noLight` greys Light: an effect of several pieces cannot turn into one.
 function materialPaletteClose() {
   const pal = document.getElementById('mat-pal');
   motionHide(pal, 'menu', { done: () => { pal.hidden = true; } });
 }
 
+let _matTab = 'ground';   // the tab shown while the find field is empty
 function toggleMaterialPalette(host, on, noLight) {
   const pal = document.getElementById('mat-pal');
   const to = host || document.getElementById('context-row');
@@ -111,6 +113,8 @@ function toggleMaterialPalette(host, on, noLight) {
   pal.hidden = false;
   const find = pal.querySelector('#mat-find');
   find.value = '';
+  _fitPalette(pal);
+  _matTab = fxPickerTabOf(on || currentMaterial);
   _renderPalette();
   // Above its field's row, below it when there is no room, kept off the open pane and clear of the bars at the bottom,
   // which stand over it.
@@ -120,37 +124,58 @@ function toggleMaterialPalette(host, on, noLight) {
   find.focus();
 }
 
-// The palette's sections in order, each a material's `group`; Light is a mark.
-const MAT_SECTIONS = [['ground', 'Ground'], ['cloud', 'Cloud'], ['marks', 'Marks']];
-function _materialGroup(id) { return id === 'light' ? 'marks' : effectMaterial(id).group; }
+// One width and one height on every tab, the widest and the tallest, so switching tabs moves nothing.
+function _fitPalette(pal) {
+  pal.style.width = ''; pal.style.height = '';
+  let w = 0, h = 0;
+  for (const [tab] of FXP_TABS) {
+    _matTab = tab;
+    _renderPalette();
+    w = Math.max(w, pal.offsetWidth); h = Math.max(h, pal.offsetHeight);
+  }
+  pal.style.width = w + 'px'; pal.style.height = h + 'px';
+}
 
-// The materials under their section headings. Search runs across all three, and a section with no match hides its heading.
+// An effect's name as the DM reads it: its dictionary entry, else the English name.
+function _fxpName(e) { const s = t(e.say); return s === e.say ? e.name : s; }
+
+// The tabs, then the open tab's effects in two columns, or with a query every tab's hits under their tab's name and
+// no tab picked. A built effect picks; one not built yet is faint and does nothing.
 function _renderPalette() {
   const pal = document.getElementById('mat-pal');
-  const q = pal.querySelector('#mat-find').value.trim().toLowerCase();
+  const find = pal.querySelector('#mat-find');
+  const q = find.value.trim();
+  const tabs = pal.querySelector('#mat-tabs');
+  tabs.innerHTML = FXP_TABS.map(([id, label]) => uiWellItemHtml({ label: t(label), on: !q && id === _matTab, attrs: { 'data-tab': id } })).join('');
+  tabs.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { _matTab = b.dataset.tab; find.value = ''; _renderPalette(); find.focus(); });
   const grid = pal.querySelector('#mat-grid');
   grid.innerHTML = '';
-  const shown = effectsMaterials().filter(m => !q || t(m[1]).toLowerCase().indexOf(q) >= 0 || m[1].toLowerCase().indexOf(q) >= 0);
-  for (const [group, title] of MAT_SECTIONS) {
-    const inGroup = shown.filter(m => _materialGroup(m[0]) === group);
-    if (!inGroup.length) continue;
-    const head = document.createElement('div');
-    head.className = 'mt-sec';
-    head.dataset.group = group;
-    head.textContent = t(title);
-    grid.appendChild(head);
-    for (const [id, name, glyph] of inGroup) {
-      const b = uiMenuRow({ label: t(name), on: id === (pal.dataset.on || currentMaterial), cls: 'mt-tile', attrs: { 'data-material': id },
-        icon: '<span class="ui-ic" style="color:' + effectsMaterialColor(id) + '">' + glyph + '</span>' });
-      b.onclick = () => { if (pal.dataset.picked) setPickedMaterial(id); else setMaterial(id); materialPaletteClose(); };
-      if (id === 'light' && pal.dataset.nolight) { b.disabled = true; b.title = t('An effect of several pieces cannot become a light'); }
-      grid.appendChild(b);
+  const picked = pal.dataset.on || currentMaterial;
+  for (const c of fxPickerCells(_matTab, q, _fxpName)) {
+    let el;
+    if (c.kind === 'row') {
+      const e = c.entry;
+      el = uiMenuRow({ label: _fxpName(e), noI18n: true, on: !!e.material && e.material === picked, cls: 'mt-tile' + (e.material ? '' : ' off'),
+        attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
+        icon: '<span class="ui-ic" style="color:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
+          (e.material ? document.querySelector('#material-row [data-material="' + e.material + '"] svg').outerHTML : e.glyph) + '</span>' });
+      if (e.material === 'light' && pal.dataset.nolight) { el.disabled = true; el.title = t('An effect of several pieces cannot become a light'); }
+      else if (e.material) {
+        el.onclick = () => { if (pal.dataset.picked) setPickedMaterial(e.material); else setMaterial(e.material); materialPaletteClose(); };
+      }
+      el.style.gridColumn = String(c.col);
+    } else {
+      el = document.createElement('div');
+      el.className = c.kind === 'gap' ? 'mt-gap' : 'mt-head';
+      if (c.kind === 'head') el.textContent = t(FXP_TABS.find(x => x[0] === c.tab)[1]);
     }
+    el.style.gridRow = String(c.row);
+    grid.appendChild(el);
   }
-  if (!shown.length) {
+  if (q && !grid.firstChild) {
     const none = document.createElement('div');
     none.className = 'mt-none';
-    none.textContent = t('No material called "{q}"', { q: pal.querySelector('#mat-find').value });
+    none.textContent = t('No material called "{q}"', { q });
     grid.appendChild(none);
   }
 }

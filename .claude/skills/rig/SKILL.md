@@ -6,27 +6,31 @@ description: Load BEFORE editing anything under tools/rig/, and whenever a task 
 # The test rig
 
 `tools/rig/` launches the real app over the Chrome DevTools Protocol, drives both windows, and
-prints one PASS or FAIL. Boot to verdict is about ten seconds, but a run still costs the DM real
-time, so reach for it only as the cases below allow.
+prints one PASS or FAIL. Boot to verdict is about ten seconds.
 
 ## When to run it
 
-**The rig is a last resort, not a development tool.** Reading and editing code is faster, so
-reach for the rig only when code cannot answer the question. Two cases qualify:
+**On a Linux desktop and in a cloud session, the rig is a development tool.** Whenever code cannot
+answer the question, run one scenario or one `--shot` screenshot, as many times in a row as trying
+variants needs. The Linux run sits on its own hidden screen at idle CPU weight, so the DM never sees
+it. Typical questions:
 
 - **Seeing what code cannot show.** Did the map reach disk. Did the reveal reach the Player.
   Did switching scenes leave the old map underneath. Anything spanning both windows.
-- **Finding a bug nothing else catches.** Reading the code failed, so drive the DM's own repro
-  steps in a throwaway probe file and watch the failure happen.
+- **Finding a bug nothing else catches.** Drive the DM's own repro steps in a throwaway probe file
+  and watch the failure happen.
+- **Trying a variant.** Build it, look, adjust, look again.
 
-**On the DM's machine, the rig takes a look while building, never a set.** A look is one
-scenario, or one `--shot` screenshot, to answer "did it work at all" where code cannot: did it
-show, did it reach the Player, did it save. A look-and-feel change gets one shot at most, then
-goes to the DM. Never a list of names, never a rerun "to be sure". `guard-rig.js` refuses a set,
-except `blockers` or `launch` at `--low-priority`, which the DM may ask for.
+**While building, a run is one scenario, never a set.** A set on every small change queued behind
+itself and turned each edit into minutes of waiting. `guard-rig.js` refuses a list of names and a
+bare run; `blockers` or `launch` at `--low-priority` is for `/commit` or when the DM asks. Nothing
+the rig reports while building blocks the work.
 
-**In a cloud session, run it freely.** `CLAUDE_CODE_REMOTE=true` marks one, and no screen there
-belongs to anyone. Linux has no display, so launch through `xvfb-run -a` as `rig.yml` does.
+**On a Windows desktop, the rig stays a last resort.** Its windows can reach the DM's screen there, so
+take one look only where code cannot answer, and a look-and-feel change gets one shot at most.
+
+**In a cloud session**, `CLAUDE_CODE_REMOTE=true` marks one. Linux there has no display, so launch
+through `xvfb-run -a` as `rig.yml` does.
 
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
 builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: launch, effect build
@@ -181,7 +185,7 @@ beneath, in the same order. There is no separate criteria document.
 
 **A criterion is a DoD line performed, never inspected.** The line reads what the DM does → what the
 DM sees, and the check does exactly that through `tools/rig/user.js`, the DM's hands in real CDP input:
-`click`, `dblclick`, `rightClick`, `hover`, `type`, `press`, `keyDown`/`keyUp`, `drag`, `wheel`, and `map(x, y)`
+`click`, `dblclick`, `rightClick`, `hover`, `type`, `press`, `keyDown`/`keyUp`, `drag` (a `{ shift, alt, ctrl }` option is held for the whole drag), `wheel`, and `map(x, y)`
 for a point in map units. It aims at a target's first line box (a field's first line), waits up to 5 s for it as
 the DM waits, and refuses one something else covers, a map point included, naming what lies on top.
 **Set the stage through the interface too**: a pane from its rail button, a tool by its key, a room by a click on
@@ -276,7 +280,8 @@ A file exports one async function taking `rig`:
 - `await rig.restart({ quit: 'os' })` — the same, closed from outside as the DM does (SIGTERM, or a `taskkill`
   without `/F`), and `rig.quitMs` says how long the exit took. **A plain restart closes with the page's own
   `window.close()`, which never reaches main's 'close' handler**, so only this form drives the close that waits for
-  the last save.
+  the last save. **A probe that restarts plainly right after an edit must first wait for the save to reach the store**,
+  or the edit is lost; the DM's own close (window X, quit) waits, so this is a rig trap, not an app bug.
 - `rig.catchBrowser()` — Linux only, null elsewhere: `{ env, opened() }`. Restart with that `env` and the app's
   `shell.openExternal` reaches a stand-in `xdg-open` that only writes the address down, with the session bus dead
   so no real browser is reached; `opened()` lists the addresses. `lib.connectOpens` and `lib.consentFaults` click

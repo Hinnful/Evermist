@@ -129,37 +129,40 @@ describe('materials and finding one', () => {
     assert.match(mcpFxMaterial('light').error, /create_light/);
     assert.match(mcpFxMaterial('lava').error, /Fire, Acid/);
   });
-  it('names Ice, Web, Grease and Darkness by key, by label and by their Russian names', () => {
-    const want = { ice: ['Ice', 'Лёд'], web: ['Web', 'Паутина'], grease: ['Grease', 'Жир'], darkness: ['Darkness', 'Тьма'] };
+  it('names Cold, Web, Grease and Darkness by key, by label and by their Russian names', () => {
+    const want = { ice: ['Cold', 'Холод'], web: ['Web', 'Паутина'], grease: ['Grease', 'Жир'], darkness: ['Darkness', 'Тьма'] };
     for (const [key, [en, ru]] of Object.entries(want)) {
       assert.deepEqual(mcpFxMaterial(key), { material: key });
       assert.deepEqual(mcpFxMaterial(' ' + en + ' '), { material: key });
       assert.deepEqual(mcpFxMaterial(ru), { material: key });
     }
     assert.deepEqual(mcpFxMaterial('огонь'), { material: 'fire' });
-    assert.match(mcpFxMaterial('lava').error, /Ice, Web, Grease, Radiant ground, Tentacles, Thorns, Darkness/);
+    assert.match(mcpFxMaterial('lava').error, /Cold, Web, Grease, Radiant, Tentacles, Thorns, Darkness/);
   });
-  it('names Fog cloud by key, by label and by its Russian name, and lists it when refusing', () => {
+  it('names Fog by key, by label and by its Russian name, and lists it when refusing', () => {
     assert.deepEqual(mcpFxMaterial('fogcloud'), { material: 'fogcloud' });
-    assert.deepEqual(mcpFxMaterial(' Fog cloud '), { material: 'fogcloud' });
-    assert.deepEqual(mcpFxMaterial('fog CLOUD'), { material: 'fogcloud' });
-    assert.deepEqual(mcpFxMaterial('Туманное облако'), { material: 'fogcloud' });
-    assert.match(mcpFxMaterial('lava').error, /Darkness, Fog cloud/);
+    assert.deepEqual(mcpFxMaterial(' Fog '), { material: 'fogcloud' });
+    assert.deepEqual(mcpFxMaterial('Туман'), { material: 'fogcloud' });
+    assert.match(mcpFxMaterial('lava').error, /Darkness, Fog, Poison/);
   });
-  it('names Poison cloud by key, by label and by its Russian name, and lists it when refusing', () => {
+  it('names Poison by key, by label and by its Russian name', () => {
     assert.deepEqual(mcpFxMaterial('poisoncloud'), { material: 'poisoncloud' });
-    assert.deepEqual(mcpFxMaterial(' Poison cloud '), { material: 'poisoncloud' });
-    assert.deepEqual(mcpFxMaterial('poison CLOUD'), { material: 'poisoncloud' });
-    assert.deepEqual(mcpFxMaterial('Ядовитое облако'), { material: 'poisoncloud' });
-    assert.match(mcpFxMaterial('lava').error, /Fog cloud, Poison cloud/);
+    assert.deepEqual(mcpFxMaterial(' POISON '), { material: 'poisoncloud' });
+    assert.deepEqual(mcpFxMaterial('Яд'), { material: 'poisoncloud' });
   });
-  it('names Radiant ground, Tentacles and Thorns by key, by label and by their Russian names', () => {
-    const want = { radiant: ['Radiant ground', 'Сияющая земля'], tentacles: ['Tentacles', 'Щупальца'], thorns: ['Thorns', 'Шипы'] };
+  it('names Radiant, Tentacles and Thorns by key, by label and by their Russian names', () => {
+    const want = { radiant: ['Radiant', 'Излучение'], tentacles: ['Tentacles', 'Щупальца'], thorns: ['Thorns', 'Шипы'] };
     for (const [key, [en, ru]] of Object.entries(want)) {
       assert.deepEqual(mcpFxMaterial(key), { material: key });
       assert.deepEqual(mcpFxMaterial(' ' + en.toUpperCase() + ' '), { material: key });
       assert.deepEqual(mcpFxMaterial(ru), { material: key });
     }
+  });
+  it('still finds a renamed material by the name it had before, English or Russian', () => {
+    const old = { ice: ['Ice', 'Лёд'], radiant: ['Radiant ground', 'Сияющая земля'], fogcloud: ['fog CLOUD', 'Туманное облако'],
+      poisoncloud: [' Poison cloud ', 'Ядовитое облако'] };
+    for (const [key, names] of Object.entries(old)) for (const n of names) assert.deepEqual(mcpFxMaterial(n), { material: key }, n);
+    assert.deepEqual(mcpFxMaterial('Труднопроходимая местность'), { material: 'terrain' });
   });
   it('offers the AI assistant every effect material in create_effect and edit_effect', () => {
     const shim = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'mcpShim.js'), 'utf8');

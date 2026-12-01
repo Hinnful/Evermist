@@ -277,11 +277,12 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   Select lit while it is in hand. A click on the shape arms it at the current size. Then a divider, the material field (glyph,
   name and arrow on one grey field, like the size field) and the size field at the row's 8px gap; with Select in hand the size
   field shows the well's shape at the last size, and a size picked there arms it. **No Snap, Straight walls or repair in this
-  row**; they are the edit row's. The material palette opens above the row, a "Find a material" field over glyph
-  and name, in Ground, Cloud and Marks sections (each material's `group`; Light is Marks), each heading hidden when search
-  leaves it empty. **The material glyphs alone carry colour and depth**, a gradient fill under the
-  outline; their gradients are defined once in `index.html` outside any hidden element, because the glyphs are copied and a
-  copied id resolves to the first copy. Every other bar icon stays a flat outline. The size field steps one grid square (5 ft) by drag, typing, scroll or [ ]; it stops at
+  row**; they are the edit row's. The effect picker opens above the row (`effectPickerPlan.js`): a "Find a material" field, the
+  tabs On the ground, In the air and Marks, opening on the picked effect's tab and keeping one size on every tab, and two
+  columns filled top to bottom per block. Ground and air list the 13 damage types in the DM's order, a blank row, then
+  their other effects; one not built yet is faint, titled "Coming soon", and does nothing. Search runs across every tab,
+  each hit under its tab's name, no tab picked. The pick wears the blue tint, no check. **Every effect glyph is a line in
+  its effect's colour**, its ink centred in its box. The size field steps one grid square (5 ft) by drag, typing, scroll or [ ]; it stops at
   the smallest and the largest that fits the map, and its chevron lists the usual sizes largest first with "By hand" last for the shapes that have it.
 - **The map's wheel never leaves the size.** While an effect shape with a size is armed it steps the size and stops at the
   smallest and the map's largest: never "by hand", never the zoom (Ctrl+wheel still zooms). By hand is the size list's or typing's.

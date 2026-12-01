@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           # NEVER dist/Evermist.exe - see the rig skill.
-          # `budget` is the rig's first pass in minutes, from the last ten green runs plus a margin; the job's `limit`
+          # `budget` is the rig's first pass in minutes, from the last ten green runs plus a margin, and only warns; the job's `limit`
           # is the setup, that pass and one more pass for the rerun, which falls outside the release run's 15 minutes
           # (test/ciTimeLimits.test.js holds the sum).
           - { label: Windows, os: windows-latest, build: '--win dir', exe: 'dist/win-unpacked/Evermist.exe', run: '', set: blockers, budget: 8, limit: 17 }

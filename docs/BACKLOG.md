@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 3 open items; IDs run to 324."
+description: "Open work only. 3 open items; IDs run to 327."
 metadata: 
   node_type: memory
   type: project
@@ -105,19 +105,11 @@ board.**
 
 ---
 
-### 323. One effect picker for every damage type
-Filed 2026-11-29. Agreed on boards, not built. The material picker becomes three tabs: On the ground, In the air, Marks.
-Each of the first two lists the 13 damage types in one fixed order (fire, cold, lightning, thunder, acid, poison, necrotic,
-radiant, force, psychic, then bludgeoning, piercing, slashing), then its other effects: on the ground Tentacles, Thorns,
-Web, Grease and Difficult terrain; in the air Fog, Darkness and Smoke. Marks holds Area and Light. An effect not built yet
-shows at 40% with a "Coming soon" tooltip and cannot be picked. An effect is named by its damage type as the 2024 Russian
-references write it, so shipped ones are renamed (Ice to Cold, Radiant ground to Radiant, Poison cloud to Poison, Fog
-cloud to Fog, the long Difficult terrain name shortened in Russian). Every icon is a line in its effect's colour, the
-picked one too, in the picker, the field under it and an effect's popup; the picker has no check column, and the pick is
-the blue tint with a blue name. Search finds across the tabs and lists each result under its group. The same picker opens
-from a picked effect's popup. The 22 new icons are drawn in the design files. Turns 294's set, scoped by spells, into a
-framework of every damage type on the ground and in the air, which a DM fills with any effect. Needs a spec.
-**Prep · Polish · DM only**
+### 327. Picking an effect arms its shape, and placing one keeps the tool
+Filed 2026-11-30, from the DM, to think over; not decided yet. Picking an effect in the picker should arm a shape at once:
+today the DM always clicks twice, the material and then the shape. And placing an effect should no longer switch the tool
+to Select by itself. Needs the DM's call on both before a spec.
+**Play · Polish · DM only**
 
 ---
 

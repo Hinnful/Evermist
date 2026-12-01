@@ -652,3 +652,29 @@ Reruns are not counted. Every job in `release.yml`, `gate.yml`, `rig.yml` and `u
 ### Two blocker flakes fixed in the table-session scenario and Music · `SHIPPED` (2026-11-30)
 `table-session` step 14 stops at once, naming its precondition, when step 13 left Updates on Manual. Step 4 waits on `!pixiPlayerFogChanging()`: `!viewportDirty && !fogDirty && !fogTransRafId` never holds on the TV, so it ran its full 30 s every run. In Music a duration landing writes into its own row instead of rebuilding the list, because a rebuild under a press lost the click (Windows CI flake, step 3); the same class as the TV setup's lost click of 5.24.4.
 
+
+### On a Linux desktop the rig is a development tool · `SETTLED` (2026-11-30)
+The last-resort rule had two causes. Windows reached the DM's screen, and a set ran on every small change, so each edit
+waited minutes in the queue. On a Linux desktop a run now sits on its own virtual screen and in an idle-weight cgroup,
+and the DM does not notice it; sets were already refused while building and run only at `/commit`. So on Linux, as in a
+cloud session, a run of one scenario or one `--shot` is allowed whenever code cannot answer, as many times as trying
+variants needs. **Kept:** no set while building (`guard-rig.js`), one run at a time, nothing the rig reports while
+building blocks the work, a fix's scenario is deleted after it runs, a builder's two-run cap (its cause was a chase
+after the wrong cause, not the screen), no full-screen probe on the DM's GPU. A Windows desktop keeps the last-resort
+rule. **Relaxes** "While building, the rig takes a look, never a set" (2026-10-25) for Linux.
+
+### The rig's first-pass budget warns and never fails · `SETTLED` (2026-12-01, 5.24.7's gate)
+5.24.7's Windows gate went past its 8-minute first pass with every check passing: each step ran 1.5-4x slower than on
+5.24.6's green run the same evening (table session 324 s against 220 s), while the Mac leg ran the same code at its usual
+speed. A check that only says the runner was slow cannot say what broke, so past its budget the rig now prints `SLOW` and a
+warning annotation and carries on. The job's `timeout-minutes` and each scenario's 300 s limit still end a run that hangs,
+and `test/ciTimeLimits.test.js` still holds the nominal chain to 15 minutes. **Rejected:** raising the budget (a loosened
+check), and rerunning the job (a job that ran is never rerun).
+
+
+### A click waits for its target's motion to finish · `SETTLED` (2026-12-01, 5.24.7's gate)
+5.24.7's Mac gate failed `table-session` step 13: the click on TV setup's Manual tab landed 3px under it, with nine
+animations still running. The rig took a target as still once two reads 60 ms apart matched, and a slow runner had laid the
+window out with its opening motion not yet started. `user.js` now also waits while any finite animation on the target or a
+surface holding it is running or pending, up to the same 5 s. Proven by the blocker set passing with it; the held first frame
+was not reproduced on this machine.

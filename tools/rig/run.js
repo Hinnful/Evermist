@@ -1215,14 +1215,16 @@ function armFirstPass(minutes) {
   const pass = { scenario: '', rerunMs: 0, rerunFrom: 0 };
   if (!minutes) return pass;
   const start = Date.now();
+  // ⚠ A WARNING, NEVER A FAIL. A slow runner went past it with every check passing (Windows 1.65x slower, Mac
+  // unchanged), and a check that cannot say what broke does not stop a release. The job's timeout and each
+  // scenario's own limit still end a run that hangs.
   const timer = setInterval(() => {
     const spent = Date.now() - start - pass.rerunMs - (pass.rerunFrom ? Date.now() - pass.rerunFrom : 0);
     if (spent <= minutes * 60000) return;
     const said = 'the first pass ran past its ' + minutes + '-minute budget, in ' + pass.scenario;
-    console.log('FAIL ' + said);
-    annotate('error', 'Rig budget', said + ' on ' + platformName());
-    killAll();
-    process.exit(1);
+    console.log('SLOW ' + said);
+    annotate('warning', 'Rig budget', said + ' on ' + platformName());
+    clearInterval(timer);
   }, 1000);
   timer.unref();
   return pass;

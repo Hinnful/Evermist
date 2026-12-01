@@ -6,7 +6,7 @@
 // A flame adds its warmth (0 ember, 1 white-hot), its border's six-stop ramp (coolest first; the hottest two mixed under
 // `warm`) and `look`, its flame's amounts. ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED on the boards each record names;
 // change one only on a fresh look call. A stored effect keeps only its material's name, so a previous release reads
-// every map unchanged. `edge` (= `grid`) is its one colour everywhere; `group` its palette section: ground, cloud or marks.
+// every map unchanged. `edge` (= `grid`) is its one colour everywhere; `group` ground, cloud or marks; `aka` its old names, for Claude's tools.
 
 // Settings the template records share (effectTemplate.js reads them as uniforms).
 function _fxDir(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
@@ -16,7 +16,7 @@ function _fxRelief(step) { return [{ Mul: 1, T: 1 }, { Mul: 1, T: 1, Off: [step,
 function _fxShaft(x, y) { const l = Math.hypot(x, y), sx = x / l, sy = y / l; return [0.035 * sy, 0.006 * sx, -0.035 * sx, 0.006 * sy]; }
 // The Rolling edge every cloud takes: slow waves driven by the cloud's own body noise.
 function _fxRoll() { return { EdgeAmp: 22, EdgeFit: [60, 0.1], EdgeF: 0.02, EdgeCloud: 1, EdgeSet: 1 }; }
-// A colour aired out toward grey and lifted, as Poison cloud's gas.
+// A colour aired out toward grey and lifted, as Poison's gas.
 function _fxAir(c, k) { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, g = [0.92, 1.05, 0.9];
   return c.map((v, i) => (v + (l * g[i] - v) * 0.25 * k) * (1 + 0.15 * k)); }
 
@@ -46,7 +46,7 @@ const EFFECT_MATERIALS = {
   },
     // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
   area: { kind: 'ward', label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
-  terrain: { kind: 'template', base: 'surface', label: 'Difficult terrain', group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
+  terrain: { kind: 'template', base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
     shape: { Out: 12, Tmul: 1, M: [0.6, -0.6, 0], OffA: 16, RelF: 0.035, NrmS: 30, LDir: _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9) },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 12, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -64,7 +64,7 @@ const EFFECT_MATERIALS = {
       ClodC1: [0.11, 0.075, 0.045], ClodC2: [0.5, 0.38, 0.24] },
   } },
   // Picked on `.claude/private/design/item-286/` round 4.
-  ice: { kind: 'template', base: 'surface', label: 'Ice', group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
+  ice: { kind: 'template', base: 'surface', label: 'Cold', aka: ['Ice', 'Лёд'], group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
     shape: { Out: 14, Tmul: 1, M: [0.7, -0.7, 0], Ice: 1 },
     fill: { FillA: 0.32, FillB: 0.14, FillC: [0.42, 0.7, 0.95], FillC2: [0.42, 0.7, 0.95] },
     cells: [{ Mode: 0, S: 46 }, { Mode: 0, S: 17, O: [7, 7] }, { Mode: 2, S: 24, Wa: 0.6, Wf: 0.02, Wo: [7, 7] }, { Mode: 0, S: 8 }],
@@ -93,7 +93,7 @@ const EFFECT_MATERIALS = {
       GlMode: 1, GlC: [1, 0.9, 0.66], GlA: 0.6, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Picked on item 294's boards 2 (A) and 4 (B).
-  radiant: { kind: 'template', base: 'surface', label: 'Radiant ground', group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
+  radiant: { kind: 'template', base: 'surface', label: 'Radiant', aka: ['Radiant ground', 'Сияющая земля'], group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.7, -0.7, 0] },
     fill: { FillA: 0.4, FillC: [1, 0.88, 0.52], FillC2: [1, 0.88, 0.52] },
     // Light shafts slanting in from one side, drifting across the pool.
@@ -154,7 +154,7 @@ const EFFECT_MATERIALS = {
     sparklesEnd: [{ B: 1, V: [0, 5], T: 0.5, C: 27, R: 0.06, A: 0.6, Col: [0.45, 0.3, 0.75], M: 4 }],
   } },
   // Picked on `.claude/private/design/item-294/` round 6.
-  fogcloud: { kind: 'template', base: 'cloud', label: 'Fog cloud', group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
+  fogcloud: { kind: 'template', base: 'cloud', label: 'Fog', aka: ['Fog cloud', 'Туманное облако'], group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
     shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
     fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
@@ -166,7 +166,7 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.04, 0.06, 0.11], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.86, 0.92, 1], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
   } },
   // Picked on `.claude/private/design/item-294-poison/` round 6.
-  poisoncloud: { kind: 'template', base: 'cloud', label: 'Poison cloud', group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
+  poisoncloud: { kind: 'template', base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
     shape: { Out: 34, Tmul: 1, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
     samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
               { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],

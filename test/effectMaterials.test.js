@@ -23,11 +23,11 @@ test('each material has a kind, a base or layer, and the label the DM sees', () 
   const got = Object.fromEntries(Object.entries(EFFECT_MATERIALS).map(([k, m]) => [k, [m.kind, m.base || null, m.layer || null, m.label]]));
   assert.deepStrictEqual(got, {
     fire: ['template', 'flame', null, 'Fire'], acid: ['template', 'flame', null, 'Acid'], area: ['ward', null, null, 'Area'],
-    terrain: ['template', 'surface', null, 'Difficult terrain'], ice: ['template', 'surface', null, 'Ice'], web: ['orbweb', null, null, 'Web'],
-    grease: ['template', 'surface', null, 'Grease'], radiant: ['template', 'surface', null, 'Radiant ground'],
+    terrain: ['template', 'surface', null, 'Difficult terrain'], ice: ['template', 'surface', null, 'Cold'], web: ['orbweb', null, null, 'Web'],
+    grease: ['template', 'surface', null, 'Grease'], radiant: ['template', 'surface', null, 'Radiant'],
     tentacles: ['template', 'surface', 'tentacles', 'Tentacles'], thorns: ['template', 'surface', 'thorns', 'Thorns'],
-    darkness: ['template', 'cloud', null, 'Darkness'], fogcloud: ['template', 'cloud', null, 'Fog cloud'],
-    poisoncloud: ['template', 'cloud', null, 'Poison cloud'],
+    darkness: ['template', 'cloud', null, 'Darkness'], fogcloud: ['template', 'cloud', null, 'Fog'],
+    poisoncloud: ['template', 'cloud', null, 'Poison'],
   });
   assert.strictEqual(effectMaterial('lava').label, 'Fire');
 });
@@ -108,4 +108,13 @@ test('a shape crossing between effects and lights keeps its outline and stores a
   assert.deepStrictEqual(back, { id: 7, vertices: verts, holes, cornerRadius: 3, cornerRadii: [1, 2, 3],
                                  preset: { kind: 'square', s: 10 }, material: 'fire', name: 'Fire 7' });
   assert.strictEqual(shapeAsEffect({ id: 2, vertices: verts, light: true }, 'nonsense').material, 'fire');
+});
+
+test('a renamed material keeps its key and its old names, English and Russian', () => {
+  const want = { ice: ['Cold', 'Ice', 'Лёд'], radiant: ['Radiant', 'Radiant ground', 'Сияющая земля'],
+    fogcloud: ['Fog', 'Fog cloud', 'Туманное облако'], poisoncloud: ['Poison', 'Poison cloud', 'Ядовитое облако'] };
+  for (const [key, [label, en, ru]] of Object.entries(want)) {
+    assert.strictEqual(EFFECT_MATERIALS[key].label, label, key);
+    assert.deepStrictEqual(EFFECT_MATERIALS[key].aka, [en, ru], key);
+  }
 });

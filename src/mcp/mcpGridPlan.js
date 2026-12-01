@@ -140,9 +140,10 @@ function mcpFxShape(a, mapW, mapH, pxPerFt) {
 function mcpFxMaterial(raw) {
   const m = String(raw || '').trim().toLowerCase();
   if (m === 'light') return { error: 'Light is a light, not an effect: use create_light.' };
-  // The DM's name for a material (its label, in English or Russian) names it as much as its key does.
+  // The DM's name for a material (its label, in English or Russian, or a name it had before) names it as much as its key.
   const named = l => l.toLowerCase() === m || String(MG_RU[l] || '').toLowerCase() === m;
-  const key = Object.keys(MG.EFFECT_MATERIALS).find(k => k === m || named(MG.EFFECT_MATERIALS[k].label));
+  const key = Object.keys(MG.EFFECT_MATERIALS).find(k => k === m || named(MG.EFFECT_MATERIALS[k].label) ||
+    (MG.EFFECT_MATERIALS[k].aka || []).some(named));
   if (key) return { material: key };
   return { error: 'material must be one of ' + Object.keys(MG.EFFECT_MATERIALS).map(mcpFxName).join(', ') + '.' };
 }

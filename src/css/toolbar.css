@@ -98,16 +98,20 @@
   .sz-handv { display: inline-flex; align-items: center; width: 38px; }
   .sz-field.hand .sz-in, .sz-field.hand .sz-unit { display: none; }
   .sz-field:not(.hand) .sz-handv { display: none; }
-  /* The material palette wears the menu skin: its pick carries the check, the row under the pointer the tint. */
-  #mat-pal { position: absolute; left: 0; top: 0; width: max-content; min-width: 320px; z-index: 5; }
+  /* The effect picker wears the menu skin: the find field, three tabs across its width, then two columns of rows. It
+     keeps one width and height on every tab (effectsRow.js), so the tabs never move. */
+  #mat-pal { position: absolute; left: 0; top: 0; width: max-content; min-width: 320px; z-index: 5; display: flex; flex-direction: column; }
   #mat-pal[hidden] { display: none; }
-  #mat-find { width: 100%; }
-  /* Each column as wide as its longest name, so no name clips in any language. */
-  #mat-grid { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: 0 2px; max-height: 300px; overflow-y: auto; scrollbar-gutter: stable; }
+  #mat-find, #mat-tabs { flex: none; width: 100%; }
+  #mat-tabs { margin: 6px 0; }
+  #mat-tabs > .ui-well-item { flex: 1; }
+  /* Each column as wide as its longest name, so no name clips in any language; the kernel places every row. */
+  #mat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 2px; overflow-y: auto; }
   #mat-grid .mt-tile { overflow: hidden; }
-  #mat-grid .mt-sec { grid-column: 1 / -1; padding: 9px 8px 4px 28px; color: var(--g-dim); font: 500 11px/1 system-ui, -apple-system, sans-serif; }
-  /* The first heading stands 7 under the find field. */
-  #mat-grid .mt-sec:first-child { padding-top: 7px; }
+  #mat-grid .mt-gap { grid-column: 1 / -1; height: 8px; }
+  /* A search hit stands under its tab's name, the name in line with the rows' icons. */
+  #mat-grid .mt-head { grid-column: 1 / -1; padding: 10px 6px 6px; color: var(--g-text); font: 600 14px/1 system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+  #mat-grid .mt-head:first-child { padding-top: 6px; }
   #mat-grid .mt-none { grid-column: 1 / -1; padding: 10px 6px; color: var(--g-dim); font: 400 12px/1 system-ui, -apple-system, sans-serif; }
 
   #ctx-door { gap: 6px; }
