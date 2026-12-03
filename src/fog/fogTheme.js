@@ -22,13 +22,12 @@ function applyFogThemeMotion(rec) {
     cloudWarpRadius   = an.warpRad;
     generateCloudFrames(512, CLOUD_FRAME_COUNT);
     cloudFramePos = 0;
-    if (fogEffectCanvas) recompositeCloudEffect(fogAnimOffsets);
   }
   startFogAnim();
 }
 
-// The DM's own window: the theme's colour and tint, see-through as always (dmFogLayer.js). The
-// shader's effects draw on the TV only.
+// The DM's own window: the theme's colour and tint, which show in the players' view only; the DM works
+// over grey (dmFogLayer.js). The shader's effects draw on the TV only.
 function applyFogThemeLook(id) {
   const rec = fogThemeRecord(id);
   fogTheme = rec.id;

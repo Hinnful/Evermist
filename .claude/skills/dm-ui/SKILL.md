@@ -162,7 +162,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   rectangle on first open, and a scene filed under a place is moved inside it.
 - **Scenes are picked together with Shift** (`worldMapPick.js`, rules in `worldPickPlan.js`): Shift-click toggles, a
   Shift-dragged box adds, a plain click drops the pick, Esc clears it. A pick is scenes only and moves as one.
-- **Settings wears Map settings' parts** (BACKLOG 282): Interface, Campaign, Integrations, About, each a 14px title
+- **Settings wears Map settings' parts** (BACKLOG 282): Interface, Campaign, Integrations, each a 14px title
   over 11px sub-headers. Interface is Language (a full-width segment), the Hints and Crystal companion switches (`.dk-swrow`), and "Your seat at the TV" (a segment of four icons,
   a TV with a chair below, above, left, right, never angles or a drawing). There is no fog section.
 - **Campaign holds the campaign's storage**: Shrink big maps, Module text, Background picture, Backup, Recently
@@ -281,8 +281,9 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   tabs On the ground, In the air and Marks, opening on the picked effect's tab and keeping one size on every tab, and two
   columns filled top to bottom per block. Ground and air list the 13 damage types in the DM's order, a blank row, then
   their other effects; one not built yet is faint, titled "Coming soon", and does nothing. Search runs across every tab,
-  each hit under its tab's name, no tab picked. The pick wears the blue tint, no check. **Every effect glyph is a line in
-  its effect's colour**, its ink centred in its box. The size field steps one grid square (5 ft) by drag, typing, scroll or [ ]; it stops at
+  each hit under its tab's name, no tab picked. The pick wears the blue tint, no check. **An effect glyph is a line in its
+  effect's colour only in the picker's rows**; the bar's Effects button, the row's material field and a placed effect's popup show it
+  grey, and the armed shape in the row uses the ordinary blue tint. Ink is centred in its box. The size field steps one grid square (5 ft) by drag, typing, scroll or [ ]; it stops at
   the smallest and the largest that fits the map, and its chevron lists the usual sizes largest first with "By hand" last for the shapes that have it.
 - **The map's wheel never leaves the size.** While an effect shape with a size is armed it steps the size and stops at the
   smallest and the map's largest: never "by hand", never the zoom (Ctrl+wheel still zooms). By hand is the size list's or typing's.
@@ -309,8 +310,8 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   mode greys Brush and Room with its arrow, whose tips say why ("Room - leave Effects to draw a room"). The Room button
   stays Room, with the room shape and the word, in both modes. The one control that is absent inside a row is Half
   under the Brush.
-- **Effects is a switch, the Room button's twin** (`#btn-effects`, `effectsTool.js`): the word and the glyph and colour of the
-  current material (`effectEdgeColor`; Light its own outline colour). A picked effect or light outlines in that same colour, never
+- **Effects is a switch, the Room button's twin** (`#btn-effects`, `effectsTool.js`): the word and the grey glyph of the
+  current material (outline colour from `effectEdgeColor`; Light its own). A picked effect or light outlines in that same colour, never
   a room's gold, no arrow. A click or E turns Effects mode on with the row's Select in hand, never a shape. In the mode the
   bar's Select is not lit, and it, a click on Effects, E, or Esc with Select in hand and nothing picked turn the mode off (Fog,
   Select). A placement ends on the row's Select with the new effect picked.
@@ -354,8 +355,10 @@ slider** (`.cp-slider`'s markup, never a styled native range).
   nothing plays), then the rows. Left click plays one more copy, right click stops the newest; ×N and the draining bar stay.
 - **One list pattern for Music, Sounds and Pictures** (`libraryList.js`): a "+ Add" word button in the header (never a bare +);
   a ⋯ on the item under the pointer holds Rename, Move to group, Delete; Ctrl+R renames, F2 does not; drag reorders with a blue
-  line and a hold over another's middle groups the two; a group's ⋯ holds Rename and Ungroup, and an empty group does not exist.
-  **Right-click stops or pauses, so there is no context menu**; the ⋯ is the only menu. A rename changes the shown name, never the file.
+  line and a hold over another's middle groups the two; a group's ⋯ holds Rename and Ungroup. A folder-plus button in the header makes an empty group
+  at the top with its name open, and Move to group ends with "New group..."; an empty group lives only while the pane is open and is
+  never saved. **Right-click on an item or group heading opens its ⋯ menu**; a playing item's menu starts with Stop. Help (`?`) holds the
+  version, Licences and What's new in a footer strip; About is not in Settings. A rename changes the shown name, never the file.
 - **The filter and URL fields are `.cp-field`.**
 - **Add from YouTube selects as the Bestiary does** (Windows, below), and a track already
   on disk wears `.sm-tick.done` and an In library chip.

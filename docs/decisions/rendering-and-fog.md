@@ -462,3 +462,13 @@ A kind the DM window compiles is compiled in the TV window straight away (`tvWar
 
 ### The cloud set builds in blob workers · `SETTLED` (2026-11-28, BACKLOG 320)
 The fog's cloud set builds in workers, one per spare core up to 4, with the first frame still on the page. They are blob workers because a page on `file://` cannot start a worker from a file. The pure kernel (noise, turbulence, one frame's pixels) moved to `src/fog/fogCloudPlan.js` and is the workers' source.
+
+### The DM screen's fog is grey ground with no clouds · `SETTLED` (2026-12-03)
+Hidden ground shows at half its colour and about a quarter darker, with no clouds or motion; clouds draw only while H shows the
+players' view. A reveal or shroud blends old mask to new, so only changed pixels move (the whole fog used to crossfade and blink).
+The TV is unchanged; effects in hidden rooms now show on the DM screen. **Rejected:** clouds as before, no fog, a flat dark shade;
+then full grey (too grey inside), hatching over hidden ground, colour kept with a light line at the reveal's edge.
+
+### The mode frame's clouds drift faster and its stars twinkle · `SETTLED` (2026-12-03)
+The frame round the row over the toolbar: clouds drift 3-4 times faster; stars twinkle and drift the same way at half the clouds'
+speed, which reads as further off. **Rejected:** still stars, stars at the clouds' speed.

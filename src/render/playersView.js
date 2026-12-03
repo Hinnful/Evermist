@@ -1,6 +1,6 @@
 'use strict';
-// playersView.js — the DM's own map as the TV shows it. Holding H puts the
-// fog at full strength (the DM's usual fog is thinned to 55% so the map stays readable), hides the
+// playersView.js — the DM's own map as the TV shows it. Holding H swaps the
+// DM's grey for the fog's clouds at full strength (dmFogLayer.js), hides the
 // room outlines and labels that ride the cursor canvas, and frames the screen in blue with a label
 // so it is never mistaken for the working view. Releasing H puts the working view back.
 
@@ -25,7 +25,7 @@ function _pvApply() {
   playersViewOn = on;
   document.body.classList.toggle('players-view', on);
   if (on) document.getElementById('pv-frame').style.right = dockMapInset() + 'px';
-  if (pixiFogLayer) pixiFogLayer.alpha = on ? 1 : FOG_OPACITY_DM;
+  dmFogView();
   viewportDirty = true;
   scheduleRender();
 }

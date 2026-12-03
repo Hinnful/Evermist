@@ -167,23 +167,23 @@ function libNormalize(L, present) {
   return out;
 }
 
-// What the pane draws: Ungrouped first, then each group holding a present item, its present items in order.
+// What the pane draws: Ungrouped first, then each group holding a present item or still blank, its present items in order.
 function libSections(L, present) {
   const have = new Set(present || []);
   const out = [{ key: null, items: L.order.filter(k => have.has(k)) }];
   for (const g of L.groupOrder) {
     const items = L.groups[g].members.filter(k => have.has(k));
-    if (items.length) out.push({ key: g, name: L.groups[g].name, items });
+    if (items.length || L.groups[g].blank) out.push({ key: g, name: L.groups[g].name, items, blank: !!L.groups[g].blank });
   }
   return out;
 }
 
 const _libList = (L, g) => (g == null ? L.order : L.groups[g] ? L.groups[g].members : null);
 
-// A group nothing is in any more goes.
+// A group nothing is in any more goes; a blank one waits for its first item.
 function _libDropEmpty(L) {
   for (const g of L.groupOrder.slice()) {
-    if (L.groups[g].members.length) continue;
+    if (L.groups[g].members.length || L.groups[g].blank) continue;
     delete L.groups[g];
     L.groupOrder = L.groupOrder.filter(x => x !== g);
   }
@@ -199,6 +199,7 @@ function libMove(L, keys, group, before) {
   const list = _libList(out, group);
   const at = before != null && list.indexOf(before) !== -1 ? list.indexOf(before) : list.length;
   list.splice(at, 0, ...keys);
+  if (group != null && keys.length) delete out.groups[group].blank;
   return _libDropEmpty(out);
 }
 
@@ -221,6 +222,29 @@ function libHoldGroup(L, drag, target, gk, name) {
   const i = at && at.group != null ? out.groupOrder.indexOf(at.group) : 0;
   out.groupOrder.splice(Math.max(0, i), 0, gk);
   return { L: _libDropEmpty(out), group: gk, made: true };
+}
+
+// A new group `gk` named `name` at the top of the headings, `keys` taken out of wherever they were into it. With no
+// keys it is blank: drawn and kept by every move until its first item lands, and never stored (`libStored`).
+function libNewGroup(L, keys, gk, name) {
+  const out = libClone(L), set = new Set(keys);
+  out.order = out.order.filter(k => !set.has(k));
+  for (const g of out.groupOrder) out.groups[g].members = out.groups[g].members.filter(k => !set.has(k));
+  out.groups[gk] = keys.length ? { name, members: keys.slice() } : { name, members: [], blank: true };
+  out.groupOrder.unshift(gk);
+  return _libDropEmpty(out);
+}
+
+// The layout as it is stored: the blank groups left out, so the previous release reads the shape it always did.
+function libStored(L) {
+  const out = libClone(L);
+  for (const g of out.groupOrder.slice()) {
+    if (!out.groups[g].blank) continue;
+    if (out.groups[g].members.length) { delete out.groups[g].blank; continue; }
+    delete out.groups[g];
+    out.groupOrder = out.groupOrder.filter(x => x !== g);
+  }
+  return out;
 }
 
 function libRenameGroup(L, gk, name) {
@@ -268,5 +292,5 @@ function libSoundsSeed(soundGroups, own) {
 if (typeof module !== 'undefined') {
   module.exports = { sanitizeGroupName, uniqueGroupName, mergeGroupOrder, buildGroupSections,
     libBuiltinKey, libIsBuiltin, libBuiltinOf, libEmpty, libClone, libWhere, libNormalize, libSections, libMove, libMoveTo,
-    libHoldGroup, libRenameGroup, libMergeGroups, libUngroup, libGroupNamed, libSoundsSeed };
+    libHoldGroup, libNewGroup, libStored, libRenameGroup, libMergeGroups, libUngroup, libGroupNamed, libSoundsSeed };
 }

@@ -132,7 +132,6 @@ function refreshEffectPopup() {
   _fxpAt = { left: l, top, width: r - l, height: bottom - top };
   const m = effectsMaterials().find(x => x[0] === mat);
   const btn = el.querySelector('#fxp-mat .mt-btn');
-  btn.style.color = m ? effectsMaterialColor(mat) : '';
   btn.querySelector('.fxp-glyph').innerHTML = m ? m[2] : '';
   btn.querySelector('.fxp-name').textContent = m ? t(m[1]) : '';
   btn.title = t('Every material');

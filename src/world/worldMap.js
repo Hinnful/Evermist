@@ -561,6 +561,7 @@ function worldMapKeys(e) {
   if (!worldMapOpen || _wmOverlayUp()) return;
   if (legendVisible) {   // the legend is over the map: Esc and ? put it away, and nothing reaches the map behind it
     e.stopPropagation();
+    if (e.code === 'Escape' && aboutLicencesClose()) return;   // Help's Licences popover goes first, Help stays
     if (e.code === 'Escape' || (e.code === 'Slash' && e.shiftKey)) toggleLegend();
     return;
   }

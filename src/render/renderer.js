@@ -11,6 +11,7 @@ let pixiMapLayer     = null;
 let pixiWeatherLayer = null;
 let pixiEffectsLayer = null;
 let pixiFogLayer     = null;
+let pixiGroundLayer  = null; // the map and the weather on it: what the DM's grey fog filters (dmFogLayer.js)
 let pixiGridLayer    = null;
 let pixiToolLayer    = null;
 
@@ -59,7 +60,8 @@ function initPixiRenderer(containerEl) {
   }
 
   // ⚠ The effects layer sits ABOVE the map and BELOW the fog. That ordering is the whole reason an
-  // effect in an unexplored room is hidden on both screens with no stripping guard.
+  // effect in an unexplored room is hidden on the TV with no stripping guard.
+  pixiGroundLayer  = new PIXI.Container();
   pixiMapLayer     = new PIXI.Container();
   pixiWeatherLayer = new PIXI.Container();
   pixiEffectsLayer = new PIXI.Container();
@@ -69,8 +71,9 @@ function initPixiRenderer(containerEl) {
 
   pixiWorld = new PIXI.Container();
   pixiApp.stage.addChild(pixiWorld);
-  pixiWorld.addChild(pixiMapLayer);
-  pixiWorld.addChild(pixiWeatherLayer);
+  pixiWorld.addChild(pixiGroundLayer);
+  pixiGroundLayer.addChild(pixiMapLayer);
+  pixiGroundLayer.addChild(pixiWeatherLayer);
   pixiWorld.addChild(pixiEffectsLayer);
   pixiWorld.addChild(pixiFogLayer);
   pixiWorld.addChild(pixiGridLayer);
@@ -241,6 +244,7 @@ function destroyPixiRenderer() {
     pixiMapTexture = null;
   }
   pixiMapSprite    = null;
+  pixiGroundLayer  = null;
   pixiMapLayer     = null;
   pixiWeatherLayer = null;
   pixiEffectsLayer = null;

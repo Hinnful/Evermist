@@ -102,7 +102,7 @@ tokens sit in `base.css` beside the interface's, and only these selectors use th
 | Fog clouds (Reveal green, Half teal, Hide purple) | `--cloud-reveal` `--cloud-half` `--cloud-hide`, each with `-tint`, Reveal and Hide with `-glow` | `[data-dir="reveal"]` `[data-dir="half"]` `[data-dir="shroud"]` `#fp-frame[data-kind` |
 | Damage types | set per type in JS as `--c` | `.cb-pill .pd` |
 | Recharge | `--recharge` | `.cb-pill .pr` |
-| Effect material | `--material-default`, under the material's own `--fx-col` | `.ui-well-item.material` |
+| Effect material | set per material in JS, the effect picker's rows only | `#mat-pal .ui-ic` |
 | Mode frame (Effects magenta, Edit blue) | `--frame-fx` `--frame-edit` | `#context-row.mf-fx` `#context-row.mf-edit` |
 | Slot crystal | `--crystal` `--crystal-top` `--crystal-off` | `.sp-pp` |
 | Brand mark | `--brand-word` | `.about-mark` `.about-wordmark` |
@@ -208,9 +208,9 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Tertiary button | `.ui-btn.tertiary` `.ui-btn.accent` | | | `.dk-card-acts button` `.undo-btn` `.hintcall-ok` | accent (a toast's action), on-field |
 | Destructive button | `.ui-btn.danger` | | | | solid (a delete question's last button) |
 | Icon button | `.ui-btn.icon` | | | `.lib-more` `.pane-close` `.tv-ov` `.bp-x` `.bp-sx` `.bsw-ic` `.wm-bar-more` `.undo-x` | over (on a picture), on-field |
-| Link | `.ui-btn.link` | | | `.about-link` `.tv-lnk` | |
+| Link | `.ui-btn.link` | | | `.tv-lnk` | |
 | Well | `.ui-well` | | | `.cp-seg` `.cp-tabs` `.fx-track` `.cb-side-switch` | tint (a mode or tool in hand, in the blue tint), dense (24, a row's action bar, 20 items) |
-| Well item | `.ui-well-item` | | | `.cp-segtab` `.mode-btn` `.cp-iconbtn` `.fx-dir` | material (the armed effect shape in its material's colour); a fog cloud and Enemy / Ally keep their domain colours |
+| Well item | `.ui-well-item` | | | `.cp-segtab` `.mode-btn` `.cp-iconbtn` `.fx-dir` | a fog cloud and Enemy / Ally keep their domain colours |
 | Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
 | Field | `.ui-field` | | | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `#mat-pick` `#fxp-mat` `.mt-btn` | pick (a field you pick from), large (36, the search), title (a note's name), off; a `select`; `.ui-unit` is a prefix or unit inside |
 | Number stepper | `.ui-stepper` | | | `.cp-stepper` `.dk-stepper` | |
@@ -381,8 +381,8 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
   destructive one `--r-text` on `--r-tint`. A menu a button opens stands 10 from the frame that button sits in (a bar,
   a row of controls, a popup), never from the button: measured from a chevron, the list stood 2px off the bar.
 - **List row** (`.ui-row`, `uiRow` where a script builds one): icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click
-  opens the same menu only where a right-click menu already exists; never in Music and Sounds, where the
-  right-click stops or pauses. Picked is the tint; playing now is a grey plate.
+  on a row or heading that has ⋯ opens the same menu at the pointer; in Music and Sounds a playing item's menu starts
+  with Stop. Picked is the tint; playing now is a grey plate.
 - **Table row**: cells (`.ui-cell`) that are fields, an action bar on hover, 32 tall, hover `--g-hover`.
 - **Dock section**: a title, its switch, sub-headers, wells and fields; 10/14 padding, a line under it.
   Switch rows sit together as one block after the wells and fields, never between them.

@@ -94,7 +94,6 @@ function _mpCanvasInventory() {
   add('fogDataCanvas',       typeof fogDataCanvas       !== 'undefined' ? fogDataCanvas       : null);
   add('baseFogCanvas',       typeof baseFogCanvas       !== 'undefined' ? baseFogCanvas       : null);
   add('fogBlurCanvas',       typeof fogBlurCanvas       !== 'undefined' ? fogBlurCanvas       : null);
-  add('fogEffectCanvas',     typeof fogEffectCanvas     !== 'undefined' ? fogEffectCanvas     : null);
   add('fogTransPrev',        typeof fogTransPrev        !== 'undefined' ? fogTransPrev        : null);
   add('_fogScratch',         typeof _fogScratch         !== 'undefined' ? _fogScratch         : null);
 

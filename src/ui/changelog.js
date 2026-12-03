@@ -7,6 +7,7 @@
 
 let _clRoot = null;
 let _clVersion = '';
+let _clFrom = null;   // the button it opened from, which it leaves back to
 
 function _clBuild() {
   if (_clRoot) return;
@@ -116,18 +117,20 @@ function _clFill() {
   }
 }
 
-// The installed version marks its own entry, and is read once on the first open.
-function openChangelog() {
-  const api = window.electronAPI;
-  if (_clVersion || !api || !api.getAppVersion) { _clOpen(); return; }
-  api.getAppVersion().then(v => { _clVersion = v || ''; _clOpen(); }).catch(_clOpen);
+// The installed version marks its own entry, and is read once on the first open. `from` is the button that opened
+// it; a toast's action passes none, and it comes from Help, where What's new lives.
+function openChangelog(from) {
+  const api = window.electronAPI, open = () => _clOpen(from && from.nodeType === 1 ? from : document.getElementById('btn-help'));
+  if (_clVersion || !api || !api.getAppVersion) { open(); return; }
+  api.getAppVersion().then(v => { _clVersion = v || ''; open(); }).catch(open);
 }
 
-function _clOpen() {
+function _clOpen(from) {
+  _clFrom = from;
   _clBuild();
   _clFill();
   const root = _clRoot;
-  motionShow(document.getElementById('cl-modal'), 'window', { from: document.getElementById('dock-tab-settings'),
+  motionShow(document.getElementById('cl-modal'), 'window', { from,
     veil: document.getElementById('cl-backdrop'), reveal: () => { root.style.display = ''; } });
   document.getElementById('cl-body').scrollTop = 0;
   document.getElementById('cl-modal').focus();
@@ -138,7 +141,7 @@ function closeChangelog() {
   document.removeEventListener('keydown', _clKeys, true);
   const root = _clRoot;
   if (root) {
-    motionHide(document.getElementById('cl-modal'), 'window', { from: document.getElementById('dock-tab-settings'), glow: true,
+    motionHide(document.getElementById('cl-modal'), 'window', { from: _clFrom, glow: true,
       veil: document.getElementById('cl-backdrop'), done: () => { root.style.display = 'none'; } });
   }
 }

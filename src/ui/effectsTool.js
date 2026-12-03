@@ -3,7 +3,7 @@
 // the row's own Select in hand; another click, E, the bar's Select (unlit in the mode) or Esc with nothing picked
 // turns it off (Fog, Select). While it is on the button wears the blue tint, the options row stays up with every
 // tool, Brush and Room grey in place and do nothing, and the row wears its magenta frame (modeFrame.js). The button wears the
-// current material's glyph, in its colour while off. The shapes are the row's well (effectsRow.js).
+// current material's glyph in the bar's own grey; only the picker's rows are in colour. The shapes are the row's well (effectsRow.js).
 
 const FX_SHAPE_ORDER = ['rect', 'circle', 'cone', 'line', 'wall', 'ring', 'poly'];
 
@@ -34,7 +34,7 @@ function effectsToolToggle() {
   else effectsToolLeave();
 }
 
-// The material's colour on the bar: its edge colour, and the light's own outline colour.
+// A material's colour in the picker's rows: its edge colour, and the light's own outline colour.
 function effectsMaterialColor(m) { return m === 'light' ? LIGHT_RGB : effectEdgeColor(m); }
 
 // Brush and Room (and Room's arrow) grey while Effects is the mode; the tips say why.
@@ -57,11 +57,7 @@ function refreshEffectsTool() {
   const glyph = btn.querySelector('.tb-shape-glyph');
   if (src && glyph) {
     glyph.innerHTML = src.outerHTML;
-    glyph.style.color = fx ? '' : effectsMaterialColor(currentMaterial);
   }
-  // The armed shape in the well wears the material's colour; the bar's border stays grey (the row wears the frame).
-  const well = document.getElementById('fx-shapes');
-  if (well) well.style.setProperty('--fx-col', effectsMaterialColor(currentMaterial));
   const off = [document.getElementById('btn-brush'), document.getElementById('btn-shape'),
                document.querySelector('#tb-grp-shape .tb-chev')];
   off.forEach(el => {

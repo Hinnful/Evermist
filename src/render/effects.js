@@ -252,15 +252,18 @@ function _fxShader(kind, pass, verts, breaks) {
   }));
 }
 
-// Effect programs compiled ahead of their first placement, which froze the window for up to a third of a second a kind.
-// The open map's kinds go under the splash (playerWindow.js, and the TV window's the same in player.js), every other
-// kind after it while the DM is idle (effectsWarmNext): all of them under the splash held the first launch after an
-// update seconds.
+// Every effect program is compiled under the splash: one placed before an idle warm-up reached it froze the window.
 const _fxWarmed = new Set();
 function effectsWarm(kinds) {
   if (!pixiApp) return;
   for (const k of kinds) _fxWarmKind(k);
   pixiApp.renderer.shader.reset();
+}
+
+// All at once on the driver's threads, then taken up; bounded by `ms`, past which the rest compiles in the taking-up.
+function effectsWarmAll(ms) {
+  const kinds = pixiApp ? _fxAllKinds().filter(k => !_fxWarmed.has(k)) : [], late = new Promise(r => setTimeout(r, ms));
+  return Promise.race([Promise.all(kinds.map(_fxCompileAside)), late]).then(() => effectsWarm(kinds));
 }
 
 // Every program, the longest source first: it takes the longest to compile, so it is ready soonest after the reveal.
@@ -282,10 +285,7 @@ function _fxWarmKind(kind) {
   }
   if (!isPlayer) tvWarmEffectKind(kind);
 }
-
-// The programs the open map's effects draw with, and the ones this window has compiled (a TV window warms those).
-function effectsKindsOnMap() { return [...new Set(effects.flatMap(e => fxtPrograms(effectMaterial(e.material))))]; }
-function effectsWarmedKinds() { return [..._fxWarmed]; }
+function effectsWarmedKinds() { return [..._fxWarmed]; }   // for a TV window to warm from the GPU's cache
 
 function _fxPasses(kind) { return _fxPreOn(kind) ? ['', '-pre'] : ['']; }
 

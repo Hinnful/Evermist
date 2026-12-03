@@ -711,8 +711,6 @@
           </div>
           <span class="cp-hint" id="mcp-rules">The AI assistant can change and delete your prep. It asks before each delete. Undo works until you close Evermist. After an update, press Connect to Claude again.</span>
         </div>
-        <!-- Filled by about.js: mark, wordmark, version, repo, What's new, the update line. -->
-        <div class="cp-group legend-about" id="legend-about"></div>
       </div>
     </section>
   </div>
@@ -760,7 +758,7 @@
 <div id="legend-backdrop" style="display:none"></div>
 <div id="shortcut-legend" style="display:none">
   <div class="sm-win w-l" id="legend-win">
-    <div class="ui-whead sm-whead"><span class="ui-wtitle sm-wtitle">Keyboard shortcuts</span><span class="sm-sp"></span>
+    <div class="ui-whead sm-whead"><span class="ui-wtitle sm-wtitle">Help</span><span class="sm-sp"></span>
       <button class="ui-btn icon" id="legend-close" title="Close (Esc)"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="sm-wbody lg-body">
       <div class="lg-cols">
@@ -819,6 +817,26 @@
       </div>
       </div>
     </div>
+    <!-- about.js fills the mark and "Evermist <version> · repo"; updater.js the update line. -->
+    <div class="ui-wfoot sm-wfoot lg-foot">
+      <span class="lg-brand" id="about-brand"></span>
+      <div class="about-update" id="about-update" style="display:none"></div>
+      <span class="sm-sp"></span>
+      <button type="button" class="ui-btn" id="about-licences"><span>Licences</span></button>
+      <button type="button" class="ui-btn" id="about-whatsnew"><span>What’s new</span></button>
+    </div>
+  </div>
+</div>
+<!-- Licences, over Help's footer (about.js). The SRD credit is word for word: CC-BY 4.0 asks for it. -->
+<div class="ui-pop wide lic-pop" id="about-licences-pop" hidden>
+  <div class="cp-adv-head"><span class="cp-adv-title">Licences</span><button class="ui-btn icon" id="about-licences-close" title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="lic-list">
+    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>Evermist</span><span class="mt" data-no-i18n>MIT</span></div>
+    <div class="ui-row still two lic-row"><span class="nm lic-two"><span>Rules and creatures</span><span class="lic-credit">Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0</span></span><span class="mt" data-no-i18n>CC-BY 4.0</span></div>
+    <div class="ui-row still lic-row"><span class="nm">Built-in sounds, Freesound</span><span class="mt" data-no-i18n>CC0</span></div>
+    <div class="ui-row still lic-row"><span class="nm">Font Alegreya</span><span class="mt" data-no-i18n>SIL OFL 1.1</span></div>
+    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>PixiJS, Electron</span><span class="mt" data-no-i18n>MIT</span></div>
+    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>pdf.js</span><span class="mt" data-no-i18n>Apache 2.0</span></div>
   </div>
 </div>
 
@@ -1345,8 +1363,8 @@ initSeatTurn();   // My seat and Seat alignment → mapTurn.js
 
 // Mouse events, keyboard shortcuts, shape helpers, and legend → input.js.
 initInput();
-if (!isPlayer) initAbout();   // About block inside the shortcuts panel → about.js
-if (!isPlayer) initUpdater(); // Update line + toast → updater.js (needs About's slot)
+if (!isPlayer) initAbout();   // Help's footer and Licences → about.js
+if (!isPlayer) initUpdater(); // Update line + toast → updater.js (in Help's footer)
 if (!isPlayer) initMusic();   // The music bubble → music.js
 if (!isPlayer) initSoundboard();   // The Sounds pill → soundboard.js
 if (!isPlayer && !isPane) initGallery();       // The Gallery pane → gallery.js

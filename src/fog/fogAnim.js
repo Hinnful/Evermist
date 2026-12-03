@@ -13,7 +13,7 @@ let fogAnimLastTs  = 0;
 
 // The DM's crossfade of the fog before and after an operation. The Player's change runs on the GPU
 // (playerFogTrans.js), not here.
-let fogTransPrev        = null; // clone of fogEffectCanvas before op (DM)
+let fogTransPrev        = null; // the DM's mask as it showed when the fade began
 let fogTransT           = 0;   // 0→1 during transition
 let fogTransStart       = 0;
 // fogTransRafId lives in state.js (fog RAF lifecycle handle)
@@ -62,7 +62,8 @@ function fogAnimTick(ts) {
       fogAnimAlphas[i] = pulseAlpha(p.alpha, alphaPulseAmp, fogAnimTime, p.alphaFreq, p.alphaPhase);
     }
 
-    if (!skipExpensiveWork) {
+    // The DM's clouds draw only in the players' view (dmFogLayer.js), so their morph and upload wait for it.
+    if (!skipExpensiveWork && (isPlayer || playersViewOn)) {
       if (videoEnabled) fogAnimThrottleNext = ts + FOG_ANIM_VIDEO_INTERVAL;
 
       // ⚠ One gate and one clock for both paths. The video throttle decides WHICH ticks get
@@ -141,8 +142,8 @@ function stopFogAnim() {
 }
 
 // ─── Fog transition ───────────────────────────────────────────────────────────
-// Clone fogEffectCanvas / fogBlurCanvas before the rebuild, then crossfade to the new state.
-// Reveal and shroud both work, because the interpolation is on fog-density canvases.
+// The DM keeps the mask as it was before the rebuild and mixes it to the new one, per pixel, so only the
+// pixels whose fog changed move (dmFogLayer.js).
 
 function startFogTransition(isShroud = false) {
   fogTransIsShroud = isShroud;
@@ -153,18 +154,28 @@ function startFogTransition(isShroud = false) {
     if (fogBlurCanvas) pixiPlayerFogChangeBegin(fogBlurCanvas);
     return;
   }
+  if (!fogBlurCanvas) return;
 
-  // A transition already running is LEFT going: the caller's rebuildFogEffect() updates
-  // fogBlurCanvas and the live RAF picks that up as its new target. Snapshotting here instead
-  // makes the first reveal jump to completion.
-  if (fogTransRafId !== null) return;
-
-  // DM GPU path: snapshot the blur canvas for the sprite crossfade.
-  fogTransPrev = fogBlurCanvas ? cloneCanvas(fogBlurCanvas) : null;
+  // A fade already running starts again from what it shows now, so nothing on screen jumps. ⚠ Called
+  // before rebuildFogEffect(), so fogBlurCanvas still holds the fade's target here.
+  fogTransPrev = fogTransRafId !== null && fogTransPrev ? fogMaskBetween(fogTransPrev, fogBlurCanvas, fogTransT) : cloneCanvas(fogBlurCanvas);
   pixiSetFogTransition(fogTransPrev, 0);
   fogTransT     = 0;
   fogTransStart = performance.now();
   if (!fogTransRafId) fogTransRafId = requestAnimationFrame(fogTransTick);
+}
+
+// (1 - t) x a + t x b in alpha: 'lighter' adds what source-over would only cover.
+function fogMaskBetween(a, b, t) {
+  const c = document.createElement('canvas');
+  c.width = b.width; c.height = b.height;
+  const ctx = c.getContext('2d');
+  ctx.globalAlpha = 1 - t;
+  ctx.drawImage(a, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = t;
+  ctx.drawImage(b, 0, 0);
+  return c;
 }
 
 function fogTransTick(ts) {

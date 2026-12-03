@@ -68,10 +68,10 @@ The fog is the heart of the app, so it's worth understanding.
    fog's own reveal/hide change and is gone where both sides are revealed. The DM view draws none. A
    newly placed door's light appears at once rather than fading in.
 
-5. **The DM sees through it, players don't.** On the DM screen the fog is semi-transparent
-   so you can plan. On the Player screen it's fully opaque. This matters when judging any
-   fog setting by eye: the DM window shows roughly half the density the TV does. It shows the
-   theme's colour only; holding H shows it at full strength, and the full theme draws on the TV only.
+5. **The DM sees through it, players don't.** On the DM screen hidden ground shows at half
+   its colour and about a quarter darker, with no clouds and no motion; clouds draw only while H shows the players' view. A room
+   reveal or shroud blends from the old mask to the new one, so only changed pixels move. On the Player screen the fog is fully
+   opaque. Effects in hidden rooms show on the DM screen and stay hidden on the TV.
 
 6. **A third state: half-shroud.** A room can be marked Half, which leaves it at partial
    fog density instead of clearing it. It's an absolute setting, not a partial erase: the

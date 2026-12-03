@@ -1483,9 +1483,24 @@ kernel is `sceneGroups.js`, the DOM in `libraryList.js`, the stored shapes in `l
 their own sounds" (built-ins fixed, no sound groups, rename by file name) and "A left click adds a copy, a right click stops
 the newest" (no stop-all). **Out:** dragging between panes, sort buttons.
 
-### In Music and Sounds the right-click stops, so the menu lives in ⋯ only · `SETTLED` (2026-11-12)
-Right-click on a sound stops its newest copy and on the playing track pauses it (any other track: nothing), so no context
-menu competes. Sounds keep a round stop-all button in their card as the visible alternative.
+### Right-click opens the ⋯ menu in Music, Sounds and Pictures · `SETTLED` (2026-12-03; reverses "In Music and Sounds the right-click stops, so the menu lives in ⋯ only")
+Right-click on an item or a group heading opens the same menu as its ⋯; a playing item's menu starts with Stop, so stopping is
+one click further but the menu is where a DM looks first. The earlier reasoning (no menu competing with stop) is dropped.
+
+### New groups come from a header button and Move to group · `SETTLED` (2026-12-03; amends "Music, Sounds and Pictures share one list pattern")
+A folder-plus icon button in the pane's header makes an empty group at the top with its name open; ⋯ → Move to group ends with
+"New group...". An empty group stays only while the pane is open and is never saved, so "a group exists only while it holds items"
+still holds for what is stored. **Rejected:** a row in the Add menu (one more click to add files), a "+ New group" row at the end
+of the list (out of reach in a long list), a word button "Group" (truncates the pane title).
+
+### Dragging to group failed because the target moved the rows · `SETTLED` (2026-12-03)
+On drag start the empty Ungrouped drop target appeared at the top and pushed every row down, so the aimed hold landed elsewhere and
+no group formed. It sits at the bottom. The hold is 300 ms (was 500) and, once aimed, survives drift anywhere in the middle
+15-85% of the row (it reset outside 30-70%).
+
+### Help holds the version, Licences and What's new · `SETTLED` (2026-12-03)
+The "?" window is titled Help with a footer strip: version, Licences (a popover; Esc closes it first, Help stays) and What's new.
+The About block left Settings. The other two board layouts lost. Renaming the rail button's tooltip waits for the DM's yes.
 
 ### The undo toast belongs to Trash actions only · `SETTLED` (2026-11-12)
 A Fight table row delete keeps Ctrl+Z and shows no toast; the toast means "this went to the Trash".

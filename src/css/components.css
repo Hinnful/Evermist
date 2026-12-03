@@ -139,10 +139,6 @@
 .ui-well > .ui-well-item[data-dir]:is(.on, .active):disabled { background: transparent; color: var(--g-dim); }
 .ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active), .ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active):hover { background: var(--enemy-tint); color: var(--enemy); box-shadow: none; }
 .ui-well > .ui-well-item[data-side="ally"]:is(.on, .active), .ui-well > .ui-well-item[data-side="ally"]:is(.on, .active):hover { background: var(--ally-tint); color: var(--ally); box-shadow: none; }
-/* The armed effect shape wears its material's colour (--fx-col, effectsTool.js). */
-.ui-well > .ui-well-item.material:is(.on, .active), .ui-well > .ui-well-item.material:is(.on, .active):hover {
-  background: color-mix(in srgb, var(--fx-col, var(--material-default)) 22%, transparent); color: var(--fx-col, var(--material-default)); box-shadow: none;
-}
 
 /* ===== TOOL ===== */
 /* A bar's tool: a 28 square round its 18.5 icon, no plate at rest, the tool in hand in the blue tint. .labeled adds

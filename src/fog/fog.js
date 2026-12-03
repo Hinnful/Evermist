@@ -5,7 +5,6 @@ const FOG_SCALE          = 4;
 // The fog canvases are read back on every TV push (sendToPlayer), and a GPU canvas stalls the shared DM/TV thread ~65 ms per read.
 const FOG_CTX_OPTS = { willReadFrequently: true };
 const FOG_BLUR_RADIUS    = 8;   // px at 1/4 scale — tuned for ~6000px-wide maps
-const FOG_OPACITY_DM     = 0.55;
 const FOG_FEATHER_RADIUS = 12;  // px at FOG_SCALE — tuned for ~6000px-wide maps
 const FOG_EDGE_MARGIN    = 2;   // px at FOG_SCALE — thin always-shrouded frame at the map's
                                 // outer edge so reveals that reach the boundary fade INTO it
@@ -25,7 +24,6 @@ let   cloudWarpStrength   = 0.10;  // gentle warp so crossfade looks like smooth
 // ─── Fog canvases (offscreen, 1/FOG_SCALE) ───────────────────────────────────
 // fogDataCanvas and baseFogCanvas live in state.js.
 let fogBlurCanvas = null, fogBlurCtx = null; // scratch for blur pass
-let fogEffectCanvas = null, fogEffectCtx = null; // cached blur+cloud result (map-rect sized; used for transitions)
 let cloudCanvas = null, cloudPattern = null;
 
 // ─── Cloud frame cycling ─────────────────────────────────────────────────────
@@ -386,11 +384,6 @@ function rebuildFogBlur() {
     fogBlurCanvas.width = w; fogBlurCanvas.height = h;
     fogBlurCtx = fogBlurCanvas.getContext('2d');
   }
-  if (!fogEffectCanvas || fogEffectCanvas.width !== w || fogEffectCanvas.height !== h) {
-    fogEffectCanvas = document.createElement('canvas');
-    fogEffectCanvas.width = w; fogEffectCanvas.height = h;
-    fogEffectCtx = fogEffectCanvas.getContext('2d');
-  }
 
   // Blur on a fog-padded canvas so the map edge samples solid fog, not transparency. pad = 3×
   // blur radius, the full Gaussian tail.
@@ -425,46 +418,6 @@ function rebuildFogBlur() {
   fogBlurCtx.filter = `blur(${blur}px)`;
   fogBlurCtx.drawImage(padded, -pad, -pad);
   fogBlurCtx.filter = 'none';
-}
-
-// Composites cloud texture over the cached blur result. offsets is the per-pass drift, null for
-// none. Pass fogTransBlurPrev as blurSrc during SHROUD transitions, to animate the OLD fog.
-function recompositeCloudEffect(offsets, blurSrc) {
-  const src = blurSrc || fogBlurCanvas;
-  if (!fogEffectCanvas || !src) return;
-  const w = fogEffectCanvas.width, h = fogEffectCanvas.height;
-
-  fogEffectCtx.clearRect(0, 0, w, h);
-  fogEffectCtx.drawImage(src, 0, 0);
-
-  if (cloudPattern) {
-    fogEffectCtx.save();
-    fogEffectCtx.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < CLOUD_PASSES.length; i++) {
-      const p   = CLOUD_PASSES[i];
-      const off = offsets ? offsets[i] : { x: 0, y: 0 };
-      fogEffectCtx.save();
-      fogEffectCtx.globalAlpha = fogAnimEnabled ? fogAnimAlphas[i] : p.alpha;
-      fogEffectCtx.translate(w / 2, h / 2);
-      fogEffectCtx.rotate(p.angle);
-      fogEffectCtx.scale(p.scale, p.scale);
-      fogEffectCtx.translate(-w / 2 + off.x, -h / 2 + off.y);
-      fogEffectCtx.fillStyle = cloudPattern;
-      const pad = Math.max(w, h);
-      fogEffectCtx.fillRect(-pad, -pad, w + pad * 2, h + pad * 2);
-      fogEffectCtx.restore();
-    }
-    fogEffectCtx.restore();
-  }
-
-  // Edge luminosity. source-atop draws proportional to existing alpha, so edge pixels glow and
-  // the boundary reads as luminous rather than geometric.
-  fogEffectCtx.save();
-  fogEffectCtx.globalCompositeOperation = 'source-atop';
-  fogEffectCtx.globalAlpha = FOG_TINT_ALPHA;
-  fogEffectCtx.fillStyle = fogTintColor;
-  fogEffectCtx.fillRect(0, 0, w, h);
-  fogEffectCtx.restore();
 }
 
 function rebuildFogEffect() {
@@ -676,11 +629,9 @@ function applyFogColor(pickedHex) {
   fogTintColor = tint;
 
   if (!isPlayer) {
-    // DM: re-fill base rect and tint overlay, and recomposite fogEffectCanvas so the
-    // brush-stroke preview uses the new colours.
+    // DM: re-fill the players' view's base rect and tint overlay.
     if (typeof pixiUpdateFogBaseColor === 'function') pixiUpdateFogBaseColor(base);
     if (typeof pixiUpdateFogTintColor === 'function') pixiUpdateFogTintColor(tint);
-    recompositeCloudEffect(fogAnimOffsets.length ? fogAnimOffsets : null);
     viewportDirty = true;
     scheduleRender();
   } else {
@@ -698,7 +649,6 @@ function applyFogTintAlpha(alpha) {
   FOG_TINT_ALPHA = alpha;
   if (!isPlayer) {
     if (typeof pixiUpdateFogTintColor === 'function') pixiUpdateFogTintColor(fogTintColor);
-    recompositeCloudEffect(fogAnimOffsets.length ? fogAnimOffsets : null);
     viewportDirty = true;
     scheduleRender();
   } else {

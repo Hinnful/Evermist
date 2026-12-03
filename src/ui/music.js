@@ -217,11 +217,6 @@ function _muRenderRow(list, track) {
   // Opening a second element on one file starves Chromium's media pipeline - the same
   // landmine that makes the Player buffer its own copy of a video map.
   row.addEventListener('click', () => { if (track.name !== _muPlaying) _muPlay(track); });
-  // A right-click pauses the track playing; on any other track it does nothing.
-  row.addEventListener('contextmenu', e => {
-    e.preventDefault();
-    if (track.name === _muPlaying && !_muPaused) _muTogglePause();
-  });
   list.appendChild(row);
 }
 

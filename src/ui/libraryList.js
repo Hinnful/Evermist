@@ -7,7 +7,7 @@
 // Markup: an item carries `data-lib-key` and holds `.lib-name` and a `.lib-more`; its section carries
 // `data-lib-group` ('' for Ungrouped) and holds a `.lib-gh` heading. Every name goes in as text, never markup.
 
-const LIB_HOLD_MS = 500;
+const LIB_HOLD_MS = 300;
 const LIB_EDGE_PX = 28;
 const _llLists = [];
 let _llHover = null;     // { list, el } under the pointer, for Ctrl+R
@@ -16,10 +16,11 @@ let _llDrag = null;
 let _llSwallow = -1e9;   // when the drop's mouseup came: its own click is never a play or a show
 
 // `o`: grid (tiles side by side), filtering(), scroller, redraw(), groups() [{ key, name }], and the pane's calls back:
-// rename(key), del(key), moveTo(key, group), move(key, group, before), hold(drag, target), groupRename(gk),
-// ungroup(gk), fold(gk). A tree of rows (the Notes window) passes its own rules instead of sections: menu(key) the ⋯
-// rows, canDrag(key), aim(drag, over, zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or
-// 'after' of a row, and drop(drag, { key, zone }) with zone 'before', 'after', 'in' or 'hold'.
+// rename(key), del(key), moveTo(key, group), move(key, group, before), hold(drag, target), newGroup(key), groupRename(gk),
+// ungroup(gk), fold(gk); a player adds playing(key) and stop(key), which put Stop first in a playing item's menu. A tree
+// of rows (the Notes window) passes its own rules instead of sections: menu(key) the ⋯ rows, canDrag(key), aim(drag,
+// over, zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
+// drop(drag, { key, zone }) with zone 'before', 'after', 'in' or 'hold'.
 function libraryList(root, o) {
   const list = { root, o };
   _llLists.push(list);
@@ -35,6 +36,15 @@ function libraryList(root, o) {
     if (head && !e.target.closest('input')) o.fold(_llGroupOf(head));
   }, true);
   root.addEventListener('mousedown', e => _llDown(list, e));
+  // A right-click opens the ⋯ menu at the pointer. The tree opens its own.
+  if (!o.menu) root.addEventListener('contextmenu', e => {
+    const head = e.target.closest('.lib-gh'), item = !head && e.target.closest('[data-lib-key]');
+    const gk = head && _llGroupOf(head);
+    if (_llDrag || e.target.closest('input') || !(gk || item)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    libMenuAtPoint(e.clientX, e.clientY, gk ? _llGroupRows(list, gk) : _llItemRows(list, item));
+  });
   return list;
 }
 
@@ -170,10 +180,11 @@ function _llItemRows(list, item) {
   const move = () => {
     const rows = o.groups().filter(g => g.key !== here).map(g => ({ label: g.name, raw: true, run: () => o.moveTo(key, g.key) }));
     if (here != null) rows.push({ sep: true }, { label: 'No group', run: () => o.moveTo(key, null) });
-    return rows.length ? rows : [{ label: 'No groups yet', off: true, run: () => {} }];
+    return rows.concat({ sep: true }, { label: 'New group…', run: () => o.newGroup(key) });
   };
-  return [{ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, { label: 'Move to group', sub: move },
-    { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => o.del(key) }];
+  const stop = o.playing && o.playing(key) ? [{ label: 'Stop', run: () => o.stop(key) }, { sep: true }] : [];
+  return stop.concat({ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, { label: 'Move to group', sub: move },
+    { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => o.del(key) });
 }
 
 function _llGroupRows(list, gk) {
@@ -205,6 +216,9 @@ function _llStart(d) {
   d.dy = d.y - r.top;
   document.body.appendChild(d.ghost);
   d.item.classList.add('lib-faded');
+  // ⚠ THE EMPTY SECTION A DRAG SHOWS (Ungrouped, as a place to drop) GOES LAST, so no row moves under the pointer:
+  // at the top it pushed every row down and the hold the DM aimed landed on a heading.
+  d.list.root.querySelectorAll(':scope > .lib-sec.lib-empty').forEach(s => d.list.root.appendChild(s));
   d.list.root.classList.add('lib-dragging');
   d.line = document.createElement('div');
   d.line.className = 'lib-line' + (d.list.o.grid ? ' up' : '');
@@ -248,7 +262,7 @@ function _llClearHold(d) {
 // What the pointer is over: the edge between two items (the line), the middle of one (a hold), or a heading (join).
 function _llAim(d) {
   const root = d.list.root, under = document.elementFromPoint(d.cx, d.cy);
-  const head = under && under.closest('.lib-gh'), item = under && under.closest('[data-lib-key]');
+  const head = under && under.closest('.lib-gh, .lib-blank'), item = under && under.closest('[data-lib-key]');
   if (head && root.contains(head)) {
     _llClearHold(d);
     head.classList.add('lib-join');
@@ -262,7 +276,9 @@ function _llAim(d) {
   }
   const r = item.getBoundingClientRect(), grid = d.list.o.grid;
   const f = grid ? (d.cx - r.left) / r.width : (d.cy - r.top) / r.height;
-  const zone = f > 0.3 && f < 0.7 ? 'middle' : f >= 0.7 ? 'after' : 'before';
+  // A hold already aimed survives a hand's drift past the middle third; a reset there kept a group from forming.
+  const held = d.hold === item && f > 0.15 && f < 0.85;
+  const zone = held || (f > 0.3 && f < 0.7) ? 'middle' : f >= 0.7 ? 'after' : 'before';
   const how = d.list.o.aim ? d.list.o.aim(d.key, item.dataset.libKey, zone) : zone === 'middle' ? 'hold' : 'line';
   if (!how) { _llClearHold(d); d.line.hidden = true; d.at = null; return; }
   if (how === 'in') {
@@ -373,6 +389,16 @@ function libEmptyState(title, line, onAdd) {
   el.querySelector('button > span').textContent = t('Add');
   el.querySelector('button').addEventListener('click', onAdd);
   return el;
+}
+
+// The dim line under a blank group's heading, a place to drop an item.
+function libBlankRow() {
+  return uiRow({ edge: true, still: true, none: true, label: t('Drag items here'), cls: 'lib-blank' });
+}
+
+// The header's New group button, before its Add: an empty group at the top, its name field open.
+function libNewGroupBtn(add, onClick) {
+  add.before(uiButton({ kind: 'icon', icon: 'folderPlus', title: t('New group'), cls: 'lib-newgroup', onClick }));
 }
 
 // A section: the heading (fold arrow, name, count, ⋯ unless it is Ungrouped) and a body the pane fills.

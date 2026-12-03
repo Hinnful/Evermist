@@ -157,9 +157,9 @@ once and set by uniforms from the record's `steps` (`fxtUniforms`), compiled as 
 in `layer`); Web and Area are programs of their own. A material draws with `fxtPrograms(record)`, one mesh each.
 `_fxShader` builds every program with a fixed name, `fx-<program><pass>`, so the GPU program cache hits whatever order they
 are first used in. Effect programs are ES 3.00 on WebGL2 (`_fxEs3`); the template's loops run to uniforms, which only ES
-3.00 allows. Under the splash `bootUnderSplash` (`playerWindow.js`) compiles only the open map's programs, and each is
-compiled in the TV window at once (`tvWarmEffectKind`); `fxWhenIdle` in `effects.js` compiles every other program after
-1.5 s without input, longest source first. The shared prefix in `effectShaderKinds.js` gives them `uHub` (the web hub: the
+3.00 allows. Under the splash `bootUnderSplash` (`playerWindow.js`) issues every program at once, bounded by 8 s, and each is
+compiled in the TV window at once (`tvWarmEffectKind`); `fxWhenIdle` in `effects.js` compiles one kind per 1.5 s pause only for
+an app started unseen, longest source first. The shared prefix in `effectShaderKinds.js` gives them `uHub` (the web hub: the
 outer ring's area centroid moved up 8% of its height), `uInR` (the shape's depth, from `ringsInRadius` in `shapeHit.js`)
 and `fit(ref, lo)`, which scales edge work down on thin shapes. The template carries the cloud parts: `drift`, and faint
 patches riding it, each opening and closing on its own timer, which Darkness, Fog and Poison draw; every
@@ -169,7 +169,7 @@ come from `effectPickerPlan.js`. Every effect and light relights the grid at its
 `shapeSelect.js` outlines a held effect in its material's colour. Claude's effect tools take a material by key or by its
 English or Russian label.
 
-Cost control (`effects.js`): in the DM window and Two-maps columns only, past a pixel budget per kind (`_FX_PX_BUDGET`; Thorns 250000 device px) `_fxCapCost` draws the kind's meshes through an AlphaFilter at a lower resolution, in eighths, never below 72 samples across a grid cell; the TV draws full size. On WebGL2 with a float render target each Thorns instance runs a pre-pass every frame into an RGBA32F table (8 texels x 6 rows a cell, NEAREST, blending off) and the draw shader (`#ifdef FX_PRE`) reads it with texelFetch; WebGL1, no float target, or a table past 4M texels or the texture limit keeps the per-pixel walk (`fx-thorns-plain`). The idle warm-up issues each kind's programs through KHR_parallel_shader_compile using PixiJS's processed `vertexSrc`/`fragmentSrc` linked as an ES 3.00 program; without the extension it compiles as before.
+Cost control (`effects.js`): in the DM window and Two-maps columns only, past a pixel budget per kind (`_FX_PX_BUDGET`; Thorns 250000 device px) `_fxCapCost` draws the kind's meshes through an AlphaFilter at a lower resolution, in eighths, never below 72 samples across a grid cell; the TV draws full size. On WebGL2 with a float render target each Thorns instance runs a pre-pass every frame into an RGBA32F table (8 texels x 6 rows a cell, NEAREST, blending off) and the draw shader (`#ifdef FX_PRE`) reads it with texelFetch; WebGL1, no float target, or a table past 4M texels or the texture limit keeps the per-pixel walk (`fx-thorns-plain`). Under the splash every kind's programs are issued at once through KHR_parallel_shader_compile (`effectsWarmAll`, bounded by the boot step's 8 s) using PixiJS's processed `vertexSrc`/`fragmentSrc` linked as an ES 3.00 program, then taken up from the GPU's cache; without the extension they compile in the taking-up. The idle warm-up only builds what an app started unseen skipped.
 
 ### Lights
 

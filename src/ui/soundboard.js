@@ -38,6 +38,7 @@ function initSoundboard() {
   vol.addEventListener('input', () => { _sbSetVolume(Number(vol.value) / 100); _sbSyncSlider(); });
 
   _sbEl('btn-sb-add').addEventListener('click', _sbPickFiles);
+  libNewGroupBtn(_sbEl('btn-sb-add'), () => _sbNewGroup(null));
   _sbEl('btn-sb-stop').addEventListener('click', soundsStopAll);
   _sbEl('sb-filter').addEventListener('input', _sbRender);
   _sbEl('sb-filter').addEventListener('keydown', e => e.stopPropagation());
@@ -54,6 +55,10 @@ function initSoundboard() {
     for (const g of SOUND_GROUPS) for (const s of g.sounds) _sbBuffer(s.file).catch(() => {});
     soundboardRefreshOwn();
   });
+  // A blank group lives only while the pane is open.
+  document.addEventListener('dockpane', e => {
+    if (e.detail !== 'sounds' && _sbL && _sbL.groupOrder.some(g => _sbL.groups[g].blank)) { _sbSet(libStored(_sbL)); _sbRender(); }
+  });
 }
 
 // The folder is the list of own sounds, so this read is the only source of truth for them.
@@ -68,7 +73,7 @@ async function soundboardRefreshOwn() {
 // `edited`: the DM changed it now; otherwise the time stays what it was.
 function _sbSave(edited) {
   if (edited) _sbL.at = Date.now();
-  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(_sbL)); } catch (_) {}
+  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(Object.assign({}, _sbL, libStored(_sbL)))); } catch (_) {}
   syncNoteLocal(LIB_SOUNDS_KEY);
 }
 
@@ -97,9 +102,13 @@ function _sbPresent() {
 
 const _sbLib = () => libNormalize(_sbL || libEmpty(), _sbPresent());
 
+const _sbSet = L => Object.assign(_sbL, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
+
+// A change only to a blank group stores nothing: blank groups are never saved.
 function _sbCommit(L) {
-  Object.assign(_sbL, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
-  _sbSave(true);
+  const same = JSON.stringify(libStored(L)) === JSON.stringify(libStored(_sbL));
+  _sbSet(L);
+  if (!same) _sbSave(true);
   _sbRender();
 }
 
@@ -193,7 +202,8 @@ function _sbRender() {
     if (q && !items.length) continue;
     if (!groups) { items.forEach(k => list.appendChild(_sbRow(k))); continue; }
     const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), items.length, !q && !!_sbShut[sec.key || '']);
-    if (!items.length) el.classList.add('lib-empty');
+    if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
+    else if (!items.length) el.classList.add('lib-empty');
     for (const k of items) el.querySelector('.lib-body').appendChild(_sbRow(k));
     list.appendChild(el);
   }
@@ -206,14 +216,13 @@ function _sbRow(key) {
   row.className = 'ui-row edge mu-row sb-row';
   row.dataset.libKey = key;
   row.dataset.file = file;
-  row.title = t('{name}: click plays one more, right-click stops the newest', { name });
+  row.title = t('{name}: click plays one more', { name });
   row.innerHTML = '<svg class="ic lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="nm mu-row-name lib-name"></span><span class="sb-count"></span>';
   row.querySelector('.lib-name').textContent = name;
   row.append(libMoreBtn());
   row.insertAdjacentHTML('beforeend', '<span class="sb-bar"></span>');
   row.addEventListener('click', () => _sbPlay({ file, name: soundLabel(key) }));
-  row.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); _sbStopNewest(file); });
   return row;
 }
 
@@ -232,6 +241,9 @@ function _sbListInit() {
     moveTo: (key, g) => _sbCommit(libMove(_sbLib(), [key], g, null)),
     move: (key, g, before) => _sbCommit(libMove(_sbLib(), [key], g, before)),
     hold: _sbHold,
+    newGroup: _sbNewGroup,
+    playing: key => !!_sbPlaying[_sbPlayId(key)],
+    stop: key => _sbStopNewest(_sbPlayId(key)),
     groupRename: _sbRenameGroup,
     ungroup: g => _sbCommit(libUngroup(_sbLib(), g)),
     fold: g => {
@@ -258,6 +270,13 @@ function _sbHold(drag, target) {
   const r = libHoldGroup(_sbLib(), drag, target, _sbNewKey(), uniqueGroupName(t('New group'), names));
   _sbCommit(r.L);
   if (r.made) _sbRenameGroup(r.group);
+}
+
+// `key` into a new group at the top, or a blank one with none; its name field opens.
+function _sbNewGroup(key) {
+  const L = _sbLib(), gk = _sbNewKey();
+  _sbCommit(libNewGroup(L, key ? [key] : [], gk, uniqueGroupName(t('New group'), L.groupOrder.map(_sbGroupName))));
+  _sbRenameGroup(gk);
 }
 
 // Renaming onto a name in use merges the two groups, after the DM says yes.

@@ -125,7 +125,7 @@ function toggleLegend() {
   const win = document.getElementById('legend-win'), btn = document.getElementById('btn-help');
   const show = on => () => { root.style.display = on ? '' : 'none'; veil.style.display = on ? '' : 'none'; };
   if (legendVisible) motionShow(win, 'window', { from: btn, veil, reveal: show(true) });
-  else motionHide(win, 'window', { from: btn, glow: true, veil, done: show(false) });
+  else { aboutLicencesClose(); motionHide(win, 'window', { from: btn, glow: true, veil, done: show(false) }); }
 }
 
 // ─── Input registration ───────────────────────────────────────────────────────

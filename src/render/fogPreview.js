@@ -2,7 +2,7 @@
 // fogPreview.js — hovering Reveal all or Hide all shows its result on the DM's map, inside a green
 // or purple frame, and changes nothing else: no fog state, no undo, no save, nothing to the Player.
 
-let _fpOverlay = null, _fpFrame = null, _fpKind = null;
+let _fpFrame = null, _fpKind = null;
 
 function fogPreviewInit(reveal, hide) {
   [[reveal, 'reveal'], [hide, 'hide']].forEach(([btn, kind]) => {
@@ -18,14 +18,7 @@ function fogPreviewSet(kind) {
   if (isPlayer || panesActive || worldMapOpen || !pixiFogLayer) return;   // two maps: the fog is in the columns
   fogPreviewEnd();
   _fpKind = kind;
-  if (kind === 'reveal') pixiFogLayer.visible = false;
-  else if (pixiFogBlurSpr) {
-    _fpOverlay = new PIXI.Graphics();
-    _fpOverlay.beginFill(parseInt(fogBaseColor.slice(1), 16), 1);
-    _fpOverlay.drawRect(0, 0, pixiFogBlurSpr.width, pixiFogBlurSpr.height);
-    _fpOverlay.endFill();
-    pixiFogLayer.addChild(_fpOverlay);
-  }
+  dmFogView(kind);
   if (!_fpFrame) {
     _fpFrame = document.createElement('div');
     _fpFrame.id = 'fp-frame';
@@ -41,8 +34,7 @@ function fogPreviewSet(kind) {
 function fogPreviewEnd() {
   if (!_fpKind) return;
   _fpKind = null;
-  if (pixiFogLayer) pixiFogLayer.visible = true;
-  if (_fpOverlay) { if (_fpOverlay.parent) _fpOverlay.parent.removeChild(_fpOverlay); _fpOverlay.destroy(); _fpOverlay = null; }
+  dmFogView(null);
   if (_fpFrame) _fpFrame.classList.remove('on');
   scheduleRender();
 }

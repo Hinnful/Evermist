@@ -183,6 +183,31 @@ test('libHoldGroup on itself does nothing', () => {
   assert.strictEqual(lib.libHoldGroup(mk(['a'], []), 'a', 'a', 'n', 'N').made, false);
 });
 
+test('libNewGroup puts an item in a new group at the top of the headings', () => {
+  const L = lib.libNewGroup(mk(['u', 'v'], [['a', 'A', ['x', 'y']]]), ['x'], 'n', 'New group');
+  assert.deepStrictEqual(shape(L), { order: ['u', 'v'], groups: [['n', 'New group', ['x']], ['a', 'A', ['y']]] });
+  assert.strictEqual(L.groups.n.blank, undefined);
+});
+
+test('a blank group is drawn, outlives other moves, fills on its first item and is never stored empty', () => {
+  let L = lib.libNewGroup(mk(['u', 'v'], [['a', 'A', ['x']]]), [], 'n', 'New group');
+  assert.deepStrictEqual(lib.libSections(L, ['u', 'v', 'x']).map(s => [s.key, s.items, s.blank || false]),
+    [[null, ['u', 'v'], false], ['n', [], true], ['a', ['x'], false]]);
+  L = lib.libMove(L, ['v'], null, 'u');
+  assert.ok(L.groups.n, 'another move keeps the blank group');
+  assert.deepStrictEqual(shape(lib.libStored(L)), { order: ['v', 'u'], groups: [['a', 'A', ['x']]] });
+  L = lib.libMove(L, ['u'], 'n', null);
+  assert.strictEqual(L.groups.n.blank, undefined);
+  assert.deepStrictEqual(shape(lib.libStored(L)), { order: ['v'], groups: [['n', 'New group', ['u']], ['a', 'A', ['x']]] });
+  L = lib.libMove(L, ['u'], null, null);
+  assert.strictEqual(L.groups.n, undefined, 'emptied again it goes, as any group does');
+});
+
+test('a blank group merged into keeps the items when stored', () => {
+  const L = lib.libMergeGroups(lib.libNewGroup(mk([], [['a', 'A', ['x']]]), [], 'n', 'N'), 'a', 'n');
+  assert.deepStrictEqual(shape(lib.libStored(L)), { order: [], groups: [['n', 'N', ['x']]] });
+});
+
 test('libMergeGroups appends the items and removes the source; libUngroup keeps the items', () => {
   const L = mk(['u'], [['a', 'A', ['x']], ['b', 'B', ['y']]]);
   assert.deepStrictEqual(shape(lib.libMergeGroups(L, 'a', 'b')), { order: ['u'], groups: [['b', 'B', ['y', 'x']]] });

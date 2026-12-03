@@ -1,54 +1,29 @@
-/* about.css — the About block at the foot of Settings, the language switch above it, the update
-   toast and the What's new panel. */
-  /* ===== ABOUT BLOCK =====
-     The last group in Settings, in the dock's greys like everything around it. */
-  #dock .legend-about { flex-direction: row; align-items: center; gap: 12px; border-bottom: 0; }
-  #dock .about-mark {
-    width: 36px;
-    height: 36px;
-    flex: none;
-    filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.4));
+/* about.css — Help's footer and its Licences popover, the language switch in Settings, the update line and the
+   What's new panel. */
+  /* ===== HELP'S FOOTER (.ui-wfoot) =====
+     The mark and "Evermist <version> · repo" on the left, the update line when it has something to say, Licences and
+     What's new on the right. */
+  #legend-win .lg-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #legend-win .about-mark { width: 24px; height: 24px; flex: none; }
+  #legend-win .lg-meta {
+    color: var(--g-dim); font: 400 11px/16px system-ui, -apple-system, sans-serif; white-space: nowrap;
+    text-box: trim-both cap alphabetic;
   }
-  #dock .about-text {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
+  /* Hidden until main reports a download or a ready install (updater.js). */
+  #legend-win .about-update {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    color: var(--g-dim); font: 400 11px/16px system-ui, -apple-system, sans-serif; white-space: nowrap;
   }
-  /* The splash's letter-spacing, scaled down. The trailing space the tracking adds after the
-     last letter is paid back with margin-left, so the wordmark stays optically aligned. */
-  #dock .about-wordmark {
-    font: 600 12px/1 system-ui, -apple-system, sans-serif;
-    letter-spacing: 0.22em;
-    margin-left: 0.22em;
-    color: var(--brand-word);
-  }
-  #dock .about-version {
-    font: 400 11px/1 system-ui, -apple-system, sans-serif;
-    color: var(--g-dim);
-  }
-  #dock .about-repo {
-    font: 400 11px/1 system-ui, -apple-system, sans-serif;
-    color: var(--g-dim);
-  }
-  #dock .about-srd {
-    font: 400 11px/1.4 system-ui, -apple-system, sans-serif;
-    color: var(--g-dim);
-  }
-  /* Hidden until main reports a download or a ready install, so the footer's height only
-     changes when there is something to say. */
-  /* The line above its button: the column beside the mark is too narrow for both in a row. */
-  #dock .about-update {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    font: 400 11px/1.4 system-ui, -apple-system, sans-serif;
-    color: var(--g-dim);
-  }
-  /* A text link, not a .cp-btn: the footer is four lines of quiet metadata and a filled button
-     would outrank the mark beside it. */
-  #dock .about-link { align-self: flex-start; }
+  #legend-win .about-update > span { text-box: trim-both cap alphabetic; }
+
+  /* ===== LICENCES: a popover over its button, above Help ===== */
+  .lic-pop { position: fixed; z-index: 310; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
+  .lic-pop[hidden] { display: none; }
+  .lic-list { padding: 4px 6px 8px; }
+  /* The SRD row: its name over the credit CC-BY 4.0 asks for, word for word. */
+  .lic-two { display: flex; flex-direction: column; gap: 8px; }
+  .lic-two > span { text-box: trim-both cap alphabetic; }
+  .lic-credit { color: var(--g-dim); font-size: 11px; font-weight: 400; line-height: 16px; }
 
   /* ===== WHAT'S NEW (changelog.js): the .sm-win shell at the list width =====
      One step above the legend it opens from. */
@@ -81,6 +56,6 @@
   .cl-body li { margin: 2px 0; }
   /* The release note as it was written, line breaks included. */
   .cl-text { margin-bottom: 10px; white-space: pre-wrap; }
-  /* The English / Русский pick: the app's pick-one pill, at the footer's size. */
+  /* Settings' English / Русский pick: the app's pick-one pill. */
   #dock .about-lang { display: flex; flex-direction: column; gap: 6px; }
   #dock .about-lang-note { font: 400 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }

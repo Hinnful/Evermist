@@ -34,7 +34,7 @@ function _buildShapeWell() {
   if (!box) return;
   box.innerHTML = '<span class="fx-track ui-well tint"><button type="button" class="ui-well-item" data-fxshape="select" title="' + t('Select (V)') + '">' +
     document.getElementById('btn-select').querySelector('svg').outerHTML + '</button>' +
-    '<button type="button" class="ui-well-item material fx-shape"></button>' +
+    '<button type="button" class="ui-well-item fx-shape"></button>' +
     '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>';
   box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
   const shapeBtn = box.querySelector('.fx-shape');
@@ -86,7 +86,7 @@ function refreshMaterialButton() {
   const m = effectsMaterials().find(x => x[0] === currentMaterial) || effectsMaterials()[0];
   if (!m) return;
   box.className = 'tb-group ui-field pick';
-  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + t(m[1]) + ' - ' + t('click for every material') + '" style="color:' + effectsMaterialColor(m[0]) + '">' + m[2] + '<span></span></button>' +
+  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + t(m[1]) + ' - ' + t('click for every material') + '">' + m[2] + '<span></span></button>' +
     '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button>';
   box.querySelector('.mt-btn span').textContent = t(m[1]);
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });

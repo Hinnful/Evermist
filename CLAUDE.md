@@ -27,7 +27,7 @@ the DM's screen. No backend. No tokens or dice on either screen; what reaches th
 - postMessage for DM → Player sync. Must work offline from `file://`.
 - Player view has **no controls**: no buttons, menus or hints. The turn order is its one overlay. Keep the
   cursor.
-- Fog must never be flat black. Blur + noise texture is required.
+- TV fog is never flat black. Blur + noise texture is required.
 - Images up to 30MB / 10000×6000px, decoded into an offscreen canvas asynchronously. Never block the main
   thread; no size limit beyond the browser's ~16384px.
 - **Prove code is dead before deleting it**: no caller, no string lookup, no HTML or IPC reference.

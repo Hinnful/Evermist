@@ -1,6 +1,7 @@
 'use strict';
-// dmFogLayer.js — the DM's fog: map-sized PixiJS sprites, their transition crossfade and the
-// cloud container masked to them.
+// dmFogLayer.js — the DM's fog. What the DM works over is the shade: hidden ground half grey and darker, one
+// filter pass on the ground layer, plus a CSS-blended canvas that greys an animated map's <video>. The
+// cloud sprites in pixiFogLayer are the players' view alone (held H), so they draw only then.
 
 // ⚠ MAP-SIZED, AND DM-ONLY. The Player's fog is the full-screen pass in playerFogPass.js; these
 // sprites end at the map edge, which is exactly what the Player cannot use.
@@ -31,6 +32,35 @@ let pixiFogDataSrcCvs = null;
 let pixiFogTransBT    = null;
 let pixiFogTransTex   = null;
 let pixiFogTransSpr   = null;
+let pixiFogTransCvs   = null;
+
+// The shade: mask m mixed from the outgoing mask to the current one by uT, so a fog change moves only the
+// pixels whose mask changed. Hidden = half its colour, luminance x 0.75 plus a faint cool lift, blended by m; it reads the
+// map and the weather under it, so it sits under the effects and the grid.
+// ⚠ PREMULTIPLIED, AND OVER WHATEVER IS BEHIND. On an animated map the ground is see-through to the <video>,
+// so the darkening is carried in alpha (k) and the video's grey comes from _dmShadeEl's CSS blend.
+const DM_SHADE_FRAG = `
+precision highp float;
+varying vec2 vTextureCoord;
+uniform sampler2D uSampler, uMask, uPrev;
+uniform vec4 inputSize, outputFrame, uView;
+uniform vec2 uMapSize;
+uniform float uT;
+void main() {
+  vec4 c = texture2D(uSampler, vTextureCoord);
+  vec2 uv = (vTextureCoord * inputSize.xy + outputFrame.xy - uView.xy) / (uView.z * uMapSize);
+  float m = uView.w >= 0. ? uView.w : mix(texture2D(uPrev, uv).a, texture2D(uMask, uv).a, uT);
+  m *= step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
+  float k = 0.25 * m;
+  vec3 g = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .59, .11))), .5 * m);
+  gl_FragColor = vec4(g * (1. - k) + vec3(6., 6., 10.) / 255. * m, c.a + (1. - c.a) * k);
+}`;
+const DM_SHADE_GREY = '#808080';
+let _dmShade = null;
+let _dmShadeEl = null, _dmShadeCvs = null, _dmShadeCtx = null;
+let _dmShadeT = 1;
+let _dmPreview = null;   // fogPreview.js: 'reveal', 'hide' or null
+let _dmBrushing = false;
 
 // fogBlurCvs    — fogBlurCanvas (fog-scale, updated on mouseup)
 // cloudBlendCvs — cloudBlendCanvas (512×512, cross-faded cloud frame, updated per anim tick)
@@ -111,7 +141,105 @@ function pixiInitFog(fogDataCvs, fogBlurCvs, cloudBlendCvs, mapW, mapH) {
     pixiFogLayer.addChild(pixiFogBrushSpr);
   }
 
-  pixiFogLayer.alpha = playersViewOn ? 1 : FOG_OPACITY_DM;
+  _dmShadeInit(fogBlurCvs, mapW, mapH);
+  dmFogView();
+}
+
+function _dmShadeInit(fogBlurCvs, mapW, mapH) {
+  if (!_dmShade) {
+    _dmShade = new PIXI.Filter(undefined, DM_SHADE_FRAG, {
+      uMask: PIXI.Texture.EMPTY, uPrev: PIXI.Texture.EMPTY, uT: 1,
+      uView: new Float32Array([0, 0, 1, -1]), uMapSize: new Float32Array(2),
+    });
+    _dmShade.apply = function (fm, input, output, clear) {
+      const u = this.uniforms.uView;
+      u[0] = pixiWorld.position.x; u[1] = pixiWorld.position.y; u[2] = pixiWorld.scale.x;
+      fm.applyFilter(this, input, output, clear);
+    };
+  }
+  _dmShade.uniforms.uMapSize[0] = mapW;
+  _dmShade.uniforms.uMapSize[1] = mapH;
+  _dmShadeT = 1;
+  _dmBrushing = false;
+  _dmShadeMasks();
+  // The ground's bounds are nothing on an animated map, so the filter is given the screen to run over.
+  pixiGroundLayer.filterArea = pixiApp.screen;
+  pixiGroundLayer.filters = [_dmShade];
+
+  if (!_dmShadeEl) {
+    _dmShadeEl = document.createElement('div');
+    _dmShadeEl.id = 'dm-shade';
+    _dmShadeEl.style.cssText = 'position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none;mix-blend-mode:saturation;opacity:.5;display:none;';   // half the colour, as the shader
+    _dmShadeCvs = document.createElement('canvas');
+    _dmShadeCvs.style.cssText = 'display:block;width:100%;height:100%;';
+    _dmShadeEl.appendChild(_dmShadeCvs);
+    _dmShadeCtx = _dmShadeCvs.getContext('2d');
+  }
+  // Behind the PixiJS canvas and over the <video>, which is the backdrop it greys.
+  pixiApp.view.parentNode.insertBefore(_dmShadeEl, pixiApp.view);
+  _dmShadeCvs.width = fogBlurCvs.width;
+  _dmShadeCvs.height = fogBlurCvs.height;
+  _dmShadeEl.style.width = mapW + 'px';
+  _dmShadeEl.style.height = mapH + 'px';
+  dmShadePlace();
+}
+
+// The textures the shade mixes: the live brush stroke while brushing, else the outgoing mask to the current.
+function _dmShadeMasks() {
+  if (!_dmShade) return;
+  const u = _dmShade.uniforms;
+  const cur = (_dmBrushing ? pixiFogDataTex : pixiFogBlurTex) || PIXI.Texture.EMPTY;
+  const fading = !_dmBrushing && !!pixiFogTransTex;
+  u.uMask = cur;
+  u.uPrev = fading ? pixiFogTransTex : cur;
+  u.uT = fading ? _dmShadeT : 1;
+  _dmShadeDraw();
+}
+
+// The <video>'s grey: the same mixed mask in a neutral grey, which mix-blend-mode turns into the video's
+// own luminance. Redrawn only when the mask moves.
+function _dmShadeDraw() {
+  if (!_dmShadeCtx || _dmShadeEl.style.display === 'none') return;
+  const c = _dmShadeCtx, w = _dmShadeCvs.width, h = _dmShadeCvs.height;
+  c.globalCompositeOperation = 'copy';
+  c.globalAlpha = 1;
+  if (_dmPreview === 'hide') { c.fillStyle = DM_SHADE_GREY; c.fillRect(0, 0, w, h); return; }
+  const cur = _dmBrushing ? pixiFogDataSrcCvs : pixiFogBlurSrcCvs;
+  if (!cur) { c.clearRect(0, 0, w, h); return; }
+  // 'lighter' adds alpha, so the two draws land on (1 - t) x old + t x new, the shader's own mix.
+  if (!_dmBrushing && pixiFogTransCvs) {
+    c.globalAlpha = 1 - _dmShadeT;
+    c.drawImage(pixiFogTransCvs, 0, 0, w, h);
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = _dmShadeT;
+  }
+  c.drawImage(cur, 0, 0, w, h);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = DM_SHADE_GREY;
+  c.fillRect(0, 0, w, h);
+}
+
+// Placed exactly as the <video> is, from syncVideoDomTransform, so the two move in the same frame.
+function dmShadePlace() {
+  if (_dmShadeEl) _dmShadeEl.style.transform = seatTurnCss() + 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoom + ')';
+}
+
+// Which fog the DM sees: the players' view shows the cloud sprites, a Reveal all preview nothing, else the shade.
+function dmFogView(preview) {
+  if (preview !== undefined) _dmPreview = preview;
+  const tv = playersViewOn && _dmPreview !== 'reveal';
+  const on = !!_dmShade && !!pixiGroundLayer && pixiGroundLayer.filters !== null && !playersViewOn && _dmPreview !== 'reveal';
+  if (pixiFogLayer) pixiFogLayer.visible = tv;
+  if (_dmShade) {
+    _dmShade.enabled = on;
+    _dmShade.uniforms.uView[3] = _dmPreview === 'hide' ? 1 : -1;
+  }
+  if (_dmShadeEl) {
+    _dmShadeEl.style.display = on && videoDOMActive ? '' : 'none';
+    _dmShadeDraw();
+  }
+  if (typeof scheduleRender === 'function') scheduleRender();
 }
 
 // Called on mouseup / polygon rebuild — uploads new fogBlurCanvas to GPU.
@@ -120,6 +248,7 @@ function pixiUpdateFogBlurTexture() {
   if (!pixiFogBlurBT) return;
   if (pixiFogBlurProxy && pixiFogBlurSrcCvs) pixiRefreshProxy(pixiFogBlurProxy, pixiFogBlurSrcCvs);
   pixiFogBlurBT.update();
+  _dmShadeDraw();
 }
 
 // Re-fills the PixiJS base color rect with a new hex color. Called on DM color picker change.
@@ -164,21 +293,28 @@ function pixiUpdateFogDataTexture() {
   if (!pixiFogDataBT) return;
   if (pixiFogDataProxy && pixiFogDataSrcCvs) pixiRefreshProxy(pixiFogDataProxy, pixiFogDataSrcCvs);
   pixiFogDataBT.update();
+  if (_dmBrushing) _dmShadeDraw();
 }
 
 function pixiSetFogBrushing(active) {
   if (pixiFogBlurSpr)        pixiFogBlurSpr.visible        = !active;
   if (pixiFogCloudContainer) pixiFogCloudContainer.visible = !active;
   if (pixiFogBrushSpr)       pixiFogBrushSpr.visible       = active;
+  _dmBrushing = !!active && !!pixiFogDataTex;
   if (active) pixiUpdateFogDataTexture();
+  _dmShadeMasks();
 }
 
+// prevCanvas starts a fade from that mask (a fade already running is replaced by one from its baked
+// state, fogAnim.js); t then moves it.
 function pixiSetFogTransition(prevCanvas, t) {
   if (!pixiApp) return;
 
-  if (prevCanvas && !pixiFogTransSpr) {
+  if (prevCanvas) {
+    _dmTransDrop();
     const proxied = pixiClampCanvas(prevCanvas);
     const src = proxied || prevCanvas;
+    pixiFogTransCvs = prevCanvas;
     pixiFogTransBT  = PIXI.BaseTexture.from(src, { scaleMode: PIXI.SCALE_MODES.LINEAR });
     pixiFogTransTex = new PIXI.Texture(pixiFogTransBT);
     pixiFogTransSpr = new PIXI.Sprite(pixiFogTransTex);
@@ -192,9 +328,11 @@ function pixiSetFogTransition(prevCanvas, t) {
   pixiFogTransSpr.alpha = 1 - t;
   if (pixiFogBlurSpr)        pixiFogBlurSpr.alpha        = t;
   if (pixiFogCloudContainer) pixiFogCloudContainer.alpha = t;
+  _dmShadeT = t;
+  _dmShadeMasks();
 }
 
-function pixiEndFogTransition() {
+function _dmTransDrop() {
   if (pixiFogTransSpr) {
     pixiFogLayer.removeChild(pixiFogTransSpr);
     pixiFogTransSpr.destroy();
@@ -202,12 +340,21 @@ function pixiEndFogTransition() {
   }
   if (pixiFogTransTex) { pixiFogTransTex.destroy(true); pixiFogTransTex = null; }
   pixiFogTransBT = null;
+  pixiFogTransCvs = null;
+}
+
+function pixiEndFogTransition() {
+  _dmTransDrop();
   if (pixiFogBlurSpr)        pixiFogBlurSpr.alpha        = 1;
   if (pixiFogCloudContainer) pixiFogCloudContainer.alpha = 1;
+  _dmShadeT = 1;
+  _dmShadeMasks();
 }
 
 function pixiDestroyFog() {
   fogPreviewEnd();
+  if (pixiGroundLayer) pixiGroundLayer.filters = null;
+  if (_dmShadeEl) { _dmShadeEl.style.display = 'none'; if (_dmShadeEl.parentNode) _dmShadeEl.parentNode.removeChild(_dmShadeEl); }
   // Release mask before destroying container to avoid PixiJS filter teardown warnings
   if (pixiFogCloudContainer) pixiFogCloudContainer.mask = null;
 

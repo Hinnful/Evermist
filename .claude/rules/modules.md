@@ -211,10 +211,10 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/motion.js` | Every surface's open and close by its kind and trigger, the turn-back, the hide held until the exit ends, the trigger's glow, `motionOpen`; a list's rows gliding to their new places (`motionRows`) |
 | `ui/placePlan.js` | Pure placement kernel: a floating surface on its own side of its anchor, else the other, else pinned inside the 8px margin with a max height; a free window pulled inside. Tested |
 | `ui/place.js` | A floating surface placed by the kernel in its own style px, scrolling when capped, and placed again on every window resize while open |
-| `ui/about.js` | The About block in Settings: mark, version, repo, What's new |
+| `ui/about.js` | Help's footer: mark, version, repo, What's new, the Licences popover; Settings' language switch |
 | `ui/changelogData.js` | The release list. GENERATED; never edit it |
 | `ui/changelog.js` | The What’s new panel |
-| `ui/updater.js` | Update toast, About's update line, restart button |
+| `ui/updater.js` | Update toast, the update line in Help's footer, restart button |
 | `ui/musicPlan.js` | Pure music kernel: link parsing, filenames, the fade curve. Tested |
 | `ui/music.js` | The Music pane: the player, track library and playback |
 | `ui/libraryPlan.js` | Pure: what Music, Sounds and Pictures store of their order, names and groups, each key's cleaner, the layouts an upgrade starts from, music's order beside its groups. Tested |

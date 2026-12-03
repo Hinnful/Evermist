@@ -54,7 +54,7 @@ with a blue line, hold over a middle to group, edge autoscroll, inline rename, C
 each a `local:` sync record (`syncIndex.js` LOCAL_KEYS, `syncMerge.js` KINDS; the whole record with the newer `at` wins):
 `evermist.musicOrder` (order and labels; the groups stay in `evermist.musicGroups`), `evermist.soundsLayout` (order, groups,
 labels, hidden built-ins) and `evermist.picturesLayout`. Locally they key by file name or picture id, and the synced form
-keys music and own sounds by content hash. A rename is a label, never the file. A group exists only while it holds items.
+keys music and own sounds by content hash. A rename is a label, never the file. A saved group holds items; a blank group lives only while the pane is open. Right-click opens the ⋯ menu. The hold to group is 300 ms and survives drift across 15-85% of the row; the empty Ungrouped target sits at the bottom.
 The previous release never reads these keys, so it shows file names and every built-in sound.
 
 **Sounds** hold the thirty built-ins plus the DM's own (`soundFiles.js`, files in `userData/sounds`, over 10 MB refused),

@@ -31,8 +31,8 @@ const PROSE = s => /[A-Za-z]{2}/.test(s) && !/[{}=;<>\\#"]|^\W|\.(js|css|html|pn
   (/\s/.test(s.trim()) || /^[A-Z][a-z]/.test(s));
 const QUIET = /document\.title|giveUp\(|new Error\(|console\.|_diag|diagLog|_mpLog|stressLog|throw new|require\(|querySelector|getElementById|closest\(|classList|addEventListener|dataset\.|\.code ===|\.key ===|postMessage|localStorage|sessionStorage|type: '|new RegExp|\.test\(|\.match\(|\.replace\(|\bmode: '|kind: '|mimeType|extensions: \[/;
 
-// Keys, units and names that read the same in Russian.
-const SAME = /^(English|[A-Z]|(Ctrl|Shift) [A-Z]|Ctrl\+D|Del|Esc|px|1080p|2K|4K|Evermist|EVERMIST|Claude|github\.com\/\S+)$/;
+// Keys, units and names that read the same in Russian, the licences and the libraries in Help's Licences among them.
+const SAME = /^(English|[A-Z]|(Ctrl|Shift) [A-Z]|Ctrl\+D|Del|Esc|px|1080p|2K|4K|Evermist|EVERMIST|Claude|github\.com\/\S+|MIT|CC0|CC-BY 4\.0|SIL OFL 1\.1|Apache 2\.0|PixiJS, Electron|pdf\.js)$/;
 
 const found = new Map();                 // key → first place it was seen
 const plural = new Map();

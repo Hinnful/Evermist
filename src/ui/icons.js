@@ -53,6 +53,7 @@ const UI_ICON_PATHS = {
   devil: '<defs><mask id="@ID@"><rect width="24" height="24" fill="#fff" stroke="none"/><g fill="none" stroke="#000" stroke-width="1.7"><path d="M7.6 11.2l3 1.3"/><path d="M16.4 11.2l-3 1.3"/><path d="M7.9 16.4c2.2 2.9 6 2.9 8.2 0"/></g></mask></defs><g fill="currentColor" stroke="none" mask="url(#@ID@)"><circle cx="12" cy="14" r="8"/><path d="M5.6 9.4C3.9 7.9 3.3 5.4 3.8 2.9c1.2 1.9 2.9 3.1 5 3.6z"/><path d="M18.4 9.4c1.7-1.5 2.3-4 1.8-6.5-1.2 1.9-2.9 3.1-5 3.6z"/></g>',
   angel: '<defs><mask id="@ID@"><rect width="24" height="24" fill="#fff" stroke="none"/><g fill="none" stroke="#000" stroke-width="1.7"><path d="M7.9 13.6c.9-1.3 2.4-1.3 3.3 0"/><path d="M12.8 13.6c.9-1.3 2.4-1.3 3.3 0"/><path d="M8.7 17c1.9 2.2 4.7 2.2 6.6 0"/></g></mask></defs><g fill="currentColor" stroke="none" mask="url(#@ID@)"><circle cx="12" cy="14.6" r="7.6"/></g><ellipse cx="12" cy="3.7" rx="6.6" ry="1.9" fill="none" stroke="currentColor" stroke-width="1.8"/>',
   tv: '<rect x="2.8" y="5.2" width="18.4" height="12.6" rx="2"/><path d="M12 17.8v3M8 20.8h8"/>',
+  folderPlus: '<path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v9.3a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M12 10.5v5.4M9.3 13.2h5.4"/>',
 };
 
 let _iconSeq = 0;

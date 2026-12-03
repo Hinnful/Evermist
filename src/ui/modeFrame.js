@@ -1,6 +1,6 @@
 'use strict';
 // modeFrame.js — the frame round the row over the toolbar (#context-row) that says which mode the DM is in: a nebula
-// with a few still, twinkling stars, magenta while the row shows the Effects controls, blue while an edit is open
+// with a few twinkling stars drifting behind it at half its speed, magenta while the row shows the Effects controls, blue while an edit is open
 // (a room's or an effect's, a column's included). Nothing else frames the row, and the toolbar itself never is.
 // A UI decoration, so it has a small canvas and WebGL context of its own (not the map's PixiJS one), a child of the
 // row painted under the row and the bar: it rises and leaves with the row on the row's own motion. The row's own border
@@ -23,20 +23,21 @@ void main(){
   if (x > 46. || x < -3.) discard;
   vec2 p = vMap;
   float t = uTime, xo = max(x, 0.);
-  float n1 = fbm(p * .022 + vec2(t * .035, -t * .021));
-  float n2 = fbm(p * .041 + vec2(-t * .028, t * .03) + 7.3);
+  float n1 = fbm(p * .022 + vec2(t * .13, -t * .08));
+  float n2 = fbm(p * .041 + vec2(-t * .1, t * .11) + 7.3);
   float dens = smoothstep(.32, .78, n1 * .75 + n2 * .45);
   float fall = exp(-xo / 10.) * smoothstep(-3., 0., x);
   vec3 c = mix(uC1, uC2, smoothstep(.3, .7, n2));
   over(c, exp(-xo * xo / 30.) * .28);
   over(c, dens * fall * .45);
   over(mix(c, vec3(1.), .35), dens * dens * exp(-xo / 6.) * .35);
-  vec2 cell = floor(p / 17.); float h = hash(cell);
+  vec2 sd = vec2(-2.95, 1.8) * t;   // half the near clouds' drift, so the stars read as further off
+  vec2 cell = floor((p - sd) / 17.); float h = hash(cell);
   if (h >= .8){   // one cell in five holds a star; the rest skip its second walk of the outline
-    vec2 sp = (cell + .25 + .5 * h22(cell + 4.)) * 17.;
+    vec2 sp = (cell + .25 + .5 * h22(cell + 4.)) * 17. + sd;
     float sx = sdPolyP(sp, per);
     float on = smoothstep(1., 4., sx) * smoothstep(26., 12., sx);
-    float tw = .35 + .65 * pow(.5 + .5 * sin(t * (.35 + .3 * hash(cell + 9.)) + h * 50.), 3.);
+    float tw = .35 + .65 * pow(.5 + .5 * sin(t * (1.1 + .9 * hash(cell + 9.)) + h * 50.), 3.);
     vec2 q = p - sp;
     float st = exp(-dot(q, q) / .9) + .45 * (exp(-q.x * q.x / .35) * exp(-q.y * q.y / 9.) + exp(-q.y * q.y / .35) * exp(-q.x * q.x / 9.));
     over(mix(uC1, vec3(1.), .7), st * on * tw);

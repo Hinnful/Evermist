@@ -426,6 +426,7 @@ function activateVideoDom(video) {
   video.style.cssText = 'position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none;z-index:0;';
   container.insertBefore(video, mapCanvas);
   videoDOMActive = true;
+  if (!isPlayer) dmFogView();
   if (!isPlayer) {
     pixiHideMap();
     mapCtx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
@@ -436,6 +437,7 @@ function activateVideoDom(video) {
 function deactivateVideoDom() {
   _diagAppend('deactivateVideoDom');
   videoDOMActive = false;
+  if (!isPlayer) dmFogView();
   pixiShowMap();
   if (mapVideo && mapVideo.parentNode === container) {
     mapVideo.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;';
@@ -447,6 +449,7 @@ function syncVideoDomTransform() {
   mapVideo.style.width  = mapWidth  + 'px';
   mapVideo.style.height = mapHeight + 'px';
   mapVideo.style.transform = seatTurnCss() + 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoom + ')';
+  dmShadePlace();
 }
 
 function cleanupVideo() {
