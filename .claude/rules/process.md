@@ -48,8 +48,9 @@ rig runs or commits. Studies follow the `research` skill; UI options and new UI,
 
 ## Building
 
-- **The main session keeps diagnosis, design and release notes.** `scout` (Sonnet) searches code and reads CI
-  logs; `builder` (Opus) builds a spec or a fix whose cause is known; `filer` (Sonnet) runs `/commit` Step 4.
+- **The main session keeps diagnosis, design and release notes.** `scout` (Sonnet) searches code, reads CI
+  logs and does any reading past two files, so the main session holds its answer, not the files; `builder`
+  (Opus) builds a spec or a fix whose cause is known; `filer` (Sonnet) runs `/commit` Step 4.
 - **A builder starts from a brief with `Cause:`, `Change:`, `Done-check:` and `Accept:`**, and on Opus unless a
   `Mechanical:` field says why no judgment is needed (`guard-builder.js`). It gets two rig runs, then stops and
   reports; one rig run goes at a time (`guard-rig.js`).

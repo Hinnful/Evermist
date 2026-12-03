@@ -15,6 +15,16 @@ ledgers.
 
 ---
 
+### The main session hands reading to `scout` and edits boards in place · `SETTLED` (2026-12-03)
+A month of main-session transcripts (81 sessions) showed half passing 400K tokens of context and 13 passing 700K.
+About 40% of it was code read directly (whole files, grep, diffs), 12% mockup boards rewritten whole per revision,
+13% rig output and screenshots; each session also began near 97K. Now any reading past two files goes to `scout`,
+which returns an answer, and a board revision edits the board file in place. Auto-compaction at a 400K window, a
+machine-local setting, was chosen over the 1M default: a replay cut about a third of the tokens re-read per session
+for roughly one compaction per long session, and decisions already sit in specs, ledgers and boards. Long sessions
+tracked long work, so the remedy is a fresh session after a release lands, which needs no rule because a spec
+already lets a fresh session build.
+
 ### A run folder whose `pushed.json` is newer than `notes.txt` counts as shipped · `SETTLED` (2026-11-02)
 The session status read a pushed run as unshipped whenever clearing `notes.txt` failed, and the repo sits
 under OneDrive, which can hold that file locked. `session-status.js` now compares the two timestamps, and

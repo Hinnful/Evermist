@@ -17,6 +17,8 @@ for the DM's "build it" (CLAUDE.md).
 - **If a board raises a question nothing answered**, load the `research` skill, update the
   report, then redraw.
 - **After a pick, the next board varies the pick**, not the rejected options.
+- **A revision edits the board file in place**, never rewrites it whole: every full rewrite lands in the
+  session's context again.
 
 ## The board
 

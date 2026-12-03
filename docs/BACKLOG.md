@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 3 open items; IDs run to 327."
+description: "Open work only. 5 open items; IDs run to 327."
 metadata: 
   node_type: memory
   type: project
@@ -110,6 +110,24 @@ Filed 2026-11-30, from the DM, to think over; not decided yet. Picking an effect
 today the DM always clicks twice, the material and then the shape. And placing an effect should no longer switch the tool
 to Select by itself. Needs the DM's call on both before a spec.
 **Play · Polish · DM only**
+
+---
+
+### 325. The home page's first load waits on the fog
+Filed 2026-11-30, from a test on a weak laptop after three speed rounds. The text and the first photo show at once, but the
+fog arrives a few seconds later: the graphics driver builds the fog's programs, about 3 s on the weak-machine check
+(`.github/workflows/site-check.yml`, whose report names each step), and the sections below the first screen stay hidden
+until it does. The page answers meanwhile. The DM leans towards a splash that holds the page until the fog is ready,
+since a finished page looks better than a half-built one; the alternative is a lighter fog program that builds faster.
+**Needs a design round: splash looks on a board, with the lighter program as the other option.**
+**Polish · Home page**
+
+### 326. Finding a potion stalls while its fog theme builds
+Filed 2026-11-30, from the same test. A potion's fog theme is built only when it is poured, so the pour waits and a weak
+laptop stutters while the graphics driver builds it. Options: a short splash or loading moment over the pour, building
+the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
+**Needs the DM's call between the options, on a board.**
+**Polish · Home page**
 
 ---
 
