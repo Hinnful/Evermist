@@ -503,6 +503,12 @@ every clip shows a moving map, no section explains that animated maps are suppor
 TV first, with the laptop as a small window or left out, since two full screens side by side read as one busy picture.
 Room and place names in a clip are real names, never the app's numbered defaults.
 
+### The 6.0 README leads with preparing, then running, and never advertises the AI assistant · `SETTLED` (2026-12-04)
+Intro with the reveal clip, then "Prepare the session" (the audience prepares), then "Run the session" with every visual clip in a row as early as possible: spell areas come before the fight, music and sounds get their own section, TV setup closes Run, and the two-maps clip stays as a bonus near the end. Eight animated clips in all; the Campaign, search, module-text and notes clips were dropped (search and Campaign keep a line of text). The AI assistant appears only in "Own your data", as a privacy matter (2026-12-03).
+
+### README clips come from the rig recorder with no spoilers · `SETTLED` (2026-12-04)
+Clips are recorded through `tools/rig/record.js`: the bundled example map for prep and fight, non-spoiler maps for effects, weather and fog themes, never an endgame map. Draw Rooms shows generic "Room 1..8" labels, a deliberate waiver of the real-names rule for that clip. Cursor moves follow the cursor rules (min-jerk glide, dwell before a click, a loop that ends where it starts, 1.5x cursor). Weather is sped up at runtime in the recording only, never in the app. The encoder gained a loop crossfade, faded cuts and a "panel" layout (laptop full frame plus a TV corner from a marked moment).
+
 ### README conventions that look like mistakes · `SETTLED`
 Two things a later edit would plausibly "fix" and should not:
 - **"Room" is the only word for a drawn area**, never "shape" or "outline"; `Draw Rooms` is the

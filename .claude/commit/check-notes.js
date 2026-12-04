@@ -84,10 +84,15 @@ function notesFaults(text, { filler, privateWords = [], names = [], allowed = []
 
   if (!summary.trim()) faults.push('line 1: no Summary');
   if (summary.length > 70) faults.push(`line 1: Summary is ${summary.length} characters, limit 70`);
-  if (description.length > 8) faults.push(`Description is ${description.length} lines, limit 8: an intro and 7 points`);
+  // A major's notes cover everything since the previous major, so the point limit spares them.
+  const major = /^\d+\.0\.0 - /.test(summary);
+  if (!major && description.length > 8) faults.push(`Description is ${description.length} lines, limit 8: an intro and 7 points`);
   // An intro sentence, then "* " points: the What's new panel draws the intro above a list.
   if (description[0] && description[0].startsWith('* ')) faults.push('line 2: the first Description line is the intro sentence, not a point');
-  description.slice(1).forEach((l) => { if (!l.startsWith('* ')) faults.push(`a line after the intro is not a "* " point: ${l}`); });
+  description.slice(1).forEach((l) => {
+    if (major && l.startsWith('### ')) return;
+    if (!l.startsWith('* ')) faults.push(`a line after the intro is not a "* " point${major ? ' or a "### " section' : ''}: ${l}`);
+  });
   lines.forEach((l, i) => {
     if (/[—–]/.test(l)) faults.push(`line ${i + 1}: em-dash or en-dash, use " - ": ${l}`);
     if (/\bClaude\b/i.test(l)) faults.push(`line ${i + 1}: "Claude", say "AI assistant": ${l}`);

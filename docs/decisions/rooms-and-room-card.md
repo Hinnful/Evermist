@@ -320,3 +320,9 @@ picture can flash between two of them. A canvas draws the frames instead.
 A map dropped on the DM window used to import like a picked one. It went when the room card started
 taking picture drops, so a picture missing the card by a few pixels cannot become a scene. Maps come
 in through the "+" picker; a floor plan dropped on its own still attaches to the open scene.
+
+### The DM's own labels on a published map picture stay visible · `REJECTED` (2026-12-03)
+Hiding room numbers and secret doors printed on a published map was rejected: the picture is the author's, and the fog already decides what the TV shows.
+
+### A click on a door does not reveal the room behind it · `REJECTED` (2026-12-03)
+Rejected: a reveal stays an explicit act on a room, never a side effect of touching a door.

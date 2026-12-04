@@ -7,7 +7,8 @@ parts, formatted for GitHub Desktop's Summary + Description fields:
    plain words.
 2. **Intro** - the first Description line: one sentence saying what the release is about.
 3. **Points** - one `* ` line each, at most 7. More than that is a batch: keep the ones a DM would
-   notice.
+   notice. A major (`X.0.0`) is the exception: its points cover everything since the previous major,
+   with no limit, split into sections by `### Section` lines (sentence case).
 
 A one-thing change is a Summary and an Intro, or a Summary alone. Do not pad it.
 

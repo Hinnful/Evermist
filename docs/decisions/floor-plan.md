@@ -175,3 +175,6 @@ tier, which an offline `file://` app cannot replicate at any effort. Worth knowi
 second reason: with cloud compute and a purpose-built pipeline they still ship Slice, Trim and
 Join to correct its output. Any local pixel approach should expect to need correction tools
 too, which is a further argument for reading vector data instead.
+
+### The grid size is not read from the map's file name · `REJECTED` (2026-12-03)
+A name such as `castle_40x30.png` was rejected as a source: the floor plan and the N-cell calibration already set the grid, and a name is a guess.

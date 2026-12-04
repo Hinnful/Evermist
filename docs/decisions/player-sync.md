@@ -171,3 +171,6 @@ ping takes Ctrl with the middle button and needs no tool. Rejected on look: plai
 plain), a rune circle with glyphs and a star (it ties a map from any game to fantasy), a flare, a
 target lock, embers and four water drops, one bending the map under its ripples. The bezel keeps
 the rune's glow, ripples and sparks with ticks and four diamonds for symbols.
+
+### Boss or low-HP marks for monsters on the TV · `REJECTED` (2026-12-03)
+Rejected on product grounds: the marks add work for the DM mid-fight, and the players learn what they should not. The TV keeps showing only what the fight list already sends.

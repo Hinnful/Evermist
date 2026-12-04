@@ -123,6 +123,8 @@ function applyPlanToScene(derived) {
   rebuildFogEffect();
   fogDirty = true;
   if (typeof refreshRoomPanel === 'function') refreshRoomPanel();
+  // The press lands in the dock, so no map mousemove paints the new outlines and labels.
+  drawCursor(lastScreenX, lastScreenY);
   scheduleRender();
   scheduleAutoSync();
   doAutoSave();

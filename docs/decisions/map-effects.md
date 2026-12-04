@@ -410,3 +410,6 @@ Every effect program is issued at once on the driver's threads during the splash
 app started unseen. An effect placed before the idle warm-up reached it froze the window. The shared template made new effects free
 (a record, not a shader) and cut total build time, but never moved when programs compile. Capped software-GL sandbox: splash about
 +0.8 s, all 7 programs ready at its end, nothing compiles at placement.
+
+### The effect tool does not stay armed after a placement · `REJECTED` (2026-12-03, BACKLOG 327 second half)
+At the table one effect usually ends a turn; several effects in one room are prep. Keeping the tool armed was dropped. BACKLOG 327 stays open, narrowed to each effect remembering its shape.

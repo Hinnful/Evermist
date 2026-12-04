@@ -249,6 +249,8 @@ function _mtBuildDropdown(identEl) {
   dd.className = 'ui-menu flush rp-mt-dd';
   dd.id = 'rp-mt-dd';
   dd.style.display = 'none';
+  // input.js blurs a focused field on any mousedown outside it, in the capture phase, before the list's own handler.
+  dd.dataset.keepsFocus = '';
   dd.innerHTML =
     '<div class="rp-mt-head" id="rp-mt-head"></div>' +
     '<div class="rp-mt-list" id="rp-mt-list"></div>' +

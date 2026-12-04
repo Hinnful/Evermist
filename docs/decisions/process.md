@@ -610,3 +610,6 @@ amend without `package.json` was refused. The yes record and `ship.js` now share
 yes. The monitor is armed right after the pull request opens. `guard-ship.js` refuses `gh run rerun` unless every
 red job never got a machine, at most twice per run: a rerun of a job that ran shipped an autosave bug in 5.17.0.
 The six step files stay apart: each is read at its step, and merging them saves seconds per run.
+
+### Release notes of a major cover everything since the previous major · `SETTLED` (2026-12-04)
+A major (X.0.0) is the one release a reader meets as a whole, so its notes cover everything since the previous major and are exempt from the 7-point limit; 6.0.0 carries the headline "One polished design and table play upgrades". A minor or patch keeps the limit.

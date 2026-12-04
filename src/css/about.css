@@ -56,6 +56,8 @@
   .cl-body li { margin: 2px 0; }
   /* The release note as it was written, line breaks included. */
   .cl-text { margin-bottom: 10px; white-space: pre-wrap; }
+  /* A section of a major's note. */
+  .cl-sub { margin: 16px 0 12px; }
   /* Settings' English / Русский pick: the app's pick-one pill. */
   #dock .about-lang { display: flex; flex-direction: column; gap: 6px; }
   #dock .about-lang-note { font: 400 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }

@@ -48,6 +48,8 @@ wrote the code. When the gate goes red, the fix amends that same commit instead 
 top of it, which keeps the notes and the passing checks on the commit the release is named
 after.
 
+A major release (X.0.0) covers everything since the previous major and is exempt from the 7-point limit on notes.
+
 **Taking a release back** is not a matter of undoing the commit. The app asks GitHub for the
 newest release, so a broken version keeps being offered until that release and its tag are
 deleted. Once they are, the previous version becomes the newest, and because the app is allowed

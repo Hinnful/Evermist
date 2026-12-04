@@ -30,3 +30,6 @@ stayed English-only.
 
 ### Rival effect pickers were studied for the effect list · `SETTLED` (2026-11-29)
 Nobody marks future or locked items inside a picker. Table Slayer has 8 lasting effects as live animated tiles with no text. Token Magic FX covers 10 of the 13 damage types with about 10 presets plus a tint, and none for bludgeoning, piercing or slashing. Roll20 picks effect type and colour separately, for momentary effects. Foundry and Owlbear draw tool icons white and colour only the state. No rival groups lasting zones by damage type on the ground and in the air.
+
+### No "Ready for tonight?" pre-session checklist · `REJECTED` (2026-12-03)
+Rejected: the AI assistant can run such a check itself through its connection, so the app carries no checklist screen.

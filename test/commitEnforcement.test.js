@@ -121,6 +121,15 @@ describe('check-notes sentence shape', () => {
     assert.equal(notesFaults('1.0.0 - A\nIntro\n* On Linux, the TV opens a window\n', w).length, 1);
     assert.equal(notesFaults('1.0.0 - A\nIntro\n* The TV opens a window. Drag it over\n', w).length, 1);
   });
+  it('holds a minor to 7 points and lets a major cover everything since the last one', () => {
+    const points = '* A point\n'.repeat(9);
+    assert.equal(notesFaults('5.3.0 - A\nIntro\n' + points, w).length, 1);
+    assert.deepEqual(notesFaults('6.0.0 - A\nIntro\n' + points, w), []);
+  });
+  it('lets only a major split its points into "### " sections', () => {
+    assert.deepEqual(notesFaults('6.0.0 - A\nIntro\n### Fog\n* A point\n### Fights\n* A point\n', w), []);
+    assert.equal(notesFaults('5.3.0 - A\nIntro\n### Fog\n* A point\n', w).length, 1);
+  });
   it('passes a plain subject-first line', () => {
     assert.deepEqual(notesFaults('1.0.0 - A\nIntro\n* Show on TV now opens a window on Linux\n* Half shroud and Feather now use their defaults\n', w), []);
   });

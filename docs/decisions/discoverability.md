@@ -172,3 +172,12 @@ clutter on the project's GitHub. It stays rejected until the page has its own do
 
 ### Search work for general phrases such as "dnd map on tv" · `PARKED` (2026-11-30)
 Wanted later; it is slow and hard. Not on the backlog until it is picked up.
+
+### Promotion practices: posts, videos, Discord, Steam, tip jars · `REJECTED` (2026-12-03)
+Rejected on product grounds. Random tables and smart lights came up in the same research and were not taken up.
+
+### Listings open with what the app is, with five stills from the README clips · `SETTLED` (2026-12-04)
+itch.io and AlternativeTo open with what the app is, following the README's opening. Their five screenshots are PNG stills from the README clips: reveal, Fire theme, fight with turn order, effects, snow. Texts and stills are prepared here and pasted by hand by the repo owner. See [architecture/listings.md](../architecture/listings.md).
+
+### The home page gained a Weather feature tab; the Trash and the laptop figures stay as they were · `SETTLED` (2026-12-04)
+`site/` gained a "Weather and time of day" tab with a TV-only clip; the effects line names seven effects, from fire to a poison cloud, prep mentions Ctrl+F search, the fight section mentions the Bestiary and the download block the example adventure. The Trash stays off the page: it is not a reason to download. The FAQ's laptop line is unchanged, since new figures need a capped weak-machine measurement.
