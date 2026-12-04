@@ -173,35 +173,17 @@ function fogRankNormalise(vals, region, count) {
   }
 }
 
-// Whether a new change lands on pixels another change is still moving, which is when it needs the bake.
-function fogChangeOverlaps(region, owner) {
-  for (let i = 0; i < region.length; i++) if (region[i] && owner[i]) return true;
-  return false;
-}
-
-// Which pixels a new change takes (take[i] = 1) and what the TV shows there as it starts (prevA). A
-// changed pixel is always taken: where another change still moves it, from what the TV shows right now
-// (shown, the bake), else from the outgoing mask. A pixel only in the ring round the change stays with a
-// change whose own changed pixel it is (core), or that change's room would finish on the new one's clock;
-// a pixel only in that change's ring is taken, or its edge would show the new mask at once.
-// Returns how many taken pixels were mid-travel.
-function fogTakePixels(prevA, oldA, region, ext, owner, core, shown, take) {
-  let mid = 0;
-  for (let i = 0; i < ext.length; i++) {
-    take[i] = 0;
-    if (!ext[i]) continue;
-    if (owner[i] && region[i]) { prevA[i] = shown[i]; mid++; }
-    else if (owner[i] && core[i]) continue;
-    else prevA[i] = oldA[i];
-    take[i] = 1;
-  }
-  return mid;
+// Which pixels a change over a running layer takes from it (take[i] = 1). A changed pixel is always taken. A pixel only
+// in the ring round the change stays with a change whose own changed pixel it is (core), or that change's room would
+// finish on the new one's clock; a pixel only in that change's ring is taken, or its edge would show the new mask at once.
+function fogTakePixels(region, ext, owner, core, take) {
+  for (let i = 0; i < ext.length; i++) take[i] = ext[i] && (region[i] || !owner[i] || !core[i]) ? 1 : 0;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     FOG_ORDER_DIFF_MIN, FOG_ORDER_REVEAL, FOG_ORDER_HIDE,
     fogOrderHash, fogValueNoise, fogOrderNoise, fogChangedRegion, fogOrderField, fogEdgeDistance, fogShapeRank, fogNearestRegion, fogRankNormalise,
-    fogChangeOverlaps, fogTakePixels,
+    fogTakePixels,
   };
 }

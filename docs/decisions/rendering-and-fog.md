@@ -421,6 +421,19 @@ hide, taking a still-animating neighbour's strip was the earlier bug. The near c
 changes, else a soft clock on the rank), because on the hard clock alone neighbours' wall darkening and Ice's band traced the
 spiky front inside the fog; a wider ring (3 sigma) proved unnecessary. Ice's veins thaw on the change clock.
 
+### Two fog changes at once run as two layers on their own clocks · `SETTLED` (2026-12-04, amends the entry above)
+A room changed on the TV while a neighbour's change still moved drew straight lines and a sharp rectangle along the first
+room's edges for about a second (since about 5.4.0). Cause: the new change took pixels from the running one and restarted
+them on its own clock, while their neighbours kept the old clock, so the take boundary was a step: in the mask where both
+rooms' feathers meet, and in the near copies' edge effects over the overlap of the two rings, even in full fog. Probes
+moved the line with the take boundary. Now the TV shows P + t1 (O - P) + (S - O) + t2 (C - S): the older layer from P to
+O on its clocks, the newer from S to C on its own (P, O, S packed in one full-size texture's r, g, b), the near copies the
+same way, and no pixel changes clock; the CPU read-back bake is gone. A third change while two run takes the newer
+layer's pixels it changes from a GPU bake of what that layer shows (`fogTakePixels`), so only three changes at once in
+one place can still step, and there the near copies restart. The pass now samples 10 textures (WebGL1's floor is 8;
+WebGL2 and every desktop GPU give 16). Tried and dropped before: smoothing the ring's ranks, rebuilding or freezing the
+outgoing near copies, the living edge read on the offset point's own clock.
+
 ### A fog theme pick blends the two looks, never stacks them · `SETTLED` (2026-11-06)
 Picking a theme on the open map switches shader and colour at once and blends 1.5 s: both meshes add into one container with an
 AlphaFilter, giving new*e + old*(1-e) in colour and alpha, composited once; the outgoing look keeps its frozen colours and the

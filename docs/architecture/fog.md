@@ -44,8 +44,10 @@ The fog is the heart of the app, so it's worth understanding.
    **A fog change on the TV is not a uniform crossfade.** Room reveal/hide, brush and Reveal/Hide
    all give each pixel its own progress: a CPU rank (noise shaped per theme, rank-normalised over the
    changed region plus a ring round it so edge effects follow) and a start time per change, so
-   overlapping changes run independently, and a change landing on pixels still moving starts from a GPU bake of what the TV shows. `fogTransitionPlan.js` is the pure kernel, `playerFogTrans.js` holds the order
-   texture, the overlapping changes and the outgoing mask, and `playerFogShader.js` the shader
+   overlapping changes run independently: two at once run as two layers, each adding its own part on its own
+   clocks, so no pixel switches clocks when a change lands; a third takes the newer layer's pixels it changes from a
+   GPU bake of what the TV shows. `fogTransitionPlan.js` is the pure kernel, `playerFogTrans.js` holds the order
+   textures, the layers and the outgoing masks, and `playerFogShader.js` the shader
    source. Each theme's `trans` record carries `dur` (about 1.5-3.2 s), `front`, `tint`, the GLSL
    `fogStep`/`screenRank` and its CPU rank. Default parts like clouds with fuzzy edges and a soft
    pale line; Ice creeps from the walls in on hide and thaws from the middle on reveal; Fire burns

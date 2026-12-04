@@ -35,7 +35,9 @@ uniform sampler2D uMask;
 uniform sampler2D uMaskPrev;
 uniform sampler2D uNear;
 uniform sampler2D uNearPrev;
+uniform sampler2D uNearMid;
 uniform sampler2D uOrder;
+uniform sampler2D uOrder2;
 uniform sampler2D uRank;
 uniform sampler2D uDoor;
 uniform vec4  uCloudM[3];
@@ -53,6 +55,7 @@ uniform float uTintA;
 uniform float uCover;
 uniform float uFade;
 uniform float uHasPrev;
+uniform float uHasMid;     // a second layer of change runs over the first (playerFogTrans.js)
 uniform float uNow;
 uniform vec2  uDur;
 uniform vec2  uRes;
@@ -63,13 +66,15 @@ uniform float uTime;
 uniform float uCoverDir;   // 1 while the cover closes, 0 while it opens: each way is the theme's own
 uniform float uSwap;       // a map switch's theme swap, 0..1 under the closed cover; -1 = none
 
-// Local progress, set per pixel at the top of main(): gT of a fog change (1 = the new fog shows),
-// gC of the scene-switch cover (1 = closed). gFront is the glow of the moving front (a theme's
-// fogStep raises it). gN blends the near copies: gT where the mask itself changes, else gS, the change's
+// Local progress, set per pixel at the top of main(): gT of a fog change (1 = the new fog shows), gT2 of a second
+// one over it, gC of the scene-switch cover (1 = closed). gFront is the glow of the moving front (a theme's
+// fogStep raises it). gN and gN2 blend the near copies: gT where the mask itself changes, else gS, the change's
 // clock with no front shape, so a neighbour's edge effects never trace the front's outline.
 float gT;
 float gS;
 float gN;
+float gT2;
+float gN2;
 float gC;
 float gFront;
 
@@ -85,15 +90,21 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
 float efbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * vn(p); p = p * 2.03 + vec2(11., 7.); a *= .5; } return v; }
 
-// How much fog sits at a mask UV: the current mask, or the outgoing one where a change is still travelling.
+// What the TV shows of a value while changes travel: v.r before the older change, v.g where it ends, v.b where a
+// newer one starts, cur now; each moves on its own clock, so no pixel ever switches clocks.
+float layered(vec3 v, float cur, float t1, float t2) {
+  return uHasMid > .5 ? clamp(v.r + t1 * (v.g - v.r) + v.b - v.g + t2 * (cur - v.b), 0., 1.) : mix(v.r, cur, t1);
+}
+// How much fog sits at a mask UV: the current mask, or the outgoing ones where changes are still travelling.
 float maskRaw(vec2 m) {
   float cur = texture2D(uMask, m).a;
-  return mix(cur, mix(texture2D(uMaskPrev, m).a, cur, gT), uHasPrev);
+  return mix(cur, layered(texture2D(uMaskPrev, m).rgb, cur, gT, gT2), uHasPrev);
 }
 // The three blurred copies (r small, g medium, b wide; white = clear), blended like the mask.
 vec3 nearRaw(vec2 m) {
-  vec3 cur = texture2D(uNear, m).rgb;
-  return mix(cur, mix(texture2D(uNearPrev, m).rgb, cur, gN), uHasPrev);
+  vec3 cur = texture2D(uNear, m).rgb, p = texture2D(uNearPrev, m).rgb, o = texture2D(uNearMid, m).rgb;
+  vec3 v = uHasMid > .5 ? clamp(p + gN * (o - p) + gN2 * (cur - o), 0., 1.) : mix(p, cur, gN);
+  return mix(cur, v, uHasPrev);
 }
 // The cover must reach every mask read, uNear included, or rooms show through a closed cover.
 float maskAt(vec2 m) { return min(1.0, maskRaw(m) + gC); }
@@ -130,12 +141,27 @@ void main() {
   // A fog change travels on a clock of its own per pixel: uOrder (NEAREST) holds its start in ms on a
   // 16-bit clock (g, b) and its direction (a: 255 reveal, 128 hide, 0 none); uRank (LINEAR, so the
   // holes' edges are smooth) holds its rank. No change here shows the new fog.
-  gT = 1.0; gN = 1.0;
-  float dMask = 0.;
+  gT = 1.0; gN = 1.0; gT2 = 1.0; gN2 = 1.0;
+  // Each layer's front glows only where its own fog really comes or goes: a neighbour's feather thickening draws none.
+  float dMask = 0., dMask2 = 0., frontT = 0.;
   if (inMap && uHasPrev > .5) {
-    fogClock(muv, sp, uNow);
-    dMask = abs(texture2D(uMask, muv).a - texture2D(uMaskPrev, muv).a);
+    vec3 pv = texture2D(uMaskPrev, muv).rgb;
+    float end = texture2D(uMask, muv).a;
+    vec2 rk = texture2D(uRank, muv).rg;
+    if (uHasMid > .5) {
+      fogClock(texture2D(uOrder2, muv), rk.g, sp, uNow);
+      gT2 = gT;
+      dMask2 = abs(end - pv.b);
+      gN2 = mix(gS, gT, smoothstep(.15, .5, dMask2));
+      frontT = gFront * smoothstep(.25, .6, dMask2);
+      gFront = 0.;
+      end = pv.g;
+    }
+    fogClock(texture2D(uOrder, muv), rk.r, sp, uNow);
+    dMask = abs(end - pv.r);
     gN = mix(gS, gT, smoothstep(.15, .5, dMask));
+    frontT = max(frontT, gFront * smoothstep(.25, .6, dMask));
+    gFront = 0.;
   }
   // The cover closes and opens in the theme's own hide and reveal, anchored to the SCREEN so the map swap under it moves nothing.
   gC = 0.;
@@ -196,11 +222,13 @@ void main() {
   float a = 1.0; float rimS = 0.;
   if (inMap) {
     vec2 w = (vec2(heightAtK(sp, 1.8, vec2(.37, .81)), heightAtK(sp, 1.8, vec2(.63, .29))) - 1.15) * .018 * uRes.y * uMaskM;
-    float aC = texture2D(uMask, muv + w).a, aP = texture2D(uMaskPrev, muv + w).a;
-    a = mix(aC, mix(aP, aC, gT), uHasPrev);
+    float aC = texture2D(uMask, muv + w).a;
+    vec3 aV = texture2D(uMaskPrev, muv + w).rgb;
+    a = mix(aC, layered(aV, aC, gT, gT2), uHasPrev);
     // The rim is shaped on each mask and then blended: shaped on the blend, a whole room passes through it mid-reveal.
-    float rC = smoothstep(.1, .4, aC) * smoothstep(.78, .4, aC), rP = smoothstep(.1, .4, aP) * smoothstep(.78, .4, aP);
-    rimS = mix(rC, mix(rP, rC, gT), uHasPrev);
+    float rC = smoothstep(.1, .4, aC) * smoothstep(.78, .4, aC);
+    vec3 rV = smoothstep(.1, .4, aV) * smoothstep(.78, .4, aV);
+    rimS = mix(rC, layered(rV, rC, gT, gT2), uHasPrev);
   }
   float aF = min(1., a + gC);
   float rim = rimS * (.65 + .35 * sin(t * .6 + dens * 7.)) * (1. - gC);
@@ -222,9 +250,10 @@ const PLAYER_FOG_TAIL = `
     float chg = 1.;
     if (uCover > .001) chg = 1. - fgRaw;
     // Only where the fog really comes or goes: a neighbour's feather thickening a little draws no front.
-    if (uHasPrev > .5 && inMap) chg = smoothstep(.25, .6, dMask);
+    if (uHasPrev > .5 && inMap) chg = smoothstep(.25, .6, max(dMask, dMask2));
     gFront *= chg;
   }
+  gFront = max(gFront, frontT);
   float swF = 1.;
   if (uSwap >= 0.) {
     vec2 scS = sp / uRes.y;
@@ -251,12 +280,10 @@ const PLAYER_FOG_LINE_FIXED = `
 float lineAt(float d, float px) { return 1. - smoothstep(px * .45, px, abs(d) / .004); }
 `;
 
-// The per-pixel clock of a fog change, shared by the fog pass and the bake below so the two never differ.
-// Sets gT; needs muv inside the map and a change in flight.
+// The per-pixel clock of one layer of change, from its order texel od and rank rk, shared by the fog pass and the
+// pack below so the two never differ. Sets gT and gS; needs a pixel inside the map and a change in flight.
 const PLAYER_FOG_CLOCK = `
-void fogClock(vec2 muv, vec2 sp, float now) {
-  vec4 od = texture2D(uOrder, muv);
-  float rk = texture2D(uRank, muv).r;
+void fogClock(vec4 od, float rk, vec2 sp, float now) {
   float st = floor(od.g * 255. + .5) * 256. + floor(od.b * 255. + .5);
   bool rv = od.a > .75;
   float kk = clamp(mod(now - st + 65536., 65536.) / (rv ? uDur.x : uDur.y), 0., 1.);
@@ -269,25 +296,31 @@ void fogClock(vec2 muv, vec2 sp, float now) {
 }
 `;
 
-// The bake: what the TV shows right now, from the theme's own fogStep, so a change starting over one still
-// moving takes over from exactly that. uOldCur is the mask before the new one; a pixel a running change keeps
-// (uTake clear) stays its outgoing self. uFull 0 bakes the grid for a read-back (r), 1 the outgoing mask the
-// fog pass reads (a, premultiplied).
+// The pack: the outgoing masks (uMaskPrev: r before the older layer, g where it ends, b where the newer one starts)
+// rebuilt when a layer starts, takes a change over or ends (uMode, playerFogTrans.js). uOldCur is the mask as the change
+// began. A pixel a third change takes from the newer layer starts from what that layer shows there now, through the
+// theme's own fogStep.
 const PLAYER_FOG_BAKE_MAIN = `
 uniform sampler2D uOldCur;
 uniform sampler2D uTake;
 uniform vec2 uGrid;
 uniform float uBakeNow;
-uniform float uFull;
+uniform float uMode;
 void main() {
   vec2 muv = vScreen / uGrid;
-  float prev = texture2D(uMaskPrev, muv).a, v = texture2D(uOldCur, muv).a;
-  if (texture2D(uOrder, muv).a > .25) {
-    gFront = 0.;
-    fogClock(muv, (muv + uMaskO) / uMaskM, uBakeNow);
-    v = texture2D(uTake, muv).a > .5 ? mix(prev, v, gT) : prev;
-  }
-  gl_FragColor = vec4(v, v, v, uFull > .5 ? v : 1.);
+  vec3 v = texture2D(uMaskPrev, muv).rgb;
+  float m = texture2D(uOldCur, muv).a;
+  if (uMode < .5) v = vec3(m);
+  else if (uMode < 1.5) v.gb = vec2(m);
+  else if (uMode < 2.5) v.b = m;
+  else if (uMode < 3.5) {
+    if (texture2D(uTake, muv).a > .5) {
+      gFront = 0.;
+      fogClock(texture2D(uOrder2, muv), texture2D(uRank, muv).g, (muv + uMaskO) / uMaskM, uBakeNow);
+      v.b = mix(v.b, m, gT);
+    }
+  } else v = v.bbb;
+  gl_FragColor = vec4(v, 1.);
 }
 `;
 

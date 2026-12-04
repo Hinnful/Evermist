@@ -21,7 +21,7 @@ let pixiPFogGeom     = null;
 let pixiPFogShader   = null;   // the theme in use
 let pixiPFogShaders  = null;   // theme id -> its shader, all sharing one uniform group
 let pixiPFogShadersOut = null; // the same programs with their own uFade, for the fading-out pass
-let pixiPFogBakeShaders = null; // theme id -> its bake (playerFogTrans.js), what a change shows right now
+let pixiPFogBakeShaders = null; // theme id -> its pack (playerFogTrans.js): the outgoing masks of changes in flight
 let pixiPFogOutMesh  = null;   // the outgoing theme, drawn above the main mesh while it fades
 let pixiPFogBlend    = null;   // a pick's crossfade: both meshes added into this container, which renders them to one texture
 let pixiPFogMotionFrom = null; // the old theme's drift numbers, eased to the new one's through a pick's crossfade
@@ -66,8 +66,9 @@ let pixiPFogMaskSrc  = null;
 let pixiPFogNear     = null;   // the three blurred canvases, before packing
 let pixiPFogNearCvs  = null;   // the three packed into r, g, b: what the shader samples
 let pixiPFogNearBT   = null;
-let pixiPFogNearPrevCvs = null;
-let pixiPFogNearPrevBT = null; // the outgoing set while a change runs; null = none
+let pixiPFogNearSaved = null;  // the packed copies as a change began, until it lands
+// The outgoing sets while changes run, by uniform: the older layer's start and the newer one's ({ cvs, bt }, bt null = none).
+const pixiPFogNearOut = { uNearPrev: { cvs: null, bt: null }, uNearMid: { cvs: null, bt: null } };
 let pixiPFogNearTmp  = null;   // the mask as black with its alpha, padded with fog
 let pixiPFogDoorCvs  = null;   // the doors' light: r the glow round each lit notch, g the notch itself
 let pixiPFogDoorBT   = null;
@@ -184,44 +185,49 @@ function pixiBuildPlayerFogNear(blurCvs) {
     pixiPFogNearBT = PIXI.BaseTexture.from(out, { scaleMode: PIXI.SCALE_MODES.LINEAR });
     if (pixiPFogUniforms) {
       pixiPFogUniforms.uniforms.uNear = new PIXI.Texture(pixiPFogNearBT);
-      if (!pixiPFogNearPrevBT) pixiPFogUniforms.uniforms.uNearPrev = new PIXI.Texture(pixiPFogNearBT);
+      for (const name in pixiPFogNearOut) if (!pixiPFogNearOut[name].bt) pixiPFogUniforms.uniforms[name] = pixiPFogUniforms.uniforms.uNear;
     }
   } else pixiPFogNearBT.update();
 }
 
-// The outgoing near copies, packed from the outgoing mask so they follow it through every bake.
-function pixiSetPlayerFogNearPrev(prevCvs) {
-  if (!pixiPFogUniforms || !prevCvs) return;
-  if (!pixiPFogNearPrevCvs) pixiPFogNearPrevCvs = document.createElement('canvas');
-  const resized = pixiPackPlayerFogNear(prevCvs, pixiPFogNearPrevCvs);
-  if (resized && pixiPFogNearPrevBT) { pixiPFogNearPrevBT.destroy(); pixiPFogNearPrevBT = null; }
-  if (!pixiPFogNearPrevBT) {
-    pixiPFogNearPrevBT = PIXI.BaseTexture.from(pixiPFogNearPrevCvs, { scaleMode: PIXI.SCALE_MODES.LINEAR });
-    pixiPFogUniforms.uniforms.uNearPrev = new PIXI.Texture(pixiPFogNearPrevBT);
-  } else pixiPFogNearPrevBT.update();
-}
-
-// The outgoing near copies when no change is running: the packed near canvas still holds the outgoing
-// state (call it before the new mask is built), so a copy replaces three blurs.
-function pixiCopyPlayerFogNearPrev() {
-  if (!pixiPFogUniforms || !pixiPFogNearCvs) return;
-  if (!pixiPFogNearPrevCvs) pixiPFogNearPrevCvs = document.createElement('canvas');
-  const src = pixiPFogNearCvs, dst = pixiPFogNearPrevCvs;
+function pixiCopyCanvas(src, dst) {
   const resized = dst.width !== src.width || dst.height !== src.height;
   if (resized) { dst.width = src.width; dst.height = src.height; }
   dst.getContext('2d').drawImage(src, 0, 0);
-  if (resized && pixiPFogNearPrevBT) { pixiPFogNearPrevBT.destroy(); pixiPFogNearPrevBT = null; }
-  if (!pixiPFogNearPrevBT) {
-    pixiPFogNearPrevBT = PIXI.BaseTexture.from(dst, { scaleMode: PIXI.SCALE_MODES.LINEAR });
-    pixiPFogUniforms.uniforms.uNearPrev = new PIXI.Texture(pixiPFogNearPrevBT);
-  } else pixiPFogNearPrevBT.update();
+  return resized;
 }
 
-function pixiDropPlayerFogNearPrev() {
-  if (!pixiPFogNearPrevBT) return;
-  pixiPFogNearPrevBT.destroy();
-  pixiPFogNearPrevBT = null;
-  if (pixiPFogUniforms && pixiPFogNearBT) pixiPFogUniforms.uniforms.uNearPrev = pixiPFogUniforms.uniforms.uNear;
+// The packed canvas still holds the state a change replaces when it begins (call it before the new mask is built).
+function pixiSavePlayerFogNear() {
+  if (!pixiPFogNearCvs) return;
+  if (!pixiPFogNearSaved) pixiPFogNearSaved = document.createElement('canvas');
+  pixiCopyCanvas(pixiPFogNearCvs, pixiPFogNearSaved);
+}
+
+// An outgoing set (uNearPrev or uNearMid) from src, by default the copies saved as the change began.
+function pixiSetPlayerFogNearOut(name, src) {
+  src = src || pixiPFogNearSaved;
+  if (!pixiPFogUniforms || !src) return;
+  const o = pixiPFogNearOut[name];
+  if (!o.cvs) o.cvs = document.createElement('canvas');
+  if (pixiCopyCanvas(src, o.cvs) && o.bt) { o.bt.destroy(); o.bt = null; }
+  if (!o.bt) {
+    o.bt = PIXI.BaseTexture.from(o.cvs, { scaleMode: PIXI.SCALE_MODES.LINEAR });
+    pixiPFogUniforms.uniforms[name] = new PIXI.Texture(o.bt);
+  } else o.bt.update();
+}
+
+// The older layer has ended: the newer one's start becomes the start.
+function pixiShiftPlayerFogNearOut() {
+  if (pixiPFogNearOut.uNearMid.bt) pixiSetPlayerFogNearOut('uNearPrev', pixiPFogNearOut.uNearMid.cvs);
+}
+
+function pixiDropPlayerFogNearOut() {
+  for (const name in pixiPFogNearOut) {
+    const o = pixiPFogNearOut[name];
+    if (o.bt) { o.bt.destroy(); o.bt = null; }
+    if (pixiPFogUniforms && pixiPFogNearBT) pixiPFogUniforms.uniforms[name] = pixiPFogUniforms.uniforms.uNear;
+  }
 }
 
 // Whether a WebGL1 fragment shader may use fwidth: the extension fetched, probed by compiling a tiny
@@ -288,7 +294,9 @@ function pixiInitPlayerFog(blurCvs, cloudCvs) {
     uMaskPrev: new PIXI.Texture(pixiPFogMaskBT),
     uNear:     PIXI.Texture.WHITE,
     uNearPrev: PIXI.Texture.WHITE,
+    uNearMid:  PIXI.Texture.WHITE,
     uOrder:    PIXI.Texture.WHITE,
+    uOrder2:   PIXI.Texture.WHITE,
     uRank:     PIXI.Texture.WHITE,
     uDoor:     PIXI.Texture.WHITE,   // replaced below, before any draw
     uCloudM:   new Float32Array(12),
@@ -300,6 +308,7 @@ function pixiInitPlayerFog(blurCvs, cloudCvs) {
     uCover:    0,
     uCoverDir: 0,
     uHasPrev:  0,
+    uHasMid:   0,
     uRes:      new Float32Array([1, 1]),
     uPatM:     new Float32Array([1, 1]),
     uPatO:     new Float32Array([0, 0]),
@@ -322,7 +331,7 @@ function pixiInitPlayerFog(blurCvs, cloudCvs) {
     pixiPFogShaders[rec.id]    = new PIXI.Shader(prog, { uFade: 1, uSwap: -1, uShared: pixiPFogUniforms, uColors: pixiPFogColors });
     pixiPFogShadersOut[rec.id] = new PIXI.Shader(prog, { uFade: 1, uSwap: -1, uShared: pixiPFogUniforms, uColors: pixiPFogOutColors });
     pixiPFogBakeShaders[rec.id] = new PIXI.Shader(pixiPlayerFogProgram(d => playerFogBakeFrag(rec, d)),
-      { uShared: pixiPFogUniforms, uOldCur: PIXI.Texture.WHITE, uTake: PIXI.Texture.WHITE, uGrid: new Float32Array([1, 1]), uBakeNow: 0, uFull: 0 });
+      { uShared: pixiPFogUniforms, uOldCur: PIXI.Texture.WHITE, uTake: PIXI.Texture.WHITE, uGrid: new Float32Array([1, 1]), uBakeNow: 0, uMode: 0 });
   });
   pixiPFogThemeId = keep ? keep.themeId : fogThemeNormalize(fogTheme);
   pixiPFogShader = pixiPFogShaders[pixiPFogThemeId];
@@ -371,8 +380,9 @@ function pixiUploadPlayerFogCloud() {
 // ⚠ Through the live ones' own wrappers: a new PIXI.Texture per change subscribes to the base texture for good.
 function pixiClearPlayerFogPrev() {
   if (!pixiPFogShader) return;
-  pixiDropPlayerFogNearPrev();
+  pixiDropPlayerFogNearOut();
   pixiPFogUniforms.uniforms.uMaskPrev = pixiPFogUniforms.uniforms.uMask;
+  pixiPFogUniforms.uniforms.uHasMid = 0;
 }
 
 // Every per-frame number the shader reads. `u` is built in fog.js, which owns the cloud transform.
@@ -574,7 +584,7 @@ function pixiDestroyPlayerFog() {
   if (pixiPFogMaskBT)  pixiPFogMaskBT.destroy();
   if (pixiPFogCloudBT) pixiPFogCloudBT.destroy();
   if (pixiPFogNearBT) { pixiPFogNearBT.destroy(); pixiPFogNearBT = null; }
-  if (pixiPFogNearPrevBT) { pixiPFogNearPrevBT.destroy(); pixiPFogNearPrevBT = null; }
+  for (const name in pixiPFogNearOut) if (pixiPFogNearOut[name].bt) { pixiPFogNearOut[name].bt.destroy(); pixiPFogNearOut[name].bt = null; }
   if (pixiPFogDoorBT) { pixiPFogDoorBT.destroy(); pixiPFogDoorBT = null; }
   pixiPFogGeom = null; pixiPFogShader = null; pixiPFogShaders = null; pixiPFogShadersOut = null; pixiPFogBakeShaders = null;
   pixiPFogCloudBT = null; pixiPFogCloudSrc = null;

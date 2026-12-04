@@ -27,7 +27,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `render/playerFogShader.js` | The Player's fog shaders. Data only |
 | `render/playerFogPass.js` | The Player's fog: one full-screen GPU pass and the textures it samples |
 | `render/playerFogWarm.js` | The TV's fog theme programs compiled ahead: in the DM window for the GPU's shared cache, and the TV window's warm-up of the themes it holds |
-| `render/playerFogTrans.js` | A fog change on the TV: the order texture, overlapping changes and the bake that hands one to the next, the outgoing mask |
+| `render/playerFogTrans.js` | A fog change on the TV: the order textures, overlapping changes as two layers on their own clocks, the outgoing masks |
 | `render/dmFogLayer.js` | The DM's fog: map-sized sprites, crossfade, cloud mask |
 | `render/render.js` | Render orchestration: `doRender`, `syncSize`, `scheduleRender`, `drawCursor` |
 | `fog/fogClouds.js` | The drifting noise texture, built once and shared |

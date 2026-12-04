@@ -4,7 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   FOG_ORDER_REVEAL, FOG_ORDER_HIDE,
-  fogValueNoise, fogOrderNoise, fogChangedRegion, fogOrderField, fogEdgeDistance, fogShapeRank, fogNearestRegion, fogRankNormalise, fogChangeOverlaps, fogTakePixels,
+  fogValueNoise, fogOrderNoise, fogChangedRegion, fogOrderField, fogEdgeDistance, fogShapeRank, fogNearestRegion, fogRankNormalise, fogTakePixels,
 } = require('../src/fog/fogTransitionPlan.js');
 
 describe('fogOrderNoise', () => {
@@ -157,42 +157,27 @@ describe('fogNearestRegion', () => {
 });
 
 describe('fogTakePixels', () => {
-  it('takes every pixel of a change no other change is moving, from the outgoing mask', () => {
-    const prev = Uint8Array.from([10, 10, 10]), old = Uint8Array.from([200, 100, 50]), take = new Uint8Array(3);
-    const region = Uint8Array.from([255, 0, 0]), ext = Uint8Array.from([255, 255, 0]);
-    assert.equal(fogTakePixels(prev, old, region, ext, new Uint8Array(3), new Uint8Array(3), null, take), 0);
-    assert.deepEqual(Array.from(prev), [200, 100, 10]);
+  it('takes every pixel of a change no other change is moving', () => {
+    const take = new Uint8Array(3);
+    fogTakePixels(Uint8Array.from([255, 0, 0]), Uint8Array.from([255, 255, 0]), new Uint8Array(3), new Uint8Array(3), take);
     assert.deepEqual(Array.from(take), [1, 1, 0]);
   });
 
-  it('starts a changed pixel another change is moving from what the TV shows there now', () => {
-    const prev = Uint8Array.from([255]), take = new Uint8Array(1);
-    assert.equal(fogTakePixels(prev, Uint8Array.from([0]), Uint8Array.from([FOG_ORDER_HIDE]), Uint8Array.from([FOG_ORDER_HIDE]),
-      Uint8Array.from([3]), Uint8Array.from([1]), Uint8Array.from([90]), take), 1);
-    assert.equal(prev[0], 90);
+  it('takes a changed pixel another change is moving', () => {
+    const take = new Uint8Array(1);
+    fogTakePixels(Uint8Array.from([FOG_ORDER_HIDE]), Uint8Array.from([FOG_ORDER_HIDE]), Uint8Array.from([3]), Uint8Array.from([1]), take);
     assert.equal(take[0], 1);
   });
 
   it('leaves a ring pixel to a change still moving it as its own changed pixel', () => {
-    const prev = Uint8Array.from([255]), take = Uint8Array.from([1]);
-    assert.equal(fogTakePixels(prev, Uint8Array.from([0]), new Uint8Array(1), Uint8Array.from([FOG_ORDER_REVEAL]),
-      Uint8Array.from([3]), Uint8Array.from([1]), Uint8Array.from([90]), take), 0);
-    assert.equal(prev[0], 255);
+    const take = Uint8Array.from([1]);
+    fogTakePixels(new Uint8Array(1), Uint8Array.from([FOG_ORDER_REVEAL]), Uint8Array.from([3]), Uint8Array.from([1]), take);
     assert.equal(take[0], 0);
   });
 
-  it('takes a ring pixel that is only in the ring of a running change, from the outgoing mask', () => {
-    const prev = Uint8Array.from([255]), take = new Uint8Array(1);
-    assert.equal(fogTakePixels(prev, Uint8Array.from([40]), new Uint8Array(1), Uint8Array.from([FOG_ORDER_REVEAL]),
-      Uint8Array.from([3]), new Uint8Array(1), null, take), 0);
-    assert.equal(prev[0], 40);
+  it('takes a ring pixel that is only in the ring of a running change', () => {
+    const take = new Uint8Array(1);
+    fogTakePixels(new Uint8Array(1), Uint8Array.from([FOG_ORDER_REVEAL]), Uint8Array.from([3]), new Uint8Array(1), take);
     assert.equal(take[0], 1);
-  });
-});
-
-describe('fogChangeOverlaps', () => {
-  it('is true only where a changed pixel is still moving', () => {
-    assert.equal(fogChangeOverlaps(Uint8Array.from([255, 0]), Uint8Array.from([0, 2])), false);
-    assert.equal(fogChangeOverlaps(Uint8Array.from([255, 128]), Uint8Array.from([0, 2])), true);
   });
 });

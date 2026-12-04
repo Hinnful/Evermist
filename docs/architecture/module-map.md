@@ -16,7 +16,7 @@ language, present tense. The terse version every session carries is in
 | `playerFogPass.js` | The Player's fog drawn as one pass over the whole window, shaders and all. Covering the window rather than the map is what leaves no edge for a seam to sit on. |
 | `playerFogWarm.js` | The TV's fog theme programs compiled before the first map reaches the TV: the DM window compiles them so the GPU's shared cache holds them, and the TV window's warm-up draws only the themes that cache holds. |
 | `playerFogShader.js` | The Player's fog shaders, as source. Data only. |
-| `playerFogTrans.js` | A fog change on the TV: the order texture the shader reads, changes that overlap in time each on their own clock, and the outgoing mask until the last has run. |
+| `playerFogTrans.js` | A fog change on the TV: the order textures the shader reads, changes that overlap in time as two layers each on its own clocks, and the outgoing masks until the last has run. |
 | `fogTransitionPlan.js` | The pure order maths of a TV fog change: the changed pixels, their noise ranked over the region, and which pixels a new change takes from one still moving: every changed pixel, never a pixel only in its ring. Unit-tested. |
 | `dmFogLayer.js` | The DM's fog, which is a different thing entirely: map-sized sprites in a flat grey-tinted shade with no clouds, the blend from the old mask to the new one on an edit, and the cloud texture only while H shows the players' view. |
 | `render.js` | The render loop. Each frame it decides which layers actually changed and redraws only those, keeps the canvases sized to the window, and paints the cursor and polygon-selection overlay. |
