@@ -15,6 +15,15 @@ function effectsToolArm(s) {
   reportPaneTool();
 }
 
+// Arms the current material's remembered shape and size (toolPreset.js), clamped to the map; a shape it remembers
+// drawn by hand is armed by hand.
+function effectsToolArmMaterial() {
+  const a = effectArmFor(currentMaterial);
+  setShape(a.shape);
+  if (a.size != null) setPreset(presetForSize(a.shape, a.size, presetMapMaxFt(a.shape)));
+  reportPaneTool();
+}
+
 function effectsToolEnter() {
   if (isPlayer || worldMapOpen) return;
   setPlaceMode('effects');

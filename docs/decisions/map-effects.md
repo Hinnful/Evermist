@@ -385,7 +385,10 @@ app started unseen. An effect placed before the idle warm-up reached it froze th
 +0.8 s, all 7 programs ready at its end, nothing compiles at placement.
 
 ### The effect tool does not stay armed after a placement · `REJECTED` (2026-12-03, BACKLOG 327 second half)
-At the table one effect usually ends a turn; several effects in one room are prep. Keeping the tool armed was dropped. BACKLOG 327 stays open, narrowed to each effect remembering its shape.
+At the table one effect usually ends a turn; several effects in one room are prep. Keeping the tool armed was dropped. BACKLOG 327 narrowed to each effect remembering its shape, which shipped (next entry).
+
+### Each effect remembers the shape and size it was last placed with · `SHIPPED` (BACKLOG 327)
+Picking an effect in the palette arms the shape and size it was last placed with, and the shape well arms the same; a recolour of a selected effect arms nothing. Each material record carries a default (Fire circle 20, Cold cone 60, Acid line 30, Light circle 40, and so on), so a first pick is never blank; Light's lives in `effectArmPlan.js` because it is no material record. The memory is per material, kept on this computer across restarts under `evermist.effectArms`, and written only at a placement, never when a shape is merely armed. It is not synced through Drive and not per campaign, and the previous release never reads the key, so `/rollback` is safe. A hand-drawn effect remembers its shape with no size. A missing, broken or unknown entry falls back to the default, and the size is clamped to the open map's largest.
 
 ### Effect presets: a size row above the bar, the wheel steps it, a click places · `SETTLED` (2026-09-29)
 **Reversed in part 2026-10-16 by** "The fog and the toolbar are rebuilt for a first-time DM": one size field replaces the row of numbers. Each step is one

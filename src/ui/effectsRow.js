@@ -28,7 +28,8 @@ function initEffectsRow() {
 }
 
 // The well: the row's own Select, then one button wearing the effect shape in hand with the Room button's arrow,
-// whose list holds all seven shapes and their keys. A click on the shape arms it at the current size (effectsTool.js).
+// whose list holds all seven shapes and their keys. A click on the shape, like a pick in the palette, arms the picked
+// effect's remembered shape and size (effectsTool.js).
 function _buildShapeWell() {
   const box = document.getElementById('fx-shapes');
   if (!box) return;
@@ -38,7 +39,7 @@ function _buildShapeWell() {
     '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>';
   box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
   const shapeBtn = box.querySelector('.fx-shape');
-  shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArm(effectsShape); };
+  shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArmMaterial(); };
   shapeBtn.oncontextmenu = e => { e.preventDefault(); openFxShapeList(); };
   box.querySelector('.fx-chev').onclick = e => {
     e.stopPropagation();
@@ -161,7 +162,11 @@ function _renderPalette() {
           (e.material ? document.querySelector('#material-row [data-material="' + e.material + '"] svg').outerHTML : e.glyph) + '</span>' });
       if (e.material === 'light' && pal.dataset.nolight) { el.disabled = true; el.title = t('An effect of several pieces cannot become a light'); }
       else if (e.material) {
-        el.onclick = () => { if (pal.dataset.picked) setPickedMaterial(e.material); else setMaterial(e.material); materialPaletteClose(); };
+        el.onclick = () => {
+          if (pal.dataset.picked) setPickedMaterial(e.material);
+          else { setMaterial(e.material); effectsToolArmMaterial(); }
+          materialPaletteClose();
+        };
       }
       el.style.gridColumn = String(c.col);
     } else {

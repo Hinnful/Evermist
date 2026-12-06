@@ -23,9 +23,10 @@ function _fxAir(c, k) { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, g = [0
 // The flame step, with the flame's own hash, so Fire and Acid keep their noise.
 const _FX_FLAME = { flame: { HashK: [0.1031, 0.1030, 0.0973] } };
 
+// `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
   fire: {
-    kind: 'template', base: 'flame', steps: _FX_FLAME, label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
+    kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'flame', steps: _FX_FLAME, label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
     ramp: [[0.06, 0.0, 0.0], [0.62, 0.05, 0.0], [1.0, 0.30, 0.03],
            [1.0, 0.64, 0.14], [1.0, 0.84, 0.42], [1.0, 0.97, 0.85]],
     look: { heightMul: 0.80, diss: 0.60, smoke: 0.35, haze: 0, spark: 0,
@@ -34,7 +35,7 @@ const EFFECT_MATERIALS = {
             toon: 0.8, core: 0.45, spill: 0.35, flicker: 0.6, scorch: 0.6, drift: 1.0 },
   },
   acid: {
-    kind: 'template', base: 'flame', steps: _FX_FLAME, label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
+    kind: 'template', arm: { shape: 'line', size: 30 }, base: 'flame', steps: _FX_FLAME, label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
     ramp: [[0.04, 0.03, 0.0], [0.25, 0.30, 0.02], [0.60, 0.80, 0.05],
            [0.85, 1.0, 0.2], [0.95, 1.0, 0.5], [1.0, 1.0, 0.85]],
     look: { heightMul: 0.28, diss: 0.30, smoke: 0.20, haze: 0, spark: 0.45,
@@ -45,8 +46,8 @@ const EFFECT_MATERIALS = {
             edgeReach: 0.07, edgeFreq: 2.2, edgeSpeed: 2, edgeBreath: 0.6, edgeBorder: 0.3 },
   },
     // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
-  area: { kind: 'ward', label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
-  terrain: { kind: 'template', base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
+  area: { kind: 'ward', arm: { shape: 'circle', size: 20 }, label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
+  terrain: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
     shape: { Out: 12, Tmul: 1, M: [0.6, -0.6, 0], OffA: 16, RelF: 0.035, NrmS: 30, LDir: _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9) },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 12, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -64,7 +65,7 @@ const EFFECT_MATERIALS = {
       ClodC1: [0.11, 0.075, 0.045], ClodC2: [0.5, 0.38, 0.24] },
   } },
   // Picked on `.claude/private/design/item-286/` round 4.
-  ice: { kind: 'template', base: 'surface', label: 'Cold', aka: ['Ice', 'Лёд'], group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
+  ice: { kind: 'template', arm: { shape: 'cone', size: 60 }, base: 'surface', label: 'Cold', aka: ['Ice', 'Лёд'], group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
     shape: { Out: 14, Tmul: 1, M: [0.7, -0.7, 0], Ice: 1 },
     fill: { FillA: 0.32, FillB: 0.14, FillC: [0.42, 0.7, 0.95], FillC2: [0.42, 0.7, 0.95] },
     cells: [{ Mode: 0, S: 46 }, { Mode: 0, S: 17, O: [7, 7] }, { Mode: 2, S: 24, Wa: 0.6, Wf: 0.02, Wo: [7, 7] }, { Mode: 0, S: 8 }],
@@ -76,9 +77,9 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.13], RimDO: 1.2, RimDW: 2, RimDA: 0.5, RimC: [0.3, 0.62, 1], RimO: 1.2, RimW: 0.85, RimA: 0.92,
       GlMode: 2, GlC: [0.92, 0.98, 1], Gl1: [0.06, -0.5, 0.3, 0], Gl2: [0.5, -3, 0, 9] },
   } },
-  web: { kind: 'orbweb', label: 'Web', group: 'ground', edge: '#ece8dc', grid: '#ece8dc' },
+  web: { kind: 'orbweb', arm: { shape: 'rect', size: 20 }, label: 'Web', group: 'ground', edge: '#ece8dc', grid: '#ece8dc' },
   // Bubbling tar whose flow turns, with an amber rim (item-286 round 4, `grease4`).
-  grease: { kind: 'template', base: 'surface', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a', steps: {
+  grease: { kind: 'template', arm: { shape: 'rect', size: 10 }, base: 'surface', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a', steps: {
     shape: { Out: 30, Tmul: 1, SwRef: 30, M: [0.8, -0.8, 0], Flow: 1, RelF: 0.02, NrmS: 14, NrmS2: 1.8, LDir: _fxDir(-0.35, -0.45, 1) },
     samples: _fxRelief(2),
     // The tar creeps past the line in slow tongues, up to an eighth of a cell, and draws back.
@@ -93,7 +94,7 @@ const EFFECT_MATERIALS = {
       GlMode: 1, GlC: [1, 0.9, 0.66], GlA: 0.6, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Picked on item 294's boards 2 (A) and 4 (B).
-  radiant: { kind: 'template', base: 'surface', label: 'Radiant', aka: ['Radiant ground', 'Сияющая земля'], group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
+  radiant: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'surface', label: 'Radiant', aka: ['Radiant ground', 'Сияющая земля'], group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.7, -0.7, 0] },
     fill: { FillA: 0.4, FillC: [1, 0.88, 0.52], FillC2: [1, 0.88, 0.52] },
     // Light shafts slanting in from one side, drifting across the pool.
@@ -112,7 +113,7 @@ const EFFECT_MATERIALS = {
       PulseA: 1, PulseG: 0.75, PulseN: 120, PulseV: [1.1, 0.7], PulseC: [1, 1, 0.97], PulseGC: [1, 0.97, 0.85] },
   } },
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
-  tentacles: { kind: 'template', base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
+  tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
     edge: { EdgeAmp: 10, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
     fill: { FillA: 0.88, FillC: [0.02, 0.01, 0.03], FillC2: [0.02, 0.01, 0.03] },
@@ -126,7 +127,7 @@ const EFFECT_MATERIALS = {
     live: { Tongue: 4.5, EdgeWob: 1, GlMode: 1, GlC: [1, 0.8, 0.94], GlA: 0.75, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Dry ground: dark soil, dry patches and leaf litter; the bushes and the hedge are a layer of their own (thorns.js).
-  thorns: { kind: 'template', base: 'surface', layer: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f', steps: {
+  thorns: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', layer: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f', steps: {
     shape: { Out: 26, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.09, NrmS: 12, LDir: _fxDir(-0.6, -0.7, 0.8) },
     samples: _fxRelief(1),
     fill: { FillA: 0.8, FillC: [0.1, 0.09, 0.05], FillC2: [0.1, 0.09, 0.05] },
@@ -136,7 +137,7 @@ const EFFECT_MATERIALS = {
     leaves: { Leaf: 1, LeafC1: [0.3, 0.21, 0.1], LeafC2: [0.38, 0.26, 0.12] },
     rim: { RimDC: [0, 0, 0], RimDO: 0.5, RimDW: 1.4, RimDA: 0.5 },
   } },
-  darkness: { kind: 'template', base: 'cloud', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff', steps: {
+  darkness: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'cloud', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff', steps: {
     // Slow churning billows: each point orbits out of phase with its neighbours, so eddies twist and return.
     shape: { Out: 34, Tmul: 0.6, SwRef: 40, Churn: 1, M: [2, -6, 1], LitLin: 7 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1.8 }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [9, 0] }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [0, 9] },
@@ -154,7 +155,7 @@ const EFFECT_MATERIALS = {
     sparklesEnd: [{ B: 1, V: [0, 5], T: 0.5, C: 27, R: 0.06, A: 0.6, Col: [0.45, 0.3, 0.75], M: 4 }],
   } },
   // Picked on `.claude/private/design/item-294/` round 6.
-  fogcloud: { kind: 'template', base: 'cloud', label: 'Fog', aka: ['Fog cloud', 'Туманное облако'], group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
+  fogcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Fog', aka: ['Fog cloud', 'Туманное облако'], group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
     shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
     fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
@@ -166,7 +167,7 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.04, 0.06, 0.11], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.86, 0.92, 1], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
   } },
   // Picked on `.claude/private/design/item-294-poison/` round 6.
-  poisoncloud: { kind: 'template', base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
+  poisoncloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
     shape: { Out: 34, Tmul: 1, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
     samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
               { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],

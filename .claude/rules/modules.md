@@ -53,7 +53,8 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `shapes/toolPoly.js` | The Polygon tool: a vertex per click, and the two ways it closes |
 | `shapes/repairKeys.js` | Shift, Alt and Ctrl while a shape is drawn: Merge, Cut out, Split; the tag |
 | `shapes/presetGeometry.js` | Pure effect-preset kernel: sizes, outlines, labels, a placed preset read back and resized. Tested |
-| `shapes/toolPreset.js` | Effect presets: the cursor preview, the wheel and [ ], placing |
+| `shapes/effectArmPlan.js` | Pure kernel: what an effect pick arms, each material's last placed shape and size over its default, the saved memory read back. Tested |
+| `shapes/toolPreset.js` | Effect presets: the cursor preview, the wheel and [ ], placing, and each material's remembered shape and size (`evermist.effectArms`) |
 | `shapes/toolShapes.js` | The drag-a-shape tools: rectangle, circle, cone |
 | `shapes/toolBrush.js` | The fog brush: the queued stroke and the pass that paints it |
 | `shapes/toolDoor.js` | The Door tool and its notch in the fog |
@@ -342,7 +343,7 @@ shapes/shapeClipboard.js → scenes/mapLoader.js → scenes/mapConvert.js → un
 scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scenes/scenes.js → scenes/sceneList.js →
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
-scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
+scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → shapes/effectArmPlan.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
 render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectPickerPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/modeFrame.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →

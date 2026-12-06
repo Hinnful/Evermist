@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 12 open items; IDs run to 335."
+description: "Open work only. 11 open items; IDs run to 335."
 metadata: 
   node_type: memory
   type: project
@@ -99,13 +99,6 @@ board.**
 **Play · Player**
 
 ---
-
-### 327. Each effect remembers its shape
-Filed 2026-11-30, from the DM; narrowed 2026-12-03. Picking an effect would arm the shape it was last placed with, so a
-second Fireball takes one click. An effect never placed yet arms the shape of its most common spell: Fire a circle, Cold
-a cone, Lightning a line once it ships. A wrong guess costs the same two clicks as today. Keeping the tool after a
-placement is dropped: at the table one effect usually ends a turn. **Needs the DM's call.**
-**Play · Polish · DM only**
 
 ### 328. The turn order and a shown picture read from every seat
 Filed 2026-12-03, from the DM, after feedback from players. The turn order shows as two sheets, bottom-left and top-right,

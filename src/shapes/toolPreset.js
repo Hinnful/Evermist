@@ -20,6 +20,20 @@ function presetForShape(s) {
 // The largest size of `kind` that fits the open map at the grid's scale.
 function presetMapMaxFt(kind) { return presetMaxFt(kind, mapWidth, mapHeight, presetPxPerFt()); }
 
+// Each material's shape and size as it was last placed (effectArmPlan.js), kept on this computer under a key the previous
+// release never reads. Read on every pick, never cached: a column writes it too.
+const FX_ARMS_KEY = 'evermist.effectArms';
+function _effectArmsSaved() {
+  try { return localStorage.getItem(FX_ARMS_KEY); } catch (_) { return null; }
+}
+function effectArmFor(m) { const a = effectArmParse(_effectArmsSaved()); return a[m] || a.fire; }
+// A placed preset remembers its size; a shape drawn by hand remembers the shape alone (size null).
+function effectArmRemember(kind, size) {
+  const arms = effectArmParse(_effectArmsSaved());
+  arms[currentMaterial] = { shape: kind, size };
+  try { localStorage.setItem(FX_ARMS_KEY, JSON.stringify(arms)); } catch (_) { /* kept for this run only */ }
+}
+
 function setPreset(p) {
   paneBroadcast('preset', { preset: p });
   presetArmed = p;
@@ -84,6 +98,7 @@ function toolPresetFinish(pos, e) {
     const preset = { kind: p.kind, s: p.s, origin: { x: origin.x, y: origin.y }, angle, n: r.vertices.length };
     placed = currentMaterial === 'light' ? addLightShape(r.vertices, preset) : addEffect(r.vertices, preset);
     if (r.holes) { setShapeHoles(placed, r.holes); shapeListChanged('effects'); }
+    effectArmRemember(p.kind, p.s);
   } else {
     // A Ring repairs with its band only, as its preview shows: the hole goes along as a record.
     commitClosedShape(r.holes ? { vertices: r.vertices, holes: r.holes } : r.vertices);

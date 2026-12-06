@@ -79,23 +79,24 @@ function persistShapeEdit() {
 // A freshly drawn rectangle, circle or polygon, landed in whichever list the mode names. One set
 // of editing paths serves both: the records differ only in a fog `mode` against a `material`.
 function commitDrawnShape(verts) {
-  let shape;
+  let rec;
   if (placeMode === 'effects') {
-    shape = currentMaterial === 'light' ? addLightShape(verts) : addEffect(verts);
+    rec = currentMaterial === 'light' ? addLightShape(verts) : addEffect(verts);
+    effectArmRemember(shape, null);
   } else {
     pushUndo();
     fogModifiedThisStroke = true;
     const touches = polygons.some(s => s.vertices && s.vertices.length >= 3 && shapesOverlap(s, verts));
     const pid = nextPolygonId++;
-    shape = { id: pid, vertices: verts, mode: tool, cornerRadius: 0, name: t('Room {n}', { n: pid }) };
-    polygons.splice(layerInsertIndex(polygons, verts, gridSize), 0, shape);
+    rec = { id: pid, vertices: verts, mode: tool, cornerRadius: 0, name: t('Room {n}', { n: pid }) };
+    polygons.splice(layerInsertIndex(polygons, verts, gridSize), 0, rec);
     hintsRoomsDone();
-    hintsRoomDrawn(shape, touches);
+    hintsRoomDrawn(rec, touches);
   }
   // Deliberately NOT selected: drawing leaves the card closed so it cannot cover the map, and
   // naming is a second pass with the Select tool.
   clearShapeSelection();
-  return shape;
+  return rec;
 }
 
 // Geometry is roomOps.js; all three land here so one set of rules covers ids, order, undo and fog.
