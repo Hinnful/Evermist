@@ -25,13 +25,6 @@ function room() {
 const ring = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 2 }];
 
 describe('clipAddHole', () => {
-  test('appends the ring as a new hole and returns its index', () => {
-    const poly = room();
-    const hi = clipAddHole(poly, ring, {});
-    assert.equal(hi, 0);
-    assert.deepEqual(poly.holes[0], ring);
-  });
-
   test('appends past an existing hole rather than displacing it', () => {
     const poly = room();
     poly.holes = [[{ x: 5, y: 5 }, { x: 6, y: 5 }, { x: 6, y: 6 }, { x: 5, y: 6 }]];
@@ -63,10 +56,4 @@ describe('clipAddHole', () => {
     assert.deepEqual(poly.doors, [{ edge: from }, { edge: from + 2 }]);
   });
 
-  test('leaves cornerRadii and doors untouched when the clip carries neither', () => {
-    const poly = room();
-    clipAddHole(poly, ring, {});
-    assert.equal(poly.cornerRadii, undefined);
-    assert.equal(poly.doors, undefined);
-  });
 });

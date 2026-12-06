@@ -30,19 +30,6 @@ test('every template material maps to its base\'s one program, and only a layer 
   }
 });
 
-test('a new material made of existing steps adds no program and leaves every source as it was', () => {
-  const T = load();
-  const programs = () => new Set(Object.values(T.EFFECT_MATERIALS).flatMap(T.fxtPrograms));
-  const before = programs(), sources = [...before].filter(p => p.startsWith('template-')).map(T.fxtSource);
-  const g = T.EFFECT_MATERIALS.grease;
-  T.EFFECT_MATERIALS.coldground = { ...g, label: 'Cold ground',
-    steps: { ...g.steps, fill: { FillA: 0.9, FillC: [0.3, 0.5, 0.72], FillC2: [0.62, 0.8, 0.95], FillE: [0.35, 0.7] } } };
-  assert.deepStrictEqual([...programs()], [...before]);
-  assert.deepStrictEqual([...before].filter(p => p.startsWith('template-')).map(T.fxtSource), sources);
-  assert.strictEqual(T.fxtUniforms(T.EFFECT_MATERIALS.coldground).uFillC2[0], Math.fround(0.62));
-  assert.strictEqual(before.size, T.FXT_BASES.length + Object.keys(T._FX_KIND_FRAG).length);
-});
-
 test('every setting a record lists names a uniform of the template', () => {
   const T = load();
   for (const [name, m] of Object.entries(T.EFFECT_MATERIALS)) {

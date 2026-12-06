@@ -137,6 +137,50 @@ describe('house rules: docs and maps', () => {
     assert.deepEqual(faults, []);
   });
 
+  it('links only to files that exist', () => {
+    const faults = [];
+    for (const rel of ['CLAUDE.md', 'README.md', ...markdownIn('docs'), ...markdownIn('.claude')]) {
+      const text = read(rel).replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+      for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        const target = m[1].split('#')[0];
+        if (!target || /^[a-z]+:/i.test(target)) continue;
+        const file = path.resolve(ROOT, path.dirname(rel), decodeURI(target));
+        // A link that climbs out of the repo is a GitHub page, such as the README's releases link.
+        if (file.startsWith(ROOT + path.sep) && !fs.existsSync(file)) faults.push(rel + ' links to ' + m[1]);
+      }
+    }
+    assert.deepEqual(faults, [], 'point the link at the file as it is now');
+  });
+
+  it('maps every code folder to its docs in DECISIONS.md, and lists every decisions file', () => {
+    const { docsFor } = require('../.claude/hooks/guard-skill-hint.js');
+    const table = read('docs/DECISIONS.md');
+    const faults = [];
+    const folders = fs.readdirSync(path.join(ROOT, 'src'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => 'src/' + e.name + '/x.js');
+    for (const rel of [...folders, 'electron/x.js', 'main.js', 'tools/rig/x.js', '.github/workflows/x.yml', 'site/x.html']) {
+      const found = docsFor(rel, table);
+      if (!found || !found.why.length || !found.how.length) faults.push(rel + ' has no row in the DECISIONS.md table');
+    }
+    for (const f of fs.readdirSync(path.join(ROOT, 'docs/decisions'))) if (!table.includes('](decisions/' + f + ')')) faults.push('docs/DECISIONS.md does not list decisions/' + f);
+    assert.deepEqual(faults, [], 'add the row or the link to docs/DECISIONS.md');
+  });
+
+  it('gives a file named in its own row that row, over its folder\'s', () => {
+    const { docsFor } = require('../.claude/hooks/guard-skill-hint.js');
+    const table = '| Code | How | Why |\n|---|---|---|\n| `src/render/` | [fog.md](architecture/fog.md) | [rendering-and-fog.md](decisions/rendering-and-fog.md) |\n' +
+      '| `src/render/effects.js` | [rooms.md](architecture/rooms.md) | [map-effects.md](decisions/map-effects.md) |\n';
+    assert.deepEqual(docsFor('src/render/effects.js', table).why, ['docs/decisions/map-effects.md']);
+    assert.deepEqual(docsFor('src/render/grid.js', table).why, ['docs/decisions/rendering-and-fog.md']);
+    assert.equal(docsFor('src/rendering/x.js', table), null);
+  });
+
+  it('keeps the load order in modules.md the same as index.html', () => {
+    const block = read('.claude/rules/modules.md').split('## Load order')[1].split('```')[1];
+    const doc = block.split(/→|\n/).map((s) => s.trim()).filter((s) => s.endsWith('.js'));
+    const page = [...read('index.html').matchAll(/<script[^>]*\ssrc="([^"]+\.js)"/g)].map((m) => m[1].replace(/^src\//, ''));
+    assert.deepEqual(doc, page, 'copy the <script src> order from index.html into the Load order block');
+  });
+
   it('maps every file a skill claims to that skill, and only files that exist', () => {
     const faults = [];
     const present = new Set();

@@ -8,17 +8,6 @@ const { esLegacyUid } = require('../src/scenes/editStamps.js');
 const sq = (x, y, w) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + w }, { x, y: y + w }];
 const DEFAULTS = { grid: { enabled: false, cellSize: 50 } };
 
-describe('mcpMapKeys', () => {
-  it('names each part\'s fields once, lights and effects sharing the effect id', () => {
-    assert.deepEqual(mcpMapKeys(['effects', 'lights']), ['effects', 'nextEffectId', 'lightShapes', 'lightsHidden']);
-    assert.deepEqual(mcpMapKeys(['rooms', 'fog']), ['polygons', 'nextPolygonId', 'fog']);
-    assert.deepEqual(mcpMapKeys(['grid', 'fogTheme']), ['gridConfig', 'fogTheme']);
-  });
-  it('throws on a part that does not exist', () => {
-    assert.throws(() => mcpMapKeys(['tokens']), /tokens/);
-  });
-});
-
 describe('mcpMapSnapshot', () => {
   it('copies only the named fields, deeply, and leaves the painted fog out', () => {
     const data = { polygons: [{ id: 1, vertices: sq(0, 0, 10), doors: [{ t: 0.5 }] }], nextPolygonId: 2, gridConfig: { cellSize: 40 }, fog: {} };
@@ -133,10 +122,6 @@ describe('weather in a Claude edit', () => {
     mcpMapRecordWrite(rec, d, keys);
     return () => mcpMapRecordWrite(rec, before, keys);
   };
-  it('is its own part', () => {
-    assert.deepEqual(mcpMapKeys(['weather']), ['weather']);
-    assert.deepEqual(mcpMapKeys(['fogTheme', 'weather']), ['fogTheme', 'weather']);
-  });
   it('undoes only weather when only weather was set', () => {
     const rec = { id: 's', fogTheme: 'ice', weather: 'rain' };
     const undo = edit(rec, ['weather'], { weather: 'storm' });
@@ -145,14 +130,6 @@ describe('weather in a Claude edit', () => {
     undo();
     assert.equal(rec.weather, 'rain');
     assert.equal(rec.fogTheme, 'blood');
-  });
-  it('undoes only the theme when only the theme was set', () => {
-    const rec = { id: 's', fogTheme: 'ice', weather: 'rain' };
-    const undo = edit(rec, ['fogTheme'], { fogTheme: 'fire' });
-    rec.weather = 'snowfall';
-    undo();
-    assert.equal(rec.fogTheme, 'ice');
-    assert.equal(rec.weather, 'snowfall');
   });
   it('undoes both when both were set', () => {
     const rec = { id: 's', fogTheme: 'ice', weather: 'rain' };

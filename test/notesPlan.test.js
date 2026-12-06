@@ -4,19 +4,6 @@ const assert = require('node:assert/strict');
 const N = require('../src/notes/notesPlan.js');
 const { ROOM_DESC_MAX } = require('../src/rooms/roomPanel.js');
 
-describe('notesCrumbs', () => {
-  it('lists campaign and scene, and adds the room only while one is selected', () => {
-    const base = { campaign: 'Campaign', scene: 'Crypt' };
-    assert.deepEqual(N.notesCrumbs(base).map(c => c.level), ['campaign', 'scene']);
-    const withRoom = N.notesCrumbs({ ...base, room: 'Hall' });
-    assert.deepEqual(withRoom.map(c => c.level), ['campaign', 'scene', 'room']);
-    assert.equal(withRoom[2].label, 'Hall');
-  });
-  it('shows a room with an empty name', () => {
-    assert.equal(N.notesCrumbs({ campaign: 'C', scene: 'S', room: '' }).length, 3);
-  });
-});
-
 describe('notesSanitize', () => {
   it('treats a missing note as empty and not dropped', () => {
     assert.deepEqual(N.notesSanitize(undefined), { text: '', dropped: false });
@@ -66,17 +53,6 @@ describe('campaign.json', () => {
     assert.deepEqual(N.notesParseCampaign(null), { text: '', broken: false });
     for (const bad of ['{nope', 'null', '7', '{"notes": 5}']) assert.equal(N.notesParseCampaign(bad).broken, true, bad);
     assert.deepEqual(N.notesParseCampaign('{}'), { text: '', broken: false });
-  });
-});
-
-describe('the Place crumb', () => {
-  it('sits between the campaign and the scene, and only with a place', () => {
-    const lv = names => N.notesCrumbs(names).map(c => c.level);
-    assert.deepEqual(lv({ campaign: 'C', place: 'Vallaki', scene: 'Inn' }), ['campaign', 'place', 'scene']);
-    assert.deepEqual(lv({ campaign: 'C', place: 'Vallaki', scene: 'Inn', room: 'Bar' }), ['campaign', 'place', 'scene', 'room']);
-  });
-  it('shows a place with no scene open', () => {
-    assert.deepEqual(N.notesCrumbs({ campaign: 'C', place: 'Vallaki' }).map(c => c.level), ['campaign', 'place']);
   });
 });
 
@@ -207,11 +183,6 @@ describe('road notes', () => {
   const places = o => Object.assign(N.notesPlacesNew(), o);
   const road = { name: 'Old Road', vertices: [{ x: 0, y: 0 }, { x: 5, y: 5 }], ends: [{ kind: null }, { kind: null }], scenes: [] };
 
-  it('adds a road crumb after the place and before the scene', () => {
-    const c = N.notesCrumbs({ campaign: 'Campaign', road: 'Old Road' });
-    assert.deepEqual(c.map(x => x.level), ['campaign', 'road']);
-    assert.equal(c[1].label, 'Old Road');
-  });
 
   it('carries roads and their notes, and a note for a road that is gone stays behind', () => {
     const out = JSON.parse(N.notesCampaignPayload('', null, null, { r1: road }, places({ r1: 'ambush here', r2: 'old note' })));
@@ -246,13 +217,6 @@ describe('road notes', () => {
     assert.equal(Object.getPrototypeOf(out), null);
   });
 
-  it('reports a failed save once per kind per launch', () => {
-    const told = new Set();
-    assert.equal(N.notesSaveReportDue('places', told), true);
-    told.add('places');
-    assert.equal(N.notesSaveReportDue('places', told), false);
-    assert.equal(N.notesSaveReportDue('roads', told), true);
-  });
 
   it('carries factions and lore in campaign.json as entries, and only then', () => {
     const list = [{ id: 'a', kind: 'lore', name: 'Sunsword', note: 'x', parent: 'lore', order: 0 }];

@@ -1,7 +1,7 @@
 ## Step 3 - Set the version
 
-Read `version` from `package.json`. **`CLAUDE.md`'s "When to bump the version" section is the
-authority.** `ship.js` refuses a bump that disagrees with the files touched, so the only call here
+Read `version` from `package.json`. **The "Shipping" section of `.claude/rules/process.md` is
+the authority.** `ship.js` refuses a bump that disagrees with the files touched, so the only call here
 is the size:
 
 - **Patch** for fixes and ordinary changes, **minor** for a notable feature, **major** for a

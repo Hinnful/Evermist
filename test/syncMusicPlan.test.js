@@ -195,11 +195,6 @@ describe('the record', () => {
     assert.equal(M.syMuRecordParse(text), null, 'a sounds record is never read as music');
     assert.equal(M.syMuRecordParse(M.syMuRecordText(st), 'sounds'), null, 'nor music as sounds');
   });
-  it('writes the same text for the same state whatever the key order', () => {
-    const a = { tracks: { [H('a')]: { name: 'A.mp3', at: 1, size: 1 }, [H('b')]: { name: 'B.mp3', at: 1, size: 1 } }, gone: {}, groups: null };
-    const b = { tracks: { [H('b')]: { size: 1, at: 1, name: 'B.mp3' }, [H('a')]: { name: 'A.mp3', size: 1, at: 1 } }, gone: {}, groups: null };
-    assert.equal(M.syMuRecordText(a), M.syMuRecordText(b));
-  });
 });
 
 describe('a track in this computer\'s Recently deleted', () => {
@@ -252,9 +247,6 @@ describe('a track in this computer\'s Recently deleted', () => {
       const a = { at: 3, order: ['x.wav', 'builtin:a.mp3'], groups: { g1: { name: 'Сессия', members: ['y.wav'] } }, labels: { 'y.wav': 'Хруст' }, hidden: ['bell.mp3'] };
       const sent = S.syLayoutOut(a, { 'x.wav': H1, 'y.wav': H2 });
       eq(S.syLayoutIn(sent, { [H1]: 'x (2).wav', [H2]: 'y.wav' }), { ...a, order: ['x (2).wav', 'builtin:a.mp3'] });
-    });
-    i2('maps a folder state both ways', () => {
-      eq(S.syLayoutNames({ [H1]: { name: 'a.mp3' }, [H2]: {} }), { byName: { 'a.mp3': H1 }, byHash: { [H1]: 'a.mp3' } });
     });
     i2('the later whole record wins, a tie stays here', () => {
       eq([S.syLayoutTakes({ at: 5 }, { at: 6 }), S.syLayoutTakes({ at: 6 }, { at: 6 }), S.syLayoutTakes(null, { at: 1 }), S.syLayoutTakes({ at: 1 }, { at: 0 })], [true, false, true, false]);

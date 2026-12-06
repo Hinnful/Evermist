@@ -12,12 +12,6 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ---
 
-### Player fog is Canvas-2D on top, DM fog is PixiJS · `SETTLED`
-The two views deliberately use different fog paths. Every PixiJS approach to the Player
-fog left a faint seam at the edge of animated maps; drawing one continuous 2D layer over
-the whole Player window makes the seam geometrically impossible. The split is
-architectural, not a stopgap. Do not unify the paths.
-
 ### Fog animates by cycling pre-rendered warped frames · `SETTLED`
 The cloud texture is generated once at startup as a set of 512² domain-warped noise frames,
 then crossfaded at runtime while the cloud passes keep drifting spatially. The drift supplies
@@ -27,6 +21,8 @@ full resolution, so pre-rendering moves that cost to startup, a few hundred ms f
 10MB of canvases. Plain texture-sheet cycling without warping, and per-tile UV perturbation,
 were both considered and neither is needed while frame cycling holds up. The warping follows
 Inigo Quilez's domain-warping technique: https://iquilezles.org/articles/warp/
+The startup cost and where the set builds changed later: see "One document builds the cloud texture and
+the rest copy it" and "The cloud set builds in blob workers".
 
 ### Oscillating drift, breathing and rotation · `REJECTED`
 Modulating drift velocity with sine waves, pulsing scale or alpha, and slowly rotating the
@@ -109,15 +105,12 @@ reverted, saved half rooms fall into the reveal `else` and render as **full reve
 most permissive possible failure for a fog tool. A revert must also sweep saved polygons
 `'half'` → `'shroud'`. Fail closed.
 
-### `fogHalfAlpha` is absent from Fog Reset · `SETTLED` (superseded, the setting is gone, see "Fog in every map is gone" in ui-and-control-panel.md)
-It is the only dial in that panel that persists across sessions, so resetting it would
-discard a value dialled in over a session.
-
-### DM cloud pattern is frozen at frame 0 · `WON'T FIX` (until someone sees it)
+### DM cloud pattern is frozen at frame 0 · `WON'T FIX` (moot: see "The DM screen's fog is grey ground with no clouds")
 `cloudPattern` is built once and never refreshed; only the Player rebuilds it per tick. A
 `CanvasPattern` is a snapshot (verified empirically in Electron 43), so every DM
 reveal/shroud crossfade composites a stale frame-0 cloud. DM only, visible only during a
-transition, roughly a one-line fix. Nobody has reported seeing it.
+transition, roughly a one-line fix. Nobody has reported seeing it. Moot since the DM screen's hidden ground
+became flat grey with no clouds and its reveals blend mask to mask.
 
 ### Cloud morph advances by real elapsed time on both paths · `SETTLED` (reversed 2026-08-09)
 The video path fed `cloudFramePos` the per-tick `dt` while the frame throttle was skipping
@@ -186,14 +179,6 @@ a switch where fog appearance can change unwatched, because the fog is thickenin
 its own transition. Anything that changes the cloud texture during the open reveal will read
 as a wash, the same failure the transform ease had.
 
-### The scene name on the Player transition · `REVERTED` (2026-08-09)
-The switch showed the destination scene's name over the fog. Three treatments were built - a
-feathered dark scrim behind it, a glyph-scale halo, and heavy text fitted to the screen width -
-and the surface was cut instead, on product grounds: text over drifting weather reads as
-pasted on however it is styled, and a name on the TV also forces map names to be written around
-spoilers. The name is no longer sent to the Player at all. If it ever returns, it needs its own
-moment rather than a layer over the fog.
-
 ### Every drawing preview reads `POLY_EDGE_COLORS` · `SETTLED` (2026-08-09)
 1.7.7 gave the polygon tool the shared outline table but left `drawCursor` colouring the brush,
 rectangle and circle from its own list, so a rectangle dragged in Shroud previewed blue and
@@ -204,23 +189,6 @@ now read the table, as does the polygon's rubber-band segment to the cursor (mod
 dots stay white deliberately** - they mark where the stroke lands rather than outlining a room,
 so they have to hold against every map. The rule this generalises: anything that previews a room
 takes the room's colour; anything that marks a position does not.
-
-### The About box shows the repo as text, not a link · `SETTLED` (2026-08-09)
-The app gained an About box in 1.7.8 (`src/ui/about.js`, opened from a button beside the shortcut
-legend, absent from the Player view because its whole row is). It shows the mark, the wordmark,
-the tagline, the version and the repo address. **The repo is plain text on purpose:** opening a
-URL from Electron needs `shell.openExternal` and another IPC channel, and a link that looks
-clickable and does nothing is worse than no link. **The version must never be a literal** - it
-arrives from `app.getVersion()` over an `app-version` IPC, so it cannot go stale at the next
-bump; served from a plain browser with no `electronAPI`, the line hides itself rather than
-printing a placeholder. The box builds its own markup at init, because `index.html`'s inline
-script is under a shrink-only guard and is wiring only.
-
-### The splash tagline names prep, not fog · `SETTLED` (2026-08-09)
-"FOG OF WAR FOR THE TABLETOP" described the old positioning and became wrong once the app's
-pitch moved to prep. It now reads "PREPARE LESS, PLAY BETTER". This is the same reframe the
-README rewrite carries, so the two must not drift: the app is a prep tool that also runs
-beautiful maps, and the splash is the first place that claim is made.
 
 ### Video loop seam · `WON'T FIX`
 The seam is in the source Dungeon Alchemist export (last frame ≠ first frame); the app just
@@ -243,10 +211,44 @@ during a commit gate. `_playerPendingVideo` now holds the loading element and
 `dropPendingPlayerVideo()` stops the read before the revoke; the pending flag is handed over where
 `mapVideo` is assigned, not at `oncanplay`, because the seek in between still reads the source.
 The pushes really do overlap: the Player asks for the map again on a timer until one arrives.
-Covered by criterion G in `everything-reaches-the-player.js`, which counts the elements left
-behind - nine without the fix, one with it.
+A since-deleted rig scenario proved it by counting the elements left behind - nine without the fix,
+one with it; no current check counts them.
 
 ---
+
+### Grid and fog colour are undoable · `SETTLED` (2026-10-02)
+They never were, 3.11.0 included: a focused field's own text undo made it look so. They ride the
+same history as light entries with no fog image, one per drag or scrub. With two maps, Ctrl+Z
+reaches the selected column. A successful undo says "Undone", because a note or a colour can
+change with nothing on screen showing it.
+
+### The calibration count rides the map, and arming borrows the panel rather than taking it · `SETTLED` (2026-09-09)
+The count stepper first went in `#context-row`, where it was never once visible: that row hides
+for the whole of calibration, so the control shipped as dead markup. It sits on the map now, on
+the app's own floating surface, under the shape and following it through a pan, a zoom and a
+drag. It carries Done, which was the only way out that nothing on screen offered.
+Arming shuts the control panel because it covers the map's right edge, and shifts the room card
+away for the same reason - **the card's selection is untouched**, so the same card returns on the
+same room, which keeps the selection-only visibility rule intact. Leaving restores the tab that
+was up, unless the DM picked another one meanwhile: `#cp-tabbar` never hides, so that is a real
+click and it wins.
+
+### Hovering Reveal all or Hide all previews it on the DM's map · `SETTLED` (2026-10-25)
+`fogPreview.js` is render-only: Reveal all hides the DM fog layer, Hide all lays a flat fog-colour overlay at the DM fog
+opacity, with no drifting clouds. It changes no fog state, undo or save and sends nothing to the Player; it ends on leave,
+press, click, blur, any key and a fog rebuild, and does nothing in two-maps mode or on the world map. A frame around the map
+area takes the action's colour, green for Reveal and purple for Hide (the colours the lit clouds wear), so it never reads as
+the players' view frame, and fades over 180 ms. Both frames end at the dock's left edge (`dockMapInset`); the players' view
+frame had run under the dock rail.
+
+### Fog in every map is gone: Half shroud and Feather are constants · `SETTLED` (2026-11-08)
+Settings had a "Fog in every map" group with Half shroud (`fogHalfAlpha`) and Feather. Rejected on product grounds: the fog's look
+is the Map settings fog themes alone. Half shroud is a constant 0.5 and the feather is `FOG_FEATHER_RADIUS` (`fog.js`). The previous
+release still reads `evermist.fogHalfAlpha` and `evermist.fogFeather`, so the app neither writes nor clears them, for `/rollback`.
+Fog Reset no longer touches a feather: Weather goes back to No weather and the fog theme to Default.
+
+### Calibration puts the minimap card away in both modes · `SETTLED` (2026-11-28, BACKLOG 316)
+In a two-map column the calibration hint sat under the minimap card. Arming now hides the card (`body.gridcal`, as `body.world` does) in single-map and two-map mode and every exit brings it back, matching how calibration already puts the dock pane and Notes window away because they cover the map. The HUD stays where it was. **Rejected:** moving the HUD sideways, which does not fit beside the card at 1440 wide (card right edge 307 plus HUD 399 exceeds the 716 column); lifting it above the card or to the column top, both of which fix only the waiting state while the HUD follows the square once drawn and could still land on the card.
 
 ## The render loop
 
@@ -271,12 +273,8 @@ the FPS slider was deleted deliberately (see below).
 ### CanvasPattern caching · `REJECTED` (the premise was wrong)
 The backlog carried "cache the cloud pattern" as a perf idea. Tested in Electron 43: a
 pattern made before a redraw still reads the old pixels, so the per-tick rebuild is
-required rather than wasteful.
-
-### Dropping the redundant full-res `mapOffscreen` · `REVERTED` — landmine
-A 2026-06-19 attempt caused a 90% CPU regression and RAM stayed around 3GB. Only revisit
-incrementally, one path at a time, measuring after each. High risk to the TV-critical
-Player path.
+required rather than wasteful. The pattern now feeds only the Player's loading card; the Player's fog
+samples the blend canvas on the GPU.
 
 ### CPU is not the perf problem; memory is · `SETTLED`
 The 1.6.1 batch cut renderer CPU roughly 7× and it solved nothing anyone could feel. It was
@@ -337,7 +335,6 @@ wrongly. On an image map minimizing dropped ~470 MB; on an animated map the read
 ~2.9 GB and did not return on restore. Both sit inside a noise band that is ±470 MB on the
 image path and ±3 GB on the video path, so a single observation attributes nothing — but peak
 working set only ever ratchets up. Do not re-close this from image-map data.
-
 
 ### One document builds the cloud texture and the rest copy it · `SETTLED` (2026-09-11)
 Two-map mode opens four Player documents at once, sharing one renderer process. Each built its own
@@ -485,3 +482,43 @@ then full grey (too grey inside), hatching over hidden ground, colour kept with 
 ### The mode frame's clouds drift faster and its stars twinkle · `SETTLED` (2026-12-03)
 The frame round the row over the toolbar: clouds drift 3-4 times faster; stars twinkle and drift the same way at half the clouds'
 speed, which reads as further off. **Rejected:** still stars, stars at the clouds' speed.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### Player fog is Canvas-2D on top, DM fog is PixiJS · `REVERTED` (replaced by the Player's GPU fog pass)
+**Superseded: the Player's fog is one full-screen PixiJS pass** (`playerFogPass.js`; how it works in
+`docs/architecture/fog.md`, its fog changes in "TV fog changes run per pixel"). The pass covers the
+whole window and masks only inside the map, so no edge exists for a seam to sit on. Keep it on the GPU;
+the old order "do not unify the paths" no longer stands. The original call, kept as history: every PixiJS
+approach then tried left a faint seam at the edge of animated maps, and one continuous 2D layer over the
+whole Player window made that seam impossible.
+
+### `fogHalfAlpha` is absent from Fog Reset · `SETTLED` (superseded, the setting is gone, see "Fog in every map is gone")
+It is the only dial in that panel that persists across sessions, so resetting it would
+discard a value dialled in over a session.
+
+### The scene name on the Player transition · `REVERTED` (2026-08-09)
+The switch showed the destination scene's name over the fog. Three treatments were built - a
+feathered dark scrim behind it, a glyph-scale halo, and heavy text fitted to the screen width -
+and the surface was cut instead, on product grounds: text over drifting weather reads as
+pasted on however it is styled, and a name on the TV also forces map names to be written around
+spoilers. The name is no longer sent to the Player at all. If it ever returns, it needs its own
+moment rather than a layer over the fog.
+
+### Dropping the redundant full-res `mapOffscreen` · `REVERTED` — landmine
+A 2026-06-19 attempt caused a 90% CPU regression and RAM stayed around 3GB. Only revisit
+incrementally, one path at a time, measuring after each. High risk to the TV-critical
+Player path.
+
+### Flat-top hex is gone, with a one-way loss · `REVERTED` (2026-10-02)
+A saved flat-top grid loads as pointy-top through a normaliser in `applyGridConfig`, with no
+error. Its cells need one recalibration, and a rollback does not bring flat-top back.
+
+### The FPS slider · `REVERTED` — deleted outright
+It was a hidden `display:none` row, unreachable since the control-panel redesign, so it was
+removed rather than restored. Deleted: the markup, the wiring, `fpsToFrameInterval` and its 7
+tests, and the `videoFrameIntervalMs` field from the DM→Player `anim-params` message.
+**`videoFrameIntervalMs` itself survives as a `const` = 1000/24 and is live** - `video.js`
+throttles the frame pump on it every frame.

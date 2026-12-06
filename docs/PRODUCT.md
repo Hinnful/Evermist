@@ -10,7 +10,7 @@ app works lives in [ARCHITECTURE.md](ARCHITECTURE.md), why the code is shaped th
 past-tense sentence about something that was tried belongs in DECISIONS.md, not here.
 
 **Status tags:** `SETTLED` (this is the shape, don't redesign it) · `REJECTED` (proposed, then
-ruled out of scope) · `PARKED` (wanted, deferred).
+ruled out of scope) · `PARKED` (wanted, deferred) · `REOPENED` (closed once, now live again).
 
 **Adding an entry:** one heading, a status, and at most a short paragraph. A hook enforces
 that budget.
@@ -63,8 +63,8 @@ Evermist serves offline DMs. No timelines, calendars or family trees; the relati
 already rejected (2026-10-04, DECISIONS.md).
 
 ### The VTT line · `SETTLED` (2026-09-24, narrowed to what reaches the TV; narrowed again 2026-11-10: the pointer's crystal companion also reaches the TV)
-**Nothing but the map, its effects and a picture the DM shows reaches the Player screen.** Map,
-fog, grid, effects, the DM's ping and a room's picture go to the TV. Rooms, notes, controls and
+**Nothing but the map, its effects, a picture the DM shows, the pointer's crystal companion and a running fight's turn order reaches the Player screen.** Map,
+fog, grid, effects, the DM's ping, a room's picture, the crystal companion and the turn order go to the TV. Rooms, notes, controls and
 anything else the DM reads stay on the DM's side. The picture passed the test below on
 2026-09-30: one TV beats a phone handed round six players.
 No tokens and no dice, on either screen.
@@ -184,7 +184,7 @@ An effect marks WHERE an area effect sits so combat stays legible; it is a tool,
 VFX. It is drawn as a flaming border - the shape's outline burning inward with dissolving tongues,
 over a faint fill, with sparks and smoke, and the map grid relit along the zone's edge (one cell deep, in the effect's colour) so covered squares
 stay countable. Clipped to the true shape so a circle stays a circle. Typed by material (fire, acid,
-...), never per-spell: the combinatorics rule out a spell library. The base set is a framework: every damage type as a ground and in the air, which a DM fills with any effect, plus a few special effects (BACKLOG 294, 323), and size is drawn or picked from presets. No metrics on the shape - no rounds, damage or duration, just the
+...), never per-spell: the combinatorics rule out a spell library. The base set is a framework: every damage type as a ground and in the air, which a DM fills with any effect, plus a few special effects (BACKLOG 294), and size is drawn or picked from presets. No metrics on the shape - no rounds, damage or duration, just the
 area. Whole-room fill is out of scope: rare in play, and easier to paint into the map in Dungeon
 Alchemist. Two looks were tried and dropped before this one - a filled seamless "material" per type,
 and a lit interior grid - see DECISIONS.
@@ -259,7 +259,7 @@ Adding it later would be one more folder to walk rather than a migration.
 Groups came back on the DM's call, the scene library's way: New group in the Music pane, a track
 dragged onto a heading, rename by the name, delete hands the tracks back. A group is a name a
 track carries, and the music folder stays flat. Nobody arranges an app's data folder by hand, so a
-subfolder is not a group (`docs/decisions/ui-and-control-panel.md`). Looping has no switch: an
+subfolder is not a group (`docs/decisions/libraries.md`). Looping has no switch: an
 ambient track that stops mid-scene is never what anyone wanted, and the player no longer says
 "loops" about a thing the DM cannot change.
 
@@ -302,7 +302,7 @@ looks (dice, shield, crystal) were rejected as off the app's flat style, and a p
 well-known game's marker. That rejection is about the party marker only; the pointer's faceted,
 morphing crystal companion (2026-11-10) is a separate call and stays a crystal. Tracking visited maps was rejected: a chore with no practical benefit. The mist lifting
 around the marker stays. A toolbar button to place it was refused until the Campaign toolbar had its redesign; the
-"Marker" button now exists (2026-10-30, see "The Campaign bar names Group, Road and Marker" in docs/decisions/ui-and-control-panel.md).
+"Marker" button now exists (2026-10-30, see "The Campaign bar names Group, Road and Marker" in docs/decisions/campaigns.md).
 
 ### Pictures belong to the gallery, never to a room, scene or place · `SETTLED` (2026-10-09)
 A picture shown on the TV is linked to nothing on the map, so one picture serves every scene it is needed in, such as
@@ -358,8 +358,8 @@ took. 4.0.0 marks a group of features that improve play at the table.
 
 ### 4.0.0 is efficient play, 5.0.0 is campaigns · `SETTLED` (2026-10-03)
 4.0.0 gathers what makes the DM's time at the table easier: the fight table and bestiary, the
-ping, My seat, the soundboard and effect presets already shipped toward it. It lands when the
-items marked 4.0 in docs/BACKLOG.md are built, as a README rewrite, the shape 3.0.0 took. A phone
+ping, My seat, the soundboard and effect presets already shipped toward it. It landed when the
+items marked 4.0 in docs/BACKLOG.md were built (those items are closed), as a README rewrite, the shape 3.0.0 took. A phone
 remote is play too but stays out of the gate, because its size is unknown. 5.0.0 widens Evermist
 from running sessions to running a campaign: the world map, notes beyond rooms, and an MCP server.
 Polish and prep items ship as 3.x patches and never hold a major version up.
@@ -373,12 +373,12 @@ server.
 
 ### 5.0.0 is the prep pipeline · `SETTLED` (2026-10-30)
 Supersedes "4.0.0 is efficient play, 5.0.0 is campaigns" and "4.0.0 also carries the world map"
-where they set a 5.0.0 scope. 5.0.0 is the prep pipeline epic (BACKLOG 238-244): the AI assistant
+where they set a 5.0.0 scope. 5.0.0 is the prep pipeline epic (BACKLOG 238-244, all closed): the AI assistant
 preps from a module PDF and maps, notes get a tree, mentions, factions and lore, and one search
 finds anything. The README and GIFs mark the release, the shape 3.0.0 and 4.0.0 took.
 
 ### The First User Experience epic is closed · `SETTLED` (2026-10-25)
-The DM closed it with its done test unrun: no new DM is available to run Sasha's path. The MCP epic is the focus
+The DM closed it with its done test unrun: no new DM was available to run a new DM's path. Four new DMs have since run it. The MCP epic is the focus
 now. A first-use gap a new DM reports comes back as its own item.
 
 ### No release has a planned scope · `SETTLED` (2026-10-13)

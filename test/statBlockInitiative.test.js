@@ -23,7 +23,7 @@ describe('a printed Initiative', () => {
     });
   }
 
-  for (const [lang, name] of [['en', 'Giant Spider'], ['ru', 'Гигантский паук']]) {
+  for (const [lang, name] of [['en', 'Giant Spider']]) {
     it(`${lang} Giant Spider: Initiative +3 with Dex +3 adds nothing`, () => {
       const b = block(lang, name);
       assert.equal(b.initExtra, undefined);

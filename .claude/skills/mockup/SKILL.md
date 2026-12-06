@@ -8,7 +8,7 @@ description: Load whenever the DM asks for UI options or mockups, and BEFORE des
 **The DM picks from pictures, never from words**, so the first answer to a UI question is a
 board. A board is throwaway: it lives outside the app, usually as a private artifact, and is
 exempt from the rig and test gates until the DM picks. It stops at the proposal; building waits
-for the DM's "build it" (CLAUDE.md).
+for the DM's "build it" (`.claude/rules/process.md`, "The loop").
 
 ## The loop
 

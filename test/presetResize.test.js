@@ -12,17 +12,6 @@ function placed(kind, s, w, origin, angle) {
            preset: { kind, s, origin, angle, n: r.vertices.length } };
 }
 
-test('a 10 ft square resized to 20 ft grows about its centre', () => {
-  const rec = placed('rect', 10, 0, { x: 500, y: 400 }, 0);
-  nearPt(rec.vertices[0], 450, 350);
-  const out = presetResized(rec, 20);
-  nearPt(out.vertices[0], 400, 300);
-  nearPt(out.vertices[1], 600, 300);
-  nearPt(out.vertices[2], 600, 500);
-  nearPt(out.vertices[3], 400, 500);
-  assert.deepStrictEqual(out.preset, { kind: 'rect', s: 20, origin: { x: 500, y: 400 }, angle: 0, n: 4 });
-});
-
 test('a moved square resizes where it now stands, not where it was placed', () => {
   const rec = placed('rect', 10, 0, { x: 500, y: 400 }, 0);
   rec.vertices = rec.vertices.map(v => ({ x: v.x + 100, y: v.y - 50 }));

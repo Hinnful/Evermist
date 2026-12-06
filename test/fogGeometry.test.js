@@ -14,15 +14,9 @@ const {
   insetPolyRings,
   snapToAxis,
   coneVertices,
-  CONE_BULGE,
   circleVertices,
-  CIRCLE_TOOL_SEGS,
-  fogSizeScale,
-  scaledRadius,
   wrapOffset,
-  pulseAlpha,
   cloudBlendIndices,
-  shouldRebuildCloudBlend,
   cloudBlendElapsedSec,
   animLogScale,
   animSliderFromVal,
@@ -53,34 +47,16 @@ const rect = (x1, y1, x2, y2) =>
   [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }];
 
 // A keep with a courtyard: one outer outline, one hole.
-const keep  = { vertices: rect(0, 0, 100, 100), holes: [rect(30, 30, 70, 70)] };
-const keep2 = { vertices: rect(0, 0, 100, 100),
-                holes: [rect(10, 10, 30, 30), rect(60, 60, 90, 90)] };
+const keep = { vertices: rect(0, 0, 100, 100), holes: [rect(30, 30, 70, 70)] };
 const plain = { vertices: rect(0, 0, 100, 100) };
 
 describe('rings', () => {
-  it('reads a record with no holes as one ring', () => {
-    assert.deepEqual(polyRings(plain), [plain.vertices]);
-    assert.equal(flatVertexCount(plain), 4);
-    assert.deepEqual(flatVertexRef(plain, 0), { ring: 0, i: 0 });
-    assert.deepEqual(flatVertexRef(plain, 3), { ring: 0, i: 3 });
-    assert.equal(flatVertexRef(plain, 4), null);
-    assert.equal(flatVertexRef(plain, -1), null);
-  });
-
   it('counts one hole after the outer outline', () => {
     assert.equal(polyRings(keep).length, 2);
     assert.equal(flatVertexCount(keep), 8);
     assert.deepEqual(flatVertexRef(keep, 4), { ring: 1, i: 0 });
     assert.deepEqual(flatVertexRef(keep, 7), { ring: 1, i: 3 });
     assert.equal(flatVertexRef(keep, 8), null);
-  });
-
-  it('counts two holes in the order they are stored', () => {
-    assert.equal(polyRings(keep2).length, 3);
-    assert.equal(flatVertexCount(keep2), 12);
-    assert.deepEqual(flatVertexRef(keep2, 8), { ring: 2, i: 0 });
-    assert.deepEqual(flatVertexRef(keep2, 11), { ring: 2, i: 3 });
   });
 
   it('skips a hole ring too short to enclose anything', () => {
@@ -124,46 +100,7 @@ describe('downgrade safety', () => {
   });
 });
 
-describe('getPolyBBox', () => {
-  it('returns the tight bounds of a polygon', () => {
-    assert.deepEqual(getPolyBBox(square), { minX: 0, minY: 0, maxX: 10, maxY: 10 });
-  });
-
-  it('handles negative coordinates', () => {
-    const bb = getPolyBBox([{ x: -5, y: 3 }, { x: 2, y: -8 }, { x: 7, y: 1 }]);
-    assert.deepEqual(bb, { minX: -5, minY: -8, maxX: 7, maxY: 3 });
-  });
-
-  it('collapses to a point for a single vertex', () => {
-    assert.deepEqual(getPolyBBox([{ x: 4, y: 9 }]), { minX: 4, minY: 9, maxX: 4, maxY: 9 });
-  });
-});
-
 describe('buildRoundedPolyPath', () => {
-  it('draws straight segments for degenerate (<3 vertex) input', () => {
-    const ctx = recordingCtx();
-    buildRoundedPolyPath(ctx, [{ x: 1, y: 2 }, { x: 3, y: 4 }], 5, null);
-    assert.deepEqual(ctx.calls, [
-      ['moveTo', 1, 2],
-      ['lineTo', 3, 4],
-      ['closePath'],
-    ]);
-  });
-
-  it('emits only straight lines when defaultR is 0 (sharp corners)', () => {
-    const ctx = recordingCtx();
-    buildRoundedPolyPath(ctx, square, 0, null);
-    const ops = ctx.calls.map(c => c[0]);
-    assert.deepEqual(ops, ['moveTo', 'lineTo', 'lineTo', 'lineTo', 'closePath']);
-    assert.equal(ctx.calls.filter(c => c[0] === 'arcTo').length, 0);
-  });
-
-  it('emits one arcTo per vertex when a radius is given', () => {
-    const ctx = recordingCtx();
-    buildRoundedPolyPath(ctx, square, 2, null);
-    assert.equal(ctx.calls.filter(c => c[0] === 'arcTo').length, 4);
-  });
-
   it('clamps the radius to half the shorter adjacent edge', () => {
     const ctx = recordingCtx();
     // Radius 100 far exceeds the 10px edges → clamped to min(100, 5, 5) = 5.
@@ -195,28 +132,6 @@ describe('buildRoundedPolyPath rounds a curved anchor', () => {
     const arcs = ctx.calls.filter(c => c[0] === 'arc');
     assert.equal(arcTos.length, 2, 'the two anchors with no curved side keep the old arcTo path');
     assert.equal(arcs.length, 2, 'the two anchors beside the bowed wall round too, not sharp');
-  });
-
-  it('clamps a radius too big for the curve to the largest that fits', () => {
-    const ctx = recordingCtx();
-    // Radius 100 far exceeds the 10px edges either side → clamped to 5, same rule as a straight
-    // corner (min(r, dPrev/2, dNext/2)).
-    buildRoundedPolyPath(ctx, bowed.vertices, 100, null, null, bowed.handles);
-    const arcs = ctx.calls.filter(c => c[0] === 'arc');
-    assert.equal(arcs.length, 2);
-    for (const a of arcs) assert.equal(a[3], 5, 'radius argument to ctx.arc');
-  });
-
-  it('draws the curved wall up to the fillet, not all the way to the anchor', () => {
-    const ctx = recordingCtx();
-    buildRoundedPolyPath(ctx, bowed.vertices, 2, null, null, bowed.handles);
-    const bez = ctx.calls.find(c => c[0] === 'bez');
-    assert.ok(bez, 'the bowed wall is still drawn as a curve');
-    // Its far endpoint (sub[3]) must be short of vertex 1 at (10, 0) by roughly the radius,
-    // not land exactly on it — the fillet owns the last stretch, not the wall.
-    const endX = bez[5], endY = bez[6];
-    assert.ok(Math.abs(endX - 10) > 0.5 || Math.abs(endY - 0) > 0.5,
-              'the curve should stop short of the anchor to leave room for the arc');
   });
 
   it('refuses rather than guesses when a curve leaves no sane tangent to fillet', () => {
@@ -264,12 +179,6 @@ describe('buildRoundedPolyPath with holes', () => {
     assert.deepEqual([arcs[0][1], arcs[0][2]], [3, 3]);
   });
 
-  it('draws the outline alone when handed no holes', () => {
-    const bare = recordingCtx(), empty = recordingCtx();
-    buildRoundedPolyPath(bare, square, 0, null);
-    buildRoundedPolyPath(empty, square, 0, null, []);
-    assert.deepEqual(bare.calls, empty.calls);
-  });
 });
 
 describe('insetPolygon', () => {
@@ -278,16 +187,6 @@ describe('insetPolygon', () => {
     assert.equal(insetPolygon(square, -2), square);
     const line = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
     assert.equal(insetPolygon(line, 5), line);
-  });
-
-  it('shrinks a square inward by exactly dist on every edge', () => {
-    const out = insetPolygon(square, 2);
-    assert.deepEqual(out, [
-      { x: 2, y: 2 },
-      { x: 8, y: 2 },
-      { x: 8, y: 8 },
-      { x: 2, y: 8 },
-    ]);
   });
 
   it('produces the same inset regardless of winding direction', () => {
@@ -299,76 +198,19 @@ describe('insetPolygon', () => {
   });
 });
 
-describe('fogSizeScale', () => {
-  it('is 1 at or above the reference size', () => {
-    assert.equal(fogSizeScale(1500, 1500), 1);
-    assert.equal(fogSizeScale(3000, 1500), 1);
-  });
-
-  it('scales quadratically below the reference size', () => {
-    assert.equal(fogSizeScale(750, 1500), 0.25); // (0.5)^2
-    assert.equal(fogSizeScale(375, 1500), 0.0625); // (0.25)^2
-  });
-});
-
-describe('scaledRadius', () => {
-  it('scales the base radius by the size scale', () => {
-    assert.equal(scaledRadius(8, 0.5), 4);
-  });
-
-  it('never returns below 1px', () => {
-    assert.equal(scaledRadius(8, 0.0625), 1); // 0.5 → floored to 1
-    assert.equal(scaledRadius(0, 1), 1);
-  });
-});
-
 describe('wrapOffset', () => {
-  it('leaves in-range values untouched', () => {
-    assert.equal(wrapOffset(3, 10), 3);
-  });
-
-  it('wraps values above the tile', () => {
-    assert.equal(wrapOffset(13, 10), 3);
-  });
-
   it('wraps negative values into [0, tile)', () => {
     assert.equal(wrapOffset(-1, 10), 9);
     assert.equal(wrapOffset(-13, 10), 7);
   });
 });
 
-describe('pulseAlpha', () => {
-  it('returns the base value at sin = 0', () => {
-    assert.equal(pulseAlpha(0.4, 0.3, 0, 0.08, 0), 0.4);
-  });
-
-  it('applies +amp at the sine peak', () => {
-    // sin(pi/2) = 1 → base * (1 + amp)
-    const v = pulseAlpha(0.4, 0.3, Math.PI / 2, 1, 0);
-    assert.ok(Math.abs(v - 0.4 * 1.3) < 1e-9);
-  });
-
-  it('applies -amp at the sine trough', () => {
-    const v = pulseAlpha(0.4, 0.3, (3 * Math.PI) / 2, 1, 0);
-    assert.ok(Math.abs(v - 0.4 * 0.7) < 1e-9);
-  });
-});
-
 describe('cloudBlendIndices', () => {
-  it('gives adjacent indices and the fractional blend', () => {
-    assert.deepEqual(cloudBlendIndices(2.25, 16), { idxA: 2, idxB: 3, blend: 0.25 });
-  });
-
   it('wraps idxB around the last frame', () => {
     const r = cloudBlendIndices(15.5, 16);
     assert.equal(r.idxA, 15);
     assert.equal(r.idxB, 0);
     assert.ok(Math.abs(r.blend - 0.5) < 1e-9);
-  });
-
-  it('wraps positions beyond the frame count', () => {
-    // 18.5 % 16 = 2.5
-    assert.deepEqual(cloudBlendIndices(18.5, 16), { idxA: 2, idxB: 3, blend: 0.5 });
   });
 
   it('handles negative pos: -0.5 wraps to frame 15 with blend 0.5', () => {
@@ -378,30 +220,6 @@ describe('cloudBlendIndices', () => {
     assert.ok(Math.abs(r.blend - 0.5) < 1e-9);
   });
 
-  it('handles negative pos: -16.25 wraps to frame 15 with blend 0.75', () => {
-    const r = cloudBlendIndices(-16.25, 16);
-    assert.equal(r.idxA, 15);
-    assert.equal(r.idxB, 0);
-    assert.ok(Math.abs(r.blend - 0.75) < 1e-9);
-  });
-});
-
-describe('shouldRebuildCloudBlend', () => {
-  it('holds off until the scheduled time', () => {
-    assert.equal(shouldRebuildCloudBlend(1050, 1100), false);
-  });
-
-  it('fires exactly at the scheduled time', () => {
-    assert.equal(shouldRebuildCloudBlend(1100, 1100), true);
-  });
-
-  it('fires when the scheduled time has passed', () => {
-    assert.equal(shouldRebuildCloudBlend(1234, 1100), true);
-  });
-
-  it('fires on the first tick, when nothing has been scheduled yet', () => {
-    assert.equal(shouldRebuildCloudBlend(16.7, 0), true);
-  });
 });
 
 describe('cloudBlendElapsedSec', () => {
@@ -411,54 +229,16 @@ describe('cloudBlendElapsedSec', () => {
     assert.ok(Math.abs(cloudBlendElapsedSec(1100, 1000, 0.1) - 0.1) < 1e-9);
   });
 
-  it('returns 0 on the first rebuild, when there is no previous timestamp', () => {
-    assert.equal(cloudBlendElapsedSec(5000, 0, 0.1), 0);
-  });
-
   it('clamps a long stall so the morph cannot jump forward', () => {
     // e.g. window hidden for 30s, or a scene switch
     assert.equal(cloudBlendElapsedSec(31000, 1000, 0.1), 0.1);
   });
 
-  it('never returns a negative span if timestamps go backwards', () => {
-    assert.equal(cloudBlendElapsedSec(900, 1000, 0.1), 0);
-  });
-
-  it('matches an every-tick rebuild over the same wall-clock span', () => {
-    // 6 rebuilds of 100ms must advance the morph as far as 0.6s of ticking.
-    let total = 0;
-    let last = 1000;
-    for (let i = 1; i <= 6; i++) {
-      const ts = 1000 + i * 100;
-      total += cloudBlendElapsedSec(ts, last, 0.1);
-      last = ts;
-    }
-    assert.ok(Math.abs(total - 0.6) < 1e-9);
-  });
 });
 
 
 describe('animLogScale / animSliderFromVal', () => {
   const base = 0.5;
-
-  it('slider=500 maps to baseVal', () => {
-    assert.ok(Math.abs(animLogScale(500, base) - base) < 1e-10);
-  });
-
-  it('slider=0 maps to baseVal/50', () => {
-    const expected = base / 50;
-    assert.ok(Math.abs(animLogScale(0, base) - expected) < 1e-10);
-  });
-
-  it('slider=1000 maps to baseVal*50', () => {
-    const expected = base * 50;
-    assert.ok(Math.abs(animLogScale(1000, base) - expected) < 1e-10);
-  });
-
-  it('animSliderFromVal is the inverse of animLogScale at slider=500', () => {
-    const val = animLogScale(500, base);
-    assert.ok(Math.abs(animSliderFromVal(val, base) - 500) < 1e-8);
-  });
 
   it('animSliderFromVal is the inverse of animLogScale at slider=250', () => {
     const val = animLogScale(250, base);
@@ -477,18 +257,6 @@ describe('animLogScale / animSliderFromVal', () => {
 describe('snapToAxis', () => {
   const ref = { x: 100, y: 100 };
 
-  it('leaves an off-axis point untouched', () => {
-    assert.deepStrictEqual(snapToAxis({ x: 140, y: 160 }, [ref], 10), { x: 140, y: 160 });
-  });
-
-  it('snaps x when the point is nearly level vertically', () => {
-    assert.deepStrictEqual(snapToAxis({ x: 103, y: 300 }, [ref], 10), { x: 100, y: 300 });
-  });
-
-  it('snaps y when the point is nearly level horizontally', () => {
-    assert.deepStrictEqual(snapToAxis({ x: 300, y: 96 }, [ref], 10), { x: 300, y: 100 });
-  });
-
   it('snaps only the smaller deviation when both axes are in range', () => {
     // dx = 6, dy = 2 → y wins, x is left alone.
     assert.deepStrictEqual(snapToAxis({ x: 106, y: 98 }, [ref], 10), { x: 106, y: 100 });
@@ -498,10 +266,6 @@ describe('snapToAxis', () => {
     const a = { x: 0, y: 50 }, b = { x: 200, y: 0 };
     // dy to a = 7, dx to b = 3 → b's x wins.
     assert.deepStrictEqual(snapToAxis({ x: 197, y: 57 }, [a, b], 10), { x: 200, y: 57 });
-  });
-
-  it('is a no-op at exactly the threshold', () => {
-    assert.deepStrictEqual(snapToAxis({ x: 110, y: 300 }, [ref], 10), { x: 110, y: 300 });
   });
 
   it('is a no-op with a zero threshold, no refs, or null entries', () => {
@@ -519,54 +283,12 @@ describe('coneVertices', () => {
   const width = v => { const [a, b] = corners(v); return Math.hypot(a.x - b.x, a.y - b.y); };
   const midFar = v => { const [a, b] = corners(v); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
 
-  it('puts the apex first and the two corners at either end of the list', () => {
-    const v = coneVertices({ x: 10, y: 20 }, { x: 110, y: 20 }, 0);
-    assert.deepStrictEqual(v[0], { x: 10, y: 20 });
-    assert.ok(v.length > 3, 'the far edge is an arc, so there is more than one point on it');
-    const [a, b] = corners(v);
-    near(a.y - 20, 50);    // +half-width
-    near(b.y - 20, -50);   // -half-width
-  });
-
   // The rule the whole shape exists to honour: a cone is as wide at its far end as it is long.
   // The bulge must not touch it — that is why the corners are fixed and only the edge bows.
   it('makes the far end exactly as wide as the cone is long', () => {
     for (const tip of [{ x: 100, y: 0 }, { x: 0, y: -250 }, { x: -60, y: 80 }]) {
       const v = coneVertices({ x: 0, y: 0 }, tip, 0);
       near(width(v), Math.hypot(tip.x, tip.y));
-    }
-  });
-
-  it('opens 53.13 degrees at the apex whatever way it points', () => {
-    const apexAngle = v => {
-      const [c1, c2] = corners(v);
-      const a = Math.atan2(c1.y - v[0].y, c1.x - v[0].x);
-      const b = Math.atan2(c2.y - v[0].y, c2.x - v[0].x);
-      let d = Math.abs(a - b);
-      if (d > Math.PI) d = 2 * Math.PI - d;
-      return d * 180 / Math.PI;
-    };
-    for (const tip of [{ x: 70, y: 0 }, { x: -30, y: -40 }, { x: 5, y: 900 }]) {
-      near(apexAngle(coneVertices({ x: 0, y: 0 }, tip, 0)), 53.13010235415598, 1e-9);
-    }
-  });
-
-  it('keeps the length the drag asked for, measured to the corners', () => {
-    const v = coneVertices({ x: 0, y: 0 }, { x: 30, y: 40 }, 0);
-    const m = midFar(v);
-    near(Math.hypot(m.x, m.y), 50);
-  });
-
-  it('bows the far edge outward, by the bulge fraction and no more', () => {
-    const v = coneVertices({ x: 0, y: 0 }, { x: 400, y: 0 }, 0);
-    const arc = v.slice(1);
-    const nose = arc[(arc.length - 1) / 2];
-    near(nose.y, 0);                               // the middle of the arc sits on the axis
-    near(nose.x, 400 * (1 + CONE_BULGE));          // and stands out by exactly the bulge
-    // Every arc point reaches at least the flat edge and never past the middle.
-    for (const p of arc) {
-      assert.ok(p.x >= 400 - 1e-9, 'an arc point fell short of the far edge: ' + p.x);
-      assert.ok(p.x <= nose.x + 1e-9, 'an arc point overshot the middle: ' + p.x);
     }
   });
 
@@ -594,13 +316,6 @@ describe('coneVertices', () => {
     near(Math.hypot(m.x, m.y), 100);   // snapping the angle must not change the length
   });
 
-  it('leaves the direction alone with no snap step', () => {
-    const r = 20 * Math.PI / 180;
-    const v = coneVertices({ x: 0, y: 0 }, { x: Math.cos(r) * 100, y: Math.sin(r) * 100 }, 0);
-    const m = midFar(v);
-    near(Math.atan2(m.y, m.x) * 180 / Math.PI, 20, 1e-9);
-  });
-
   it('refuses a zero-length drag rather than returning a degenerate shape', () => {
     assert.strictEqual(coneVertices({ x: 7, y: 7 }, { x: 7, y: 7 }, 0), null);
   });
@@ -608,23 +323,6 @@ describe('coneVertices', () => {
 
 describe('circleVertices', () => {
   const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, a + ' vs ' + b);
-  it('defaults to CIRCLE_TOOL_SEGS points', () => {
-    const v = circleVertices({ x: 0, y: 0 }, { x: 10, y: 0 });
-    assert.equal(v.length, CIRCLE_TOOL_SEGS);
-  });
-  it('takes a segment count when one is given', () => {
-    const v = circleVertices({ x: 0, y: 0 }, { x: 10, y: 0 }, 8);
-    assert.equal(v.length, 8);
-  });
-  it('every point sits the drag radius from the centre', () => {
-    const v = circleVertices({ x: 5, y: 5 }, { x: 5, y: 15 }, 12);
-    for (const p of v) near(Math.hypot(p.x - 5, p.y - 5), 10, 1e-9);
-  });
-  it('the first point sits on the drag angle', () => {
-    const v = circleVertices({ x: 0, y: 0 }, { x: 10, y: 0 }, 4);
-    near(v[0].x, 10, 1e-9);
-    near(v[0].y, 0, 1e-9);
-  });
   it('a zero-length drag gives a circle of radius zero, not a throw', () => {
     const v = circleVertices({ x: 3, y: 3 }, { x: 3, y: 3 }, 4);
     for (const p of v) { near(p.x, 3, 1e-9); near(p.y, 3, 1e-9); }

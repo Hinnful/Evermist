@@ -42,7 +42,7 @@ A one-page site on GitHub Pages would give Evermist a home Google trusts more, a
 Google Search Console to show which searches find it. Parked until GitHub and the listings have
 had a few weeks to show how far they reach on their own.
 Unparked on 2026-11-09 as a one-page home on a domain the project owns, carrying the privacy policy.
-BACKLOG 276 (Google's unverified-app warning) can only close with a privacy policy on a proven domain.
+The privacy policy was then needed to clear Google's unverified-app warning; that warning is gone without it (see "Drive sign-in ships without brand verification" in storage-and-packaging.md).
 
 ### The home page, as built · `SETTLED` (2026-11-28; BACKLOG 289)
 `site/` holds the built static page: English, Russian, privacy in both, 404, sitemap, robots, two link-preview

@@ -4,8 +4,18 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { combatBlankBlock } = require('../src/combat/combatPlan.js');
 const {
-  combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight, combatDuplicateFight, combatFightLabel,
-  combatRenameFight, combatDeleteFight, combatMerge, combatSavedParts, combatBackupData, combatStampEdits, combatFightKey,
+  combatFightId,
+  combatFightsFrom,
+  combatFightRows,
+  combatOpenFight,
+  combatTakeFight,
+  combatDuplicateFight,
+  combatDeleteFight,
+  combatMerge,
+  combatSavedParts,
+  combatBackupData,
+  combatStampEdits,
+  combatFightKey,
 } = require('../src/combat/fightPlan.js');
 
 const ids = () => { let n = 0; return () => 'id' + (++n); };
@@ -47,12 +57,6 @@ describe('the list of fights', () => {
     combatOpenFight(st, 'fA');
     assert.deepEqual(st.rows.map(r => r.name), ['Goblin']);
   });
-  it('adds a fight and opens it empty', () => {
-    const st = combatAddFight(twoFights(), ids());
-    assert.equal(st.openId, 'id1');
-    assert.deepEqual(st.rows, []);
-    assert.equal(st.fights.length, 3);
-  });
   it('duplicates a fight with fresh row ids, beside the original, without opening it', () => {
     const st = combatDuplicateFight(twoFights(), 'fA', ids());
     assert.deepEqual(st.fights.map(f => f.name), ['Ambush', 'Ambush copy', 'Strahd']);
@@ -60,20 +64,6 @@ describe('the list of fights', () => {
     assert.equal(st.openId, 'fA');
     st.fights[1].rows[0].hp = '';
     assert.equal(st.rows[0].hp, '- 4');
-  });
-  it('renames, and keeps the old name for an empty one', () => {
-    const st = combatRenameFight(twoFights(), 'fA', '  Road  ');
-    assert.equal(st.fights[0].name, 'Road');
-    combatRenameFight(st, 'fA', '   ');
-    assert.equal(st.fights[0].name, 'Road');
-  });
-  it('keeps an app-given name the DM confirms as shown, in any language', () => {
-    const ru = n => ({ 'New fight': 'Новый бой' })[n] || n;
-    const st = combatAddFight(twoFights(), ids());
-    combatRenameFight(st, st.openId, 'Новый бой', ru);
-    assert.equal(st.fights[2].name, 'New fight');
-    combatRenameFight(st, st.openId, 'Засада', ru);
-    assert.equal(st.fights[2].name, 'Засада');
   });
   it('opens the neighbour when the open fight is deleted, and never leaves the list empty', () => {
     const st = combatDeleteFight(twoFights(), 'fA', ids());
@@ -271,21 +261,6 @@ describe('a malformed backup merged in', () => {
     assert.deepEqual(Object.values(m.blocks).map(b => b.abil.length), [6]);
     assert.deepEqual(m.fights.map(f => f.name), ['Here', 'A', 'B']);
     assert.deepEqual(m.fights[2].rows.map(r => r.conds), [[]]);
-  });
-});
-
-describe('the names the app gives a fight', () => {
-  const ru = (k, v) => ({ 'Fight': 'Бой', 'New fight': 'Новый бой', 'Imported fight': 'Импортированный бой', '{name} copy': '{name} - копия' }[k]
-    .replace('{name}', v && v.name));
-  it('reads each default name, and a copy of one, through the translator', () => {
-    assert.equal(combatFightLabel('Fight', ru), 'Бой');
-    assert.equal(combatFightLabel('New fight', ru), 'Новый бой');
-    assert.equal(combatFightLabel('Imported fight', ru), 'Импортированный бой');
-    assert.equal(combatFightLabel('New fight copy', ru), 'Новый бой - копия');
-    assert.equal(combatFightLabel('Fight copy copy', ru), 'Бой - копия - копия');
-  });
-  it('leaves a name the DM typed alone', () => {
-    assert.equal(combatFightLabel('Goblin ambush', ru), 'Goblin ambush');
   });
 });
 

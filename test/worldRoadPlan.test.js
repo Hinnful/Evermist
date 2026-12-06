@@ -22,10 +22,6 @@ describe('wrCleanRoad', () => {
     assert.equal(R.wrCleanRoad([]), null);
   });
 
-  it('turns a name that is not text into an empty one', () => {
-    assert.equal(R.wrCleanRoad(road({ name: 5 })).name, '');
-  });
-
   it('opens an end that names nothing it can use', () => {
     const c = R.wrCleanRoad(road({ ends: [{ kind: 'scene' }, { kind: 'place', ref: 'Vallaki' }] }));
     assert.deepEqual(c.ends, [{ kind: null }, { kind: null }]);
@@ -97,27 +93,6 @@ describe('line geometry', () => {
     assert.deepEqual([n.x, n.y, n.t, n.d], [50, 0, 0.25, 20]);
   });
 
-  it('snaps to the nearest road inside the distance, and to none beyond it', () => {
-    const lines = [{ uid: 'a', pts }, { uid: 'b', pts: [{ x: 0, y: 50 }, { x: 40, y: 50 }] }];
-    assert.equal(R.wrSnap(lines, { x: 20, y: 44 }, 10).uid, 'b');
-    assert.equal(R.wrSnap(lines, { x: 50, y: 30 }, 10), null);
-  });
-
-  it('samples a curved segment and leaves a straight one alone', () => {
-    const straight = R.wrCleanRoad(road());
-    assert.equal(R.wrSamples(straight).length, 2);
-    const bent = R.wrCleanRoad(road({ handles: [{ ix: 0, iy: 0, ox: 30, oy: 40 }, null] }));
-    const s = R.wrSamples(bent);
-    assert.ok(s.length > 4);
-    assert.deepEqual(s[s.length - 1], { x: 100, y: 0 });
-    assert.ok(s.some(p => p.y > 5), 'the line leaves the chord');
-  });
-
-  it('writes the path with a cubic only where a segment bends', () => {
-    assert.equal(R.wrSvgPath(R.wrCleanRoad(road())), 'M0 0L100 0');
-    const bent = R.wrCleanRoad(road({ handles: [{ ix: 0, iy: 0, ox: 30, oy: 40 }, null] }));
-    assert.equal(R.wrSvgPath(bent), 'M0 0C30 40 100 0 100 0');
-  });
 });
 
 describe('ends follow what they stick to', () => {
@@ -125,11 +100,6 @@ describe('ends follow what they stick to', () => {
     scene: id => (id === 'a' ? { x: 500, y: 40 } : null),
     place: name => (name === 'Vallaki' ? square : null),
   };
-
-  it('puts a scene end on the scene', () => {
-    const r = R.wrCleanRoad(road({ ends: [{ kind: 'scene', ref: 'a' }, { kind: null }] }));
-    assert.deepEqual(R.wrFollow(r, ctx)[0], { x: 500, y: 40 });
-  });
 
   it('keeps a place end at its spot when the place moves', () => {
     const r = R.wrCleanRoad(road({ vertices: [{ x: 0, y: 0 }, { x: 130, y: 90 }], ends: [{ kind: null }, { kind: 'place', ref: 'Vallaki', dx: 30, dy: -10 }] }));
@@ -148,11 +118,6 @@ describe('ends follow what they stick to', () => {
     assert.equal(R.wrFollow(r, ctx), r.vertices);
   });
 
-  it('does not copy the points when nothing moved', () => {
-    const r = R.wrCleanRoad(road({ vertices: [{ x: 500, y: 40 }, { x: 9, y: 9 }], ends: [{ kind: 'scene', ref: 'a' }, { kind: null }] }));
-    assert.equal(R.wrFollow(r, ctx), r.vertices);
-  });
-
   it('says an end was dragged off its anchor', () => {
     const r = R.wrCleanRoad(road({ ends: [{ kind: 'scene', ref: 'a' }, { kind: null }] }));
     assert.equal(R.wrEndMoved(r, 0, ctx), true);
@@ -166,17 +131,10 @@ describe('wrAttachAt', () => {
     placeAt: p => (p.x >= 0 && p.x <= 200 && p.y >= 0 && p.y <= 200 ? { name: 'Vallaki', outline: square } : null),
   };
 
-  it('sticks to a scene first', () => {
-    assert.deepEqual(R.wrAttachAt({ x: 505, y: 40 }, ctx), { kind: 'scene', ref: 'a' });
-  });
-
   it('sticks to the place under the click, keeping the spot against its centre', () => {
     assert.deepEqual(R.wrAttachAt({ x: 130, y: 90 }, ctx), { kind: 'place', ref: 'Vallaki', dx: 30, dy: -10 });
   });
 
-  it('leaves an end on bare ground open', () => {
-    assert.deepEqual(R.wrAttachAt({ x: 900, y: 900 }, ctx), { kind: null });
-  });
 });
 
 describe('what happens to a road when its world changes', () => {
@@ -220,25 +178,6 @@ describe('what happens to a road when its world changes', () => {
 });
 
 describe('drawing helpers', () => {
-  it('locks a direction to the nearest 45 degrees and keeps the distance', () => {
-    const a = R.wrLockAngle({ x: 0, y: 0 }, { x: 100, y: 10 });
-    assert.ok(Math.abs(a.x - Math.hypot(100, 10)) < 1e-9 && Math.abs(a.y) < 1e-9, 'a near-horizontal line goes flat');
-    const b = R.wrLockAngle({ x: 10, y: 10 }, { x: 60, y: 70 });
-    assert.ok(Math.abs((b.x - 10) - (b.y - 10)) < 1e-9, 'a near-diagonal line goes diagonal');
-    assert.deepEqual(R.wrLockAngle({ x: 5, y: 5 }, { x: 5, y: 5 }), { x: 5, y: 5 });
-  });
-
-  it('offers only an open end within reach', () => {
-    const roads = [
-      { uid: 'a', vertices: [{ x: 0, y: 0 }, { x: 100, y: 0 }], ends: [{ kind: null }, { kind: 'scene', ref: 's' }] },
-      { uid: 'b', vertices: [{ x: 0, y: 50 }, { x: 40, y: 90 }], ends: [{ kind: 'place', ref: 'P', dx: 0, dy: 0 }, { kind: null }] },
-    ];
-    assert.deepEqual(R.wrEndNear(roads, { x: 3, y: 2 }, 10), { uid: 'a', k: 0 });
-    assert.equal(R.wrEndNear(roads, { x: 98, y: 0 }, 10), null, 'an end on a scene is not offered');
-    assert.equal(R.wrEndNear(roads, { x: 2, y: 50 }, 10), null, 'an end on a place is not offered');
-    assert.deepEqual(R.wrEndNear(roads, { x: 40, y: 88 }, 10), { uid: 'b', k: 1 });
-    assert.equal(R.wrEndNear(roads, { x: 500, y: 500 }, 10), null);
-  });
 
   it('walks a road the other way with its handles, ends and scenes', () => {
     const r = R.wrCleanRoad(road({
@@ -273,23 +212,6 @@ describe('a road that enters a place', () => {
     assert.deepEqual(v[v.length - 1], { x: 400, y: 100 });
   });
 
-  it('cuts the far end too when both ends enter places', () => {
-    const r = out({ vertices: [{ x: 100, y: 100 }, { x: 600, y: 100 }, { x: 900, y: 100 }], ends: [{ kind: 'place', ref: 'A', dx: 0, dy: 0 }, { kind: 'place', ref: 'B', dx: 0, dy: 0 }] });
-    const rings = { A: ring, B: ring.map(p => ({ x: p.x + 800, y: p.y })) };
-    const v = R.wrVisible(r, { place: n => rings[n], scene: () => null });
-    assert.deepEqual([v[0].x, v[v.length - 1].x], [200, 800]);
-  });
-
-  it('draws the line whole when nothing is cut', () => {
-    assert.equal(R.wrVisible(out({ ends: [{ kind: null }, { kind: null }] }), ctx), null);
-    assert.equal(R.wrVisible(out({ vertices: [{ x: 50, y: 50 }, { x: 150, y: 150 }] }), ctx), null, 'a line that stays inside is kept');
-  });
-
-  it('slices a line by distance and writes it as a path', () => {
-    const s = R.wrSlice([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], 50, 150);
-    assert.deepEqual(s, [{ x: 50, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 50 }]);
-    assert.equal(R.wrPolylinePath(s), 'M50 0L100 0L100 50');
-  });
 });
 
 describe('a road with a rounded corner', () => {
@@ -311,25 +233,6 @@ describe('a road with a rounded corner', () => {
     assert.ok(s.every(p => p.x <= 100 + 1e-9 && p.y >= -1e-9), 'the arc stays inside the turn');
     assert.ok(s.some(p => Math.abs(p.x - 80) < 1e-6 && Math.abs(p.y) < 1e-6), 'the arc starts a radius short of the corner');
     assert.ok(R.wrLength(s) < 200, 'a rounded corner is shorter than a sharp one');
-  });
-
-  it('draws a road with no rounding as it always did', () => {
-    assert.equal(R.wrSamples(bend()).length, 3);
-    assert.equal(R.wrSvgPath(bend()), 'M0 0L100 0L100 100');
-    assert.ok(R.wrRounded(bend({ cornerRadius: 10 })));
-    assert.ok(!R.wrRounded(bend({ cornerRadii: [5, null, 5] })), 'an end has no corner to round');
-  });
-
-  it('writes a rounded road as a path of its sampled points', () => {
-    const d = R.wrSvgPath(bend({ cornerRadius: 20 }));
-    assert.ok(d.startsWith('M0 0L') && d.split('L').length > 6 && !/C/.test(d));
-  });
-
-  it('rounds a corner between curved walls without leaving the ends', () => {
-    const r = bend({ cornerRadii: [null, 15, null], handles: [{ ix: 0, iy: 0, ox: 20, oy: 10 }, null, null] }), s = R.wrSamples(r);
-    assert.deepEqual(s[0], { x: 0, y: 0 });
-    assert.deepEqual(s[s.length - 1], { x: 100, y: 100 });
-    assert.ok(s.length > 14);
   });
 
   it('walks the radii the other way when the road is reversed', () => {

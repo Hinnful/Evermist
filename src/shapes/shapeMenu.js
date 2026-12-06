@@ -1,6 +1,6 @@
 'use strict';
-// shapeMenu.js — the bar's chevron lists. One list component serves them all: the shapes (this file),
-// the repairs (repairBar.js) and an effect's sizes (effectsRow.js) each hand it rows and what a pick
+// shapeMenu.js — the bar's chevron lists. One list component serves them all: the shapes (this file)
+// and the Effects shape and size lists (effectsRow.js) each hand it rows and what a pick
 // does. A chevron beside a button opens its list, and so does a right-click on the Shape button
 // (dm-ui skill).
 //

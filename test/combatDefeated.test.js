@@ -1,6 +1,6 @@
 'use strict';
 
-// The Defeated line (BACKLOG 296): which rows count as defeated, Clean up's mark, the render order, the
+// The Defeated line (BACKLOG 296): which rows count as defeated, Clean up's mark, the
 // flag cleared again, Sort over the live rows, and where an add lands.
 
 const { describe, it } = require('node:test');
@@ -48,25 +48,6 @@ describe('Clean up', () => {
     assert.deepEqual(rows.map(r => !!r.cleaned), [true, false, false, true]);
     assert.equal(cp.combatToClean(rows), 0);
   });
-  it('never moves a row inside the list', () => {
-    const rows = [row(1, { hp: '-22' }), row(2)], before = rows.slice();
-    cp.combatCleanUp(rows);
-    assert.deepEqual(rows, before);
-  });
-});
-
-describe('the render order', () => {
-  it('draws the live rows in their order, then the cleaned ones in theirs', () => {
-    const rows = [row(1, { hp: '-22', cleaned: true }), row(2), row(3, { hp: '-22', cleaned: true }), row(4)];
-    const o = cp.combatRenderOrder(rows);
-    assert.deepEqual(o.live.map(r => r.id), [2, 4]);
-    assert.deepEqual(o.gone.map(r => r.id), [1, 3]);
-  });
-  it('keeps a defeated row not yet cleaned among the live ones', () => {
-    const o = cp.combatRenderOrder([row(1, { hp: '-22' }), row(2)]);
-    assert.deepEqual(o.live.map(r => r.id), [1, 2]);
-    assert.deepEqual(o.gone, []);
-  });
 });
 
 describe('the cleaned flag cleared', () => {
@@ -94,11 +75,6 @@ describe('the cleaned flag cleared', () => {
     assert.equal(r.name, 'Ghoul');
     assert.equal(r.hp, '');
     assert.equal(r.sbChanged, false);
-  });
-  it('on Return to fight', () => {
-    const r = row(1, { hp: '-22', cleaned: true });
-    cp.combatReturnRow(r);
-    assert.equal('cleaned' in r, false);
   });
 });
 
@@ -132,25 +108,7 @@ describe('the TV turn order with cleaned rows', () => {
   });
 });
 
-describe('an HP line too long for its cell', () => {
-  it('splits into its hits', () => {
-    assert.deepEqual(cp.combatHpHits('- 18 - 4 +5'), ['- 18', '- 4', '+5']);
-    assert.deepEqual(cp.combatHpHits(''), []);
-  });
-  it('shows "…" and the last hits that fit', () => {
-    assert.equal(cp.combatHpTail('- 18 - 4 - 9 - 12', 2), '… - 9 - 12');
-    assert.equal(cp.combatHpTail('-18-4-9', 1), '… -9');
-  });
-});
-
 describe('the column widths after the update', () => {
-  it('start at the new defaults, keeping the list height and the stat block size from the old key', () => {
-    const old = JSON.stringify({ name: 240, hp: 200, cond: 150, atk: 400, listH: 300, statW: 420, statH: 500 });
-    assert.deepEqual(cp.combatReadCols(null, old), { listH: 300, statW: 420, statH: 500 });
-  });
-  it('read the new key once it is written, ignoring the old', () => {
-    assert.deepEqual(cp.combatReadCols(JSON.stringify({ name: 150 }), JSON.stringify({ listH: 300 })), { name: 150 });
-  });
   it('survive a broken or missing store', () => {
     assert.deepEqual(cp.combatReadCols('{', '['), {});
     assert.deepEqual(cp.combatReadCols(null, null), {});

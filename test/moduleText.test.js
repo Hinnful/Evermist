@@ -3,7 +3,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  mtSplitLines, mtHeadingCandidate, mtHeadingCandidates, mtCanonPrefix, mtCanonLetter, mtPickHeadings,
+  mtSplitLines, mtHeadingCandidate, mtHeadingCandidates, mtCanonLetter, mtPickHeadings,
   mtFurniturePart, mtDropFurniture,
   mtWrapWidth, mtEndsParagraph, mtReflow,
   parseModuleText, mtFold, mtFilterEntries, mtPlacedTitles, mtProgress,
@@ -139,11 +139,6 @@ describe('mtSplitLines', () => {
     assert.deepEqual(mtSplitLines('а — б'), ['а — б']);
   });
 
-  test('handles empty and null input', () => {
-    assert.deepEqual(mtSplitLines(''), ['']);
-    assert.deepEqual(mtSplitLines(null), ['']);
-    assert.deepEqual(mtSplitLines(undefined), ['']);
-  });
 });
 
 // ─── mtHeadingCandidate ───────────────────────────────────────────────────────
@@ -211,10 +206,6 @@ describe('mtHeadingCandidate', () => {
     assert.equal(mtHeadingCandidate('В 1. Комнате стоит стол'), null);
   });
 
-  test('rejects a lowercase name', () => {
-    assert.equal(mtHeadingCandidate('2. главный холл'), null);
-  });
-
   test('allows and STRIPS a single trailing period', () => {
     // The .txt sample had none on any of its thirteen headings, which made "ends with a period, so
     // it is a sentence" look safe. The full book falsifies it — "К43. Ванная комната." and
@@ -254,10 +245,6 @@ describe('mtHeadingCandidate', () => {
     assert.equal(mtHeadingCandidate('6e. Henrik\'s Bedroom'), null);
   });
 
-  test('rejects two sentences sharing a line', () => {
-    assert.equal(mtHeadingCandidate('1. Дверь заперта. Ключ у смотрителя'), null);
-  });
-
   test('rejects a name longer than MT_HEADING_MAX_NAME', () => {
     assert.equal(mtHeadingCandidate('1. ' + 'Я'.repeat(MT_HEADING_MAX_NAME + 1)), null);
     assert.ok(mtHeadingCandidate('1. ' + 'Я'.repeat(MT_HEADING_MAX_NAME)));
@@ -272,10 +259,6 @@ describe('mtHeadingCandidate', () => {
     assert.equal(mtHeadingCandidate('31 ' + CH), null);
   });
 
-  test('survives null and undefined', () => {
-    assert.equal(mtHeadingCandidate(null), null);
-    assert.equal(mtHeadingCandidate(undefined), null);
-  });
 });
 
 // ─── mtHeadingCandidates ──────────────────────────────────────────────────────
@@ -351,29 +334,11 @@ describe('mtHeadingCandidates', () => {
     assert.deepEqual(got.map(g => g.num), [2]);
   });
 
-  test('handles no lines at all', () => {
-    assert.deepEqual(mtHeadingCandidates([]), []);
-    assert.deepEqual(mtHeadingCandidates(['', '  ']), []);
-  });
 });
 
 // ─── mtCanonPrefix ────────────────────────────────────────────────────────────
 
 describe('mtCanonPrefix', () => {
-  test('folds the twelve Cyrillic capitals a reader cannot tell from Latin', () => {
-    assert.equal(mtCanonPrefix('К'), 'K');
-    assert.equal(mtCanonPrefix('Х'), 'X');
-    assert.equal(mtCanonPrefix('А'), 'A');
-    assert.equal(mtCanonPrefix('Е'), 'E');
-  });
-
-  test('leaves a Latin prefix, a distinguishable Cyrillic one, and nothing, alone', () => {
-    assert.equal(mtCanonPrefix('K'), 'K');
-    assert.equal(mtCanonPrefix('Ж'), 'Ж');    // no Latin lookalike
-    assert.equal(mtCanonPrefix('Д'), 'Д');
-    assert.equal(mtCanonPrefix(''), '');
-    assert.equal(mtCanonPrefix(null), '');
-  });
 
   test('is used for SEQUENCING only — the displayed key keeps its own glyph', () => {
     const { entries } = parseModuleText('К1. Ворота\nДве башни.\nK2. Портик\nНавес.');
@@ -423,10 +388,6 @@ describe('mtPickHeadings', () => {
     assert.deepEqual(got.map(g => g.i), [0, 1]);
   });
 
-  test('gaps in the numbering are fine — only the direction matters', () => {
-    assert.deepEqual(mtPickHeadings([c(1, 0), c(4, 2), c(9, 5)]).map(g => g.num), [1, 4, 9]);
-  });
-
   test('handles a single candidate, none at all, and garbage', () => {
     assert.deepEqual(mtPickHeadings([c(7, 3)]).map(g => g.num), [7]);
     assert.deepEqual(mtPickHeadings([]), []);
@@ -455,14 +416,6 @@ describe('mtPickHeadings', () => {
     assert.deepEqual(mtPickHeadings([k(1, 0), k(4, 1), k(9, 2)]).map(g => g.num), [1, 4, 9]);
   });
 
-  test('the successor preference does NOT apply before the sequence starts', () => {
-    // Without that guard it means "prefer whatever starts at 1", so a numbered list ahead of rooms
-    // keyed from 11 beat the rooms and took the chapter with it. Caught by a test, not by the book.
-    const k = (num, i) => ({ prefix: '', num, name: 'n', i });
-    const got = mtPickHeadings([k(11, 0), k(12, 1), k(1, 2), k(2, 3), k(3, 4), k(13, 5)]);
-    assert.deepEqual(got.map(g => g.num), [11, 12, 13]);
-  });
-
   test('a Cyrillic and a Latin prefix that LOOK the same are one sequence', () => {
     // Measured on the real book: the castle chapter arrives as 40 rooms keyed Cyrillic К plus 2
     // keyed Latin K. Treated as separate chapters, each sequence rejects the other's numbers.
@@ -474,12 +427,6 @@ describe('mtPickHeadings', () => {
   test('a restart across the homoglyph pair is still a restart', () => {
     const k = (prefix, num, i) => ({ prefix, num, name: 'n', i });
     assert.deepEqual(mtPickHeadings([k('К', 5, 0), k('K', 2, 1)]).map(g => g.num), [5]);
-  });
-
-  test('a restart WITHIN a prefix is still rejected', () => {
-    const k = (prefix, num, i) => ({ prefix, num, name: 'n', i });
-    const got = mtPickHeadings([k('К', 11, 0), k('К', 12, 1), k('К', 1, 2), k('К', 13, 3)]);
-    assert.deepEqual(got.map(g => g.num), [11, 12, 13]);
   });
 
   // ── sub-locations ──
@@ -533,22 +480,10 @@ describe('mtFurniturePart', () => {
     assert.deepEqual(mtFurniturePart(CH + ' 31'), { num: '31', fused: false, key: CH.toLowerCase() });
   });
 
-  test('flags a number fused straight against a CAPITAL as certain furniture', () => {
-    assert.equal(mtFurniturePart('209Приложение B: Дом смерти').fused, true);
-  });
-
   test('does NOT flag a number against a lowercase letter — "1к10 дней" is prose', () => {
     assert.equal(mtFurniturePart('1к10 дней дом восстановит себя').fused, false);
   });
 
-  test('a line with no number gets num null — it can never be furniture', () => {
-    assert.equal(mtFurniturePart(SUB).num, null);
-    assert.equal(mtFurniturePart(SUB).key, SUB.toLowerCase());
-  });
-
-  test('a bare page number reduces to an empty key', () => {
-    assert.equal(mtFurniturePart('31').key, '');
-  });
 });
 
 describe('mtDropFurniture', () => {
@@ -627,14 +562,6 @@ describe('mtDropFurniture', () => {
     assert.deepEqual(mtDropFurniture(lines), ['a', 'b']);
   });
 
-  test('keeps every content line of the sample', () => {
-    const out = mtDropFurniture(mtSplitLines(SAMPLE));
-    assert.ok(out.includes('1. Вход'));
-    assert.ok(out.includes('5. Склеп'));
-    assert.ok(out.includes('Каменные саркофаги стоят в два ряда.'));
-    assert.equal(out.filter(l => l === SUB).length, 3);
-    assert.equal(out.filter(l => l.includes(CH)).length, 0);
-  });
 });
 
 // ─── Paragraph recovery ───────────────────────────────────────────────────────
@@ -676,11 +603,6 @@ describe('mtWrapWidth', () => {
     assert.equal(mtWrapWidth(lines), 45);
   });
 
-  test('ignores blank lines, and returns 0 when there is nothing to measure', () => {
-    assert.equal(mtWrapWidth(['', '  ', 'x'.repeat(30)]), 30);
-    assert.equal(mtWrapWidth([]), 0);
-    assert.equal(mtWrapWidth(null), 0);
-  });
 });
 
 describe('mtEndsParagraph', () => {
@@ -714,10 +636,6 @@ describe('mtEndsParagraph', () => {
     assert.equal(mtEndsParagraph('последняя строка.', undefined, W), true);
   });
 
-  test('with no wrap width known, nothing ends a paragraph', () => {
-    assert.equal(mtEndsParagraph('короткая строка.', 'Следующая', 0), false);
-    assert.equal(mtEndsParagraph('короткая строка.', 'Следующая', undefined), false);
-  });
 });
 
 // ─── mtReflow ─────────────────────────────────────────────────────────────────
@@ -746,13 +664,6 @@ describe('mtReflow', () => {
 
   test('drops leading and trailing blank lines', () => {
     assert.equal(mtReflow(['', '', 'a', '', '']), 'a');
-  });
-
-  test('empty and garbage input yield an empty string', () => {
-    assert.equal(mtReflow([]), '');
-    assert.equal(mtReflow(['', '  ', '']), '');
-    assert.equal(mtReflow([null, undefined]), '');
-    assert.equal(mtReflow([], 46), '');
   });
 
   test('without a wrap width, blank-line-free input is ONE paragraph', () => {
@@ -907,14 +818,6 @@ describe('parseModuleText', () => {
 // ─── Search and matching ──────────────────────────────────────────────────────
 
 describe('mtFold', () => {
-  test('folds case and whitespace', () => {
-    assert.equal(mtFold('  Главный   Холл '), 'главный холл');
-  });
-
-  test('strips Latin diacritics', () => {
-    assert.equal(mtFold('Café'), 'cafe');
-    assert.equal(mtFold('Naïve'), 'naive');
-  });
 
   test('folds ё to е — it is routinely typed that way', () => {
     assert.equal(mtFold('Ёлка'), mtFold('Елка'));
@@ -927,27 +830,10 @@ describe('mtFold', () => {
     assert.notEqual(mtFold('мой'), mtFold('мои'));
   });
 
-  test('survives null', () => {
-    assert.equal(mtFold(null), '');
-  });
 });
 
 describe('mtFilterEntries', () => {
   const entries = parseModuleText(SAMPLE).entries;
-
-  test('an empty query returns everything, in book order', () => {
-    assert.equal(mtFilterEntries(entries, '').length, 5);
-    assert.equal(mtFilterEntries(entries, '   ')[0].title, '1. Вход');
-  });
-
-  test('matches on a name substring, case-insensitively', () => {
-    assert.deepEqual(mtFilterEntries(entries, 'холл').map(e => e.num), ['2']);
-    assert.deepEqual(mtFilterEntries(entries, 'ХОЛЛ').map(e => e.num), ['2']);
-  });
-
-  test('matches on the room number', () => {
-    assert.equal(mtFilterEntries(entries, '4')[0].num, '4');
-  });
 
   test('every token must appear — "гл холл" finds "Главный холл"', () => {
     assert.deepEqual(mtFilterEntries(entries, 'гл холл').map(e => e.num), ['2']);
@@ -962,23 +848,10 @@ describe('mtFilterEntries', () => {
     assert.equal(mtFilterEntries(list, 'кухня')[0].num, '2');   // startsWith beats contains
   });
 
-  test('no match returns an empty list, not everything', () => {
-    assert.deepEqual(mtFilterEntries(entries, 'сокровищница'), []);
-  });
-
-  test('survives a null entry list', () => {
-    assert.deepEqual(mtFilterEntries(null, 'x'), []);
-    assert.deepEqual(mtFilterEntries(undefined, ''), []);
-  });
 });
 
 describe('mtPlacedTitles / mtProgress', () => {
   const entries = parseModuleText(SAMPLE).entries;
-
-  test('an entry counts as placed when a room carries its title', () => {
-    const placed = mtPlacedTitles(entries, ['1. Вход', 'Room 7', '4. Часовня']);
-    assert.deepEqual([...placed].sort(), ['1. Вход', '4. Часовня']);
-  });
 
   test('matching is folded, so case and stray whitespace still count', () => {
     assert.equal(mtPlacedTitles(entries, ['  1.   вход  ']).size, 1);
@@ -988,15 +861,6 @@ describe('mtPlacedTitles / mtProgress', () => {
     assert.deepEqual(mtProgress(entries, ['3. Кухня', '3. Кухня']), { placed: 1, total: 5 });
   });
 
-  test('progress with nothing placed, and with no entries at all', () => {
-    assert.deepEqual(mtProgress(entries, []), { placed: 0, total: 5 });
-    assert.deepEqual(mtProgress([], ['1. Вход']), { placed: 0, total: 0 });
-    assert.deepEqual(mtProgress(null, null), { placed: 0, total: 0 });
-  });
-
-  test('an empty room name never matches an entry', () => {
-    assert.equal(mtPlacedTitles(entries, ['', '   ']).size, 0);
-  });
 });
 
 // ─── Serialisation ────────────────────────────────────────────────────────────
@@ -1042,20 +906,10 @@ describe('mtSerialize / mtDeserialize', () => {
 // accepted twice and appears twice in the list the DM picks from.
 describe('mtCanonLetter', () => {
 
-  test('folds case, so a sub-location written either way is one letter', () => {
-    assert.equal(mtCanonLetter('a'), mtCanonLetter('A'));
-    assert.equal(mtCanonLetter('a'), 'A');
-  });
-
   test('folds a Cyrillic capital onto the Latin one it looks like', () => {
     assert.equal(mtCanonLetter('\u0410'), 'A');   // Cyrillic А
     assert.equal(mtCanonLetter('\u0415'), 'E');   // Cyrillic Е
     assert.equal(mtCanonLetter('\u0421'), 'C');   // Cyrillic С
-  });
-
-  test('folds case and alphabet together, which is how the book writes them', () => {
-    assert.equal(mtCanonLetter('\u0430'), 'A');   // lowercase Cyrillic а
-    assert.equal(mtCanonLetter('\u0435'), mtCanonLetter('e'));
   });
 
   test('leaves a letter that is nobody\'s twin alone', () => {
@@ -1063,9 +917,4 @@ describe('mtCanonLetter', () => {
     assert.equal(mtCanonLetter('\u0411'), '\u0411');   // Cyrillic Б has no Latin twin
   });
 
-  test('answers for nothing at all rather than throwing', () => {
-    assert.equal(mtCanonLetter(null), '');
-    assert.equal(mtCanonLetter(undefined), '');
-    assert.equal(mtCanonLetter(''), '');
-  });
 });

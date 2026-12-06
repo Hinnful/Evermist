@@ -259,7 +259,8 @@ still sit half a square out of phase.
 
 The geometry is five steps and lives in `vttPlan.js`, entirely separate from the app. Wall
 segments are unioned with the portals that fill their gaps, because walls alone have a hole at
-every opening and are not a closed plan. Edges are split where one wall meets another
+every opening and are not a closed plan. Endpoints that nearly coincide are snapped into one
+node. Edges are split where one wall meets another
 mid-span. Then the enclosed faces are walked, and each is classified by which direction it
 winds: one way is a room, the other is the outline of the whole building.
 

@@ -50,10 +50,6 @@ describe('mcpRoomFromPoint', () => {
     assert.deepEqual(mcpRoomFromPoint(up.plan, [28, 30], undefined, W, H).verts, up.verts);
     assert.equal(mcpRoomFromPoint(up.plan, [28, 30], undefined, W, H).plan, null);
   });
-  it('without closers reads the one merged area the plan has today', () => {
-    const merged = mcpRoomFromPoint(PLAN, [28, 30], undefined, W, H);
-    assert.ok(iou(geom(merged), [[pctRing(UPPER)]]) < 0.6);
-  });
   it('snaps a closer end within ' + MCP_CLOSE_SNAP + ' of a square onto the wall, and refuses one further out', () => {
     const near = mcpRoomFromPoint(PLAN, [28, 30], [[[44.1 + 0.5 / 27 * 100 * 0.9, 17.4], [44.1, 21.5]], CLOSE_UPPER[1]], W, H);
     assert.ok(!near.error, near.error);

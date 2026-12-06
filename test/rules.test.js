@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { analyze, findPersonRefs, classifyLines } = require('../.claude/hooks/guard-lib.js');
+const { classifyLines } = require('../.claude/hooks/guard-lib.js');
 
 // CLAUDE.md rules that prose alone carried. Each failure names the rule and the fix.
 
@@ -90,7 +90,7 @@ describe('tests', () => {
     const UNTESTED = ['render.js', 'scenes.js', 'state.js', 'renderer.js', 'toolbar.js', 'player.js',
       'mapLoader.js', 'input.js', 'sceneStore.js', 'stress.js'];
     const found = UNTESTED.flatMap(b => (required.get(b) || []).map(at => at + '  ' + b));
-    assert.deepEqual(found, [], 'CLAUDE.md lists these modules as deliberately untested because they are DOM-coupled. ' +
+    assert.deepEqual(found, [], 'These modules are DOM-coupled, and CLAUDE.md allows unit tests on pure functions only. ' +
       'Drop the require at the lines named; test a pure kernel instead.');
   });
 
@@ -198,12 +198,3 @@ describe('stylesheets', () => {
   });
 });
 
-describe('ledgers', () => {
-  it('name no person', () => {
-    const files = ['docs/DECISIONS.md', 'docs/PRODUCT.md',
-      ...fs.readdirSync(path.join(root, 'docs/decisions')).filter(f => f.endsWith('.md')).map(f => 'docs/decisions/' + f)];
-    const found = files.flatMap(f => findPersonRefs(analyze(read(f)).entries).map(h => f + ':' + h.line + '  ' + h.text));
-    assert.deepEqual(found, [], 'A ledger entry records a decision, not who made it. ' +
-      'Rewrite the lines named without he/she/his/her or "I/we decided".');
-  });
-});

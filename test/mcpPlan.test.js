@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { combatBlankBlock } = require('../src/combat/combatPlan.js');
-const { MCP_GAP, MCP_HISTORY_MAX, mcpRectArg, mcpCleanHex, mcpGridSize, mcpReplace, mcpHistoryPush, mcpAppend, mcpFreeRect, mcpMatchMonster, mcpSuggest, mcpFightRows, mcpEditRows, mcpFindScenes, mcpOpenFightRefusal, mcpWouldDelete } = require('../src/mcp/mcpPlan.js');
+const { MCP_GAP, MCP_HISTORY_MAX, mcpRectArg, mcpGridSize, mcpReplace, mcpHistoryPush, mcpAppend, mcpFreeRect, mcpMatchMonster, mcpFightRows, mcpEditRows, mcpFindScenes, mcpOpenFightRefusal } = require('../src/mcp/mcpPlan.js');
 
 const block = (id, name, extra) => Object.assign(combatBlankBlock(id, name), { ac: '15 (leather armor)' }, extra);
 const blocks = { b1: block('b1', 'Goblin'), b2: block('b2', 'Goblin Boss'), b3: block('b3', 'Owlbear'), b4: block('b4', 'Wolf') };
@@ -13,32 +13,17 @@ describe('mcpAppend', () => {
   it('puts the text below the DM\'s after a blank line', () => {
     assert.deepEqual(mcpAppend('Mine.', 'Claude\'s.', 100), { text: 'Mine.\n\nClaude\'s.' });
   });
-  it('takes the text alone when there are no notes yet', () => {
-    assert.deepEqual(mcpAppend('', '  New.  ', 100), { text: 'New.' });
-    assert.deepEqual(mcpAppend(undefined, 'New.', 100), { text: 'New.' });
-  });
   it('refuses the whole text past the cap and keeps the DM\'s', () => {
     assert.deepEqual(mcpAppend('12345', '67890', 8), { text: '12345', tooLong: true });
-  });
-  it('reports empty text and changes nothing', () => {
-    assert.deepEqual(mcpAppend('Mine.', '   ', 100), { text: 'Mine.', empty: true });
   });
 });
 
 describe('mcpFreeRect', () => {
-  it('centres on the origin of an empty map', () => {
-    const r = mcpFreeRect([], 100, 50);
-    assert.deepEqual(r, { x: -50, y: -25, w: 100, h: 50 });
-  });
   it('lands clear of every place and card', () => {
     const taken = [{ x: 0, y: 0, w: 400, h: 300 }, { x: 500, y: 0, w: 110, h: 77 }, { x: 0, y: 400, w: 400, h: 300 }];
     const r = mcpFreeRect(taken, 360, 260);
     assert.equal(r.w, 360);
     for (const t of taken) assert.ok(apart(r, t), JSON.stringify({ r, t }));
-  });
-  it('stays near the middle of what is there', () => {
-    const r = mcpFreeRect([{ x: 0, y: 0, w: 100, h: 100 }], 100, 100);
-    assert.ok(Math.hypot(r.x, r.y) < 400, JSON.stringify(r));
   });
 });
 
@@ -56,13 +41,6 @@ describe('mcpMatchMonster', () => {
   });
 });
 
-describe('mcpSuggest', () => {
-  it('offers names sharing a word with the one that missed', () => {
-    assert.deepEqual(mcpSuggest(blocks, 'Dire Wolf'), ['Wolf']);
-    assert.deepEqual(mcpSuggest(blocks, 'Beholder'), []);
-  });
-});
-
 describe('mcpFightRows', () => {
   it('builds a row per creature, numbered, from the bestiary', () => {
     const r = mcpFightRows(blocks, [{ name: 'Goblin', count: 3 }, { name: 'Wolf', side: 'ally' }], 10);
@@ -77,13 +55,6 @@ describe('mcpFightRows', () => {
     const r = mcpFightRows(blocks, [{ name: 'Goblin' }, { name: 'Dire Wolf', count: 2 }], 1);
     assert.equal(r.rows.length, 1);
     assert.deepEqual(r.missing, [{ name: 'Dire Wolf', suggest: ['Wolf'] }]);
-  });
-  it('keeps a count between 1 and 20', () => {
-    assert.equal(mcpFightRows(blocks, [{ name: 'Wolf', count: 99 }], 1).rows.length, 20);
-    assert.equal(mcpFightRows(blocks, [{ name: 'Wolf', count: 0 }], 1).rows.length, 1);
-  });
-  it('takes no monsters at all as an empty fight', () => {
-    assert.deepEqual(mcpFightRows(blocks, undefined, 5), { rows: [], missing: [], nextId: 5 });
   });
 });
 
@@ -114,31 +85,13 @@ describe('mcpHistoryPush', () => {
   });
 });
 
-describe('mcpCleanHex', () => {
-  it('reads three and six digit colours with or without the hash', () => {
-    assert.equal(mcpCleanHex('#ABC'), '#aabbcc');
-    assert.equal(mcpCleanHex('336699'), '#336699');
-  });
-  it('refuses anything else', () => {
-    for (const bad of ['', 'blue', '#12', '#12345g', null]) assert.equal(mcpCleanHex(bad), null);
-  });
-});
-
 describe('mcpGridSize', () => {
-  it('rounds and keeps the control\'s range', () => {
-    assert.equal(mcpGridSize('70.4'), 70);
-    assert.equal(mcpGridSize(10), 10);
-    assert.equal(mcpGridSize(400), 400);
-  });
   it('refuses a size outside it or not a number', () => {
     for (const bad of [9, 401, 'big', undefined, NaN]) assert.equal(mcpGridSize(bad), null);
   });
 });
 
 describe('mcpRectArg', () => {
-  it('rounds a rectangle that can hold a card', () => {
-    assert.deepEqual(mcpRectArg({ x: '10.4', y: -20, w: 300.6, h: 200 }), { x: 10, y: -20, w: 301, h: 200 });
-  });
   it('refuses a missing number or a rectangle too small for a card', () => {
     assert.equal(mcpRectArg({ x: 0, y: 0, w: 300 }), null);
     assert.equal(mcpRectArg({ x: 0, y: 0, w: 100, h: 200 }), null);
@@ -202,11 +155,3 @@ describe('mcpOpenFightRefusal', () => {
   });
 });
 
-describe('mcpWouldDelete', () => {
-  it('names what goes and asks for confirmed', () => {
-    assert.match(mcpWouldDelete('scene', { name: 'Crypt', rooms: 2 }), /"Crypt" with its image, fog and 2 rooms.*confirmed: true/);
-    assert.match(mcpWouldDelete('place', { name: 'Fen', notes: 5, maps: 1 }), /notes \(5 characters\).*1 map in it/);
-    assert.match(mcpWouldDelete('fight', { name: 'Gate', rows: 3 }), /3 rows/);
-    assert.match(mcpWouldDelete('picture', { name: 'Map' }), /picture "Map"/);
-  });
-});

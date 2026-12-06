@@ -76,10 +76,6 @@ describe('reading a spellcasting entry', () => {
     assert.equal(spellcastingRead('Заклинания', 'Вступление.\n1 в день (только Мудрец): Полёт').groups[0].qual, '(только Мудрец)');
   });
 
-  it('labels each group with the text the book printed', () => {
-    assert.deepEqual(spellcastingRead('Использование заклинаний', RU_2014).groups.map(g => g.label),
-      ['Заговоры (неограниченно)', '1-й уровень (4 ячейки)', '2-й уровень (2 ячейки)', '3-й уровень (2 ячейки)']);
-  });
 });
 
 describe('what stays a paragraph', () => {

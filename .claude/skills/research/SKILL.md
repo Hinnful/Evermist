@@ -6,7 +6,7 @@ description: Load whenever the DM asks to research something, to see how other a
 # Research
 
 A study answers how others solve a problem. It ends at the report with one recommendation and
-stops; building waits for the DM's "build it" (CLAUDE.md).
+stops; building waits for the DM's "build it" (`.claude/rules/process.md`, "The loop").
 
 ## When to skip
 

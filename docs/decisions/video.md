@@ -42,12 +42,12 @@ recurring, and should be diagnosed from scratch.
 The Player's animated-map texture was the size of the display-scaled map and was re-uploaded
 to the GPU every frame. It is now the viewport plus a 32px margin, carrying only the region
 under the camera at one texel per screen pixel: **90.7 MB to 3.9 MB** on the 12900x11700 map
-(one instance, 20s apart), resident and per-frame alike. `USE_REGION_TEXTURE` reverts it.
+(one instance, 20s apart), resident and per-frame alike.
 
 **The region is the viewport grown by a margin, NOT `visibleMapRegion()`**, which shrinks as
 you pan to an edge and would change the texel-per-pixel ratio with the camera. The
 un-intersected rect makes the sprite land on the SAME screen rect at every pan and zoom, so
-no sub-pixel drift can open a rim between the map and the Canvas-2D fog above it.
+no sub-pixel drift can open a rim between the map and the fog above it.
 
 **`bleedRegionEdges` replaces the clamp a full-map texture got for free**, and must read the
 VIDEO: a canvas drawn onto itself forces a readback, measured at 0.185 ms/frame.
@@ -102,7 +102,7 @@ It did not beat it. The Player pauses ~0.8s at every loop wrap on both sources, 
 streaming numbers (0.97-1.03s) sat inside the Blob's spread (0.56-0.99s) - no win to show for
 the surface. Retrieve from git history if revisited.
 
-**Traps already paid for, and none announces itself.** `registerSchemesAsPrivileged` must run
+**If this path is rebuilt, these traps are already paid for, and none announces itself.** `registerSchemesAsPrivileged` must run
 at module scope with `secure`+`corsEnabled`, alongside `crossOrigin='anonymous'` and an ACAO
 header, or the canvas taints and the map renders BLACK rather than slow. Responses must be
 cacheable. The id goes in the pathname, never the host, which lowercases.
@@ -110,3 +110,9 @@ cacheable. The id goes in the pathname, never the host, which lowercases.
 ### The old Canvas-2D grid path · `SETTLED` — deleted
 Only `renderPlayerGrid(vp)` on `playerGridCanvas` is the live Player grid path. Don't
 resurrect `drawGridLines(mapCtx)`.
+
+### The video codec hint · `REJECTED`
+Carried for months without ever being wanted.
+
+### Manual resolution slider · `REJECTED`
+Irrelevant for images, and the display epic auto-downscales video textures.

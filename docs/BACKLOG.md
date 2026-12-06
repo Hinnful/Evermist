@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 10 open items; IDs run to 333."
+description: "Open work only. 12 open items; IDs run to 335."
 metadata: 
   node_type: memory
   type: project
@@ -36,12 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.0.0**: the README, the home page and the listings show the app as it is, with eight new clips, release notes for a major split into sections, and two fog changes at once no longer draw lines on the TV. **5.24.8**: hidden parts of the map on the DM's screen are a still half grey, effects get ready while the app starts, and rows in Music, Sounds and Pictures open their menu on right-click. **5.24.7**: the effect picker has three tabs and lists every damage type. **5.24.6** and **5.24.3**: every effect has a living edge. **5.24.5**, **5.24.2** and **5.23.1**: the app and its effects start faster, and Thorns draw cheaper. **5.24.4**: TV setup no longer misses a click. **5.24.1**: the Mac update button fits in Settings. **5.24.0**: Evermist comes with an example adventure to try. **5.23.0**: Thorns, Radiant ground and Tentacles join the effects. **5.22.6**: the fog no longer splits into squares on some graphics cards. **5.22.5**: buttons, menus and lists look the same everywhere. **5.22.4**: an effect's size steps past the old limits, up to the largest that fits the map. **5.22.3**: a button shrinks a little while it is pressed, and the minimap card hides while the grid is fitted to the map. **5.22.2**: pop-ups, lists and menus stay on screen. **5.22.1**: a creature named in a note opens its Bestiary page, the Notes tree has no Monsters and NPCs section, and "Appears in" sits at the bottom of a creature's page. **5.22.0**: a monster's limited abilities and legendary actions have crystals on its stat block, and Restore all fills a page's crystals. **5.21.2**: the fight table comes to the front when clicked, free windows stay off the dock's rail, the search marks a two-map TV's maps Live, and a dragged sound or picture stays under the pointer. **5.21.1**: fixes from a full review of maps, sync and the TV. **5.21.0**: windows and menus open from where you clicked. **5.20.1**: editing a monster happens on its page as you read it, a challenge rating shows its XP on hover, and every row of the interface stands on one centre line. **5.20.0**: every window, menu and button follows one design. **5.19.0**: a caster's spells show as rows with slot crystals. **5.18.1**: closing the app no longer loses the last change. **5.18.0**: the Bestiary is a free window beside the fight table, and a fight row's stat block opens as its copy's page there. **5.17.1**: a revealed room no longer slips back into the fog after a restart on a slow computer, and a backup restored right after a map delete keeps that map. **5.17.0**: the fight table is smaller and easier to run. **5.16.0**: a room can be made of separate parts, and a two-map column has the edit row. **5.15.0**: rooms and effects get their own edit row. **5.14.8**: Bring to front and Send to back are gone from the room's popup. **5.14.7**: the AI assistant can copy and shrink maps. **5.14.6**: Google Drive sync no longer stops on some computers. **5.14.5**: the AI assistant can start a closed Evermist on Linux. **5.14.4**: Poison cloud joins the Cloud group, and every cloud, Darkness included, takes Fog cloud's rolling edge. **5.14.3**: Fog cloud joins the Cloud group with faint patches, and Darkness gains faint patches. **5.14.0**: Darkness, Ice, Web and Grease join the effects, the palette splits into Ground, Cloud and Marks, every effect relights the grid along its edge in its own colour, and a picked effect outlines in that colour. **5.13.2**: the fight table has a Sort button, an editable AC, an HP sample and hover row actions, the TV shows only enemies with an initiative and above 0 HP, and only the DM ends a fight. **5.13.1**: the turn order on the TV shows in Alegreya, which now ships with the app. **5.13.0**: Music, Sounds and Pictures share one list pattern for adding, renaming, sorting and grouping. **5.12.0**: Start fight shows the turn order on the TV. **5.11.0**: every pointer is Evermist's own white dart, and a crystal companion follows it on the DM screen and the TV, with a Settings switch. **5.10.0**: Time of day (None, Day, Dusk, Night) joins Weather, doors glow and notch only from a revealed room into hidden fog, and floor plan texts name no file format. **5.9.0**: a 1 inch button beside Sync scales the TV so a square is 1.1 inches, TV setup picks the TV's size, Lock is gone, and `.uvtt` and `.df2vtt` floor plans load. **5.8.0**: deleted maps and music tracks wait 30 days in the Trash on every computer, with or without Google Drive, and a delete into the Trash asks nothing. **5.7.0**: music syncs through Google Drive, Settings shows how full the Drive is, and the floor plan card shows the plan's file name. **5.6.0** rebuilt Map settings in plain words with dashed and dotted grid lines, and a door placed with the Door tool fades in on the TV. **5.5.2** made doors a quarter cell deep and glowing on the TV, and lets a map picture a sync replaced be restored. **5.5.1** fixed Export and Import of a large library. **5.5.0** added Google Drive sync. **The 5.0 epic, the prep pipeline, closed on 2026-10-31 with 5.0.0**: search,
-the Notes window, links, the AI assistant filling notes, the new logo and the README. No item carries a release tag.
-**The MCP epic closed on 2026-10-28 with 4.13.0.** The First User Experience
-epic closed on 2026-10-25 with its done test still unrun. 2.12.0 to 2.15.3 are the vector editing epic, now closed: two selection
-levels, curved walls, the bounding box, copy/paste/duplicate, a radius on a curved corner, and shapes drawn as
-coloured areas.
+`package.json` is at **6.0.0**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -174,6 +169,22 @@ laptop stutters while the graphics driver builds it. Options: a short splash or 
 the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
 **Needs the DM's call between the options, on a board.**
 **Polish · Home page**
+
+### 334. The app hangs on its splash where the computer cannot draw WebGL
+Filed 2026-12-06, from a weak-machine check: with the graphics card and its software stand-in turned off, the app
+never gets past the splash and says nothing. That is a machine with no graphics driver, a virtual machine, or a card
+on Chromium's blocklist. Memory is not the limit: a map, its fog and the TV window run in 1.5 GB with the whole test
+harness. Options: a message on the splash saying the computer cannot draw the map and what to try, or Chromium's
+software drawing switched on so the app starts, slowly. The rig reproduces it with
+`--app-flag=--disable-gpu --app-flag=--disable-software-rasterizer`.
+**Needs the DM's call on what the person sees, and its wording.**
+**Bug · First use**
+
+### 335. Judge the unit tests on a month of recorded reds
+Due around 2027-01-06. `record-test-reds.js` logs every unit test that fails during work in the main checkout's
+`.claude/private/test-reds.jsonl`. Count the real catches per test file (`testEdited` false, the fix in app code), then
+list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
+**Upkeep**
 
 ---
 

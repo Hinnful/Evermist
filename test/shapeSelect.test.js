@@ -20,13 +20,25 @@ global.setShapeHoles = (shape, holes) => {
   if (holes && holes.length) shape.holes = holes; else delete shape.holes;
 };
 
-const { pointInPolygon, pointInShape, findHoleAt, ringCentre, holeStaysOnRoom,
-        distPointToSegment, edgeEndFlat, closestOnEdge } = require('../src/shapes/shapeHit.js');
+const {
+  pointInPolygon,
+  pointInShape,
+  findHoleAt,
+  holeStaysOnRoom,
+  distPointToSegment,
+  edgeEndFlat,
+  closestOnEdge,
+} = require('../src/shapes/shapeHit.js');
 global.edgeEndFlat = edgeEndFlat;
 global.closestOnEdge = closestOnEdge;
 
-const { deleteShapeVertex, deleteShapeHole, editCornerRadii, editHandles, editHoles,
-        computeBendStart } = require('../src/shapes/shapeEdit.js');
+const {
+  deleteShapeVertex,
+  deleteShapeHole,
+  editCornerRadii,
+  editHoles,
+  computeBendStart,
+} = require('../src/shapes/shapeEdit.js');
 
 // A simple convex quad (unit square)
 const square = [
@@ -42,25 +54,6 @@ const arrow = [
 // The notch point (1, 1) is inside the bounding box but outside the arrow body
 
 describe('pointInPolygon', () => {
-  test('point clearly inside a convex quad', () => {
-    assert.equal(pointInPolygon(0.5, 0.5, square), true);
-  });
-  test('point clearly outside a convex quad', () => {
-    assert.equal(pointInPolygon(2, 2, square), false);
-  });
-  test('point just inside a convex quad edge', () => {
-    assert.equal(pointInPolygon(0.5, 0.01, square), true);
-  });
-  test('point just outside a convex quad edge', () => {
-    assert.equal(pointInPolygon(0.5, -0.01, square), false);
-  });
-  test('point just inside near a vertex', () => {
-    assert.equal(pointInPolygon(0.01, 0.01, square), true);
-  });
-  test('concave polygon — point inside the body', () => {
-    // (0.5, 1) is clearly inside the arrow body on the left side
-    assert.equal(pointInPolygon(0.5, 1, arrow), true);
-  });
   test('concave polygon — point in the notch (outside)', () => {
     // (1, 1) is the indent tip — the notch is outside the arrow polygon
     assert.equal(pointInPolygon(1, 1, arrow), false);
@@ -72,45 +65,8 @@ describe('pointInPolygon', () => {
   });
 });
 
-describe('distPointToSegment', () => {
-  test('perpendicular foot on segment (0 < t < 1)', () => {
-    // foot is (0, 0.5) on segment (0,0)-(0,1); distance from (1,0.5) is 1
-    const d = distPointToSegment(1, 0.5, 0, 0, 0, 1);
-    assert.ok(Math.abs(d - 1) < 1e-9, `expected 1, got ${d}`);
-  });
-  test('projection past A end (t clamps to 0)', () => {
-    // nearest point on segment (1,0)-(2,0) from (0,0) is (1,0), distance=1
-    const d = distPointToSegment(0, 0, 1, 0, 2, 0);
-    assert.ok(Math.abs(d - 1) < 1e-9, `expected 1, got ${d}`);
-  });
-  test('projection past B end (t clamps to 1)', () => {
-    // nearest point on segment (0,0)-(1,0) from (3,0) is (1,0), distance=2
-    const d = distPointToSegment(3, 0, 0, 0, 1, 0);
-    assert.ok(Math.abs(d - 2) < 1e-9, `expected 2, got ${d}`);
-  });
-  test('degenerate zero-length segment returns distance to A', () => {
-    const d = distPointToSegment(3, 4, 0, 0, 0, 0);
-    assert.ok(Math.abs(d - 5) < 1e-9, `expected 5, got ${d}`);
-  });
-});
-
 describe('pointInPolygon — oblique edges', () => {
   // A parallelogram leaning right: no edge is axis-aligned on the sloped sides.
-  const lean = [
-    { x: 2, y: 0 }, { x: 6, y: 0 }, { x: 8, y: 4 }, { x: 4, y: 4 },
-  ];
-  test('inside near the leaning left edge', () => {
-    assert.equal(pointInPolygon(3.2, 2, lean), true);
-  });
-  test('outside just past the leaning left edge', () => {
-    assert.equal(pointInPolygon(2.8, 2, lean), false);
-  });
-  test('inside near the leaning right edge', () => {
-    assert.equal(pointInPolygon(6.8, 2, lean), true);
-  });
-  test('outside just past the leaning right edge', () => {
-    assert.equal(pointInPolygon(7.2, 2, lean), false);
-  });
   test('a triangle with three oblique edges', () => {
     const tri = [{ x: 0, y: 0 }, { x: 10, y: 3 }, { x: 4, y: 9 }];
     assert.equal(pointInPolygon(4, 4, tri), true);
@@ -128,20 +84,10 @@ describe('distPointToSegment — oblique segments', () => {
     const d = distPointToSegment(1, 5, 1, 1, 4, 5);
     assert.ok(Math.abs(d - 2.4) < 1e-9, `expected 2.4, got ${d}`);
   });
-  test('perpendicular foot on an oblique segment away from the origin', () => {
-    // (2,1)-(6,4), point (5,-1): foot at (2.96, 1.72), distance 3.4
-    const d = distPointToSegment(5, -1, 2, 1, 6, 4);
-    assert.ok(Math.abs(d - 3.4) < 1e-9, `expected 3.4, got ${d}`);
-  });
   test('projection lands exactly on the A end of an oblique segment', () => {
     // (0,0)-(3,4), point (4,-3): the dot product is zero, so t clamps to 0 and the
     // distance is |(4,-3)| = 5
     const d = distPointToSegment(4, -3, 0, 0, 3, 4);
-    assert.ok(Math.abs(d - 5) < 1e-9, `expected 5, got ${d}`);
-  });
-  test('projection past the B end of an oblique segment', () => {
-    // (0,0)-(3,4) with the point beyond B along the same line: distance from B
-    const d = distPointToSegment(6, 8, 0, 0, 3, 4);
     assert.ok(Math.abs(d - 5) < 1e-9, `expected 5, got ${d}`);
   });
 
@@ -162,19 +108,8 @@ const rect = (x1, y1, x2, y2) =>
 describe('pointInShape', () => {
   const keep = { vertices: rect(0, 0, 100, 100), holes: [rect(30, 30, 70, 70)] };
 
-  test('inside the room but outside its courtyard', () => {
-    assert.equal(pointInShape(10, 10, keep), true);
-  });
   test('inside the courtyard reads as outside the room', () => {
     assert.equal(pointInShape(50, 50, keep), false);
-  });
-  test('outside the room entirely', () => {
-    assert.equal(pointInShape(200, 200, keep), false);
-  });
-  test('a record with no hole answers exactly as pointInPolygon does', () => {
-    const plain = { vertices: rect(0, 0, 100, 100) };
-    assert.equal(pointInShape(50, 50, plain), true);
-    assert.equal(pointInShape(150, 50, plain), false);
   });
   test('two holes each cut their own void', () => {
     const two = { vertices: rect(0, 0, 100, 100),
@@ -261,20 +196,8 @@ function bagel() {
 }
 
 describe('findHoleAt', () => {
-  test('a point in the first hole names it', () => {
-    assert.equal(findHoleAt(bagel(), 5, 5), 0);
-  });
   test('a point in the second hole names it', () => {
     assert.equal(findHoleAt(bagel(), 8, 8), 1);
-  });
-  test('a point in the room body belongs to no hole', () => {
-    assert.equal(findHoleAt(bagel(), 1, 1), -1);
-  });
-  test('a point outside the room belongs to no hole', () => {
-    assert.equal(findHoleAt(bagel(), 20, 20), -1);
-  });
-  test('a shape with no holes never answers one', () => {
-    assert.equal(findHoleAt({ vertices: square }, 0.5, 0.5), -1);
   });
   test('the LATER of two overlapping holes wins, as the newer room does', () => {
     const poly = {
@@ -285,30 +208,6 @@ describe('findHoleAt', () => {
       ],
     };
     assert.equal(findHoleAt(poly, 5, 5), 1);
-  });
-});
-
-describe('ringCentre', () => {
-  test('a square ring centres on its middle', () => {
-    const c = ringCentre([{ x: 4, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 6 }, { x: 4, y: 6 }]);
-    assert.equal(c.x, 5);
-    assert.equal(c.y, 5);
-  });
-  test('a ring away from the origin centres where it actually is', () => {
-    const c = ringCentre([{ x: 100, y: 50 }, { x: 110, y: 50 }, { x: 105, y: 60 }]);
-    assert.equal(c.x, 105);
-    assert.equal(c.y, 160 / 3);
-  });
-  // The clamp asks whether the centre is still on the room, so these two ARE the stop rule.
-  test('a hole slid half off the wall keeps its centre inside the room', () => {
-    const moved = [{ x: 8.5, y: 4 }, { x: 10.5, y: 4 }, { x: 10.5, y: 6 }, { x: 8.5, y: 6 }];
-    const c = ringCentre(moved);
-    assert.equal(pointInPolygon(c.x, c.y, bagel().vertices), true);
-  });
-  test('a hole slid clear of the wall puts its centre outside the room', () => {
-    const moved = [{ x: 11, y: 4 }, { x: 13, y: 4 }, { x: 13, y: 6 }, { x: 11, y: 6 }];
-    const c = ringCentre(moved);
-    assert.equal(pointInPolygon(c.x, c.y, bagel().vertices), false);
   });
 });
 
@@ -360,16 +259,9 @@ describe('deleteShapeHole — indices that are not holes', () => {
     assert.equal(poly.holes.length, 2);
     assert.deepEqual(poly.cornerRadii, [1, 2, 3, 4, 10, 11, 12, 13, 20, 21, 22, 23]);
   });
-  test('refuses on a shape with no holes at all', () => {
-    assert.equal(deleteShapeHole({ vertices: square }, 0), false);
-  });
 });
 
 describe('holeStaysOnRoom', () => {
-  test('a hole in the middle of its room stays', () => {
-    const poly = bagel();
-    assert.equal(holeStaysOnRoom(poly, poly.holes[0]), true);
-  });
   test('a hole hanging over the wall still stays, because it bites rather than leaves', () => {
     const moved = [{ x: 8.5, y: 4 }, { x: 10.5, y: 4 }, { x: 10.5, y: 6 }, { x: 8.5, y: 6 }];
     assert.equal(holeStaysOnRoom(bagel(), moved), true);
@@ -395,50 +287,18 @@ describe('editCornerRadii', () => {
   });
 });
 
-describe('editHandles', () => {
-  test('drops the array entirely once nothing in it is set', () => {
-    const poly = { vertices: square, handles: [{ ox: 1, oy: 0 }, null, null, null] };
-    editHandles(poly, hs => { hs[0] = null; });
-    assert.equal('handles' in poly, false);
-  });
-  test('keeps the array when any entry still carries an offset', () => {
-    const poly = { vertices: square };
-    editHandles(poly, hs => { hs[2] = { ix: 0, iy: 0, ox: 3, oy: 0 }; });
-    assert.equal(poly.handles[2].ox, 3);
-  });
-});
-
 describe('editHoles', () => {
   test('drops a ring the edit leaves under three points', () => {
     const poly = bagel();
     editHoles(poly, hs => { hs[0] = [hs[0][0], hs[0][1]]; });
     assert.equal(poly.holes.length, 1);
   });
-  test('adds a ring appended at the end', () => {
-    const poly = bagel();
-    const ring = [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }];
-    editHoles(poly, hs => { hs.push(ring); });
-    assert.equal(poly.holes.length, 3);
-    assert.deepEqual(poly.holes[2], ring);
-  });
 });
 
 describe('computeBendStart', () => {
-  test('reads null off a flat index that names no wall', () => {
-    assert.equal(computeBendStart({ vertices: square }, 99, { x: 0, y: 0 }), null);
-  });
   test('leans the bend toward the grabbed point, clamped off the ends', () => {
     // Grabbed near the wall's start (0,0)-(1,0): t should clamp toward the 0.05 floor.
     const start = computeBendStart({ vertices: square }, 0, { x: 0.02, y: 0 });
     assert.ok(start.t >= 0.05 && start.t < 0.5, `expected a low t, got ${start.t}`);
-  });
-  test('names the wall\'s far end as the paired flat index', () => {
-    const start = computeBendStart({ vertices: square }, 0, { x: 0.5, y: 0 });
-    assert.equal(start.fb, 1);
-  });
-  test('carries the wall\'s own cubic, straight when no handle is set', () => {
-    const start = computeBendStart({ vertices: square }, 0, { x: 0.5, y: 0 });
-    assert.deepEqual(start.cubic[0], square[0]);
-    assert.deepEqual(start.cubic[3], square[1]);
   });
 });

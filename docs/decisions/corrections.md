@@ -80,9 +80,9 @@ callback's identity guard rejects that write every time. A rig criterion was wri
 and reported data loss: reveal ground, change map inside five seconds, and the reveal is gone from
 the saved scene. Closed as expected behaviour on product grounds. The app promises an autosave on
 a five-second timer, not a save the instant the map changes, and the criterion was demanding a
-guarantee that was never offered. The scenario now waits for the autosave to commit, then checks
-that switching away does not damage what it committed, which is the success state. Two rules
-follow: do not "tighten" that scenario by dropping the wait, and do not make the switch-time save
+guarantee that was never offered. The scenario, since deleted, waited for the autosave to commit, then checked
+that switching away did not damage what it committed, which is the success state. Two rules
+follow: do not "tighten" such a check by dropping the wait, and do not make the switch-time save
 land in order to satisfy a test - it would change behaviour at the table to serve the rig.
 
 ### Every acceptance scenario runs on an animated map · `SETTLED` (2026-08-28)
@@ -92,18 +92,18 @@ every scenario or only the Player-facing ones, because a recorded clip costs rea
 Measurement settled it - all fourteen files switched for four extra seconds across the whole pass.
 Three things make that affordable and all three must hold: the clip is one second, it is cached by
 size for the whole run so scenarios at the same size share it, and it stays inside the shrink box
-so no import pays for a re-encode. `smoke.js` keeps one still map, because its own job is holding
-the animated render path against the still one.
+so no import pays for a re-encode. A since-deleted smoke scenario kept one still map, because its
+job was holding the animated render path against the still one.
 
 ### The backup export's field whitelist is checked by reading its own source · `SETTLED` (2026-08-28)
 `doExport` opens a native save dialog as its first act, and `electronAPI` comes through
 contextBridge, so it cannot be stubbed and the payload builder behind it cannot be reached. A
 scenario can only rebuild the same payload itself, which proves the archiver works and says
 nothing about the export's own field list - and a field missing from that list is dropped
-silently, leaving a valid zip and a room without its corner radii. So the scenario reads
-`doExport.toString()` and asserts every field the restore needs appears inside the `metadata:`
-literal. A source-text assertion in a behaviour test is deliberate here, not laziness: nothing
-else in reach can see that loss.
+silently, leaving a valid zip and a room without its corner radii. So a since-deleted scenario read
+`doExport.toString()` and asserted every field the restore needs appears inside the `metadata:`
+literal. A source-text assertion in a behaviour test was deliberate there, not laziness: nothing
+else in reach could see that loss.
 
 ### The scene library is a popup, and a group is a name the scene carries · `SETTLED` (2026-08-29)
 The scene list was a 208px dropdown showing six of sixteen scenes with every long name

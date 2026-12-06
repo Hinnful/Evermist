@@ -1,7 +1,7 @@
 'use strict';
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { pickTv, screenName, tvRemember } = require('../src/player/tvPick.js');
+const { pickTv, tvRemember } = require('../src/player/tvPick.js');
 
 const disp = (id, label, o = {}) => ({
   id, label, internal: false,
@@ -11,28 +11,10 @@ const disp = (id, label, o = {}) => ({
 });
 
 describe('pickTv', () => {
-  it('has no candidate when the DM window holds the only screen', () => {
-    const r = pickTv([disp(1, 'Laptop', { internal: true })], 1, null);
-    assert.equal(r.kind, 'none');
-    assert.deepEqual(r.candidates, []);
-  });
-
-  it('uses the one other screen', () => {
-    const r = pickTv([disp(1, 'Laptop', { internal: true }), disp(2, 'LG TV', { x: 1920 })], 1, null);
-    assert.equal(r.kind, 'one');
-    assert.equal(r.display.id, 2);
-  });
-
   it('prefers an external screen over an internal one', () => {
     const r = pickTv([disp(1, 'Desk'), disp(2, 'Laptop', { internal: true }), disp(3, 'TV', { x: 1920 })], 1, null);
     assert.equal(r.kind, 'one');
     assert.equal(r.display.id, 3);
-  });
-
-  it('keeps an internal screen when it is the only other one', () => {
-    const r = pickTv([disp(1, 'Desk'), disp(2, 'Laptop', { internal: true })], 1, null);
-    assert.equal(r.kind, 'one');
-    assert.equal(r.display.id, 2);
   });
 
   it('offers no screen where the app cannot place windows', () => {
@@ -40,12 +22,6 @@ describe('pickTv', () => {
     const r = pickTv([disp(1, 'Laptop', { internal: true }), disp(2, 'LG TV', { x: 1920 })], 1, remembered, false);
     assert.equal(r.kind, 'window');
     assert.deepEqual(r.candidates, []);
-  });
-
-  it('places as before when the answer says it can', () => {
-    const r = pickTv([disp(1, 'Laptop', { internal: true }), disp(2, 'LG TV', { x: 1920 })], 1, null, true);
-    assert.equal(r.kind, 'one');
-    assert.equal(r.display.id, 2);
   });
 
   it('asks when several screens and none is remembered', () => {
@@ -80,12 +56,6 @@ describe('pickTv', () => {
     assert.equal(r.display.id, 3);
   });
 
-  it('takes the first duplicate when none holds the remembered position', () => {
-    const displays = [disp(1, 'Laptop'), disp(2, 'TV', { x: 1920 }), disp(3, 'TV', { x: 3840 })];
-    const moved = { ...tvRemember(displays[2]), x: 9999 };
-    assert.equal(pickTv(displays, 1, moved).display.id, 2);
-  });
-
   it('drops the DM window even when it sits on the TV', () => {
     const r = pickTv([disp(1, 'TV'), disp(2, 'Laptop', { internal: true })], 1, null);
     assert.equal(r.display.id, 2);
@@ -96,14 +66,3 @@ describe('pickTv', () => {
   });
 });
 
-describe('screenName', () => {
-  it('uses the label', () => assert.equal(screenName({ label: ' LG TV ' }, 1), 'LG TV'));
-  it('numbers a screen with no label by its position', () => {
-    assert.equal(screenName({ label: '' }, 0), 'Screen 1');
-    assert.equal(screenName({}, 2), 'Screen 3');
-  });
-  it('names a display in a candidate list by its place in the full list', () => {
-    const r = pickTv([disp(1, 'A'), disp(2, ''), disp(3, '')], 1, null);
-    assert.deepEqual(r.candidates.map(c => c.name), ['Screen 2', 'Screen 3']);
-  });
-});

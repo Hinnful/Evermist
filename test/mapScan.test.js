@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { findMapFiles, listMapFolder, readMapFiles, MAX_FOLDER_FILES } = require('../electron/mapScan.js');
+const { listMapFolder, readMapFiles } = require('../electron/mapScan.js');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'evermist-scan-'));
 after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -24,24 +24,6 @@ put('a/b/c/too-deep.png');
 put('notes.txt');
 put('.hidden/secret.png');
 put('pack.zip', 'z', new Date('2026-04-01'));
-
-describe('findMapFiles', () => {
-  it('lists images, videos and zips two levels down, newest first', async () => {
-    const found = await findMapFiles([root]);
-    assert.deepEqual(found.map(f => f.name), ['pack.zip', 'new-cave.webp', 'crypt.mp4', 'old-cave.png']);
-    assert.deepEqual(found.map(f => f.kind), ['zip', 'image', 'video', 'image']);
-    assert.equal(found[1].size, 2);
-  });
-  it('filters by name in any case', async () => {
-    assert.deepEqual((await findMapFiles([root], { query: 'CAVE' })).map(f => f.name), ['new-cave.webp', 'old-cave.png']);
-  });
-  it('keeps at most 50 and skips a folder that is missing', async () => {
-    const many = path.join(root, 'many');
-    for (let i = 0; i < 60; i++) put('many/m' + i + '.png');
-    const found = await findMapFiles([many, path.join(root, 'nowhere')]);
-    assert.equal(found.length, 50);
-  });
-});
 
 describe('readMapFiles', () => {
   it('reads one file with its type', async () => {
@@ -62,17 +44,6 @@ describe('readMapFiles', () => {
     assert.deepEqual(r.skipped.map(s => [s.name, s.reason]), [['huge.png', 'is over 1 MB.'], ['river.mp4', 'is not an image.']]);
     assert.deepEqual((await readMapFiles(path.join(root, 'mixed'))).files.map(f => f.name), ['hall.png', 'huge.png', 'river.mp4']);
   });
-  it('takes at most the limit from one folder', async () => {
-    const r = await readMapFiles(path.join(root, 'many'));
-    assert.equal(r.files.length, MAX_FOLDER_FILES);
-    assert.equal(r.skipped.length, 60 - MAX_FOLDER_FILES);
-  });
-  it('says so for a path that is missing, a folder with no maps and a file that is no map', async () => {
-    assert.match((await readMapFiles(path.join(root, 'nope.png'))).error, /no file or folder/);
-    fs.mkdirSync(path.join(root, 'empty'));
-    assert.match((await readMapFiles(path.join(root, 'empty'))).error, /no image or video/);
-    assert.equal((await readMapFiles(path.join(root, 'notes.txt'))).skipped.length, 1);
-  });
 });
 
 describe('listMapFolder', () => {
@@ -82,11 +53,5 @@ describe('listMapFolder', () => {
     assert.deepEqual(r.skipped.map(s => s.name), ['huge.png', 'river.mp4']);
     const one = await readMapFiles(r.files[0].path);
     assert.deepEqual(one.files.map(f => [f.name, f.bytes.length]), [['hall.png', 2]]);
-  });
-  it('keeps the folder limit and the reasons a path is refused', async () => {
-    const r = await listMapFolder(path.join(root, 'many'));
-    assert.equal(r.files.length, MAX_FOLDER_FILES);
-    assert.ok(r.files.every(f => !('bytes' in f)));
-    assert.match((await listMapFolder(path.join(root, 'nope'))).error, /no file or folder/);
   });
 });

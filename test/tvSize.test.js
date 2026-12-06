@@ -31,9 +31,6 @@ describe('parseEdid', () => {
   it('ignores the LG TV\'s 160 x 90 cm', () => {
     assert.deepEqual(parseEdid(LG_TV), { name: 'LG TV SSCR2', w: 3840, h: 2160, inches: null });
   });
-  it('ignores a projector\'s 0 x 0', () => {
-    assert.deepEqual(parseEdid(PROJECTOR), { name: 'EPSON PJ', w: 1920, h: 1080, inches: null });
-  });
   it('takes the timing\'s mm over the header\'s cm', () => {
     const b = edid({ name: 'TV', cm: [0, 0], px: [1920, 1080], mm: [1210, 680] });
     assert.equal(parseEdid(b).inches, 55);

@@ -37,20 +37,6 @@ crates - so unioning it in turns every pillar into a closed loop inside a real r
 face walk reports the hall as a ring plus a fake little room. Ordinary furniture never appears
 there anyway: a fully furnished test room produced an absent field.
 
-### An open wall loses its room · `SETTLED` (both halves reversed 2026-08-06)
-A missing wall segment does not distort a room, it deletes it: the gap joins the interior to
-the outside and the two merge into one face.
-
-**Auto-closing gaps was rejected, then shipped bounded.** An archway with no door still bounds
-a room worth shrouding, so refusing every gap failed the common case to guard a rare one. Three
-things keep it safe: the bridge is a straight line between two points the file already
-contains, two ends join only when each is the other's nearest feature, and a minimum face area
-refuses the sliver a corner bridge chips off. Wider gaps are still refused, and nothing can
-close a wall that is simply absent.
-
-**Reporting each gap's coordinates was built, then cut from the UI** - unreadable as text, and
-an edge case placed in front of every successful import. `openWalls` still computes.
-
 ### A doorless wall loop is solid, not a room · `SETTLED` (kernel rule)
 A wall run that closes on itself carrying no portal anywhere does not bound a room: it is a
 rock formation or the cave's own shell. Every real room reaches somewhere through a doorway,
@@ -140,20 +126,6 @@ below still applies to it.
 It used to force the grid on for the gesture, as the Door tool does. The old grid over the map art
 is the one thing the DM is not aiming at, so it now hides, and the shape draws its own cells.
 
-### A hex grid calibrates from a cell CENTRE, and the phase must undo the stagger · `REVERTED` (2026-09-24, shipped 2026-09-09)
-Reverses the refusal filed a day earlier, which held that a dragged square would write a hex's
-circumradius as if it were a square's side. The gesture draws the shape the grid is made of, so
-the objection disappears: press a cell's middle, drag out a circumradius, and the count divides it.
-The press is the CENTRE rather than a corner because a hex grid's `gridOffset` names where a
-centre sits, not a vertex.
-**The phase is where this goes wrong quietly.** `drawGridLines` offsets alternate columns
-(flat-top) or rows (pointy-top) by half a step, so taking both offsets as a plain modulo of the
-centre-to-centre step lands the lattice half a cell from the point pressed - for every odd index,
-which is about half of all presses. The anchor's own stagger comes off before the modulo.
-Measured 92.38px out on a 106px cell before the fix, 0.0000px after, over both orientations.
-The correction handle stays square-only; a staggered lattice with two axis steps was judged too
-much for the same session.
-
 ### Finding the grid from the map's own pixels · `REJECTED` (2026-09-09)
 A detector was built and tried: sum the absolute gradient down sampled rows and columns, recover
 the repeating period and its phase from those profiles, set the grid from that. It recovered
@@ -178,3 +150,35 @@ too, which is a further argument for reading vector data instead.
 
 ### The grid size is not read from the map's file name · `REJECTED` (2026-12-03)
 A name such as `castle_40x30.png` was rejected as a source: the floor plan and the N-cell calibration already set the grid, and a name is a guess.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### An open wall loses its room · `SETTLED` (both halves reversed 2026-08-06)
+A missing wall segment does not distort a room, it deletes it: the gap joins the interior to
+the outside and the two merge into one face.
+
+**Auto-closing gaps was rejected, then shipped bounded.** An archway with no door still bounds
+a room worth shrouding, so refusing every gap failed the common case to guard a rare one. Three
+things keep it safe: the bridge is a straight line between two points the file already
+contains, two ends join only when each is the other's nearest feature, and a minimum face area
+refuses the sliver a corner bridge chips off. Wider gaps are still refused, and nothing can
+close a wall that is simply absent.
+
+**Reporting each gap's coordinates was built, then cut from the UI** - unreadable as text, and
+an edge case placed in front of every successful import. `openWalls` still computes.
+
+### A hex grid calibrates from a cell CENTRE, and the phase must undo the stagger · `REVERTED` (2026-09-24, shipped 2026-09-09)
+Reverses the refusal filed a day earlier, which held that a dragged square would write a hex's
+circumradius as if it were a square's side. The gesture draws the shape the grid is made of, so
+the objection disappears: press a cell's middle, drag out a circumradius, and the count divides it.
+The press is the CENTRE rather than a corner because a hex grid's `gridOffset` names where a
+centre sits, not a vertex.
+**The phase is where this goes wrong quietly.** `drawGridLines` offsets alternate columns
+(flat-top) or rows (pointy-top) by half a step, so taking both offsets as a plain modulo of the
+centre-to-centre step lands the lattice half a cell from the point pressed - for every odd index,
+which is about half of all presses. The anchor's own stagger comes off before the modulo.
+Measured 92.38px out on a 106px cell before the fix, 0.0000px after, over both orientations.
+The correction handle stays square-only; a staggered lattice with two axis steps was judged too
+much for the same session.

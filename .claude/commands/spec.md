@@ -8,7 +8,7 @@ argument-hint: "[a backlog id, or a few words about what you want]"
 Turn a task into a **Definition of Ready** and a **Definition of Done** the DM has agreed to, then
 write both to a file. Nothing gets built in this mode.
 
-**You are the one who drills.** The DM is a product manager, not a developer. The DM sets the target;
+**You are the one who drills.** Write for a reader who is not a developer. The DM sets the target;
 you find the gaps in it. Do not wait for the DM to notice a missing acceptance criterion.
 
 ## Input
@@ -54,7 +54,8 @@ Two to four sentences. What is wrong now, and what it costs the DM. No file name
 question. A choice with an obvious default is not a question - pick it and say you did.
 
 Ask **one** where one will do. Four questions in a list is how a drill turns into a form.
-Use the option picker: two to four options, your recommendation first and marked.
+Each question goes in the message as plain text, never a picker widget: two to four options, your
+recommendation first and marked.
 
 ## Definition of Ready
 
@@ -151,8 +152,7 @@ Rules the step list follows:
 **Every word of the drill goes to the DM**, so the Steering output style applies in full.
 
 **No module names, no file paths, no jargon in anything the DM reads.** Describe a thing by what the DM
-sees: "the Send button", "the scene library's selection bar". The DM has said a report full of file
-names tells the DM nothing. Paths belong in the spec file, which a machine reads.
+sees: "the Send button", "the scene library's selection bar", not by file names. Paths belong in the spec file, which a machine reads.
 
 ## When the answer is no
 

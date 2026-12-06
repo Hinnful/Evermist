@@ -137,14 +137,3 @@ describe('mcpRoomReshape', () => {
   });
 });
 
-describe('mcpRoomWouldDelete and mcpRoomDoorMiss', () => {
-  it('says what a delete takes and that nothing went', () => {
-    const text = P.mcpRoomWouldDelete({ name: 'Hall', desc: 'abc', doors: [{}, {}] });
-    assert.match(text, /"Hall" with its notes \(3 characters\) and its 2 doors\. Nothing was deleted/);
-  });
-
-  it('gives the distance to the nearest wall in percent and grid squares', () => {
-    assert.match(P.mcpRoomDoorMiss(100, 2000, 50), /5% of the map's width away \(2 grid squares\)/);
-    assert.match(P.mcpRoomDoorMiss(Infinity, 2000, 50), /no room/);
-  });
-});

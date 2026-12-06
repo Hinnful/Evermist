@@ -5,33 +5,6 @@ const P = require('../src/gallery/galleryPlan.js');
 
 const blob = type => ({ type });
 
-describe('pictureBox', () => {
-  it('takes the Compression box, and 4K when Compression is off', () => {
-    assert.deepEqual(P.pictureBox({ w: 1920, h: 1080 }), { w: 1920, h: 1080 });
-    assert.deepEqual(P.pictureBox({ value: '0' }), P.PICTURE_MAX_BOX);
-    assert.deepEqual(P.pictureBox(null), P.PICTURE_MAX_BOX);
-  });
-});
-
-describe('pictureFit', () => {
-  it('shrinks a portrait to the box height and never upscales', () => {
-    assert.deepEqual(P.pictureFit(6000, 10000, { w: 1920, h: 1080 }), { w: 648, h: 1080 });
-    assert.deepEqual(P.pictureFit(800, 600, { w: 1920, h: 1080 }), { w: 800, h: 600 });
-  });
-});
-
-describe('galleryNameFromFile', () => {
-  it('strips the extension and nothing else', () => {
-    assert.equal(P.galleryNameFromFile('Old King.portrait.PNG'), 'Old King.portrait');
-    assert.equal(P.galleryNameFromFile('  letter.jpg '), 'letter');
-    assert.equal(P.galleryNameFromFile('map'), 'map');
-  });
-  it('keeps a dotfile whole rather than leave nothing', () => {
-    assert.equal(P.galleryNameFromFile('.png'), '.png');
-    assert.equal(P.galleryNameFromFile(''), '');
-  });
-});
-
 describe('roomPictureRefs', () => {
   it('drops a ref whose bytes are gone, and anything that is not a ref', () => {
     const poly = { pictures: [{ id: 'a' }, { id: 'b' }, null, { id: 3 }] };

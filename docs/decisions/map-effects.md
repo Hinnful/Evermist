@@ -12,24 +12,6 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ---
 
-### Map effects were built, shipped and then removed · `REVERTED` (2026-08-21)
-
-Drawable areas of burning ground - a polygon carrying a material, persisted like a room - shipped
-as 2.2.1 and were removed whole: the commit was dropped and the app returned to 2.2.0. The
-mechanics worked. Removed on product grounds, and the cause was the process, not the code:
-developing the look by eye took many rounds, each fixing a real defect and exposing another, and
-it never converged. Recoverable from the dropped commit in git.
-
-Three findings are worth not re-deriving:
-- **An effect texture with no alpha channel paints a black rectangle** wherever any compositing
-  step draws it normally instead of adding it - a filter that fails to apply is enough. Additive
-  artwork needs real transparency, not black where it means "nothing".
-- **A looping flipbook cannot hold one-way motion.** Every displacement inside it must return by
-  the last frame, so it reads as travelling out and back. One-way motion belongs where time is
-  unbounded: the draw path, not the sheet.
-- **Layers sharing one frame clock give the whole composite a single visible cycle**, however
-  well each layer behaves on its own. Independent rates hide the loop; nothing in the art can.
-
 ### Map effects reopened as grid-fire indication · `REOPENED` (2026-08-22)
 
 After the removal above, effects were reframed from rendered fire to INDICATION and are being
@@ -157,7 +139,7 @@ Seeding makes each light a polygon once, and nothing follows the plan afterwards
   overlap: 30% of the smaller, or 90% of the room between them.
 - **Outdoors, a light keeps its native circle, cut by every room's wall**, and never joins another,
   so a lone torch stays lonely and a torch outside a house never lights the inside. Merging every
-  light turned fourteen yard lamps on Постоялый Двор into a blob over 75% of the map; snapping a wall
+  light turned fourteen yard lamps on a village map into a blob over 75% of the map; snapping a wall
   torch into its room left every exterior torch dark.
 - **No light passes a portal.** The `closed` flag is ignored, because the fixtures mix both values.
 - **One colour for every light**, and the Player is sent outlines, never the plan.
@@ -235,19 +217,11 @@ face walk emits only outer rings and a hall covered its vault. Merge, Cut out an
 walked backwards, so an anticlockwise room keeps them; a Split line cuts the flattened outline (`cutRings`), so its
 crossings land on a bent wall rather than its chord.
 
-### The effect palette is grouped by where an effect sits · `SETTLED` (2026-11-14)
-Ground (Fire, Acid, Difficult terrain, Ice, Web, Grease), Cloud (Darkness), Marks (Area, Light), after Baldur's Gate 3's
-surfaces and clouds. Rejected: one flat list (Table Slayer); groups by what an effect does (Hurts, Slows, Blocks sight,
-Marks), because Cloudkill, Spike Growth and Hunger of Hadar belong to several; a form-by-harm grid (too much to read before
-a pick); tabs (a cloud takes two clicks and search must cross them). Damage-type grounds and clouds join one at a time
-when a spell needs them, not every type up front. (Reversed 2026-11-28: the whole set is scoped up front, see "The full set of effects is scoped by
-damage type"; each still joins one at a time.) Clouds are not one look in several colours: smoke and fog differ in
-particles and light, and Hunger of Hadar is its own cloud. Poison cloud and Fog wait for later rounds.
-
 ---
 
 ### Darkness, Ice, Web and Grease, each a look of its own · `SETTLED` (2026-11-14)
-Picked over board rounds (`.claude/private/design/item-286/`), one file per kind in `src/render/effectKinds/`.
+Picked over board rounds (`.claude/private/design/item-286/`), then one file per kind in `src/render/effectKinds/`
+(superseded: Darkness, Ice and Grease are now template records in `effectMaterials.js`, see "Effects are built from one shared template of steps").
 - **Darkness**: Difficult terrain's recipe as a heavy, slow, blurry void. Churning billows (each point orbits a small
   circle out of phase with its neighbours, so eddies twist and return and the cloud never turns as a whole, as with the fog's
   whirlpool), a wavering violet edge, purple light on folds and pockets, rare dark motes. Rejected: cartoon puff billows,
@@ -282,7 +256,7 @@ terrain became sand #e0bf8a; Fire's grid colour became its edge colour.
 ---
 
 ### Fog cloud joins the effects · `SETTLED` (2026-11-15)
-Key `fogcloud`, kind `fogbank`, in the Cloud group after Darkness, one colour #d8e6f6. Picked over six board rounds
+Key `fogcloud`, kind `fogbank` (gone: now a `template` record, see "Effects are built from one shared template"), in the Cloud group after Darkness, one colour #d8e6f6. Picked over six board rounds
 (`.claude/private/design/item-294/`): a rolling grey-blue bank lit pale on top, a rolling edge with a pale line over a dark one,
 faint patches where the map ghosts through, at full speed. Named "Fog cloud" because "Fog" (Russian "Туман") already names the
 fog of war. Grey-blue rather than white so it holds on snowy maps, as Ice taught.
@@ -294,11 +268,10 @@ fog of war. Grey-blue rather than white so it holds on snowy maps, as Ice taught
   direction times t. The effect clock is seconds since page load and reaches hours on the TV, so the product speeds up with it
   (twice the movement per half second at 3 h as at 60 s); the integral moves the same at any hour.
 
-
 ---
 
 ### Poison cloud joins the effects, and every cloud takes the Rolling edge · `SETTLED` (2026-11-15)
-Key `poisoncloud`, kind `miasma` (`poisonCloud.js`), Cloud group after Fog cloud, one colour #8fe060 (greener than Acid's #d8f040),
+Key `poisoncloud`, kind `miasma` (gone with `poisonCloud.js`: now a `template` record), Cloud group after Fog cloud, one colour #8fe060 (greener than Acid's #d8f040),
 placeable by the AI assistant. Picked over six board rounds (`.claude/private/design/item-294-poison/`): a pale washed-out green
 gas of soft lit lumps, rings of gas swelling out from points and breaking into wisps, a paler haze drifting on its own path, a
 thick heart with a slightly thinner rim that is never see-through, faint patches only, the Rolling edge. Icon: the cloud outline
@@ -349,7 +322,7 @@ wall's, not the Blades'.
 **Thorns** (briar red #d0563f): dense low thorny bushes rooted inside the patch on dry brown ground, a winding thorny hedge laid along the outline, visible sway. The colour was chosen for being unlike every other effect's, since the edge squares look the same in any candidate under the hedge. Rejected: cartoon spikes and triangle thorns, a regular thorn fringe (centipedes), rigid canes whose bend swung and jumped, canes wiggled by a repeating wave with ring bands (worms), canes of straight pieces (low-poly), a warped-noise vine tangle (noodles), green moss underneath (read as poison), a static olive rim. For the edge, branches reaching past the outline, a heaved ridge of soil and a hedge-plus-overhang mix were offered; the hedge won.
 
 ### An effect's edge is never a plain cut line · `SETTLED` (2026-11-28)
-The outline stays exact because it marks the rules area; a cloud edge that changed the drawn shape already confused the table. The material lives on the line instead: it moves along it, crosses it by up to a third of a cell, flickers. An effect's edge should almost never be a plain cut line. The seven effects still ending in one are BACKLOG 319.
+The outline stays exact because it marks the rules area; a cloud edge that changed the drawn shape already confused the table. The material lives on the line instead: it moves along it, crosses it by up to a third of a cell, flickers. An effect's edge should almost never be a plain cut line. The seven effects that then ended in one grew living edges under BACKLOG 319: see "Acid, Grease and Ice grew living edges" and "Radiant, Tentacles, Web and Difficult terrain grew living edges".
 
 ### Thorns' walk calls `bez` and `thornsOn` from one place · `SETTLED` (2026-11-28, BACKLOG 320)
 The walk's ends are straight pieces in the same loop, so the compiler inlines each call once; pixels unchanged, compile
@@ -413,3 +386,64 @@ app started unseen. An effect placed before the idle warm-up reached it froze th
 
 ### The effect tool does not stay armed after a placement · `REJECTED` (2026-12-03, BACKLOG 327 second half)
 At the table one effect usually ends a turn; several effects in one room are prep. Keeping the tool armed was dropped. BACKLOG 327 stays open, narrowed to each effect remembering its shape.
+
+### Effect presets: a size row above the bar, the wheel steps it, a click places · `SETTLED` (2026-09-29)
+**Reversed in part 2026-10-16 by** "The fog and the toolbar are rebuilt for a first-time DM": one size field replaces the row of numbers. Each step is one
+grid square (5 ft), the wheel, the scrub and [ ] stop at both ends instead of wrapping, and a typed size lands on a
+square. A click places and a drag aims, as before.
+A shape with preset sizes lists them in `#context-row` as bare pick-one numbers, with no unit (the
+cursor label names it). The picked size wears the tool row's outlined box, so the
+pick reads at a glance; the dashed shape glyph first means draw by hand. Line and Ring have no
+hand tool, so picking one arms a size. A preset never snaps: the grid sets its size once, at
+placement, and a later grid change leaves it alone. The wheel steps through the listed sizes and
+wraps; Ctrl+wheel still zooms. A cone or line aims by press-and-drag from its origin, like the
+cone tool. Rejected in the prototype: a popup of size chips (read as a table), hover to open the
+sizes, "Free" as a word, a unit at the end of the row, and an Effects tab in the right panel. An
+aim handle on the placed effect was dropped because it needs an origin and angle saved on every
+effect. The searchable material palette waits for a second material (backlog 46).
+
+### The armed shape wears the material's colour, and a right-click lists the shapes · `SETTLED` (2026-11-19)
+The armed shape in the Effects row wears the current material's colour again, as in 5.14.8 (a lit fog cloud wears its own); the
+row's Select stays the blue tint. A right-click on the row's shape button or the bar's Effects button opens the seven-shape list.
+
+### The popup changes the picked effect, the row the next one, and the bar draws every kind · `SETTLED` (2026-11-19)
+`setPickedMaterial` (popup) changes only the picked effect; `setMaterial` (row) only the next effect, material and size alike.
+The popup's palette holds every material plus Light and moves a shape between the light list and the effects list, keeping its
+id and outline, one undo step. The bar's band draws every material's own effect (a non-flame kind its one-pass shader)
+(**reverses** "Only a flame burns on the bar"). Both popups stay clear of the dock pane.
+
+### Effect programs compile under the splash, the rest when idle · `SETTLED` (2026-11-28, BACKLOG 320)
+Placing the first effect of a kind compiled its WebGL program on the spot and froze the window (80-750 ms per kind, about 6 s for Thorns, on an RTX 3070 under Linux). Compiling every program under the splash fixed that but held the first launch after an update about 8 s, then froze 4-6 s after the reveal. Now the splash waits for the last map to open and only what the open map needs compiles under it; every other program compiles after the reveal, one at a time, while the DM is idle (effect kinds longest source first). How it works is in "Motion and start-up" in `docs/ARCHITECTURE.md`. Each program has a fixed name per kind and pass (`fx-<kind><pass>`), because PixiJS numbers unnamed programs in creation order and that name is part of what the GPU cache keys on. Measured cold (Chromium's caches removed, driver cache off): about 4.5 s, about 2 s warm (was 4.4 s), nothing freezing after the reveal. Cost: on the first launch after an update, short stalls (0.4-1.2 s) while the DM is idle in the first seconds, and the splash's sweep can pause 0.2-0.7 s; a normal launch has neither.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### Map effects were built, shipped and then removed · `REVERTED` (2026-08-21)
+
+Drawable areas of burning ground - a polygon carrying a material, persisted like a room - shipped
+as 2.2.1 and were removed whole: the commit was dropped and the app returned to 2.2.0. The
+mechanics worked. Removed on product grounds, and the cause was the process, not the code:
+developing the look by eye took many rounds, each fixing a real defect and exposing another, and
+it never converged. Recoverable from the dropped commit in git.
+
+Three findings are worth not re-deriving:
+- **An effect texture with no alpha channel paints a black rectangle** wherever any compositing
+  step draws it normally instead of adding it - a filter that fails to apply is enough. Additive
+  artwork needs real transparency, not black where it means "nothing".
+- **A looping flipbook cannot hold one-way motion.** Every displacement inside it must return by
+  the last frame, so it reads as travelling out and back. One-way motion belongs where time is
+  unbounded: the draw path, not the sheet.
+- **Layers sharing one frame clock give the whole composite a single visible cycle**, however
+  well each layer behaves on its own. Independent rates hide the loop; nothing in the art can.
+
+### The effect palette is grouped by where an effect sits · `SETTLED` (2026-11-14)
+Ground (Fire, Acid, Difficult terrain, Ice, Web, Grease), Cloud (Darkness), Marks (Area, Light), after Baldur's Gate 3's
+surfaces and clouds. Rejected: one flat list (Table Slayer); groups by what an effect does (Hurts, Slows, Blocks sight,
+Marks), because Cloudkill, Spike Growth and Hunger of Hadar belong to several; a form-by-harm grid (too much to read before
+a pick); tabs (a cloud takes two clicks and search must cross them). Damage-type grounds and clouds join one at a time
+when a spell needs them, not every type up front. (Reversed 2026-11-28: the whole set is scoped up front, see "The full set of effects is scoped by
+damage type"; each still joins one at a time.) Clouds are not one look in several colours: smoke and fog differ in
+particles and light, and Hunger of Hadar is its own cloud. Poison cloud and Fog wait for later rounds.
+Superseded 2026-11-29: the groups and tabs today are in "The base effects are every damage type, on the ground and in
+the air" and "The picker has three tabs, two columns and line icons".

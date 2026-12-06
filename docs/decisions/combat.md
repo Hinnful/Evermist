@@ -1,0 +1,178 @@
+# Decisions - combat
+
+What was decided about the fight table, the Bestiary and stat blocks, Multiattack and attack pills, spells, counters and crystals, and the turn order on the TV, and why it held.
+The code is `src/combat/`; how it works now is in [architecture/fight-table.md](../architecture/fight-table.md).
+
+Status tags and the paragraph budget: see the main ledger's header.
+
+---
+
+## The fight table
+
+### The example's fight takes the empty fight's place · `SETTLED` (5.24.0, 2026-11-29)
+A fight the example adds opens in place of a fresh install's untouched, empty "Fight" (`combatTakeFight`); a fight the DM touched or named stays. It carries the party as allies with AC and max HP and no stat blocks, so their initiative hint reads "+0": accepted. A stat block's printed Initiative is kept (`initExtra`; the SRD Mimic prints +3 with Dex +1) by the Bestiary page, the fight table's hint and a DEX edit.
+
+### The fight table teaches itself · `SHIPPED` (5.13.2, 2026-11-14)
+A first-time DM missed the hidden sort, ran every fight as one so unmet and dead monsters reached the TV, never found the side icon, and did not know HP takes "-12" / "+5". Settled: (1) a "Sort" header-bar button, lit only when rows are out of order; rejected: auto-sort, an icon in the 64px Init header, icon-only, the header cell as a button. (2) The TV shows allies always and an enemy only with an initiative typed and above 0 HP, **reversing** "every row shows" (2026-11-11). (3) No automatic fight end, **reversing** the auto-end with Undo: initiative without monsters is real. (4) A dim "-12 damage" / "+5 healing" sample in the empty HP of the first two enemy rows with a max HP; rejected: popovers, a sample in normal contrast (reads as real damage). (5) AC editable in the row, writing to its stat-block copy, **reversing** the read-only AC. (6) Hover actions: a solid devil|angel switch, inline Duplicate (clicked fast, many times), and ⋯ with the right-click menu, **reversing** "no ⋯" in the 2026-09-26 table entry; rejected: text or letter switches, sword/shield, hand-drawn art, an always-visible switch, a saved party roster. (7) A missing side counts as enemy. Mockups in `.claude/private/prototypes/initiative/`.
+
+### The fight table, smaller and easier to run a fight in · `SHIPPED` (5.17.0, 2026-11-20)
+The table was ~1040 screen px wide, hid delete and the stat block in a ⋯, and left dead monsters either in the way or deleted. Settled: (1) one icon header: fight picker, a fixed 200px "Add creature" search (Enter or click adds an enemy; "+ New creature" keeps the typed name), Clean up (solid blue, only while defeated enemies are listed), Sort, the fight button, close; words and icons are never mixed, as words force ~990px. (2) Columns Init, Name, HP, AC, Attacks; conditions moved into the Name cell as a first chip plus "+N", with a "+" and right-click "Conditions"; Attacks stays, as the most useful column for hordes. (3) Every column resizes, Init and AC too, in a new key `evermist.fightCols` (the old key stays for the previous release); a click on the Init title sorts. (4) **Reverses part (6) of "The fight table teaches itself":** the row toolbar returns as a plate centred over the row's right end and the ⋯ goes; a plate above the row was rejected, its clicks landed on the row above. (5) Defeated: an enemy at 0 HP or below dims and strikes through once its field is left; Clean up sets a per-row `cleaned` flag drawn as a folded "Defeated" line (a render grouping, never a move in the array); allies never fold, Sort ignores cleaned rows, adds land above the line, drag never crosses it, and HP above 0, Duplicate, a suggestion pick or "Return to fight" clear it. The previous release shows such rows as ordinary rows. (6) HP widens over AC and Attacks only while focused and only when its hits do not fit; unfocused it shows max, "…", the last hits and the sum. (7) Ctrl+Z restores a deleted row. (8) **Reverses part of "A fight is a mention kind":** the table's "Appears in" is gone, as not needed; the Notes window keeps its own. (9) The table and the stat block popup stay 8px inside the window on every move and resize, the table growing to the bottom edge; covering the dock rail is allowed. **Parked:** whether the stat block button opens the Bestiary on the row's copy instead of the popup.
+
+### A panel docked to the window's edge, for the fight table · `REJECTED` (2026-10-02, stands)
+The dock is not the fight table's model. A dock pane was too narrow for the fight table and for
+the Bestiary's stat blocks, so the fight table stays a free window and the Bestiary and the scene
+library open from the rail as centred windows. All three wear the dock's grey.
+
+### The fight table reads at the app's 12px · `SETTLED` (2026-10-03)
+It was 13 to 14px with 40px rows, larger than every other window. It now has 12px type, 32px
+rows and sentence-case column titles. Add creature moved from the row under the table to the
+header's primary button, and the close reaches the window's right edge, where it had followed the
+fight's name. Rejected: an HP bar and other additions slipped into a restyle.
+
+### A list of fights, and the table settled over twelve prototypes · `SETTLED` (2026-09-26)
+
+Reverses four calls in "The fight table is a spreadsheet grid" below: one fight for the app (now a
+list of fights, none tied to a scene), every number the same weight (AC and max HP are bold because
+the stat block fixes them), a restore landing only on an empty table (it adds the fights missing),
+and the row grip (a press that travels 5px drags). Bloodied moved from half or below to below half.
+**Reversed 2026-11-14 (row ⋯ and AC):** see "The fight table teaches itself" in DECISIONS.md. Rejected: a header that swaps into the picked row's actions, a ⋯ column, icons floating outside
+the panel, fight notes (they wait for scene notes), and an Attacks line that only parses; the DM
+can overwrite it. The open fight keeps the pre-list save shape under its old key, so a pulled
+release still opens it and never overwrites another fight. The music pill's left corners square
+off where it joins Bestiary in the top play group.
+
+### A fight row owns a copy of its stat block · `SETTLED` (2026-09-25)
+
+Reverses "numbered copies share one stat block" in the entry below. The bestiary is the source of
+truth and the fight table a snapshot of it: a pick copies the entry, and nothing in the fight
+writes back except Save to Bestiary, which always adds a new entry. Sharing one block between
+copies was dropped because an edit to one copy is meant to reach that copy alone, which makes the
+sharing invisible. Max HP belongs to the copy and is not typable in the row.
+
+### The fight table is a spreadsheet grid in a floating panel · `SETTLED` (2026-09-24)
+
+Eleven prototypes led here. Rejected: a text-only list that opened a field on click (HP must be
+typeable with no click first), rows floating on the map with no panel, a panel docked to the
+window's edge, serif type (every number carries the same weight), shields and bars as side
+markers, and a Next turn button. Kept: a full grid with a divider on every column, initiative
+in a darker strip, the side read from the name's colour, and a table that fills its panel edge
+to edge. Numbered copies share one stat block. A backup restore merges the fight rather than
+asking, because the module-text question may already be on screen.
+
+### The Bestiary opens over a fight table with no room beside it · `SETTLED` (2026-11-23)
+Product call. With room beside the fight table the Bestiary opens there and stays below the table in z-order; with none it opens over
+the table and on top of it.
+Amended (2026-11-26, BACKLOG 317): the two then stack like ordinary OS windows, the one pressed last in front. Chosen on product
+grounds from three frames; rejected: opening the page under the table, falling back over it when the table is tall; the page
+over the rows but under the table's header.
+
+## The Bestiary and stat blocks
+
+### Creatures live only in the Bestiary · `SHIPPED` (5.22.1, 2026-11-27)
+A creature's note was already one record (`b.notes` on its block); the duplicate was a second entry point in the Notes tree. Settled: (1) a creature link, a creature row in either "Appears in" list and a creature picked in the search open its Bestiary page, and the Notes tree has no "Monsters and NPCs" section; (2) an NPC with no stats keeps the stat block page, AC and HP as dashes and an empty Lore hidden in read mode, because one click opening one page beats a special case per edge; (3) "Appears in" sits at the page's bottom under "Your notes"; (4) New > "Monster or NPC" creates the creature and opens its page in edit mode; (5) a creature opened from a note with the Bestiary shut opens straight on its page (`bestiaryOpenOn`); (6) the AI's notes-order tools refuse level `monsters`, level `monster` still reads and writes the note; (7) the stored `monster` order list is left so a rollback shows the section. Rejected: merging the Notes and Bestiary windows into one knowledge base (no felt problem: rooms open from the map, a creature opens for its stat block), notes on top with stats folded, and a "take stats from a monster" button.
+
+### Both stat blocks share the Bestiary page's type · `SETTLED` (2026-10-03)
+Reverses "the system blue" kept in "The bestiary is a table beside a one-column page": blue now
+means on or in use, so the labels, dice and to-hit turned white or dim. The size and weight stay:
+AC and HP as large heavy numbers, Initiative and Speed bold, each ability its own big modifier,
+the name and the section headings large. Flattening them to the dock's type was tried and
+rejected - the headings are how a monster is navigated, and the numbers are read mid-fight. The
+fight table's popup reads at the same sizes, loses its grip, and its Save to Bestiary is a grey
+button.
+
+### The Bestiary imports from one file button · `SETTLED` (2026-10-03)
+From a file takes a .json export or a PDF book and reads the extension; two menu items for two
+file types asked the DM a question the file already answers. Search moved into the header, as in
+the scene library, and the page's close became a collapse icon, since two crosses one above the
+other read as the same button.
+
+### A homebrew pill is written in the book's wording · `REJECTED` (2026-10-07)
+Item 139 asked for a way to make a pill for an action not in book wording. A form in the stat
+block that wrote the book's sentence was built, then taken out before release: an
+action worded like the Bestiary's already gets its pill, so the form only saved remembering the
+wording, which the DM knows. A typed shorthand such as `Bite: (+5){DC 13}[2d6+3]*fire*` was
+rejected for the same reason, and because it is a second syntax beside the book's.
+
+### Every Multiattack is one frame, and a busy one stays dashed · `SETTLED` (2026-09-28)
+
+Amends the entry below. A Multiattack is one action, so every reading is one frame, plain counts
+included, and a pill outside it is a separate action. A frame shows a count plus at most one of a
+pick, a swap ("only one of which can be X" is one), or two full alternatives joined by "or". A
+condition, a spell, an extra damaging action, a count the DM tracks (the Hydra's heads) or two of
+those shapes at once stays dashed: a glance-sized frame cannot say it, and the stat block can. The
+swap tag lost its divider line. An attack that only grapples gets a pill for its roll and DC, since
+a Multiattack counts it. A non-damage step (Frightful Presence) still shows nothing.
+
+### A Multiattack pick or swap is one frame, and bonus actions get pills · `SETTLED` (2026-09-27)
+
+Amends the entry below. A pass over the Russian 2024 Monster Manual, the Free Rules and a published
+adventure found most Multiattacks fell back, because the 2024 books write "in any combination" or "can
+replace one attack". The count on one pill read as if that attack alone repeated, so a pick or a
+swap is now one outlined frame: the count once at its front, the options inside joined by "or", and
+the swap as a tag naming its target. The swap target stays text, and its own pill keeps its place.
+Two full alternatives ("either ... or ...") keep the dashed pill. A damaging bonus action is
+easy to miss in the stat block, so it gets a pill tagged Bonus, outside every Multiattack count. Book
+misprints stay as printed.
+
+### The Attacks cell is pills, one per damaging action · `SETTLED` (2026-09-26)
+
+A line of words gave most of the cell to type names. Each action that deals damage is now a pill:
+name, to-hit or save DC, then a glyph and number per damage type, with colours after Baldur's
+Gate 3 and glyphs from Tabler (the game's own icons are not free to copy). Segments separate by
+tint alone; an outline, faint dividers, dots and a name outside the pill were sketched and
+rejected as busy or hard to scan. A Multiattack gives counts only when its wording holds no choice
+or swap, otherwise a dashed Multiattack pill; wrong counts are worse than none. Only Actions get
+pills, and a Multiattack's non-damage step (Frightful Presence) shows nothing. Rejected on scope: a
+universal action display with bonus, legendary and lair actions, moves and pools - a game
+mechanic rather than a DM tool; the stat block covers them.
+
+### The Bestiary is a free window, and a fight copy is a page in it · `SETTLED` (2026-11-20)
+
+Settled over two board rounds (BACKLOG 302). The Bestiary left its full-window dialog for a free window like the Notes window, with its own shell (`bestiaryWindow.js`); it switches among three widths, and the fight table's stat block popup is gone: the row's book button opens the row's copy as a page in the Bestiary. Save to Bestiary stays add-only. Supersedes "Every window outside the dock is one shell" where the Bestiary fills the screen, and varies the rejected floating list panel below (the list and page stay one window). Closes the parked stat block question of 5.17.0's fight table entry. Rejected: a "In fight" section of copies in the list (it hangs over prep outside a fight and repeats the table), a Bestiary|Fight switch above the list (two lists in one place), keeping the popup with the read view inside, a tabbed stat block panel with a pin. Rejected on product grounds for now: a shell shared with the Notes window (its own restructure). Spellcasting rows by level shipped in 5.19.0 ("Spellcasting reads as rows by level" below). Not built: a Bestiary/Notes merge (a discussion, BACKLOG 305).
+
+### The bestiary is a table beside a one-column page · `SETTLED` (2026-09-25)
+
+Rejected layouts: a floating list panel, a list with the page inside a scene-library window, and a
+full-window wiki with the stat block as an infobox. Rejected for the page: two columns, gold
+highlights, number rows without boxes, printed-block lines, and every number the same size. Kept:
+the system blue, AC and HP as the two large boxes, Initiative and Speed as smaller horizontal
+boxes, ability cards keyed once in a caption, a sign hung outside the digits so they centre, and
+an icon group in the page head that becomes an Editing strip. A floating Edit button was rejected
+because it covers text while scrolling.
+
+### Monster edit mode is the read page, typeable in place · `SETTLED` (2026-11-24, BACKLOG 312)
+Edit keeps the read page's layout, on an entry's page and a fight row's copy. No field at rest: the value under the pointer takes the field fill (a tile, the page ground), a click gives the 1px `--b-icon` edit ring, and an action's text or the Lore rings the whole paragraph once. The strip says "Правка" with a dim hint. Empty lines are hidden and "Add line" offers only the missing ones; Add and Add section are Add plates; × shows on hover. AC and HP edit as a number and a note, joined as "N (note)" only when one is typed (`combatSplitBig`/`combatJoinBig`); a score updates modifier, save and Initiative live; spells read as text while editing. **Rejected:** a separate form layout (property sheet, grouped form); a grey field box round every value at rest (values overlap); a whole-block highlight with pencil icons floating beside blocks; a bigger score over the modifier (breaks WYSIWYG); the page as a raised sheet with its own box (kills the contrast of plates and pills, a mode ground is full width and height, never a new box). **Known next look, not built:** page ground unchanged, editable rows on the rename fill as edge-to-edge bands flush with the tiles, tiles one grey step lighter, the rename ring 1.5px on the row or tile being typed in, a click anywhere on a tile putting the caret in its value, Add in the section heading plus one "Добавить" menu in the strip, the edit head at the read head's height.
+
+### The challenge badge carries its XP in a tooltip · `SETTLED` (2026-11-24, BACKLOG 311)
+The Bestiary list's badge shows a native tooltip "Опасность 12 · 8 400 опыта · бонус мастерства +4" from the 2024 XP and proficiency table (`bsCrTable`, `bestiaryPlan.js`); no rating, no tooltip. The design-system pill line no longer lists the CR as a pill ahead of its details.
+
+## Spells and counters
+
+### Spellcasting reads as rows by level, and crystals live outside the stat block · `SETTLED` (2026-11-21, BACKLOG 304)
+A spellcasting trait or action that reads whole shows its lead sentence, then one row per level or frequency: a chip (level or "N/day", with the label's qualifier) on a grey plate with crystal cells, then the spells as soft-grey labels with no hover, 14px between levels. Text that does not read whole stays the paragraph it was, word for word. Crystals are spent and returned by click on a fight copy and on a Bestiary entry. A copy's live on the fight row (`spent`) and travel with sync and backup; an entry's live in the per-computer key `evermist.entrySpent`, outside sync and backup, never an edit of the entry. Spending never marks a copy changed for Save to Bestiary; duplicates and new copies start full; keys are by content, not position. Rejected: crystals on the stat block itself (a click stamped the entry as edited, so whole-entry last-writer-wins sync could overwrite a text or notes edit from another computer, while a copy's crystals would never sync); a panel behind each level (aesthetic, outside the control system); a fixed-width level column (a wide "∞" plate and a gap before the crystals); the level chip in the blue tint (the tint means picked); a button for a spell (a spell is a label with a hint). Split out: a refill-all control (BACKLOG 309) and legendary actions and recharge cells (BACKLOG 308).
+
+### The book reader keeps spell lists whole · `SETTLED` (2026-11-21, BACKLOG 304)
+Five reader fixes, each diffed across eight books before and after: a wrapped list line is compared with the font of the last line read into the block, not a skipped running head; a list label may carry one bracketed part ("1-й уровень (4 ячейки):"); a short line that closes a bracket the last line left open joins it before any page-text or lore rule; a wrapped line in the list's own font that looks like a continuation is not lore; a line starting in a name font the block already used is its own entry unless lore follows it. A published adventure reads 18 of 18 blocks (41 lost entries recovered), MM24 RU 110 of 111 spell lists, SRD 5.2.1 48 of 48.
+
+### A monster's limited abilities are crystals on its page, with one Restore all · `SETTLED` (2026-11-27, BACKLOG 308, 309)
+Limited abilities use the same crystals and storage as the spell slots, on a stat block page, a fight copy and a Bestiary entry. "(N в день)" / "(N/Day)" in a name gives N crystals; "Recharges after a (Short or) Long Rest" gives one, labelled "1/короткий отдых" when a short rest suffices, else "1/долгий отдых"; legendary resistance is an N/day ability; the legendary action pool, read from its section's opening sentence, gets "N/раунд" in the "Легендарные действия" heading (the lair's higher number is ignored). A grey plate (the spell level chip) leads its paragraph and the "(N в день)" leaves the name. "Восстановить всё" is first in the page head's tools on the entry page and the fight copy: with nothing spent it has no fill, no hover change and the tooltip "Все кристаллы полные" (aria-disabled, the Sort button's pattern); with a crystal spent, spell slots included, it is the grey secondary plate, and a press fills every crystal on the page. A monster with no crystals has no button. Its words drop to the icon only when they would push the name onto a second line or a long word under the buttons (measured by `bpFitHead`, since a fixed 600px breakpoint still wrapped 42 names). **Rejected:** all counters as a block at the top of the page, a bar along the window's bottom edge, counters in the fight table row; a per-counter refill (no studied tracker has one, and one or two crystals refill as fast by clicking); a "В логове" switch; a turn tracker (refilling stays manual); an icon-only refill (says nothing, its appearing goes unnoticed), a button that appears only when something is spent, a strip on an entry, the button on the creature-type line, a page footer, a two-row head; a blue fill, since spent crystals are the normal state all fight and blue means press this. Keys are `use|<name without the bracket, lower-cased>` (a repeated name takes its index) and `legendary` in the same `row.spent` / `evermist.entrySpent` maps; the previous release keeps unknown keys (proven by a rig round trip). The pure reader is `limitedUses.js`.
+
+### Recharge 5-6 stays text, Evermist rolls no dice · `SETTLED` (2026-11-27, BACKLOG 308)
+A recharge on a roll is not a counter, so it gets no cell. This closes that part of 308.
+
+## Turn order on the TV
+
+### Boss or low-HP marks for monsters on the TV · `REJECTED` (2026-12-03)
+Rejected on product grounds: the marks add work for the DM mid-fight, and the players learn what they should not. The TV keeps showing only what the fight list already sends.
+
+### Turn order on the TV took design H1 · `SHIPPED` (5.12.0, 2026-11-11, BACKLOG 290)
+Two sheets in haze, names at 2.7% of window height. Rejected for monsters: glowing eyes (hard to read), a skull, an
+italic word, a blank nameplate, "???", and a dark band behind monster rows (a band behind one row reads as the current
+turn, a band behind every row too); a darker haze behind the sheet was kept. Rejected for showing: a plain TV toggle, a
+Turns button on the minimap, automatic showing while the table is open; Start fight / End fight on the table won. All
+rows show, as an earlier default of hiding rows with no initiative left the TV empty on first use. **Reversed 2026-11-14:** see "The fight table teaches itself". Alegreya was first left
+unbundled, since that needs a `build.files` entry; 5.13.1 bundled it (SIL OFL allows redistribution, licence file beside
+it, about 200 KB of installer) because names fell back to Georgia or the system serif.
+
+### The TV keeps the started fight while others are edited · `SETTLED` (2026-11-26)
+Opening and editing other fights used to rewrite the TV's turn order. It now changes only on End fight (on that fight) or Start on another fight, which replaces it; deleting the started fight takes it off the TV, and Claude's refusals target it by id. The fight list marks it with a "На TV" status word, chosen over a bar above the list and a plate on the open fight's header.

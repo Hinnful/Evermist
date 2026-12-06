@@ -105,7 +105,7 @@ tokens sit in `base.css` beside the interface's, and only these selectors use th
 | Effect material | set per material in JS, the effect picker's rows only | `#mat-pal .ui-ic` |
 | Mode frame (Effects magenta, Edit blue) | `--frame-fx` `--frame-edit` | `#context-row.mf-fx` `#context-row.mf-edit` |
 | Slot crystal | `--crystal` `--crystal-top` `--crystal-off` | `.sp-pp` |
-| Brand mark | `--brand-word` | `.about-mark` `.about-wordmark` |
+| Brand mark | `--brand-word` | `.about-mark` |
 
 A change of hue is not on the table: the palette is unified and lifted for contrast, never recoloured.
 
@@ -262,7 +262,7 @@ place). `tools/specimen.html` draws every component in every variant and state.
   `components.js` where a script builds one): alone it is secondary, `.primary` the area's main action, `.tertiary`,
   `.danger` the destructive kind, `.icon` an icon button, `.link` a link; `.dense` is the 24 form, `.icon-only` squares
   a tier round its icon, `.on` / `.active` is picked and `.open` / `.lit` holds the hover look while its menu is open.
-  Close is the same icon button: 28 in a window, 24 in the dock and in rows. Every variant keeps one height, one side
+  Close is the same icon button: 28 in a window, 24 in the dock and in rows. Every variant but Large, Round, Link and the TV pill's parts keeps one height, one side
   padding (12, 10 beside an icon or chevron, 6 dense), one 14px icon and the label trimmed to its capitals; only the
   width follows the label.
 - **An icon beside a label is centred in the row and never moved**: the label trims to its capitals, so the two
@@ -383,7 +383,7 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
 - **List row** (`.ui-row`, `uiRow` where a script builds one): icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click
   on a row or heading that has ⋯ opens the same menu at the pointer; in Music and Sounds a playing item's menu starts
   with Stop. Picked is the tint; playing now is a grey plate.
-- **Table row**: cells (`.ui-cell`) that are fields, an action bar on hover, 32 tall, hover `--g-hover`.
+- **Table row**: cells (`.ui-cell`) that are fields, an action bar on hover, 32 tall, hover `--g-raised` (a selected row hovers `--g-hover`).
 - **Dock section**: a title, its switch, sub-headers, wells and fields; 10/14 padding, a line under it.
   Switch rows sit together as one block after the wells and fields, never between them.
 - **Header row** (`.ui-hrow`): the title, a text button and a switch, all on the title's centre line.
@@ -447,7 +447,7 @@ The rules:
   bar, which do not fade, within 50ms), and at rest within its entry plus 50ms.
 - **A new surface takes its kind.** A surface no kind fits is a decision for this file.
 - **What presses**: the Primary, Secondary, Tertiary and Destructive buttons and a labelled Tool (`.ui-tool.labeled`)
-  at .97; the Icon button, the Well item, the Tool and the rail button (`.rail-btn`) at .92. Rows, menu rows, fields and
+  at .97; the Icon button, the Well item, the Tool, the library row's edit button (`.lib-edit`) and the rail button (`.rail-btn`) at .92. Rows, menu rows, fields and
   the Outside atoms never press. The pressed colour is the States table's, unchanged; the shrink rides the `scale`
   property, so a control's own `transform` is left alone (`base.css`, "Press").
 

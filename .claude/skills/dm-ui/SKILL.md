@@ -43,7 +43,7 @@ One dock on the right edge holds every control that is not on the map or the too
 ## Map settings pane (`#dock-pane-scene`, `controlPanel.js`)
 
 Three sections in this order: Grid, Weather and Fog (capital F, deliberate), Rooms and lights. The DM designed it
-(BACKLOG 255) so a first-time DM reads it without learning icons; these rules bind every section:
+so a first-time DM reads it without learning icons; these rules bind every section:
 
 1. **A section title carries words, not icons**: at most a frameless "Reset" and a knob switch. The switch is the
    section's on/off (the grid, `#btn-grid`); off dims the body (`dk-dim`). There are no eyes in this pane.
@@ -62,7 +62,8 @@ Three sections in this order: Grid, Weather and Fog (capital F, deliberate), Roo
    another file. With no file the card is the `.dk-src` load row. Module text is campaign storage, so it lives in
    Settings' Campaign group, never here, as a file line (below).
 7. **The shared parts are defined once in `dock.css`**: the knob switch (`.dk-switch`, a `<button role="switch"
-   aria-checked>`), the frameless button (`.dk-bare`, Two maps wears it with its word), the file card.
+   aria-checked>`) and the file card. A frameless button is the tertiary button (`.ui-btn.tertiary`, Two maps wears
+   it `dense` with its word).
 
 `#cp-legacy` stays as the back end the pane drives: behaviour code clicks and reads those
 elements, and the pane mirrors their state. Keep the colour picker's zoom-safe box reads and
@@ -162,7 +163,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   rectangle on first open, and a scene filed under a place is moved inside it.
 - **Scenes are picked together with Shift** (`worldMapPick.js`, rules in `worldPickPlan.js`): Shift-click toggles, a
   Shift-dragged box adds, a plain click drops the pick, Esc clears it. A pick is scenes only and moves as one.
-- **Settings wears Map settings' parts** (BACKLOG 282): Interface, Campaign, Integrations, each a 14px title
+- **Settings wears Map settings' parts**: Interface, Campaign, Integrations, each a 14px title
   over 11px sub-headers. Interface is Language (a full-width segment), the Hints and Crystal companion switches (`.dk-swrow`), and "Your seat at the TV" (a segment of four icons,
   a TV with a chair below, above, left, right, never angles or a drawing). There is no fog section.
 - **Campaign holds the campaign's storage**: Shrink big maps, Module text, Background picture, Backup, Recently
@@ -378,17 +379,17 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
 - **Every window is built from the parts in `sceneManager.css`**: `.sm-win` with `.w-s`
   (360, a question or progress), `.w-m` (480, a list) or `.w-l` (720, a reference);
   `.sm-whead` 48px with a 16px title and the `.sm-x` close last; `.sm-wbody`, `.sm-wfoot`.
-  A free window's title is the dock's 12px bold.
+  A free window's title is the window title, `.ui-wtitle` (600 16px).
 - **The title repeats the label of its opening button**, word for word.
 - **Selection is Gmail's.** The header never changes. A list's `.sm-ltb` toolbar starts with the
   all/none `.sm-tick`: with nothing ticked it selects what the list shows, with anything ticked
   it clears, and a partial selection shows a dash. The count and the actions take the toolbar
-  while anything is ticked (decisions/ui-and-control-panel.md, "Selection follows Gmail").
+  while anything is ticked (decisions/interface.md, "Selection follows Gmail").
 - **No footer button only closes its window.** A footer exists for an action; the cross closes.
 - **Every toast goes in `#sm-toasts`**, built by `toastEl` (`confirmDialog.js`): an icon, the
   message, at most a blue-text action and a close. The stack sits above every veil, so the update
   toast stays clickable over any window.
-- `.claude/private/design/item-150/` holds the board the windows were built to.
+- `.claude/private/design/item-150/` (local, untracked) holds the board the windows were built to.
 
 ## Destructive actions
 

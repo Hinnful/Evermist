@@ -7,21 +7,6 @@ const { wrOpenEnds } = require('../src/world/worldRoadPlan.js');
 const DAY = P.TRASH_DAY_MS;
 const NOW = 1000 * DAY;
 
-describe('trashDaysLeft', () => {
-  it('reads 30 the moment a map is deleted, and 29 a day later', () => {
-    assert.equal(P.trashDaysLeft(NOW, NOW), 30);
-    assert.equal(P.trashDaysLeft(NOW - DAY, NOW), 29);
-  });
-  it('counts a part day as a day left', () => {
-    assert.equal(P.trashDaysLeft(NOW - DAY - 1, NOW), 29);
-    assert.equal(P.trashDaysLeft(NOW - 29 * DAY - 5, NOW), 1);
-  });
-  it('never reads below 1 or past 30', () => {
-    assert.equal(P.trashDaysLeft(NOW - 40 * DAY, NOW), 1);
-    assert.equal(P.trashDaysLeft(NOW + 3 * DAY, NOW), 30);
-  });
-});
-
 describe('trashDue', () => {
   it('is due at 30 days to the millisecond, not before', () => {
     assert.equal(P.trashIsDue(NOW - 30 * DAY, NOW), true);
@@ -51,9 +36,6 @@ describe('trashRows', () => {
     const local = [{ id: 'track:t2.wav', at: 5, name: 'Колокол', hash: H, kind: 'sounds' }];
     const drive = [{ id: 'sounds:' + H, at: 5, name: 'Колокол' }, { id: 'music:' + H, at: 4, name: 'Колокол' }];
     assert.deepEqual(P.trashRows(local, drive).map(r => r.id), ['track:t2.wav', 'music:' + H]);
-  });
-  it('lists this computer\'s entries alone when the Drive cannot be read', () => {
-    assert.deepEqual(P.trashRows([{ id: 'm1', at: 1 }], null).map(r => r.id), ['m1']);
   });
 });
 

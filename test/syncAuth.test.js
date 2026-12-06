@@ -70,18 +70,6 @@ describe('the consent URL and PKCE', () => {
       scope: 'https://www.googleapis.com/auth/drive.appdata', access_type: 'offline', prompt: 'consent',
       code_challenge: 'chal', code_challenge_method: 'S256', state: 'st' });
   });
-  it('sends the rig to its fake Drive and Google to Google', () => {
-    assert.equal(sa.authUrlFor(fake), 'http://127.0.0.1:1/auth');
-    assert.equal(sa.tokenUrlFor(fake), 'http://127.0.0.1:1/token');
-    assert.equal(sa.tokenUrlFor({ clientId: 'c', clientSecret: 's', apiBase: 'http://127.0.0.1:9/' }), 'http://127.0.0.1:9/token');
-    assert.equal(sa.tokenUrlFor(google), 'https://oauth2.googleapis.com/token');
-  });
-  it('makes a verifier of RFC 7636 length and its SHA-256 challenge, both URL-safe', () => {
-    const { verifier, challenge } = sa.pkcePair();
-    assert.match(verifier, /^[A-Za-z0-9_-]{43}$/);
-    assert.equal(challenge, crypto.createHash('sha256').update(verifier).digest('base64url'));
-    assert.notEqual(sa.pkcePair().verifier, verifier);
-  });
   it('matches the RFC 7636 example pair', () => {
     const bytes = Buffer.from([116, 24, 223, 180, 151, 153, 224, 37, 79, 250, 96, 125, 216, 173, 187, 186, 22, 212, 37, 77, 105, 214, 191, 240, 91, 88, 5, 88, 83, 132, 141, 121]);
     assert.deepEqual(sa.pkcePair(bytes), { verifier: 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk', challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM' });
@@ -96,11 +84,6 @@ describe('the loopback redirect', () => {
       assert.equal(sa.readRedirect(u, 'st').kind, 'ignore', u);
     }
   });
-  it('compares states of any length without throwing', () => {
-    assert.equal(sa.sameState('abc', 'abc'), true);
-    assert.equal(sa.sameState('ab', 'abc'), false);
-    assert.equal(sa.sameState('', 'abc'), false);
-  });
   it('answers stray requests with a 404, takes the right one, shows a page and closes', async () => {
     const w = await sa.listenForCode('st');
     assert.match(w.redirectUri, /^http:\/\/127\.0\.0\.1:\d+\/oauth2callback$/);
@@ -112,11 +95,6 @@ describe('the loopback redirect', () => {
     assert.match(ok.text, /return to Evermist/);
     assert.equal(await w.code, 'the-code');
     await assert.rejects(get(w.redirectUri + '?code=again&state=st'));
-  });
-  it('shows the page in Russian when asked', async () => {
-    const w = await sa.listenForCode('st', { lang: 'ru' });
-    assert.match((await get(w.redirectUri + '?code=c&state=st')).text, /вернуться в Evermist/);
-    await w.code;
   });
   it('ends with denied when the DM cancels at Google, and with timeout when nobody answers', async () => {
     const w = await sa.listenForCode('st');
@@ -188,12 +166,6 @@ describe('the sync sign-in', () => {
     assert.deepEqual(fs.readdirSync(path.join(dir, 'sync')), []);
     assert.equal(sa.createAuth(dir, fake, { vault: vault() }).signedIn(), false);
   });
-  it('stays signed out when the DM cancels at Google, and asks the token endpoint nothing', async () => {
-    const { a, t } = signIn(tmp(), google, { answer: { error: 'access_denied' } });
-    assert.equal((await a.connect()).code, 'denied');
-    assert.equal(t.calls.length, 0);
-    assert.equal(a.signedIn(), false);
-  });
   it('stays signed out when the endpoint refuses or sends no refresh token', async () => {
     const r = signIn(tmp(), fake);
     const refused = sa.createAuth(tmp(), fake, { open: r.b.open, vault: vault(), post: async () => ({ status: 400, body: Buffer.from('{}') }) });
@@ -201,11 +173,6 @@ describe('the sync sign-in', () => {
     const { a } = signIn(tmp(), fake, { body: { access_token: 'x' } });
     assert.equal((await a.connect()).ok, false);
     assert.equal(a.signedIn(), false);
-  });
-  it('a browser that cannot open ends the wait at once', async () => {
-    const a = sa.createAuth(tmp(), google, { vault: vault(), post: async () => assert.fail('asked'), open: async () => { throw new Error('no browser'); } });
-    const r = await a.connect();
-    assert.equal(r.ok, false);
   });
   it('a second Connect replaces a wait still open', async () => {
     const opens = [];

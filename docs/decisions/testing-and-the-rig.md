@@ -25,89 +25,16 @@ repaired tests on every code change, so a colour tweak could take an hour. /comm
 unchanged on purpose: the local machine is several times faster than the CI runners, so a 1px toast
 regression is cheaper found locally than an hour later in CI.
 
-### A commit runs the scenarios that executed what it changed, and a map says which · `SETTLED` (2026-10-17)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the coverage map, the local pick and the BLOCK on an unrun `src/` script are gone; /commit runs unit tests, lint and the guards.
-CI went red about thirty times in three weeks for two or three real bugs; each red cost twenty minutes
-and most were a test still expecting old behaviour or a cheap check nobody ran locally. The local pass
-now picks from a map the full CI regression records: V8 precise coverage over CDP, in the DM and Player
-windows, says which functions of which `src/` file each scenario called (`tools/rig/coverage.js`). `/commit`
-downloads the latest green run's map and covers the changed files greedily by functions reached per
-second, capped near ten minutes, at below-normal priority. A changed script no scenario runs blocks the
-commit. Stylesheets, `main.js` and `electron/` cannot be recorded (the profiler reads a page), so smoke plus
-the header-named scenarios stands in. **Reverses** "picks the scenarios covering what the diff touched" by
-reading headers (process ledger, 2026-08-28): headers stay only as the fallback. Declaring coverage by hand
-was rejected: it rots the day a module is renamed.
-
-### The local pick has no time cap · `SETTLED` (2026-11-02)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no local pick.
-Of the red gates for 4.11.0, 4.14.0, 4.16.0 and 4.18.0, the real failures sat in scenarios the cap left to
-CI (4.16.0 needed about 24 minutes and ran 10) or the pick never chose (the claude-grid and claude-fog
-"Player heard something" reds, because the diff touched no MCP code; fixed in 4.18.0 with
-`lib.claudeHeard`). Two more were CI machines that never booted the app. `/commit` now runs every scenario
-the coverage map relates to the change, in the background at low priority. Cost accepted: a large release
-takes about 25 minutes locally. **Supersedes** the "capped near ten minutes" clause above; the rest stands.
-
-### The pick also runs scenarios that wrap a changed function or read the shortcut sheet · `SETTLED` (2026-10-23)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no pick.
-In 4.8.0, `help-and-about.js` wrapped `sendToPlayer` and read `#shortcut-legend`; the greedy cover skipped
-it because other scenarios reached the same functions, and it failed on CI twice on Windows and Mac. The
-pick (`tools/rig/pick.js`, `tools/rig-ci.js pick`) now adds every scenario that assigns to a function the
-diff changed (`sendToPlayer = function…`, a replace or a wrap), and every scenario that reads
-`#shortcut-legend` when a diff line falls inside that element of `index.html`, found by line range. Plain
-calls stay with the greedy cover. **Rejected:** matching any mention of a changed name; it picked 40 of 70
-scenarios on the 4.8.0 diff. On a replay of that diff the rule adds help-and-about and first-use-path.
-
-### A failed scenario reruns once, and Linux only advises · `SETTLED` (2026-10-17)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux advisory is reversed, Linux blocks (launch only). The flake record and the three-rerun count are gone; the one rerun is for a run whose app never started.
-Most reds were one platform only, and a rerun of the whole gate costs twenty minutes. The rig now reruns a
-failed scenario once in a fresh app on a fresh profile. A pass is a flake: a warning, a summary line and a
-record the monitor counts, and a scenario that needs three reruns across recent runs is proposed for a fix
-or retirement. At most three scenarios rerun per run. Linux, where software GL is the slow and noisy leg,
-no longer blocks: its legs are `continue-on-error`, so `land` sees success, and a failure prints a warning
-naming the scenario. **Reverses** "A flaky gate is measured on six runners, not rerun" (a rerun answers
-nothing): `soak.yml` and `probe.yml` stay for finding why, the rerun is for not stopping a release on it.
-**Reverses** "Keeping Mac and Linux as report-only was rejected": that was before the failures were
-counted per platform. Windows and Mac still block.
-
 ### A toast button's baseline is held to 0.5px on Windows and 1px elsewhere · `SETTLED` (2026-10-23)
 `windows.js` checks the baseline tighter on Windows, for the same reason its icon check is Windows-only:
 Linux's system font lands the button 0.51px off, and it failed only there, where the gate is advisory.
 Mac and Linux get 1px.
-
-### Windows is dealt six ways · `SETTLED` (2026-10-17)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no sharding.
-**Reverses** the four-way split for Windows only: it was the slowest blocking platform, and six jobs cost
-nothing on a public repo. Mac stays at four because a free account runs five Mac jobs at once and the
-update proof takes one; Linux gains nothing from more. Not eight: four of the thirty reds were the app
-failing to start, which more jobs would multiply, so start-up failures are measured first.
-
-### Scenarios are dealt to shards by measured time · `SETTLED` (2026-10-22)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": `rig-deal.js` and `timings.json` are deleted.
-**Supersedes** dealing by name, a fixed slow list first and then every Nth, which once put transfer, maps,
-grid, backup and boot on one shard. `tools/rig-deal.js` deals each platform's scenarios longest-first into
-the lightest shard from `tools/rig/timings.json`; ties break by name so every shard computes the same split,
-and a scenario with no recorded time costs the median, so a new file needs no edit. The timings are
-refreshed by hand from a run's `rig-coverage-map` artifact (`node tools/rig-deal.js refresh`), never
-automatically: stale times cost balance, never coverage. Expected slowest shard: Windows 731 s to 504 s,
-Mac 656 s to 442 s, Linux 1188 s to 1064 s. Linux stays at four shards and gains little, since software GL
-is its time on every shard; more Linux jobs stays rejected (above).
 
 ### A scenario drives the app and never reads its source text · `SETTLED` (2026-10-17)
 Three criteria (backup, world map, world roads) searched a function's `toString()` for field names, and
 passed while the behaviour was broken or failed on a rename. They now call `sceneBackupMeta` with a
 sentinel in every field, and run `doExport` through its `destPath` option and read the zip back. The other
 files that call `readFileSync` read the profile's output, a fixture or a log, never `src/`.
-
-
-### The gate runs on all three platforms, split four ways · `SETTLED` (2026-09-28)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the split is gone; Linux runs `launch` only, so the `playback` exclusion is moot.
-The rig had only ever driven the Windows build, so a Mac or Linux break reached users unseen. Mac
-and Linux joined the gate after two clean runs in a row; the random failures on the way were rig
-waits that read a state once while the app was still recovering, fixed with polls. Each platform's
-regression is dealt four ways by name, which took the slowest platform from 34 minutes to 10.
-Linux leaves `playback` out: a runner with no GPU stalls its own video twice a second, and every
-point fix there moved the failure to the next check. Windows and Mac still run it. Keeping Mac and
-Linux as report-only was rejected once the failures were measured and found to be rig faults.
 
 ### Saved monster pages stay off the public repo · `SETTLED` (2026-09-25)
 
@@ -168,16 +95,6 @@ The real cause of the rest was the shape of the fixtures, not missing tests: eve
 tell `||` from `&&`. Off-origin, oblique, asymmetric and one-axis-zero cases took the two files
 from 59% and 64% to 97% and 96%. The `scaleFactor: NaN` gap recorded earlier is confirmed closed.
 
-### Mutation targets are named, never numbered · `REVERTED` (2026-09-08, removed 2026-11-15)
-Stryker itself was removed in 5.14.1, see "Stryker mutation testing was removed". What follows is why it was once shaped this way.
-`stryker.conf.json` listed line ranges, and every edit above one moved it while nothing checked
-it - so a run still reported a score, for whatever code had since slid into those lines. Checked a
-month later, ten of the twelve ranges straddled a function boundary and four exported kernels were
-not covered at all. The config is now `stryker.conf.js`, and `tools/mutation-targets.js` holds the
-FUNCTION NAMES and reads each span out of the source at load time. A rename throws there rather
-than being skipped, `test/mutationTargets.test.js` catches the same drift without running Stryker,
-and the two hex helpers stay in the list because `deriveFogColors` reaches them.
-
 ### Fog-colour derivation is left uncovered · `PARKED` (2026-08-14)
 `fogGeometry.js` sits at 58% with 32 survivors, all in `_hslToHex`'s hue-branch chain and
 `deriveFogColors`' clamps - a fourth cluster nobody had filed. It is deliberately not closed
@@ -213,8 +130,8 @@ nearest real monitor; `offscreen.ps1` re-parks only a window still sitting at it
 so a fullscreened Player stops matching, gets dragged back on the next tick, and may paint on the
 way. Whether Windows shows it in that gap is not answerable from this repo, and the rule against
 putting a window on the DM's screen is absolute. An app-side hook to make it drivable is barred by
-the rig's own rules. So it is criterion F in `tools/rig/scenarios/acceptance/player-window.js`,
-reported as unchecked on every run.
+the rig's own rules. So it was criterion F of a player-window scenario, reported as unchecked on
+every run; that scenario was deleted 2026-11-05 with the acceptance suite ("The release gate is a small blocker set").
 
 ### A scenario commits a field by dispatching blur, never by calling it · `SETTLED` (2026-09-08)
 `scene-groups` failed its rename step inside a full run and passed alone, and the cascade made one
@@ -322,15 +239,6 @@ the control the DM presses, and reaches past it to the function only where a nat
 network or a second display makes the control unreachable. Three controls stay unreachable and
 carry a `rig.byEye` line each - Export's save dialog, the YouTube field, the downloader updater.
 
-### Two labels, because "proven" is a claim about a run · `SETTLED` (2026-09-19)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the `RED ON` / `RED BY DESIGN` counting and prove-on-touch are dropped; a new check is still proven red once.
-289 criteria, and nothing recorded which had ever been watched failing. A single "proven" label
-would have been a lie on 272 of them, and the register exists to be trusted. So there are two:
-`RED ON: <the edit> — <date>` where someone broke the app and watched that criterion go red, and
-`RED BY DESIGN: written against the fix, never re-proved` everywhere else. `RED ON` names the
-EDIT rather than the date, so anyone can run it again in a minute and a rename makes it visibly
-wrong. Converting one to the other is the only thing that moves the count.
-
 ### A sweep of the whole suite was refused · `REJECTED` (2026-09-19)
 Mutation-proving all 289 criteria costs four minutes each, about 18 hours. It was offered and
 turned down: the suite is written red-first, so the yield is low, and a proof goes stale on its
@@ -338,7 +246,8 @@ own the day the code moves. Proof is spent where it costs nothing extra - on a c
 written or repaired - and the rest carry the honest label. 17 are proved today.
 
 ### A mutation must never shrink the file it breaks · `SETTLED` (2026-09-19)
-`guard-module-size.js` ratchets its ceiling DOWN the moment a file gets smaller, so deleting a
+The size hook named here was deleted 2026-10-07; `test/houseRules.test.js` holds the size limits now.
+`guard-module-size.js` ratcheted its ceiling DOWN the moment a file gets smaller, so deleting a
 line to break something writes the smaller number into the baseline and the revert then reads as
 growth. 748 bytes of headroom went that way on the first mutation of this work. Gate the line off
 instead: `if (0 > 1) …` breaks the same behaviour and grows the file.
@@ -366,19 +275,10 @@ check, and a mutation has to be genuinely wrong before a survivor means anything
 corner fallback could be deleted outright while its test passed, because that case's centroid
 landed inside a piece and the fallback never ran - a test that never reaches the branch it names.
 
-### A flaky gate is measured on six runners, not rerun · `SETTLED` (2026-09-27)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": `soak.yml` and `probe.yml` are deleted; a flaky blocker is rewritten or deleted the same day.
-Reds that passed on a rerun had cost several releases, and each left only its FAIL line, because
-the rig writes under a temp folder the job discards. The gate now uploads the logs and screenshots
-of a red run, and `soak.yml` drives one build through the suite six times in parallel. A rerun
-answers nothing; six runs of the same build tell a flaky scenario from a broken one. The first
-soak ran green six times out of six.
-
 ### A new map is started twice, so one refused start proves nothing · `SETTLED` (2026-09-27)
 The watchdog used to start only once the first `play()` resolved. `playback.js` criterion H first
 refused one start and passed on the old code, because the scene switch starts the map a second
 time. It refuses two. The watchdog now starts at load, whether or not a start goes through.
-
 
 ### The divider check waits for the TV to move before it compares · `SETTLED` (2026-09-27)
 `two-maps.js`'s minimap-after-resize check went red on one gate in four, always with the preview
@@ -411,18 +311,6 @@ Testing on the real campaign was the only option. `npm start lab` now runs this 
 is unchanged. A first build put the lab in the shipped app, with a `--lab` flag, a second installer shortcut and a Reset
 lab button in Settings; it was rejected on product grounds, since a test library means nothing to an end user.
 
-### The Linux rig leaves the release's blocking path · `SETTLED` (2026-10-23)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux blocks again, and `gate-linux` is merged into `gate-rig`.
-Software GL made Linux the slowest rig leg by about ten minutes, and its red never blocked, so the
-landing waited for nothing. `release.yml` calls `gate.yml` with `skip-linux: true`, and the Linux rig
-runs as its own job, `gate-linux`, which `land`, `publish` and `cleanup` do not need. Linux's installer
-build still blocks, since publish uploads its AppImage. The rig matrix and shard dealing live once in
-`rig.yml`, called by both workflows so the two cannot drift; the coverage and flake report is
-`rig-report.yml`, after the last rig job. A push to `platformrig/**` runs `gate.yml` alone, Linux
-included. Trap: putting `gate-linux` in a `needs` of a blocking job makes it block again.
-The `skip-linux` structure here is **superseded** by "The Windows and Mac rig runs from release.yml"
-below; the Linux leg still never blocks.
-
 ### Bringing frozen files under the house-rule limits is off the backlog · `REJECTED` (2026-10-23)
 The backlog item to bring frozen files under the house-rule limits was dropped during a backlog
 reduction; no further reason is recorded. The allow-lists may still only shrink.
@@ -441,17 +329,6 @@ ones. `fit-to-tv.js` flaked because the turn's refit sends a PLAYER_VIEW that ca
 and the minimap read; the click and the read now share one evaluate, and a second check polls for the
 zoom the minimap ends on.
 
-### The Windows and Mac rig runs from release.yml, and every CI job is named for what it does · `SETTLED` (2026-10-24)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the legs are now "Gate / Windows", "Gate / Mac" and "Gate / Linux", with no shard counts or Warn only tag.
-A rig shard called through `gate.yml` showed two levels deep. The Windows and Mac rig now sits in its
-own `release.yml` job, `gate-rig`, shown as "Gate", so a shard reads "Gate / <Platform> · N of M" and
-every Linux shard adds " · Warn only" as a trailing tag, since brackets carry a platform everywhere
-else. `gate.yml` builds the installers only and its `skip-linux` input is gone; a push to
-`platformrig/**` runs `.github/workflows/platformrig.yml`, and releases no longer show two skipped
-"platformrig only" rows. Nothing on the land path needs `gate-linux`. Job names are instructions
-("Check version, branch and notes", "Prove updates", "Publish the release"), except two names for
-things, "Unit tests and lint" and "Size guards".
-
 ### Main's required check is the job's display name · `SETTLED` (2026-10-24)
 Branch protection on `main` requires "Unit tests and lint", the `verify` job's display name, not
 `verify`. Trap: renaming that job's `name:` must move the protection rule in the same step, or `main`
@@ -465,7 +342,7 @@ run. `main`'s protected check was already Build & Release's unit-test job. Exper
 
 ### The fit-to-tv flake is closed · `SETTLED` (2026-10-25)
 Every recorded rerun of `fit-to-tv.js` predates commit d33dae4 (2026-10-23), the same-evaluate fix above, and none has
-failed in four release runs since. `node tools/rig-ci.js flakes` keeps flagging it until those runs leave its 15-run window.
+failed in four release runs since. `node tools/rig-ci.js flakes` flagged it until those runs left its 15-run window; `rig-ci.js` is since deleted.
 
 ### A failed boot kills the app it spawned, and says why · `SETTLED` (2026-10-25)
 Windows CI shards aborted with "3 scenarios in a row could not start the app". When a boot timed out
@@ -509,7 +386,7 @@ is latched, never sampled. The scenario stays: it alone checks the next-map toas
 guard and world-map restart. No app code changed.
 
 ### README animations are recorded through the rig, not captured by hand · `SETTLED` (2026-10-31)
-`node tools/rig/record.js <clip>` records one clip off screen and encodes an animated WebP (`--encode` re-encodes the last frames), so a re-record after a UI change is one command. Clips run about 10 s, the pointer moves straight to each target, and each clip uses one map with no repeats. Maps are copied from a local map folder and loaded through the app's own import, never the Evermist library. Demo text is Curse of Strahd canon with no spoilers (no Strahd stat block, no NPC secrets). The reveal clip waits for each fade to finish before the next room, because a pick inside a fade lifts the whole fog on the TV for a moment, a known app bug left unfixed. The two-maps clip kept its old recording.
+`node tools/rig/record.js <clip>` records one clip off screen and encodes an animated WebP (`--encode` re-encodes the last frames), so a re-record after a UI change is one command. Clips run about 10 s, the pointer moves straight to each target, and each clip uses one map with no repeats. Maps are copied from a local map folder and loaded through the app's own import, never the Evermist library. Demo text is a published adventure's canon with no spoilers (no villain stat block, no NPC secrets). The reveal clip waits for each fade to finish before the next room, because a pick inside a fade lifts the whole fog on the TV for a moment, a known app bug left unfixed. The two-maps clip kept its old recording.
 
 ### The release gate is a small blocker set, and the full regression set is gone · `SETTLED` (2026-11-05)
 The regression set made a release take 60 to 90 minutes and went red mostly on CI machine faults: of the last
@@ -532,16 +409,16 @@ Wayland ignores the app's `--offscreen` window position and `offscreen.ps1` is W
 Sync needs two computers, so the rig runs two concurrent app instances against `tools/rig/fakeDrive.js`: resumable uploads, quota, 401 and refresh, paging, down/up and cuts. The rollback trip swaps the binary on one profile, using the previous release's AppImage extracted since it needs FUSE. On Linux a stand-in browser answers Connect. The sync scenarios are probes, not blockers.
 
 ### Stryker mutation testing was removed · `SETTLED` (2026-11-15)
-It had not run since October, and "prove a fix both ways" covers what it was used for. The config, `tools/mutation-targets.js`, its test, the npm script and the devDependency are gone.
+It had not run since October, and "prove a fix both ways" covers what it was used for. (A capped one-off mutation run checked the 2026-12-05 test cut.) The config, `tools/mutation-targets.js`, its test, the npm script and the devDependency are gone.
 
 ### A build proves itself with one scenario, run once and deleted · `SETTLED` (2026-11-15)
-Eleven one-shot feature scenarios were deleted. A scenario stays only when it guards the DM's data (sync, backup, trash, rollback, upgrade) and is re-run when that code changes. The rule itself lives in `docs/PROCESS.md`.
+Eleven one-shot feature scenarios were deleted. A scenario stays only when it guards the DM's data (sync, backup, trash, rollback, upgrade) and is re-run when that code changes. The rule itself lives in `.claude/rules/process.md`.
 
 ### Data-guard scenarios are not kept either · `SETTLED` (2026-11-25)
 **Reverses** the data-guard clause above. 37 kept sync, backup, trash, rollback and upgrade scenarios were deleted:
 nobody ran them, any interface change broke them, they could not be reused, and one review-and-fix pass added nine
 more. A fix proves itself with one run and the scenario goes. Kept: the blocker set (the only thing CI runs, by
-design), `design-sweep` and `record.js`. **Rejected:** keeping a capped set of guards per subject.
+design), `design-sweep` (since deleted, 2026-11-28) and `record.js`. **Rejected:** keeping a capped set of guards per subject.
 
 ### A nightly, non-blocking run of the deleted regression scenarios · `REJECTED` (2026-11-15)
 An unmaintained set generates CI work, and the maintained one caught about three app bugs in its life.
@@ -559,20 +436,12 @@ They are one subsystem's internals; in `state.js` they would invite other subsys
 Release 5.14.5's Mac rig leg was never picked up by a runner and was cancelled after 15 minutes. The called workflow folded its matrix legs into one result that was neither failure nor cancelled, so the old `land` condition passed and `main` moved with the Mac rig unrun (`publish` was skipped, so nothing went public). `land` now runs `tools/check-gate-jobs.js`, which refuses unless every job other than land, publish and cleanup is completed with conclusion success, and its `if:` uses positive checks with `!cancelled()`. Proven on 5.14.5's real job list (refused) and on green runs (passed). The Mac legs of `gate.yml`, `rig.yml` and `update-proofs.yml`, removed in 5.14.6 while macOS runners queued for hours, are back as before; a runner outage holds a release again, and a leg that never starts now blocks.
 **Rejected:** a positive `needs.<call>.result == 'success'` alone, and an aggregating job inside `rig.yml`/`gate.yml`: both read the same aggregate result of a matrix or called workflow, which can show success while a leg died. Not observed: the exact value that aggregate held on 5.14.5.
 
-### A gate job that never got a machine reruns by itself, at most twice · `REVERTED` (2026-11-23)
-Reversed 2026-11-27: `rerun-unstarted.yml` is deleted; see the next entry. Release 5.20.0's two Mac jobs (`Gate / Mac`, `Gate / Build installer (Mac)`) were cancelled after 15 minutes with no step run, annotated "The job was not acquired by Runner of type hosted even after multiple attempts", while GitHub was short of macOS arm64 runners. A manual `gh run rerun --failed` got runners within minutes and the release landed. `rerun-unstarted.yml` now does that rerun: when a Build & Release run ends in `failure` and every red job has no steps and no runner, it waits five minutes per attempt, checks that nobody reran the run and the branch still points at the same commit, and reruns the failed jobs. It stops after attempt 3. One job that ran and failed means no rerun, so a real red stays red, and a run the DM cancelled is never touched. Mac keeps blocking. Proven on 5.20.0's real job lists: attempt 1 is rerun, attempt 1 with one Windows leg turned into a real failure is not. Not proven: a live capacity failure, since `workflow_run` acts only from main.
-**Rejected:** a rerun step inside `release.yml`, since a run still in progress cannot be rerun; rerunning any non-success job, which would retry real failures.
-
 ### The Actions list shows one row per version; the session watching CI reruns a job that never got a machine · `SETTLED` (2026-11-27)
 The DM wants the Actions list to read as one row per version: green when every check passed, red when one failed, and a fix under the same version as a new row above the red one. `rerun-unstarted.yml` broke that. `workflow_run` fires on every completed Build & Release run and cannot filter by conclusion, so each green release added a skipped "Rerun unstarted jobs" row, and a run that only looked and did nothing still showed green. It is deleted. The rerun rule is unchanged (every red job has no steps and no runner, at most twice, one job that ran means no rerun), and `.claude/commit/red-gate.md` now gives it to the session the CI monitor wakes, as `gh run rerun --failed`, a new attempt of the same row. `platformrig.yml` now calls `update-proofs.yml` itself and is named `Platform rig: <branch>`, since the proofs' own `platformrig/**` trigger split one platform run into two rows titled with a release commit. The Linux "swapped copy is still running 10s later" reds on 2026-11-24 and 2026-11-25 both ran 5.21.0 code, before 5.21.1's single-instance lock retry; every Linux proof since has passed.
 **Rejected:** any other workflow doing the rerun, since every workflow run is a row of its own in the Actions list.
 
 ### keeps-work flaked on a slow runner because the app had two save-order bugs · `SETTLED` (5.17.1, 2026-11-20)
 The Windows runner failed `keeps-work`; the check was sound. On a slow machine an older autosave's fog encode could finish after a newer one and overwrite it, so a room revealed just after Draw rooms reopened fogged, and a delete still moving into the Trash could take the record and video of a map a backup restore had just brought back. Fixed in the app: autosaves write in order (`_autoSaveTail`), and a restore awaits `commitPendingDelete()`. The blocker was rewritten, not loosened: section B empties the library through `deleteScenesWithUndo` and that await, the DM's own path, instead of its own store and file deletes that raced the Trash. Proven both ways: without the fix it fails with the CI's messages, with it it passes.
-
-### design-sweep's ink check is a local tool, never in CI · `REVERTED` (2026-11-26, reversed 2026-11-28)
-**Reversed** by "CI runs a Components page job" below.
-`design-sweep` judges rows on 4x screenshots averaged over four layout offsets, and `guard-board.js` runs `tools/board-check.js` on every board that links `src/css/`, refusing a misaligned one (an option showing today's look carries `data-as-is`). CI ships a working app; the sweep keeps misaligned rows from reaching the DM, so it stays out of CI.
 
 ### The ink reader misread four rows the app draws aligned · `SETTLED` (2026-11-27)
 `design-sweep` failed on released 5.21.2 too, from four reader faults, each proven both ways; the sweep still catches a 1px nudge in the same rows. (a) A row cut by a scroll edge is no longer read but named in the entry's note (it read the cut pixels; the legend's last row at 1008x681). (b) Letters with curved feet (О, С, digits 0 3 5 6 8 9, `ROUND_FEET`) give the baseline only when no flat-footed letter is present ("Огр" read 0.25px low). (c) A text's ink is the step from its surface toward its own colour, so a pill's rounded end showing another cell colour in the text's region is not ink (damage pills read up to 3.7px off). (d) The sweep scrolls an off-screen trigger into view before clicking it (the sync Trash pop-out was unchecked). Result: 0 faults, 0 unchecked.
@@ -588,30 +457,6 @@ grant. Rewritten, the blockers pass at 88 and 29 checks; the rewrite moved click
 tool bar, the minimap and the window's edge. A video of each run for the DM was rejected: the rig exists so the
 DM never checks by hand.
 
-### The design sweep runs at `/commit`, once per release · `REVERTED` (2026-11-27, reversed 2026-11-28)
-**Reversed** by "The design sweep is deleted; the components page replaces it" below.
-**Reverses** "The design sweep runs in CI as a trial" (`process.md`, the same day). CI exists to stop an app nobody
-can use, and a misaligned row is no such fault; on a runner with no graphics card the sweep covered 10 of 52
-surfaces in 13 minutes. Running it at the end of every build was rejected too: it slows the variants the DM wants
-fast. `/commit` runs it once on a release that changes the app, about four minutes here, and a clean run stamps
-the app's files (`sweepStamp.js`); `ship.js` refuses a release whose files changed since.
-
-### The design sweep reuses clean ink prints instead of choosing screens · `REVERTED` (2026-11-27, reversed 2026-11-28)
-**Reversed** by "The design sweep is deleted; the components page replaces it" below.
-The sweep still opens every inventory entry in every state, but a state whose ink print (the aligned rows with each
-item's box, letters and colour, its paint and pseudo-elements, the reader's own code) matches one that read clean
-is not shot again. Clean prints sit in the main checkout's `.claude/commit/runs/sweep-ink-clean.json`, shared by
-every worktree; `DS_FULL=1` shoots every row. A run with nothing changed fell from 3 min 45 s to about 1 minute.
-**Rejected:** choosing screens from the files a release changed: 32 of 45 app releases touched `ru.js` and 36 of 45
-a shared file, so nearly all would check everything, and a shared file can break a screen no list names.
-**Rejected on product grounds:** leaving a fault on an untouched screen unfixed or listed; each release fixes
-everything the sweep finds. Fixed 250 ms and 150 ms pauses gave way to the animations' own `finished` promises and
-two frames; Chromium's `optimizeForSpeed` gained little. A surface seen late opens twice more and is judged on the
-middle time (a slow load delays one open; a truly slow surface is late every time), and each budget carries one
-frame for the reading. The exit is read on every frame for up to a second, for surfaces that close on the next
-render. Known gaps: the TV setup window's screen-picker label is unmeasured, and two states (filter-list "ticked",
-fight "defeated fold") are shot every run.
-
 ### The blockers are what stops a table, and time of day is not · `SETTLED` (2026-11-27)
 A review held the blocker set to one test: the app cannot be used at the table, or the DM's work is lost. The
 time-of-day blocker failed it; it had joined with the feature in 5.10.0 and took more than half of the Windows
@@ -621,15 +466,11 @@ back; and two maps on the TV, each with its own fog. Each joined the walk-throug
 scenario, since every scenario boots the app again. Sync through Drive stays outside: it needs two apps and a fake
 Drive, and runs as a probe when sync changes.
 
-### The fit pass lives in the design sweep, not in CI · `REVERTED` (2026-11-27, reversed 2026-11-28)
-**Reversed** by "The design sweep is deleted; the components page replaces it" below; `LOOK:` lines from `tools/rig/look.js` now report a surface within 8px of the window edge.
-`design-sweep` gained a fit pass (`tools/rig/fit.js`) that opens every inventory entry in a 1024x640 window, with movable anchors at nine spots, and fails a surface within 8px of or past a window edge, a control off screen or covered with no scroll to reach it, a surface that does not return inside after the window shrinks to 820x440, and (with a `DS_FIT_BASE` file) a surface opened mid-window that moved from where it stood before. Old code: 133 faults; new: 0. It stays out of the CI blocker set to keep CI time down; `DS_FIT=only` runs it alone and does not stamp the sweep. **Rig traps:** `run.js` drops a failed first attempt's `rig.note` lines on rerun, so a detail rides in the failed check's message; on Linux Wayland TV setup offers no screen list, so a real click cannot reach it.
-
 ### The design sweep is deleted; the components page replaces it · `SETTLED` (2026-11-28)
-`tools/rig/scenarios/design-sweep.js`, `tools/rig/inventory.js` and `tools/rig/fit.js` are gone. The sweep had become a per-screen scenario set again: 58 of 60 inventory entries called app internals, its code grew to about 2,000 lines in 6 days, 9 of 13 commits touched it, and it blocked `/commit` on its own reader errors (about 9 faults of its own against about 24 real ones, 17 of them in shared atoms and nearly all in its first week). **Rejected:** smaller fixes to the sweep (a 1px threshold, dropping motion timing, an inventory of clicks only), since each kept the per-screen scope that grows with the app. Each design-system atom is now one component ("Every design-system atom is one component" in `ui-and-control-panel.md`), and `tools/specimen.html` shows every component in every variant and class-driven state through `tools/board-check.js`, which also fails a page that logs an error. **Accepted gaps:** a layout slip between two correct components, motion timing and edge-of-window placement at each anchor now reach the DM, not a check. `tools/rig/look.js` rides every rig run as a passive observer (`LOOK:` lines for clipped text, a surface within 8px of the window edge, a covered control, a button or input with no component) and never fails a scenario; it skips the Campaign's cards (they ride the camera) and the dock pane over the toolbar's end.
+`tools/rig/scenarios/design-sweep.js`, `tools/rig/inventory.js` and `tools/rig/fit.js` are gone. The sweep had become a per-screen scenario set again: 58 of 60 inventory entries called app internals, its code grew to about 2,000 lines in 6 days, 9 of 13 commits touched it, and it blocked `/commit` on its own reader errors (about 9 faults of its own against about 24 real ones, 17 of them in shared atoms and nearly all in its first week). **Rejected:** smaller fixes to the sweep (a 1px threshold, dropping motion timing, an inventory of clicks only), since each kept the per-screen scope that grows with the app. Each design-system atom is now one component ("Every design-system atom is one component" in `look.md`), and `tools/specimen.html` shows every component in every variant and class-driven state through `tools/board-check.js`, which also fails a page that logs an error. **Accepted gaps:** a layout slip between two correct components, motion timing and edge-of-window placement at each anchor now reach the DM, not a check. `tools/rig/look.js` rides every rig run as a passive observer (`LOOK:` lines for clipped text, a surface within 8px of the window edge, a covered control, a button or input with no component) and never fails a scenario; it skips the Campaign's cards (they ride the camera) and the dock pane over the toolbar's end.
 
 ### `/commit` runs the gate locally, rig included · `SETTLED` (2026-11-28)
-**Reverses** "No rig run is part of this step". `node .claude/commit/gateStamp.js` runs CI's checks on the working files: `npm test`, lint, the size guards, the components page and the blocker set at low priority (about 2 minutes), then stamps the app's files, and `ship.js` refuses a release whose app files changed since. A red found locally costs about 3 minutes; a red in CI costs a whole gate (10+ minutes) and reds can chain. CI still runs the same set on the packaged app and every platform. **Rejected:** only lint and unit tests locally, everything else in CI.
+**Reverses** "No rig run is part of this step". `node .claude/commit/gateStamp.js` runs CI's checks on the working files: `npm test`, lint, the size guards, the components page and the blocker set at low priority (about four minutes), then stamps the app's files, and `ship.js` refuses a release whose app files changed since. A red found locally costs about four minutes; a red in CI costs a whole gate (10+ minutes) and reds can chain. CI still runs the same set on the packaged app and every platform. **Rejected:** only lint and unit tests locally, everything else in CI.
 
 ### CI runs a Components page job · `SETTLED` (2026-11-28)
 `release.yml` gained a "Components page" job (ubuntu, about 30 s, parallel; `land` needs it) with Noto Sans pinned. The 2026-11-26 reason for keeping the ink check out of CI (a whole-app sweep on a GPU-less runner) does not hold for one page. One platform and one font on purpose: the interface font is the system's, the runner's DejaVu Sans read two specimen rows off that Noto Sans draws level, and a quarter-pixel rule over three fonts would go red on the font.
@@ -638,10 +479,10 @@ Drive, and runs as a probe when sync changes.
 The rail's "Map settings" label stopped wrapping after the move (specificity). A click on a Sounds row hit its ⋯ button because a group-heading rule kept every row name from growing (caught by the `table-session` blocker, proven both ways). The TV live pill's parts shrank instead of overflowing, so it never dropped Fullscreen's word and cut the state text (caught by the observer). The floor-plan file name in Map settings and the Campaign column names lost their letters' tails (`overflow: hidden` became `overflow-x: clip`).
 
 ### A cold start in the rig clears both shader caches · `SETTLED` (2026-11-28, BACKLOG 320)
-A cold run needs Chromium's cache folders removed from the profile (`GPUCache`, `GrShaderCache`, `ShaderCache`, `Code Cache`, ...) and the NVIDIA driver's own shader cache off (`__GL_SHADER_DISK_CACHE=0`, passed through `rig.restart({ env })`); without the second, a "cold" run compiled from the driver's cache. Long frames are read from the page's `long-animation-frame` buffer, counting only the part after the reveal.
+A cold run needs Chromium's cache folders removed from the profile (`GPUCache`, `GrShaderCache`, `ShaderCache`, `Code Cache`, ...) and the NVIDIA driver's own shader cache off (`__GL_SHADER_DISK_CACHE=0`, passed through `rig.restart({ env })` in a one-off probe; the rig carries no such setting); without the second, a "cold" run compiled from the driver's cache. Long frames are read from the page's `long-animation-frame` buffer, counting only the part after the reveal.
 
 ### Rig runs take turns and a Linux desktop run is confined in a cgroup · `SETTLED` (2026-11-29)
-`run.js` takes `evermist-rig.lock` in the OS temp folder (`host.js` `takeTurn`); a second run prints "waiting for another rig run", a dead holder's lock is taken over, and a run fails after 30 minutes of waiting. `guard-rig.js` reads the process list when its command starts, and npm's `prerig` runs for seconds before `run.js` appears, so two sessions starting together both passed (two runs 4 s apart overlapped); the local gate starts its run from a script the hook never sees. The hook stays as a second barrier. On a Linux desktop every run re-runs itself in `systemd-run --user --scope` (`CPUWeight=idle`, `CPUQuota=400%`, `MemoryHigh=8G`, `IOWeight=10`), flag or not: a nice value does not hold there, because Chromium sets its own threads' priority wherever `RLIMIT_NICE` allows and a desktop with gamemode raises it to 30. A cgroup limit cannot be changed from inside. Cost: blocker set 73 s confined against 74 s, 142 checks pass. **Rejected:** forcing SwiftShader (`--use-gl=angle --use-angle=swiftshader`) to keep the run off the GPU; the app fell to 2 frames a second and the GPU process still took four cores. No priority or cgroup limit bounds GPU use, so a probe at full screen size still loads the card fully until the app's own zoom cost (BACKLOG 321) is removed.
+`run.js` takes `evermist-rig.lock` in the OS temp folder (`host.js` `takeTurn`); a second run prints "waiting for another rig run", a dead holder's lock is taken over, and a run fails after 30 minutes of waiting. `guard-rig.js` reads the process list when its command starts, and npm's `prerig` runs for seconds before `run.js` appears, so two sessions starting together both passed (two runs 4 s apart overlapped); the local gate starts its run from a script the hook never sees. The hook stays as a second barrier. On a Linux desktop every run re-runs itself in `systemd-run --user --scope` (`CPUWeight=idle`, `CPUQuota=400%`, `MemoryHigh=8G`, `IOWeight=10`), flag or not: a nice value does not hold there, because Chromium sets its own threads' priority wherever `RLIMIT_NICE` allows and a desktop with gamemode raises it to 30. A cgroup limit cannot be changed from inside. Cost: blocker set 73 s confined against 74 s, 142 checks pass. **Rejected:** forcing SwiftShader (`--use-gl=angle --use-angle=swiftshader`) to keep the run off the GPU; the app fell to 2 frames a second and the GPU process still took four cores. No priority or cgroup limit bounds GPU use, so a probe at full screen size still loads the card fully until the app's own zoom cost is removed (that fix shipped in 5.24.2).
 
 ### The example's blocker keeps only what the packaged app can break · `SETTLED` (2026-11-29)
 On the Windows runner the example plays about ten times slower than on the Mac one, and the full example scenario (both languages, about 90 checks) added ten minutes or more to the release gate. `example-map` now opens the example in English and checks what reads from inside the build: the loading window, the map and its 9 rooms, doors, lights and effects, the Bestiary, the fight, the pictures and the music (21 checks, about 7 s here). The Notes window, the links, the TV, the hint and the Russian texts were proven once for 5.24.0 and left the gate, as any build's scenario does. **Rejected:** the Russian half on a second app beside the first, which ran past the per-scenario limit on Windows.
@@ -651,7 +492,6 @@ Reruns are not counted. Every job in `release.yml`, `gate.yml`, `rig.yml` and `u
 
 ### Two blocker flakes fixed in the table-session scenario and Music · `SHIPPED` (2026-11-30)
 `table-session` step 14 stops at once, naming its precondition, when step 13 left Updates on Manual. Step 4 waits on `!pixiPlayerFogChanging()`: `!viewportDirty && !fogDirty && !fogTransRafId` never holds on the TV, so it ran its full 30 s every run. In Music a duration landing writes into its own row instead of rebuilding the list, because a rebuild under a press lost the click (Windows CI flake, step 3); the same class as the TV setup's lost click of 5.24.4.
-
 
 ### On a Linux desktop the rig is a development tool · `SETTLED` (2026-11-30)
 The last-resort rule had two causes. Windows reached the DM's screen, and a set ran on every small change, so each edit
@@ -671,10 +511,194 @@ warning annotation and carries on. The job's `timeout-minutes` and each scenario
 and `test/ciTimeLimits.test.js` still holds the nominal chain to 15 minutes. **Rejected:** raising the budget (a loosened
 check), and rerunning the job (a job that ran is never rerun).
 
-
 ### A click waits for its target's motion to finish · `SETTLED` (2026-12-01, 5.24.7's gate)
 5.24.7's Mac gate failed `table-session` step 13: the click on TV setup's Manual tab landed 3px under it, with nine
 animations still running. The rig took a target as still once two reads 60 ms apart matched, and a slow runner had laid the
 window out with its opening motion not yet started. `user.js` now also waits while any finite animation on the target or a
 surface holding it is running or pending, up to the same 5 s. Proven by the blocker set passing with it; the held first frame
 was not reproduced on this machine.
+
+### Unit tests guard only what breaks silently · `SETTLED` (2026-12-05)
+A unit test guards saving, loading, moving, syncing or parsing the DM's data, a new persisted field and the house rules, plus one test per rare pure-logic case the rig misses. Never text, colours, sizes, constants, trivial paths, code structure or what the DM sees at once. A test that fails on a correct change is deleted, not fixed. A fix is proven both ways with the cheapest check that sees the bug. This ends the habit of adding a test with every fix or feature. In 772 CI runs since June 2026 unit tests caught no app bug after commit; every reported fog bug was found at the table or by the rig. Tests had grown to 3006 (24.6k lines, 39% of app code) because every fix added one and none were removed; writing them, not running them, was the cost. **Rejected:** deleting everything that is not data (too much lost in combat and geometry math), and keeping all tests. The rule lives in `CLAUDE.md` "Testing".
+
+### The suite was cut from 3006 to 1913 tests, checked by mutation · `SETTLED` (2026-12-05)
+About 6.5k lines went; 18.1k remain. Each test was classified by three questions: silent data loss, seen in the first minute, checks a result or restates code. Five whole files went: the cursor companion, interface motion, hints, the AI guide text and the screen log. The cut was checked by 2341 one-token breaks over 99 modules, run capped (2 cores, idle priority, memory capped). The old suite caught 1416, the cut suite 1013; of the 405 lost, an independent review found 2 silent data risks (notes import edit time, PDF column split), and those two tests came back, proven both ways. The other 403 were visible, diagnostic or text. The old suite missed 925 of 2341 (40%): test count is not protection. Dropping every "rare case" test too would lose 381 more of the breaks the cut suite catches, so they stay. A one-off run, so the Stryker removal above stands.
+
+### Every unit-test red during work is recorded, and the suite is judged on it · `SETTLED` (2026-12-06)
+`record-test-reds.js` (PostToolUse and PostToolUseFailure on Bash) appends each failing test of any `node --test`,
+`npm test` or gate run to the main checkout's `.claude/private/test-reds.jsonl`, with `testEdited` when the test
+file had uncommitted edits (a red-first proof or a test being written, not a catch). A red that catches a mistake
+during work is fixed before CI, so CI history alone could not say whether the 1913 tests earn their place. The
+suite is reviewed against the log after a month: a test file whose code changed while it never caught a mistake
+goes. **Rejected:** a second, deeper audit now: it costs as much as the first and is still a judgment, not evidence.
+
+### The rig can cap memory and pass a Chromium switch, and a weak-machine probe set the first numbers · `SETTLED` (2026-12-06)
+`--memory=<size>` caps the whole Linux run's memory with swap off; `--app-flag=<switch>` hands a Chromium switch to the app (both in the `rig` skill). With a map, its fog and the TV window the app runs in 1.5 GB including the whole harness (the page itself about 15 MB); at 1 GB the run dies at boot, but that includes the harness, so the app's own floor was not isolated. With WebGL removed (`--disable-gpu --disable-software-rasterizer`) the app never leaves its splash and says nothing: BACKLOG 334. `--disable-webgl` and `--disable-webgl2` change nothing.
+
+### A rig run never makes a sound · `SETTLED` (2026-09-08)
+`--mute-audio` at launch in `run.js`, plus `muted` on both decks in a since-deleted music scenario. Two
+independent guarantees, because a loud hour-long track out of an unwatched run is the same class
+of intrusion as a window appearing on screen. `muted` does not touch `volume`, so a crossfade
+stays fully measurable.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### A commit runs the scenarios that executed what it changed, and a map says which · `SETTLED` (2026-10-17)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the coverage map, the local pick and the BLOCK on an unrun `src/` script are gone; /commit runs unit tests, lint and the guards.
+CI went red about thirty times in three weeks for two or three real bugs; each red cost twenty minutes
+and most were a test still expecting old behaviour or a cheap check nobody ran locally. The local pass
+now picks from a map the full CI regression records: V8 precise coverage over CDP, in the DM and Player
+windows, says which functions of which `src/` file each scenario called (`tools/rig/coverage.js`). `/commit`
+downloads the latest green run's map and covers the changed files greedily by functions reached per
+second, capped near ten minutes, at below-normal priority. A changed script no scenario runs blocks the
+commit. Stylesheets, `main.js` and `electron/` cannot be recorded (the profiler reads a page), so smoke plus
+the header-named scenarios stands in. **Reverses** "picks the scenarios covering what the diff touched" by
+reading headers (process ledger, 2026-08-28): headers stay only as the fallback. Declaring coverage by hand
+was rejected: it rots the day a module is renamed.
+
+### The local pick has no time cap · `SETTLED` (2026-11-02)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no local pick.
+Of the red gates for 4.11.0, 4.14.0, 4.16.0 and 4.18.0, the real failures sat in scenarios the cap left to
+CI (4.16.0 needed about 24 minutes and ran 10) or the pick never chose (the claude-grid and claude-fog
+"Player heard something" reds, because the diff touched no MCP code; fixed in 4.18.0 with
+`lib.claudeHeard`). Two more were CI machines that never booted the app. `/commit` now runs every scenario
+the coverage map relates to the change, in the background at low priority. Cost accepted: a large release
+takes about 25 minutes locally. **Supersedes** the "capped near ten minutes" clause above; the rest stands.
+
+### The pick also runs scenarios that wrap a changed function or read the shortcut sheet · `SETTLED` (2026-10-23)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no pick.
+In 4.8.0, `help-and-about.js` wrapped `sendToPlayer` and read `#shortcut-legend`; the greedy cover skipped
+it because other scenarios reached the same functions, and it failed on CI twice on Windows and Mac. The
+pick (`tools/rig/pick.js`, `tools/rig-ci.js pick`) now adds every scenario that assigns to a function the
+diff changed (`sendToPlayer = function…`, a replace or a wrap), and every scenario that reads
+`#shortcut-legend` when a diff line falls inside that element of `index.html`, found by line range. Plain
+calls stay with the greedy cover. **Rejected:** matching any mention of a changed name; it picked 40 of 70
+scenarios on the 4.8.0 diff. On a replay of that diff the rule adds help-and-about and first-use-path.
+
+### A failed scenario reruns once, and Linux only advises · `SETTLED` (2026-10-17)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux advisory is reversed, Linux blocks (launch only). The flake record and the three-rerun count are gone; the one rerun is for a run whose app never started.
+Most reds were one platform only, and a rerun of the whole gate costs twenty minutes. The rig now reruns a
+failed scenario once in a fresh app on a fresh profile. A pass is a flake: a warning, a summary line and a
+record the monitor counts, and a scenario that needs three reruns across recent runs is proposed for a fix
+or retirement. At most three scenarios rerun per run. Linux, where software GL is the slow and noisy leg,
+no longer blocks: its legs are `continue-on-error`, so `land` sees success, and a failure prints a warning
+naming the scenario. **Reverses** "A flaky gate is measured on six runners, not rerun" (a rerun answers
+nothing): `soak.yml` and `probe.yml` stay for finding why, the rerun is for not stopping a release on it.
+**Reverses** "Keeping Mac and Linux as report-only was rejected": that was before the failures were
+counted per platform. Windows and Mac still block.
+
+### Windows is dealt six ways · `SETTLED` (2026-10-17)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": there is no sharding.
+**Reverses** the four-way split for Windows only: it was the slowest blocking platform, and six jobs cost
+nothing on a public repo. Mac stays at four because a free account runs five Mac jobs at once and the
+update proof takes one; Linux gains nothing from more. Not eight: four of the thirty reds were the app
+failing to start, which more jobs would multiply, so start-up failures are measured first.
+
+### Scenarios are dealt to shards by measured time · `SETTLED` (2026-10-22)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": `rig-deal.js` and `timings.json` are deleted.
+**Supersedes** dealing by name, a fixed slow list first and then every Nth, which once put transfer, maps,
+grid, backup and boot on one shard. `tools/rig-deal.js` deals each platform's scenarios longest-first into
+the lightest shard from `tools/rig/timings.json`; ties break by name so every shard computes the same split,
+and a scenario with no recorded time costs the median, so a new file needs no edit. The timings are
+refreshed by hand from a run's `rig-coverage-map` artifact (`node tools/rig-deal.js refresh`), never
+automatically: stale times cost balance, never coverage. Expected slowest shard: Windows 731 s to 504 s,
+Mac 656 s to 442 s, Linux 1188 s to 1064 s. Linux stays at four shards and gains little, since software GL
+is its time on every shard; more Linux jobs stays rejected (above).
+
+### The gate runs on all three platforms, split four ways · `SETTLED` (2026-09-28)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the split is gone; Linux runs `launch` only, so the `playback` exclusion is moot.
+The rig had only ever driven the Windows build, so a Mac or Linux break reached users unseen. Mac
+and Linux joined the gate after two clean runs in a row; the random failures on the way were rig
+waits that read a state once while the app was still recovering, fixed with polls. Each platform's
+regression is dealt four ways by name, which took the slowest platform from 34 minutes to 10.
+Linux leaves `playback` out: a runner with no GPU stalls its own video twice a second, and every
+point fix there moved the failure to the next check. Windows and Mac still run it. Keeping Mac and
+Linux as report-only was rejected once the failures were measured and found to be rig faults.
+
+### Mutation targets are named, never numbered · `REVERTED` (2026-09-08, removed 2026-11-15)
+Stryker itself was removed in 5.14.1, see "Stryker mutation testing was removed". What follows is why it was once shaped this way.
+`stryker.conf.json` listed line ranges, and every edit above one moved it while nothing checked
+it - so a run still reported a score, for whatever code had since slid into those lines. Checked a
+month later, ten of the twelve ranges straddled a function boundary and four exported kernels were
+not covered at all. The config is now `stryker.conf.js`, and `tools/mutation-targets.js` holds the
+FUNCTION NAMES and reads each span out of the source at load time. A rename throws there rather
+than being skipped, `test/mutationTargets.test.js` catches the same drift without running Stryker,
+and the two hex helpers stay in the list because `deriveFogColors` reaches them.
+
+### Two labels, because "proven" is a claim about a run · `SETTLED` (2026-09-19)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the `RED ON` / `RED BY DESIGN` counting and prove-on-touch are dropped; a new check is still proven red once.
+289 criteria, and nothing recorded which had ever been watched failing. A single "proven" label
+would have been a lie on 272 of them, and the register exists to be trusted. So there are two:
+`RED ON: <the edit> — <date>` where someone broke the app and watched that criterion go red, and
+`RED BY DESIGN: written against the fix, never re-proved` everywhere else. `RED ON` names the
+EDIT rather than the date, so anyone can run it again in a minute and a rename makes it visibly
+wrong. Converting one to the other is the only thing that moves the count.
+
+### A flaky gate is measured on six runners, not rerun · `SETTLED` (2026-09-27)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": `soak.yml` and `probe.yml` are deleted; a flaky blocker is rewritten or deleted the same day.
+Reds that passed on a rerun had cost several releases, and each left only its FAIL line, because
+the rig writes under a temp folder the job discards. The gate now uploads the logs and screenshots
+of a red run, and `soak.yml` drives one build through the suite six times in parallel. A rerun
+answers nothing; six runs of the same build tell a flaky scenario from a broken one. The first
+soak ran green six times out of six.
+
+### The Linux rig leaves the release's blocking path · `SETTLED` (2026-10-23)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux blocks again, and `gate-linux` is merged into `gate-rig`.
+Software GL made Linux the slowest rig leg by about ten minutes, and its red never blocked, so the
+landing waited for nothing. `release.yml` calls `gate.yml` with `skip-linux: true`, and the Linux rig
+runs as its own job, `gate-linux`, which `land`, `publish` and `cleanup` do not need. Linux's installer
+build still blocks, since publish uploads its AppImage. The rig matrix and shard dealing live once in
+`rig.yml`, called by both workflows so the two cannot drift; the coverage and flake report is
+`rig-report.yml`, after the last rig job. A push to `platformrig/**` runs `gate.yml` alone, Linux
+included. Trap: putting `gate-linux` in a `needs` of a blocking job makes it block again.
+The `skip-linux` structure here is **superseded** by "The Windows and Mac rig runs from release.yml"
+below; the Linux leg still never blocks.
+
+### The Windows and Mac rig runs from release.yml, and every CI job is named for what it does · `SETTLED` (2026-10-24)
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the legs are now "Gate / Windows", "Gate / Mac" and "Gate / Linux", with no shard counts or Warn only tag.
+A rig shard called through `gate.yml` showed two levels deep. The Windows and Mac rig now sits in its
+own `release.yml` job, `gate-rig`, shown as "Gate", so a shard reads "Gate / <Platform> · N of M" and
+every Linux shard adds " · Warn only" as a trailing tag, since brackets carry a platform everywhere
+else. `gate.yml` builds the installers only and its `skip-linux` input is gone; a push to
+`platformrig/**` runs `.github/workflows/platformrig.yml`, and releases no longer show two skipped
+"platformrig only" rows. Nothing on the land path needs `gate-linux`. Job names are instructions
+("Check version, branch and notes", "Prove updates", "Publish the release"), except two names for
+things, "Unit tests and lint" and "Size guards".
+
+### A gate job that never got a machine reruns by itself, at most twice · `REVERTED` (2026-11-23)
+Reversed 2026-11-27: `rerun-unstarted.yml` is deleted; see "The Actions list shows one row per version; the session watching CI reruns a job that never got a machine". Release 5.20.0's two Mac jobs (`Gate / Mac`, `Gate / Build installer (Mac)`) were cancelled after 15 minutes with no step run, annotated "The job was not acquired by Runner of type hosted even after multiple attempts", while GitHub was short of macOS arm64 runners. A manual `gh run rerun --failed` got runners within minutes and the release landed. `rerun-unstarted.yml` now does that rerun: when a Build & Release run ends in `failure` and every red job has no steps and no runner, it waits five minutes per attempt, checks that nobody reran the run and the branch still points at the same commit, and reruns the failed jobs. It stops after attempt 3. One job that ran and failed means no rerun, so a real red stays red, and a run the DM cancelled is never touched. Mac keeps blocking. Proven on 5.20.0's real job lists: attempt 1 is rerun, attempt 1 with one Windows leg turned into a real failure is not. Not proven: a live capacity failure, since `workflow_run` acts only from main.
+**Rejected:** a rerun step inside `release.yml`, since a run still in progress cannot be rerun; rerunning any non-success job, which would retry real failures.
+
+### design-sweep's ink check is a local tool, never in CI · `REVERTED` (2026-11-26, reversed 2026-11-28)
+**Reversed** by "CI runs a Components page job".
+`design-sweep` judges rows on 4x screenshots averaged over four layout offsets, and `guard-board.js` runs `tools/board-check.js` on every board that links `src/css/`, refusing a misaligned one (an option showing today's look carries `data-as-is`). CI ships a working app; the sweep keeps misaligned rows from reaching the DM, so it stays out of CI.
+
+### The design sweep runs at `/commit`, once per release · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it".
+**Reverses** "The design sweep runs in CI as a trial" (`process.md`, the same day). CI exists to stop an app nobody
+can use, and a misaligned row is no such fault; on a runner with no graphics card the sweep covered 10 of 52
+surfaces in 13 minutes. Running it at the end of every build was rejected too: it slows the variants the DM wants
+fast. `/commit` runs it once on a release that changes the app, about four minutes here, and a clean run stamps
+the app's files (`sweepStamp.js`); `ship.js` refuses a release whose files changed since.
+
+### The design sweep reuses clean ink prints instead of choosing screens · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it".
+The sweep still opens every inventory entry in every state, but a state whose ink print (the aligned rows with each
+item's box, letters and colour, its paint and pseudo-elements, the reader's own code) matches one that read clean
+is not shot again. Clean prints sit in the main checkout's `.claude/commit/runs/sweep-ink-clean.json`, shared by
+every worktree; `DS_FULL=1` shoots every row. A run with nothing changed fell from 3 min 45 s to about 1 minute.
+**Rejected:** choosing screens from the files a release changed: 32 of 45 app releases touched `ru.js` and 36 of 45
+a shared file, so nearly all would check everything, and a shared file can break a screen no list names.
+**Rejected on product grounds:** leaving a fault on an untouched screen unfixed or listed; each release fixes
+everything the sweep finds. Fixed 250 ms and 150 ms pauses gave way to the animations' own `finished` promises and
+two frames; Chromium's `optimizeForSpeed` gained little. A surface seen late opens twice more and is judged on the
+middle time (a slow load delays one open; a truly slow surface is late every time), and each budget carries one
+frame for the reading. The exit is read on every frame for up to a second, for surfaces that close on the next
+render. Known gaps: the TV setup window's screen-picker label is unmeasured, and two states (filter-list "ticked",
+fight "defeated fold") are shot every run.
+
+### The fit pass lives in the design sweep, not in CI · `REVERTED` (2026-11-27, reversed 2026-11-28)
+**Reversed** by "The design sweep is deleted; the components page replaces it"; `LOOK:` lines from `tools/rig/look.js` now report a surface within 8px of the window edge.
+`design-sweep` gained a fit pass (`tools/rig/fit.js`) that opens every inventory entry in a 1024x640 window, with movable anchors at nine spots, and fails a surface within 8px of or past a window edge, a control off screen or covered with no scroll to reach it, a surface that does not return inside after the window shrinks to 820x440, and (with a `DS_FIT_BASE` file) a surface opened mid-window that moved from where it stood before. Old code: 133 faults; new: 0. It stays out of the CI blocker set to keep CI time down; `DS_FIT=only` runs it alone and does not stamp the sweep. **Rig traps:** `run.js` drops a failed first attempt's `rig.note` lines on rerun, so a detail rides in the failed check's message; on Linux Wayland TV setup offers no screen list, so a real click cannot reach it.

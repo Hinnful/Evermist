@@ -40,7 +40,6 @@ describe('tpMergeScene: TV fit', () => {
     const m = T.tpMergeScene(scene([], undefined), scene([], undefined, { tvFit: { step: 0, turn: 0 } }), NOW);
     assert.equal(m.touched, false);
   });
-  it('has a label for the part', () => assert.equal(T.TP_PART_LABEL.tvFit, 'TV fit'));
 });
 
 describe('tpMergeScene: time of day', () => {
@@ -181,7 +180,6 @@ describe('tpMergeScene: the group and spot on the Campaign', () => {
     const timed = T.tpMergeScene(scene([], undefined, at('Town', 1)), scene([], { scene: { place: 300 } }, at('Keep', 9)), NOW);
     assert.equal(timed.record.group, 'Keep');
   });
-  it('labels the part with a string the Russian dictionary already has', () => assert.equal(T.TP_PART_LABEL.place, 'Group'));
 });
 
 describe('tpMergeScene: rooms', () => {

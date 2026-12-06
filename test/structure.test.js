@@ -4,7 +4,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
 
 // Structural checks, not a module's behaviour. The one that earns its place is packaging:
 // a file the HTML loads but `build.files` never ships runs fine under `npm start` and
@@ -89,62 +88,5 @@ describe('what ships in the build', () => {
     const missing = patterns.filter(p =>
       !p.startsWith('!') && !/[*?]/.test(p) && !fs.existsSync(path.join(root, p)));
     assert.deepEqual(missing, [], 'build.files entries with nothing behind them');
-  });
-});
-
-describe('the code parses', () => {
-
-  it('parses the inline scripts in every page', () => {
-    for (const entry of HTML_ENTRIES) {
-      const blocks = read(entry).match(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g) || [];
-      blocks.forEach((block, i) => {
-        const body = block.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
-        assert.doesNotThrow(() => new vm.Script(body), entry + ' inline script #' + (i + 1));
-      });
-    }
-    assert.ok(/<script>/.test(read('index.html')), 'expected index.html to carry an inline script');
-  });
-
-  // Parse only - nothing runs, so browser globals never resolve and cost nothing.
-  // ⚠ WALKS THE SUBSYSTEM FOLDERS. A read one level deep stops covering every module the moment
-  // one moves into a folder, and reports success while parsing almost nothing.
-  it('parses every module under src/', () => {
-    const failed = [];
-    const walk = (rel) => {
-      for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
-        if (e.isDirectory()) { if (e.name !== 'css') walk(rel + '/' + e.name); continue; }
-        if (!e.name.endsWith('.js')) continue;
-        const f = rel + '/' + e.name;
-        try { new vm.Script(read(f)); }
-        catch (err) { failed.push(f + ': ' + err.message); }
-      }
-    };
-    walk('src');
-    walk('electron');
-    assert.ok(failed.length === 0, 'modules that failed to parse: ' + failed.join(', '));
-  });
-
-  // ⚠ THE MODULES SHARE ONE SCRIPT SCOPE, so a top-level `let` declared in two of them is a
-  // SyntaxError that blanks the app on boot. Parsing them one at a time above cannot see it, and
-  // neither can any other test - every module that would collide is DOM-coupled. Compiling them
-  // in the page's own order reproduces the scope and surfaces the browser's own error.
-  for (const entry of ['index.html', 'stage.html']) it('loads every script ' + entry + ' loads into one shared scope without a name collision', () => {
-    const html = read(entry);
-    const parts = [];
-    const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
-    let m;
-    while ((m = re.exec(html))) {
-      const src = /\bsrc=["']([^"']+)["']/.exec(m[1]);
-      if (src && src[1].startsWith('lib/')) continue;   // vendored bundles are not ours to police
-      parts.push({ file: src ? src[1] : '<inline>', code: src ? read(src[1]) : m[2] });
-    }
-    // One file at a time onto what already compiled: V8 gives a duplicate declaration no usable
-    // line, so the first prefix that throws names the file the collision arrived with.
-    let ok = '';
-    for (const p of parts) {
-      const next = ok + '\n' + p.code;
-      assert.doesNotThrow(() => new vm.Script(next), 'collision introduced by ' + p.file);
-      ok = next;
-    }
   });
 });

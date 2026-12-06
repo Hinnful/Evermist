@@ -59,7 +59,7 @@ Claude's map tools draw, edit, delete, merge, cut and split rooms (a room may al
 reveal or hide a rectangle or circle or the whole map, and set the fog theme by name (an old extension still sending preset, tint or fogColor is told to press Connect to Claude again); load a .dd2vtt floor
 plan (asking before it replaces rooms or lights), module text or a PDF, and link rooms to entries one by one;
 merge an Evermist export zip (asking first with the plan, and refused when it would replace an existing animated
-map's video); fit and style the grid; place, edit and delete Fire and Acid effects and lights; keep the music
+map's video); fit and style the grid; place, edit and delete effects of any material, and lights; keep the music
 library (files, YouTube up to 20 tracks per call that fill in the background, groups, delete with undo until
 Evermist closes; it never plays); and handle groups, map spots, roads, the backdrop, fights before they run
 and bestiary monsters. A new IPC reads prep files from a path, type-checked by extension.

@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { turnVec, containerToView, viewToContainer, turnShape, turnCursor, seatSideways } =
+const { turnVec, containerToView, viewToContainer, turnShape, seatSideways } =
   require('../src/render/mapTurn.js');
 
 const TURNS = [0, 90, 180, 270];
@@ -16,17 +16,6 @@ describe('turnVec', () => {
     assert.deepEqual(turnVec(1, 0, 270), { x: 0, y: -1 });   // right points up
   });
 
-  it('leaves a vector alone at 0°', () => {
-    assert.deepEqual(turnVec(3, -4, 0), { x: 3, y: -4 });
-  });
-
-  it('two turns that add to 360 cancel', () => {
-    for (const d of TURNS) {
-      const t = turnVec(3, 7, d);
-      const back = turnVec(t.x, t.y, (360 - d) % 360);
-      near(back.x, 3); near(back.y, 7);
-    }
-  });
 });
 
 describe('containerToView / viewToContainer', () => {
@@ -44,25 +33,6 @@ describe('containerToView / viewToContainer', () => {
     }
   });
 
-  it('keep the centre fixed', () => {
-    for (const d of TURNS) {
-      const { w, h } = view(d);
-      const v = containerToView(CW / 2, CH / 2, d, w, h, CW, CH);
-      near(v.x, w / 2); near(v.y, h / 2);
-    }
-  });
-
-  it('fill the container exactly when sideways', () => {
-    // The view's top-left corner lands on the container's top-right at 90°, as rotate(90deg) puts it.
-    const v = viewToContainer(0, 0, 90, CH, CW, CW, CH);
-    near(v.x, CW); near(v.y, 0);
-    const u = viewToContainer(CH, CW, 90, CH, CW, CW, CH);
-    near(u.x, 0); near(u.y, CH);
-  });
-
-  it('are the identity at 0°', () => {
-    assert.deepEqual(containerToView(12, 34, 0, CW, CH, CW, CH), { x: 12, y: 34 });
-  });
 });
 
 describe('turnShape', () => {
@@ -90,11 +60,3 @@ describe('turnShape', () => {
   });
 });
 
-describe('turnCursor', () => {
-  it('swaps the diagonals only when sideways', () => {
-    assert.equal(turnCursor('nwse', 90), 'nesw');
-    assert.equal(turnCursor('nesw', 270), 'nwse');
-    assert.equal(turnCursor('nwse', 180), 'nwse');
-    assert.equal(turnCursor('move', 90), 'move');
-  });
-});

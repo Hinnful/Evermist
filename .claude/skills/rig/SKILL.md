@@ -33,10 +33,10 @@ take one look only where code cannot answer, and a look-and-feel change gets one
 through `xvfb-run -a` as `rig.yml` does.
 
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
-builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: launch, effect build
-time, prep, a table session, work kept) and `launch` alone on Linux. All three block: a red means no tag, no
+builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: example-map, keeps-work,
+launch, prep, table-session) and `launch` alone on Linux. All three block: a red means no tag, no
 release and no installers. `/commit` runs the same blocker set first, on the working files at low priority, inside
-its local gate (`.claude/commit/gateStamp.js`), so a red costs three minutes here rather than a whole gate there.
+its local gate (`.claude/commit/gateStamp.js`), so a red costs about four minutes here rather than a whole gate there.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or
 deleted the same day, never loosened.** No longer timeout, no wider tolerance, no rerun count. A
@@ -49,8 +49,8 @@ unit test, or a one-off probe. The one rerun CI allows is for a run whose app ne
 `doExport` takes a `destPath` that goes round the save dialog; call it, then read the zip it wrote.
 
 **The gate also runs when `tools/rig/**` changed, bump or no bump.** `tools/` ships nothing, so a
-rig change takes no version and the gate used to be skipped entirely - the one change nobody
-could check was the one that checks everything else.
+rig change takes no version; skipping the gate then leaves unchecked the one change that checks
+everything else.
 
 **A CI-only geometry failure should no longer exist.** Every run is pinned to the runner's own
 layout, here and there. If one appears anyway, `--dm-size` and `--player-size` still reproduce
@@ -91,7 +91,11 @@ npm run rig -- fog                       one by name
 npm run rig -- --exe "dist/win-unpacked/Evermist.exe"   a built app, for packaging bugs npm start cannot see
 npm run rig -- --shot "#sel" --shot-setup "openDropdown()"   a cropped screenshot
 npm run rig -- name-one name-two         several by name, in that order
+npm run rig -- probe --memory=1500M      a weak machine: the whole run's memory capped, swap off (Linux)
+npm run rig -- probe --app-flag=--disable-gpu --app-flag=--disable-software-rasterizer   a Chromium switch handed to the app
 ```
+
+`--app-flag=--disable-webgl` and `--disable-webgl2` change nothing here; the two switches above take WebGL away.
 
 `--low-priority` runs the rig and the app at below-normal priority on Windows. An unrecognised flag stops the
 run rather than being ignored.
@@ -104,20 +108,19 @@ over.
 only when nothing else wants it, four cores at most, memory reclaimed past 8 GB. A nice value does not hold there,
 because Chromium sets its own threads to -8 where gamemode's limit allows it. The GPU stays the app's own, since
 SwiftShader dropped it to 2 frames a second, so a probe at the DM's full screen size still loads the card fully.
+A rig run is a probe, never a speed measurement; a measurement follows the cap in `.claude/rules/process.md`
+(software rendering, at most 2 cores, idle CPU weight).
 
 **EVERY RUN USES ONE GEOMETRY, HERE AND IN CI: the DM at 1008x681 on a 1024x768 screen.** Those
 are a GitHub runner's own numbers, so a local run and a gate run are the same run, digit for
-digit. The default used to be whatever the machine gave, and three geometry checks passed here
-and took a release gate down there. `--dm-size` and `--player-size` override it; nothing else
+digit; a run at the machine's own geometry passes checks that fail on the runner. `--dm-size` and `--player-size` override it; nothing else
 varies between machines. `--player-size` sets the reported screen too, because the Player fills
 it.
 
 **A scenario that throws is recorded and stepped over, and so is one that HANGS.** `waitFor`
-throws, about 190 of them are unguarded, and one timeout used to end the run with every later
-scenario unread. A scenario that hangs never throws, so it slipped past that: the run-wide
-watchdog killed the process and the other 28 files went unread. Each scenario now has its own
-300s limit, and reaching it abandons that file and moves on. The verdict names every scenario
-that failed. Three boots failing in a row still stops the run, because that is the machine
+throws, and most calls are unguarded. A scenario that hangs never throws, so each scenario has its
+own 900 s limit (`SCENARIO_TIMEOUT_MS` in `run.js`), and reaching it abandons that file and moves on.
+The verdict names every scenario that failed. Three boots failing in a row still stops the run, because that is the machine
 rather than the scenarios.
 
 **An abandoned scenario is still running**, because nothing can stop an async function
@@ -155,9 +158,7 @@ question comes up again.
 One app instance per scenario, each on a throwaway profile under the OS temp dir. `--exe` is
 never the default: a build per run is minutes, and a rig that slow stops being used.
 
-**Either build is safe for `--exe` now.** The portable `dist/Evermist.exe` used to override
-`--user-data-dir` through `PORTABLE_EXECUTABLE_DIR`, which put a run inside the real library; that
-override is gone and every build honours the flag. **The rig still refuses to start when the
+**Either build is safe for `--exe`**: every build honours `--user-data-dir`. **The rig still refuses to start when the
 library it opens already holds scenes - do not weaken that check.** `dist/win-unpacked/Evermist.exe`
 covers the same packaging bugs and needs no portable step.
 
@@ -195,8 +196,8 @@ does (a file the native picker hands over, a silent speaker), and its line ends 
 script, a synthetic event or an old `__rig*` mouse or key helper. `fakeInput.allow.json` holds what a kept file may
 still fake, and a count may only go down. A real-input rewrite of the blockers found clicks the old ones made on
 buttons the DM never sees, and points under the tool bar or off the window. Reading a `title`, a
-dataset or a store in place of the action proves nothing about it: BACKLOG 311's hover shipped
-unchecked that way. A part the OS draws (a native tooltip, a save dialog) is named as unreachable and
+dataset or a store in place of the action proves nothing about it: a hover once shipped
+unchecked that way (`docs/decisions/process.md`). A part the OS draws (a native tooltip, a save dialog) is named as unreachable and
 everything up to it is checked.
 
 **A UI change is checked as the DM meets it before it is called ready.** Run the probe in Russian
@@ -213,9 +214,7 @@ code under it looks identical to one that works.
 
 **A file starts with `const lib = require('../../lib');` and opens its map in one line.**
 `tools/rig/lib.js` holds the page-side helper set, the map preamble, and the two waits. Nothing
-in it is pasted into a scenario. The helpers used to be a `HELPERS` template copied into each
-file: fourteen files carried one, all fourteen differed, and `__rigDrag` alone had four versions
-across ten files.
+in it is pasted into a scenario; pasted copies drift apart.
 
 ```js
 const lib = require('../../lib');
@@ -231,9 +230,8 @@ scenarios build their own named scenes from one recording, and a shared import w
 scene they never had, so every count after it would be one out.
 
 **The extras on a mouse helper travel in a NAMED options object**: `{ mods, onWindow, steps }`.
-The fourth argument used to mean modifier keys in three files and "dispatch on window" in two, so
-a positional merge would have turned a Ctrl+drag into a window dispatch with every check still
-passing.
+A positional extra is ambiguous, and a mixed-up one turns a Ctrl+drag into a window dispatch with
+every check still passing.
 
 **THERE IS NO `rig.sleep`, and it is not to come back.** A fixed wait is either a lie or a
 waste, and on a slow runner it is the lie. 104 of them across eighteen files were the largest

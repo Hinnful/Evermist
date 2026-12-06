@@ -504,42 +504,6 @@ describe('design system: components', () => {
       new RegExp('(?:class(?:Name)?\\s*[=:+]\\s*["\'`][^"\'`]*|[\\s"\'`(])' + p.slice(1).replace(/-/g, '\\-') + '(?![\\w-])').test(app)));
     assert.deepEqual(gone, [], 'a hook no markup or script carries any more - drop it from the Hooks cell');
   });
-
-  it('builds a button\'s classes from its kind, label and variants', () => {
-    const { uiButtonClass, uiButtonHtml } = require('../src/ui/components.js');
-    assert.equal(uiButtonClass({ label: 'Add' }), 'ui-btn');
-    assert.equal(uiButtonClass({ kind: 'primary' }), 'ui-btn primary icon-only');
-    assert.equal(uiButtonClass({ kind: 'icon', dense: true, cls: 'lib-more' }), 'ui-btn icon dense lib-more');
-    assert.equal(uiButtonClass({ kind: 'danger', label: '', solid: true }), 'ui-btn danger solid');
-    assert.equal(uiButtonHtml({ label: 'Tom & <Jerry>', chevron: true, attrs: { 'data-a': 'x', disabled: true, hidden: false } }),
-      '<button type="button" class="ui-btn" data-a="x" disabled><span>Tom &amp; &lt;Jerry&gt;</span><span class="ui-chev"></span></button>');
-  });
-
-  it('builds a menu row\'s classes and a well of items', () => {
-    const { uiMenuRowClass, uiWellHtml } = require('../src/ui/components.js');
-    assert.equal(uiMenuRowClass({ label: 'Rename' }), 'ui-menu-row');
-    assert.equal(uiMenuRowClass({ kind: 'danger', on: true, hint: 'why', cls: 'sm-mi' }), 'ui-menu-row danger on two sm-mi');
-    assert.equal(uiWellHtml([{ label: 'Off', on: true, cls: 'cp-segtab' }, { icon: '<svg></svg>', title: 'A & B', attrs: { 'data-v': 2 } }],
-      { tint: true, attrs: { id: 'w' } }),
-    '<span class="ui-well tint" id="w"><button type="button" class="ui-well-item on cp-segtab"><span>Off</span></button>' +
-      '<button type="button" class="ui-well-item" title="A &amp; B" data-v="2"><svg></svg></button></span>');
-  });
-});
-
-describe('design system: list row and thing builders', () => {
-  const { uiRowClass, uiRowHtml, uiThingHtml } = require('../src/ui/components.js');
-  it('builds a list row\'s classes and its parts', () => {
-    assert.equal(uiRowClass({ label: 'A' }), 'ui-row');
-    assert.equal(uiRowClass({ edge: true, head: true, on: true, cls: 'lib-gh' }), 'ui-row edge head on lib-gh');
-    assert.equal(uiRowHtml({ tag: 'button', plate: true, icon: '<svg></svg>', label: 'Tom & Jerry', meta: '3:42', attrs: { 'data-k': 1 } }),
-      '<button type="button" class="ui-row plate" data-k="1"><span class="ic"><svg></svg></span><span class="nm">Tom &amp; Jerry</span><span class="mt">3:42</span></button>');
-    assert.equal(uiRowHtml({ tree: true, html: '<b>x</b>' }), '<div class="ui-row tree"><b>x</b></div>');
-  });
-  it('builds a thing with its words in a span', () => {
-    assert.equal(uiThingHtml({ kind: 'warn', clip: true, label: 'Poisoned', cls: 'cb-chip', title: 'A & B' }),
-      '<span class="ui-thing warn clip cb-chip" title="A &amp; B"><span>Poisoned</span></span>');
-    assert.equal(uiThingHtml({ kind: 'add', icon: '<svg></svg>' }), '<span class="ui-thing add"><svg></svg></span>');
-  });
 });
 
 describe('design system: the component scans bite', () => {

@@ -59,6 +59,15 @@
             "timeout": 90
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|Agent|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-commit.js\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -83,6 +92,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-markers.js\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-test-reds.js\""
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -105,6 +123,17 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-checklist.js\""
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/record-test-reds.js\""
           }
         ]
       }

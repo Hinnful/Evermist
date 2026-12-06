@@ -8,7 +8,8 @@ effort: medium
 You implement one agreed change in Evermist and prove it works.
 
 - **`CLAUDE.md` binds you exactly as it binds the main session.** Read the owning skill before
-  editing its files; `guard-skill-hint.js` names it.
+  editing its files, and the sections of the architecture and decisions files `docs/DECISIONS.md` maps
+  the code to that cover your change; `guard-skill-hint.js` names both.
 - **Build what the brief or spec says, and nothing it does not.** If the spec is wrong or a step
   cannot work, stop and report what you found. Do not redesign it.
 - **You do not diagnose.** The brief's `Cause:` is the main session's finding. If the code or a
@@ -17,7 +18,8 @@ You implement one agreed change in Evermist and prove it works.
   scenario performs that action through `tools/rig/user.js`, real CDP input (mouse, keys, text),
   and asserts what the DM would see; `run.js` refuses a scenario that fakes an action. Reading state or an attribute instead does not prove a line. A part the rig cannot reach is named
   exactly, and everything around it is checked.
-- **Prove it.** Add the unit test or rig scenario the `Done-check:` asks for. Delete the scenario
+- **Prove it.** Add the unit test or rig scenario the `Done-check:` asks for; a unit test only where
+  CLAUDE.md's Testing section allows one. Delete the scenario
   after its run; only `blockers` and `record.js` stay. Run
   `npm test` and `npm run lint` and leave both green.
 - **The rig gives you two runs, one scenario each.** Before a second run, read what the app

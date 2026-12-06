@@ -90,6 +90,38 @@ const BLURB = {
     'the UVTT coordinate convention, winding-not-area classification, and what the import refuses to do',
 };
 
+// The docs for a code path, read off the table in docs/DECISIONS.md. The longest matching
+// path wins, so a file named in its own row beats the folder row that also holds it.
+function docsFor(rel, decisionsText) {
+  const docs = (cell) => [...cell.matchAll(/\]\(([^)]+)\)/g)].map((m) => path.posix.join('docs', m[1]));
+  let best = null;
+  for (const line of String(decisionsText).split('\n')) {
+    const cells = line.split('|').map((c) => c.trim());
+    if (cells.length < 5 || !cells[1].includes('`')) continue;
+    for (const m of cells[1].matchAll(/`([^`]+)`/g)) {
+      const p = m[1];
+      const hit = p.endsWith('/') ? rel.startsWith(p) : rel === p;
+      if (hit && (!best || p.length > best.len)) best = { len: p.length, how: docs(cells[2]), why: docs(cells[3]) };
+    }
+  }
+  return best && { how: best.how, why: best.why };
+}
+
+function docsHint(fp, marker) {
+  const root = path.join(__dirname, '..', '..');
+  const rel = path.relative(root, path.resolve(String(fp))).replace(/\\/g, '/');
+  if (rel.startsWith('..') || rel.startsWith('docs/') || rel.startsWith('.claude/')) return null;
+  const found = docsFor(rel, fs.readFileSync(path.join(root, 'docs/DECISIONS.md'), 'utf8'));
+  if (!found || !found.why.length) return null;
+  const key = 'docs:' + found.why.join(',');
+  if (alreadyFired(marker, key)) return null;
+  markFired(marker, key);
+  return 'DOCS HINT: ' + rel + ' is explained in ' + found.how.join(', ') + ' (how it works now) and ' +
+    found.why.join(', ') + ' (what was settled and rejected). These files are long: list their headings ' +
+    '(grep "^##") and read only the sections and live entries on what you are changing, never the History. ' +
+    'File a new call there at /commit. If you have read them this session, ignore this.';
+}
+
 function readStdin() {
   try {
     const raw = fs.readFileSync(0, 'utf8');
@@ -155,6 +187,13 @@ function main() {
     );
   }
 
+  try {
+    const docs = docsHint(fp, marker);
+    if (docs) messages.push(docs);
+  } catch {
+    /* fail-open: no table, no hint */
+  }
+
   if (messages.length === 0) process.exit(0);
 
   // stderr reaches the transcript on a non-blocking error path; stdout is what the
@@ -178,4 +217,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { OWNERS, PATH_OWNERS };
+module.exports = { OWNERS, PATH_OWNERS, docsFor };

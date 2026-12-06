@@ -2,16 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
-const path = require('path');
 const P = require('../src/combat/statBlockParse.js');
-
-// Real pages saved from each site, so a reader is checked against the markup it will meet. They are
-// the sites' own pages, so they stay out of the repo, and these tests skip where they are absent.
-const PAGES = path.join(__dirname, '..', '.claude', 'private', 'fixtures', 'statblocks');
-const HAVE_PAGES = fs.existsSync(PAGES);
-const fixture = f => fs.readFileSync(path.join(PAGES, f), 'utf8');
-const page = f => P.statBlockFromPage(fixture(f));
 
 describe('statBlockFromLines on plain English text', () => {
   const b = P.statBlockFromLines([
@@ -68,63 +59,6 @@ describe('statBlockFromLines refusals', () => {
   it('skips a section the source marked but the popup has no place for', () => {
     const b = P.statBlockFromLines(['Wolf', 'Hit Points 11 (2d8 + 2)', '## Description', 'Wolves hunt in packs.']);
     assert.deepEqual(b.secs, {});
-  });
-});
-
-describe('a monster page on any site', { skip: !HAVE_PAGES && 'the saved pages are kept on the developer machine only' }, () => {
-  it('reads a dnd.su goblin, its name without the English name or the source badges', () => {
-    const b = page('dndsu-4-goblin.html');
-    assert.equal(b.name, 'Гоблин');
-    assert.equal(b.ac, '15 (кожаный доспех, щит)');
-    assert.equal(b.hp, '7 (2к6)');
-    assert.deepEqual(b.abil, ['8', '14', '10', '10', '8', '8']);
-    assert.deepEqual(Object.keys(b.secs), ['Traits', 'Actions']);
-    assert.equal(b.secs.Actions.length, 2);
-  });
-  it('keeps the legendary intro and the lair list, and drops the lore and comments after them', () => {
-    const b = page('dndsu-216-lich.html');
-    assert.equal(b.secs['Legendary actions'][0].n, '');
-    assert.equal(b.secs['Legendary actions'].length, 5);
-    assert.equal(b.secs['Lair actions'].length, 1);
-    assert.ok(!JSON.stringify(b).includes('Описание'));
-  });
-  it('reads a next.dnd.su 2024 lich, saves from its table', () => {
-    const b = page('nextdndsu-21430-lich.html');
-    assert.equal(b.name, 'Лич');
-    assert.equal(b.ac, '20');
-    assert.deepEqual(b.abil, ['11', '16', '16', '21', '14', '16']);
-    assert.equal(b.saves, 'Лов +10, Тел +10, Инт +12, Мдр +9');
-    assert.equal(b.secs.Actions.length, 4);
-  });
-  it('reads D&D Beyond, and stops where its stat block box closes, before the comments', () => {
-    const old = page('ddb14-goblin.html');
-    assert.equal(old.name, 'Goblin');
-    assert.equal(old.secs.Actions.length, 2);
-    const now = page('ddb24-owlbear.html');
-    assert.equal(now.ac, '13');
-    assert.deepEqual(now.abil, ['20', '12', '17', '3', '12', '7']);
-    assert.deepEqual(now.secs.Actions.map(e => e.n), ['Multiattack', 'Rend']);
-    assert.ok(!now.secs.Actions[1].t.includes('Join Date'));
-  });
-  it('reads a score table and drops the site footer after the block', () => {
-    const b = page('srd5-lich.html');
-    assert.deepEqual(b.abil, ['11', '16', '16', '20', '14', '16']);
-    assert.equal(b.secs['Legendary actions'].length, 5);
-    assert.ok(!JSON.stringify(b).includes('GitHub'));
-  });
-  it('reads aidedd, both rule sets, and a homebrew block on dandwiki', () => {
-    assert.equal(page('aidedd-lich.html').secs['Legendary actions'].length, 5);
-    const w = page('aidedd24-goblinwarrior.html');
-    assert.deepEqual(Object.keys(w.secs), ['Actions', 'Bonus actions']);
-    assert.equal(w.secs['Bonus actions'].length, 1);
-    const s = page('dandwiki-goblin-shaman.html');
-    assert.equal(s.name, 'Goblin Shaman');
-    assert.deepEqual(Object.keys(s.secs), ['Traits', 'Actions', 'Bonus actions', 'Reactions']);
-  });
-  it('keeps a dnd.su description as lore, and stops at its comments', () => {
-    const b = page('dndsu-216-lich.html');
-    assert.ok(b.lore.startsWith('Личи — это бывшие великие волшебники'));
-    assert.ok(!/комментари/i.test(b.lore));
   });
 });
 

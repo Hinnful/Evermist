@@ -40,11 +40,9 @@ function computeOptimalTextureSize(dispW, dispH, srcW, srcH, maxTex, coverageFac
   var srcLong    = Math.max(srcW, srcH);
   var scale      = targetLong / srcLong;
 
-  // Already at or below target — no downscale needed
-  if (scale >= 1) return { w: srcW, h: srcH };
-
-  var w = Math.round(srcW * scale);
-  var h = Math.round(srcH * scale);
+  // At or below target the source size stands, but the GPU's cap still applies to it.
+  var w = scale >= 1 ? srcW : Math.round(srcW * scale);
+  var h = scale >= 1 ? srcH : Math.round(srcH * scale);
 
   // Clamp to maxTex (preserving aspect ratio)
   if (w > cap || h > cap) {

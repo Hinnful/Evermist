@@ -8,8 +8,8 @@ say (tokens, sizes, radii, contrast, which selector is which atom) is
 
 `components.css` draws every atom of the design system, one component each; the rest is split by screen region:
 `base.css`, `controlPanel.css`, `toolbar.css`, `roomCard.css`, `playerPane.css`, `legend.css`, `sceneManager.css`,
-`about.css`, `music.css`, `panes.css`, `combat.css`, `dock.css`, `notesWindow.css`, `worldMap.css`, `search.css`,
-`overlays.css`.
+`about.css`, `music.css`, `gallery.css`, `panes.css`, `combat.css`, `dock.css`, `notesWindow.css`, `worldMap.css`,
+`search.css`, `hints.css`, `overlays.css`.
 
 - **`index.html` has no `<style>` block.** A guard hook blocks one in the head.
 - **The `<link>` order in `index.html` IS the cascade.** `base.css` first (it defines

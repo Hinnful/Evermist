@@ -59,7 +59,7 @@ function main() {
   for (const id of fs.existsSync(runs) ? fs.readdirSync(runs) : []) {
     // A locked notes.txt can outlive a finished push; pushed.json newer than it says the release went out.
     const mtime = (f) => { try { return fs.statSync(path.join(runs, id, f)).mtimeMs; } catch { return 0; } };
-    if (mtime('notes.txt') && mtime('pushed.json') <= mtime('notes.txt')) found.push('A /commit run stopped with its notes unpushed (runs/' + id + '/notes.txt). Run /commit to resume; a yes never carries across sessions.');
+    if (mtime('notes.txt') && mtime('pushed.json') <= mtime('notes.txt')) found.push('A /commit run stopped with its notes unpushed (runs/' + id + '/notes.txt). It resumes when the DM asks to commit; a yes never carries across sessions.');
     try {
       const text = fs.readFileSync(path.join(runs, id, 'disclosure.txt'), 'utf8').trim();
       if (text) found.push('A test was edited to turn a run green (runs/' + id + '/disclosure.txt); tell the DM in the release report: ' + text.split(/\r?\n/).join(' / '));
@@ -68,8 +68,8 @@ function main() {
 
   if (!found.length) return;
   process.stdout.write(
-    'UNLANDED WORK - every edit goes out through /commit, from main or a branch. Tell the DM about\n' +
-      'each item below in this reply, one line each, and ask what to do with any no session is working on:\n- ' +
+    'UNLANDED WORK - every edit goes out through /commit when the DM asks for it. Tell the DM about each\n' +
+      'item below in this reply, one line each. Offer no commit or push; the DM asks when it is time:\n- ' +
       found.join('\n- ') + '\n'
   );
 }

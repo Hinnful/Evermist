@@ -62,7 +62,7 @@ its metadata and skipped the file: the zip looked complete and the scene came ba
 with the failure surfacing on its first open as a missing-file error. Refusing the whole export
 over one absent clip was rejected - it costs the DM every other scene for a fault in one. The
 export reports the names instead and finishes, and the restore no longer writes a `mapPath` for
-a scene the zip carried no file for. Both sides are covered by criterion I in the backup scenario.
+a scene the zip carried no file for. A since-deleted backup scenario proved both sides.
 
 ### A vendored library is pinned exactly and checked against its copy · `SETTLED` (2026-09-08)
 What runs is the file in `lib/`; the devDependency only records which version it came from.
@@ -138,7 +138,7 @@ that tab holds settings for the TV. 4K keeps the stored `'1'` the switch wrote, 
 still reads 4K as on and the smaller sizes as off, which fails safe.
 
 ### The shrink's bitrate buys quality per pixel, not just size · `SETTLED` (moved out of state.js 2026-08-30)
-`VIDEO_BITRATE` in `state.js` is a one-line tunable and 15 Mbps is not arbitrary. Inside the
+`MAP_CONVERT_BITRATE` in `state.js` is a one-line tunable and 15 Mbps is not arbitrary. Inside the
 3840×2160 box that is ~0.073 bits per pixel against the source exports' ~0.051, so quality per
 pixel improves even after H.264's deficit against VP9. Lowering it is what would make the shrink
 read as a loss.
@@ -253,20 +253,6 @@ on the first install. The swap needs a writable folder, which is why a copy outs
 offered the move first. `update-proofs.yml` proves it on a real Mac for every release, walking an
 installed copy back to an older build and forward again, served from a local feed.
 
-### Publishing a release stays a hand gesture · `REJECTED` (reversed 2026-09-08)
-Held for a day. The reasoning was that `/commit` bumps on every shipping commit, so releasing on
-a version change would publish once per commit against a cadence of one or two per minor - and
-that creating the tag by hand was the last point where a person looked at a release before it
-existed.
-
-**Both halves were reversed deliberately, and the cadence objection was accepted rather than
-answered.** Every shipping commit now releases. What changed the trade is that the hand gesture
-was never a quality check: nobody hand-tests this app, so "a person looked" meant a person read
-their own commit message. The gate that replaced it drives the packaged `.exe` through the whole
-rig suite, which is more than any glance was doing.
-
-What made it safe to give up was not the gate, though. It was `allowDowngrade`.
-
 ### A release that goes wrong is pulled, not patched forward · `SETTLED` (2026-09-08)
 The obvious recovery from a bad release is `git revert`, and it does nothing. `electron-updater`
 serves whatever the newest release is, so the bad installer keeps being offered and a revert just
@@ -295,7 +281,7 @@ only, and its `land` job fast-forwards `main` once the gate is green.
 
 **The landing is a fast-forward and must stay one.** A merge, squash or rebase mints a new commit,
 and `main` would then carry a tree no gate ever drove. The protected check is the workflow's own
-unit-test job rather than the separate Tests workflow, because `land` depends on it and can
+"Unit tests and lint" job (`verify`), not a separate workflow, because `land` depends on it and can
 therefore never push before it has reported.
 
 Rejected: keeping every attempt on `main` and bumping the version per retry. It burns numbers
@@ -346,7 +332,7 @@ Electron 43.2 to 43.8.3 (same major, security patches), electron-builder 26.18, 
 espree 11 (eslint 9 is out of support), and `npm audit fix`. archiver went 5 to 7, not 8: 8 is ESM-only and cannot be
 required from the CommonJS main process, and 7 drops the deprecated inflight/glob 7 chain from the shipped app. The
 deprecation warnings left (rimraf, boolean, old glob) sit inside electron-builder and do not ship; lodash.isequal comes
-from electron-updater. Checked with lint, unit tests and the `backup` scenario against a packaged win-unpacked build.
+from electron-updater. Checked with lint, unit tests and a since-deleted backup scenario against a packaged win-unpacked build.
 The jump to Electron 45 is not part of this: 43 stays supported until Electron 46 ships, and a major move needs a full
 rig run of its own.
 
@@ -366,11 +352,6 @@ nothing has read is read on demand, because the Notes tree, mentions and "Appear
 or deleted from the tree or search switches to Rooms mode first (ids are per list); deleting a room from the tree is
 refused while the Campaign is open. A new group's name is made unique against place names too, because a place restored
 from a backup never enters the saved order.
-
-### AI-assistant undo and edits are serialised per target · `SETTLED` (2026-11-04)
-Undo of an assistant-created map (`create_scene`, `import_maps_zip`) is refused while the map is open, in a column or on the
-TV, and the step is kept. Map edits and notes writes run one at a time per target (`mcpInTurn`), not globally, so a quick
-call never waits behind a slow import past the bridge's 20 s reply timeout.
 
 ### The release check counts every shipped input · `SETTLED` (2026-11-04)
 `tools/check-release.js` counts the devDependencies electron and electron-builder, the lockfile versions of runtime
@@ -448,10 +429,10 @@ A one-hour track is about 57 MB, so 50 tracks are about 2.9 GB; beside a ~4.3 GB
 Re-downloading tracks on the other computer fails when a video vanishes or the downloader breaks, and tracks added from disk have no link.
 
 ### Each computer keeps its own Trash, in a database of its own · `SETTLED` (2026-11-09)
-A deleted map's whole record waits 30 days in IndexedDB `evermist-trash`, its video file in `userData/trash/`; never a new store in `evermist`, since a version bump breaks the previous release's open on a rollback. The previous release never reads it, so after /rollback it neither shows a trashed map nor loses it. With sync on, a delete also goes to the Drive trash; a delete arriving from another computer moves that computer's copy into its own Trash (at = the deletion record's time) instead of erasing it. Restore uses this computer's copy first and works offline, marking the deletion record restored BEFORE the copy returns so a sync tick cannot drop it again; a computer with no copy restores from the Drive. Maps already in the Trash when sync is turned on stay local only. The `gone` record and the scene record keep their shapes. Music tracks get the same Trash (`userData/trash/music/`, store `tracks`); a track another computer deleted moves into this computer's Trash. Pictures join it (**2026-11-12**) in a second database, `evermist-trash-more` (stores `pictures`, whole record with its blob, and `builtins`, a hidden built-in sound's file name), so `evermist-trash` is never version-bumped; a picture another computer deleted lands in this computer's Trash like a map. The pure rules are in `trashPlan.js`. The trash rig scenarios (trash-local, trash-music, trash-sync) stay out of the blocker set: the first two need the previous release cached on the machine, and the blockers stay four journeys.
+A deleted map's whole record waits 30 days in IndexedDB `evermist-trash`, its video file in `userData/trash/`; never a new store in `evermist`, since a version bump breaks the previous release's open on a rollback. The previous release never reads it, so after /rollback it neither shows a trashed map nor loses it. With sync on, a delete also goes to the Drive trash; a delete arriving from another computer moves that computer's copy into its own Trash (at = the deletion record's time) instead of erasing it. Restore uses this computer's copy first and works offline, marking the deletion record restored BEFORE the copy returns so a sync tick cannot drop it again; a computer with no copy restores from the Drive. Maps already in the Trash when sync is turned on stay local only. The `gone` record and the scene record keep their shapes. Music tracks get the same Trash (`userData/trash/music/`, store `tracks`); a track another computer deleted moves into this computer's Trash. Pictures join it (**2026-11-12**) in a second database, `evermist-trash-more` (stores `pictures`, whole record with its blob, and `builtins`, a hidden built-in sound's file name), so `evermist-trash` is never version-bumped; a picture another computer deleted lands in this computer's Trash like a map. The pure rules are in `trashPlan.js`. The trash rig scenarios (trash-local, trash-music, trash-sync) were kept out of the blocker set, since the first two needed the previous release cached on the machine; all three are since deleted.
 
 ### Trashed tracks fall back to a database of their own when `evermist-trash` lacks the store · `SETTLED` (2026-11-18)
-One computer held `evermist-trash` at version 1 with only `maps`, made by a build before `tracks` existed; version 1 never re-runs `onupgradeneeded`, so every trashed-track read or write threw and broke Drive sync, the Recently deleted list and deleting music. Where `evermist-trash` lacks `tracks`, trashed tracks now live in `evermist-trash-tracks` (version 1, store `tracks`); a healthy `evermist-trash` is used unchanged. Rejected: bumping `evermist-trash` to version 2, since the previous release opens it at version 1, gets VersionError and loses its whole Trash on a rollback; deleting and recreating it, since it holds the trashed maps. The previous release cannot see tracks in the fallback, as it could not read them before. The rig scenario `trash-old-db` stays because it guards the DM's trash and sync.
+One computer held `evermist-trash` at version 1 with only `maps`, made by a build before `tracks` existed; version 1 never re-runs `onupgradeneeded`, so every trashed-track read or write threw and broke Drive sync, the Recently deleted list and deleting music. Where `evermist-trash` lacks `tracks`, trashed tracks now live in `evermist-trash-tracks` (version 1, store `tracks`); a healthy `evermist-trash` is used unchanged. Rejected: bumping `evermist-trash` to version 2, since the previous release opens it at version 1, gets VersionError and loses its whole Trash on a rollback; deleting and recreating it, since it holds the trashed maps. The previous release cannot see tracks in the fallback, as it could not read them before. A since-deleted rig scenario, `trash-old-db`, proved it; no rig check guards it now.
 
 ### CI token is read-only; the release action is pinned by SHA · `SETTLED` (2026-11-15)
 Every dependency's install script ran with a token able to push `main` and publish releases that installed copies auto-update from. The workflows now default to `contents: read`; only `land`, `publish` and `cleanup` get `contents: write`, checkouts that do not push set `persist-credentials: false`, and `softprops/action-gh-release` is pinned to a commit SHA. `test/workflowPermissions.test.js` enforces both.
@@ -476,3 +457,82 @@ The OAuth app is In production, External, and asks only the non-sensitive `drive
 verification is not required. Consent shows the name "Evermist" with no "unverified app" warning. Brand verification
 would add only a logo and privacy/terms links on that screen, so it is not pursued until the site's domain can be
 verified (see `docs/decisions/discoverability.md`).
+
+### A scene switch waits for the outgoing scene's own save · `SETTLED` (2026-09-17)
+`switchScene` used to start `doAutoSave()` and move on. The save's write sits inside a `toBlob`
+callback, so a switch away and back could read the store before the outgoing scene's edits landed
+in it, and the scene came back as it was two switches ago. It is awaited now, which costs one fog
+canvas encode on a switch that already awaits a scene load and a video decode.
+A map import had the same race and got the same await in 3.10.1: once the new scene is current, the
+old scene's save is dropped, and a slow decode got there first.
+
+The race is only reachable where the machine is slow enough to lose it. It survived every local run
+and took a release gate down on a CI runner, three times slower. **A mutation check cannot be got
+here**: with the await removed, a since-deleted scenario's door-survives-a-switch criterion passed three
+runs in a row on the dev machine. That criterion was the guard; no current check replays the race.
+
+### The backup lives in Settings' World map section, and the pick is its scope · `SETTLED` (2026-10-09, section renamed: it is now Backup in Campaign, see "Settings is Interface, Campaign and Integrations")
+Settings' "World map" section holds the Background and, below it, the Backup: one line saying what a backup would hold,
+Export and Restore. Export wears the pick ("Export 3 scenes") and, with nothing picked, saves everything. There is no
+scope window. A backup of picked scenes carries the places that hold them, and a road only when it holds one of them,
+so a scene keeps the road it stood on; a road end that points at something left out comes back open. The campaign note
+stays out of a partial backup. Restore is a file picker, or a .zip dropped on the world map, and it is the library's
+own restore, which merges and never replaces. A preview window before the merge was prototyped and not built.
+**Reversed by** "Export and Import merge scene by scene, and the newer edit wins": the buttons are Export and Import, and an import updates what it matches.
+
+### Export and Import merge scene by scene, and the newer edit wins · `SETTLED` (2026-10-16)
+A second trip between two machines copied every scene and lost what the table had revealed. An import matches a scene by its
+id, a room and an effect by a stored `uid`, a place by `uid` then name, a road by its key. Each part carries the time of its
+last change, stamped by diff at save: a scene's name, grid, map, fog picture, notes, fog settings and lights; a room's shape,
+notes and revealed state; an effect; a place's shape, name and notes; a road's shape and text; the backdrop. The later part
+wins, a part with no time is oldest, a tie goes to the file, and a time past the import's moment counts as that moment. A
+room or effect deleted on one machine goes on the other unless that one edited it later; a whole scene or place deleted does
+not travel. A file from 4.5 matches by scene id and `legacy-<id>`. The backdrop rides with every export, a picked one
+included. A stopped import puts matched scenes back and removes only what it created. The world map then opens on what came
+in, with a report. Replace-everything was left out, and copies the laptop already holds stay unlinked: one clean start.
+**Extended 2026-11-05:** the rule also covers monsters and fights (matched by id, the newer copy replaces the old, so no
+"Goblin 2"), factions, lore, picture names, the party marker and a map's group and Campaign spot. The newer campaign note
+replaces the old one instead of being appended. Deletions of these now sync: see "A deletion is an edit with a time".
+**Reverses** the Restore that "merges and never replaces", "a restore adopts it only when the DM has none", and a picked
+export leaving the backdrop out.
+
+### A deletion is an edit with a time · `SETTLED` (2026-11-05)
+Import left deleted records alive on the other machine. Each kind (monsters, fights, factions, lore, pictures, groups, roads)
+keeps `{id: time}` deletion records, the campaign note's clear counts as an edit, and the records ride in the backup. The
+later of edit and deletion wins; a record with no edit time loses to a deletion. The newest 300 per kind are kept
+(`ES_GONE_MAX`). Whole maps are not covered (deleting a map on Import was left to BACKLOG 271, the Drive sync that shipped in 5.5.0) and music is not in a backup.
+The previous release ignores the new keys, so rollback is safe.
+
+### Every computer keeps its own Trash · `SETTLED` (2026-11-09)
+Reverses the parked "local trash that works without Google Drive" and "hidden with sync off" in "Settings is Interface, Campaign and Integrations" (interface.md). The line is always shown, with or without Drive. A delete that goes to the Trash never asks; a delete for good keeps its question (Empty now, groups, roads, rooms, factions, lore), so a track delete and a map delete from the Notes window lost theirs. Every Trash delete shows the undo toast `"<name>" moved to Trash` with Undo. Rejected: swapping Undo for a one-time "items stay in the Trash for 30 days" toast (Undo is one click against four steps through Settings; Gmail, Google Drive and Figma keep Undo beside their trash). The name "Recently deleted" became "Trash" («Корзина»), checked against Google Drive, Figma, Notion ("Moved to Trash"), Apple and Dropbox ("Deleted"); rejected: "moved to Recently deleted" (reads as if nothing was deleted) and keeping the old name with a bare "deleted" toast (it no longer says where the item went). A row shows the name and "N days left"; disk size per row rejected. Empty now asks "Everything in the Trash is deleted for good. This cannot be undone.", plus "on every computer" while sync is signed in. Restore reconnects the road ends a map held when the end is still open. Known limit: closing Evermist inside the 4 s undo window can leave the deleted map in the library at the next start; nothing is lost.
+
+### Opening the example holds the import's loading window · `SETTLED` (5.24.0, 2026-11-29)
+On a fast disk the example opened as a flicker. Its click holds the map import's own window ("Opening the example…", the bar by steps) until the map is ready, at least one second, then the Campaign flies in (`mapProgressHold`/`mapProgressRelease`). **Rejected:** a spinner inside the button and a bar inside the card, which would each add a second loading pattern.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### Publishing a release stays a hand gesture · `REJECTED` (reversed 2026-09-08)
+Held for a day. The reasoning was that `/commit` bumps on every shipping commit, so releasing on
+a version change would publish once per commit against a cadence of one or two per minor - and
+that creating the tag by hand was the last point where a person looked at a release before it
+existed.
+
+**Both halves were reversed deliberately, and the cadence objection was accepted rather than
+answered.** Every shipping commit now releases. What changed the trade is that the hand gesture
+was never a quality check: nobody hand-tests this app, so "a person looked" meant a person read
+their own commit message. The gate that replaced it drives the packaged `.exe` through the whole
+rig suite, which is more than any glance was doing.
+
+What made it safe to give up was not the gate, though. It was `allowDowngrade`.
+
+### The backup export modal and the native restore picker · `REVERTED` — deleted as unreachable (2026-08-08)
+Both were superseded by the scene dropdown, and neither had a caller left. Selecting scenes in the
+dropdown and pressing bulk export calls `doExport` directly, so the modal's checkbox list,
+thumbnails and select-all controls had no way to open; the "+" button noticing a `.zip` calls
+`restoreFromZipPath` directly, so `doRestore`'s file picker was stranded the same way. Deleted:
+`openExportModal`/`closeExportModal`/`updateBemButton` with their parse-time wiring, the
+`#backup-export-*` markup, the `#bem-*` CSS, `doRestore`, and the orphaned `show-open-dialog` IPC
+on both sides of the preload. Export and restore themselves are untouched. **Do not rebuild either
+as a missing feature** - the dropdown is the entry point for both.

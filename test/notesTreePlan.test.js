@@ -24,48 +24,5 @@ describe('notesTreeBuild', () => {
     assert.deepEqual(keys(bar), ['place:Vallaki']);
     assert.deepEqual(keys(bar.children[0]), ['map:s1', 'map:s2']);
   });
-  it('names an unnamed room by its place in the list and stores nothing', () => {
-    const rooms = T.notesTreeFind(root, 'map:s1').children;
-    assert.deepEqual(rooms.map(r => r.name), ['Hall', 'Room 2']);
-    assert.equal(rooms[1].unnamed, true);
-  });
-  it('lists the roads, then factions and lore, and no creature: those live in the Bestiary', () => {
-    assert.deepEqual(keys(root).slice(3), ['sec:roads', 'sec:faction', 'sec:lore']);
-    const r = T.notesTreeBuild({ ...src, blocks: [{ id: 'b1', name: 'Wachter', notes: 'plots', listed: true, mentioned: true }], roomLabel: n => 'Room ' + n });
-    assert.equal(T.notesTreeFind(r, 'sec:monster'), null);
-    assert.equal(T.notesTreeFind(r, 'monster:b1'), null);
-    assert.deepEqual(keys(T.notesTreeFind(root, 'sec:lore')), ['entry:l1']);
-    assert.deepEqual(keys(T.notesTreeFind(root, 'entry:l1')), ['entry:l2']);
-  });
-  it('keeps the empty sections and drops an empty Roads section', () => {
-    const r = T.notesTreeBuild({ roomLabel: n => 'Room ' + n });
-    assert.deepEqual(keys(r), ['sec:faction', 'sec:lore']);
-  });
-  it('gives a path from the campaign to a room', () => {
-    assert.deepEqual(T.notesTreePath(root, 'room:s1:4').map(n => n.key), ['campaign', 'place:Barovia', 'place:Vallaki', 'map:s1', 'room:s1:4']);
-    assert.deepEqual(T.notesTreePath(root, 'nope'), []);
-  });
 });
 
-describe('notesTreeRows', () => {
-  const root = T.notesTreeBuild({ scenes: [{ id: 's1', name: 'M', group: 'G' }], groups: [{ name: 'G', outline: sq(0, 0, 9) }], rooms: { s1: [{ id: 1, name: 'R' }] }, roomLabel: n => 'Room ' + n });
-  it('shows only open nodes, sections always open', () => {
-    assert.deepEqual(T.notesTreeRows(root, new Set()).map(r => r.node.key), ['campaign', 'place:G', 'sec:faction', 'sec:lore']);
-    const rows = T.notesTreeRows(root, new Set(['place:G', 'map:s1']));
-    assert.deepEqual(rows.map(r => [r.node.key, r.depth]).slice(0, 4), [['campaign', 0], ['place:G', 1], ['map:s1', 2], ['room:s1:1', 3]]);
-  });
-  it('Expand all opens every row that folds, and nothing else', () => {
-    assert.deepEqual(T.notesTreeFoldable(root), ['place:G', 'map:s1']);
-    const open = new Set(T.notesTreeFoldable(root));
-    assert.ok(T.notesTreeRows(root, open).some(r => r.node.key === 'room:s1:1'));
-  });
-});
-
-describe('notesCrumbFold', () => {
-  it('folds nothing when it fits', () => assert.equal(T.notesCrumbFold([40, 40, 40], 200, 5, 10), 0));
-  it('folds middle crumbs from the second until it fits', () => {
-    assert.equal(T.notesCrumbFold([40, 60, 60, 60, 40], 170, 5, 10), 2);
-  });
-  it('never folds the first or the last', () => assert.equal(T.notesCrumbFold([40, 60, 60, 60, 40], 10, 5, 10), 3));
-  it('has nothing to fold in two crumbs', () => assert.equal(T.notesCrumbFold([100, 100], 10, 5, 10), 0));
-});

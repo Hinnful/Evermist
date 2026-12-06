@@ -66,8 +66,11 @@ function confine() {
     console.log('could not confine the run (systemd-run --user is not available); it runs at full weight');
     return false;
   }
+  // --memory=<size> caps the whole run's memory, swap included, to see the app on a machine that has little.
+  const mem = (process.argv.find(t => t.startsWith('--memory=')) || '').slice(9);
+  const limits = mem ? LIMITS.concat(['MemoryMax=' + mem, 'MemorySwapMax=0']) : LIMITS;
   const argv = ['--user', '--scope', '-q', '--collect']
-    .concat(...LIMITS.map(p => ['-p', p]))
+    .concat(...limits.map(p => ['-p', p]))
     .concat([process.execPath], process.execArgv, process.argv.slice(1));
   const child = spawn('systemd-run', argv, { stdio: 'inherit', env: Object.assign({}, process.env, { [SCOPED]: '1' }) });
   // As SIGINT: the run's own handler for it kills the app and the hidden screen; a SIGTERM would leave both behind.

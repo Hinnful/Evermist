@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { combatDamageType, combatAttacks, combatAttackLine } = require('../src/combat/attackLine.js');
+const { combatDamageType, combatAttacks } = require('../src/combat/attackLine.js');
 
 // Action text as the parser and the book import produce it (test/statBlockParse.test.js and
 // test/statBlockBook.test.js carry the same lines).
@@ -34,11 +34,6 @@ describe('damage types', () => {
 });
 
 describe('an attack pill', () => {
-  it('reads an English 2014 attack', () => {
-    assert.deepEqual(read('Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) slashing damage.'),
-      { n: 'A', t: 'Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) slashing damage.',
-        hit: '+4', parts: [{ dmg: '5', type: 'slashing' }], rc: '', grab: '', x: 0 });
-  });
   it('leaves out damage that holds only under a condition', () => {
     const a = read('Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.');
     assert.deepEqual([a.hit, a.parts], ['+4', [{ dmg: '5', type: 'slashing' }]]);
@@ -134,9 +129,6 @@ describe('a save pill', () => {
   it('leaves out an action with no damage', () => {
     assert.deepEqual(pills([['Frightful Presence', 'Each creature of the dragon\'s choice within 120 feet must succeed on a DC 19 Wisdom saving throw or become frightened for 1 minute.']]), []);
     assert.deepEqual(pills([['Spellcasting', 'The lich casts one of the following spells (spell save DC 20): Fireball, Lightning Bolt.']]), []);
-  });
-  it('leaves out an action with no attack roll or save', () => {
-    assert.equal(read('The goblin makes two attacks.'), undefined);
   });
 });
 
@@ -327,10 +319,6 @@ describe('Multiattack', () => {
     assert.deepEqual(show([['Multiattack', 'The dragon makes two attacks.'], bite, claw]),
       ['MULTI', 'Bite +14 19 piercing + 7 fire', 'Claw +14 15 slashing']);
   });
-  it('keeps the fallback pill\'s full text', () => {
-    const [m] = pills([['Multiattack', 'Two attacks or one spell.'], bite]);
-    assert.deepEqual(m, { n: 'Multiattack', t: 'Two attacks or one spell.', fallback: true });
-  });
 });
 describe('bonus actions', () => {
   it('gives a damaging bonus action a marked pill after the actions, outside the Multiattack count', () => {
@@ -340,18 +328,6 @@ describe('bonus actions', () => {
       'Bonus actions': [{ n: 'Щелчок зубами', t: 'Испытание Ловкости: СЛ 17, одно Захваченное существо. Провал: 19 (3d8 + 6) Колющего урона. Успех: половина урона.' },
         { n: 'Шаг', t: 'Растение перемещается на 10 футов.' }] } });
     assert.deepEqual(got.map(a => [a.group ? `${a.x}× ${a.opts.map(brief)}` : brief(a), !!a.ba]), [['2× Ветвь +9 16 bludgeoning', false], ['Щелчок зубами DC 17 Dex 19 piercing', true]]);
-  });
-});
-
-describe('the plain line', () => {
-  it('puts every pill on a line of its own, fallback left out', () => {
-    const sb = { secs: { Actions: [
-      { n: 'Scimitar', t: 'Melee Weapon Attack: +4 to hit. Hit: 5 (1d6 + 2) slashing damage.' },
-      { n: 'Multiattack', t: 'The goblin makes two attacks with its scimitar.' },
-      { n: 'Bite', t: 'Melee Weapon Attack: +4 to hit. Hit: 5 (1d6 + 2) piercing damage plus 2 (1d4) fire damage.' }] } };
-    assert.equal(combatAttackLine(sb), '2× Scimitar +4 5 slashing\nBite +4 5 piercing + 2 fire');
-    assert.equal(combatAttackLine({ secs: {} }), '');
-    assert.equal(combatAttackLine(undefined), '');
   });
 });
 

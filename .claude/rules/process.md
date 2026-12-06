@@ -21,7 +21,7 @@ each under 200 lines. Present tense, public, and naming nobody. Why the process 
 | Editing a file | its folder `CLAUDE.md`, `.claude/rules/` with `paths`, the skill `guard-skill-hint.js` names | That area's rules |
 | A step of `/commit`, `/spec`, `/brief` | the step's own file | How to do that step |
 | Designing UI, studying rivals | the `mockup` or `research` skill | Boards, studies |
-| Before deciding, or re-proposing, anything in a topic | that topic's file in `docs/decisions/` (list: `docs/DECISIONS.md`) | What was settled, tried and rejected |
+| Before deciding, or re-proposing, anything in a topic | the sections on it in the file `docs/DECISIONS.md` maps the code to (`guard-skill-hint.js` names it on an edit) | What was settled, tried and rejected |
 | Changing or diagnosing a subsystem | its file in `docs/architecture/` (list: `docs/ARCHITECTURE.md`) | How it works now |
 | A scope call, or text a user reads | `docs/PRODUCT.md` | What Evermist is and will never be |
 | `/brief`, `/commit` | `docs/BACKLOG.md` | What comes next |
@@ -39,7 +39,8 @@ each under 200 lines. Present tense, public, and naming nobody. Why the process 
    writes a spec file. Every item gets one; each DoD line reads what the DM does → what the DM sees.
 3. **On "build it", the `builder` agent builds it** and the main session checks the result. "Build it here"
    keeps the build in the main session.
-4. **`/commit`** gates the change, files what it settled, writes the notes and pushes on the DM's yes.
+4. **`/commit`**, only when the DM asks for it, gates the change, files what it settled, writes the notes and
+   pushes on the DM's yes.
 5. **CI** gates, lands and releases it (`docs/architecture/releases.md`).
 6. **`/rollback`** pulls a bad release. **`/redteam`** runs only when the DM asks; a spec says whether to.
 
@@ -56,12 +57,14 @@ rig runs or commits. Studies follow the `research` skill; UI options and new UI,
   reports; one rig run goes at a time (`guard-rig.js`).
 - **Check the ledger before re-proposing an idea or restoring removed code.**
 - **A feature that replaces another keeps everything the old one did**, unless the DM drops it.
-- **Prove a fix both ways**: the check fails without the fix and passes with it. **A check that flakes is
+- **Prove a fix both ways**: the check fails without the fix and passes with it. Use the cheapest check that
+  sees the bug: the rig for what the DM sees, a unit test only where CLAUDE.md's Testing allows. **A check that flakes is
   suspect first.** **When a fix fails, say so and re-diagnose** from the evidence, one approach at a time.
 - **A bug found during the work is fixed and ships in the same release**, never filed. A commit holds only
   finished work; the backlog gets only work that waits on the DM's own design call.
-- **While the DM tests a build and sends findings, each round ends with what changed and what was checked.**
-  No notes, `/commit` or push offer until the DM asks to commit.
+- **A commit happens only when the DM asks for one.** Work in progress stays uncommitted across many rounds. A
+  turn ends with what changed and what was checked, never a commit, push or notes offer, and no `/commit` step
+  runs unasked (`guard-commit.js`).
 
 ## Proving it works
 
@@ -107,8 +110,8 @@ rig runs or commits. Studies follow the `research` skill; UI options and new UI,
 
 ## Shipping
 
-- **Every edit ships, from main or from a branch.** A branch or worktree carries parallel work and goes out
-  through `/commit`; a stash is refused (`guard-stash.js`). Stage only the paths the notes describe, and ship
+- **Every edit ships, from main or from a branch, when the DM asks.** A branch or worktree carries parallel work
+  and goes out through `/commit`; a stash is refused (`guard-stash.js`). Stage only the paths the notes describe, and ship
   every edit of your own. `session-status.js` names every branch and worktree holding unlanded work.
 - **A shipping commit is a release, and its message is the public release note.** `/commit` carries the
   rules; `check-notes.js` enforces the mechanical ones.

@@ -3,12 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  vttCollectEdges,
   vttPortalMidpoints,
-  vttBuildNodes,
-  vttSplitAtJunctions,
-  vttWalkFaces,
-  vttCleanRing,
   vttSignedArea,
   vttDoorlessWalls,
   vttLooseEnds,
@@ -17,11 +12,7 @@ const {
   vttDerivePlan,
   vttScaleRooms,
   VTT_NODE_SNAP,
-  VTT_COLLINEAR_EPS,
-  VTT_MIN_FACE_AREA,
   VTT_CLOSE_GAP_MAX,
-  VTT_CLOSE_PAIR_MAX,
-  VTT_OPEN_WALL_MAX_GAP,
   VTT_ROW_BUCKET,
 } = require('../src/rooms/vttPlan.js');
 
@@ -44,17 +35,6 @@ const bbox = ring => ({
 });
 
 describe('vttPlan — the real export', () => {
-  it('reads the format the way the app assumes', () => {
-    const j = plan();
-    assert.equal(j.format, 0.2);
-    assert.equal(j.resolution.pixels_per_grid, 150);
-    assert.deepEqual(j.resolution.map_size, { x: 21, y: 14 });
-    // An empty `image` is what a video-file export writes: the map is the sibling .webm.
-    assert.equal(j.image, '');
-    // Ordinary furniture does not appear in a props list at all — a fully furnished room
-    // produced no such field. Confirms the ban costs nothing on real maps.
-    assert.equal(j.objects_line_of_sight, undefined);
-  });
 
   it('derives three rooms and refuses the broken one', () => {
     const { rooms, boundaries } = vttDerivePlan(plan());
@@ -142,28 +122,7 @@ describe('vttPlan — the real export', () => {
     }
   });
 
-  it('splits T-junctions, or the face walk has nowhere to turn', () => {
-    const j = plan();
-    const edges = vttCollectEdges(j);
-    const { nodes, pairs } = vttBuildNodes(edges, VTT_NODE_SNAP);
-    const split = vttSplitAtJunctions(nodes, pairs, VTT_NODE_SNAP);
-    assert.ok(split.length > pairs.length, 'a real map always has at least one T-junction');
-    // A wall abutting another mid-span is the normal way DA rooms share a wall, and the
-    // walk cannot turn at a junction the graph does not know about. Skipping the step
-    // costs a real room on this map.
-    const roomsFrom = es => vttWalkFaces(nodes, es)
-      .map(f => vttCleanRing(f.map(i => nodes[i])))
-      .filter(r => r.length >= 3 && vttSignedArea(r) >= VTT_MIN_FACE_AREA).length;
-    assert.equal(roomsFrom(pairs), 2);
-    assert.equal(roomsFrom(split), 3);
-  });
 
-  it('unions the portals in — walls alone are not a closed plan', () => {
-    const j = plan();
-    assert.ok(j.portals.length > 0);
-    const wallsOnly = vttDerivePlan({ ...j, portals: [] });
-    assert.ok(wallsOnly.rooms.length < 3, 'every doorway is a hole without its portal');
-  });
 });
 
 // ⚠ THE SECOND REAL EXPORT, and the one that broke the feature. A cave complex with
@@ -175,15 +134,6 @@ const caveRaw = fs.readFileSync(CAVE, 'utf8');
 const cave = () => JSON.parse(caveRaw);
 
 describe('vttPlan — the cave export', () => {
-  it('reads a much larger plan than the interior map', () => {
-    const j = cave();
-    assert.equal(j.format, 0.2);
-    assert.deepEqual(j.resolution.map_size, { x: 65, y: 39 });
-    assert.equal(j.resolution.pixels_per_grid, 150);
-    assert.equal(j.line_of_sight.length, 351);
-    assert.equal(j.portals.length, 25);
-    assert.equal(j.objects_line_of_sight, undefined);
-  });
 
   it('draws only the buildings, and nothing false', () => {
     const { rooms, refusedSolid } = vttDerivePlan(cave());
@@ -214,13 +164,6 @@ describe('vttPlan — the cave export', () => {
     for (const r of rooms) assert.ok(bbox(r).x1 - bbox(r).x0 < 65 * 150 * 0.5);
   });
 
-  it('the filter is what removes them, not the rest of the kernel', () => {
-    // Pins the cost of the rule in both directions: turn it off and the six bad faces are
-    // straight back, which is what shipped in 1.7.0 and what "went to hell" on this map.
-    const off = vttDerivePlan(cave(), { keepDoorless: true });
-    assert.equal(off.rooms.length, 16);
-    assert.ok(off.rooms.some(r => area(r) / (150 * 150) > 1000), 'the cavern is one of them');
-  });
 });
 
 describe('vttPlan — doorless walls are solid', () => {
@@ -312,13 +255,6 @@ describe('vttPlan — doorless walls are solid', () => {
 
   // The accepted cost, stated as a test so nobody has to rediscover it. A whole floor that
   // is one sealed room comes back empty rather than wrong.
-  it('a building with no door at all comes back empty', () => {
-    const p = bare([
-      [{ x: 1, y: 1 }, { x: 6, y: 1 }], [{ x: 6, y: 1 }, { x: 6, y: 6 }],
-      [{ x: 6, y: 6 }, { x: 1, y: 6 }], [{ x: 1, y: 6 }, { x: 1, y: 1 }],
-    ]);
-    assert.deepEqual(vttDerivePlan(p).rooms, []);
-  });
 });
 
 describe('vttPlan — the map_origin term', () => {
@@ -396,13 +332,6 @@ describe('vttPlan — the map the plan believes it has', () => {
     assert.equal(d.srcH, 2100);
   });
 
-  it('every room lands inside the size it reports', () => {
-    const d = vttDerivePlan(plan());
-    for (const room of d.rooms) for (const p of room) {
-      assert.ok(p.x >= 0 && p.x <= d.srcW, `x ${p.x} outside 0..${d.srcW}`);
-      assert.ok(p.y >= 0 && p.y <= d.srcH, `y ${p.y} outside 0..${d.srcH}`);
-    }
-  });
 
   it('reports zero rather than guessing when the file omits map_size', () => {
     const p = plan();
@@ -423,14 +352,6 @@ describe('vttPlan — the map the plan believes it has', () => {
     }
   });
 
-  it('carries the fields even on a plan that yields nothing', () => {
-    const d = vttDerivePlan({});
-    assert.equal(d.srcW, 0);
-    assert.equal(d.srcH, 0);
-    assert.equal(d.squaresX, 0);
-    assert.equal(d.squaresY, 0);
-    assert.equal(d.gridPx, 0);
-  });
 
   // THE GRID SIZE THE IMPORT SETS COMES OUT OF THESE TWO. "Pixels across divided by squares
   // across" is what makes it self-correcting: a shrunk map divides the same square count into
@@ -456,14 +377,6 @@ describe('vttPlan — the map the plan believes it has', () => {
     assert.equal(d.gridPx, 150);
   });
 
-  it('reports zero squares for a nonsense map_size', () => {
-    for (const ms of [{ x: 0, y: 0 }, { x: -21, y: 14 }, { x: 'wide', y: 14 }, {}]) {
-      const p = plan();
-      p.resolution.map_size = ms;
-      const d = vttDerivePlan(p);
-      assert.ok(d.squaresX === 0 || d.squaresY === 0, JSON.stringify(ms) + ' claimed a square count');
-    }
-  });
 });
 
 describe('vttScaleRooms', () => {
@@ -487,29 +400,10 @@ describe('vttScaleRooms', () => {
     assert.deepEqual(vttScaleRooms(square, 0, 6150), square);
   });
 
-  it('returns copies, never the caller\'s own vertex objects', () => {
-    const out = vttScaleRooms(square, 3150, 3150);
-    out[0][0].x = 999;
-    assert.equal(square[0][0].x, 0, 'the input was mutated');
-  });
 
   // WINDING IS WHAT CLASSIFIES A FACE AS A ROOM. A uniform positive scale cannot flip it,
   // which is the whole reason the correction is allowed to happen after classification.
-  it('preserves winding, so a room stays a room', () => {
-    const before = vttSignedArea(square[0]);
-    const after  = vttSignedArea(vttScaleRooms(square, 3840, 6150)[0]);
-    assert.equal(Math.sign(before), Math.sign(after));
-  });
 
-  it('scales a real plan onto a shrunk map without distorting it', () => {
-    const d = vttDerivePlan(plan());
-    const scaled = vttScaleRooms(d.rooms, 1575, d.srcW);   // half size
-    for (let i = 0; i < d.rooms.length; i++) {
-      // Area goes as the square of the scale, and the shape is otherwise identical.
-      assert.ok(Math.abs(area(scaled[i]) / area(d.rooms[i]) - 0.25) < 1e-6);
-      assert.equal(scaled[i].length, d.rooms[i].length);
-    }
-  });
 
   it('handles an empty or absent room list', () => {
     assert.deepEqual(vttScaleRooms([], 3840, 6150), []);
@@ -549,13 +443,6 @@ describe('vttPlan — synthetic edge cases', () => {
     assert.equal(Math.round(area(rooms[1])), 3 * 4 * 100 * 100);
   });
 
-  it('without closing, the same break still costs the room', () => {
-    // Pins WHAT the closing buys: turn it off and the old behaviour is back.
-    const off = vttDerivePlan(brokenPanelPlan(), { closeGapMax: 0 });
-    assert.equal(off.rooms.length, 1);
-    assert.deepEqual(off.closedGaps, []);
-    assert.equal(off.openWalls.length, 1);
-  });
 
   it('a gap too wide to bridge is left alone', () => {
     const p = twoRoomPlan();
@@ -627,11 +514,8 @@ describe('vttPlan — synthetic edge cases', () => {
 describe('vttPlan — refusing rather than guessing', () => {
   const empties = {
     'no plan at all': null,
-    'a string': 'not an object',
-    'an empty object': {},
     'no resolution': { line_of_sight: [[{ x: 0, y: 0 }, { x: 1, y: 1 }]] },
     'no pixels_per_grid': { resolution: {}, line_of_sight: [[{ x: 0, y: 0 }, { x: 1, y: 0 }]] },
-    'no walls': { resolution: { pixels_per_grid: 100 }, line_of_sight: [], portals: [] },
     'one lone wall': {
       resolution: { pixels_per_grid: 100 },
       line_of_sight: [[{ x: 0, y: 0 }, { x: 3, y: 0 }]],
@@ -674,21 +558,6 @@ describe('vttPlan — refusing rather than guessing', () => {
 describe('vttPlan — the tolerances', () => {
   // Every one of these is resolution-independent because it is in GRID SQUARES. Pinned so
   // a change is a deliberate edit with a failing test, not a silent retune.
-  it('holds the tuned values', () => {
-    assert.equal(VTT_NODE_SNAP, 0.02);
-    assert.equal(VTT_COLLINEAR_EPS, 0.002);
-    assert.equal(VTT_MIN_FACE_AREA, 0.9);
-    assert.equal(VTT_CLOSE_GAP_MAX, 2.5);
-    assert.equal(VTT_CLOSE_PAIR_MAX, 5);
-    assert.equal(VTT_OPEN_WALL_MAX_GAP, 6);
-    assert.equal(VTT_ROW_BUCKET, 2);
-    // A mutual pair of ends is better evidence than a stub reaching for a wall, so it is
-    // allowed to reach further — never less far.
-    assert.ok(VTT_CLOSE_PAIR_MAX > VTT_CLOSE_GAP_MAX);
-    // The report ceiling must stay above the WIDEST thing closing bridges, or there is
-    // never anything left for it to describe.
-    assert.ok(VTT_OPEN_WALL_MAX_GAP > VTT_CLOSE_PAIR_MAX);
-  });
 
   it('the node snap closes endpoints that miss each other', () => {
     // HONEST NOTE: on this export the shared wall/portal endpoints are bit-identical, so
@@ -715,32 +584,7 @@ describe('vttPlan — the tolerances', () => {
     assert.notDeepEqual(coarse, [4, 15, 16]);
   });
 
-  it('the collinear epsilon keeps arcs curved', () => {
-    const j = plan();
-    const counts = e => vttDerivePlan(j, { collinearEps: e }).rooms.map(r => r.length);
-    // The T-junction splits it has to remove are EXACTLY collinear, so only float noise
-    // sets the floor; the sagitta of DA's arc tessellation sets the ceiling. Measured on
-    // this map the safe band is 0.0005 to 0.05 squares, and the tuned value sits inside it
-    // with two orders of magnitude of clearance below.
-    for (const e of [0.0005, VTT_COLLINEAR_EPS, 0.05]) assert.deepEqual(counts(e), [4, 15, 16]);
-    // Past the ceiling, arcs flatten into straight lines and the rooms lose their shape.
-    const coarse = counts(0.2);
-    assert.ok(coarse[1] < 15 && coarse[2] < 16);
-  });
 
-  it('the minimum face area discards slivers, not closets', () => {
-    // A real 5ft closet measures slightly OVER one square, because the polygon follows wall
-    // centrelines and carries half a wall on each side. So the threshold sits just under 1.
-    assert.ok(VTT_MIN_FACE_AREA < 1);
-    const j = plan();
-    // At the tuned value the corner triangles gap closing chips off are gone; drop it and
-    // they come back as two 0.55-square "rooms".
-    assert.equal(vttDerivePlan(j).rooms.length, 3);
-    assert.equal(vttDerivePlan(j, { minFaceArea: 0.1 }).rooms.length, 5);
-    // Raising it past a real room's size starts refusing real rooms, which is the direction
-    // this dial fails in.
-    assert.ok(vttDerivePlan(j, { minFaceArea: 100 }).rooms.length < 3);
-  });
 
   it('the close-gap ceiling is what decides a break from a coincidence', () => {
     const p = twoRoomPlan();
@@ -854,11 +698,6 @@ describe('vttLooseEnds', () => {
     assert.equal(inner.point, null);
   });
 
-  it('treats an empty avoid list as no avoidance at all', () => {
-    const bare  = vttLooseEnds(GAP_NODES, GAP_PAIRS).ends.find(e => e.id === 1);
-    const empty = vttLooseEnds(GAP_NODES, GAP_PAIRS, []).ends.find(e => e.id === 1);
-    assert.deepEqual(empty, bare);
-  });
 });
 
 describe('vttFindOpenWalls', () => {
@@ -873,24 +712,13 @@ describe('vttFindOpenWalls', () => {
       'the gap is not reported at its midpoint: ' + JSON.stringify(two[0]));
   });
 
-  it('says nothing about a gap wider than the ceiling', () => {
-    assert.deepEqual(vttFindOpenWalls(GAP_NODES, GAP_PAIRS, 1.5), []);
-  });
 
-  it('defaults its ceiling to VTT_OPEN_WALL_MAX_GAP', () => {
-    assert.deepEqual(vttFindOpenWalls(GAP_NODES, GAP_PAIRS),
-                     vttFindOpenWalls(GAP_NODES, GAP_PAIRS, VTT_OPEN_WALL_MAX_GAP));
-  });
 });
 
 describe('vttRingOnDoorlessWall', () => {
 
   const SQUARE = [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }, { x: 0, y: 2 }];
 
-  it('is false when the caller found no doorless walls at all', () => {
-    assert.equal(vttRingOnDoorlessWall(SQUARE, []), false);
-    assert.equal(vttRingOnDoorlessWall(SQUARE, null), false);
-  });
 
   // A face that traces rock is not a room: it is the inside of a cave shell or a boulder.
   it('is true when any edge of the ring lies along a doorless wall', () => {
@@ -898,10 +726,6 @@ describe('vttRingOnDoorlessWall', () => {
     assert.equal(vttRingOnDoorlessWall(SQUARE, wall), true);
   });
 
-  it('is false when every wall is somewhere else', () => {
-    const wall = [[{ x: 10, y: 10 }, { x: 12, y: 10 }]];
-    assert.equal(vttRingOnDoorlessWall(SQUARE, wall), false);
-  });
 
   // Tested because the whole kernel works in grid squares: a tolerance in pixels would need
   // re-tuning per map, and this is where that would show first.

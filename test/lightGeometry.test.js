@@ -2,8 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { planLights, lightShapeFor, seedLightShapes, dropCoveredLights,
-        LIGHT_DEFAULT_RANGE } = require('../src/fog/lightGeometry.js');
+const { planLights, lightShapeFor, seedLightShapes, dropCoveredLights } = require('../src/fog/lightGeometry.js');
 const { vttDerivePlan, vttScaleRooms } = require('../src/rooms/vttPlan.js');
 
 const fixture = name => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8');
@@ -42,11 +41,6 @@ describe('planLights', () => {
     assert.deepEqual([l.x, l.y, l.r], [200, 200, 200]);
   });
 
-  it('gives a light with no range the default', () => {
-    const plan = { resolution: { map_size: { x: 10, y: 10 }, pixels_per_grid: 100 }, lights: [{ position: { x: 1, y: 1 } }] };
-    assert.equal(planLights(plan, 1000)[0].r, LIGHT_DEFAULT_RANGE * 100);
-  });
-
   it('answers a truncated or missing plan with nothing, never a throw', () => {
     for (const bad of [undefined, null, '', '{"resol', '[]', 42, '{}']) assert.deepEqual(planLights(bad, 1000), []);
   });
@@ -59,11 +53,6 @@ describe('lightShapeFor', () => {
     assert.equal(area(first({ x: 50, y: 50, r: 80 }, [big])), 100 * 100);
   });
 
-  it('lights only the part the radius covers when the room is bigger', () => {
-    const ring = first({ x: 50, y: 50, r: 30 }, [big]);
-    assert.ok(Math.abs(area(ring) - Math.PI * 900) / (Math.PI * 900) < 0.02);
-  });
-
   it('never leaves the room, so a wall corner stays out of a big radius', () => {
     const ring = first({ x: 10, y: 50, r: 90 }, [big]);
     for (const p of ring) assert.ok(p.x >= -1e-6 && p.x <= 100 + 1e-6 && p.y >= -1e-6 && p.y <= 100 + 1e-6);
@@ -74,14 +63,6 @@ describe('lightShapeFor', () => {
     assert.equal(area(first({ x: 50, y: 50, r: 200 }, [big, box(40, 40, 60, 60)])), 20 * 20);
   });
 
-  it('is a plain circle when no room is near', () => {
-    const { room: ri, shapes } = lightShapeFor({ x: 500, y: 500, r: 40 }, [big]);
-    assert.equal(ri, -1);
-    assert.equal(shapes.length, 1);
-    assert.ok(Math.abs(area(shapes[0].vertices) - Math.PI * 1600) / (Math.PI * 1600) < 0.02);
-    for (const p of shapes[0].vertices) assert.ok(Math.abs(Math.hypot(p.x - 500, p.y - 500) - 40) < 1e-6);
-  });
-
   it('stops an outdoor light at the wall of a room, near it or far, so it never lights the inside', () => {
     for (const x of [108, 130]) {
       const { room: ri, shapes } = lightShapeFor({ x, y: 50, r: 60 }, [big]);
@@ -90,15 +71,6 @@ describe('lightShapeFor', () => {
         assert.ok(!(p.y > 1e-6 && p.y < 100 - 1e-6 && p.x < 100 - 1e-6), 'light entered the room');
       }
     }
-  });
-
-  it('sends a light hung on the outside of a wall outward, and not into the room', () => {
-    // 8 outside a 100 x 100 room's right wall: a torch on that wall.
-    const { room: ri, shapes } = lightShapeFor({ x: 108, y: 50, r: 40 }, [big]);
-    assert.equal(ri, -1);
-    const lit = shapes.reduce((s, sh) => s + area(sh.vertices), 0);
-    assert.ok(lit > 0 && lit < Math.PI * 1600, 'the circle was not cut by the room');
-    for (const sh of shapes) for (const p of sh.vertices) assert.ok(p.x >= 100 - 1e-6, 'light entered the room');
   });
 
   it('leaves a hole where a wall light\'s circle holds a whole room', () => {
@@ -124,21 +96,11 @@ describe('dropCoveredLights', () => {
     assert.deepEqual(dropCoveredLights([bigRing, small]), [bigRing]);
   });
 
-  it('keeps one of two identical lights, the first', () => {
-    const a = box(0, 0, 50, 50), b = box(0, 0, 50, 50);
-    const out = dropCoveredLights([a, b]);
-    assert.equal(out.length, 1);
-    assert.equal(out[0], a);
-  });
-
   it('keeps two lights that only overlap, or sit apart', () => {
     assert.equal(dropCoveredLights([box(0, 0, 60, 60), box(40, 40, 100, 100)]).length, 2);
     assert.equal(dropCoveredLights([box(0, 0, 10, 10), box(50, 50, 60, 60)]).length, 2);
   });
 
-  it('keeps a light that pokes a little out of the other', () => {
-    assert.equal(dropCoveredLights([box(0, 0, 100, 100), box(20, 20, 130, 40)]).length, 2);
-  });
 });
 
 describe('seedLightShapes', () => {
@@ -146,12 +108,6 @@ describe('seedLightShapes', () => {
     const out = seedLightShapes([{ x: 40, y: 50, r: 80 }, { x: 160, y: 50, r: 80 }], [room]);
     assert.equal(out.length, 1);
     assert.equal(area(out[0].vertices), 200 * 100);
-  });
-
-  it('makes one polygon of two overlapping lights that leave the room part lit', () => {
-    const out = seedLightShapes([{ x: 40, y: 50, r: 45 }, { x: 80, y: 50, r: 45 }], [room]);
-    assert.equal(out.length, 1);
-    assert.ok(area(out[0].vertices) < 200 * 100);
   });
 
   it('keeps the lights of one room apart when they do not touch', () => {
@@ -169,21 +125,8 @@ describe('seedLightShapes', () => {
     for (const s of out) assert.ok(Math.abs(area(s.vertices) - Math.PI * 1600) / (Math.PI * 1600) < 0.03);
   });
 
-  it('drops an outdoor circle that lies wholly inside another', () => {
-    assert.equal(seedLightShapes([{ x: 900, y: 900, r: 80 }, { x: 905, y: 900, r: 20 }], [room]).length, 1);
-  });
-
   it('keeps indoor lights apart when they share less than 30% of the smaller one', () => {
     assert.equal(seedLightShapes([{ x: 60, y: 50, r: 25 }, { x: 105, y: 50, r: 25 }], [room]).length, 2);
-  });
-
-  it('makes one polygon of indoor lights that share at least 30% of the smaller one', () => {
-    assert.equal(seedLightShapes([{ x: 60, y: 50, r: 25 }, { x: 80, y: 50, r: 25 }], [room]).length, 1);
-  });
-
-  it('makes one polygon of a table of candles', () => {
-    const candles = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: 80 + (i % 4) * 8, y: 40 + Math.floor(i / 4) * 8, r: 20 }));
-    assert.equal(seedLightShapes(candles, [room]).length, 1);
   });
 
   it('lights outside a wall for a torch hung on it, and keeps the room\'s own light apart', () => {

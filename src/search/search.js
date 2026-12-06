@@ -72,6 +72,8 @@ function searchOpen() {
 function searchClose() {
   if (!searchIsOpen()) return;
   document.body.classList.remove('searching');
+  // The field lets go now: through the exit it would still take the next key, Ctrl+F or a tool's, and drop it.
+  if (document.activeElement === _srInput) _srInput.blur();
   const veil = document.getElementById('sr-veil');
   motionHide(document.getElementById('sr-box'), 'dialog', { veil: veil.querySelector('.sr-shade'), done: () => {
     veil.style.display = 'none';

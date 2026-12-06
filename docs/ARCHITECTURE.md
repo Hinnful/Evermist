@@ -96,8 +96,8 @@ for map names, 11 for names inside a picture, so every label follows the interfa
 In the Pictures pane a picture's name is a small plate at its bottom left, renamed in place (a click on it does not toggle the TV; a
 double-click renames), the TV tag sits top left, and the picture on the TV wears the picked look. A scene with no place is
 a black diamond with its name beside it. The camera cannot leave the map: zoomed out until every card, place and the picture fit the window with about 30% room (a small map stops at the zoom split times 0.85), and the
-camera may go a fifth of the map's size beyond. The mist stops at the picture's edge. a scene with no place is a black diamond with its name beside it. Zoomed in the prints wear their
-names and the places have none. Under the prints sits the mist (`worldMist.js`): a drifting veil that thins
+camera may go a fifth of the map's size beyond. The mist stops at the picture's edge. Zoomed in, the places wear no
+names. Under the prints sits the mist (`worldMist.js`): a drifting veil that thins
 inside the places, over the backdrop, which is greyed outside them. A place's white 2px line is painted above by
 the room code. The bar is the scene's own toolbar lent to the layer and given back on closing,
 with words only on Map and Group: Select, Map (adds into the picked group), Group (Rectangle, Circle, Polygon), Road (L), Marker, a divider, Find. No Straight walls row. Places

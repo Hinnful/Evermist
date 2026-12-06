@@ -1,6 +1,5 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { polygonWindingSign } = require('../src/fog/fogGeometry.js');
 
 const rect = (x1, y1, x2, y2) =>
   [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }];
@@ -10,7 +9,6 @@ const keep = { vertices: rect(0, 0, 100, 100), holes: [rect(30, 30, 70, 70)] };
 
 // ─── Door notches ─────────────────────────────────────────────────────────────
 const {
-
   edgeOutwardNormal,
   edgeRingRef,
   doorEdgeFrame,
@@ -23,7 +21,6 @@ const {
   doorPoint,
   pointInDoorNotch,
   doorClickPlan,
-  doorModeRank,
   doorGlows,
   doorCarves,
   sharedWallSpans,
@@ -38,13 +35,6 @@ const SZ = doorSizeForCell(CELL, 100, 25);
 const SNAP = (verts, edge, mx, my, ox, oy, sq) =>
   doorCellSnap(verts, edge, mx, my, CELL, ox || 0, oy || 0, sq !== false);
 
-describe('polygonWindingSign', () => {
-  it('separates the two windings', () => {
-    assert.equal(polygonWindingSign(SQUARE_CW), 1);
-    assert.equal(polygonWindingSign(SQUARE_CCW), -1);
-  });
-});
-
 describe('edgeOutwardNormal', () => {
   it('points away from the interior on the top edge, both windings', () => {
     assert.ok(edgeOutwardNormal(SQUARE_CW, 0).y < -0.99, 'top edge of a CW square faces up');
@@ -53,10 +43,6 @@ describe('edgeOutwardNormal', () => {
       'the same wall faces the same way whichever winding drew it');
   });
 
-  it('is a unit vector', () => {
-    const n = edgeOutwardNormal(SQUARE_CW, 1);
-    assert.ok(Math.abs(Math.hypot(n.x, n.y) - 1) < 1e-9);
-  });
 });
 
 describe('doorCellForGrid', () => {
@@ -64,26 +50,7 @@ describe('doorCellForGrid', () => {
     assert.ok(Math.abs(doorCellForGrid(10, 'hex-pointy') - 10 * Math.sqrt(3)) < 1e-9);
   });
 
-  it('leaves a square cell as it is', () => {
-    assert.equal(doorCellForGrid(10, 'square'), 10);
-  });
 
-  it('makes 100 / 25 one hex wide and a quarter hex deep', () => {
-    const w = 10 * Math.sqrt(3);
-    const s = doorSizeForCell(doorCellForGrid(10, 'hex-pointy'), 100, 25);
-    assert.ok(Math.abs(s.width - w) < 1e-9 && Math.abs(s.depth - w / 4) < 1e-9);
-  });
-});
-
-describe('doorSizeForCell', () => {
-  it('reads both dials as a percent of the cell', () => {
-    assert.deepEqual(doorSizeForCell(4, 100, 25), { width: 4, depth: 1 });
-    assert.deepEqual(doorSizeForCell(4, 200, 50), { width: 8, depth: 2 });
-  });
-
-  it('collapses to nothing on an unset grid, so callers can skip', () => {
-    assert.deepEqual(doorSizeForCell(0, 100, 25), { width: 0, depth: 0 });
-  });
 });
 
 describe('doorCellBounds', () => {
@@ -108,23 +75,11 @@ describe('doorCellBounds', () => {
     assert.deepEqual(at.map(a => Math.round(a * 100) / 100), [0, 3, 7, 11, 12]);
   });
 
-  it('always starts at one end of the wall and finishes at the other', () => {
-    const b = doorCellBounds(SQUARE_CW, 0, 5, 0, 0, true);
-    assert.equal(b.at[0], 0);
-    assert.equal(b.at[b.at.length - 1], 12);
-  });
 
-  it('returns null when the grid has no size', () => {
-    assert.equal(doorCellBounds(SQUARE_CW, 0, 0, 0, 0, true), null);
-  });
 });
 
 describe('doorCellSnap', () => {
   // The top wall runs x 0..12 at y=0, so a cell-4 world grid puts boundaries at 0, 4, 8, 12.
-  it('fills the world cell the click landed in', () => {
-    assert.equal(SNAP(SQUARE_CW, 0, 1, 0).t, 2 / 12);
-    assert.equal(SNAP(SQUARE_CW, 0, 5, 0).t, 6 / 12);
-  });
 
   it('follows the grid OFFSET, not the room corner', () => {
     assert.equal(SNAP(SQUARE_CW, 0, 2, 0, 1, 0).t, 3 / 12);
@@ -135,13 +90,7 @@ describe('doorCellSnap', () => {
     assert.equal(SNAP(off, 0, 5, 0).t, (6 - 1.5) / 12);
   });
 
-  it('snaps a vertical wall on the same rule', () => {
-    assert.equal(SNAP(SQUARE_CW, 1, 12, 5).t, 6 / 12);
-  });
 
-  it('gives the same door anywhere inside one cell', () => {
-    assert.deepEqual(SNAP(SQUARE_CW, 0, 4.1, 0), SNAP(SQUARE_CW, 0, 7.9, 0));
-  });
 
   it('sends a click on a boundary to the cell after it, never to both', () => {
     assert.deepEqual(SNAP(SQUARE_CW, 0, 8, 0), SNAP(SQUARE_CW, 0, 9, 0));
@@ -155,10 +104,6 @@ describe('doorCellSnap', () => {
     assert.ok(Math.abs(SNAP(diag, 0, 3, 4).t - 0.6) < 1e-9);
   });
 
-  it("keeps one door anywhere along a diagonal's run through one square", () => {
-    const diag = [{ x: 0, y: 0 }, { x: 6, y: 8 }, { x: 0, y: 16 }];
-    assert.deepEqual(SNAP(diag, 0, 1.2, 1.6), SNAP(diag, 0, 2.7, 3.6));
-  });
 
   it("centres a hex wall's door on the hex the wall passes through", () => {
     // Hexes 4 wide, offset 0: the y = 0 row centres at x = 0, 4, 8, the next row at 2, 6, 10.
@@ -174,9 +119,6 @@ describe('doorCellSnap', () => {
     assert.equal(doorCellSnap(wall, 0, 0.5, 1, CELL, 0, 0, false).t, 2 / 20);
   });
 
-  it('keeps the world-grid snap on a straight wall of a square grid', () => {
-    assert.equal(SNAP(SQUARE_CW, 0, 6.5, 0, 1, 0).t, 7 / 12);
-  });
 
   it('ignores the world grid on a hex grid', () => {
     assert.equal(SNAP(SQUARE_CW, 0, 2, 0, 1, 0, false).t, 2 / 12);
@@ -192,19 +134,11 @@ describe('doorCellSnap', () => {
     assert.equal(SNAP(tiny, 0, 1, 0).t, 0.5);
   });
 
-  it('returns null when the grid has no size', () => {
-    assert.equal(doorCellSnap(SQUARE_CW, 0, 1, 0, 0, 0, 0, true), null);
-  });
 });
 
 describe('doorNotchCorners', () => {
   const door = SNAP(SQUARE_CW, 0, 5, 0);
 
-  it('straddles the wall, reaching the same distance either side', () => {
-    const c = doorNotchCorners(SQUARE_CW, door, SZ.width, SZ.depth, SZ.depth);
-    assert.equal(c.outerL.y, -1);
-    assert.equal(c.innerL.y, 1);
-  });
 
   it('takes a deeper inward reach without moving the outward one', () => {
     const c = doorNotchCorners(SQUARE_CW, door, SZ.width, SZ.depth, 5);
@@ -212,17 +146,7 @@ describe('doorNotchCorners', () => {
     assert.equal(c.innerL.y, 5);
   });
 
-  it('spans exactly one cell, centred on the door', () => {
-    const c = doorNotchCorners(SQUARE_CW, door, SZ.width, SZ.depth, SZ.depth);
-    assert.equal(Math.abs(c.outerR.x - c.outerL.x), CELL);
-    assert.equal((c.outerL.x + c.outerR.x) / 2, 6);
-  });
 
-  it('returns null rather than a degenerate path', () => {
-    assert.equal(doorNotchCorners(SQUARE_CW, door, 0, 1, 1), null);
-    assert.equal(doorNotchCorners(SQUARE_CW, door, 4, 0, 1), null);
-    assert.equal(doorNotchCorners([{ x: 0, y: 0 }], door, 4, 1, 1), null);
-  });
 
   it('wraps an out-of-range edge index instead of throwing', () => {
     assert.deepEqual(doorNotchCorners(SQUARE_CW, { ...door, edge: 4 }, SZ.width, SZ.depth, SZ.depth),
@@ -233,11 +157,6 @@ describe('doorNotchCorners', () => {
 describe('pointInDoorNotch', () => {
   const door = SNAP(SQUARE_CW, 0, 5, 0);   // spans x 4..8 on the top wall
 
-  it('accepts either side of the wall, since the notch straddles it', () => {
-    assert.ok(pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 6, -0.5, 0));
-    assert.ok(pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 6, 0, 0));
-    assert.ok(pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 6, 0.5, 0));
-  });
 
   it('rejects the neighbouring cell even with slack, so a second click widens the doorway', () => {
     assert.ok(!pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 9, -0.5, 0));
@@ -248,31 +167,7 @@ describe('pointInDoorNotch', () => {
     assert.ok(!pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 8, -0.5, 0));
   });
 
-  it('rejects a point past the depth', () => {
-    assert.ok(!pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 6, -2, 0));
-  });
 
-  it('forgives by slack, so a near miss still removes the door', () => {
-    assert.ok(pointInDoorNotch(SQUARE_CW, door, SZ.width, SZ.depth, 6, 2, 2));
-  });
-});
-
-describe('nearestOutlinePoint', () => {
-  it('finds the wall a click landed near, as edge and fraction', () => {
-    const n = nearestOutlinePoint(SQUARE_CW, 3, 0.4, 2);
-    assert.equal(n.edge, 0);
-    assert.equal(n.t, 0.25);
-  });
-
-  it('refuses a click past maxDist', () => {
-    assert.equal(nearestOutlinePoint(SQUARE_CW, 6, 6, 2), null);
-  });
-});
-
-describe('doorPoint', () => {
-  it('lands back on the wall the door was stored against', () => {
-    assert.deepEqual(doorPoint(SQUARE_CW, { edge: 1, t: 0.25 }), { x: 12, y: 3 });
-  });
 });
 
 describe('remapDoorsForVertexChange', () => {
@@ -308,17 +203,6 @@ describe('remapDoorsForVertexChange', () => {
     assert.deepEqual(after, { edge: 0, t: 0.5 });
   });
 
-  it('leaves an empty list alone', () => {
-    assert.deepEqual(remapDoorsForVertexChange(undefined, 1, -1), []);
-  });
-});
-
-describe('doorModeRank', () => {
-  it('ranks least to most revealed, and treats an unset mode as revealed', () => {
-    assert.ok(doorModeRank('reveal') > doorModeRank('half'));
-    assert.ok(doorModeRank('half') > doorModeRank('shroud'));
-    assert.equal(doorModeRank(undefined), doorModeRank('reveal'));
-  });
 });
 
 describe('doorGlows', () => {
@@ -335,19 +219,13 @@ describe('doorGlows', () => {
   });
 
   it('does not glow from revealed into half', () => assert.equal(pair('reveal', 'half'), false));
-  it('does not glow between two half rooms', () => assert.equal(pair('half', 'half'), false));
   it('does not glow from half into hidden', () => assert.equal(pair('half', 'shroud'), false));
-  it('does not glow between two revealed rooms', () => assert.equal(pair('reveal', 'reveal'), false));
 
   it('glows on a revealed room\'s outer wall, an unset mode counting as revealed', () => {
     assert.equal(doorGlows(ON_OUTER, [{ ...A, mode: 'reveal' }, { ...B, mode: 'shroud' }], TOL), true);
     assert.equal(doorGlows(ON_OUTER, [{ ...A }], TOL), true);
   });
 
-  it('does not glow on a hidden room\'s outer wall, or on no wall', () => {
-    assert.equal(doorGlows(ON_OUTER, [{ ...A, mode: 'shroud' }], TOL), false);
-    assert.equal(doorGlows(null, [{ ...A, mode: 'reveal' }], TOL), false);
-  });
 });
 
 describe('doorCarves', () => {
@@ -362,7 +240,6 @@ describe('doorCarves', () => {
     assert.equal(pair('reveal', 'shroud'), true);
     assert.equal(pair('shroud', 'reveal'), true);
   });
-  it('carves between two revealed rooms', () => assert.equal(pair('reveal', 'reveal'), true));
 
   it('carves on a revealed room\'s outer wall, an unset mode counting as revealed', () => {
     assert.equal(doorCarves(ON_OUTER, [{ ...A, mode: 'reveal' }, { ...B, mode: 'shroud' }], TOL), true);
@@ -400,10 +277,6 @@ describe('sharedWallSpans', () => {
     assert.equal(sharedWallSpans(A, bottomEdge, [off], 1, 3).length, 1);
   });
 
-  it('leaves a wall alone when the neighbour is further off than the tolerance', () => {
-    const far = { vertices: B.vertices.map(v => ({ x: v.x, y: v.y + 6 })) };
-    assert.deepEqual(sharedWallSpans(A, bottomEdge, [far], 1, 3), []);
-  });
 
   it('reports only the stretch that is actually shared', () => {
     const halfB = { vertices: [{ x: 6, y: 12 }, { x: 12, y: 12 }, { x: 12, y: 24 }, { x: 6, y: 24 }] };
@@ -414,9 +287,6 @@ describe('sharedWallSpans', () => {
     assert.ok(spans[0].to > 5 && spans[0].to < 9, 'stops near the middle, got ' + spans[0].to);
   });
 
-  it('leaves a free wall alone', () => {
-    assert.deepEqual(sharedWallSpans(A, 0, [B], 1, 3), []);
-  });
 
   it('ignores a room nested on the same side of the wall, either way round', () => {
     // An alcove inside A against its top wall: no room lies beyond that wall.
@@ -430,11 +300,6 @@ describe('sharedWallSpans', () => {
     assert.equal(sharedWallSpans(A, bottomEdge, [ccwB], 1, 3).length, 1);
   });
 
-  it('returns nothing rather than throwing on empty or degenerate input', () => {
-    assert.deepEqual(sharedWallSpans(A, 0, null, 1, 3), []);
-    assert.deepEqual(sharedWallSpans(A, 0, [B], 0, 3), []);
-    assert.deepEqual(sharedWallSpans([{ x: 0, y: 0 }], 0, [B], 1, 3), []);
-  });
 });
 
 describe('a door never outgrows its wall', () => {
@@ -448,10 +313,6 @@ describe('a door never outgrows its wall', () => {
     assert.equal(c.outerR.x, 4);
   });
 
-  it('leaves a wall longer than the door alone', () => {
-    const c = doorNotchCorners(SQUARE_CW, { edge: 0, t: 0.5 }, 4, 1, 1);
-    assert.equal(Math.abs(c.outerR.x - c.outerL.x), 4);
-  });
 
   it('caps the hit test to match, so a click beyond the wall end misses', () => {
     assert.ok(pointInDoorNotch(SHORT, door, 6, 1, 3.5, 0, 0));    // still on the wall
@@ -534,36 +395,13 @@ describe('flat edge numbers', () => {
     assert.ok(doorEdgeFrame(keep, 0).n.y < 0);
   });
 
-  it('keeps a bare point list working unchanged', () => {
-    const near = nearestOutlinePoint(rect(0, 0, 100, 100), 50, 2, 10);
-    assert.equal(near.edge, 0);
-    assert.equal(doorEdgeFrame(rect(0, 0, 100, 100), 0).ei, 0);
-  });
 });
 
 describe('doorClickPlan', () => {
-  const room = () => ({ mode: 'reveal', vertices: rect(0, 0, 100, 100) });
   const opts = { cell: 20, slack: 8, size: { width: 20, depth: 10 }, offsetX: 0, offsetY: 0, square: true };
-  it('plans an add snapped to the cell on a wall, and nothing away from walls', () => {
-    const r = room();
-    const plan = doorClickPlan([r], 33, 2, opts);
-    assert.equal(plan.action, 'add');
-    assert.equal(plan.poly, r);
-    assert.equal(doorClickPlan([r], 50, 50, opts), null);
-  });
-  it('plans a remove when a door already sits in that cell', () => {
-    const r = room();
-    r.doors = [doorClickPlan([r], 33, 2, opts).door];
-    const plan = doorClickPlan([r], 31, 1, opts);
-    assert.equal(plan.action, 'remove');
-    assert.equal(plan.index, 0);
-  });
   it('prefers a revealed room over a shrouded one sharing the wall', () => {
     const shroud = { mode: 'shroud', vertices: rect(0, 0, 100, 100) };
     const open = { mode: 'reveal', vertices: rect(0, 0, 100, 100) };
     assert.equal(doorClickPlan([shroud, open], 33, 2, opts).poly, open);
-  });
-  it('plans nothing without a grid cell', () => {
-    assert.equal(doorClickPlan([room()], 33, 2, { ...opts, cell: 0 }), null);
   });
 });

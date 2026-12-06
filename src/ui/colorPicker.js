@@ -1,5 +1,5 @@
 'use strict';
-// colorPicker.js — the Fog tab's colour picker: the square, the hue strip, the hex field, and the
+// colorPicker.js — the grid colour picker: the square, the hue strip, the hex field, and the
 // HSV maths behind them.
 
 // Drives the hidden `<input type="color">` by setting its value and dispatching 'input', so the

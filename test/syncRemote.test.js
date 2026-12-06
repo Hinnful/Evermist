@@ -161,12 +161,6 @@ describe('the Drive remote', () => {
     for (const k of ['gone', 'campaign', 'backdrop', 'music']) assert.equal(nameToKey(keyToName(k)), k);
   });
 
-  test('the Drive space reads as the quota says, a set usage included', async () => {
-    drive.quotaUsed = 74;
-    drive.quotaLimit = 100;
-    try { assert.deepEqual(await remote.about(), { limit: 100, usage: 74 }); } finally { drive.quotaUsed = null; drive.quotaLimit = 15 * 1024 ** 3; }
-  });
-
   test('a track goes to the music folder, never to blobs, and the listing keeps the two apart', async () => {
     const data = Buffer.from('a track');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evsync-'));

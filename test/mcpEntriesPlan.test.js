@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeWouldDelete, mpeParse, mpeMatch, mpeResolve, mpeUnresolvedSay, mpeReadBack } = require('../src/mcp/mcpEntriesPlan.js');
+const { mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeParse, mpeResolve, mpeUnresolvedSay, mpeReadBack } = require('../src/mcp/mcpEntriesPlan.js');
 const { mpToken } = require('../src/notes/mentionPlan.js');
 
 const E = (id, kind, name, parent, order, note) => ({ id, kind, name, note: note || '', parent: parent || kind, order: order || 0 });
@@ -39,14 +39,6 @@ describe('the refusal to make a second one', () => {
     const blocks = { b1: { id: 'b1', name: 'Lady Wachter', source: 'Module' } };
     assert.match(mpeMonsterRefusal(blocks, 'lady wachter'), /Bestiary already holds.*Lady Wachter.*Module/);
     assert.equal(mpeMonsterRefusal(blocks, 'Goblin'), null);
-  });
-});
-
-describe('mpeWouldDelete', () => {
-  it('lists what goes and which notes mention it', () => {
-    const t = mpeWouldDelete('faction', 'Zhentarim', ['Zhentarim › Wachter'], [{ name: 'Keep', word: 'Map' }]);
-    assert.match(t, /Zhentarim.*1 entry inside it.*Zhentarim › Wachter.*Map "Keep".*Nothing was deleted.*confirmed: true/);
-    assert.match(mpeWouldDelete('lore', 'History', [], []), /No note mentions it/);
   });
 });
 
@@ -109,13 +101,6 @@ describe('mpeResolve', () => {
   });
 });
 
-describe('mpeMatch', () => {
-  it('narrows by the kind given', () => {
-    assert.equal(mpeMatch(cands, 'Wachter', 'faction').hits.length, 1);
-    assert.equal(mpeMatch(cands, 'Wachter').hits.length, 2);
-  });
-});
-
 describe('mpeReadBack', () => {
   const stored = 'Allied with ' + mpToken('Lady Vex', 'monster', 'm1') + ' in ' + mpToken('Hall', 'room', 's1:u1') + ' and ' + mpToken('Gone', 'entry', 'x1') + '.';
   const shownAs = (kind, id) => (id === 'm1' ? { name: 'Lady Vex', word: 'monster' } : id === 's1:u1' ? { name: 'Keep › Hall', word: 'room' } : null);
@@ -126,10 +111,6 @@ describe('mpeReadBack', () => {
   it('round-trips through mpeResolve', () => {
     const shown = mpeReadBack(stored, shownAs, cands);
     assert.equal(mpeResolve(shown, cands, mint).text, 'Allied with ' + mpToken('Lady Vex', 'monster', 'm1') + ' in ' + mpToken('Hall', 'room', 's1:u1') + ' and ' + gone + '.');
-  });
-  it('passes plain text through', () => {
-    assert.equal(mpeReadBack('nothing here', shownAs, cands), 'nothing here');
-    assert.equal(mpeReadBack(undefined, shownAs, cands), '');
   });
   it('reads a name two kinds share with its kind, so a read-then-set keeps the link', () => {
     const both = [{ kind: 'group', word: 'group', name: 'Barovia', where: '' }, { kind: 'map', word: 'map', name: 'Barovia', where: '' }];

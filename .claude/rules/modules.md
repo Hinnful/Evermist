@@ -16,7 +16,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | Module | Owns |
 |---|---|
 | `cursor/cursorPack.js` | The pointer pack: each kind drawn at 1x and 2x and written on `:root` as `--cur-<kind>`, `cursorFor(kind)`, a computed cursor read back to its kind. Loaded alone by `stage.html` and `splash.html` too |
-| `cursor/companionLogic.js` | Pure crystal companion kernel: moods, click and shake rules, offsets and edge hop, the morph shapes and springs. Tested |
+| `cursor/companionLogic.js` | Pure crystal companion kernel: moods, click and shake rules, offsets and edge hop, the morph shapes and springs. |
 | `cursor/companionSwitch.js` | Settings' "Crystal companion" switch, stored only when off |
 | `cursor/companion.js` | The crystal companion on screen: one small fixed canvas following the pointer while it is in this document, the busy state, the switch passed on to every Player window and column |
 | `state.js` | Shared state: fog constants, grid config, fog RAF handles, every dirty flag, and every variable written from more than one subsystem folder |
@@ -146,7 +146,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/dock.js` | The dock: the icon rail, the one open pane, its width |
 | `ui/seatAlignment.js` | Settings' "Your seat at the TV": a segment of four icons, the laptop map's turn |
 | `ui/hints.js` | First-time hints: the callout toast, shown once ever and once per run, and Settings' Hints switch |
-| `ui/hintsPlan.js` | Pure hint kernel: when each first-use cue is due, and the count of maps opened. Tested |
+| `ui/hintsPlan.js` | Pure hint kernel: when each first-use cue is due, and the count of maps opened. |
 | `ui/hintsFirstMap.js` | The first-map hints: reveal, room-reveal, room-edit and repair-keys, each shown from what the DM holds |
 | `ui/hintsCues.js` | The first-use cues: the Campaign's Open and Group, Show on TV, Effects, Music, Sounds and the fight table |
 | `notes/notesPlan.js` | Pure notes kernel: a notes string cleaned, a restored campaign note merged in, the campaign.json writer and readers. Tested |
@@ -207,7 +207,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/confirmDialog.js` | The app's only sanctioned confirmation dialog |
 | `ui/icons.js` | The window icons: one cross, one trash, the rest of the set |
 | `ui/components.js` | The builders of the atoms with inner structure (`components.css` draws them): `uiButton`, `uiButtonHtml`, `uiMenuRow`, `uiMenuRowHtml`, `uiWellItem`, `uiWellHtml`, `uiRow`, `uiRowHtml`, `uiThingHtml` |
-| `ui/motionPlan.js` | Pure interface-motion kernel: a surface's origin and shift toward its trigger, its states per kind, a curve read at a moment, a turn-back's time. Tested |
+| `ui/motionPlan.js` | Pure interface-motion kernel: a surface's origin and shift toward its trigger, its states per kind, a curve read at a moment, a turn-back's time. |
 | `ui/motion.js` | Every surface's open and close by its kind and trigger, the turn-back, the hide held until the exit ends, the trigger's glow, `motionOpen`; a list's rows gliding to their new places (`motionRows`) |
 | `ui/placePlan.js` | Pure placement kernel: a floating surface on its own side of its anchor, else the other, else pinned inside the 8px margin with a max height; a free window pulled inside. Tested |
 | `ui/place.js` | A floating surface placed by the kernel in its own style px, scrolling when capped, and placed again on every window resize while open |
@@ -254,7 +254,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `player/paneRuntime.js` | A column's inbox from the shell |
 | `mcp/mcpPlan.js` | Pure Claude-connection kernel: a note appended, a free spot for a place, a fight from the bestiary. Tested |
 | `mcp/mcpConnect.js` | Settings' Claude line: Connect hands Claude the extension to install, Disconnect turns the connection off |
-| `mcp/mcpGuideText.js` | Plain-language how-to text per topic, as data. Tested |
+| `mcp/mcpGuideText.js` | Plain-language how-to text per topic, as data. |
 | `mcp/mcpShared.js` | What every Claude tool group reads: reply shapes, name lookups, a scene's record |
 | `mcp/mcpHistory.js` | Claude's own undo: the last 30 steps, and the toast naming each |
 | `mcp/mcpMapPlan.js` | Pure rules for Claude changing a map: the fields each part names, the copy before a change, a stored record read and written in the open map's shape. Tested |
@@ -304,7 +304,7 @@ the windows, the display push and the app lifecycle, and hands every module its 
 | `electron/soundFiles.js` | Pure: the DM's own sounds folder, files copied in under the 10 MB limit, the read only a bare name passes. Tested |
 | `electron/displays.js` | The display list, placing the Player on a screen, switching the TV to a second screen |
 | `electron/tvSize.js` | The size a screen reports in its EDID (registry, `/sys/class/drm`, `ioreg`), matched to a display by name and resolution. Tested |
-| `electron/screenLog.js` | `screens.log`: the screen lists read in the first ten seconds, one line per change. Tested |
+| `electron/screenLog.js` | `screens.log`: the screen lists read in the first ten seconds, one line per change. |
 | `electron/floorPlan.js` | The floor plan (`.dd2vtt`, `.uvtt` or `.df2vtt`) sitting beside a map on disk |
 | `electron/diagLog.js` | The playback log every window writes to, and its rotation |
 | `electron/updates.js` | The update check, download, About's state |
@@ -349,7 +349,7 @@ dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/confirmDialog.js → rooms/floorPlan.js →
 content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
 ui/libraryPlan.js → ui/libraryList.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
-world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
+world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
 combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/bestiaryPlan.js →

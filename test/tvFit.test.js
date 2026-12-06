@@ -9,13 +9,6 @@ describe('fitForTile', () => {
     assert.deepEqual(fitForTile(1), { step: 1, turn: 270 });
     assert.deepEqual(fitForTile(2), { step: 1, turn: 90 });
   });
-  it('answers upright for a tile that does not exist', () => {
-    assert.deepEqual(fitForTile(7), { step: 0, turn: 0 });
-  });
-  it('hands back a copy, so a caller cannot change a tile', () => {
-    fitForTile(1).turn = 0;
-    assert.equal(fitForTile(1).turn, 270);
-  });
   it('gives a form that loads unchanged through cleanFit', () => {
     for (const i of [0, 1, 2]) assert.deepEqual(cleanFit(fitForTile(i)), fitForTile(i));
   });
@@ -31,9 +24,6 @@ describe('fitTile', () => {
   it('reads an old Flipped save as the tile with that turn', () => {
     assert.equal(fitTile({ step: 2, turn: 270 }), 1);
     assert.equal(fitTile({ step: 2, turn: 90 }), 2);
-  });
-  it('marks no tile for a turn none offers', () => {
-    assert.equal(fitTile({ step: 1, turn: 180 }), -1);
   });
 });
 

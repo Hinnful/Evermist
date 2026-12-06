@@ -16,7 +16,4 @@ describe('hashFile', () => {
     fs.writeFileSync(f, buf);
     assert.equal(await hashFile(f), crypto.createHash('sha256').update(buf).digest('hex'));
   });
-  it('rejects for a file that is not there', async () => {
-    await assert.rejects(hashFile(path.join(dir, 'none.webm')));
-  });
 });

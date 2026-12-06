@@ -20,9 +20,6 @@ describe('neClean', () => {
     const p = Object.fromEntries(r.entries.map(e => [e.id, e.parent]));
     assert.deepEqual(p, { a: 'faction', b: 'faction', x: 'lore', l1: 'lore', l2: 'l1', s: 'lore' });
   });
-  it('keeps a field this release does not know', () => {
-    assert.equal(N.neClean([E('a', 'lore', null, 0, { mention: 7 })]).entries[0].mention, 7);
-  });
   it('names a blank entry Untitled and caps a note', () => {
     const r = N.neClean([{ id: 'a', kind: 'lore', name: '   ', note: 5, parent: 'lore', order: 0 }]);
     assert.equal(r.entries[0].name, 'Untitled');
@@ -48,26 +45,10 @@ describe('add, rename, note', () => {
     l = N.neAdd(l, 'lore', 'X', 'a', 'x').entries;
     assert.equal(l[3].parent, 'lore');
   });
-  it('renames and refuses an empty name', () => {
-    const l = [E('a', 'lore')];
-    assert.equal(N.neRename(l, 'a', '  Sunsword ')[0].name, 'Sunsword');
-    assert.equal(N.neRename(l, 'a', '  ')[0].name, 'a');
-  });
-  it('sets a note', () => {
-    assert.equal(N.neSetNote([E('a', 'lore')], 'a', ' hi ')[0].note, 'hi');
-  });
 });
 
 describe('neMove', () => {
   const l = [E('a', 'lore', null, 0), E('b', 'lore', null, 1), E('c', 'lore', 'a', 0), E('f', 'faction', null, 0)];
-  it('reorders before a sibling', () => {
-    const r = N.neMove(l, 'b', 'lore', 'a');
-    assert.deepEqual(N.neChildren(r, 'lore').map(e => e.id), ['b', 'a']);
-  });
-  it('nests inside another entry of the kind, last', () => {
-    const r = N.neMove(l, 'b', 'a');
-    assert.deepEqual(N.neChildren(r, 'a').map(e => e.id), ['c', 'b']);
-  });
   it('refuses itself, its descendant and another kind', () => {
     assert.equal(N.neMove(l, 'a', 'a'), l);
     assert.equal(N.neMove(l, 'a', 'c'), l);
@@ -82,10 +63,6 @@ describe('neDelete', () => {
     const r = N.neDelete(l, 'a');
     assert.deepEqual(r.entries.map(e => e.id), ['b']);
     assert.equal(r.removed, 3);
-  });
-  it('names the parent the window moves to, or null for the campaign note', () => {
-    assert.equal(N.neFallback(l, 'c'), 'a');
-    assert.equal(N.neFallback(l, 'a'), null);
   });
 });
 

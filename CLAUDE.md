@@ -60,14 +60,13 @@ the DM's screen. No backend. No tokens or dice on either screen; what reaches th
 - **Build nothing for a case that does not exist yet.** No option no caller passes, no wrapper around a single
   call, no branch for a state the app cannot reach. Delete it; git has it.
 
-Browser modules live in `src/<subsystem>/`; only `state.js` and `undo.js` sit at `src/` root, because every
-subsystem reads them. Stylesheets in `src/css/`. The main process is `main.js` plus one file per subject in
-`electron/`. The HTML pages, `preload.js` and `package.json` stay at the repo root. Docs in `docs/`; settings,
-hooks, rules and skills in `.claude/`. `tools/` is outside the build glob and must stay that way.
+Browser modules live in `src/<subsystem>/`; only `state.js` and `undo.js` sit at `src/` root. Stylesheets in
+`src/css/`. The main process is `main.js` plus one file per subject in `electron/`. The HTML pages,
+`preload.js` and `package.json` stay at the root. `tools/` is outside the build glob and must stay that way.
 
 Rules kept with the code they bind: the module map and load order in `.claude/rules/modules.md`; button
-identity and the look in `.claude/rules/design-system.md`; the cascade in `src/css/CLAUDE.md`; the dock, Room
-tab, room labels and half-shroud in the `dm-ui` skill; module text, PDFs and the import panel in `module-text`;
+identity and the look in `.claude/rules/design-system.md`; the cascade in `src/css/CLAUDE.md`; the dock,
+room labels and half-shroud in the `dm-ui` skill; module text, PDFs and the import panel in `module-text`;
 UVTT coordinates and the room import in `floor-plan`; driving the rig in `rig`.
 
 ## Dialogs
@@ -107,11 +106,12 @@ separate OS window, and closing one desyncs the page's focus beyond any in-page 
 - Node's built-in runner: `npm test` for all, `node --test test/x.test.js` for one, in `test/`.
 - **`npm test` and `npm run lint` hold the house rules.** A file past a limit, listed in
   `test/houseRules.allow.json` or `eslint-suppressions.json`, may only shrink.
-- **Only pure-function modules that export via `module.exports`.** Don't write tests against DOM-coupled code.
-- **Testability follows from decoupling, not file count.** Don't inject render state into `fog.js`; its
-  behavior is pixel output. New pure fog logic extends `fogGeometry.js`.
-- Never add unit tests for `render.js`, `scenes.js`, `state.js`, `renderer.js`, `toolbar.js`, `player.js`,
-  `mapLoader.js`, `input.js`, `sceneStore.js`, `stress.js`.
+- **A unit test guards only what breaks silently**: saving, loading, moving, syncing or parsing the DM's
+  data, a new persisted field, the house rules; and one test per rare pure-logic case the rig misses.
+- **Never unit-test text, colours, sizes, constants, trivial paths, code structure or what the DM sees at
+  once.** A test that fails on a correct change is deleted, not fixed.
+- **Only pure functions exported via `module.exports`**, never DOM-coupled code such as `render.js`, or
+  `fog.js` (pixel output); pure fog logic extends `fogGeometry.js`.
 
 Fail-open hooks in `.claude/settings.json` guard the screen, rig sets, stashes and shipping, name the skill and
 ratchet the inline script and this file. Every other house rule is a test, and each failure says how to fix it.

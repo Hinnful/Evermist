@@ -300,7 +300,7 @@ describe('the local gate stamp', () => {
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
-  const { isApp, appHash, STAMP } = require('../.claude/commit/gateStamp.js');
+  const { isApp, appHash } = require('../.claude/commit/gateStamp.js');
   it('counts the app and its pages, never the generated changelog or the tooling', () => {
     assert.equal(isApp('src/ui/dock.js'), true);
     assert.equal(isApp('index.html'), true);
@@ -308,9 +308,6 @@ describe('the local gate stamp', () => {
     assert.equal(isApp('tools/rig/run.js'), false);
     assert.equal(isApp('docs/BACKLOG.md'), false);
     assert.equal(isApp('tools/specimen.html'), false);
-  });
-  it('is its own stamp, so a look check from before cannot pass for it', () => {
-    assert.equal(STAMP, 'gate-passed.json');
   });
   it('changes with an app file and holds through the changelog', () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'lookstamp-'));

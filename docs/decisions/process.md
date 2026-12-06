@@ -10,8 +10,8 @@ hooks are in [docs-and-guards.md](docs-and-guards.md), what the product is in
 **2026-09-11: `/wrap` was deleted and its work moved into `/commit`** - see the entry of that
 name. Every older `/wrap` entry below is history, not current behaviour.
 
-**One heading, a status, and at most a short paragraph.** Guarded by the same hook as the other
-ledgers.
+**One heading, a status, and at most a short paragraph.** Guarded by a test, as are the other
+ledgers (`test/houseRules.test.js`).
 
 ---
 
@@ -150,7 +150,7 @@ What moved into the repo:
 - **The Chrome deny rule** → the repo's `.claude/settings.json`. As a global rule it blocked Chrome in other projects too, which was a real bug against the principle.
 - **The `.exe` / `npm start` / Chrome / rig-is-a-last-resort rules** → `.claude/hooks/evermist-context.txt`, read by a project-level `UserPromptSubmit` hook. **An output style could not carry them:** only ONE style can be selected at a time, so the Evermist half needed a different container. A project hook was the answer.
 
-What stayed global in `~/.claude/`: `steering.md` (now purely about how the DM decides and reads), `plain-language.txt`, `collect-voice-samples.js`, and the `voice` skill. `steering.md` gained a rule forbidding project-specific lines in itself.
+What stayed global in `~/.claude/` (the output style itself is covered by the 2026-12-05 entry below): `steering.md` (now purely about how the DM decides and reads), `plain-language.txt`, `collect-voice-samples.js`, and the `voice` skill. `steering.md` gained a rule forbidding project-specific lines in itself.
 
 **Correction to record:** the memory directory is **already per-project** - `~/.claude/projects/<slug>/memory/`, and every other project has its own. So the backlog and this ledger never leaked to other projects. Moving them into the repo buys backup and visibility in GitHub Desktop, not isolation, and it costs auto-recall through `MEMORY.md`. Left as the DM's open call.
 
@@ -306,14 +306,6 @@ with every login in that profile, and offers fewer tools than the pane. Neither 
 The `firefox` server, its Start menu shortcut and its output folder were removed. The Chrome
 tools stay denied.
 
-### Claude drives Firefox, and the Chrome tools stay denied · `REVERTED` (2026-10-26)
-`.claude/settings.json` denies every `mcp__claude-in-chrome` tool, on principle against Google.
-The built-in browser pane failed a sign-in CAPTCHA, so Claude needed a real browser. Mozilla's
-Firefox DevTools MCP attaches to the everyday Firefox profile, started with `--marionette` and
-`--remote-debugging-port`. Starting every Firefox that way was rejected: sites see a robot in
-control and raise more bot checks. A separate profile for Claude was offered and declined, so the
-everyday logins carry over.
-
 ### The whole process went public, and only specs, voice samples and memory stay private · `SETTLED` (2026-09-30)
 The slash commands, `/commit`'s steps and scripts, this ledger and the backlog moved out of
 gitignored folders into the repo, with every person reference removed. A cloud session clones the
@@ -325,7 +317,7 @@ is protected, and nothing lands without the gate and the DM's yes.
 ### Habits moved out of memory into the repo · `SETTLED` (2026-09-30)
 About thirty working habits lived only in Claude's memory notes, which a session loads as one-line
 titles and recalls by chance. Each went to the file that owns its question: rules to `CLAUDE.md`,
-product calls to `PRODUCT.md`, the process to `PROCESS.md`. Memory keeps the DM's profile and the
+product calls to `PRODUCT.md`, the process to `.claude/rules/process.md`. Memory keeps the DM's profile and the
 writing setup. A habit that keeps slipping gets a check, not a memory note.
 
 ### The release check refuses a second author · `SETTLED` (2026-09-30)
@@ -396,6 +388,7 @@ the release, which CI would read as a second release of the same untagged versio
 renames the chat to the Summary line.
 
 ### Subagents carry their own model and thinking level · `SETTLED` (2026-10-22)
+**Models reversed:** `scout` runs on Sonnet and `builder` on Opus; see "The `scout` subagent moved from Haiku to Sonnet" and "The `builder` subagent moved from Sonnet to Opus".
 Three definitions in `.claude/agents/` let the main session hand off work a smaller model does as
 well: `scout` on Haiku for searches and CI logs, `builder` on Sonnet for a written spec, `filer` on
 Sonnet for `/commit`'s Step 4. Diagnosis, design and release notes stay with the main session.
@@ -403,7 +396,7 @@ Sonnet for `/commit`'s Step 4. Diagnosis, design and release notes stay with the
 ### "Build it" goes to the `builder` agent · `SETTLED` (2026-10-22)
 A build used to wait for a fresh session on a smaller model, which needed a written spec and a
 manual hand-off. The main session now briefs the `builder` agent from the conversation and checks
-what it returns, so "build it" alone runs the build on Sonnet. "Build it here" keeps it in the main
+what it returns, so "build it" alone runs the build (on Opus since "The `builder` subagent moved from Sonnet to Opus"). "Build it here" keeps it in the main
 session.
 
 ### A release removes the worktrees it ships · `SETTLED` (2026-10-23)
@@ -457,7 +450,7 @@ Refused as overhead for a solo project. `/code-review` runs by hand when a chang
 ### `/commit`'s skipped rules moved from prose into scripts and hooks · `SETTLED` (2026-10-30)
 Prose rules were skipped when they were side steps with no visible failure, buried mid-file, or far
 from the action; the chat rename was missed in sessions that began as other work. Each is now a
-script or hook (see PROCESS.md). The yes is checked by a stamp on passing notes plus a recorded
+script or hook (see `.claude/rules/process.md`). The yes is checked by a stamp on passing notes plus a recorded
 time per DM message; counting subagent hand-backs, task notifications and app events was rejected
 because a finishing subagent could approve notes. A Stop hook holds the turn after a push until the
 monitor is armed. **Not enforced, judged not worth it:** the test plan before the run, bump size,
@@ -486,10 +479,6 @@ DM never runs a command for it. `stop-checklist.js` reminds once per push, then 
 `scout` now runs on Sonnet instead of Haiku. **Reverses** the `scout` on Haiku part of "Subagents carry
 their own model and thinking level"; `builder` and `filer` keep the models that entry gave them.
 
-### Backup is tested by rig scenarios, not by hand · `SETTLED` (2026-11-05)
-Three non-blocker scenarios (`backup-large-library`, `backup-two-laptops`, `backup-every-record`) and `tools/rig/backupKit.js`
-test backups without a second laptop, so the manual backup hand test was waived for 5.3.2. Findings sit in BACKLOG 271.
-
 ### The `builder` subagent moved from Sonnet to Opus, and its brief is checked · `SETTLED` (2026-11-07)
 **Reverses** the `builder` half of "Subagents carry their own model and thinking level" and the old line that a hard build gets a
 more detailed plan, not a stronger builder. A Sonnet builder given a failing check with no known cause spent 80 minutes and
@@ -510,11 +499,6 @@ break each other; it reads `ps`, so on Windows it lets the run through.
 A gap a build or builder report names that fits the session (a missed check, a field a test does not watch, a line of wording)
 is done in the commit, never filed. Only work too big for the session, or waiting on a call, reaches the backlog. The rule sits
 in `.claude/commit/notes.md`.
-
-### Research and mockup boards have a skill · `SETTLED` (2026-11-15)
-The `research` skill carries how a UX study or a mockup board is run.
-
-**Reversed 2026-11-15** by "Research and mockups are two skills": the board part moved to the `mockups` skill.
 
 ### README clips moved to a release, and /code-review inside /commit · `REJECTED` (2026-11-15)
 Clips: low value. /code-review: run by hand on request, not on every commit.
@@ -588,11 +572,6 @@ board or a screenshot, then kept on the DM's yes. A defect the DM named is fixed
 This rule, the quiet rounds while the DM sends findings, and fixing a found bug in the same release moved from
 memory notes into the process rules, where every session reads them.
 
-### The design sweep runs in CI as a trial · `SETTLED` (2026-11-27)
-Running it locally on every interface edit cost time on each round. `design-sweep.yml` runs it on Linux when a
-change touches the interface, on a larger virtual screen than the gate's, keeps its close-ups, and warns without
-blocking. Whether it stays, blocks, or goes is decided after its first runs.
-
 ### `/brief` drops its Spec column · `SETTLED` (2026-11-27)
 Every item gets `/spec` before it is built, so a column saying which items need one said nothing.
 
@@ -613,3 +592,45 @@ The six step files stay apart: each is read at its step, and merging them saves 
 
 ### Release notes of a major cover everything since the previous major · `SETTLED` (2026-12-04)
 A major (X.0.0) is the one release a reader meets as a whole, so its notes cover everything since the previous major and are exempt from the 7-point limit; 6.0.0 carries the headline "One polished design and table play upgrades". A minor or patch keeps the limit.
+
+### The Steering output style is not tracked in the repo · `SETTLED` (2026-12-05)
+`.claude/output-styles/steering.md` was deleted. The project copy overrode the DM's user-level style in every Evermist
+session, had already drifted from it by a line, and contradicted the 2026-08-26 call that the style lives only in
+`~/.claude/`. It also carried project examples and chat-derived lines in a public repo. The style stays user-level; the
+repo holds the rules in `.claude/rules/process.md` and `CLAUDE.md`.
+
+### A commit happens only when the DM asks · `SETTLED` (2026-12-05)
+Work in progress stays uncommitted across many rounds, and no turn ends on a commit, push or notes offer. The rule had
+been prose scoped to the DM's test rounds, and Claude kept offering a push after each finished step, notes written
+and gate run, though the DM had asked for neither. `guard-commit.js` refuses the notes, the filer and `/commit` until
+a DM message orders a commit (`record-user-message.js` leaves `commit-asked`, spent by the next push); talk about
+commits does not count. `gateStamp.js` and `ship.js` stay open, because a red gate's fix re-runs them on a commit the
+DM already asked for. `session-status.js` lists unlanded work at session start and no longer asks what to ship.
+
+## History
+
+Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### Claude drives Firefox, and the Chrome tools stay denied · `REVERTED` (2026-10-26)
+`.claude/settings.json` denies every `mcp__claude-in-chrome` tool, on principle against Google.
+The built-in browser pane failed a sign-in CAPTCHA, so Claude needed a real browser. Mozilla's
+Firefox DevTools MCP attaches to the everyday Firefox profile, started with `--marionette` and
+`--remote-debugging-port`. Starting every Firefox that way was rejected: sites see a robot in
+control and raise more bot checks. A separate profile for Claude was offered and declined, so the
+everyday logins carry over.
+
+### Backup is tested by rig scenarios, not by hand · `REVERTED` (2026-11-05)
+**Reversed** by "Data-guard scenarios are not kept either" in `testing-and-the-rig.md`: the three scenarios and their kit are deleted, and a backup fix proves itself with one rig run.
+Three non-blocker scenarios (`backup-large-library`, `backup-two-laptops`, `backup-every-record`) and `tools/rig/backupKit.js`
+tested backups without a second laptop, so the manual backup hand test was waived for 5.3.2. Its findings fed BACKLOG 271, the Drive sync that shipped in 5.5.0.
+
+### Research and mockup boards have a skill · `SETTLED` (2026-11-15)
+The `research` skill carries how a UX study or a mockup board is run.
+
+**Reversed 2026-11-15** by "Research and mockups are two skills": the board part moved to the `mockups` skill.
+
+### The design sweep runs in CI as a trial · `REVERTED` (2026-11-27)
+**Reversed** the same day: `design-sweep.yml` was deleted and the sweep moved to `/commit`; on 2026-11-28 the sweep itself was deleted ("The design sweep is deleted; the components page replaces it" in `testing-and-the-rig.md`).
+Running it locally on every interface edit cost time on each round. `design-sweep.yml` runs it on Linux when a
+change touches the interface, on a larger virtual screen than the gate's, keeps its close-ups, and warns without
+blocking. Whether it stays, blocks, or goes is decided after its first runs.

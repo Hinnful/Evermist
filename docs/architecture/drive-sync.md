@@ -28,7 +28,7 @@ Drive. Sync stays off until **Connect to Google** in Settings.
 - **What syncs:** every map with its rooms, fog, effects, notes and map file; the gallery; the
   monsters, fights and bestiary; factions and lore; the campaign note; the module text; and the
   Campaign's places, roads, party marker and backdrop. Each part merges by Import's rules (see
-  above): the part edited later wins. Module text takes the newer copy and asks nothing. Music, sounds and pictures sync too: every track, the music groups, and the three layout records (order, names, groups; the later edit wins), and a built-in sound or picture deleted elsewhere lands in this Trash. A map's floor plan travels with its file name.
+  [export-import.md](export-import.md)): the part edited later wins. Module text takes the newer copy and asks nothing. Music, sounds and pictures sync too: every track, the music groups, and the three layout records (order, names, groups; the later edit wins), and a built-in sound or picture deleted elsewhere lands in this Trash. A map's floor plan travels with its file name.
 - **When:** about four seconds after a change is saved, every 30 seconds while the app is open,
   at start, when the network comes back, and on **Sync now**. A tick compares content hashes kept
   in the `evermist-sync` database and moves only what changed. A map's picture or video goes up

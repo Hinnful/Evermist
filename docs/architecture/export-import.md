@@ -55,3 +55,5 @@ The zip reading and writing happens in the Electron shell, driven by `backup.js`
 and hands one back, and never touches storage itself.
 
 **The map import's progress window can be held.** `mapProgressHold` keeps it open from a click until `mapProgressRelease`, at least one second; Open the example uses it (`exampleMap.js`, the module map names it) so a fast open does not flicker.
+
+Closing the DM window from outside (close button, quit, updater, idle quit) is held in `main.js` until the page has flushed the open note, autosave, a pending delete and the two-map panes, capped at 5 s; a page's own `window.close()` skips the hold and relies on `beforeunload`.

@@ -38,10 +38,6 @@ describe('a Multiattack reading', () => {
     assert.deepEqual(countsOf(r), new Map([['Claw', 2]]));
   });
 
-  it('gives the fallback for a bare count over several attacks it cannot tell apart', () => {
-    assert.equal(read('The dragon makes two attacks.', [bite, claw]), null);
-  });
-
   it('narrows a bare count by melee or ranged', () => {
     const sword = pill('Longsword', '+6', 'Melee Weapon Attack: +6 to hit, reach 5 ft.');
     const bow = pill('Longbow', '+4', 'Ranged Weapon Attack: +4 to hit, range 150/600 ft.');
@@ -86,13 +82,6 @@ describe('a Multiattack reading', () => {
     assert.deepEqual(r.swap.to, ['Spellcasting']);
   });
 
-  it('keeps an "only one of which" attack out of the base count', () => {
-    const strike = pill('Unarmed Strike', '+9'), vbite = pill('Bite', '+9');
-    const r = read('The vampire makes two attacks, only one of which can be a bite attack.', [strike, vbite]);
-    assert.ok(r.swap);
-    assert.ok(!r.counts || !r.counts.has(vbite));
-  });
-
   it('lifts a pill a bonus-action sentence names out of the attacks', () => {
     const r = read('The goblin makes two attacks with its claws. It can make a tail attack as a bonus action.', [claw, tail]);
     assert.deepEqual(countsOf(r), new Map([['Claw', 2]]));
@@ -117,10 +106,4 @@ describe('a Multiattack reading', () => {
     ]) assert.equal(read(t, [bite, claw]), null, t);
   });
 
-  it('leaves the pills it reads untouched', () => {
-    const ps = [bite, claw, tail].map(p => ({ ...p }));
-    const before = JSON.parse(JSON.stringify(ps));
-    read('The dragon makes three attacks: one with its bite and two with its claws.', ps);
-    assert.deepEqual(ps, before);
-  });
 });

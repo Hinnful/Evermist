@@ -56,6 +56,8 @@ deleted. Once they are, the previous version becomes the newest, and because the
 to move backwards it offers that older version through the same Restart button. Nothing installs
 itself, so each person still chooses when.
 
+A copy the AppImage updater starts (`APPIMAGE_SILENT_INSTALL=true`) retries the single-instance lock every 250 ms for 10 s and logs "[update] the relaunched copy took the lock" or "gave up"; the old copy ignores second-instance while quitting.
+
 ## The pipeline, step by step
 
 A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
@@ -100,6 +102,8 @@ three rig legs and the update proofs as one row named after the branch, and ship
   Summary line as its title. It reminds once per push, then lets the stop through.
 - `guard-ship.js` refuses a hand-typed `git push`, `gh pr merge`, tag creation and
   `gh release create/edit/upload`. `/rollback` runs through `tools/rollback.js`.
+- `guard-commit.js` refuses the notes, the filer and `/commit` until a DM message orders a commit
+  (`record-user-message.js` writes `commit-asked`, spent by the next push).
 - `session-status.js` names leftover run folders and disclosures.
 - Still prose: the bump size, what to file, `/voice`, and sending
   `notes.txt` as a file.

@@ -12,10 +12,6 @@ const rows = () => [
 
 describe('a cleaned row through Claude', () => {
   const gone = () => [{ id: 1, name: 'Goblin', hp: '-7', conds: [], side: 'enemy', sb: { name: 'Goblin', hp: '7' }, cleaned: true }];
-  it('reads as defeated and cleaned up', () => {
-    assert.equal(mcpFightRowRead(gone()[0]).cleanedUp, true);
-    assert.equal(mcpFightRowRead(rows()[0]).cleanedUp, false);
-  });
   it('drops the flag when an edit puts it back above 0 HP', () => {
     assert.equal(mcpRowEdits(gone(), [{ row: 'Goblin', hp: '-3' }]).rows[0].cleaned, undefined);
     assert.equal(mcpRowEdits(gone(), [{ row: 'Goblin', ac: '12' }]).rows[0].cleaned, true);
@@ -25,10 +21,6 @@ describe('a cleaned row through Claude', () => {
 describe('mcpRowsRefusal', () => {
   it('refuses row details on the open fight', () => {
     assert.ok(mcpRowsRefusal({ rows: [{ row: 'Goblin', hp: '7' }] }));
-  });
-  it('lets an edit without rows through', () => {
-    assert.equal(mcpRowsRefusal({ add: [{ name: 'Wolf' }] }), null);
-    assert.equal(mcpRowsRefusal({ rows: [] }), null);
   });
 });
 

@@ -107,7 +107,7 @@ const PROFILE_DIR = 'профиль';
 
 function parseArgs(argv) {
   const a = { scenarios: [], exe: null, out: null, shot: null, shotSetup: '', visible: false,
-              lowPriority: false, screens: 1,
+              lowPriority: false, screens: 1, appFlags: [],
               dmSize: RUNNER_DM, playerSize: RUNNER_SCREEN, screenSize: RUNNER_SCREEN };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
@@ -132,6 +132,10 @@ function parseArgs(argv) {
       a.budgetMin = Number(argv[++i]);
       if (!(a.budgetMin > 0)) throw new Error('--budget wants the first pass\'s minutes, e.g. 8');
     }
+    // --memory=<size> is read by host.js's confine; --app-flag=<switch> hands the app a Chromium switch, as a weak
+    // machine's would be (--app-flag=--disable-webgl2).
+    else if (t.startsWith('--memory=')) a.memory = t.slice(9);
+    else if (t.startsWith('--app-flag=')) a.appFlags.push(t.slice(11));
     else if (t === '--visible') a.visible = true;
     else if (t === '--low-priority') a.lowPriority = true;
     else if (t.startsWith('--')) throw new Error('unknown flag ' + t);
@@ -561,6 +565,7 @@ async function startInstance(args, profileDir, expectEmptyLibrary = true, swap =
     // ⚠ --screens drops --offscreen, which would skip placing the Player; only the hidden KWin may take that.
     .concat(args.visible || (hiddenDisplay && args.screens > 1) ? [] : ['--offscreen'])
     .concat(hiddenDisplay ? ['--ozone-platform=wayland'] : [])
+    .concat(args.appFlags)
     .concat(['--remote-debugging-port=' + port, '--user-data-dir=' + profileDir]);
   const proc = spawn(bin, argv, {
     cwd: ROOT,

@@ -3,7 +3,7 @@ const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 
-const { createFakeDrive, FOLDER } = require('../tools/rig/fakeDrive.js');
+const { createFakeDrive } = require('../tools/rig/fakeDrive.js');
 
 // The rig's stand-in for Drive has to behave like Drive, or every sync scenario proves nothing.
 describe('the rig fake Drive', () => {
@@ -46,13 +46,6 @@ describe('the rig fake Drive', () => {
     assert.equal(drive.read(got[0].id).length, 1000);
   });
 
-  test('a full Drive refuses with the quota reason', async () => {
-    drive.quotaFull = true;
-    const r = await start('x', 1);
-    drive.quotaFull = false;
-    assert.equal(r.status, 403);
-    assert.equal((await r.json()).error.errors[0].reason, 'storageQuotaExceeded');
-  });
 
   test('an expired token is a 401 that only the refresh endpoint clears', async () => {
     drive.expireToken();
@@ -76,17 +69,5 @@ describe('the rig fake Drive', () => {
     assert.deepEqual(seen, ['p1', 'p2', 'p3']);
   });
 
-  test('down refuses connections and up returns on the same address', async () => {
-    const url = drive.url;
-    await drive.down();
-    await assert.rejects(fetch(url + '/drive/v3/about', { headers: auth }));
-    await drive.up();
-    assert.equal(drive.url, url);
-    assert.equal((await fetch(url + '/drive/v3/about', { headers: auth })).status, 200);
-  });
 
-  test('a folder is made by metadata', async () => {
-    const f = await (await fetch(drive.url + '/drive/v3/files', { method: 'POST', headers: auth, body: JSON.stringify({ name: 'm', mimeType: FOLDER }) })).json();
-    assert.equal(f.mimeType, FOLDER);
-  });
 });

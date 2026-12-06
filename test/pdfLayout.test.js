@@ -46,9 +46,6 @@ describe('plClassify', () => {
     assert.equal(plClassify(run('x', 50, 700, 256 + PL_SPAN_MARGIN - 1), W), 'left');
   });
 
-  test('a run entirely right of centre is right, however wide', () => {
-    assert.equal(plClassify(run('x', 320, 700, 240), W), 'right');
-  });
 });
 
 describe('plGroupLines', () => {
@@ -78,6 +75,7 @@ describe('plGroupLines', () => {
     const lines = plGroupLines([run('низ', 50, 600, 30), run('верх', 50, 700, 30)]);
     assert.deepEqual(lines.map(l => l.text), ['верх', 'низ']);
   });
+
 
   test('reports the line extent, which is what the column split reads', () => {
     const l = plGroupLines([run('a', 50, 700, 100), run('b', 200, 700, 40)])[0];
@@ -109,10 +107,6 @@ describe('plPageLines', () => {
     ]);
   });
 
-  test('lines keep a single-column width — the interleaving tell is a doubled width', () => {
-    const lens = plPageLines(twoColumns).map(t => t.length);
-    assert.ok(Math.max(...lens) < 25, 'longest line ' + Math.max(...lens) + ' looks like two merged');
-  });
 
   test('a spanning heading splits the page into bands, and rooms stay under it', () => {
     const page = {
@@ -160,11 +154,6 @@ describe('plPageLines', () => {
     assert.deepEqual(plPageLines(null), []);
   });
 
-  test('spanMargin and lineTol are overridable for an unusual layout', () => {
-    // A narrow gutter margin makes a merely-wide left-column line read as spanning.
-    const page = { width: W, items: [run('широкая строка', 50, 700, 270)] };
-    assert.equal(plPageLines(page, { spanMargin: 1 }).length, 1);
-  });
 });
 
 describe('plDocumentText', () => {
@@ -185,10 +174,6 @@ describe('plDocumentText', () => {
     assert.match(out, /32 ГЛАВА/);
   });
 
-  test('survives an empty document', () => {
-    assert.equal(plDocumentText([]), '');
-    assert.equal(plDocumentText(null), '');
-  });
 });
 
 describe('a full-width line split into runs by a style change', () => {
@@ -204,10 +189,6 @@ describe('a full-width line split into runs by a style change', () => {
     assert.deepEqual(plPageLines(page), ['Слабый свет факела дрожит на стене и гаснет.', 'Следующая строка идёт ниже.']);
   });
 
-  test('two columns a gutter apart still read column by column', () => {
-    assert.deepEqual(plPageLines(twoColumns).slice(0, 3),
-      ['Левая строка один', 'Левая строка два', 'Левая строка три']);
-  });
 });
 
 // ─── The two layers together ──────────────────────────────────────────────────

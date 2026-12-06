@@ -18,7 +18,10 @@ Some things this deliberately doesn't do:
   knows which blob on the map is K12, and that one choice per room is irreducible.
 - **Module text never talks to a network or an LLM.** Parsing has to keep working offline
   from a local file, and a stranger who downloads the installer has to get the full value
-  with nothing else installed. The update check is the app's only outbound request.
+  with nothing else installed. The parser makes no request. The whole app goes online for five
+  things only: the update check on GitHub, music from a pasted link, a pasted monster page, Google
+  Drive sync once connected, and the Claude app on the same computer once connected (the
+  README's "Own your data" holds the same list).
 - **The parsed text is campaign-level.** It lives in `localStorage` rather than inside a
   scene, because one book serves every map in a campaign. It does ride in a backup zip, as
   one entry for the whole campaign rather than a copy per scene.
@@ -28,6 +31,6 @@ is a large parser, so it runs somewhere with no access to the filesystem helpers
 dialogs, or any window. The parse is forked per import and killed as soon as it answers.
 
 The parser itself is full of rules that look arbitrary and aren't. Every one of them exists
-because a real 255-page book broke the previous version. Read them in CLAUDE.md before
-touching the parser, and read the method warning in DECISIONS.md before trusting a green
+because a real 255-page book broke the previous version. Read them in the `module-text` skill
+(`.claude/skills/module-text/SKILL.md`) before touching the parser, and read the method warning in DECISIONS.md before trusting a green
 test suite: synthetic fixtures validated the wrong parser twice.

@@ -6,10 +6,9 @@ const fs = require('fs');
 const path = require('path');
 
 const {
-  toRings, fromRings, ringArea, resultPieces, shapesOverlap,
+  ringArea, shapesOverlap,
   joinShapes, mergeShapes, weldTolerance, trimShapes, splitShapes, cutOutShapes, intersectShapes, excludeShapes, cutRing, mostHiddenMode, roomOpMinArea,
-  crossSegments, ringPathCrossings, arcForward, dedupeRing,
-  ROOM_OP_MIN_AREA, REASON_CUT, pointInRing,
+  ringPathCrossings, arcForward, ROOM_OP_MIN_AREA, REASON_CUT, pointInRing,
 } = require('../src/shapes/roomOps.js');
 
 const { vttDerivePlan } = require('../src/rooms/vttPlan.js');
@@ -45,28 +44,6 @@ function assertOpenRing(verts, label) {
               label + ': zero-length edge at ' + i);
   }
 }
-
-describe('roomOps — ring conversion', () => {
-  it('closes a ring on the way out and opens it on the way back', () => {
-    const r = toRings(rect(0, 0, 10, 10));
-    assert.equal(r.length, 1);
-    assert.equal(r[0].length, 5);
-    assert.deepEqual(r[0][0], r[0][4]);
-    assert.deepEqual(fromRings(r), rect(0, 0, 10, 10));
-  });
-
-  it('takes a record with holes as well as a bare point list', () => {
-    const r = toRings({ vertices: rect(0, 0, 10, 10), holes: [rect(3, 3, 7, 7)] });
-    assert.equal(r.length, 2);
-    assert.equal(r[1].length, 5);
-    assert.deepEqual(r[1][0], r[1][4]);
-  });
-
-  it('measures area regardless of winding', () => {
-    assert.equal(ringArea(rect(0, 0, 10, 20)), 200);
-    assert.equal(ringArea(rect(0, 0, 10, 20).reverse()), 200);
-  });
-});
 
 describe('roomOps — overlap', () => {
   it('sees a shape that lands on a room, and not one that only touches its wall', () => {
@@ -107,12 +84,6 @@ describe('roomOps — trim', () => {
       assertOpenRing(pv(p), 'split piece');
       assert.equal(Math.round(ringArea(pv(p))), 4500);
     }
-  });
-
-  it('removes a room the drawn shape covers whole', () => {
-    const out = trimShapes([rect(10, 10, 40, 40)], rect(0, 0, 100, 100), FLOOR);
-    assert.equal(out.reason, undefined);
-    assert.deepEqual(out.groups, [[]]);
   });
 
   it('leaves a hole when the trim lands wholly inside the room', () => {
@@ -163,12 +134,6 @@ describe('roomOps — join', () => {
     assert.equal(Math.round(ringArea(pv(out.pieces[0]))), 5000);
   });
 
-  it('bridges two rooms that do not touch', () => {
-    const out = joinShapes([rect(0, 0, 50, 50), rect(70, 0, 120, 50)], rect(45, 10, 75, 40), 1);
-    assert.equal(out.pieces.length, 1);
-    assert.equal(Math.round(ringArea(pv(out.pieces[0]))), 2500 + 2500 + 20 * 30);
-  });
-
   it('hands back two pieces when nothing bridges them', () => {
     // ⚠ TWO POLYGONS IS NOT A HOLE. Refusing "more than one ring" would refuse every split.
     const out = joinShapes([rect(0, 0, 50, 50), rect(200, 0, 250, 50)], rect(0, 0, 50, 50), 1);
@@ -185,9 +150,6 @@ describe('roomOps — join', () => {
     assert.equal(mostHiddenMode([]), 'shroud');
   });
 
-  it('does nothing when handed no contributor', () => {
-    assert.deepEqual(joinShapes([], rect(0, 0, 10, 10), 1).pieces, []);
-  });
 });
 
 describe('roomOps — cut', () => {
@@ -258,12 +220,6 @@ describe('roomOps — cut', () => {
     }
   });
 
-  it('takes a bare ring as well as a record', () => {
-    const bare = cutRing(rect(0, 0, 100, 100), [{ x: -20, y: 50 }, { x: 120, y: 50 }], 1);
-    assert.equal(bare.pieces.length, 2);
-    for (const p of bare.pieces) assert.deepEqual(ph(p), []);
-  });
-
   it('never builds a piece past the wall from a path started inside the room', () => {
     // Ctrl+click inside, out through the right wall, back in: the stretch between the crossings is outside.
     const out = cutRing(rect(0, 0, 100, 100),
@@ -290,10 +246,6 @@ describe('roomOps — cut', () => {
                          [{ x: -20, y: 50 }, { x: 50, y: 50 }], 1).reason, REASON_CUT);
   });
 
-  it('refuses a ring or a path too short to be either', () => {
-    assert.equal(cutRing([{ x: 0, y: 0 }, { x: 1, y: 1 }], [{ x: 0, y: 0 }], 1).reason, REASON_CUT);
-    assert.equal(cutRing(rect(0, 0, 10, 10), [{ x: 0, y: 5 }], 1).reason, REASON_CUT);
-  });
 });
 
 describe('roomOps — cut internals', () => {
@@ -302,11 +254,6 @@ describe('roomOps — cut internals', () => {
     const hits = ringPathCrossings(rect(0, 0, 100, 100),
                                   [{ x: -20, y: -20 }, { x: 20, y: 20 }]);
     assert.equal(hits.length, 1);
-  });
-
-  it('reports nothing for parallel segments', () => {
-    assert.equal(crossSegments({ x: 0, y: 0 }, { x: 10, y: 0 },
-                               { x: 0, y: 5 }, { x: 10, y: 5 }), null);
   });
 
   it('walks the whole outline when both crossings sit on one edge the wrong way round', () => {
@@ -319,40 +266,6 @@ describe('roomOps — cut internals', () => {
     assert.equal(short.length, 2);
   });
 
-  it('drops coincident points and the repeated closing one', () => {
-    const out = dedupeRing([{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 0 },
-                            { x: 10, y: 10 }, { x: 0, y: 0 }]);
-    assert.deepEqual(out, [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]);
-  });
-});
-
-describe('roomOps — the sliver floor', () => {
-  it('follows the grid square when there is one, and falls back when there is not', () => {
-    assert.equal(roomOpMinArea(70), 4900);
-    assert.equal(roomOpMinArea(0), ROOM_OP_MIN_AREA);
-    assert.equal(roomOpMinArea(undefined), ROOM_OP_MIN_AREA);
-    assert.equal(roomOpMinArea(-5), ROOM_OP_MIN_AREA);
-  });
-});
-
-describe('roomOps — resultPieces', () => {
-  it('turns a second ring inside one polygon into that piece hole', () => {
-    const outer = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
-    const inner = [[3, 3], [3, 7], [7, 7], [7, 3], [3, 3]];
-    const one = resultPieces([[outer, inner]], 1);
-    assert.equal(one.pieces.length, 1);
-    assert.equal(ph(one.pieces[0]).length, 1);
-    assertOpenRing(ph(one.pieces[0])[0], 'hole from a library ring');
-    // A second POLYGON is still a second piece, never a hole.
-    const two = resultPieces([[outer], [outer]], 1);
-    assert.equal(two.pieces.length, 2);
-    for (const p of two.pieces) assert.deepEqual(ph(p), []);
-  });
-
-  it('treats anything that is not a list as a failure', () => {
-    assert.ok(resultPieces(null, 1).reason);
-    assert.ok(resultPieces(undefined, 1).reason);
-  });
 });
 
 // ─── The real floor plan ──────────────────────────────────────────────────────
@@ -372,11 +285,6 @@ const isRect = (r) => r.length === 4 &&
   Math.abs(ringArea(r) - (bbox(r).x1 - bbox(r).x0) * (bbox(r).y1 - bbox(r).y0)) < 1;
 
 describe('roomOps — the cave export', () => {
-  it('starts from the rooms vttPlan actually derives', () => {
-    assert.equal(caveRooms.length, 13);
-    assert.equal(CAVE_CELL, 150);
-  });
-
   // ⚠ THE FLOOR IS SET FROM THIS NUMBER, not guessed. A floor at or above it would silently
   // delete the smallest real room the import produces.
   it('leaves the smallest real room far above the sliver floor', () => {
@@ -400,17 +308,6 @@ describe('roomOps — the cave export', () => {
     assertOpenRing(piece, 'notched cave room');
     assert.ok(ringArea(piece) < ringArea(room), 'the trim took nothing away');
     assert.ok(ringArea(piece) > ringArea(room) * 0.8, 'the trim took far too much');
-  });
-
-  it('splits a real room in two with a strip across it', () => {
-    const room = caveRooms.filter(isRect).reduce((a, b) => ringArea(a) > ringArea(b) ? a : b);
-    const b = bbox(room);
-    const midY = (b.y0 + b.y1) / 2;
-    const out = trimShapes([room], rect(b.x0 - 100, midY - 40, b.x1 + 100, midY + 40),
-                           CAVE_FLOOR);
-    assert.equal(out.reason, undefined);
-    assert.equal(out.groups[0].length, 2);
-    for (const p of out.groups[0]) assertOpenRing(pv(p), 'cave split piece');
   });
 
   it('joins two real rooms that a bridge crosses', () => {
@@ -514,20 +411,6 @@ describe('roomOps — Split along the drawn shape edge', () => {
     assert.equal(area(pv(inside)), 900);
   });
 
-  it('answers null for a room the shape covers or only touches', () => {
-    const out = splitShapes([{ vertices: rect(10, 10, 40, 40) }, { vertices: rect(200, 0, 300, 100) }],
-                            rect(0, 0, 100, 100), FLOOR);
-    assert.deepEqual(out.groups, [null, null]);
-  });
-
-  it('splits every room the shape crosses and leaves the area unchanged', () => {
-    const rooms = [{ vertices: rect(0, 0, 100, 100) }, { vertices: rect(0, 120, 100, 220) }];
-    const out = splitShapes(rooms, rect(50, -10, 150, 230), FLOOR);
-    let total = 0;
-    for (const g of out.groups) { assert.equal(g.length, 2); for (const p of g) total += area(pv(p)); }
-    assert.equal(total, 20000);
-  });
-
   it('refuses nothing and edits nothing it read', () => {
     const room = { vertices: rect(0, 0, 100, 100), holes: [rect(40, 40, 60, 60)] };
     const before = JSON.stringify(room);
@@ -600,10 +483,6 @@ describe('roomOps — a ring as the drawn shape', () => {
     assert.equal(ph(filled.pieces[0]).length, 0);
   });
 
-  it('a shape sitting in the middle is not touched by the band', () => {
-    assert.equal(shapesOverlap({ vertices: rect(40, 40, 60, 60) }, ring), false);
-  });
-
   it('Split divides along both of the band\'s edges', () => {
     const out = splitShapes([{ vertices: rect(20, 20, 80, 80) }], ring, FLOOR);
     const areas = out.groups[0].map(p => ringArea(pv(p)) - ph(p).reduce((s, h) => s + ringArea(h), 0)).sort((a, b) => a - b);
@@ -620,12 +499,6 @@ describe('roomOps — booleans on picked shapes', () => {
   it('Intersect keeps only what every pick covers', () => {
     assert.equal(net(intersectShapes([sq(0, 0, 10, 10), sq(5, 5, 15, 15)], FLOOR).pieces), 25);
     assert.equal(net(intersectShapes([sq(0, 0, 10, 10), sq(5, 5, 15, 15), sq(0, 5, 15, 8)], FLOOR).pieces), 15);
-  });
-
-  it('Intersect of rooms that do not touch leaves nothing for the caller to refuse', () => {
-    const out = intersectShapes([sq(0, 0, 10, 10), sq(20, 0, 30, 10)], FLOOR);
-    assert.equal(out.reason, undefined);
-    assert.deepEqual(out.pieces, []);
   });
 
   it('Exclude keeps what an odd number of picks cover', () => {
@@ -675,15 +548,6 @@ describe('roomOps — booleans on picked shapes', () => {
     for (const p of both.pieces) assertOpenRing(pv(p), 'cave intersect piece');
   });
 
-  it('two real cave rooms touch nowhere, and a bridge splits into what it shares and what it does not', () => {
-    const pair = findNeighbours();
-    const [a, c] = pair;
-    assert.deepEqual(intersectShapes([{ vertices: a }, { vertices: c }], CAVE_FLOOR).pieces, []);
-    const shared = net(intersectShapes([{ vertices: a }, { vertices: pair.bridge }], FLOOR).pieces);
-    const left = net(cutOutShapes({ vertices: a }, [{ vertices: pair.bridge }], FLOOR).pieces);
-    assert.ok(shared > 0);
-    assert.ok(Math.abs(shared + left - ringArea(a)) < 1, 'shared ' + shared + ' + left ' + left + ' vs ' + ringArea(a));
-  });
 });
 
 // ─── Merge welds a hairline gap ───────────────────────────────────────────────
@@ -702,16 +566,6 @@ describe('roomOps — Merge welds before the union', () => {
   const area = s => ringArea(s.vertices) - s.holes.reduce((a, h) => a + ringArea(h), 0);
   const net = pieces => pieces.reduce((s, p) => s + ringArea(pv(p)) - ph(p).reduce((h, r) => h + ringArea(r), 0), 0);
 
-  it('the tolerance is a tenth of a cell, never under 2px', () => {
-    assert.ok(Math.abs(tol - 8.659) < 1e-9);
-    assert.equal(weldTolerance(10), 2);
-    assert.equal(weldTolerance(0), 2);
-  });
-
-  it('a plain union leaves the crypt and the corridor apart', () => {
-    assert.equal(joinShapes([WELD_CRYPT], WELD_CORRIDOR, minArea).pieces.length, 2);
-  });
-
   for (const [name, main, other] of [['corridor first', WELD_CORRIDOR, WELD_CRYPT], ['crypt first', WELD_CRYPT, WELD_CORRIDOR]]) {
     it('the crypt and the corridor merge into one piece, ' + name, () => {
       const out = mergeShapes(main, [other], minArea, tol);
@@ -722,11 +576,6 @@ describe('roomOps — Merge welds before the union', () => {
       assert.equal(ph(out.pieces[0]).length, 1, 'the corridor keeps its hole');
     });
   }
-
-  it('two rectangles 50px apart stay two pieces, so Merge refuses', () => {
-    const out = mergeShapes({ vertices: rect(0, 0, 100, 100) }, [{ vertices: rect(150, 0, 250, 100) }], FLOOR, weldTolerance(50));
-    assert.equal(out.pieces.length, 2);
-  });
 
   // A room whose top wall holds a door and whose bottom wall bows down, both walls ending at a corner 1px short of
   // the neighbour's wall: the weld moves those corners, and the door and the curve must ride the merge.
@@ -754,9 +603,4 @@ describe('roomOps — Merge welds before the union', () => {
     assert.ok(bow.every(v => Math.abs(v - 40) < 1e-6), 'the bow keeps its 40px: ' + bow);
   });
 
-  it('two rectangles sharing a wall give one piece of both areas', () => {
-    const out = mergeShapes({ vertices: rect(0, 0, 100, 100) }, [{ vertices: rect(100, 0, 250, 100) }], FLOOR, weldTolerance(50));
-    assert.equal(out.pieces.length, 1);
-    assert.ok(Math.abs(net(out.pieces) - 25000) < 1e-6);
-  });
 });

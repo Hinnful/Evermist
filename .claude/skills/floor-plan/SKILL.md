@@ -93,8 +93,10 @@ the app produces rooms, they are just wrong.
   plan is untrusted input.
 - **Store the plan on the scene in the pass that creates it.** `persistVideoMap` copies the
   map into `userData/maps`, so afterwards it no longer sits beside its `.dd2vtt` and a later
-  disk lookup finds nothing. Both `backup.js` field whitelists must carry `floorPlan` or
-  export silently drops it.
+  disk lookup finds nothing. Every field list on the backup, import and sync path must carry
+  `floorPlan` and `floorPlanName`, or the plan is silently dropped: `sceneBackupMeta` in `backup.js`
+  (what export writes), `_TP_KNOWN` in `transferPlan.js`, the merged and the new record in
+  `transferImport.js`, and the merged record in `syncMerge.js`.
 - **Look the plan up FIRST, from the file the DM actually picked** - before anything in the
   import path replaces it. `findPlanForFile` needs `getPathForFile`, and a File built in-page
   has no path, so a map that gets compressed on the way in (`mapConvert.js`) arrives with
@@ -122,6 +124,6 @@ the app produces rooms, they are just wrong.
 - **Only a destructive step gets a dialog.** Pressing Draw Rooms draws; a confirmation for
   something explicitly asked for is noise. Replacing rooms that already exist is the one
   case that asks.
-- **Draw Rooms lives in its own `Rooms` group**, never as a third button beside Reveal All
-  and Shroud All. Those two paint fog and this one creates rooms; three identical outlines in
+- **Draw Rooms lives in its own `Rooms` group**, never as a third button beside Reveal all
+  and Hide all. Those two paint fog and this one creates rooms; three identical outlines in
   a row said they were the same kind of thing.

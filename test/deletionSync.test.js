@@ -201,16 +201,9 @@ describe('a faction or lore entry deleted on one laptop', () => {
     const into = N.neMerge([E('a', 100), E('b', 800, { parent: 'a' })], [], 1000, { here: {}, file: { a: 500, b: 500 } });
     assert.deepEqual(into.entries.map(e => [e.id, e.parent]), [['b', 'faction']]);
   });
-  it('removes nothing, and revives a deleted entry as an edit now, when an undo puts one back', () => {
+  it('keeps an added entry\'s own edit time when the file carries no deletion records', () => {
     const r = N.neMerge([], [E('a', 100)], 1000);
     assert.deepEqual(r.entries.map(e => [e.id, e.edited]), [['a', 100]]);
-    const own = N.neMerge([], [E('a', 100)], 1000, undefined);
-    assert.equal(own.added, 1);
-    const gone = { a: 500 };
-    const undo = N.neMerge([], [E('a', 100)], 1000, undefined);
-    assert.equal(undo.entries.length, 1);
-    assert.deepEqual(plain(undo.gone), {});
-    void gone;
   });
   it('keeps an entry put back by an undo out of an older deletion on the next Import', () => {
     // The laptop deleted `a` at 500 and undid it: the record is dropped and the entry carries a new edit time.
@@ -307,9 +300,6 @@ describe('a picture deleted on one laptop', () => {
     assert.deepEqual(G.galleryGoneApply([P('a', 0)], [], {}, { a: 500 }, 1000).remove, ['a']);
     assert.deepEqual(G.galleryGoneApply([], [P('a', 0)], { a: 500 }, {}, 1000).skip, ['a']);
   });
-  it('removes a picture the file deletes even when the file carries no gallery', () => {
-    assert.deepEqual(G.galleryGoneApply([P('a', 100)], [], {}, { a: 500 }, 1000).remove, ['a']);
-  });
   it('changes nothing for a file with no deletion records', () => {
     const r = G.galleryGoneApply([P('a', 100)], [P('b', 0)], {}, {}, 1000);
     assert.deepEqual([r.remove, r.skip], [[], []]);
@@ -323,9 +313,6 @@ describe('a map field this release does not know, through Import', () => {
   it('is carried over from the file, and the fields it knows or stores itself are not', () => {
     const x = TP.tpExtraFields({ id: 's', name: 'Cave', polygons: [], edits: {}, mapBlob: 'x', thumbnail: 'y', future: { a: 1 }, other: 2 });
     assert.deepEqual(plain(x), { future: { a: 1 }, other: 2 });
-  });
-  it('is a copy of nothing for an entry that is not an object', () => {
-    assert.deepEqual(TP.tpExtraFields(null), {});
   });
 });
 

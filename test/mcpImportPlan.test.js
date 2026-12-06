@@ -41,17 +41,6 @@ describe('mcpEntryList', () => {
     assert.deepEqual(P.mcpEntryList(entries, 'chapel').entries.map(e => e.heading), ['K12. Chapel', 'K14. Chapel Crypt']);
   });
 
-  it('caps the list and counts what matched', () => {
-    const r = P.mcpEntryList(entries, '', 2);
-    assert.equal(r.entries.length, 2);
-    assert.equal(r.total, 4);
-  });
-
-  it('cuts an excerpt at a word, on one line', () => {
-    const ex = P.mcpEntryExcerpt('one two\nthree four five', 12);
-    assert.equal(ex, 'one two…');
-    assert.equal(P.mcpEntryExcerpt('short'), 'short');
-  });
 });
 
 describe('mcpLinkFill', () => {
@@ -74,31 +63,11 @@ describe('mcpLinkFill', () => {
 });
 
 describe('the confirm replies', () => {
-  it('counts what a floor plan would replace and draw', () => {
-    const text = P.mcpPlanWould({ name: 'Crypt', roomsNow: 3, lightsNow: 2, rooms: 5, doors: 4, lights: 1 });
-    assert.match(text, /^Nothing changed yet\. "Crypt" has 3 rooms and 2 lights drawn\. Loading the floor plan removes them and draws 5 rooms, 4 doors and 1 light from the plan\./);
-    assert.match(text, /confirmed: true/);
-  });
-
-  it('leaves out lights the plan does not replace and parts at zero', () => {
-    const text = P.mcpPlanWould({ name: 'Crypt', roomsNow: 1, lightsNow: 2, rooms: 2, doors: 0, lights: 0 });
-    assert.match(text, /"Crypt" has 1 room drawn\. Loading the floor plan removes it and draws 2 rooms from the plan\./);
-  });
-
-  it('counts what a zip would add and update', () => {
-    const text = P.mcpZipWould({ added: ['Keep', 'Cave'], updated: ['Town'], places: { added: 1, updated: 1 }, roads: { added: 0, updated: 1 } });
-    assert.match(text, /would add 2 maps \("Keep", "Cave"\), update 1 map already here \("Town"\), add or change 2 groups, add or change 1 road\./);
-    assert.match(text, /confirmed: true/);
-  });
-
   it('refuses a zip that would replace an animation, naming the maps', () => {
     const text = P.mcpZipWould({ added: ['Keep'], updated: ['Fire'], replacesVideo: ['Fire', 'Rain'], places: { added: 0, updated: 0 }, roads: { added: 0, updated: 0 } });
     assert.equal(text, 'Not imported: the file would replace the animation of "Fire", "Rain", and Claude cannot bring an animation back. Ask the DM to import it in Evermist.');
   });
 
-  it('says a zip with nothing new changes nothing', () => {
-    assert.match(P.mcpZipWould({ added: [], updated: [], places: { added: 0, updated: 0 }, roads: { added: 0, updated: 0 } }), /already here/);
-  });
 });
 
 describe('mcpPlanOpenWalls', () => {

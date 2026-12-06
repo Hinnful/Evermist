@@ -98,4 +98,4 @@ The fog is the heart of the app, so it's worth understanding.
 8. **Both windows draw fog on the GPU, in different shapes.** The DM's fog is map-sized
    sprites. The **Player's fog is one pass over the whole window**, masked inside the map.
    Two layers meeting at the map's edge leave a faint seam on animated maps, and one
-   window-wide pass has no edge for a seam to sit on. See [DECISIONS.md](DECISIONS.md).
+   window-wide pass has no edge for a seam to sit on. See [DECISIONS.md](../DECISIONS.md).

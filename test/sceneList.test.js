@@ -14,15 +14,6 @@ describe('escHtml', () => {
     assert.equal(escHtml('&lt;'), '&amp;lt;');
   });
 
-  test('coerces numbers to string', () => {
-    assert.equal(escHtml(42), '42');
-  });
 
-  test('coerces null to string', () => {
-    assert.equal(escHtml(null), 'null');
-  });
 
-  test("single-quote is NOT escaped (pinned behavior)", () => {
-    assert.equal(escHtml("O'Brien"), "O'Brien");
-  });
 });

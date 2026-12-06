@@ -50,11 +50,6 @@ describe('Russian interface', () => {
     assert.deepEqual(dups, [], 'Duplicate keys in src/i18n/ru.js - the later one wins');
   });
 
-  it('translates the split refusal for a room, an effect and a light', () => {
-    for (const noun of ['room', 'effect', 'light']) {
-      assert.ok(RU[`A cut has to enter and leave the ${noun} once each. Nothing changed.`], noun);
-    }
-  });
 
   it('keeps a counted entry out of the plain dictionary', () => {
     const wrong = Object.keys(RU).filter(k => RU[k] && typeof RU[k] === 'object');

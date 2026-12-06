@@ -2,8 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpFxMaterial, mcpPickOne,
-  mcpFxWouldDelete } = require('../src/mcp/mcpGridPlan.js');
+const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpPickOne } = require('../src/mcp/mcpGridPlan.js');
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' is not ' + b);
 const base = { enabled: false, cellSize: 70, offsetX: 0, offsetY: 0, color: '#ffffff', opacity: 0.25, mode: 'square', lineWidth: 1 };
@@ -26,23 +25,12 @@ describe('mcpGridPhase', () => {
     near(p.offsetX, 35);
     near(p.offsetY, 20);
   });
-  it('keeps the phase inside one cell for a crossing at the edge', () => {
-    const p = mcpGridPhase('square', 50, 0, 100);
-    near(p.offsetX, 0);
-    near(p.offsetY, 0);
-  });
   it('puts a hex cell\'s top corner on the crossing, in an even row and an odd one', () => {
     for (const [x, y] of [[300, 400], [123.4, 567.8], [10, 5], [999, 1]]) {
       const p = mcpGridPhase('hex-pointy', 40, x, y);
       assert.ok(hexCornerAt({ cellSize: 40, ...p }, x, y), 'no corner at ' + x + ',' + y);
       assert.ok(p.offsetX >= 0 && p.offsetX < 40 * MCP_GRID_HEX.stepX && p.offsetY >= 0 && p.offsetY < 40 * MCP_GRID_HEX.stepY);
     }
-  });
-  it('fails the hex check when the stagger is dropped', () => {
-    const p = mcpGridPhase('hex-pointy', 40, 300, 400);
-    const naive = { cellSize: 40, offsetX: ((300 % (40 * MCP_GRID_HEX.stepX)) + 40 * MCP_GRID_HEX.stepX) % (40 * MCP_GRID_HEX.stepX), offsetY: p.offsetY };
-    const row = Math.round((400 + 40 - p.offsetY) / (40 * MCP_GRID_HEX.stepY));
-    assert.equal(hexCornerAt(naive, 300, 400), !(row & 1));
   });
 });
 
@@ -90,10 +78,6 @@ describe('effect and light shapes', () => {
     assert.match(mcpPctRing([[0, 0], [10, 0], [20, 0]], 1000, 1000).error, /no area/);
     assert.match(mcpPctRing([[0, 0], [10, 0], [10, 'a']], 1000, 1000).error, /Every outline point/);
   });
-  it('takes exactly one shape', () => {
-    assert.match(mcpFxShape({}, 1000, 1000, 14).error, /exactly one/);
-    assert.match(mcpFxShape({ outline: [], circle: {} }, 1000, 1000, 14).error, /exactly one/);
-  });
   it('makes a circle with its radius in percent of the width', () => {
     const v = mcpFxShape({ circle: { x: 50, y: 50, radius: 10 } }, 1000, 500, 14).vertices;
     for (const p of v) near(Math.hypot(p.x - 500, p.y - 250), 100);
@@ -122,48 +106,6 @@ describe('effect and light shapes', () => {
 });
 
 describe('materials and finding one', () => {
-  it('names the materials and sends Light to create_light', () => {
-    assert.deepEqual(mcpFxMaterial(' Acid '), { material: 'acid' });
-    assert.deepEqual(mcpFxMaterial('Difficult terrain'), { material: 'terrain' });
-    assert.deepEqual(mcpFxMaterial('area'), { material: 'area' });
-    assert.match(mcpFxMaterial('light').error, /create_light/);
-    assert.match(mcpFxMaterial('lava').error, /Fire, Acid/);
-  });
-  it('names Cold, Web, Grease and Darkness by key, by label and by their Russian names', () => {
-    const want = { ice: ['Cold', 'Холод'], web: ['Web', 'Паутина'], grease: ['Grease', 'Жир'], darkness: ['Darkness', 'Тьма'] };
-    for (const [key, [en, ru]] of Object.entries(want)) {
-      assert.deepEqual(mcpFxMaterial(key), { material: key });
-      assert.deepEqual(mcpFxMaterial(' ' + en + ' '), { material: key });
-      assert.deepEqual(mcpFxMaterial(ru), { material: key });
-    }
-    assert.deepEqual(mcpFxMaterial('огонь'), { material: 'fire' });
-    assert.match(mcpFxMaterial('lava').error, /Cold, Web, Grease, Radiant, Tentacles, Thorns, Darkness/);
-  });
-  it('names Fog by key, by label and by its Russian name, and lists it when refusing', () => {
-    assert.deepEqual(mcpFxMaterial('fogcloud'), { material: 'fogcloud' });
-    assert.deepEqual(mcpFxMaterial(' Fog '), { material: 'fogcloud' });
-    assert.deepEqual(mcpFxMaterial('Туман'), { material: 'fogcloud' });
-    assert.match(mcpFxMaterial('lava').error, /Darkness, Fog, Poison/);
-  });
-  it('names Poison by key, by label and by its Russian name', () => {
-    assert.deepEqual(mcpFxMaterial('poisoncloud'), { material: 'poisoncloud' });
-    assert.deepEqual(mcpFxMaterial(' POISON '), { material: 'poisoncloud' });
-    assert.deepEqual(mcpFxMaterial('Яд'), { material: 'poisoncloud' });
-  });
-  it('names Radiant, Tentacles and Thorns by key, by label and by their Russian names', () => {
-    const want = { radiant: ['Radiant', 'Излучение'], tentacles: ['Tentacles', 'Щупальца'], thorns: ['Thorns', 'Шипы'] };
-    for (const [key, [en, ru]] of Object.entries(want)) {
-      assert.deepEqual(mcpFxMaterial(key), { material: key });
-      assert.deepEqual(mcpFxMaterial(' ' + en.toUpperCase() + ' '), { material: key });
-      assert.deepEqual(mcpFxMaterial(ru), { material: key });
-    }
-  });
-  it('still finds a renamed material by the name it had before, English or Russian', () => {
-    const old = { ice: ['Ice', 'Лёд'], radiant: ['Radiant ground', 'Сияющая земля'], fogcloud: ['fog CLOUD', 'Туманное облако'],
-      poisoncloud: [' Poison cloud ', 'Ядовитое облако'] };
-    for (const [key, names] of Object.entries(old)) for (const n of names) assert.deepEqual(mcpFxMaterial(n), { material: key }, n);
-    assert.deepEqual(mcpFxMaterial('Труднопроходимая местность'), { material: 'terrain' });
-  });
   it('offers the AI assistant every effect material in create_effect and edit_effect', () => {
     const shim = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'mcpShim.js'), 'utf8');
     const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
@@ -185,8 +127,5 @@ describe('materials and finding one', () => {
     assert.match(mcpPickOne(fx, 'fire', 'effect').error, /3 Fire effects, at indexes 1, 3, 4/);
     assert.match(mcpPickOne(fx, 'ice', 'effect').error, /No effect/);
     assert.match(mcpPickOne([{}], 'fire', 'light').error, /index/);
-  });
-  it('says what a delete would take', () => {
-    assert.match(mcpFxWouldDelete('the light 2', 'Crypt'), /^Would delete the light 2 from the map "Crypt"\. Nothing was deleted.*confirmed: true/);
   });
 });

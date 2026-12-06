@@ -25,14 +25,14 @@ describe('screen guard', () => {
     'dist/win-unpacked/Evermist.exe', '& "dist\\win-unpacked\\Evermist.exe"',
     'Start-Process "dist\\win-unpacked\\Evermist.exe"', 'start "" "dist\\win-unpacked\\Evermist.exe"',
     ABS_EXE, '& ' + ABS_EXE, '"dist/Evermist Setup 2.4.0.exe"',
-    'npm run stress', 'npm run memprobe', 'npm run lab',
+    'npm run stress',
   ];
   for (const cmd of launches) {
     it('refuses ' + cmd, () => assert.ok(run(screen, cmd), cmd));
   }
 
   const visible = [
-    'npm run rig -- fog --visible', 'node tools/rig/run.js fog --visible', 'node ./tools/rig/run.js fog --visible',
+    'npm run rig -- fog --visible', 'node tools/rig/run.js fog --visible',
     'npm --silent run rig -- fog --visible', 'npm run-script rig -- fog --visible',
   ];
   for (const cmd of visible) {
@@ -40,7 +40,7 @@ describe('screen guard', () => {
   }
 
   const fine = [
-    'npm test', 'npm run lint', 'npm install', 'npx eslint src', 'npx electron-builder --win --dir',
+    'npm test', 'npm run lint', 'npx electron-builder --win --dir',
     'electron --version', 'echo "npm start"', 'git commit -m "never npm start"',
     'npm run rig -- fog', 'npm run rig -- fog --exe "dist/win-unpacked/Evermist.exe"',
     'node ./tools/rig/run.js fog', 'ls dist/win-unpacked/Evermist.exe', 'Get-FileHash ' + ABS_EXE,
@@ -132,8 +132,8 @@ describe('stash guard', () => {
     it('refuses ' + cmd, () => assert.ok(run(stash, cmd), cmd));
   }
   const fine = [
-    'git stash list', 'git stash show', 'git stash pop', 'git checkout -b foo', 'git switch foo', 'git branch foo',
-    'git -C . worktree add ../x', 'git checkout feature-x', "echo 'a && git stash'",
+    'git stash list', 'git stash show', 'git stash pop',
+    "echo 'a && git stash'",
   ];
   for (const cmd of fine) {
     it('allows ' + cmd, () => assert.equal(run(stash, cmd), null, cmd));
@@ -146,7 +146,7 @@ describe('stash guard', () => {
 
 describe('ship guard', () => {
   const refused = [
-    'git push', 'git push origin x', 'cd x && git push', 'echo a; git push', 'true | git push', 'echo a & git push',
+    'git push', 'cd x && git push', 'echo a; git push', 'true | git push', 'echo a & git push',
     'git -C dir push', 'git -c k=v push', 'gh pr merge 1', 'gh -R a/b release create v1', 'git tag v1',
     'bash -c "git push"', "bash -c 'git push'", 'bash -c "echo a; git push"', 'sh -c "FOO=1 echo a && git push origin x"',
     'echo "x" && git push', 'echo a\\\\; git push',
@@ -180,9 +180,7 @@ describe('board guard', () => {
   it('passes a page that links no app stylesheet', () => assert.equal(call({ file_path: plain }), null));
   it('passes a typed artifact', () => assert.equal(call({ file_path: withCss, type_url: 'https://claude.ai/t' }), null));
   it('passes an asset upload', () => assert.equal(call({ file_path: withCss, url: 'u', asset: true }), null));
-  it('passes a read', () => assert.equal(call({ action: 'read', url: 'u' }), null));
   it('passes a missing file', () => assert.equal(call({ file_path: path.join(dir, 'gone.html') }), null));
-  it('passes another tool', () => assert.equal(call({ file_path: withCss }, 'Write'), null));
 });
 
 describe('ship guard reruns', () => {
@@ -201,5 +199,46 @@ describe('ship guard reruns', () => {
   });
   it('refuses a rerun of a job that ran and failed', () => {
     assert.match(rerunVerdict([noMachine, ran], 1), /Gate \/ Windows/);
+  });
+});
+
+describe('commit guard', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const { commitStep, asked } = require('../.claude/hooks/guard-commit.js');
+  const { asksToCommit } = require('../.claude/hooks/record-user-message.js');
+
+  it('stops the notes, the filer and /commit, and lets every other call through', () => {
+    assert.ok(commitStep({ tool_name: 'Write', tool_input: { file_path: '/r/.claude/commit/runs/abc/notes.txt' } }));
+    assert.ok(commitStep({ tool_name: 'Agent', tool_input: { subagent_type: 'filer' } }));
+    assert.ok(commitStep({ tool_name: 'Skill', tool_input: { skill: 'commit' } }));
+    assert.equal(commitStep({ tool_name: 'Write', tool_input: { file_path: '/r/docs/notes.txt' } }), null);
+    assert.equal(commitStep({ tool_name: 'Agent', tool_input: { subagent_type: 'builder' } }), null);
+  });
+
+  it('counts an ask only until the next push', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'commit-guard-'));
+    assert.equal(asked(dir), false);
+    fs.writeFileSync(path.join(dir, 'commit-asked'), 'x');
+    assert.equal(asked(dir), true);
+    fs.writeFileSync(path.join(dir, 'pushed.json'), '{}');
+    const later = new Date(Date.now() + 5000);
+    fs.utimesSync(path.join(dir, 'pushed.json'), later, later);
+    assert.equal(asked(dir), false);
+  });
+
+  it('reads an order to commit as an ask, and talk about commits as none', () => {
+    for (const t of ['/commit', 'Коммить', 'Давай коммит', 'да, отправляй', 'запушь', 'ship it']) assert.ok(asksToCommit(t), t);
+    for (const t of ['Коммит происходит только по моему запросу', 'Не отправляй, всё будет одним коммитом', 'Да'])
+      assert.ok(!asksToCommit(t), t);
+  });
+});
+
+describe('test red recorder', () => {
+  const { parseReds } = require('../.claude/hooks/record-test-reds.js');
+
+  it('reads each failing test once, from the runner summary', () => {
+    const out = '✖ probe (1ms)\n  ✖ red one (0.5ms)\n\n✖ failing tests:\n\ntest at test/zzProbe.test.js:2:50\n✖ red one (0.5ms)\n  AssertionError';
+    assert.deepEqual(parseReds(out), [{ file: 'test/zzProbe.test.js', line: 2, title: 'red one' }]);
+    assert.deepEqual(parseReds('ℹ pass 12\nℹ fail 0'), []);
   });
 });

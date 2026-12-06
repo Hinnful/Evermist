@@ -52,7 +52,7 @@ bigger change to the `file://` architecture than the residual risk justifies.
 `sceneStore.js` is one store keyed by scene id at `DB_VERSION 1`, so a campaign-level store
 would need a version bump plus an upgrade path on the database holding the user's maps, to
 buy nothing for a few hundred KB. The Electron store takes 52,428,705 characters in one key, measured
-by `storage-full.js`, far more than the campaign holds; a failed save is reported by `notesSaveFailed`.
+by a since-deleted rig scenario, far more than the campaign holds; a failed save is reported by `notesSaveFailed`.
 
 ### Module text is campaign-level, and belongs in the backup anyway · `SHIPPED` 1.7.6 (2026-08-08)
 Imported entries live in `localStorage`, deliberately outside any scene, because one book serves
@@ -188,3 +188,7 @@ checks was rejected; a book with real text and the sites cover the same monsters
 ### A site's missing average is worked out from its dice · `SETTLED` (2026-09-28)
 A page printing "Hit: (2d6 + 5)" gets the average every book prints, the dice's average rounded
 down plus the bonus. Without it the reader took the next number in the text, a disease's damage.
+
+### Module text furniture filter reads climbing page numbers · `SETTLED` (2026-11-05)
+A line is a running header only when its page numbers climb, the stat-block finder's rule; a one-column line split by a
+bold or italic run stays whole. Tuned against six published books.

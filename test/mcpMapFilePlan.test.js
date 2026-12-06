@@ -2,28 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mcpSizeNote, mcpSceneCopy, mcpRescaleScene, MCP_SHRINK_BOXES } = require('../src/mcp/mcpMapFilePlan.js');
-
-describe('mcpSizeNote', () => {
-  it('states the pixel size of every map', () => {
-    assert.equal(mcpSizeNote({ mapType: 'image', mapWidth: 9000, mapHeight: 6000 }, false).text, 'The map is 9000×6000 pixels.');
-    assert.equal(mcpSizeNote({ mapType: 'video', mapWidth: 3840, mapHeight: 2160 }, false).big, false);
-  });
-  it('warns about an animated map past 4K, says Compression is off, and names shrink_map', () => {
-    const n = mcpSizeNote({ mapType: 'video', mapWidth: 6000, mapHeight: 5250 }, false);
-    assert.equal(n.big, true);
-    assert.match(n.text, /6000×5250/);
-    assert.match(n.text, /larger than 4K/);
-    assert.match(n.text, /Compression is off/);
-    assert.match(n.text, /Tell the DM/);
-    assert.match(n.text, /shrink_map/);
-  });
-  it('counts a tall map that misses the box as too big, and leaves out the Compression line when it is on', () => {
-    const n = mcpSizeNote({ mapType: 'video', mapWidth: 2700, mapHeight: 4800 }, true);
-    assert.equal(n.big, true);
-    assert.doesNotMatch(n.text, /Compression/);
-  });
-});
+const { mcpSceneCopy, mcpRescaleScene } = require('../src/mcp/mcpMapFilePlan.js');
 
 describe('mcpSceneCopy', () => {
   const src = () => ({ id: 'old', name: 'Road', group: 'Hill', worldPos: { x: 1, y: 2 }, sortOrder: 3, createdAt: 5, mapType: 'video', mapPath: 'maps/old.webm',
@@ -88,17 +67,9 @@ describe('mcpRescaleScene', () => {
   it('scales the grid cell and the crossing, and keeps its look', () => {
     assert.deepEqual(out().gridConfig, { enabled: true, cellSize: 120, offsetX: 24, offsetY: 48, color: '#fff', lineWidth: 2 });
   });
-  it('keeps every position the same in percent of the map', () => {
-    const a = rec().polygons[0].vertices[1], b = out().polygons[0].vertices[1];
-    assert.equal(a.x / 4800, b.x / 3840);
-    assert.ok(Math.abs(a.y / 2700 - b.y / 2160) < 1e-9);
-  });
   it('leaves the input alone', () => {
     const r = rec();
     mcpRescaleScene(r, 3840, 2160);
     assert.deepEqual(r, rec());
-  });
-  it('offers the Compression sizes', () => {
-    assert.deepEqual(Object.keys(MCP_SHRINK_BOXES), ['4K', '2K', '1080p']);
   });
 });

@@ -75,7 +75,7 @@ Fit:            boundaries-respected · no-overengineering · ordering-correct
 - `edge-cases` - the shapes that actually bite here: real-world data (mixed alphabets, unexpected encodings, page furniture), oversized input, empty input, and the first run where nothing is saved yet.
 
 **Verifiability** - the group that carries the most weight in this repo.
-- `verification-named` - the plan says how anyone will know it worked, chosen from the three that exist: `npm test` against a pure module, a **built** `.exe` exercised by hand, or the user's own eyes at the screen. "Verify it works" is a FAIL. Naming which one, and what result counts as success, is the pass.
+- `verification-named` - the plan says how anyone will know it worked, chosen from the three that exist: `npm test` against a pure module, a rig scenario that drives the app with real input (the packaged app for a packaging bug), or the DM's eyes for look and feel only. "Verify it works" is a FAIL. Naming which one, and what result counts as success, is the pass.
 - `claim-measured` - every "verified", "confirmed", "measured" or "tested" carries a number, a command, or a file behind it. A restated claim is a FAIL. Watch for measurement methods the repo has already ruled worthless, such as comparing CPU across separate runs on this machine.
 - `references-verified` - every file, function, module and line reference named in the plan exists and does what the plan says. Line numbers drift; grep, don't trust.
 - `real-input-verified` - if this tunes a parser or a threshold, is it checked against real data? Synthetic fixtures prove only the shapes already known, and they have validated a wrong parser here before. N/A when nothing is being tuned.

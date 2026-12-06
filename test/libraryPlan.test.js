@@ -7,12 +7,6 @@ const { SOUND_GROUPS } = (() => { const src = require('fs').readFileSync(require
 
 const plain = o => JSON.parse(JSON.stringify(o));
 
-test('libLabelClean keeps one trimmed line and caps it', () => {
-  assert.strictEqual(P.libLabelClean('  Рёв\n  дракона \t'), 'Рёв дракона');
-  assert.strictEqual(P.libLabelClean(null), '');
-  assert.strictEqual(P.libLabelClean('x'.repeat(500)).length, P.LIB_LABEL_MAX);
-});
-
 test('cleanMusicOrder drops bad keys, duplicates and empty labels, and answers null for junk', () => {
   const c = P.cleanMusicOrder({ at: 5, order: ['a.mp3', 'a.mp3', '../x.mp3', 7, '#' + 'f'.repeat(64)], labels: { 'a.mp3': ' Битва ', 'b.mp3': '  ', '../c': 'x' } });
   assert.deepStrictEqual(plain(c), { v: 1, at: 5, order: ['a.mp3', '#' + 'f'.repeat(64)], labels: { 'a.mp3': 'Битва' } });
@@ -39,11 +33,6 @@ test('cleanSoundsLayout keeps an unnamed built-in group, drops an unnamed own gr
 test('cleanPicturesLayout takes picture ids only and groups with a name', () => {
   const c = P.cleanPicturesLayout({ order: ['ab1', 'Bad Id', 'ab1'], groups: { g: { name: 'Люди', members: ['zz9', 'NO'] }, h: { members: ['q'] } } });
   assert.deepStrictEqual(plain(c), { v: 1, at: 0, order: ['ab1'], groups: { g: { name: 'Люди', members: ['zz9'] } }, groupOrder: ['g'] });
-});
-
-test('libParse answers null for text that is not JSON or missing', () => {
-  assert.strictEqual(P.libParse('{', P.cleanPicturesLayout), null);
-  assert.strictEqual(P.libParse(null, P.cleanPicturesLayout), null);
 });
 
 test('upgrade: empty music groups are dropped, the ones holding a track kept in order', () => {

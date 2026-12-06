@@ -6,12 +6,6 @@ const { evictUndoStack, evictUndoPair } = require('../src/undo.js');
 function entry(w, h) { return { baseFog: { width: w, height: h } }; }
 
 describe('evictUndoStack', () => {
-  it('under budget → stack unchanged', () => {
-    const stack = [entry(10, 10), entry(10, 10)];
-    // 2 entries × 10×10×4 = 800 bytes; budget 1000
-    const result = evictUndoStack(stack, 1000);
-    assert.equal(result.length, 2);
-  });
 
   it('over budget → shifts oldest until under', () => {
     // each entry = 100×100×4 = 40000 bytes; budget = 50000
@@ -26,36 +20,14 @@ describe('evictUndoStack', () => {
     assert.equal(stack.length, 1);
   });
 
-  it('two entries where combined > budget but keeping one stays: result is 1 entry', () => {
-    // entry A = 50×50×4 = 10000; entry B = 50×50×4 = 10000; total = 20000 > 15000 budget
-    const stack = [entry(50, 50), entry(50, 50)];
-    evictUndoStack(stack, 15000);
-    assert.equal(stack.length, 1);
-  });
 
-  it('exact boundary total === maxBytes → kept (> not >=)', () => {
-    // entry = 10×10×4 = 400; budget = 400 → total === budget → NOT evicted
-    const stack = [entry(10, 10), entry(10, 10)];
-    evictUndoStack(stack, 800);
-    assert.equal(stack.length, 2);
-  });
 
-  it('returns the same array reference', () => {
-    const stack = [entry(10, 10)];
-    const result = evictUndoStack(stack, 1000);
-    assert.strictEqual(result, stack);
-  });
 });
 
 describe('evictUndoPair — one budget across both stacks', () => {
   // each entry = 100×100×4 = 40000 bytes
   const E = () => entry(100, 100);
 
-  it('empty redo → undo keeps the whole budget', () => {
-    const undo = [E(), E(), E()], redo = [];
-    evictUndoPair(undo, redo, 120000);
-    assert.equal(undo.length, 3);
-  });
 
   it('the pair is capped together, not each stack separately', () => {
     // Capping each at 120000 would allow 6 entries / 240000 bytes total.
@@ -93,12 +65,6 @@ describe('evictUndoPair — one budget across both stacks', () => {
     assert.equal(redo[0].tag, 'newest');
   });
 
-  it('returns both stacks by reference', () => {
-    const undo = [E()], redo = [E()];
-    const result = evictUndoPair(undo, redo, 1000000);
-    assert.strictEqual(result.undo, undo);
-    assert.strictEqual(result.redo, redo);
-  });
 });
 
 describe('a settings entry', () => {

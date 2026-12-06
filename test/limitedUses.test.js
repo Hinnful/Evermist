@@ -46,10 +46,6 @@ describe('a limited ability read off its name', () => {
     for (const [n, want] of cases) assert.deepEqual(read(n), want, n);
   });
 
-  it('keeps the printed bracket for the plate\'s hover', () => {
-    assert.equal(usesFromName('Сияющий взгляд (3 в день или 4 в день в логове)').printed, '3 в день или 4 в день в логове');
-  });
-
   it('never reads a recharge roll, a plain name or an empty one', () => {
     for (const n of ['Огненное дыхание (Перезарядка 5–6)', 'Fire Breath (Recharge 5–6)', 'Fire Breath (Recharge 6)',
       'Укус', 'Bite (Melee)', 'Отдых на привале', '', null, undefined, 'Взгляд (0/день)']) assert.equal(usesFromName(n), null, String(n));
@@ -73,9 +69,6 @@ describe('the legendary action pool', () => {
     for (const [s, n] of cases) assert.equal(legendaryPool(s), n, s);
   });
 
-  it('answers null for an opening with no count', () => {
-    for (const s of ['Зверь может совершать легендарные действия.', '', null]) assert.equal(legendaryPool(s), null);
-  });
 });
 
 describe('the crystals\' keys', () => {

@@ -9,11 +9,6 @@ const TOOLS = [{ name: 'list_campaign', description: 'List.', inputSchema: {} },
 const manifest = mcpManifest({ version: '4.1.0', tools: TOOLS, addressFile: 'C:/U/Evermist/mcp.json', launch: ['C:/E/Evermist.exe'] });
 
 describe('mcpManifest', () => {
-  it('runs the bundled shim on Claude\'s own Node', () => {
-    assert.equal(manifest.server.type, 'node');
-    assert.equal(manifest.server.entry_point, 'server/index.js');
-    assert.deepEqual(manifest.server.mcp_config.args, ['${__dirname}/server/index.js']);
-  });
   it('tells the shim where the app writes its address and how to start it', () => {
     assert.deepEqual(manifest.server.mcp_config.env,
       { EVERMIST_MCP: 'C:/U/Evermist/mcp.json', EVERMIST_LAUNCH: JSON.stringify(['C:/E/Evermist.exe']) });

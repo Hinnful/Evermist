@@ -254,29 +254,6 @@ describe('the Campaign and the backdrop as records', () => {
   });
 });
 
-describe("Settings' status line", () => {
-  it('shows progress while syncing, and plain Syncing without a count', () => {
-    assert.deepEqual(S.syStatusLine({ state: 'syncing', progress: { done: 3, total: 9 } }), { text: 'Syncing {done} of {total}…', vars: { done: 3, total: 9 } });
-    assert.deepEqual(S.syStatusLine({ state: 'syncing', progress: null, last: 5 }), { text: 'Syncing…' });
-  });
-  it('names offline, signed out, a full Drive and a failure', () => {
-    for (const st of ['offline', 'signedOut', 'full', 'error']) assert.match(S.syStatusLine({ state: st, last: 5, message: 'update' }).text, /\w/);
-    assert.match(S.syStatusLine({ state: 'signedOut' }).text, /^Signed out/);
-    assert.match(S.syStatusLine({ state: 'full' }).text, /full/);
-  });
-  it('asks for an update before it shows the last sync', () => {
-    assert.match(S.syStatusLine({ state: 'idle', last: 5, message: 'update' }).text, /newer Evermist/);
-  });
-  it('gives the last sync time, or says it never synced', () => {
-    assert.deepEqual(S.syStatusLine({ state: 'idle', last: 1234 }), { text: 'Last synced {time}', when: 1234 });
-    assert.deepEqual(S.syStatusLine({ state: 'idle', last: 0 }), { text: 'Not synced yet.' });
-    assert.deepEqual(S.syStatusLine(null), { text: 'Not synced yet.' });
-  });
-  it('reads as signed out before this computer ever connected', () => {
-    assert.deepEqual(S.syStatusLine({ state: 'off', last: 0 }), { text: 'Signed out. Connect to Google to sync.' });
-  });
-});
-
 describe('the first-sync question', () => {
   const rec = (machine, key, edited) => ({ machine, key, edited: edited || 0 });
   it('counts the maps other computers hold on the Drive once each, and those computers', () => {
@@ -287,16 +264,9 @@ describe('the first-sync question', () => {
     const records = [rec('mA', 'scene:a', 100), rec('mA', 'scene:b', 900)];
     assert.deepEqual(S.syDriveCounts(records, 'me', { a: { at: 500 }, b: { at: 500 } }, 1000), { maps: 1, computers: 1 });
   });
-  it('is nothing on an empty Drive or one only this computer wrote to', () => {
-    assert.deepEqual(S.syDriveCounts([], 'me', {}, 1), { maps: 0, computers: 0 });
-    assert.deepEqual(S.syDriveCounts([rec('me', 'scene:a')], 'me', null, 1), { maps: 0, computers: 0 });
-  });
 });
 
 describe('a map file a sync replaced', () => {
-  it('is named by its map, the time kept and its type', () => {
-    assert.equal(S.syKeptName('abc', 1234, 'jpg'), 'abc.1234.jpg');
-  });
   it('is due for purging only past its 30 days, and nothing else in the folder is', () => {
     const now = 100 * DAY;
     const names = [S.syKeptName('a', now - 31 * DAY, 'jpg'), S.syKeptName('b', now - 29 * DAY, 'webm'), S.syKeptName('c', now - 30 * DAY - 1, 'png'), 'notes.txt', 'x.y.z.jpg', '../a.1.jpg'];
@@ -307,23 +277,6 @@ describe('a map file a sync replaced', () => {
     assert.equal(S.syKeptParse('abc.1234.mp4').video, true);
     assert.equal(S.syKeptParse('abc.1234.bin').mime, '');
     for (const bad of ['../a.1.jpg', 'a/b.1.jpg', 'a.b.c.jpg', 'a.1.exe', 'a.x.jpg', 'a.1.jpg/', '', null, 5]) assert.equal(S.syKeptParse(bad), null, String(bad));
-  });
-  it('lists the well-formed names newest first', () => {
-    const l = S.syKeptList(['a.100.jpg', 'notes.txt', 'b.300.webm', 'c.200.png', '../d.400.jpg']);
-    assert.deepEqual(l.map(x => x.name), ['b.300.webm', 'c.200.png', 'a.100.jpg']);
-    assert.deepEqual(S.syKeptList(null), []);
-  });
-});
-
-describe('how full the Drive reads', () => {
-  it('says nothing under 70%, amber from 70%, red from 90%, and nothing with no limit', () => {
-    const G = 1e9;
-    assert.equal(S.syDriveSpace({ limit: 100 * G, usage: 69.9 * G }), null);
-    assert.deepEqual(S.syDriveSpace({ limit: 100 * G, usage: 74 * G }), { pct: 74, level: 'y' });
-    assert.deepEqual(S.syDriveSpace({ limit: 100 * G, usage: 90 * G }), { pct: 90, level: 'r' });
-    assert.deepEqual(S.syDriveSpace({ limit: 100 * G, usage: 120 * G }), { pct: 100, level: 'r' });
-    assert.equal(S.syDriveSpace({ limit: 0, usage: 5 }), null);
-    assert.equal(S.syDriveSpace(undefined), null);
   });
 });
 

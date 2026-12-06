@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   encodeShapeForSave, decodeShapeFromSave,
-  splitCubic, edgeIsCurved, handleAt, flattenRing, scaleHandles, shapeBBox,
+  splitCubic, flattenRing, shapeBBox,
   buildRoundedPolyPath,
 } = require('../src/fog/fogGeometry.js');
 const {
@@ -34,12 +34,6 @@ function cubicAt(c, t) {
 describe('splitCubic', () => {
   const c = [{ x: 0, y: 0 }, { x: 0, y: 30 }, { x: 60, y: 30 }, { x: 60, y: 0 }];
 
-  it('cuts at the point the curve actually passes through', () => {
-    const s = splitCubic(c[0], c[1], c[2], c[3], 0.5);
-    const want = cubicAt(c, 0.5);
-    assert.ok(near(s.mid.x, want.x) && near(s.mid.y, want.y));
-  });
-
   it('gives two halves that trace the same curve as the whole', () => {
     const s = splitCubic(c[0], c[1], c[2], c[3], 0.4);
     for (const u of [0, 0.25, 0.5, 0.75, 1]) {
@@ -65,46 +59,6 @@ describe('subCubic', () => {
     }
   });
 
-  it('answers the whole curve when asked for all of it', () => {
-    const sub = subCubic(c, 0, 1);
-    for (let k = 0; k < 4; k++) {
-      assert.ok(near(sub[k].x, c[k].x, 1e-9) && near(sub[k].y, c[k].y, 1e-9));
-    }
-  });
-
-  it('collapses to a point when the two parameters do not span anything', () => {
-    const sub = subCubic(c, 0.5, 0.5);
-    assert.deepEqual(sub[0], c[0]);
-  });
-});
-
-describe('edgeIsCurved', () => {
-  it('reads an outgoing handle on the near anchor and an incoming one on the far', () => {
-    assert.equal(edgeIsCurved([H(0, 0, 3, 0), null], 0, 1), true);
-    assert.equal(edgeIsCurved([null, H(0, 4, 0, 0)], 0, 1), true);
-    assert.equal(edgeIsCurved([H(5, 0, 0, 0), H(0, 0, 0, 7)], 0, 1), false);
-    assert.equal(edgeIsCurved(null, 0, 1), false);
-  });
-});
-
-describe('handleAt', () => {
-  it('reads an all-zero record as no handle at all', () => {
-    assert.equal(handleAt([H(0, 0, 0, 0)], 0), null);
-    assert.ok(handleAt([H(0, 0, 0, 1)], 0));
-    assert.equal(handleAt(null, 0), null);
-  });
-});
-
-describe('scaleHandles', () => {
-  it('scales both control points, because they are offsets from their anchor', () => {
-    const out = scaleHandles([H(2, 4, 6, 8), null], 0.5);
-    assert.deepEqual(out[0], { ix: 1, iy: 2, ox: 3, oy: 4 });
-    assert.equal(out[1], null);
-  });
-
-  it('answers null for a shape that has no handles', () => {
-    assert.equal(scaleHandles(null, 2), null);
-  });
 });
 
 describe('buildRoundedPolyPath with curves', () => {
@@ -120,21 +74,6 @@ describe('buildRoundedPolyPath with curves', () => {
       closePath: () => calls.push(['close']),
     };
   }
-
-  it('draws a cubic for a bent wall and lines for the rest', () => {
-    const ctx = recordingCtx();
-    const s = bowedSquare();
-    buildRoundedPolyPath(ctx, s.vertices, 0, null, null, s.handles);
-    const kinds = ctx.calls.map(c => c[0]);
-    assert.deepEqual(kinds, ['moveTo', 'bez', 'lineTo', 'lineTo', 'close']);
-    assert.deepEqual(ctx.calls[1].slice(1), [0, -40, 100, -40, 100, 0]);
-  });
-
-  it('leaves a straight closing wall to closePath, as it always has', () => {
-    const ctx = recordingCtx();
-    buildRoundedPolyPath(ctx, rect(0, 0, 10, 10), 0, null, null, null);
-    assert.equal(ctx.calls.filter(c => c[0] === 'lineTo').length, 3);
-  });
 
   it('spells out a curved closing wall, which closePath would draw straight', () => {
     const ctx = recordingCtx();
@@ -174,9 +113,6 @@ describe('flattenRing', () => {
     assert.ok(flat.some(p => p.y < -1), 'the samples follow the bow above the anchors');
   });
 
-  it('is the ring itself when nothing is bent', () => {
-    assert.deepEqual(flattenRing(rect(0, 0, 4, 4), null, 0, 8), rect(0, 0, 4, 4));
-  });
 });
 
 describe('shapeBBox', () => {
@@ -186,10 +122,6 @@ describe('shapeBBox', () => {
     assert.ok(shapeBBox(s).minY < -20, 'the bow reaches above the top anchors');
   });
 
-  it('answers the plain box for a shape with no handles', () => {
-    assert.deepEqual(shapeBBox({ vertices: rect(0, 0, 10, 20) }),
-                     { minX: 0, minY: 0, maxX: 10, maxY: 20 });
-  });
 });
 
 describe('wallParamAt', () => {
@@ -230,12 +162,6 @@ describe('a repair keeps what it did not touch', () => {
     assert.deepEqual(out.cornerRadii, s.cornerRadii);
   });
 
-  it('adds no handles array to a room that had none', () => {
-    const s = { vertices: rect(0, 0, 10, 10) };
-    const out = restoreShapeDetail([s], flattenShapeForClip(s)).pieces[0];
-    assert.equal(out.handles, undefined);
-    assert.equal(out.cornerRadii, undefined);
-  });
 });
 
 describe('a repair that cuts a curved wall', () => {

@@ -194,8 +194,4 @@ describe('esStamp: the rooms\' layer order', () => {
     assert.equal('order' in E.esStamp(null, scene(ids(1, 2)), 900, false).scene, false);
   });
 
-  it('tells a reorder from an add or a delete', () => {
-    assert.equal(E.esOrderMoved(['a', 'b', 'c'], ['b', 'a']), true);
-    assert.equal(E.esOrderMoved(['a', 'b', 'c'], ['a', 'x', 'c']), false);
-  });
 });

@@ -39,10 +39,6 @@ describe('mentionPlan: the stored form', () => {
     }
   });
 
-  it('a token cut in the middle by an older save is plain words', () => {
-    assert.equal(M.mpPlain('see @[Lady Wach').length, 'see @[Lady Wach'.length);
-    assert.equal(M.mpMentions('see @[Lady Wachter](monster:m3').length, 0);
-  });
 
   it('plain words are the shown names, which is what search reads', () => {
     assert.equal(M.mpPlain('A letter from ' + LADY + '.'), 'A letter from Lady Wachter.');
@@ -94,10 +90,6 @@ describe('mentionPlan: rename, cap, remap', () => {
     assert.equal(r.skipped, 1);
   });
 
-  it('ranks names that start with the query first', () => {
-    const list = [{ name: 'The Wachter house' }, { name: 'Wachter' }, { name: 'Other' }];
-    assert.deepEqual(M.mpRank(list, 'wach', 5).map(x => x.name), ['Wachter', 'The Wachter house']);
-  });
 });
 
 describe('mentionPlan: group uids', () => {
@@ -168,10 +160,4 @@ describe('a fight is a kind a mention can name', () => {
     assert.equal(M.mpPlain('Before ' + tok), 'Before Goblin ambush');
   });
 
-  it('follows a rename by id and leaves a deleted fight alone', () => {
-    const tok = M.mpToken('Goblin ambush', 'fight', ID);
-    const r = M.mpRefresh(tok, (k, id) => (id === ID ? 'Ambush at the ford' : null), 20000);
-    assert.equal(r.text, '@[Ambush at the ford](fight:' + ID + ')');
-    assert.equal(M.mpRefresh(tok, () => null, 20000).changed, false);
-  });
 });

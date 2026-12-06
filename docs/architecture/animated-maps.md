@@ -26,7 +26,7 @@ machine that has to play the result, so a question at import is asked of the wro
 **What the DM window keeps for an animated map is nothing.** The map is the video element itself,
 handed to the browser's own compositor - the same path a media player uses, with no copying per
 frame. The graphics layer holds no picture of the map at all on that side, which is the
-counterpart to the Player's one-screen patch described below.
+counterpart to the Player's one-screen patch in [sync.md](sync.md)'s "What the Player keeps in memory".
 
 ### When an animated map stops
 

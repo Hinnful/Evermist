@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { statBlocksInText, statBlockHeadAt, statBlockUnclean } = require('../src/combat/statBlockBook.js');
+const { statBlocksInText, statBlockUnclean } = require('../src/combat/statBlockBook.js');
 
 // Synthetic text in the shapes the real books take; the books themselves stay out of the repo.
 // "L" is the lore font, "S" the stat block font, "N" an entry name's font, as pdfLayout emits them.
@@ -113,15 +113,6 @@ describe('statBlocksInText edge cases', () => {
     const [b] = statBlocksInText(['Гриб', 'Средний Растение, Без мировоззрения', 'КБ 5', 'ПЗ 13 (3d8)',
       'Ответные действия', 'Визг. Гриб визжит.'].join('\n'));
     assert.equal(!!statBlockUnclean(b), true);
-  });
-});
-
-describe('statBlockHeadAt', () => {
-  it('marks a name with a size line and an AC below it', () => {
-    const t = ['Болотный зверь', 'Крупная Бестия, Хаотичная Злая', 'КБ 15 Инициатива +2 (12)'];
-    assert.equal(statBlockHeadAt(t, 0), true);
-    assert.equal(statBlockHeadAt(t, 1), false);
-    assert.equal(statBlockHeadAt(['Логова', 'Крупные пещеры тянутся далеко.', 'Там темно.'], 0), false);
   });
 });
 

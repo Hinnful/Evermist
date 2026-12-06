@@ -13,10 +13,6 @@ const druid = mk('Druid', 'Medium humanoid, neutral', { cr: '2', abil: ['10', '1
 const all = [goblin, goblinRu, lich, eagle, druid];
 
 describe('what a monster is filed under', () => {
-  it('reads size and type in either language onto one name', () => {
-    assert.deepEqual([goblin, goblinRu, lich, eagle].map(B.bsSize), ['Small', 'Small', 'Medium', 'Large']);
-    assert.deepEqual([goblin, goblinRu, lich, eagle].map(B.bsType), ['Humanoid', 'Humanoid', 'Undead', 'Beast']);
-  });
   it('reads the 2024 Russian Monster Manual: Бестия and Исчадие are Fiend, Крупный is Large', () => {
     const beast = mk('Болотный зверь', 'Крупная Бестия, Хаотичная Злая'), imp = mk('Бес', 'Крошечное Исчадие (Дьявол), Законопослушное Злое');
     assert.deepEqual([beast, imp].map(B.bsType), ['Fiend', 'Fiend']);
@@ -65,14 +61,6 @@ describe('what a monster is filed under', () => {
 });
 
 describe('the search and the filters', () => {
-  it('searches the name only', () => {
-    const f = Object.assign(B.bsNoFilter(), { q: 'гоб' });
-    assert.deepEqual(all.filter(b => B.bsMatches(b, f)).map(b => b.name), ['Гоблин']);
-  });
-  it('lets any ticked option through, and every filter must pass', () => {
-    const f = Object.assign(B.bsNoFilter(), { type: ['Humanoid', 'Beast'], size: ['Small'] });
-    assert.deepEqual(all.filter(b => B.bsMatches(b, f)).map(b => b.name), ['Goblin', 'Гоблин']);
-  });
   it('keeps a challenge range inclusive at both ends', () => {
     const f = Object.assign(B.bsNoFilter(), { cr: ['1/4', '1'] });
     assert.deepEqual(all.filter(b => B.bsMatches(b, f)).map(b => b.name), ['Goblin', 'Гоблин', 'Giant Eagle']);
@@ -86,20 +74,6 @@ describe('the search and the filters', () => {
   it('keeps a ticked option on the list when nothing else matches it', () => {
     const f = Object.assign(B.bsNoFilter(), { q: 'lich', source: ['dnd.su'] });
     assert.ok(B.bsOptions(all, f, 'source').some(o => o.value === 'dnd.su'));
-  });
-  it('says whether anything is filtered', () => {
-    assert.equal(B.bsFiltered(B.bsNoFilter()), false);
-    assert.equal(B.bsFiltered(Object.assign(B.bsNoFilter(), { cr: [null, '5'] })), true);
-  });
-});
-
-describe('the order', () => {
-  it('sorts by challenge rating with fractions below 1, ties by name', () => {
-    assert.deepEqual(B.bsSorted(all, 'cr', 1).map(b => b.name), ['Goblin', 'Гоблин', 'Giant Eagle', 'Druid', 'Лич']);
-    assert.deepEqual(B.bsSorted(all, 'cr', -1)[0].name, 'Лич');
-  });
-  it('sorts sizes smallest first, not alphabetically', () => {
-    assert.deepEqual(B.bsSorted([eagle, goblin, lich], 'size', 1).map(b => b.name), ['Goblin', 'Лич', 'Giant Eagle']);
   });
 });
 

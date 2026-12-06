@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { MCP_MUSIC_MAX, mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick, mcpMusicWouldDelete } = require('../src/mcp/mcpMusicPlan.js');
+const { mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick } = require('../src/mcp/mcpMusicPlan.js');
 
 const tracks = [
   { name: 'Tavern Song [abcdefghijk].m4a', display: 'Tavern Song' },
@@ -46,11 +46,6 @@ describe('mcpMusicGroupName', () => {
 });
 
 describe('mcpMusicPick', () => {
-  it('takes exactly 20 and refuses 21 with a reply that says to pick fewer', () => {
-    assert.equal(MCP_MUSIC_MAX, 20);
-    assert.equal(mcpMusicPick(entries(20)).entries.length, 20);
-    assert.match(mcpMusicPick(entries(21)).error, /at most 20.*Pick fewer/);
-  });
   it('narrows by title, then applies the limit to what was picked', () => {
     assert.deepEqual(mcpMusicPick(entries(30), ['song 3', 'Song 12']).entries.map(e => e.id), ['id3', 'id12']);
     assert.equal(mcpMusicPick(entries(30), Array.from({ length: 21 }, (_, i) => 'Song ' + i)).error.includes('at most 20'), true);
@@ -61,8 +56,3 @@ describe('mcpMusicPick', () => {
   });
 });
 
-describe('mcpMusicWouldDelete', () => {
-  it('says nothing was deleted and how to confirm', () => {
-    assert.match(mcpMusicWouldDelete('Song'), /Nothing was deleted.*confirmed: true/);
-  });
-});

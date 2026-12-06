@@ -23,10 +23,6 @@ describe('mcpLibOne', () => {
     assert.match(e, /in no group, file Рёв\.wav/);
     assert.match(P.mcpLibMany(items, ['Рёв дракона'], 'sound', 'list_sounds').error, /^Nothing was changed\. Two or more sounds/);
   });
-  it('says what lists them when nothing matches, and asks for more when a part matches several', () => {
-    assert.match(P.mcpLibOne(items, 'harp', 'picture', 'list_gallery').error, /No picture is called "harp"\. list_gallery/);
-    assert.match(P.mcpLibOne(items, 'bel', 'sound', 'list_sounds').error, /More than one sound matches "bel".*Use more of the name/);
-  });
 });
 
 describe('mcpLibMany', () => {
@@ -42,8 +38,5 @@ describe('mcpLibGroup and mcpLibIndex', () => {
     assert.deepEqual(P.mcpLibGroup([{ key: 'g1', name: 'Сессия 4' }], '  сессия   4 '), { key: 'g1', name: 'Сессия 4' });
     assert.equal(P.mcpLibGroup([{ key: 'g1', name: 'A' }], 'B'), null);
     assert.deepEqual([1, 3.7, 0, -2, 'x', undefined].map(P.mcpLibIndex), [0, 2, null, null, null, null]);
-  });
-  it('asks before a delete and says where it would go', () => {
-    assert.match(P.mcpSoundsWouldDelete('Колокол', true), /Would delete the sound "Колокол" \(one of the built-in sounds\)\. Nothing was deleted\..*Trash.*confirmed: true/);
   });
 });

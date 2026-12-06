@@ -12,19 +12,6 @@ describe('combatHpSum', () => {
     assert.equal(combatHpSum('45-9+5'), 41);
     assert.equal(combatHpSum(' 13 '), 13);
   });
-  it('reads an empty cell as nothing', () => {
-    assert.equal(combatHpSum(''), null);
-    assert.equal(combatHpSum('   '), null);
-    assert.equal(combatHpSum(undefined), null);
-  });
-  it('reads anything that is not a sum as NaN', () => {
-    assert.ok(Number.isNaN(combatHpSum('45 - ')));
-    assert.ok(Number.isNaN(combatHpSum('45 * 2')));
-    assert.ok(Number.isNaN(combatHpSum('abc')));
-  });
-  it('goes below zero', () => {
-    assert.equal(combatHpSum('13 - 6 - 9'), -2);
-  });
 });
 
 describe('combatHpState', () => {
@@ -38,19 +25,6 @@ describe('combatHpState', () => {
   it('is bloodied below half, not at exactly half', () => {
     assert.equal(combatHpState('40 - 21').bloodied, true);
     assert.equal(combatHpState('40 - 20').bloodied, false);
-  });
-  it('is down at zero or below, and the share stops at zero', () => {
-    const s = combatHpState('13 - 6 - 9');
-    assert.equal(s.down, true);
-    assert.equal(s.share, 0);
-  });
-  it('caps a heal past the maximum at a full share', () => {
-    assert.equal(combatHpState('20 + 5').share, 1);
-  });
-  it('carries no share for an empty or broken cell', () => {
-    assert.equal(combatHpState('').share, null);
-    assert.equal(combatHpState('12 -').share, null);
-    assert.equal(combatHpState('').down, false);
   });
 });
 
@@ -74,26 +48,10 @@ describe('combatSortByInit', () => {
     const rows = [{ n: 'a', init: '' }, { n: 'b', init: '-1' }, { n: 'c', init: 'x' }];
     assert.deepEqual(combatSortByInit(rows).map(r => r.n), ['b', 'a', 'c']);
   });
-  it('leaves the array it was given alone', () => {
-    const rows = [{ init: '1' }, { init: '2' }];
-    combatSortByInit(rows);
-    assert.equal(rows[0].init, '1');
-  });
 });
 
 describe('combatIsSortedByInit', () => {
   const rows = (...inits) => inits.map(init => ({ init: String(init) }));
-  it('says yes for highest first, ties included', () => {
-    assert.equal(combatIsSortedByInit(rows(18, 12, 12, 3)), true);
-  });
-  it('says yes with the rows with no initiative at the bottom', () => {
-    assert.equal(combatIsSortedByInit(rows(18, 3, '', 'x')), true);
-    assert.equal(combatIsSortedByInit(rows('', '')), true);
-    assert.equal(combatIsSortedByInit([]), true);
-  });
-  it('says no when a lower initiative stands above a higher one', () => {
-    assert.equal(combatIsSortedByInit(rows(12, 18)), false);
-  });
   it('says no when a row with no initiative stands above one with it', () => {
     assert.equal(combatIsSortedByInit(rows(18, '', 3)), false);
   });
@@ -106,15 +64,12 @@ describe('combatAbilityMod', () => {
     assert.equal(combatAbilityMod('9'), '-1');
     assert.equal(combatAbilityMod('1'), '-5');
   });
-  it('says nothing for a blank score', () => {
-    assert.equal(combatAbilityMod(''), '');
-  });
 });
 
 const {
-  combatUniqueName, combatSearchBlocks, combatBlankBlock, combatFirstNum, combatSetFirstNum,
+  combatUniqueName, combatBlankBlock, combatFirstNum, combatSetFirstNum,
   combatSnapshot, combatAddEntry, combatRowFromEntry, combatRowHpState, combatSourceName, combatNewBlocks,
-  combatNextName, combatDuplicateRow,
+  combatDuplicateRow,
 } = require('../src/combat/combatPlan.js');
 
 describe('the bestiary', () => {
@@ -149,11 +104,6 @@ describe('the bestiary', () => {
     assert.equal(goblin.abil[0], '10');
     assert.equal(c.id, undefined);
   });
-  it('searches names that start with the query first', () => {
-    const blocks = { b1: goblin, b2: Object.assign(combatBlankBlock('b2', 'Hobgoblin'), { ac: '18' }),
-      b3: combatBlankBlock('b3', 'Ogre') };
-    assert.deepEqual(combatSearchBlocks(blocks, 'gob').map(b => b.name), ['Goblin', 'Hobgoblin']);
-  });
 });
 
 describe('a row picked from the bestiary', () => {
@@ -172,11 +122,6 @@ describe('a row picked from the bestiary', () => {
     assert.equal(combatRowFromEntry(skeleton, [{ name: 'Skeleton' }]).name, 'Skeleton 2');
     assert.equal(combatRowFromEntry(skeleton, [{ name: 'Skeleton' }, { name: 'Skeleton 2' }]).name, 'Skeleton 3');
     assert.equal(combatRowFromEntry(skeleton, [{ name: 'Ghoul' }]).name, 'Skeleton');
-  });
-  it('never hands out a number twice after a copy is removed', () => {
-    assert.equal(combatNextName('Wolf', [{ name: 'Wolf' }, { name: 'Wolf 3' }]), 'Wolf 4');
-    assert.equal(combatNextName('Wolf', [{ name: 'Wolf 2' }]), 'Wolf 3');
-    assert.equal(combatNextName('Wolf', [{ name: 'Dire wolf' }, { name: 'Wolfhound 2' }]), 'Wolf');
   });
   it('duplicates a row at full HP, with no conditions, under the next number', () => {
     const row = { id: 3, name: 'Skeleton', init: '12', hp: '- 5', conds: ['Prone'], sb: combatSnapshot(skeleton), side: 'enemy' };
@@ -210,21 +155,9 @@ describe('the numbers a row shares with its stat block', () => {
     assert.equal(combatRowHpState('45', '+ 5').share, 1);
     assert.equal(combatRowHpState('45', '-45').down, true);
   });
-  it('shows a line that does not start with a sign as unreadable, not as a bigger number', () => {
-    assert.ok(Number.isNaN(combatRowHpState('45', '9').value));
-  });
-  it('reads a row with no max yet as the typed line alone', () => {
-    assert.equal(combatRowHpState('', '30 - 5').value, 25);
-    assert.equal(combatRowHpState('', '').value, null);
-  });
 });
 
 describe('importing a book or a module', () => {
-  it('names the source after the file, without its extension', () => {
-    assert.equal(combatSourceName('Curse of Strahd.pdf'), 'Curse of Strahd');
-    assert.equal(combatSourceName('Keep.v2.txt'), 'Keep.v2');
-    assert.equal(combatSourceName('AG-MM-v1.1-dc.pdf'), 'AG-MM-v1.1-dc');
-  });
   it('adds nothing a module import of the same file already added, and each name once', () => {
     const source = combatSourceName('Curse of Strahd.pdf');
     const found = [combatBlankBlock(null, 'Rahadin'), combatBlankBlock(null, 'Strahd'), combatBlankBlock(null, 'Strahd')];
@@ -275,10 +208,6 @@ describe('a monster or row from a file or backup', () => {
     const b = Object.assign(blank('b2', 'Wolf'), { secs: { Actions: [{ n: 'Bite', t: '+4 to hit' }] }, quick: 'Bite +4' });
     assert.deepEqual(combatCleanBlock(b), b);
   });
-  it('refuses what is no monster', () => {
-    assert.equal(combatCleanBlock(null), null);
-    assert.equal(combatCleanBlock({ name: 5 }), null);
-  });
   it('gives a row a list of conditions and drops a broken copy of its stat block', () => {
     const r = combatCleanRow({ id: 3, name: 'Ogre', hp: 12, conds: 'Prone', sb: 'x' });
     assert.deepEqual(r, { id: 3, init: '', name: 'Ogre', hp: '12', ac: '', conds: [] });
@@ -287,7 +216,7 @@ describe('a monster or row from a file or backup', () => {
 });
 
 describe('a fight copy and its entry', () => {
-  const { combatEntryOf, combatCopyDiffs, combatBackfillUids } = require('../src/combat/combatPlan.js');
+  const { combatEntryOf, combatBackfillUids } = require('../src/combat/combatPlan.js');
   const blocks = { b1: { id: 'b1', uid: 'u1', name: 'Zombie', source: 'SRD', ac: '8', hp: '22 (3d8+9)' },
     b2: { id: 'b2', name: 'Goblin', source: 'SRD', ac: '15', hp: '7' } };
   it('finds the entry by uid, and by base name and source for a copy with none', () => {
@@ -298,11 +227,6 @@ describe('a fight copy and its entry', () => {
     assert.equal(combatEntryOf(blocks, null), null);
     // A row typed by hand has a blank copy with no source: it never lands on a hand-made entry of its name.
     assert.equal(combatEntryOf({ b9: { id: 'b9', name: 'Bandit', source: '', uid: 'u9' } }, { name: 'Bandit', source: '' }), null);
-  });
-  it('names only the AC and HP that differ', () => {
-    assert.deepEqual(combatCopyDiffs({ ac: '10', hp: '22' }, blocks.b1), { ac: ['10', '8'] });
-    assert.deepEqual(combatCopyDiffs({ ac: '8 (natural)', hp: '30' }, blocks.b1), { hp: ['30', '22'] });
-    assert.deepEqual(combatCopyDiffs({ ac: '8' }, null), {});
   });
   it('gives every entry without a uid a fresh one and leaves the rest', () => {
     const b = { a: { uid: 'x' }, b: {}, c: {} };

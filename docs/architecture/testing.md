@@ -4,9 +4,10 @@ Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): unit tests, the house rules 
 
 Two things, answering different questions.
 
-**The unit tests** (`npm test`) cover arithmetic and geometry: fitting a map inside a box,
-insetting a polygon, turning a floor plan's walls into rooms, putting a PDF's text back in
-reading order. Plain functions, values in and values out. Nothing that touches the screen.
+**The unit tests** (`npm test`) cover what breaks without anyone seeing it: saving, backing up,
+moving and syncing the library, and reading a module, a PDF, a stat block or a floor plan. A
+few more cover rare geometry and rules cases the rig never reaches. Plain functions, values in
+and values out. Nothing that touches the screen.
 They also check the packaging: every script and stylesheet the app loads has to be one the
 installer actually ships, because a file left out fails silently rather than erroring.
 
@@ -15,7 +16,6 @@ It starts the real app the way you do, waits for it to finish loading, then driv
 outside over the Chrome DevTools Protocol: import a map, flip a switch, open the Player window,
 reveal an area. Then it reads back what actually happened. Each scenario reports as it finishes,
 so a long run shows where it is, and the last line is the verdict: PASS or FAIL.
-About ten seconds start to finish.
 On a Linux desktop session the rig runs every app on one virtual KWin screen of its own, and stops if there is none; elsewhere it uses the screen it is given. There it also runs inside a `systemd-run --user` scope that limits its CPU, memory and disk weight (`tools/rig/host.js`). On every machine one run goes at a time: a second waits on a lock file in the temp folder.
 
 The whole suite also runs on every release, against the installed application rather than the
@@ -87,7 +87,7 @@ ever seen a pass, which is not the same as working.
 
 | Check | Runs | Enforces |
 |---|---|---|
-| Guard hooks in `.claude/hooks/` | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill hints, the screen, rig sets while building, stashes |
+| Guard hooks in `.claude/hooks/` | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill and docs-map hints (`docs/DECISIONS.md`), the screen, rig sets while building, stashes |
 | `tools/check-guards.js` | CI, every push | The blocking guards over the whole tree, whoever edited it |
 | `npm test` | CI, every push; `/commit` | App logic, packaging, and the prose rules in `test/rules.test.js` |
 | `tools/check-release.js` | CI, `decide` | Branch, version and release-title agreement |
