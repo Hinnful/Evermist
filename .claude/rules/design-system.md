@@ -167,7 +167,8 @@ atom.
 
 **Proximity**: a label sits nearer the thing it names than anything else. A sub-header stands 4 from its control
 and 16 from the block above; a section title 12 from its content. Switch rows of one group touch, 28 each, and
-read as one list.
+read as one list. A gap inside a block is smaller than the space around it, both measured on ink (a title to its text,
+the text to its action, against the surface's padding); `board-check` holds it for a callout (`lib.calloutSweep`).
 
 **Alignment: one row, one line.** Texts in one row stand on one shared baseline, whatever their sizes. A text more
 than 1.5× smaller than the row's main (largest) text does not share its line: it goes on its own line, as a label above
@@ -232,7 +233,7 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Key | `.ui-key` | | | `kbd` | |
 | Rail square | `.ui-rail` | `30` | | `.rail-btn` `.rail-ind` | free (a free window's button: open, only the dot) |
 | Popover | `.ui-pop` | | | `.dk-pop` | narrow (200), wide (320) |
-| Toast | `.ui-toast` | `40` | | `.sm-toast` `.hintcall` | solo, callout (a first-time hint: a title, its text, the action, an arrow) |
+| Toast | `.ui-toast` | `40` | | `.sm-toast` `.hintcall` | solo, callout (a title over its text and the action; an arrow when it points at something), bare (a callout with no arrow: a note in the toast stack) |
 | TV pill | `.ui-tvpill` | | | `.tv-grp` | tight; its parts are `.ui-btn over`, the state `.on` |
 
 | Outside | Selectors |
@@ -392,7 +393,9 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
   Sounds, Pictures, the Notes tree's New, an empty Campaign.
 - **Empty state**: a title at 14, one line of text, the Add plate, the same in every library and on an empty Campaign
   (`.ui-empty`, `libEmptyState`).
-- **Toast** (`.ui-toast`): text, a link action, close; bottom centre with a timer line. A first-time hint is its callout.
+- **Toast** (`.ui-toast`): text, a link action, close; bottom centre with a timer line. A toast is one line; a title with
+  its text is a callout. A first-time hint is a callout with its arrow.
+- **Message** (`.ui-message`): a title at 16, its text at 12, one primary button, centred. The splash's error.
 - **TV pill** (`.ui-tvpill`): the minimap's live state and its way back in one blue-outlined pill over the picture, the
   state in the tint first, Fullscreen and Send after it as plates; under the pointer the state offers Stop in solid blue.
 - **Rename in place**: one look, the name plate's edit ring (`--plate-edit-bg` with a 1.5px inset

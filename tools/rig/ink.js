@@ -278,4 +278,35 @@ function judgeRow(row, readings) {
   return out;
 }
 
-module.exports = { decodePng, measureRow, judgeRow, sizesApart, BOX_LIMIT, PLATE_STEP };
+// A callout's ink as blocks of rows, in CSS px from its surface's top: rows off the surface's commonest colour by more
+// than anything faint, read between `side` px in from each edge so the rounded corners and the border stay out.
+// Returns { blocks: [[top, bottom]], top, bottom }, where top and bottom are the ink's insets from the surface's edges.
+function inkBlocks(img, scale, side) {
+  const X0 = Math.round(side * scale), X1 = img.w - X0, hist = new Map();
+  for (let y = 0; y < img.h; y++) for (let x = X0; x < X1; x++) {
+    const o = (y * img.w + x) * 4, k = (img.px[o] >> 3) << 10 | (img.px[o + 1] >> 3) << 5 | img.px[o + 2] >> 3;
+    const e = hist.get(k); if (e) { e.n++; e.c = o; } else hist.set(k, { n: 1, c: o });
+  }
+  let bg = null;
+  for (const e of hist.values()) if (!bg || e.n > bg.n) bg = e;
+  const inked = [];
+  for (let y = 0; y < img.h; y++) {
+    let hit = false;
+    for (let x = X0; x < X1 && !hit; x++) {
+      const o = (y * img.w + x) * 4;
+      hit = Math.max(Math.abs(img.px[o] - img.px[bg.c]), Math.abs(img.px[o + 1] - img.px[bg.c + 1]), Math.abs(img.px[o + 2] - img.px[bg.c + 2])) >= 24;
+    }
+    inked.push(hit);
+  }
+  // A one-pixel border at each edge is the surface's, not its ink.
+  const edge = Math.ceil(scale) + 1, blocks = [];
+  for (let y = edge; y < img.h - edge; y++) {
+    if (!inked[y]) continue;
+    const last = blocks[blocks.length - 1];
+    if (last && last[1] === y) last[1] = y + 1; else blocks.push([y, y + 1]);
+  }
+  const css = blocks.map(([a, b]) => [a / scale, b / scale]);
+  return { blocks: css, top: css.length ? css[0][0] : null, bottom: css.length ? img.h / scale - css[css.length - 1][1] : null };
+}
+
+module.exports = { decodePng, measureRow, judgeRow, sizesApart, inkBlocks, BOX_LIMIT, PLATE_STEP };

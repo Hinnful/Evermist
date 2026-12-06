@@ -26,14 +26,26 @@ function initPixiRenderer(containerEl) {
   const cw = containerEl.clientWidth;
   const ch = containerEl.clientHeight;
 
-  pixiApp = new PIXI.Application({
-    width: cw,
-    height: ch,
-    backgroundAlpha: 0,
-    antialias: false,
-    preferWebGLVersion: 2,
-    view: document.createElement('canvas'),
-  });
+  try {
+    pixiApp = new PIXI.Application({
+      width: cw,
+      height: ch,
+      backgroundAlpha: 0,
+      antialias: false,
+      preferWebGLVersion: 2,
+      view: document.createElement('canvas'),
+    });
+  } catch (err) {
+    // No WebGL at all: the splash says why and stays (main.js, which hears only the DM window), and the init stops here.
+    if (window.electronAPI && window.electronAPI.bootFailed) {
+      window.electronAPI.bootFailed({
+        title: t('This computer can\'t draw the map'),
+        text: t('Update the graphics driver. On a virtual machine, turn on 3D acceleration.'),
+        button: t('Close'),
+      });
+    }
+    throw err;
+  }
 
   // The ticker auto-starts and presents the stage; nothing calls pixiApp.render(). It carries the
   // frame cap and is the ONLY clock — the dirty-flag loop rides it too. ⚠ Never cap the two loops
@@ -197,6 +209,13 @@ function pixiStopVideoTextureSync() {
 }
 
 // ─── Texture Size Clamping ──────────────────────────────────────────────────
+// True when WebGL draws without the graphics card (isSoftwareRenderer, display.js); false when the driver hides its name.
+function pixiRendererIsSoftware() {
+  const gl = pixiApp && pixiApp.renderer && pixiApp.renderer.gl;
+  const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  return !!info && isSoftwareRenderer(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+}
+
 // WebGL's MAX_TEXTURE_SIZE is a hard limit, so an oversized map or fog canvas needs a proxy.
 
 let pixiMaxTexSize = 0;

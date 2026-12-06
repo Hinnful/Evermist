@@ -524,14 +524,22 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
 .ui-toast > svg { flex: none; width: 16px; height: 16px; color: var(--g-dim); }
 .ui-toast > .m { flex: 1; min-width: 0; text-box: trim-both cap alphabetic; }
 .ui-toast > .ui-btn { flex: none; }
-/* Callout: a first-time hint, a title over its text and the toast's action under them, with an arrow at what it points
-   to (hints.css places the arrow). */
-.ui-toast.callout { display: block; overflow: visible; width: 240px; padding: 10px 6px 6px 12px; pointer-events: none; }
-.ui-toast.callout > b { display: block; margin: 0 6px 2px 0; color: var(--g-text); font: 600 12px/16px system-ui, -apple-system, sans-serif; }
-.ui-toast.callout > span { display: block; margin-right: 6px; color: var(--g-text); font: 400 12px/16px system-ui, -apple-system, sans-serif; }
-.ui-toast.callout > .ui-btn { display: flex; margin: 4px 0 0 auto; pointer-events: auto; }
+/* Callout: a title over its text and the toast's action under them, with an arrow at what a hint points to (hints.css
+   places it); .bare has no arrow, a note in the toast stack. */
+.ui-toast.callout { display: block; overflow: visible; width: 280px; padding: 16px 4px 6px 16px; pointer-events: none; }
+.ui-toast.callout > b { display: block; margin: 0 12px 6px 0; color: var(--g-text); font: 600 14px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+.ui-toast.callout > span { display: block; margin-right: 12px; color: var(--g-body); font: 400 12px/16px system-ui, -apple-system, sans-serif; }
+.ui-toast.callout > .ui-btn { display: flex; margin: 0 0 0 auto; pointer-events: auto; }
 .ui-toast.callout::after { content: ''; position: absolute; width: 10px; height: 10px; background: var(--g-raised); }
+.ui-toast.callout.bare::after { display: none; }
 .ui-toast > .timer { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--b-icon); }
+
+/* ===== MESSAGE ===== */
+/* A title, its text and one primary button, centred: the splash's error. */
+.ui-message { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ui-message > .ui-wtitle { margin-bottom: 12px; }
+.ui-message > p { max-width: 360px; margin: 0; text-wrap: balance; color: var(--g-body); font: 400 12px/18px system-ui, -apple-system, sans-serif; }
+.ui-message > .ui-btn { margin-top: 16px; }
 
 /* ===== TV PILL ===== */
 /* The minimap's live state and its way back in one outlined pill (tvControl.js): the state first, the tint over a plate

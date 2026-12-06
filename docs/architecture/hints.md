@@ -4,7 +4,7 @@ Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the first-use hints and when
 
 Cues ride the `hints.js` contract: once ever, one at a time, off with Hints Off. `hintsPlan.js` holds the
 pure triggers and `hintsCues.js` the cues. A hint the DM's own action triggers (a stroke, a pane opening)
-replaces the toast up; one read off the screen (the Campaign, a map opened) waits while another is up. The
+replaces the toast up (but none shows while the graphics note of `gpuNotice.js` is up, and one on screen steps aside unspent when it arrives); one read off the screen (the Campaign, a map opened) waits while another is up. The
 first brush stroke with no TV live shows "Put it on the TV", and the Rooms hint moves to the next stroke. So does a map
 opened with something revealed and the TV not live; either closes when the TV goes live. A map hint skips a map that
 holds what it teaches: Reveal skips a revealed area (the brush layer, read once per map open on a 64px copy) or any room

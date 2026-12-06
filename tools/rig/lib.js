@@ -727,4 +727,30 @@ function wav(seconds, tone) {
   return buf;
 }
 
-module.exports = { DM_MAP, wav, alignSweep, inkSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };
+// design-system.md, Proximity: a gap inside a callout is smaller than the space around it, both on ink. Each
+// `.ui-toast.callout` on screen is shot at 4x and its ink rows grouped into blocks (ink.inkBlocks); a gap between two
+// blocks as large as the ink's inset from the surface's top or bottom is a fault.
+async function calloutSweep(session) {
+  const dpr = await session.evaluate('devicePixelRatio'), scale = 4 / dpr, faults = [];
+  const boxes = await session.evaluate(`[...document.querySelectorAll('.ui-toast.callout')].map((e, i) => {
+    const r = e.getBoundingClientRect();
+    return { i, x: r.left, y: r.top, width: r.width, height: r.height, name: (e.querySelector('b') || e).textContent.trim().slice(0, 40) };
+  }).filter((b) => b.width > 0 && b.height > 0)`);
+  for (const b of boxes) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false,
+      clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale } }, 60000);
+    const got = ink.inkBlocks(ink.decodePng(Buffer.from(shot.data, 'base64')), scale * dpr, 10);
+    if (got.blocks.length < 2) { faults.push('callout "' + b.name + '": fewer than two ink blocks, so its gaps were not read'); continue; }
+    const inset = Math.min(got.top, got.bottom);
+    for (let k = 1; k < got.blocks.length; k++) {
+      const gap = got.blocks[k][0] - got.blocks[k - 1][1];
+      if (gap >= inset) {
+        faults.push('callout "' + b.name + '": a gap of ' + gap.toFixed(1) + 'px between its ink blocks ' + k + ' and ' + (k + 1) +
+          ' is not smaller than its ink inset (' + got.top.toFixed(1) + 'px top, ' + got.bottom.toFixed(1) + 'px bottom)');
+      }
+    }
+  }
+  return { measured: boxes.length, faults };
+}
+
+module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };

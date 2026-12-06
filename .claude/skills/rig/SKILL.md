@@ -97,6 +97,10 @@ npm run rig -- probe --app-flag=--disable-gpu --app-flag=--disable-software-rast
 
 `--app-flag=--disable-webgl` and `--disable-webgl2` change nothing here; the two switches above take WebGL away.
 
+**A start on software drawing shows the note that the map draws without the graphics card** (`gpuNotice.js`), on every
+CI runner. The boot clicks its Got it with real input before the scenario starts; `EVERMIST_RIG_KEEP_GPU_NOTE=1` in the
+rig's environment leaves it up, for a probe of the note itself.
+
 `--low-priority` runs the rig and the app at below-normal priority on Windows. An unrecognised flag stops the
 run rather than being ignored.
 

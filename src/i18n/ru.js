@@ -7,6 +7,11 @@
 const RU = {
   // The splash
   'Getting graphics ready after the update': 'Готовим графику после обновления',
+  'This computer can\'t draw the map': 'Компьютер не может рисовать карту',
+  'Update the graphics driver. On a virtual machine, turn on 3D acceleration.': 'Обновите драйвер видеокарты. В\u00a0виртуальной машине включите 3D-ускорение.',
+  // A graphics card the app cannot use
+  'The map draws without the graphics card': 'Карта рисуется без видеокарты',
+  'Everything will run slowly. Update the graphics driver.': 'Всё будет работать медленно. Обновите драйвер видеокарты.',
   // Fog and toolbar for a first-time DM
   'Snap to grid (N) - corners land on the grid': 'Привязка к сетке (N) - углы встают на сетку',
   'Straight walls - walls stay horizontal or vertical while you draw and edit': 'Ровные стены - стены остаются горизонтальными или вертикальными при рисовании и правке',

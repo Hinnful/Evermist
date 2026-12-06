@@ -23,10 +23,15 @@ const OFFSCREEN_AT = offscreen ? { x: -9000, y: -9000 } : {};
 const reveal = (win) => (offscreen ? win.showInactive() : win.show());
 // A Claude call started the app (mcpShim.js): no window and no splash until the DM opens Evermist.
 let inBackground = process.argv.includes('--background');
-// ⚠ AN APPIMAGE UPDATE STARTS THIS COPY BEFORE THE OLD ONE HAS QUIT, which holds its quit up to 5 s for the last save
-// (holdCloseForSave). Quitting on the first refusal left the DM with no Evermist, so this copy asks again for 10 s.
+// ⚠ SWIFTSHADER ONLY ON A SECOND START. Chromium draws WebGL in its own software (SwiftShader) only with this switch, and
+// given it from the start it also takes over machines whose GPU path draws (Windows' own software adapter), several
+// times slower. So a start with no WebGL starts again with it (splashOnBootFailed).
+const SOFTWARE_GL = '--enable-unsafe-swiftshader';
+const softwareGlStart = process.argv.includes(SOFTWARE_GL);
+// ⚠ AN APPIMAGE UPDATE OR THE SOFTWARE-DRAWING RESTART STARTS THIS COPY BEFORE THE OLD ONE HAS QUIT. Quitting on the
+// first refusal left the DM with no Evermist, so this copy asks again for 10 s.
 let gotLock = app.requestSingleInstanceLock();
-const lockReady = gotLock || process.env.APPIMAGE_SILENT_INSTALL !== 'true' ? Promise.resolve(gotLock) : new Promise(resolve => {
+const lockReady = gotLock || (process.env.APPIMAGE_SILENT_INSTALL !== 'true' && !softwareGlStart) ? Promise.resolve(gotLock) : new Promise(resolve => {
   const until = Date.now() + 10000;
   const tryAgain = () => {
     gotLock = app.requestSingleInstanceLock();
@@ -140,6 +145,39 @@ function relaySplashProgress(win, splash) {
   return toSplash;
 }
 
+// No WebGL (renderer.js): the first time, the app starts again with SwiftShader allowed. With it and still none, the
+// hand-off stops for good, the splash grows and says why, and closing it quits. The window stays hidden, and is
+// destroyed rather than closed: its dead page never answers the close's save wait.
+function splashOnBootFailed(win, splash, stopHandOff) {
+  const wc = win.webContents;
+  const onBootFailed = (event, msg) => {
+    if (event.sender !== wc || !msg) return;
+    if (!softwareGlStart) {
+      const args = process.argv.slice(1).concat(SOFTWARE_GL);
+      // ⚠ AN APPIMAGE RUNS FROM A MOUNT THAT GOES WITH THIS PROCESS, and Electron's relauncher runs from it too and dies
+      // with it. So the AppImage file is started here, and the new copy waits for the lock (softwareGlStart).
+      if (process.env.APPIMAGE) require('child_process').spawn(process.env.APPIMAGE, args, { detached: true, stdio: 'ignore' }).unref();
+      else app.relaunch({ args });
+      app.exit(0);
+      return;
+    }
+    if (!splash || splash.isDestroyed()) return;
+    ipcMain.removeListener('boot-failed', onBootFailed);
+    stopHandOff();
+    const text = (v) => String(v || '').slice(0, 300);
+    splash.setSize(440, 420);
+    if (!offscreen) splash.center();
+    const m = { title: text(msg.title), text: text(msg.text), button: text(msg.button) };
+    splash.webContents.executeJavaScript('splashError(' + JSON.stringify(m) + ')').catch(() => {});
+    // With nothing able to draw, 'ready-to-show' never fires, so the splash is shown here.
+    if (!splash.isVisible()) reveal(splash);
+    splash.on('page-title-updated', (e, title) => { if (title === 'close') splash.close(); });
+    splash.once('closed', () => { if (!win.isDestroyed()) win.destroy(); app.quit(); });
+  };
+  ipcMain.on('boot-failed', onBootFailed);
+  win.once('closed', () => ipcMain.removeListener('boot-failed', onBootFailed));
+}
+
 function createDMWindow() {
   const splash = inBackground ? null : createSplashWindow();
   const splashShownAt = Date.now();
@@ -223,7 +261,8 @@ function createDMWindow() {
   ipcMain.on('boot-idle', onBootIdle);
   win.once('closed', () => ipcMain.removeListener('boot-idle', onBootIdle));
   win.once('ready-to-show', () => { painted = true; if (idle) handOff(); });
-  setTimeout(handOff, 6000); // safety cap
+  const handOffCap = setTimeout(handOff, 6000); // safety cap
+  splashOnBootFailed(win, splash, () => { handedOff = true; clearTimeout(handOffCap); });
 
   // Allow window.open() in the renderer to create the player BrowserWindow, and nothing else: a new window gets the preload.
   // ⚠ EVERY Player window is created HIDDEN until the DM presses the button: one is pre-warmed at

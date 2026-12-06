@@ -72,6 +72,7 @@ function bootUnderSplash() {
     if (told) return;
     told = true;
     if (window.electronAPI && window.electronAPI.bootIdle) window.electronAPI.bootIdle();
+    gpuNoticeShow();
     // Any effect program the splash did not build (an app started unseen), one at a time while the DM is idle, then
     // the TV's fog themes.
     if (!appInBackground) fxWhenIdle(() => effectsWarmNext() || _tvWarmFogThemeNext());

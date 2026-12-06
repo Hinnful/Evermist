@@ -19,6 +19,12 @@ function normalizeDisplayRecord(raw) {
   };
 }
 
+// A WebGL renderer name that is Chromium's own software drawing, or a system one it lands on when no graphics card is
+// usable.
+function isSoftwareRenderer(name) {
+  return /swiftshader|llvmpipe|softpipe|microsoft basic render driver/i.test(String(name || ''));
+}
+
 // ─── Renderer-side wiring ─────────────────────────────────────────────────────
 // Called once at init. Listens for display-info pushes from main.js and writes normalised records
 // to state.js.
@@ -51,5 +57,5 @@ function updateDisplayReadout() {
 
 // ─── Export guard (Node require for tests; no-op on file://) ────────────────
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalizeDisplayRecord };
+  module.exports = { normalizeDisplayRecord, isSoftwareRenderer };
 }

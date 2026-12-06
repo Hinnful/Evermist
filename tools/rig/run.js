@@ -33,6 +33,7 @@ const path = require('path');
 const cdp = require('./cdp');
 const { fakeVerdict } = require('./fakeInput');
 const look = require('./look');
+const { user } = require('./user');
 const host = require('./host');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -449,9 +450,8 @@ const STAY_SILENT = ['--mute-audio'];
 // A scenario that wants Russian stores it itself (`lib.inRussian`). Chromium ignores --lang on macOS.
 const PIN_LANGUAGE = ['--lang=en-US'];
 
-// A Linux runner has no GPU, and Chromium no longer falls back to software WebGL on its own, so
-// PixiJS would get no context under xvfb. On a desktop the run keeps the GPU: forcing SwiftShader there dropped the
-// app to 2 frames a second on four full cores.
+// A Linux runner has no GPU, and the app's no-WebGL restart with SwiftShader (main.js) is a new process the rig cannot
+// follow, so a Linux run starts with the switch. On a desktop the GPU still wins: the switch only allows the fallback.
 const SOFTWARE_GL = process.platform === 'linux' ? ['--enable-unsafe-swiftshader'] : [];
 
 // ⚠ A sync scenario's safeStorage would ask the desktop's KWallet, whose access prompt opens on the DM's own screen.
@@ -605,6 +605,14 @@ async function startInstance(args, profileDir, expectEmptyLibrary = true, swap =
     await sizeRendererTo(dm, args.dmSize, args.screenSize);
     // The passive observer: what it sees is reported as LOOK lines and never fails a scenario (look.js).
     await look.install(dm);
+    // A runner with no graphics card gets the software-drawing note (gpuNotice.js), put away with a real click so it
+    // covers nothing a scenario clicks. EVERMIST_RIG_KEEP_GPU_NOTE leaves it up, for a probe of the note itself.
+    if (!process.env.EVERMIST_RIG_KEEP_GPU_NOTE && await dm.evaluate('pixiRendererIsSoftware()')) {
+      await dm.waitFor('(() => { const b = document.getElementById("gpu-notice-ok"); return !!b && b.getBoundingClientRect().width > 0; })()',
+        30000, 'the software-drawing note');
+      await user(dm).click('#gpu-notice-ok');
+      await dm.waitFor('!document.getElementById("gpu-notice")', 10000, 'the software-drawing note to go');
+    }
 
     // ⚠ REFUSE TO RUN AGAINST A LIBRARY THAT ALREADY HAS SCENES IN IT. Scenarios import maps,
     // switch scenes (which autosaves the outgoing one) and restore backups, so a rig run on real

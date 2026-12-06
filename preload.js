@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   bootIdle: () => ipcRenderer.send('boot-idle'),
   // A start-up step done, for the splash's bar; `line` is the text under it.
   bootProgress: (step, line) => ipcRenderer.send('boot-progress', { step, line }),
+  // No WebGL at all (renderer.js): the splash shows this message and stays, and the app window never shows.
+  bootFailed: (msg) => ipcRenderer.send('boot-failed', msg),
 
   // Show on TV (src/player/tvControl.js). Main owns the screens; the DM window only asks.
   listDisplays: () => ipcRenderer.invoke('displays-list'),

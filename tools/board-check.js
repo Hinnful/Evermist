@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 'use strict';
 
-// board-check.js — a mockup board measured against design-system.md's "Alignment" before the DM sees it:
-// the rig's own sweep (lib.alignSweep, lib.inkSweep) over the whole page, at the zoom the page sets. The board's own
-// prose (a p, heading or list item that is no flex or grid row) is left out: a caption may write "31 × 22" in a
-// sentence, and the rule is about rows. The sweep starts under it, so a text standing loose beside prose is not read.
+// board-check.js — a mockup board measured against design-system.md's "Alignment", and each callout's gaps against
+// "Proximity" (lib.calloutSweep), before the DM sees it: the rig's own sweep (lib.alignSweep, lib.inkSweep) over the
+// whole page, at the zoom the page sets. The board's own prose (a p, heading or list item that is no flex or grid row)
+// is left out: a caption may write "31 × 22" in a sentence, and the rule is about rows. The sweep starts under it, so a text standing loose beside prose is not read.
 //
 //   node tools/board-check.js <board.html>
 //
@@ -87,12 +87,13 @@ if (!process.versions.electron) {
     await session.evaluate(ROOTS);
     const swept = await lib.alignSweep(session, '[data-board-check-root]');
     const inked = await lib.inkSweep(session, swept.ink);
-    const faults = swept.faults.concat(inked.faults);
+    const callouts = await lib.calloutSweep(session);
+    const faults = swept.faults.concat(inked.faults, callouts.faults);
     // A page whose script threw has drawn less than it holds, and what is missing would read as clean.
     for (const e of thrown) faults.push('the page logged an error: ' + e);
     const notes = inked.unmoved.map((u) => 'unchecked: no layout offset moved the page (' + u + '), so its rows were judged at one position');
     if (height > MAX_HEIGHT) notes.push('unchecked: everything below ' + MAX_HEIGHT + 'px of a ' + height + 'px page');
-    const head = path.basename(file) + ': ' + swept.rows + ' rows, ' + inked.measured.length + ' inked, ' + faults.length + ' faults\n';
+    const head = path.basename(file) + ': ' + swept.rows + ' rows, ' + inked.measured.length + ' inked, ' + callouts.measured + ' callouts, ' + faults.length + ' faults\n';
     quit(faults.length ? 1 : 0, head + faults.map((f) => '  ' + f + '\n').join('') + notes.map((n) => '  ' + n + '\n').join(''));
   }).catch((e) => quit(3, 'board-check: could not run: ' + e.message + '\n'));
 }

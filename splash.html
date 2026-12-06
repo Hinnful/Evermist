@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="src/css/base.css">
+<link rel="stylesheet" href="src/css/components.css">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; height: 100%; -webkit-user-select: none; user-select: none; cursor: var(--cur-arrow); }
   #card {
@@ -22,6 +24,11 @@
   #loader { width: 168px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 6px; }
   #fill { height: 100%; width: 100%; border-radius: 3px; background: #8b9099; transform-origin: left center; transform: scaleX(0); }
   #why { color: #6c717a; font-size: 11.5px; letter-spacing: 0.02em; margin-top: -8px; min-height: 1.3em; }
+  /* No WebGL (main.js): the card grows to hold the message under the whole brand; the bar and tagline go. */
+  #card.err { gap: 0; }
+  #card.err #wordmark { margin-top: 18px; }
+  #card.err #tagline, #card.err #loader, #card.err #why { display: none; }
+  #card.err .ui-message { margin-top: 24px; }
 </style>
 </head>
 <body>
@@ -61,6 +68,19 @@ function splashFrame(now) {
   requestAnimationFrame(splashFrame);
 }
 requestAnimationFrame(splashFrame);
+// Why the app cannot start, from main.js. The page cannot close its own window, so Close sets the title main watches.
+function splashError(m) {
+  const box = document.createElement('div');
+  box.className = 'ui-message';
+  box.innerHTML = '<div class="ui-wtitle two"></div><p></p><button type="button" class="ui-btn primary"><span></span></button>';
+  box.children[0].textContent = m.title;
+  box.children[1].textContent = m.text;
+  box.querySelector('span').textContent = m.button;
+  box.querySelector('button').addEventListener('click', () => { document.title = 'close'; });
+  const card = document.getElementById('card');
+  card.appendChild(box);
+  card.classList.add('err');
+}
 </script>
 </body>
 </html>

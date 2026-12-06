@@ -533,7 +533,7 @@ suite is reviewed against the log after a month: a test file whose code changed 
 goes. **Rejected:** a second, deeper audit now: it costs as much as the first and is still a judgment, not evidence.
 
 ### The rig can cap memory and pass a Chromium switch, and a weak-machine probe set the first numbers · `SETTLED` (2026-12-06)
-`--memory=<size>` caps the whole Linux run's memory with swap off; `--app-flag=<switch>` hands a Chromium switch to the app (both in the `rig` skill). With a map, its fog and the TV window the app runs in 1.5 GB including the whole harness (the page itself about 15 MB); at 1 GB the run dies at boot, but that includes the harness, so the app's own floor was not isolated. With WebGL removed (`--disable-gpu --disable-software-rasterizer`) the app never leaves its splash and says nothing: BACKLOG 334. `--disable-webgl` and `--disable-webgl2` change nothing.
+`--memory=<size>` caps the whole Linux run's memory with swap off; `--app-flag=<switch>` hands a Chromium switch to the app (both in the `rig` skill). With a map, its fog and the TV window the app runs in 1.5 GB including the whole harness (the page itself about 15 MB); at 1 GB the run dies at boot, but that includes the harness, so the app's own floor was not isolated. With WebGL removed (`--disable-gpu --disable-software-rasterizer`) the app shows its explaining splash ("A computer that cannot draw WebGL" in `interface.md`). `--disable-webgl` and `--disable-webgl2` change nothing.
 
 ### A rig run never makes a sound · `SETTLED` (2026-09-08)
 `--mute-audio` at launch in `run.js`, plus `muted` on both decks in a since-deleted music scenario. Two
@@ -635,6 +635,9 @@ would have been a lie on 272 of them, and the register exists to be trusted. So 
 `RED BY DESIGN: written against the fix, never re-proved` everywhere else. `RED ON` names the
 EDIT rather than the date, so anyone can run it again in a minute and a rename makes it visibly
 wrong. Converting one to the other is the only thing that moves the count.
+
+### A Linux run starts the app with SwiftShader, and the software note is put away at boot · `SETTLED` (2026-12-06, BACKLOG 334)
+The app's no-WebGL restart with `--enable-unsafe-swiftshader` is a new process the rig cannot follow, so `run.js` keeps passing the switch on Linux; the restart is proven by a one-off script on the hidden screen. On a software start (every CI runner) the boot clicks the note's Got it with real input; `EVERMIST_RIG_KEEP_GPU_NOTE=1` leaves it up. The rig's observer found the hint standing under the note, which is why a hint now steps aside. `win-update-proof.js` finds the DM page again when it goes mid-step while a copy runs (the no-WebGL restart, or a socket that closed with the app up), says which in a NOTE, and fails when no copy runs.
 
 ### A flaky gate is measured on six runners, not rerun · `SETTLED` (2026-09-27)
 **Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": `soak.yml` and `probe.yml` are deleted; a flaky blocker is rewritten or deleted the same day.

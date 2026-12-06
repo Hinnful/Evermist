@@ -23,5 +23,5 @@ say (tokens, sizes, radii, contrast, which selector is which atom) is
 - No `@import`, no preprocessor, no runtime style injection.
 - Don't add scoping schemes or cascade layers. Separate files bought findability and small
   diffs, not encapsulation; CSS is one global cascade regardless of file count.
-- `splash.html` keeps its own inline `<style>`. It shares no rules with the app.
+- `splash.html` keeps its own inline `<style>` and links only `base.css` and `components.css`, for its error message.
 

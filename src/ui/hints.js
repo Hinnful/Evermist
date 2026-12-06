@@ -18,7 +18,16 @@ function _hintsOff() {
   try { return localStorage.getItem(HINTS_OFF_KEY) === '1'; } catch (_) { return false; }
 }
 
-function _hintsMayShow(id) { return !_hintsOff() && !_hintsSeen().includes(id); }
+// A hint waits while the graphics-card note (gpuNotice.js) is up: both stand over the toolbar.
+function _hintsMayShow(id) { return !_hintsOff() && !_hintsSeen().includes(id) && !document.getElementById('gpu-notice'); }
+
+// The graphics-card note arriving: the hint on screen goes unspent, to come back on its own cue.
+function hintStepAside() {
+  if (!_hintCur) return;
+  const id = _hintCur.id;
+  hintClose();
+  try { localStorage.setItem(HINTS_SEEN_KEY, JSON.stringify(_hintsSeen().filter(s => s !== id))); } catch (_) {}
+}
 
 // True once the quiet gap since the last Got it has passed; hints that answer the DM's own action skip it.
 function _hintQuiet() { return hintQuietOver({ now: Date.now(), lastClosedAt: _hintClosedAt, gapMs: _hintQuietMs }); }

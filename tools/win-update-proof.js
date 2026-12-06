@@ -70,14 +70,38 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
+const isDm = t => t.url.includes('index.html') && !t.url.includes('mode=player');
+// The target is listed before the preload runs.
+const PAGE_READY = "window.electronAPI && document.readyState === 'complete'";
+
+// ⚠ THE DM PAGE CAN GO MID-STEP: a start with no WebGL restarts itself with SwiftShader (main.js), and on a runner the
+// page's socket has also closed with the app still up. The proof is about the update walk, so while a copy runs the page
+// is found again and the step retried, with a NOTE saying which; with no copy running it fails.
+async function onDm(run, step, what) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (!run.dm) {
+        const target = await cdp.waitForTarget(PORT, isDm, 90000, 'the DM window');
+        run.dm = await cdp.connect(target.webSocketDebuggerUrl, 'dm');
+        await run.dm.waitFor(PAGE_READY, 90000, 'the DM page');
+      }
+      return await step(run.dm);
+    } catch (e) {
+      if (!/socket closed/.test(e.message) || attempt >= 3) throw e;
+      run.dm = null;
+      try { await waitFor(() => pids().length > 0, 10000, 'a running copy'); } catch (_) {
+        throw new Error('the app quit by itself while waiting for ' + what);
+      }
+      console.log('NOTE the DM page went while waiting for ' + what +
+        (run.proc.exitCode != null ? ': the started copy exited and another runs (a restart)' : ': the app is still running'));
+    }
+  }
+}
+
 async function launch() {
-  const proc = spawn(APP, ['--remote-debugging-port=' + PORT], { stdio: 'ignore' });
-  const target = await cdp.waitForTarget(PORT,
-    t => t.url.includes('index.html') && !t.url.includes('mode=player'), 90000, 'the DM window');
-  const dm = await cdp.connect(target.webSocketDebuggerUrl, 'dm');
-  // The target is listed before the preload runs.
-  await dm.waitFor("window.electronAPI && document.readyState === 'complete'", 90000, 'the DM page');
-  return { proc, dm };
+  const run = { proc: spawn(APP, ['--remote-debugging-port=' + PORT], { stdio: 'ignore' }), dm: null };
+  await onDm(run, () => true, 'the DM page');
+  return run;
 }
 
 const exited = (proc, what) => new Promise((resolve, reject) => {
@@ -99,10 +123,10 @@ function expect(got, want, what) {
 
 // One hop: the installed copy offers `want`, Restart swaps it in, and the swapped copy opens.
 async function hop(want) {
-  const { proc, dm } = await launch();
-  await dm.waitFor(READY, 600000, 'version ' + want + ' to be ready');
-  await dm.evaluate("document.querySelector('#about-update .about-update-btn').click()");
-  await exited(proc, 'the app to quit for Restart to ' + want);
+  const run = await launch();
+  await onDm(run, dm => dm.waitFor(READY, 600000, 'version ' + want + ' to be ready'), 'version ' + want + ' to be ready');
+  await onDm(run, dm => dm.evaluate("document.querySelector('#about-update .about-update-btn').click()"), 'the Restart click');
+  await exited(run.proc, 'the app to quit for Restart to ' + want);
   await waitFor(() => installed() === want, 180000, 'the swap to ' + want);
   expect(installed(), want, 'Restart swaps in ' + want);
   await waitFor(() => pids().length > 0, 90000, 'the swapped copy to open');
@@ -110,7 +134,7 @@ async function hop(want) {
   expect(pids().length > 0, true, 'the swapped copy is still running 10s later');
   await killAll();
   const again = await launch();
-  expect(await again.dm.evaluate('window.electronAPI.getAppVersion()'), want, 'the app reports ' + want);
+  expect(await onDm(again, dm => dm.evaluate('window.electronAPI.getAppVersion()'), 'the version'), want, 'the app reports ' + want);
   await killAll();
 }
 
@@ -124,7 +148,7 @@ async function main() {
   // A quit with an update ready installs nothing. Closing the window is the DM's own quit.
   feedDir = OLD_DIR;
   const first = await launch();
-  await first.dm.waitFor(READY, 600000, 'version ' + OLD + ' to be ready');
+  await onDm(first, dm => dm.waitFor(READY, 600000, 'version ' + OLD + ' to be ready'), 'version ' + OLD + ' to be ready');
   try { await first.dm.evaluate('window.close(); 0'); } catch (_) {}
   await exited(first.proc, 'the app to quit after its window closed');
   await cdp.sleep(15000);

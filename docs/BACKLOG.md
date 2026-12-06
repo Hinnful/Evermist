@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 11 open items; IDs run to 335."
+description: "Open work only. 10 open items; IDs run to 335."
 metadata: 
   node_type: memory
   type: project
@@ -162,16 +162,6 @@ laptop stutters while the graphics driver builds it. Options: a short splash or 
 the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
 **Needs the DM's call between the options, on a board.**
 **Polish · Home page**
-
-### 334. The app hangs on its splash where the computer cannot draw WebGL
-Filed 2026-12-06, from a weak-machine check: with the graphics card and its software stand-in turned off, the app
-never gets past the splash and says nothing. That is a machine with no graphics driver, a virtual machine, or a card
-on Chromium's blocklist. Memory is not the limit: a map, its fog and the TV window run in 1.5 GB with the whole test
-harness. Options: a message on the splash saying the computer cannot draw the map and what to try, or Chromium's
-software drawing switched on so the app starts, slowly. The rig reproduces it with
-`--app-flag=--disable-gpu --app-flag=--disable-software-rasterizer`.
-**Needs the DM's call on what the person sees, and its wording.**
-**Bug · First use**
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `record-test-reds.js` logs every unit test that fails during work in the main checkout's

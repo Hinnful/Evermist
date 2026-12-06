@@ -300,6 +300,11 @@ add('<h3>иконка, сообщение, действие, закрыть, п�
   '<div class="ui-toast solo">' + uiIcon('info', 16) + '<span class="m">Нечего отменять</span></div></div>');
 add('<h3>подсказка (.callout): заголовок, текст, действие</h3><div class="row"><div class="ui-toast callout"><b>Откройте комнату</b>' +
   '<span>Нарисуйте комнату и щёлкните облако, чтобы игроки её увидели.</span>' + uiButtonHtml({ kind: 'accent', label: 'Понятно' }) + '</div></div>');
+add('<h3>заметка (.callout.bare): без стрелки, в стопке тостов</h3><div class="row"><div class="ui-toast callout bare"><b>Карта рисуется без видеокарты</b>' +
+  '<span>Всё будет работать медленно. Обновите драйвер видеокарты.</span>' + uiButtonHtml({ kind: 'accent', label: 'Понятно' }) + '</div></div>');
+add('<h2>Сообщение (.ui-message)</h2><h3>заголовок, текст, одна главная кнопка, по центру: ошибка заставки</h3><div class="row"><div class="surface" style="width:440px;padding:24px 16px">' +
+  '<div class="ui-message"><div class="ui-wtitle two">Компьютер не может рисовать карту</div><p>Обновите драйвер видеокарты. В\u00a0виртуальной машине включите 3D-ускорение.</p>' +
+  uiButtonHtml({ kind: 'primary', label: 'Закрыть' }) + '</div></div></div>');
 
 // ── TV pill ──
 const tvIc = (k) => '<span class="ui-ic">' + uiIcon(k, 14) + '</span>';
