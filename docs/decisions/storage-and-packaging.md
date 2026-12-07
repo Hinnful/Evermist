@@ -218,6 +218,14 @@ published via the web UI made it silently skip the upload: the build went green 
 installers attached. Unsigned is a deliberate cost choice; `CSC_IDENTITY_AUTO_DISCOVERY=false`
 is required or the mac build fails hunting for an identity.
 
+### Free signing through SignPath Foundation · `REJECTED` (2026-12-06, BACKLOG 331)
+SignPath Foundation signs open-source Windows builds for free, which reopened the cost call above. Its terms require a
+person to approve every release-signing request (signpath.org/terms), and the request exists only after CI has built the
+installer, so each release would wait mid-pipeline on a second human click after the DM's yes on the notes, and fail at
+the action's 10-minute wait if nobody clicks. Approving through its API from CI breaks those terms. A signed installer is
+still flagged by SmartScreen until reputation builds, and the Foundation asks executables for a verifiable reputation it
+does not size. Rejected on product grounds: one human gate per release stays.
+
 ### The release is a draft until every file is verified up · `SETTLED` (2026-09-17)
 `uploads.github.com` returned 500 on the three 100MB+ installers for an hour and a half, through
 the action and through `gh` alike, while the small `.yml` and `.blockmap` files went up fine. The

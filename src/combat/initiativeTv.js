@@ -49,11 +49,12 @@ function _itvTick() {
   // The Player and the two-map shell carry no translations, so the monster word travels in the slot.
   const word = t('Monster');
   const slots = f ? initiativeSlots(combatFightRows(cbState, f)).map(s => s.name == null ? Object.assign({ word }, s) : s) : null;
-  const key = JSON.stringify(slots);
+  // The DM's seat travels with the slots, so the TV keeps the DM's own edge clear (seatAlignment.js).
+  const key = JSON.stringify([slots, seatTurn]);
   if (key === _itvSent) return;
   _itvSent = key;
   // ⚠ In two-map mode the panel goes to the shell, so it shows once across both halves.
-  const msg = { type: 'initiative', slots };
+  const msg = { type: 'initiative', slots, seat: seatTurn };
   if (panesActive) { if (stageIsOpen()) _stageWindow.postMessage(msg, '*'); }
   else if (playerWindow && !playerWindow.closed) playerWindow.postMessage(msg, '*');
 }

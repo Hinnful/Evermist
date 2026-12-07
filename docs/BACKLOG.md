@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 10 open items; IDs run to 335."
+description: "Open work only. 8 open items; IDs run to 335."
 metadata: 
   node_type: memory
   type: project
@@ -100,15 +100,6 @@ board.**
 
 ---
 
-### 328. The turn order and a shown picture read from every seat
-Filed 2026-12-03, from the DM, after feedback from players. The turn order shows as two sheets, bottom-left and top-right,
-so a player in either other corner reads a sheet far away on the diagonal or upside down. A picture shown on the TV faces
-one side only. Options for the turn order: a sheet in every corner, each turned to its long side; sheets only in the
-corners the DM marks in TV setup; one sheet in the middle of each long side. A picture can show twice, each half turned
-to its long side, which keeps a portrait almost whole and halves a wide one. Initiative Master shows a second copy turned
-180° to the players. **Needs a board.**
-**Play · Polish · Player**
-
 ### 329. A fight's difficulty from the party
 Filed 2026-12-03, from the DM. Both rule sets size a fight from the party: the 2024 rules give an XP budget per character
 by level and difficulty, and the 2014 rules add multipliers for the number of monsters and a budget per adventuring day.
@@ -133,17 +124,6 @@ told apart by look ("the one with the axe") or the most beaten one, and the book
 weigh: numbered or coloured rings on the minis with the same mark on each row, rows renamed after their mini, or a mark
 on the TV beside the mini, which is a token and crosses the VTT line (PRODUCT.md). **Needs a discussion, then a board.**
 **Play · DM only · Player**
-
-### 331. A signed Windows installer through SignPath Foundation
-Filed 2026-12-03, from Claude. SignPath Foundation signs open-source projects' Windows builds for free. The installer
-would name SignPath Foundation as its publisher; SmartScreen may still warn until the signature earns reputation. It
-asks for an OSI licence and no closed code (both hold), two-factor sign-in for everyone, a build fully in CI, a published
-signing policy and an attribution line. Signing comes after electron-builder, so `latest.yml` and the blockmap must be
-rebuilt from the signed installer, or installed copies stop updating. Open: whether release signing can be approved
-without a person each time, since a click per release adds a second human gate. CLAUDE.md's "unsigned by deliberate
-choice" is a cost call that a free route reopens. The DM applies, since it creates an account. The Mac build stays
-unsigned. **Needs an answer on automatic approval before the DM applies.**
-**First use · Upkeep · Windows installer**
 
 ---
 

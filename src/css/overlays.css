@@ -82,16 +82,19 @@
   }
   #dm-switch-veil.up { opacity: 0.92; }
 
-  /* A gallery picture on the TV (tvPicture.js). Under the scene cover.
-     The map dims first on the way in and last on the way out. */
+  /* A gallery picture on the TV (tvPicture.js): two copies side by side, each at the TV's full height in its half,
+     the right one turned for the far side. Under the scene cover. The map dims first on the way in and last on the
+     way out. */
   #tv-picture {
     position: fixed; inset: 0; z-index: 998; pointer-events: none;
-    display: grid; place-items: center;
+    display: grid; grid-template-columns: 1fr 1fr; place-items: center;
     background: rgba(5,6,8,0.7); opacity: 0; transition: opacity .6s ease-in .6s;
   }
   #tv-picture.up { opacity: 1; transition: opacity .5s ease-out; }
-  #tv-picture img { max-height: 84vh; max-width: 90vw; object-fit: contain; }
-  #tv-picture img, #tv-picture canvas { grid-area: 1 / 1; border-radius: 4px; }
+  #tv-picture img { max-height: 100vh; max-width: 50vw; object-fit: contain; }
+  #tv-picture img, #tv-picture canvas { grid-row: 1; border-radius: 4px; }
+  #tv-picture .tvp-l { grid-column: 1; }
+  #tv-picture .tvp-r { grid-column: 2; transform: rotate(180deg); }
   #tv-picture img:not([src]) { display: none; }
 
   /* ===== MAP PROGRESS (mapLoader.js): the .sm-win shell at the question width, over its veil ===== */

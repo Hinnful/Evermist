@@ -200,8 +200,8 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `gallery/galleryStore.js` | The gallery's own IndexedDB: pictures under their id |
 | `gallery/galleryMigrate.js` | The pictures rooms used to hold, copied into the gallery once |
 | `gallery/gallery.js` | The Gallery pane: the tiles in groups and the DM's order, adding, renaming, removing to the Trash, the backup payload, and the picture on the TV |
-| `player/tvPicture.js` | A gallery picture drawn on the TV, Player and two-map shell |
-| `player/initiativePanel.js` | The turn order on the TV: twin sheets in the map's fog theme, on a canvas of its own |
+| `player/tvPicture.js` | A gallery picture drawn on the TV as two copies side by side, the right turned 180°, Player and two-map shell |
+| `player/initiativePanel.js` | The turn order on the TV: a chain at every edge but the DM's, its mist in the map's fog theme, the wave in and out, on a canvas of its own |
 | `content/moduleText.js` | Module parsing, storage, name-field dropdown |
 | `content/moduleTextPanel.js` | The import panel and the name-field dropdown. Parses nothing |
 | `content/pdfLayout.js` | Pure PDF reading-order kernel. Tested, dependency-free |
@@ -226,7 +226,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/soundList.js` | The built-in sounds: groups, files, names. Data only |
 | `ui/soundboard.js` | The Sounds pane: one-shot sounds over the music as rows in groups, built-in and own alike; the card with stop-all; names, order, hidden built-ins |
 | `combat/combatPlan.js` | Pure fight kernel: HP sum, order, a row's copy. Tested |
-| `combat/initiativePlan.js` | Pure turn-order kernel: the open fight's rows as the TV's slots (every ally, an enemy with an initiative until it is down) and their columns. Tested |
+| `combat/initiativePlan.js` | Pure turn-order kernel: the open fight's rows as the TV's slots (every ally, an enemy with an initiative until it is down) and the chain each TV edge lays them in. Tested |
 | `combat/fightPlan.js` | Pure: the fight list, its save shape, a backup merge. Tested |
 | `combat/attackLine.js` | Pure: attacks read from a stat block. Tested |
 | `combat/multiattack.js` | Pure: Multiattack reading. Tested |

@@ -101,13 +101,13 @@ A ruler on the TV is rejected: one-inch squares let players count or lay a tape,
 overlay breaks the Player's zero-UI rule. A ruler on the DM's own screen is dropped for now.
 
 ### Turn order on the TV · `REOPENED` (2026-11-09, narrows "The VTT line" and "A combat helper on the DM's screen", BACKLOG 290)
-Start fight on the fight table puts the open fight's initiative order on the TV as two sheets, one in the
-bottom-left corner and one in the top-right turned for the far side, each in a pool of haze drawn in the
-map's fog theme. Only the DM ends a fight: End fight takes it off, and nothing ends it by itself, as initiative
+Start fight on the fight table puts the open fight's initiative order on the TV as one chain of names
+separated by small diamonds, repeated at the three TV edges the DM does not sit at, each copy facing its edge,
+on mist drawn in the map's fog theme (6.1.0, replacing two sheets). Only the DM ends a fight: End fight takes it off, and nothing ends it by itself, as initiative
 without monsters is real (an avalanche, closing walls). Nothing about it is saved, so every start begins with no fight. The order is static: no current-turn marker and no Next turn button, so the DM has
 nothing more to keep up during a fight. Players are named. A monster reads "Monster", in red in every
-fog theme, and monsters that act back to back share one slot with a count ("Monster ×3"). The rest of
-the panel takes the map's fog theme. A monster added to or deleted from the fight shows on the TV at
+fog theme, and monsters that act back to back share one slot with a count ("Monster ×3"). The mist
+takes the map's fog theme. A monster added to or deleted from the fight shows on the TV at
 once. Allies always show; an enemy shows once it has an initiative typed and while above 0 HP, so unmet
 and dead monsters stay off the TV (2026-11-14, reverses the 2026-11-11 call that every row shows). The names are 2.7% of the TV's height, never tied to map zoom. It is the one exception
 to both entries above. Reason: the strongest demand found that crosses the line (seven request boards, a

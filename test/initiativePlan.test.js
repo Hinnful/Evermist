@@ -56,3 +56,42 @@ describe('initiativeSlots', () => {
   });
 });
 
+
+describe('initiativeChain', () => {
+  const { initiativeChain, initiativeEdges } = require('../src/combat/initiativePlan.js');
+  const names = ['Arya', 'Borin', 'Velena', 'Garret', 'Deira', 'Elvin', 'Freya', 'Grimm', 'Halvard', 'Ilse'];
+  const slotsOf = n => Array.from({ length: n }, (_, i) => (i % 3 === 1 ? { n: i + 1, count: 2 } : { n: i + 1, name: names[i % names.length] }));
+  const measure = s => (s.name != null ? s.name.length : 9) * 15;
+  const W = 1920, H = 1080;
+  const apart = (a, b) => a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1];
+
+  it('stands at every edge but the DM\'s own', () => {
+    assert.deepEqual(initiativeEdges(0), ['t', 'l', 'r']);
+    assert.deepEqual(initiativeEdges(270), ['b', 't', 'r']);
+    assert.deepEqual(initiativeChain(slotsOf(7), 90, W, H, measure).map(c => c.edge), ['b', 't', 'l']);
+  });
+
+  for (const n of [7, 15]) {
+    for (const seat of [0, 180, 270, 90]) {
+      it(n + ' slots, seat ' + seat + ': every slot once in order, no line past its edge\'s limit, copies apart', () => {
+        const copies = initiativeChain(slotsOf(n), seat, W, H, measure);
+        assert.equal(copies.length, 3);
+        for (const c of copies) {
+          const limit = c.len * (c.len === W ? 2 / 3 : 3 / 4);
+          const slots = c.lines.flatMap(l => l.items.filter(it => !it.sep).map(it => it.slot.n));
+          assert.deepEqual(slots, slotsOf(n).map(s => s.n));
+          let s = -1;
+          for (const l of c.lines) {
+            assert.ok(l.x1 - l.x0 <= limit + 1e-9, c.edge + ' line ' + l.li + ' is ' + (l.x1 - l.x0) + ' past ' + limit);
+            for (const it of l.items) { assert.ok(it.s >= s && it.s < 1); s = it.s; }
+          }
+          if (n === 15) assert.ok(c.lines.length > 1, c.edge + ' did not wrap 15 slots');
+          for (const l of c.lines.slice(0, -1)) assert.ok(l.items[l.items.length - 1].sep, 'a wrapped line does not end with a diamond');
+        }
+        for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+          assert.ok(apart(copies[i].box, copies[j].box), copies[i].edge + ' and ' + copies[j].edge + ' overlap');
+        }
+      });
+    }
+  }
+});

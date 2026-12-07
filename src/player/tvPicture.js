@@ -1,6 +1,7 @@
 'use strict';
-// tvPicture.js — a gallery picture on the TV: centred, the map dimmed behind it. Runs in the Player
-// window and in the two-map shell, which covers both halves. gallery.js sends it.
+// tvPicture.js — a gallery picture on the TV: two copies side by side over the dimmed map, the left facing the
+// bottom edge and the right turned 180° for the far side. Runs in the Player window and in the two-map shell,
+// which covers both halves. gallery.js sends it.
 // It comes and goes in patches of cloud noise on a canvas over the hidden img, which takes back
 // over once whole. A CSS mask swapped per frame flashes the bare picture while each one decodes.
 
@@ -45,40 +46,44 @@ function _tvPicDraw(s, t) {
     d[i * 4 + 3] = Math.min(1, Math.max(0, (e - f[i]) / TV_PIC_EDGE)) * 255;
   }
   s.field.g.putImageData(s.field.data, 0, 0);
-  const img = s.img, cv = img._cv, r = img.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  // The twin is laid out the same size, and it may not have decoded yet, so both canvases draw the left copy.
+  const img = s.img, r = img.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-  if (cv.width !== w || cv.height !== h) {
-    cv.width = w; cv.height = h;
-    cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
+  for (const cv of [img._cv, img._twin._cv]) {
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w; cv.height = h;
+      cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px';
+    }
+    const g = cv.getContext('2d');
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
+    g.drawImage(img, 0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in';
+    g.imageSmoothingEnabled = true;
+    g.drawImage(s.field.cv, 0, 0, w, h);
   }
-  const g = cv.getContext('2d');
-  g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, w, h);
-  g.drawImage(img, 0, 0, w, h);
-  g.globalCompositeOperation = 'destination-in';
-  g.imageSmoothingEnabled = true;
-  g.drawImage(s.field.cv, 0, 0, w, h);
 }
+
+const _tvPicPair = img => [img, img._twin];
+const _tvPicDrop = img => { URL.revokeObjectURL(img.src); _tvPicPair(img).forEach(i => i.removeAttribute('src')); };
 
 function _tvPicEnd(img) {
   img._tv = null;
-  img.style.visibility = '';
-  img._cv.style.display = 'none';
+  for (const i of _tvPicPair(img)) { i.style.visibility = ''; i._cv.style.display = 'none'; }
 }
 
 function _tvPicFrame(now) {
   const dt = Math.min(0.05, (now - (_tvPicLast || now)) / 1000);
   _tvPicLast = now;
   let busy = false;
-  for (const img of _tvPicLayer().querySelectorAll('img')) {
+  for (const img of _tvPicLayer().querySelectorAll('img.tvp-l')) {
     const s = img._tv;
     if (!s) continue;
     s.t = s.in ? Math.min(1, s.t + dt / TV_PIC_IN_S) : Math.max(0, s.t - dt / TV_PIC_OUT_S);
     if (s.in && s.t === 1) _tvPicEnd(img);
     else if (!s.in && s.t === 0) {
       _tvPicEnd(img);
-      img.removeAttribute('src');
-      URL.revokeObjectURL(s.url);
+      _tvPicDrop(img);
     } else {
       _tvPicDraw(s, s.t < .5 ? 2 * s.t * s.t : 1 - Math.pow(2 - 2 * s.t, 2) / 2);
       busy = true;
@@ -89,8 +94,7 @@ function _tvPicFrame(now) {
 
 function _tvPicRun(img, s) {
   img._tv = s;
-  img.style.visibility = 'hidden';
-  img._cv.style.display = '';
+  for (const i of _tvPicPair(img)) { i.style.visibility = 'hidden'; i._cv.style.display = ''; }
   _tvPicDraw(s, 0);
   if (!_tvPicLast) { _tvPicLast = performance.now(); requestAnimationFrame(_tvPicFrame); }
 }
@@ -100,11 +104,17 @@ function _tvPicLayer() {
   if (el) return el;
   el = document.createElement('div');
   el.id = 'tv-picture';
+  // Two pictures, one coming in while the other goes, each a left copy and its turned twin on the right.
   for (let i = 0; i < 2; i++) {
-    const img = document.createElement('img'), cv = document.createElement('canvas');
-    cv.style.display = 'none';
-    img._cv = cv;
-    el.append(img, cv);
+    const [img, twin] = ['tvp-l', 'tvp-r'].map(side => {
+      const im = document.createElement('img'), cv = document.createElement('canvas');
+      im.className = cv.className = side;
+      cv.style.display = 'none';
+      im._cv = cv;
+      el.append(im, cv);
+      return im;
+    });
+    img._twin = twin;
   }
   document.body.appendChild(el);
   return el;
@@ -115,9 +125,9 @@ function _tvPicLayer() {
 function _tvPicRetire(img) {
   if (!img.src) return;
   if (!img.naturalWidth || (!img._tv && img.style.visibility === 'hidden')) {
-    URL.revokeObjectURL(img.src); img.removeAttribute('src'); return;
+    _tvPicDrop(img); return;
   }
-  const s = img._tv || { t: 1, url: img.src, field: _tvPicField(img, (Math.random() * 1e6) | 0), img };
+  const s = img._tv || { t: 1, field: _tvPicField(img, (Math.random() * 1e6) | 0), img };
   s.in = false;
   _tvPicRun(img, s);
 }
@@ -132,19 +142,19 @@ function applyTvPicture(blob) {
     _tvPicShown = null;
     return;
   }
-  const [a, b] = el.querySelectorAll('img');
+  const [a, b] = el.querySelectorAll('img.tvp-l');
   const img = old === a ? b : a;
   if (img.src) URL.revokeObjectURL(img.src);
   img._tv = null;
-  img._cv.style.display = 'none';
-  img.style.visibility = 'hidden';
+  for (const i of _tvPicPair(img)) { i._cv.style.display = 'none'; i.style.visibility = 'hidden'; }
   _tvPicShown = img;
   const url = URL.createObjectURL(blob);
   img.onload = () => {
     if (_tvPicShown !== img) return;
     el.classList.add('up');
-    _tvPicRun(img, { t: 0, in: true, url, field: _tvPicField(img, (Math.random() * 1e6) | 0), img });
+    _tvPicRun(img, { t: 0, in: true, field: _tvPicField(img, (Math.random() * 1e6) | 0), img });
     if (old) _tvPicRetire(old);
   };
   img.src = url;
+  img._twin.src = url;
 }
