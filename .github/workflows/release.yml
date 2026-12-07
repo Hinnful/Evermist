@@ -10,7 +10,7 @@ name: Build & Release
 # users stay on the last release and never see that anything happened.
 #
 # ⚠ MAIN IS PROTECTED and requires this workflow's `verify` job's check, shown as "Unit tests and lint",
-# so a commit it never ran on cannot be pushed to main by anyone. The branch is the only way in. /commit carries the steps.
+# so a commit it never ran on cannot be pushed to main by anyone. The branch is the only way in. /release carries the steps.
 #
 # Rollback is not a revert: delete the release and its tag, and `allowDowngrade` in
 # electron/updates.js walks installed copies back through their own Restart button.
@@ -100,7 +100,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: node tools/check-release.js "$BRANCH"
 
-      # The same mechanical rules /commit checks, once more on the words that will be published.
+      # The same mechanical rules /release checks, once more on the words that will be published.
       - name: Do the release notes pass their checker?
         if: steps.check.outputs.release == 'true'
         run: |
@@ -310,7 +310,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0   # the notes are read off an older commit when a red gate pushed one on top
 
-      # ONE VERSION IS ONE COMMIT, and that commit's message IS the release note. /commit writes
+      # ONE VERSION IS ONE COMMIT, and that commit's message IS the release note. /release writes
       # it under the public-text rules for exactly this reason.
       # ⚠ Read the notes off the newest commit titled "<version> - ", never off HEAD and never off the
       # commit that first set the version. A red gate fixed by a commit on top leaves HEAD holding a rig

@@ -1,8 +1,9 @@
 'use strict';
 
-// shipRules.js - the pure verdicts behind ship.js, check-notes.js and the release-checklist hooks.
-// Each returns an error string, or null when the rule holds. No disk, no git, no clock.
+// shipRules.js - the pure verdicts behind ship.js and check-notes.js, and the run folder they share with the
+// harness plugin. Each verdict returns an error string, or null when the rule holds. No disk, no git, no clock.
 
+const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const path = require('path');
 
@@ -26,16 +27,21 @@ function bump(version, kind) {
   return kind === 'major' ? `${M + 1}.0.0` : kind === 'minor' ? `${M}.${m + 1}.0` : `${M}.${m}.${p + 1}`;
 }
 
-// The folder a session keeps its run state in; ids reach it from a hook's stdin and from the env.
-const runDir = (root, id) => path.join(root, '.claude', 'commit', 'runs', String(id || 'local'));
+// The checkout that holds every session's run folder: always the MAIN checkout, whichever worktree a session works
+// in, so a yes the plugin's hook recorded and one this folder's scripts read land in the same place.
+function mainCheckout(cwd) {
+  try {
+    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+      cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return path.dirname(common);
+  } catch {
+    return null;
+  }
+}
 
-// Every id this session may be known by: a hook's stdin id and the env id are meant to match.
-const sessionIds = (payload, env) => Array.from(new Set([payload && payload.session_id, env && env.CLAUDE_CODE_SESSION_ID].filter(Boolean)));
-
-// ⚠ UserPromptSubmit also fires for a subagent's hand-back, a task notification and an app event, and
-// none of those is the DM: counting them let a finishing subagent approve the notes.
-const NOT_THE_DM = /^\s*(?:<system-reminder>\s*)?(?:Another Claude session sent a message|<agent-message|<task-notification|\[SYSTEM NOTIFICATION|<ci-monitor-event|<side-sessions-event|<scheduled-task)/;
-const isFromDm = (prompt) => typeof prompt === 'string' && prompt.trim() !== '' && !NOT_THE_DM.test(prompt);
+// The harness plugin's run folder for a session: it writes last-user-message, notes.txt and notes-passed.json there.
+const runDir = (root, id) => path.join(root, '.harness', 'runs', String(id || 'local').replace(/[^\w-]/g, ''));
 
 // The DM's yes: notes that passed the checker unchanged, then a message of theirs after that.
 // An amend touching nothing that ships carries a fix, not new news, so it needs no yes.
@@ -132,4 +138,4 @@ function prStep({ open, ownBranch, branch, title, bodyFile }) {
   return { run: 'gh pr close ' + open.number + ' --comment ' + shq('Superseded by a pull request this session opens, so its CI monitor can be armed.') + ' && ' + create };
 }
 
-module.exports = { renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, runDir, sessionIds, isFromDm, yesCheck, backlogCheck, disclosureCheck, isTestEdit };
+module.exports = { renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, mainCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };

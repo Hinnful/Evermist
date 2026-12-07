@@ -1,9 +1,9 @@
 'use strict';
 
-// The local gate, stamped with the app's files it ran on. /commit runs this file; it runs the same checks the release
-// gate runs in CI, here on the working files: `npm test`, lint, the size guards, the components page through
-// board-check, and the rig's blocker set at low priority. A clean run writes the stamp, and ship.js refuses a release
-// whose app files changed since. CI adds the packaged app and the other platforms.
+// The local gate, stamped with the app's files it ran on. `/release` runs it as `release.gate`; it runs the same
+// checks the release gate runs in CI, here on the working files: `npm test`, lint, the size guards, the components
+// page through board-check, and the rig's blocker set at low priority. A clean run writes the stamp, and ship.js
+// refuses a release whose app files changed since. CI adds the packaged app and the other platforms.
 //
 //   node .claude/commit/gateStamp.js
 //
@@ -13,8 +13,7 @@ const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { runRoot } = require('./runRoot.js');
-const { runDir } = require('./shipRules.js');
+const { mainCheckout, runDir } = require('./shipRules.js');
 
 // Rewritten by every npm test and rig run, and changes no screen.
 const SKIP = new Set(['src/ui/changelogData.js']);
@@ -62,7 +61,7 @@ function main() {
     // npm test and the rig regenerate the What's new list, which is never committed.
     spawnSync('git', ['checkout', '--', 'src/ui/changelogData.js'], { cwd: root, stdio: 'ignore' });
   }
-  const run = runDir(runRoot(root) || root, process.env.CLAUDE_CODE_SESSION_ID);
+  const run = runDir(mainCheckout(root) || root, process.env.CLAUDE_CODE_SESSION_ID);
   fs.mkdirSync(run, { recursive: true });
   fs.writeFileSync(path.join(run, STAMP), JSON.stringify({ time: new Date().toISOString(), hash: appHash(root), times }) + '\n');
   console.log('gate: clean (' + times.join(', ') + '), stamped for ship.js');

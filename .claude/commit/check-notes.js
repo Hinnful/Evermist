@@ -1,15 +1,14 @@
 'use strict';
 
 // check-notes.js - refuses release notes that break a rule a machine can check.
-// Usage: node .claude/commit/check-notes.js [notes-file]   (default: this session's runs/<id>/notes.txt)
+// Usage: node .claude/commit/check-notes.js [notes-file]   (default: this session's .harness/runs/<id>/notes.txt)
 // With no file (a session, not CI) a pass is stamped for ship.js's yes-check,.
 
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { notesHash, runDir } = require('./shipRules.js');
-const { runRoot } = require('./runRoot.js');
+const { notesHash, mainCheckout, runDir } = require('./shipRules.js');
 
 const RULES = path.join(__dirname, 'notes.md');
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -115,7 +114,7 @@ function notesFaults(text, { filler, privateWords = [], names = [], allowed = []
 async function main() {
   const session = !process.argv[2];
   const id = process.env.CLAUDE_CODE_SESSION_ID || 'local';
-  const file = process.argv[2] || path.join(runDir(runRoot() || path.join(__dirname, '..', '..'), id), 'notes.txt');
+  const file = process.argv[2] || path.join(runDir(mainCheckout() || path.join(__dirname, '..', '..'), id), 'notes.txt');
   const rulesText = fs.readFileSync(RULES, 'utf8');
   const filler = wordList(rulesText, 'filler-words');
   const privateWords = wordList(rulesText, 'private-words');

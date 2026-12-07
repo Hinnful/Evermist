@@ -1,6 +1,6 @@
 'use strict';
 
-// /commit's enforcement: the verdicts behind ship.js, check-notes.js and the release hooks. Each
+// The release path's enforcement: the verdicts behind ship.js and check-notes.js. Each
 // refusal is asserted both ways, a case that is refused and the nearest case that is not.
 
 const { describe, it } = require('node:test');
@@ -8,41 +8,6 @@ const assert = require('node:assert/strict');
 const rules = require('../.claude/commit/shipRules.js');
 const { notesFaults, namesFromCampaign } = require('../.claude/commit/check-notes.js');
 const { verdict, makesTag } = require('../.claude/hooks/guard-ship.js');
-const { markerFor } = require('../.claude/hooks/record-markers.js');
-const { remaining, decide, MAX_BLOCKS } = require('../.claude/hooks/stop-checklist.js');
-const { isPackaged } = require('../tools/build-files.js');
-
-const T0 = Date.parse('2026-10-30T10:00:00Z');
-const stamp = (text) => ({ time: new Date(T0).toISOString(), hash: rules.notesHash(text) });
-const NOTES = '4.15.0 - Something new\nIntro line\n\n* A point\n';
-
-describe('ship.js yes-check', () => {
-  const base = { stamp: stamp(NOTES), currentHash: rules.notesHash(NOTES), lastUserMs: T0 + 1000, amend: false, paths: ['src/ui/dock.js'], isPackaged };
-
-  it('passes when the notes passed unchanged and the DM wrote after', () => {
-    assert.equal(rules.yesCheck(base), null);
-  });
-  it('refuses notes that never passed the checker', () => {
-    assert.match(rules.yesCheck({ ...base, stamp: null }), /check-notes/);
-  });
-  it('refuses notes edited after they passed', () => {
-    assert.match(rules.yesCheck({ ...base, currentHash: rules.notesHash(NOTES + 'x') }), /changed after/);
-  });
-  it('refuses when the DM has not written since the notes passed', () => {
-    assert.match(rules.yesCheck({ ...base, lastUserMs: T0 - 1 }), /new message/);
-    assert.match(rules.yesCheck({ ...base, lastUserMs: T0 }), /new message/);
-    assert.match(rules.yesCheck({ ...base, lastUserMs: NaN }), /new message/);
-  });
-  it('does not mind a CRLF save of the same notes', () => {
-    assert.equal(rules.notesHash(NOTES), rules.notesHash(NOTES.replace(/\n/g, '\r\n')));
-  });
-  it('lets an amend that ships nothing skip the yes, and holds one that does', () => {
-    const noYes = { ...base, stamp: null, amend: true };
-    assert.equal(rules.yesCheck({ ...noYes, paths: ['tools/rig/run.js', 'test/x.test.js'] }), null);
-    assert.match(rules.yesCheck({ ...noYes, paths: ['tools/rig/run.js', 'src/ui/dock.js'] }), /check-notes/);
-    assert.match(rules.yesCheck({ ...noYes, paths: [] }), /check-notes/);
-  });
-});
 
 describe('ship.js backlog and disclosure checks', () => {
   it('refuses a new release without the backlog, and passes with it or the flag', () => {
@@ -162,46 +127,10 @@ describe('guard-ship', () => {
   });
 });
 
-describe('release checklist hooks', () => {
-  const pushed = { summary: '4.15.0 - Something new', branch: 'release/4.15.0', time: '2026-10-30T10:00:00.000Z' };
-  const after = (text) => ({ time: '2026-10-30T10:05:00.000Z', text });
-
-  it('names a marker only for the calls that leave one', () => {
-    assert.deepEqual(markerFor('mcp__ccd_pr__set_monitor', { auto_fix: true }), { file: 'monitor-armed', text: 'armed' });
-    assert.equal(markerFor('mcp__ccd_pr__set_monitor', { auto_fix: false }), null);
-    assert.deepEqual(markerFor('mcp__ccd_session_mgmt__set_session_title', { title: 'T' }), { file: 'renamed', text: 'T' });
-    assert.equal(markerFor('Bash', { command: 'ls' }), null);
-  });
-  it('lists what is left after a push, and nothing once both are done', () => {
-    assert.equal(remaining(pushed, null, null).length, 2);
-    assert.match(remaining(pushed, null, after(pushed.summary))[0], /arm the CI monitor/);
-    assert.match(remaining(pushed, after('armed'), null)[0], /rename the chat to: 4\.15\.0 - Something new/);
-    assert.deepEqual(remaining(pushed, after('armed'), after(pushed.summary)), []);
-  });
-  it('wants the markers again when they predate the push or carry another title', () => {
-    const old = { time: '2026-10-30T09:00:00.000Z', text: 'armed' };
-    assert.equal(remaining(pushed, old, { ...old, text: pushed.summary }).length, 2);
-    assert.equal(remaining(pushed, after('armed'), after('Another title')).length, 1);
-  });
-  it('is quiet when nothing was pushed', () => {
-    assert.deepEqual(remaining(null, null, null), []);
-  });
-  it('blocks up to the limit, then lets go', () => {
-    const todo = ['x'];
-    assert.equal(decide(todo, 0), 'block');
-    assert.equal(decide(todo, MAX_BLOCKS - 1), 'block');
-    assert.equal(decide(todo, MAX_BLOCKS), 'release');
-    assert.equal(decide([], 0), 'quiet');
-  });
-  it('reads the same ids from a hook payload and the environment', () => {
-    assert.deepEqual(rules.sessionIds({ session_id: 'a' }, { CLAUDE_CODE_SESSION_ID: 'a' }), ['a']);
-    assert.deepEqual(rules.sessionIds({ session_id: 'a' }, { CLAUDE_CODE_SESSION_ID: 'b' }), ['a', 'b']);
-    assert.deepEqual(rules.sessionIds({}, {}), []);
-  });
-
+describe('ship.js pull request', () => {
   it('hands the session a pull request command that survives quotes in the Summary', () => {
-    assert.equal(rules.prCreateCommand('change/x', "The DM's map", '.claude\\commit\\runs\\a\\pr-body.md'),
-      "gh pr create --base main --head 'change/x' --title 'The DM'\\''s map' --body-file '.claude/commit/runs/a/pr-body.md'");
+    assert.equal(rules.prCreateCommand('change/x', "The DM's map", '.harness\\runs\\a\\pr-body.md'),
+      "gh pr create --base main --head 'change/x' --title 'The DM'\\''s map' --body-file '.harness/runs/a/pr-body.md'");
   });
 
   it('keeps a pull request only when this session pushed its branch, so the monitor can be armed', () => {
@@ -211,16 +140,6 @@ describe('release checklist hooks', () => {
     assert.match(rules.prStep({ ...base, open, ownBranch: null }).run, /^gh pr close 127 --comment '.+' && gh pr create --base main --head 'release\/5\.3\.0'/);
     assert.match(rules.prStep({ ...base, open, ownBranch: 'release/5.2.2' }).run, /^gh pr close 127 /);
     assert.equal(rules.prStep({ ...base, open: null, ownBranch: null }).run.startsWith('gh pr create'), true);
-  });
-
-  it('counts only the DM\'s own messages as a possible yes', () => {
-    assert.equal(rules.isFromDm('yes, push it'), true);
-    assert.equal(rules.isFromDm('Another Claude session sent a message:\n<agent-message from="x">done</agent-message>'), false);
-    assert.equal(rules.isFromDm('<task-notification>\n<status>completed</status>'), false);
-    assert.equal(rules.isFromDm('[SYSTEM NOTIFICATION - NOT USER INPUT]'), false);
-    assert.equal(rules.isFromDm('<system-reminder>\n[SYSTEM NOTIFICATION - NOT USER INPUT]\n<task-notification>'), false);
-    assert.equal(rules.isFromDm('<ci-monitor-event>red</ci-monitor-event>'), false);
-    assert.equal(rules.isFromDm(''), false);
   });
 });
 
@@ -270,28 +189,6 @@ describe('ship.js parallel releases', () => {
     assert.equal(rules.bump('5.22.2', 'patch'), '5.22.3');
     assert.equal(rules.bump('5.22.2', 'minor'), '5.23.0');
     assert.equal(rules.bump('5.22.2', 'major'), '6.0.0');
-  });
-});
-
-describe('run folders', () => {
-  const { execFileSync } = require('child_process');
-  const fs = require('fs');
-  const os = require('os');
-  const path = require('path');
-  const { runRoot } = require('../.claude/commit/runRoot.js');
-  it('resolve to the main checkout from a worktree', () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'runroot-'));
-    const g = (...a) => execFileSync('git', a, { cwd: repo, stdio: 'pipe' });
-    g('init', '-q'); g('-c', 'user.name=a', '-c', 'user.email=a@b', 'commit', '-q', '--allow-empty', '-m', 'x');
-    const wt = repo + '-wt';
-    g('worktree', 'add', '-q', '--detach', wt);
-    try {
-      assert.equal(fs.realpathSync(runRoot(wt)), fs.realpathSync(repo));
-      assert.equal(fs.realpathSync(runRoot(repo)), fs.realpathSync(repo));
-    } finally {
-      g('worktree', 'remove', '--force', wt);
-      fs.rmSync(repo, { recursive: true, force: true });
-    }
   });
 });
 

@@ -1,8 +1,8 @@
 # CLAUDE.md
 
 The technical rulebook: what you must never do to the code, the build and the DM's machine. Rules only,
-imperative, one clause of reason at most. How we work is in `.claude/rules/process.md`, which loads with this
-file in every session; its table says which other document to read, and when. A test keeps each file under
+imperative, one clause of reason at most. How we work is the harness plugin's process plus `.claude/rules/process.md`,
+Evermist's own part; their tables say which other document to read, and when. A test keeps each file under
 200 lines.
 
 **A doc grows only by a decision.** Add a rule here only after trying to tighten or relocate an existing one;
@@ -113,8 +113,8 @@ separate OS window, and closing one desyncs the page's focus beyond any in-page 
 - **Only pure functions exported via `module.exports`**, never DOM-coupled code such as `render.js`, or
   `fog.js` (pixel output); pure fog logic extends `fogGeometry.js`.
 
-Fail-open hooks in `.claude/settings.json` guard the screen, rig sets, stashes and shipping, name the skill and
-ratchet the inline script and this file. Every other house rule is a test, and each failure says how to fix it.
+Fail-open hooks guard the screen, rig sets, stashes and shipping, name the skill and ratchet the inline script and
+this file. Every other house rule is a test, and each failure says how to fix it.
 
 ## Conventions
 

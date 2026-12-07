@@ -2,7 +2,7 @@
 'use strict';
 
 /*
- * Ship guard - publishing goes through /commit and nowhere else. Refuses a push, a merge of the
+ * Ship guard - publishing goes through /release and nowhere else. Refuses a push, a merge of the
  * pull request, a new tag and a release edit typed into a shell.
  *
  * WHY A HOOK: ship.js pushes from inside node, which no hook sees, so every `git push` a model types
@@ -82,14 +82,14 @@ function main() {
   const p = readStdin();
   const rerun = typeof (p.tool_input && p.tool_input.command) === 'string' ? (() => { try { return rerunRefusal(p.tool_input.command); } catch { return null; } })() : null;
   if (rerun) {
-    process.stderr.write('SHIP GUARD - refused: ' + rerun + '.\n\nOnly a job GitHub never started (no steps, no runner) is rerun, and at most twice per run\n(.claude/commit/red-gate.md).\n');
+    process.stderr.write('SHIP GUARD - refused: ' + rerun + '.\n\nOnly a job GitHub never started (no steps, no runner) is rerun, and at most twice per run\n(the harness process, "Shipping").\n');
     process.exit(2);
   }
   const what = verdict(p);
   if (!what) process.exit(0);
   process.stderr.write(
     'SHIP GUARD - refused: ' + what + '.\n\n' +
-      'Nothing is pushed, merged, tagged or released by hand. /commit does it: `node .claude/commit/ship.js`\n' +
+      'Nothing is pushed, merged, tagged or released by hand. /release does it: `node .claude/commit/ship.js`\n' +
       'pushes a release/** or change/** branch and opens the pull request, and the release workflow lands\n' +
       'main, tags and publishes once the gate is green. To pull a release back use /rollback, which runs\n' +
       'tools/rollback.js. If a push is truly needed outside both, say so and let the DM decide.\n'

@@ -28,7 +28,7 @@ on it, it goes to DECISIONS.md or nowhere.
 - Line numbers drift. Re-grep before acting.
 - Version state lives in one place below. `git tag --list` alone shows only LOCAL tags, which
   once cost a day of believing a shipped release was unreleased.
-- This file is `docs/BACKLOG.md`, the public list of open work. `/brief` reads it and `/commit`
+- This file is `docs/BACKLOG.md`, the public list of open work. `/pick` reads it and `/release`
   writes it.
 - **Every doc this file points at has a guard hook** (2026-08-10). If one fires while you are
   filing, its message says what to fix and whether to fix it now; follow that rather than
@@ -144,9 +144,9 @@ the four themes one at a time while the page is idle, or lighter theme programs.
 **Polish · Home page**
 
 ### 335. Judge the unit tests on a month of recorded reds
-Due around 2027-01-06. `record-test-reds.js` logs every unit test that fails during work in the main checkout's
-`.claude/private/test-reds.jsonl`. Count the real catches per test file (`testEdited` false, the fix in app code), then
-list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
+Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in
+the main checkout's `.harness/test-reds.jsonl`. Count the real catches per test file (`testEdited` false, the fix in
+app code), then list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
 **Upkeep**
 
 ---

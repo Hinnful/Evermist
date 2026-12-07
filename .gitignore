@@ -33,11 +33,10 @@ evermist-data/
 # Claude Code machine-local settings
 .claude/settings.local.json
 
-# /commit's per-run state: where a stopped run resumes, and the notes awaiting a yes
-.claude/commit/run.json
+# The harness plugin's per-session run state (the notes awaiting a yes, the gate stamp) and its test-reds log
+.harness/
+# The run folders from before the harness plugin owned them, kept on disk as an archive
 .claude/commit/runs/
-.claude/commit/notes.txt
-.claude/commit/disclosure.txt
 
 # Private working files: specs, design prototypes, personal fixtures, archived memory
 .claude/private/

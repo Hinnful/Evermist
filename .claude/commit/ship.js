@@ -1,6 +1,7 @@
 'use strict';
 
-// ship.js - /commit's tail: commit, the branch rules, push, pull request.
+// ship.js - Evermist's release path: commit, the branch rules, push, pull request. The plugin's `/release` runs it on
+// the DM's yes, as `release.ship` in .claude/harness.json, with the arguments it was given.
 // Usage: node .claude/commit/ship.js [--slug <name>] [--amend] [--no-backlog] [--accept <spec>]... -- <path>...
 // An untagged version goes to release/<version>; anything else to change/<slug>.
 // Every stage checks whether it is already done, so a re-run after a stop repeats nothing.
@@ -10,21 +11,18 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const rules = require('./shipRules.js');
-const { runRoot } = require('./runRoot.js');
 const { isApp, appHash, STAMP: GATE_STAMP } = require('./gateStamp.js');
 const { isPackaged } = require('../../tools/build-files.js');
 
 // The repo is the one this is run in, never the one this file sits in: a test copy of the
 // script run from its real path would otherwise commit and push in the real repo.
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const DIR = path.join(ROOT, '.claude', 'commit');
 // Each session keeps its own run folder, in the main checkout whatever worktree this runs in: one shared
 // notes.txt let a second session overwrite or resume the first's release.
-const RUN = rules.runDir(runRoot(ROOT) || ROOT, process.env.CLAUDE_CODE_SESSION_ID);
+const RUN = rules.runDir(rules.mainCheckout(ROOT) || ROOT, process.env.CLAUDE_CODE_SESSION_ID);
 const STAMP = path.join(RUN, 'notes-passed.json');
 const PUSHED = path.join(RUN, 'pushed.json');
-const LEGACY_NOTES = path.join(DIR, 'notes.txt');
-const NOTES = fs.existsSync(path.join(RUN, 'notes.txt')) || !fs.existsSync(LEGACY_NOTES) ? path.join(RUN, 'notes.txt') : LEGACY_NOTES;
+const NOTES = path.join(RUN, 'notes.txt');
 
 // Node on Windows runs the real gh.exe even with a stub earlier on PATH, so a test swaps gh here.
 const GH = process.env.EVERMIST_GH ? [process.execPath, process.env.EVERMIST_GH] : ['gh'];

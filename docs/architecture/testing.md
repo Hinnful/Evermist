@@ -87,20 +87,20 @@ ever seen a pass, which is not the same as working.
 
 | Check | Runs | Enforces |
 |---|---|---|
-| Guard hooks in `.claude/hooks/` | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill and docs-map hints (`docs/DECISIONS.md`), the screen, rig sets while building, stashes |
+| Guard hooks in `.claude/hooks/` and the harness plugin's | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill and docs-map hints (`docs/DECISIONS.md`), the screen, rig sets while building, stashes |
 | `tools/check-guards.js` | CI, every push | The blocking guards over the whole tree, whoever edited it |
-| `npm test` | CI, every push; `/commit` | App logic, packaging, and the prose rules in `test/rules.test.js` |
+| `npm test` | CI, every push; `/release` | App logic, packaging, and the prose rules in `test/rules.test.js` |
 | `tools/check-release.js` | CI, `decide` | Branch, version and release-title agreement |
-| `tools/check-guards.js` | `/commit` | The same guards CI runs, before the push |
-| The rig's blocker set | CI on three platforms, every one blocking; `/commit`'s local gate first | The app starts, preps a map, runs a table session and keeps the DM's work |
-| `test/designSystem.test.js` | CI, every push; `/commit` | Colours, radii, type sizes, gaps and atom sizes against `.claude/rules/design-system.md` |
-| `test/designSystem.test.js`, components | CI, every push; `/commit` | An atom's own properties set only in `components.css`, every `<button>` built as a component, no few-pixel nudges (shrink-only allowances in `test/designSystem.allow.json`) |
-| The local gate (`.claude/commit/gateStamp.js`) | `/commit`, every release that changes the app; `ship.js` refuses one without a clean run on its files. The components page also runs in CI's Components page job, on one runner with Noto Sans pinned | `npm test`, lint, the size guards, the blocker set at low priority, and the components page (`tools/specimen.html`, every component in every variant and class-driven state) through `board-check`, in under a minute: one text size per row and no capless glyph as text; on the rendered pixels, averaged over where the page can land, icons, plates and switches within 0.25px of the capitals and texts of one size on one baseline; a page that logs an error fails |
+| `tools/check-guards.js` | `/release` | The same guards CI runs, before the push |
+| The rig's blocker set | CI on three platforms, every one blocking; `/release`'s local gate first | The app starts, preps a map, runs a table session and keeps the DM's work |
+| `test/designSystem.test.js` | CI, every push; `/release` | Colours, radii, type sizes, gaps and atom sizes against `.claude/rules/design-system.md` |
+| `test/designSystem.test.js`, components | CI, every push; `/release` | An atom's own properties set only in `components.css`, every `<button>` built as a component, no few-pixel nudges (shrink-only allowances in `test/designSystem.allow.json`) |
+| The local gate (`.claude/commit/gateStamp.js`) | `/release`, every release that changes the app; `ship.js` refuses one without a clean run on its files. The components page also runs in CI's Components page job, on one runner with Noto Sans pinned | `npm test`, lint, the size guards, the blocker set at low priority, and the components page (`tools/specimen.html`, every component in every variant and class-driven state) through `board-check`, in under a minute: one text size per row and no capless glyph as text; on the rendered pixels, averaged over where the page can land, icons, plates and switches within 0.25px of the capitals and texts of one size on one baseline; a page that logs an error fails |
 | The rig's observer (`tools/rig/look.js`) | Every rig run, on every DM window | `LOOK:` lines, never a failure: clipped text, a surface within 8px of the window's edge or past it, a covered control, a `<button>` or `<input>` with no component class |
 | `guard-board.js` (`tools/board-check.js`) | Every Artifact publish of a page that links `src/css/` | A mockup board's rows against the same alignment checks as the look check, in a window that never shows; a faulty board is refused with its rows named, so the DM sees only clean boards and has nothing to do |
-| `check-notes.js` | `/commit` | Release-note mechanics |
-| `guard-builder.js` | Every builder launch | A brief's four fields, an `Accept:` of what the DM does → sees |
-| `ship.js --accept` | `/commit`, every release | Every DoD line of every shipped spec marked as proven, user lines written as does → sees |
+| `check-notes.js` | `/release` | Release-note mechanics |
+| The plugin's builder guard | Every builder launch | A brief's four fields, an `Accept:` of what the DM does → sees |
+| `ship.js --accept` | `/release`, every release | Every DoD line of every shipped spec marked as proven, user lines written as does → sees |
 | `permissions.deny` in `.claude/settings.json` | Always | No Chrome browser tool |
 
 A habit that keeps slipping earns a check in this table.

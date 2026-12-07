@@ -23,7 +23,7 @@ it. Typical questions:
 
 **While building, a run is one scenario, never a set.** A set on every small change queued behind
 itself and turned each edit into minutes of waiting. `guard-rig.js` refuses a list of names and a
-bare run; `blockers` or `launch` at `--low-priority` is for `/commit` or when the DM asks. Nothing
+bare run; `blockers` or `launch` at `--low-priority` is for `/release` or when the DM asks. Nothing
 the rig reports while building blocks the work.
 
 **On a Windows desktop, the rig stays a last resort.** Its windows can reach the DM's screen there, so
@@ -35,7 +35,7 @@ through `xvfb-run -a` as `rig.yml` does.
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
 builds the packaged app and runs `blockers` on Windows and Mac (`scenarios/blockers/`: example-map, keeps-work,
 launch, prep, table-session) and `launch` alone on Linux. All three block: a red means no tag, no
-release and no installers. `/commit` runs the same blocker set first, on the working files at low priority, inside
+release and no installers. `/release` runs the same blocker set first, on the working files at low priority, inside
 its local gate (`.claude/commit/gateStamp.js`), so a red costs about four minutes here rather than a whole gate there.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or

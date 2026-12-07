@@ -13,7 +13,7 @@ The destination follows the question it answers:
 - *What is the product, what will it never do?* → `docs/PRODUCT.md`. Declarative.
 - *Why does the working process have this shape?* → `docs/decisions/process.md`. Past tense.
 - *How does the process run now?* → `.claude/rules/process.md`, rules only and under 200 lines;
-  how the pipeline and `/commit` run → `docs/architecture/releases.md`. Present tense.
+  how the pipeline and `/release` run → `docs/architecture/releases.md`. Present tense.
 
 One heading, a status tag from the file's own vocabulary, at most a short paragraph. `npm test`
 (`test/houseRules.test.js`) rejects an untagged entry and one over 14 lines. A style preference is a rule, and rules go to

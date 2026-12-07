@@ -64,7 +64,7 @@ const TIMEOUT_PER_SCENARIO_MS = 150000;
 const SCENARIO_TIMEOUT_MS = 900000;
 
 // ⚠ A FAILED SCENARIO RUNS AGAIN, ONCE, in a fresh app on a fresh profile. Pass on the rerun and the
-// run does not fail: the scenario is recorded as a flake (a ::warning, a summary line) and /commit's monitor counts them. Fail twice and the failure stands.
+// run does not fail: the scenario is recorded as a flake (a ::warning, a summary line) and /release's monitor counts them. Fail twice and the failure stands.
 // Capped per run, so an app that is simply broken doubles nothing past the third scenario.
 const MAX_RERUNS = 3;
 

@@ -45,16 +45,14 @@ for (const record of git(['log', '--pretty=format:%ad' + UNIT + '%s' + UNIT + '%
   entries.push(entry);
 }
 
-// A bump has no release commit until /commit makes one, so a local run lists the bumped version
+// A bump has no release commit until `/release` makes one, so a local run lists the bumped version
 // from the pending notes. CI skips this: there the commit exists, and a missing one is a fault.
 if (!process.env.CI && !entries.some(e => e.version === version)) {
-  // Any session's run folder may hold the pending notes, and so may the shared file it replaced.
-  const dir = path.join(ROOT, '.claude', 'commit');
-  // Run folders live in the main checkout, whichever worktree this runs in.
-  const runsDir = path.join(require('../.claude/commit/runRoot').runRoot(ROOT) || ROOT, '.claude', 'commit', 'runs');
+  // Any session's run folder may hold the pending notes; run folders live in the main checkout.
+  const runsDir = path.join(require('../.claude/commit/shipRules').mainCheckout(ROOT) || ROOT, '.harness', 'runs');
   const runs = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).map(r => path.join(runsDir, r, 'notes.txt')) : [];
   const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace(/\r/g, '').trim().split('\n') : [];
-  const lines = runs.concat(path.join(dir, 'notes.txt')).map(read)
+  const lines = runs.map(read)
     .find(l => { const m = (l[0] || '').match(RELEASE); return m && m[1] === version; }) || [];
   const m = (lines[0] || '').match(RELEASE);
   const pending = !!m;
@@ -66,6 +64,9 @@ if (!entries.length) {
   console.error('build-changelog: no release commits found — refusing to write an empty changelog');
   process.exit(1);
 }
+
+// Tracked from before it was ignored, so every write would read as an uncommitted edit without this.
+try { git(['update-index', '--skip-worktree', 'src/ui/changelogData.js']); } catch { /* not a checkout */ }
 
 const body = entries.map(e => '  ' + JSON.stringify(e) + ',').join('\n');
 

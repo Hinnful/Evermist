@@ -72,7 +72,7 @@ function runsIn(p) {
 
 // Null when a builder may run these looks, having run `used` already; otherwise the refusal.
 function builderVerdict(p, used) {
-  if (!p || p.agent_type !== 'builder') return null;
+  if (!p || !/^(harness:)?builder$/.test(String(p.agent_type || ''))) return null;
   const n = runsIn(p);
   if (!n || used + n <= BUILDER_RUNS) return null;
   return 'rig run ' + (used + 1) + ' for this builder; the cap is ' + BUILDER_RUNS;
@@ -91,7 +91,7 @@ function rigRunsGoing() {
 }
 
 function countBuilderRuns(p) {
-  if (!p || p.agent_type !== 'builder' || !p.agent_id) return null;
+  if (!p || !/^(harness:)?builder$/.test(String(p.agent_type || '')) || !p.agent_id) return null;
   const file = path.join(os.tmpdir(), 'evermist-builder-rig-' + String(p.agent_id).replace(/[^\w-]/g, '') + '.txt');
   let used = 0;
   try { used = Number(fs.readFileSync(file, 'utf8')) || 0; } catch { /* first run */ }

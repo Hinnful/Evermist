@@ -181,7 +181,7 @@ trim-both cap alphabetic`), and the plate centres on the row; a row centres its 
 text trimmed to its capitals, never a pixel nudge. A glyph with no capitals beside text (✓ › → × + ·, an arrow key) is
 an icon from `icons.js`, which centres by its box, never a text character or CSS `content`. A button, a link and every
 atom below are box items, filled or not: their text is not a bare text. The components hold this rule, and the
-components page (`tools/specimen.html`) proves it at `/commit`: `node tools/board-check.js tools/specimen.html` fails a
+components page (`tools/specimen.html`) proves it at `/release`: `node tools/board-check.js tools/specimen.html` fails a
 row whose bare texts are more than 1.5× apart in size or that writes a capless glyph as text (`lib.alignSweep`), and,
 read off 4x screenshots (`lib.inkSweep`) averaged over where the row can land, a row whose texts' baselines differ by
 more than one device pixel, or whose box, icon or glyph stands more than 0.25px off the main text's capitals (or a

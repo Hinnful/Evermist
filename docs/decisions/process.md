@@ -15,6 +15,14 @@ ledgers (`test/houseRules.test.js`).
 
 ---
 
+### The process moved into the harness plugin; Evermist keeps its release path · `SETTLED` (2026-12-07)
+The generic loop (`/brief`, `/spec`, `/commit`, `/redteam`, the builder, filer and scout agents, the mockup and
+research skills and their hooks) now ships as the harness plugin, so other projects run the same process. `/pick`
+replaces `/brief` and `/release` replaces `/commit`. Evermist keeps what is its own: the gate stamp, its notes rules,
+`ship.js` and the CI release, its screen, rig, ship, board and blob guards, `/rollback`, and
+`.claude/rules/process.md`; `.claude/harness.json` points the plugin at them. Failing tests are now logged by a
+`node --test` reporter inside `npm test`, because the hook that logged them never fired in desktop sessions.
+
 ### The main session hands reading to `scout` and edits boards in place · `SETTLED` (2026-12-03)
 A month of main-session transcripts (81 sessions) showed half passing 400K tokens of context and 13 passing 700K.
 About 40% of it was code read directly (whole files, grep, diffs), 12% mockup boards rewritten whole per revision,

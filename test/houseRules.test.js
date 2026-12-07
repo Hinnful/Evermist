@@ -9,8 +9,24 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const lib = require('../.claude/hooks/guard-lib.js');
-const { OWNERS } = require('../.claude/hooks/guard-skill-hint.js');
 const ALLOW = require('./houseRules.allow.json');
+// The harness plugin's skill hint reads `skillHints` and the DECISIONS.md table; CI cannot reach the plugin, so the
+// table's reading (`docsFor` in its hooks/skill-hint.js) is copied here.
+const SKILL_HINTS = require('../.claude/harness.json').skillHints;
+function docsFor(rel, text) {
+  const docs = (cell) => [...String(cell || '').matchAll(/\]\(([^)#\s]+)[^)]*\)/g)].map((m) => path.posix.join('docs', m[1]));
+  let best = null;
+  for (const line of String(text).split('\n')) {
+    const cells = line.split('|').map((c) => c.trim());
+    if (cells.length < 5 || !cells[1].includes('`')) continue;
+    for (const m of cells[1].matchAll(/`([^`]+)`/g)) {
+      const p = m[1].replace(/^\.\//, '');
+      const hit = p.endsWith('/') ? rel.startsWith(p) : rel === p;
+      if (hit && (!best || p.length > best.len)) best = { len: p.length, how: docs(cells[2]), why: docs(cells[3]) };
+    }
+  }
+  return best && { how: best.how, why: best.why };
+}
 
 const ROOT = lib.ROOT;
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -153,7 +169,6 @@ describe('house rules: docs and maps', () => {
   });
 
   it('maps every code folder to its docs in DECISIONS.md, and lists every decisions file', () => {
-    const { docsFor } = require('../.claude/hooks/guard-skill-hint.js');
     const table = read('docs/DECISIONS.md');
     const faults = [];
     const folders = fs.readdirSync(path.join(ROOT, 'src'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => 'src/' + e.name + '/x.js');
@@ -166,7 +181,6 @@ describe('house rules: docs and maps', () => {
   });
 
   it('gives a file named in its own row that row, over its folder\'s', () => {
-    const { docsFor } = require('../.claude/hooks/guard-skill-hint.js');
     const table = '| Code | How | Why |\n|---|---|---|\n| `src/render/` | [fog.md](architecture/fog.md) | [rendering-and-fog.md](decisions/rendering-and-fog.md) |\n' +
       '| `src/render/effects.js` | [rooms.md](architecture/rooms.md) | [map-effects.md](decisions/map-effects.md) |\n';
     assert.deepEqual(docsFor('src/render/effects.js', table).why, ['docs/decisions/map-effects.md']);
@@ -189,16 +203,20 @@ describe('house rules: docs and maps', () => {
         for (const f of fs.readdirSync(path.join(ROOT, dir))) present.add(f.toLowerCase());
       } catch { /* not a folder */ }
     }
-    for (const [base, slug] of Object.entries(OWNERS)) {
-      if (!present.has(base)) faults.push('guard-skill-hint.js maps ' + base + ', which no longer exists');
-      if (!fs.existsSync(path.join(ROOT, '.claude/skills', slug, 'SKILL.md'))) faults.push(base + ' maps to a missing skill ' + slug);
+    const owners = {};
+    for (const [glob, slug] of Object.entries(SKILL_HINTS)) {
+      if (!fs.existsSync(path.join(ROOT, '.claude/skills', slug, 'SKILL.md'))) faults.push(glob + ' maps to a missing skill ' + slug);
+      if (!glob.startsWith('**/')) continue;
+      const base = glob.slice(3).toLowerCase();
+      owners[base] = slug;
+      if (!present.has(base)) faults.push('harness.json skillHints maps ' + glob + ', which no longer exists');
     }
     for (const slug of fs.readdirSync(path.join(ROOT, '.claude/skills'))) {
       const head = read('.claude/skills/' + slug + '/SKILL.md').split('\n').find((l) => l.startsWith('description:')) || '';
       const claimed = head.split(/Also load/)[0].match(/(?:src|electron)\/[\w/.-]+\.(?:js|css)/g) || [];
       for (const rel of claimed) {
         const base = rel.split('/').pop().toLowerCase();
-        if (OWNERS[base] !== slug) faults.push(slug + ' claims ' + rel + ', but guard-skill-hint.js does not map it there');
+        if (owners[base] !== slug) faults.push(slug + ' claims ' + rel + ', but harness.json skillHints does not map it there');
       }
     }
     assert.deepEqual(faults, []);

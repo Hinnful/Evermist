@@ -86,25 +86,25 @@ workflow runs on a release or change push. `site-check.yml` ("Home page on a wea
 opens the home page on a Windows machine with no graphics chip and reports times and freezes; it ships nothing. `platformrig/**` runs the gate's three installers,
 three rig legs and the update proofs as one row named after the branch, and ships nothing.
 
-## What `/commit` holds by script
+## What `/release` holds by script
 
-- `check-notes.js` stamps notes that pass, and refuses private words and the campaign names read
-  from the running app.
-- A UserPromptSubmit hook records the time of each DM message. Subagent hand-backs, task
-  notifications and app events are ignored. `ship.js` refuses to push without a DM message after
-  the stamp; an amend that touches nothing shipped skips the check.
-- `ship.js` also refuses a release without `docs/BACKLOG.md` among its paths (unless
-  `--no-backlog`) and an amend that edits a test or scenario with no disclosure line naming it. It
-  clears `notes.txt` after the push. It opens no pull request: it prints the `gh pr create` line and
-  the session runs it, so the app can arm Auto-fix. An open pull request is kept only when this
-  session pushed its branch before; otherwise the printed command closes the other one and opens a new one.
-- A Stop hook holds the turn after a push until the CI monitor is armed and the chat carries the
-  Summary line as its title. It reminds once per push, then lets the stop through.
+`/release` is the harness plugin's command; `.claude/harness.json` hands it Evermist's release path
+(`.claude/commit/release.md`). The plugin's hooks record each DM message, refuse the notes, the filer and the
+skill until a DM message orders a commit, name unlanded work and leftover run folders, refuse a stash, and hold the
+turn after a push until the CI monitor is armed and the chat carries the Summary line. Run folders are
+`.harness/runs/<session>/` in the main checkout.
+
+- `gateStamp.js` is the gate: a clean run stamps the app's files for `ship.js`.
+- `check-notes.js` runs after the plugin's checker and refuses private words and the campaign names read from the
+  running app.
+- `ship.js` runs after the plugin's own checks of the yes, the backlog and the DoD marks, and checks the yes again
+  from the same files: an amend that touches nothing shipped skips it. It refuses a release without
+  `docs/BACKLOG.md` among its paths (unless `--no-backlog`) and an amend that edits a test or scenario with no
+  disclosure line naming it. It clears `notes.txt` after the push. It opens no pull request: it prints the
+  `gh pr create` line and the session runs it, so the app can arm Auto-fix. An open pull request is kept only when
+  this session pushed its branch before; otherwise the printed command closes the other one and opens a new one.
 - `guard-ship.js` refuses a hand-typed `git push`, `gh pr merge`, tag creation and
   `gh release create/edit/upload`. `/rollback` runs through `tools/rollback.js`.
-- `guard-commit.js` refuses the notes, the filer and `/commit` until a DM message orders a commit
-  (`record-user-message.js` writes `commit-asked`, spent by the next push).
-- `session-status.js` names leftover run folders and disclosures.
 - Still prose: the bump size, what to file, `/voice`, and sending
   `notes.txt` as a file.
 
