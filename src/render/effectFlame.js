@@ -12,6 +12,7 @@ uniform float uFill, uSpark, uSmoke, uHaze, uSteam, uLiquid, uBub, uBubSize, uTo
 uniform vec2 uCentroid;
 uniform vec3 uSparkCol, uSmokeCol, uSteamCol;
 uniform float uEdgeReach, uEdgeFreq, uEdgeSpeed, uEdgeBreath, uEdgeBorder;
+uniform float uToonSoft, uToonOut, uBgTong;   // soft toon tones, their reach past the outline in cells, tongues behind them
 float fF(vec2 q){ return oct(q, 4); }
 vec3 fireRamp(float t){
   t = clamp(t, 0., 1.);
@@ -46,6 +47,26 @@ float caustF(vec2 p){
   return smoothstep(0.5, 0.85, fF(p*(2.6/uG) - vec2(uTime*0.07, -uTime*0.04) + f1*2.0));
 }
 
+// The ground under the flames, in lab pixels, premultiplied: a mottled scorched body, then the rising sparks and the
+// still rim on its dark band, every amount the record's template steps (fill, light, soot, rim, live).
+vec4 fireGround(vec2 p, float d){
+  float t = uTime * uTmul, dd = d, se = fit(8., .4), rs = mix(1., se, uRimSe);
+  if (uEdgeAmp > 0.) dd += (oct(p * uEdgeF + uEdgeO, uEdgeSet) - .5) * uEdgeAmp * fit(uEdgeFit.x, uEdgeFit.y);
+  float m = smoothstep(uM.x, uM.y, dd);
+  if (uFillA > 0.){
+    float h = oct(p * uRelF, 0), hx = oct((p + vec2(1., 0.)) * uRelF, 0), hy = oct((p + vec2(0., 1.)) * uRelF, 0);
+    float lit = dot(normalize(vec3((h - hx) * uNrmS, (h - hy) * uNrmS, 1.)), uLDir);
+    over(mix(uFillC, uFillC2, smoothstep(uFillE.x, uFillE.y, h)), m * uFillA);
+    over(uShC, smoothstep(uShE.x, uShE.y, lit) * uShA1 * m);
+    over(uHiC, smoothstep(uHiE.x, uHiE.y, lit) * uHiA * m);
+    over(uPgC1, smoothstep(uPgE1.x, uPgE1.y, oct(mat2(uPgM.xy, uPgM.zw) * p + uPgO, 0)) * uPgA1 * m);
+  }
+  if (uMoteA > 0.) over(uMoteC, motes(p, d, t) * uMoteA);
+  over(uRimDC, band(dd + uRimDO * rs, uRimDW * rs) * uRimDA);
+  over(uRimC, band(dd + uRimO * rs, uRimW * rs) * uRimA);
+  return col;
+}
+
 void flame(vec2 p, float d, vec2 seed){
   vec2 n = normalize((p - seed) + 1e-5) * (d < 0. ? -1. : 1.);
   float inward = -d;
@@ -60,12 +81,22 @@ void flame(vec2 p, float d, vec2 seed){
     acc += inside * uFill * (0.45 + 0.55*clamp(1.0 - inward/(uHeight*3.0), 0.0, 1.0)) * fireRamp(0.5);
     float caust = 0.;
     if (uLiquid > 0.001){ caust = caustF(p); acc += inside * uLiquid * (0.22 + 0.78*caust) * fireRamp(0.5 + 0.35*caust) * 0.8; }
-    if (uToon > 0.001 && inside > 0.01){
-      float tf = toonField(p), aa = 0.025;
+    if (uBgTong > 0.001 && inside > 0.01){
+      // The same flames as in front, larger, slower to read and a step cooler: behind them, not beside them.
+      float tb = toonField(p * 0.62 + vec2(37.0, 11.0)), ab = mix(0.025, 0.14, uToonSoft);
+      vec3 cb = mix(vec3(0.0), fireRamp(0.3) * 0.5, smoothstep(0.12 - ab, 0.12 + ab, tb));
+      cb = mix(cb, fireRamp(0.48) * 0.6, smoothstep(0.40 - ab, 0.40 + ab, tb));
+      cb = mix(cb, fireRamp(0.66) * 0.7, smoothstep(0.68 - ab, 0.68 + ab, tb));
+      acc += uBgTong * inside * cb * fl;
+    }
+    // The toon flames may lick a little past the outline; the outline and the rim stay put.
+    float tIn = uToonOut > 0.0 ? smoothstep(uG * uToonOut, -2.0, d) : inside;
+    if (uToon > 0.001 && tIn > 0.01){
+      float tf = toonField(p), aa = mix(0.025, 0.14, uToonSoft);
       vec3 c = mix(vec3(0.0), fireRamp(0.42)*0.55, smoothstep(0.12 - aa, 0.12 + aa, tf));
       c = mix(c, fireRamp(0.695)*0.775, smoothstep(0.40 - aa, 0.40 + aa, tf));
       c = mix(c, fireRamp(0.97), smoothstep(0.68 - aa, 0.68 + aa, tf));
-      acc += uToon * inside * c * fl * 1.2;
+      acc += uToon * tIn * c * fl * 1.2;
     }
     // The flaming border: tongues licking inward, tips dissolving into embers.
     float hf = (0.30 + 0.95*nq0.z) * (0.70 + 0.55*nq0.w);
@@ -177,6 +208,7 @@ void flame(vec2 p, float d, vec2 seed){
     if (R.a <= 0.001) R = vec4(0.);
   }
   vec4 o = R + Lt * (1.0 - R.a);
+  if (uFillA + uRimA > 0.) o += fireGround(p / K, d / K) * (1.0 - o.a);
   if (o.a <= 0.001) discard;
   gl_FragColor = o;
 }`;

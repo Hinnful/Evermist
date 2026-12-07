@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 335."
+description: "Open work only. 9 open items; IDs run to 336."
 metadata: 
   node_type: memory
   type: project
@@ -80,22 +80,13 @@ refused. **Needs a design round.**
 **Play · Player**
 
 ### 294. The full set of effects
-Filed 2026-11-14, with 5.14.0; Fog cloud shipped in 5.14.3, Poison cloud in 5.14.4, Thorns, Radiant ground and Tentacles in
-5.23.0. Scoped whole on 2026-11-28: every damage
-type is checked as a ground and as a cloud, and joins where a spell or a common hazard leaves that area. Built in this order,
-three effects per board:
-1. **Grounds**: Force wall (Blade Barrier, which deals Force damage in the 2024 rules, Wall of Force, Forcecage), Necrotic
-   ground (Spirit Guardians' necrotic form, desecrated ground).
-2. **Clouds**: Blades (slashing: Cloud of Daggers), Swarm (piercing: Insect Plague), Fire cloud (Incendiary Cloud), Storm
-   (lightning: Storm Sphere), and Radiant cloud (Sickening Radiance) only if Radiant ground does not cover it.
-3. **Unique**: Void (Hunger of Hadar), Water (Tidal Wave, Maelstrom, a flooded floor), Smoke (Pyrotechnics, a burning
-   building), Wind (Wind Wall).
-Fire, Acid and Ice are the fire, acid and cold grounds; Poison cloud the poison cloud. No ground for poison, slashing or
-lightning and no cloud for acid, cold, necrotic or force: no spell leaves one. Thunder and Psychic stay out. Each cloud is a
-look of its own, never a recolour, with faint patches at most and never holes, and takes the rolling edge
-(`docs/decisions/map-effects.md`). Each follows the Edge squares grid rule and one colour per material, fits thin and small
-shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per
-board.**
+Filed 2026-11-14, with 5.14.0. Under the 2026-11-29 damage-type framework (every type on the ground and in the air),
+built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant and Force (Necrotic and Force in 6.2.0); in the air
+Fire, Poison and Necrotic (Fire and Necrotic in 6.2.0). Still coming: **On the ground**: lightning, thunder, poison, psychic, bludgeoning, piercing,
+slashing. **In the air**: cold, lightning, thunder, acid, radiant, force, psychic, bludgeoning, piercing, slashing. Plus
+Smoke. Each follows the Edge squares grid rule and one colour per material (a damage type takes the fight table's colour),
+fits thin and small shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick
+from, three effects per board.**
 **Play · Player**
 
 ---
@@ -142,6 +133,12 @@ laptop stutters while the graphics driver builds it. Options: a short splash or 
 the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
 **Needs the DM's call between the options, on a board.**
 **Polish · Home page**
+
+### 336. A picked effect's popup slips under the minimap
+Filed 2026-12-07, seen while checking 6.2.0 in a 1024 × 640 window. A picked effect near the lower left corner opens its
+popup under the minimap, so its material field and size field are covered. The first-use hint "Put it on the TV"
+also lies over the popup there. Both stay on screen and work once the map is panned.
+**Polish · DM only**
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in

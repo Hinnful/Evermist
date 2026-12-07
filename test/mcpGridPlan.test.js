@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpPickOne } = require('../src/mcp/mcpGridPlan.js');
+const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpPickOne, mcpFxMaterial } = require('../src/mcp/mcpGridPlan.js');
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' is not ' + b);
 const base = { enabled: false, cellSize: 70, offsetX: 0, offsetY: 0, color: '#ffffff', opacity: 0.25, mode: 'square', lineWidth: 1 };
@@ -113,6 +113,12 @@ describe('materials and finding one', () => {
       const line = shim.split('\n').findIndex(l => l.includes("name: '" + tool + "'"));
       const block = shim.split('\n').slice(line, line + 2).join('\n');
       for (const m of Object.values(EFFECT_MATERIALS)) assert.ok(block.includes("'" + m.label + "'"), tool + ' lacks ' + m.label);
+    }
+  });
+  it('finds the damage-type effects by their names, in English and Russian', () => {
+    for (const [name, key] of [['Necrotic', 'necrotic'], ['Force', 'force'], ['Fire cloud', 'firecloud'], ['Necrotic cloud', 'necroticcloud'],
+      ['Огненное облако', 'firecloud'], ['Некротическое облако', 'necroticcloud'], ['Силовой', 'force']]) {
+      assert.deepEqual(mcpFxMaterial(name), { material: key }, name);
     }
   });
   const fx = [{ material: 'fire' }, { material: 'acid' }, { material: 'fire' }, {}];

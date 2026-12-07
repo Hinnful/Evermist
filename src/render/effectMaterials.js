@@ -22,17 +22,43 @@ function _fxAir(c, k) { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, g = [0
 
 // The flame step, with the flame's own hash, so Fire and Acid keep their noise.
 const _FX_FLAME = { flame: { HashK: [0.1031, 0.1030, 0.0973] } };
+// The light from upper left that the reliefs take.
+const _FX_L1 = _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9);
+// The clouds' shared base, round 1's slow smoke cloud (item-294-dmg1); a type gives its body colours and its own detail.
+function _fxCloud(body, extra) {
+  return { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', group: 'cloud', steps: Object.assign({
+    shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
+    samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
+    fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
+    edge: _fxRoll(),
+    body: Object.assign({ Ce1: [0.3, 0.62], Cs1: [0, 0, 1], Ce2: [0, 0.6, 0.7], Ce3: 0.45 }, body),
+  }, extra) };
+}
 
 // `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
   fire: {
-    kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'flame', steps: _FX_FLAME, label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
+    // The flames over a scorched body, the still rim on its dark band every ground effect wears and its rising sparks under
+    // them (item-294-dmg1 round 13, Ж1).
+    kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'flame', label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
+    steps: Object.assign({
+      shape: { Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 20, LDir: _FX_L1 },
+      edge: { EdgeAmp: 4, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+      fill: { FillA: 0.4, FillC: [0.09, 0.04, 0.025], FillC2: [0.2, 0.08, 0.03], FillE: [0.3, 0.75] },
+      light: { ShC: [0, 0, 0], ShA1: 0.3, ShE: [0.9, 0.6], HiC: [0.5, 0.25, 0.1], HiE: [0.95, 1], HiA: 0.25 },
+      soot: { PgM: [0.03, 0, 0, 0.03], PgO: [5, 5], PgC1: [0.02, 0.015, 0.01], PgE1: [0.55, 0.7], PgA1: 0.45 },
+      rim: { RimSe: 1, RimDC: [0.03, 0.01, 0], RimDO: 1.6, RimDW: 2.4, RimDA: 0.85, RimC: [1, 0.55, 0.2], RimO: 1.6, RimW: 0.9, RimA: 0.9 },
+      live: { MoteA: 1, MoteC: [1, 0.8, 0.45], MoteCell: 22, MoteDen: 0.45, MoteSrc: [-18, 0], MoteSz: [0.55, 0.35],
+        MoteRate: [0.4, 0.25], MoteTravel: 18, MoteFade: [20, 6], MoteStar: 0, MoteStreak: 3, MoteUp: 0.85 },
+    }, _FX_FLAME),
     ramp: [[0.06, 0.0, 0.0], [0.62, 0.05, 0.0], [1.0, 0.30, 0.03],
            [1.0, 0.64, 0.14], [1.0, 0.84, 0.42], [1.0, 0.97, 0.85]],
     look: { heightMul: 0.80, diss: 0.60, smoke: 0.35, haze: 0, spark: 0,
             sparkCol: [1.0, 0.66, 0.28], smokeCol: [0.035, 0.03, 0.03],
             steam: 0.95, steamCol: [0.055, 0.05, 0.045], liquid: 0, bub: 0, bubSize: 0,
-            toon: 0.8, core: 0.45, spill: 0.35, flicker: 0.6, scorch: 0.6, drift: 1.0 },
+            toon: 0.8, core: 0.45, spill: 0.35, flicker: 0.6, scorch: 0.6, drift: 1.0,
+            // Soft toon tones, tongues behind them a step cooler, the front ones crossing the rim by 1/12 cell.
+            toonSoft: 1, toonOut: 1 / 12, bgTong: 0.85 },
   },
   acid: {
     kind: 'template', arm: { shape: 'line', size: 30 }, base: 'flame', steps: _FX_FLAME, label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
@@ -112,6 +138,35 @@ const EFFECT_MATERIALS = {
       MoteTravel: 9, MoteFade: [12, 4], MoteStar: 0.35,
       PulseA: 1, PulseG: 0.75, PulseN: 120, PulseV: [1.1, 0.7], PulseC: [1, 1, 0.97], PulseGC: [1, 0.97, 0.85] },
   } },
+  // Ash-grey ground, teal light smouldering in its cracks, sparks rising off the edge (item-294-dmg1 round 2, A).
+  necrotic: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Necrotic', aka: ['Necrotic ground', 'Некротическая земля'], group: 'ground', edge: '#45c4b0', grid: '#45c4b0', steps: {
+    shape: { Out: 18, Tmul: 1, M: [0.7, -0.7, 0], OffA: 10, RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
+    samples: _fxRelief(1),
+    edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+    fill: { FillA: 0.8, FillC: [0.05, 0.06, 0.055], FillC2: [0.2, 0.21, 0.19], FillE: [0.3, 0.75] },
+    light: { ShC: [0, 0, 0], ShA1: 0.4, ShE: [0.9, 0.6], HiC: [0.5, 0.55, 0.5], HiE: [0.95, 1], HiA: 0.3 },
+    pools: { PgM: [0.012, 0, 0, 0.012], PgV: [0.04, 0.02], PgC1: [0.17, 0.55, 0.5], PgE1: [0.55, 0.75], PgA1: 0.25,
+      PgC2: [0, 0, 0], PgE2: [0.35, 0.2], PgA2: 0.35 },
+    cells: [{ Mode: 1, P: 1, S: 44, Wa: 1.2, Wf: 0.025, Wo: [4, 4] }],
+    cracks: [{ K: 34, DC: [0, 0, 0], DW: 1.7, DA: 0.9, LC: [0.42, 0.95, 0.86], LO: 0, LW: 0.6, LA: 0.95 }],
+    glow: { GlowC: [0.27, 0.77, 0.69], GlowO: 2, GlowW: 30, GlowA: 0.3 },
+    rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 2.4, RimDA: 0.9, RimC: [0.4, 0.88, 0.8], RimO: 1.6, RimW: 0.9, RimA: 0.85 },
+    live: { MoteA: 0.9, MoteC: [0.6, 1, 0.92], MoteCell: 13, MoteDen: 0.7, MoteSrc: [-14, 0], MoteSz: [1.2, 1],
+      MoteRate: [0.1, 0.06], MoteTravel: 10, MoteFade: [12, 4], MoteStar: 0 },
+  } },
+  // A red edge with a pale honeycomb near it, a rune lighting in one cell at a time; the middle clear (round 6, Л2).
+  force: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Force', aka: ['Силовое поле'], group: 'ground', edge: '#e8595f', grid: '#e8595f', steps: {
+    shape: { Out: 22, Tmul: 1, M: [0.7, -0.7, 0] },
+    fill: { FillA: 0.12, FillC: [0.75, 0.2, 0.22], FillC2: [0.75, 0.2, 0.22] },
+    glow: { GlowC: [0.91, 0.35, 0.37], GlowO: 3, GlowW: 50, GlowA: 0.35, RadInA: 0.2, RadInC: [0.85, 0.28, 0.3] },
+    inner: { InA: 0.45, InC: [1, 0.8, 0.8], InO: 6, InW: 0.6 },
+    rim: { RimSe: 1, RimDC: [0.12, 0.01, 0.02], RimDO: 1.4, RimDW: 3, RimDA: 0.8, RimC: [1, 0.86, 0.86], RimO: 1.4, RimW: 1.3, RimA: 1 },
+    live: { MoteA: 0.7, MoteC: [1, 0.62, 0.6], MoteCell: 22, MoteDen: 0.3, MoteSrc: [-6, 2], MoteSz: [0.7, 0.5], MoteRate: [0.2, 0.1],
+      MoteTravel: 14, MoteFade: [16, 4], MoteStar: 0.4 },
+    cells: [{ Mode: 2, S: 22 }],
+    cracks: [{ K: 22, DC: [0.2, 0.02, 0.04], DW: 1.8, DA: 0.25, LC: [1, 0.72, 0.72], LO: 0, LW: 0.6, LA: 0.4, Edge: 38 }],
+    runes: { RuneA: 0.85, RuneCellEdge: 40, RuneW: 0.6, RuneC: [1, 0.45, 0.45] },
+  } },
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
   tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
@@ -181,6 +236,22 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [0.56, 0.88, 0.38], GlowO: 3, GlowW: 30, GlowA: 0.18 },
     rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.01], RimDO: 1.5, RimDW: 2.4, RimDA: 0.55, RimC: [0.56, 0.88, 0.38], RimO: 1.5, RimW: 0.9, RimA: 0.95 },
   } },
+  // Near-black smoke with rings of fire swelling in it and small embers rising off the edge (round 5, _smokeP2).
+  firecloud: Object.assign(_fxCloud({ Cc0: [0.015, 0.014, 0.013], Cc1: [0.045, 0.042, 0.04], Cc2: [0.13, 0.125, 0.12], Cc3: [0.005, 0.005, 0.005], CA: [0.97, 0.97, 0] }, {
+    patches: { Patch: 0.4, PhC: [1, 0.54, 0.3], PhA: 0.1 },
+    rings: { Bloom: 1, BloomSC: [0.02, 0.01, 0.005], BloomRC: [0.95, 0.42, 0.1] },
+    glow: { GlowC: [1, 0.54, 0.3], GlowO: 3, GlowW: 30, GlowA: 0.2 },
+    rim: { RimSe: 1, RimDC: [0.02, 0.01, 0], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [0.95, 0.55, 0.28], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    sparklesEnd: [{ B: 1, V: [0, 12], T: 1.4, C: 13, R: 0.22, A: 0.7, Col: [1, 0.7, 0.3], M: 4 }],
+  }), { label: 'Fire cloud', edge: '#ff8a3d', grid: '#ff8a3d' }),
+  // The dark heart: a teal-black cloud, three skulls surfacing in a wave every nine seconds (round 2 H2, round 8 В2).
+  necroticcloud: Object.assign(_fxCloud({ Cc0: [0.01, 0.025, 0.025], Cc1: [0.04, 0.1, 0.095], Cc2: [0.15, 0.34, 0.31], Cc3: [0.005, 0.015, 0.015], CA: [0.94, 0.94, 0] }, {
+    patches: { Patch: 0.6, PhC: [0.3, 0.85, 0.76], PhA: 0.4, VeilC: [0, 0.01, 0.01], VeilA: 0.6,
+      DeepC: [0, 0.005, 0.005], DeepE: [-20, -120], DeepA: 0.7, DeepLate: 1 },
+    glow: { GlowC: [0.27, 0.77, 0.69], GlowO: 3, GlowW: 30, GlowA: 0.22 },
+    rim: { RimSe: 1, RimDC: [0, 0.02, 0.02], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [0.36, 0.82, 0.74], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    skulls: { SkullA: 0.55, SkullS: 80, SkullC: [0.4, 0.8, 0.73], SkullRise: 0, SkullN: 3, SkullPer: 9, SkullLife: 4, SkullStag: 1.2 },
+  }), { label: 'Necrotic cloud', edge: '#45c4b0', grid: '#45c4b0' }),
 };
 
 // The record for a stored name. An unknown one, from a newer release, burns as fire.

@@ -203,7 +203,7 @@ function _loadFxGeometry(inst, e) {
     u.uLiquid = L.liquid; u.uBub = L.bub; u.uBubSize = L.bubSize; u.uToon = L.toon; u.uCore = L.core;
     u.uSpill = L.spill; u.uFlicker = L.flicker; u.uScorch = L.scorch; u.uDrift = L.drift;
     u.uEdgeReach = L.edgeReach || 0; u.uEdgeFreq = L.edgeFreq || 0; u.uEdgeSpeed = L.edgeSpeed || 0;
-    u.uEdgeBreath = L.edgeBreath || 0; u.uEdgeBorder = L.edgeBorder || 0;
+    u.uEdgeBreath = L.edgeBreath || 0; u.uEdgeBorder = L.edgeBorder || 0; u.uToonSoft = L.toonSoft || 0; u.uToonOut = L.toonOut || 0; u.uBgTong = L.bgTong || 0;
   }
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
 }

@@ -76,12 +76,20 @@ uniform vec2 uGlowFl, uGlowBr;           // the glow past the line flickering in
 uniform float uMoteA, uMoteCell, uMoteDen, uMoteTravel, uMoteStar;   // motes rising at the edge and drifting out
 uniform vec2 uMoteSrc, uMoteSz, uMoteRate, uMoteFade;
 uniform vec3 uMoteC;
+uniform float uMoteStreak, uMoteUp;      // motes drawn as sparks: stretched along their path, which bends upward
 uniform float uPulseA, uPulseG, uPulseN;   // pulses of light running round the rim
 uniform vec2 uPulseV;
 uniform vec3 uPulseC, uPulseGC;
 uniform float uClodA, uClodCell, uClodDen, uClodRate, uClodReach;   // clods pushed up past the line and sinking back
 uniform vec2 uClodSz;
 uniform vec3 uClodC1, uClodC2;
+#ifdef FXT_SURFACE
+uniform float uCkEdge[2], uRuneA, uRuneCellEdge, uRuneW;   // cracks only that deep from the outline; runes in layer 0's cells
+uniform vec3 uRuneC;
+#else
+uniform float uSkullA, uSkullS, uSkullN, uSkullPer, uSkullLife, uSkullStag, uSkullRise;   // skulls surfacing in a cloud
+uniform vec3 uSkullC;
+#endif
 
 // How far a drift whose direction turns slowly has carried by t: the integral of (cos .05t, sin .05t).
 // ⚠ Never a turning direction times t: that speeds up with the clock, which on the TV reaches hours.
@@ -95,10 +103,8 @@ float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 // A sum of noise octaves, set s: each octave's point is the last one stepped by a matrix and an offset, the first step
 // and the later ones each with their own; each weight the last one times a ratio. No array is read in the loop.
 float oct(vec2 q, int s){
-  mat2 M = mat2(uOctM[s].xy, uOctM[s].zw);
-  vec4 W = uOctW[s], C = uOctC[s];
-  float v = 0., w = W.x;
-  int n = uOctN[s];
+  mat2 M = mat2(uOctM[s].xy, uOctM[s].zw); vec4 W = uOctW[s], C = uOctC[s];
+  float v = 0., w = W.x; int n = uOctN[s];
   for (int k = 0; k < n; k++){
     v += w * nz(q);
     if (k == 0){ q = M * q + C.xy; w *= W.y; } else { q = M * q * W.w + C.zw; w *= W.z; }
@@ -122,12 +128,10 @@ void requests(vec2 b0, vec2 b1, vec2 b2, vec2 b3, vec2 b4, float t){
     ${Array.from({ length: FXT_NQ }, (_, i) => 'if (i == ' + i + ') nq' + (i >> 2) + '.' + 'xyzw'[i & 3] + ' = v;').join(' else ')}
   }
 }
-
 // One edge of the shape: nearest distance and point, the crossing-parity flip, the arc length along the outer ring.
 void tSeg(vec2 p, vec2 a, vec2 b, bool outer, inout float best, inout vec2 near, inout float s, inout float bestO, inout float per, inout float acc){
   vec2 e = b - a, w = p - a; float len = length(e);
-  float tt = clamp(dot(w, e) / max(len * len, 1e-6), 0., 1.);
-  float dd = length(w - e * tt);
+  float tt = clamp(dot(w, e) / max(len * len, 1e-6), 0., 1.), dd = length(w - e * tt);
   if (dd < best){ best = dd; near = a + e * tt; }
   if (outer){ if (dd < bestO){ bestO = dd; per = acc + tt * len; } acc += len; }
   bool c1 = p.y >= a.y, c2 = p.y < b.y, c3 = e.x*w.y > e.y*w.x;
@@ -136,8 +140,7 @@ void tSeg(vec2 p, vec2 a, vec2 b, bool outer, inout float best, inout vec2 near,
 // Signed distance in map units over every ring (each closes at its own first point, uBreak), the arc length along the
 // outer ring at its nearest edge, and the nearest outline point.
 float tplPoly(vec2 p, out float per, out vec2 near){
-  float best = 1e12, s = 1., bestO = 1e12, acc = 0.; per = 0.; near = p;
-  bool outer = true;
+  float best = 1e12, s = 1., bestO = 1e12, acc = 0.; per = 0.; near = p; bool outer = true;
   vec2 ringStart = uVerts[0], vprev = uVerts[0];
   for (int i = 1; i < ${MAX_FX_VERTS}; i++){
     if (i >= uCount) break;
@@ -149,7 +152,6 @@ float tplPoly(vec2 p, out float per, out vec2 near){
   tSeg(p, vprev, ringStart, outer, best, near, s, bestO, per, acc);
   return s * best;
 }
-
 // A warped noise field, config c: the drifting point, warped by two noises of set uWfSet1, read by set uWfSet2.
 float wf(vec2 x, float tm, int c){
   vec2 Q = x * uWfF[c] + drift(tm) * uWfDq[c], w = vec2(0.);
@@ -247,8 +249,42 @@ float sparkleT(vec2 p, float t, float cell, float rate){
   vec2 sp = (c + .2 + .6 * vec2(hs(c + 1.), hs(c + 2.))) * cell;
   return star(p - sp, 1.) * pow(max(0., sin(t * 1.6 + h * 40.)), 14.) * step(1. - rate, h);
 }
+#ifdef FXT_SURFACE
+// A rune in a cell, q in cell units: a stem and up to three strokes between points of a 3 x 3 lattice, picked by h.
+float runeD(vec2 q, float h){
+  float hh, d = segD(q, vec2(0., -.3), vec2(0., .3), hh);
+  for (int i = 0; i < uL3; i++){
+    float a = hs(vec2(h * 91. + float(i) * 7.3, 3.1)), b = hs(vec2(h * 37. + float(i) * 3.7, 8.9));
+    vec2 A = vec2(floor(a * 2.999) - 1., floor(fract(a * 7.) * 2.999) - 1.) * vec2(.2, .3), B = vec2(floor(b * 2.999) - 1., floor(fract(b * 7.) * 2.999) - 1.) * vec2(.2, .3);
+    if (length(A - B) > .01) d = min(d, segD(q, A, B, hh));
+  }
+  return d;
+}
+#endif
+#ifndef FXT_CLOUD
+// Motes rising at the edge and drifting out, as an alpha. ⚠ ONLY WHERE ITS REACH TOUCHES THE PIXEL: each cell measures the outline.
+float motes(vec2 p, float d, float t){
+  if (d <= uMoteSrc.x - uMoteTravel - uMoteCell || d >= uMoteFade.x) return 0.;
+  vec2 hub = uHub / K, ci = floor(p / uMoteCell); float acc = 0.;
+  for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+    vec2 c = ci + vec2(float(x), float(y)), c0 = (c + .5) * uMoteCell; float hh = hs(c + 41.);
+    if (hh < 1. - uMoteDen) continue;
+    float s0 = sdLab(c0), ph = fract(t * (uMoteRate.x + uMoteRate.y * hs(c + 9.)) + hh * 7.);
+    if (s0 < uMoteSrc.x || s0 > uMoteSrc.y) continue;
+    vec2 dir = normalize(normalize(c0 - hub + .001) + (h2(c + 5.) - .5) * .9);
+    if (uMoteUp > 0.) dir = normalize(mix(dir, vec2((h2(c + 8.).x - .5) * .6, -1.), uMoteUp));
+    vec2 v = p - c0 - (h2(c) - .5) * 5. - dir * ph * uMoteTravel - vec2(sin(t * .9 + hh * 20.), cos(t * .7 + hh * 13.));
+    float life = sin(3.14159 * ph), r = uMoteSz.x + uMoteSz.y * hs(c + 2.);
+    vec2 vs = uMoteStreak > 0. ? vec2(dot(v, dir) / (1. + uMoteStreak), dot(v, vec2(-dir.y, dir.x))) : v;
+    acc = max(acc, max(exp(-dot(vs, vs) / (r * r * 2.)), star(v, .35) * uMoteStar * step(.8, hs(c + 6.))) * life);
+  }
+  return min(acc * 1.3, 1.) * smoothstep(uMoteFade.x, uMoteFade.y, max(d, 0.));
+}
+#endif
 vec3 airC(vec3 c, float k){ float l = dot(c, vec3(.3, .55, .15)); return mix(c, vec3(l) * vec3(.92, 1.05, .9), .25 * k) * (1. + .15 * k); }
+#ifdef FXT_FLAME
 ` + _FXT_FLAME + `
+#endif
 void main(){
   K = uG / 36.;
 #ifdef FXT_FLAME
@@ -346,8 +382,15 @@ void main(){
     float cr = (k == 0 ? v0.x : v1.x) * uCkK[k], gate = m;
     if (uCkHash[k] > 0.) gate *= step(.5, hs(floor(p / 60.)));
     if (uCkGate[k] > 0.) gate *= smoothstep(.37, .57, oct((p + off) * .02 + 9., 0)) * smoothstep(-2., -8., dd);
+    if (uCkEdge[k] > 0.) gate *= smoothstep(uCkEdge[k], uCkEdge[k] * .45, dep);
     over(uCkDC[k], band(cr, uCkDW[k]) * uCkDA[k] * gate);
     over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k]) * uCkLA[k] * gate);
+  }
+  if (uRuneA > 0.){   // a rune in each lit cell of layer 0 near the edge, each lighting on its own clock
+    float hc = hs(v0.yz * 1.7), rd = runeD((p / uVoS[0] + uVoO[0] - v0.yz) * 1.15, hc) * uVoS[0];
+    float on = smoothstep(.2, .9, sin(t * .8 + hc * 40.)) * step(.35, hc) * smoothstep(uRuneCellEdge, uRuneCellEdge * .5, dep) * uRuneA;
+    over(uRuneC * .6, exp(-rd * rd / (uRuneW * 8.)) * on * .55 * m);
+    over(mix(uRuneC, vec3(1.), .5), smoothstep(uRuneW + .7, uRuneW - .7, rd) * on * m);
   }
   if (uIce > 0.){
     float sc = fit(45., .15), deps = dep / sc;
@@ -435,6 +478,28 @@ void main(){
   if (uHzA > 0.){
     over(uHzC, smoothstep(.45, .8, nq0.y * .65 + nq0.z * .35) * uHzA * m);
   }
+  if (uSkullA > 0.){
+    // Skulls in waves: every uSkullPer seconds each slot shows one for uSkullLife, uSkullStag after the slot before it.
+    vec2 hb = uHub / K; float R = uInR / K * .6, sk = 0., eye = 0., deepM = smoothstep(-18., -48., dd);
+    for (int j = 0; j < uL5; j++){
+      if (float(j) >= uSkullN) break;
+      float fj = float(j), idx = floor(t / uSkullPer), ph = (fract(t / uSkullPer) * uSkullPer - fj * uSkullStag) / uSkullLife;
+      if (hs(vec2(idx, fj * 5. + 2.)) < .15 || ph < 0. || ph > 1.) continue;
+      // Each slot its own sector round the middle, so two skulls of one wave never land on each other; each its own
+      // size, width, tilt, jaw and eyes.
+      float on = smoothstep(0., .3, ph) * smoothstep(1., .6, ph), ang = hs(vec2(idx, 41.)) * 6.283 + fj * 6.283 / uSkullN + (hs(vec2(idx, fj + 23.)) - .5) * 1.2;
+      vec2 c = hb + vec2(cos(ang), sin(ang)) * R * (.4 + .6 * hs(vec2(idx, fj + 17.))) - vec2(0., ph * uSkullRise);
+      float v1 = hs(vec2(idx, fj + 31.)), v2 = hs(vec2(idx, fj + 37.)), v3 = hs(vec2(idx, fj + 43.)), v4 = hs(vec2(idx, fj + 47.));
+      float tl = (v1 - .5) * .7, cs = cos(tl), sn = sin(tl);
+      vec2 q = mat2(cs, sn, -sn, cs) * (p - c) / (uSkullS * .3 * (.8 + .45 * v2)) * vec2(.85 + .3 * v3, 1.)
+        + (vec2(oct(W * .06 + t * .15, 1), oct(W * .06 + 9. - t * .12, 1)) - .5) * .35;
+      float cr = .46 + .12 * v4, jw = .17 + .12 * v1, jh = .07 + .08 * v3, er = .1 + .07 * v2, ex = .15 + .09 * v4, skull = length(q - vec2(0., -.15)) - cr;
+      if (v3 > .25) skull = min(skull, length(max(abs(q - vec2(0., .3 + jh)) - vec2(jw, jh), 0.)) - .06);
+      float holes = min(min(length(q - vec2(-ex, -.05)) - er, length((q - vec2(ex, -.05)) * vec2(1., .85 + .3 * v1)) - er), length((q - vec2(0., .16)) * vec2(1.6, 1.)) - .07);
+      sk = max(sk, smoothstep(.12, -.12, skull) * on); eye = max(eye, smoothstep(.06, -.06, holes) * on);
+    }
+    over(uSkullC, sk * .55 * uSkullA * m * deepM); over(vec3(0.), eye * .6 * uSkullA * m * deepM);
+  }
 #endif
   // Light round the edge.
   if (uGlowA > 0.){
@@ -460,29 +525,9 @@ void main(){
   }
 #endif
 #ifdef FXT_SURFACE
-  // What lives on the line: motes, the glow breathing and flickering, pulses round the rim, clods. ⚠ EACH LOOP RUNS
-  // ONLY WHERE ITS REACH TOUCHES THE PIXEL: every cell it walks measures the outline again, so a whole screen of the
-  // effect would cost its inside too.
+  // What lives on the line: motes, the glow breathing and flickering, pulses round the rim, clods, each only in its reach.
   o = max(d, 0.);
-  if (uMoteA > 0. && d > uMoteSrc.x - uMoteTravel - uMoteCell && d < uMoteFade.x){
-    vec2 hub = uHub / K, ci = floor(p / uMoteCell);
-    float acc = 0.;
-    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-      vec2 c = ci + vec2(float(x), float(y));
-      float hh = hs(c + 41.);
-      if (hh < 1. - uMoteDen) continue;
-      vec2 c0 = (c + .5) * uMoteCell;
-      float s0 = sdLab(c0);
-      if (s0 < uMoteSrc.x || s0 > uMoteSrc.y) continue;
-      vec2 dir = normalize(normalize(c0 - hub + .001) + (h2(c + 5.) - .5) * .9);
-      float ph = fract(t * (uMoteRate.x + uMoteRate.y * hs(c + 9.)) + hh * 7.);
-      vec2 v = p - c0 - (h2(c) - .5) * 5. - dir * ph * uMoteTravel - vec2(sin(t * .9 + hh * 20.), cos(t * .7 + hh * 13.));
-      float life = sin(3.14159 * ph), r = uMoteSz.x + uMoteSz.y * hs(c + 2.);
-      acc = max(acc, exp(-dot(v, v) / (r * r * 2.)) * life);
-      acc = max(acc, star(v, .35) * life * uMoteStar * step(.8, hs(c + 6.)));
-    }
-    over(uMoteC, min(acc * 1.3, 1.) * smoothstep(uMoteFade.x, uMoteFade.y, o) * uMoteA);
-  }
+  if (uMoteA > 0.) over(uMoteC, motes(p, d, t) * uMoteA);
   if (uGlowBr.x > 0.) over(uGlowC, exp(-o * o / uGlowBr.y) * step(0., d) * uGlowBr.x * (.5 + .5 * sin(t * .9)));
   if (uPulseA > 0. && abs(d) < 9.){
     // Round the hub, not along the outline: the angle runs on past corners and round a hole, and closes on itself.
