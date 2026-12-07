@@ -87,8 +87,9 @@ function stageElectron(opts, notes) {
   if (!rules.updatesElectron({ branch: opts.branch, committed })) return committed ? 'HEAD is this commit, Electron kept' : 'not a release, Electron untouched';
   const lockAt = (ref) => { try { return rules.lockedElectron(JSON.parse(git(['show', ref + ':package-lock.json']))); } catch { return null; } };
   try {
-    // npm is npm.cmd on Windows, which only a shell finds.
-    execFileSync('npm', ['update', 'electron'], { cwd: ROOT, stdio: 'pipe', shell: process.platform === 'win32' });
+    // npm is npm.cmd on Windows, which only a shell finds. The lock only: a worktree's node_modules is a link to the
+    // main checkout's, and a full update swapped it for a tree with no Electron binary, which stalled the next rig run.
+    execFileSync('npm', ['update', 'electron', '--package-lock-only'], { cwd: ROOT, stdio: 'pipe', shell: process.platform === 'win32' });
   } catch (e) {
     console.warn('electron: WARNING npm update electron failed, releasing without it: ' + (e.stderr || e.message || e).toString().trim().split('\n')[0]);
   }

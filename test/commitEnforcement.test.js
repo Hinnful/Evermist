@@ -29,6 +29,25 @@ describe('ship.js backlog and disclosure checks', () => {
   });
 });
 
+describe('ship.js yes check', () => {
+  const hash = rules.notesHash('Summary\n\n* point');
+  const stamp = { time: '2026-12-07T12:00:00.000Z', hash };
+  const after = Date.parse(stamp.time) + 1000;
+  const base = { stamp, currentHash: hash, lastUserMs: after, amend: false, paths: ['src/a.js'], isPackaged: () => true };
+
+  it('pushes only after a DM message newer than the notes pass, on the notes that passed', () => {
+    assert.equal(rules.yesCheck(base), null);
+    assert.match(rules.yesCheck({ ...base, lastUserMs: Date.parse(stamp.time) - 1 }), /has not sent a message/);
+    assert.match(rules.yesCheck({ ...base, currentHash: rules.notesHash('Other\n\n* point') }), /changed after/);
+    assert.match(rules.yesCheck({ ...base, stamp: null }), /have not passed/);
+  });
+
+  it('lets an amend of files that do not ship through without a new yes, and no other amend', () => {
+    assert.equal(rules.yesCheck({ ...base, amend: true, lastUserMs: 0, isPackaged: () => false }), null);
+    assert.match(rules.yesCheck({ ...base, amend: true, lastUserMs: 0 }), /has not sent a message/);
+  });
+});
+
 describe('ship.js Electron update', () => {
   it('updates Electron for a release only, and not once HEAD is that release', () => {
     assert.equal(rules.updatesElectron({ branch: 'release/4.15.0', committed: false }), true);

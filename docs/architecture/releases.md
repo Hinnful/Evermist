@@ -103,6 +103,9 @@ turn after a push until the CI monitor is armed and the chat carries the Summary
   disclosure line naming it. It clears `notes.txt` after the push. It opens no pull request: it prints the
   `gh pr create` line and the session runs it, so the app can arm Auto-fix. An open pull request is kept only when
   this session pushed its branch before; otherwise the printed command closes the other one and opens a new one.
+  It updates Electron with `npm update electron --package-lock-only`, so only `package-lock.json` changes and the
+  release still takes the newest Electron the `package.json` range allows; CI installs from the lock. In a worktree
+  `node_modules` links to the main checkout's, which a full update would replace with a tree lacking the Electron binary.
 - `guard-ship.js` refuses a hand-typed `git push`, `gh pr merge`, tag creation and
   `gh release create/edit/upload`. `/rollback` runs through `tools/rollback.js`.
 - Still prose: the bump size, what to file, `/voice`, and sending
