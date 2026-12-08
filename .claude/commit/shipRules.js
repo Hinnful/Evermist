@@ -138,4 +138,17 @@ function prStep({ open, ownBranch, branch, title, bodyFile }) {
   return { run: 'gh pr close ' + open.number + ' --comment ' + shq('Superseded by a pull request this session opens, so its CI monitor can be armed.') + ' && ' + create };
 }
 
-module.exports = { renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, mainCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };
+// The Mac installer follows a release on its own (mac.yml), so a release can be public without it. Report only:
+// the line naming the newest release with no latest-mac.yml and how its "Mac installer" run ended, or null.
+// `runs` is that workflow's run list, newest first; a run is matched by the tag in its title, never by being newest.
+function macReport({ release, runs }) {
+  if (!release || !release.tagName) return null;
+  if ((release.assets || []).some((a) => a.name === 'latest-mac.yml')) return null;
+  const tag = release.tagName;
+  const run = (runs || []).find((r) => r.displayTitle === 'Mac installer: ' + tag);
+  const how = !run ? 'no "Mac installer" run was started for it'
+    : 'its "Mac installer" run ' + (run.status === 'completed' ? 'ended ' + (run.conclusion || 'with no conclusion') : 'is ' + run.status) + ': ' + run.url;
+  return tag + ' has no Mac installer (no latest-mac.yml); ' + how;
+}
+
+module.exports = { macReport, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, mainCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };

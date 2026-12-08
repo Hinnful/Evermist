@@ -152,39 +152,9 @@ jobs:
           node-version: 22
       - run: node tools/check-guards.js
 
-  # The components page (tools/specimen.html) through board-check: every component in every variant and state, held to
-  # design-system.md's alignment. One page on one runner, about half a minute; it paints offscreen with no GPU and no
-  # display. One platform and one font on purpose: the interface font is the system's, and the runner's own (DejaVu Sans)
-  # reads two rows off that Noto Sans, the font the local gate measures with, draws level. Noto Sans is pinned here.
-  components:
-    name: Components page
-    needs: decide
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # Ubuntu 24.04 blocks the user namespaces Chromium's sandbox needs, and board-check's Electron then aborts on
-      # the SUID helper (rig.yml's Linux leg does the same).
-      - name: Let Chromium sandbox itself
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Pin the interface font to Noto Sans
-        run: |
-          sudo apt-get install -y --no-install-recommends fonts-noto-core
-          mkdir -p ~/.config/fontconfig
-          printf '%s' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><alias binding="strong"><family>sans-serif</family><prefer><family>Noto Sans</family></prefer></alias><alias binding="strong"><family>system-ui</family><prefer><family>Noto Sans</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
-          fc-match system-ui | grep -q 'Noto Sans'
-      - run: node tools/board-check.js tools/specimen.html
-
-  # THE GATE, in two called workflows that both display as "Gate": the three installers (gate.yml) and
-  # the rig (rig.yml). GitHub shows a called job as "<this name> / <its name>", so the rig's legs read
-  # "Gate / Windows", "Gate / Mac" and "Gate / Linux".
+  # THE GATE, in two called workflows that both display as "Gate": the Windows and Linux installers (gate.yml)
+  # and the rig (rig.yml). GitHub shows a called job as "<this name> / <its name>", so the rig's legs read
+  # "Gate / Windows" and "Gate / Linux". The Mac installer is built after publish (mac.yml) and blocks nothing.
   gate:
     name: Gate
     needs: decide
@@ -192,7 +162,7 @@ jobs:
     uses: ./.github/workflows/gate.yml
     secrets: inherit
 
-  # The rig's blocker set against the packaged app: Windows and Mac the full set, Linux launch only.
+  # The rig's blocker set against the packaged app: Windows the full set, Linux launch only.
   gate-rig:
     name: Gate
     needs: decide
@@ -200,7 +170,7 @@ jobs:
     uses: ./.github/workflows/rig.yml
     secrets: inherit
 
-  # Every platform walks back and forward through its own update path, which the rig never touches.
+  # Windows and Linux walk back and forward through their own update path, which the rig never touches.
   update:
     name: Prove updates
     needs: decide
@@ -212,37 +182,53 @@ jobs:
   # ⚠ FAST-FORWARD, never a merge, rebase or squash. Those all mint a new commit, and main would
   # then carry a tree no gate ever drove. The commit main gets is the commit the gate proved.
   #
-  # ⚠ EVERY PLATFORM BLOCKS. `gate-rig` holds the rig on Windows, Mac and Linux and `gate` all three
-  # installer builds; a leg that did not pass, for any reason, stops everything below.
+  # ⚠ WINDOWS AND LINUX BLOCK. `gate-rig` holds the rig on both and `gate` both installer builds; a leg
+  # that did not pass, for any reason, stops everything below. No Mac job is in this run.
   land:
     name: Move main to this commit
-    needs: [decide, verify, guards, components, gate, gate-rig, update]
-    # ⚠ POSITIVE CHECKS ONLY. A call the run needed must say `success`; `skipped` passes only when
-    # decide said the gate was not needed. Never "not failure and not cancelled" - see the step below.
-    if: >-
-      !cancelled() &&
-      needs.decide.result == 'success' &&
-      needs.verify.result == 'success' &&
-      needs.guards.result == 'success' &&
-      needs.components.result == 'success' &&
-      (needs.gate.result == 'success' || (needs.gate.result == 'skipped' &&
-        needs.decide.outputs.release != 'true' && needs.decide.outputs.rig != 'true')) &&
-      (needs.gate-rig.result == 'success' || (needs.gate-rig.result == 'skipped' &&
-        needs.decide.outputs.release != 'true' && needs.decide.outputs.rig != 'true')) &&
-      (needs.update.result == 'success' || (needs.update.result == 'skipped' &&
-        needs.decide.outputs.release != 'true'))
+    needs: [decide, verify, guards, gate, gate-rig, update]
+    # ⚠ RUNS ON EVERY RESULT, AND GOES RED WHEN MAIN STAYS PUT. A job that is cancelled or skipped is
+    # neither red nor green, and the pull request's watcher wakes only on red: a leg that never got a
+    # runner left a release stuck with nobody told. The two checks below decide, before the push.
+    if: always() && needs.decide.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions:
       contents: write
       actions: read   # the run's own job list, for the check below
     steps:
+      # ⚠ POSITIVE CHECKS ONLY. A call the run needed must say `success`; `skipped` passes only when
+      # decide said the gate was not needed. Never "not failure and not cancelled" - see the next step.
+      - name: Did every call pass?
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          GUARDS: ${{ needs.guards.result }}
+          GATE: ${{ needs.gate.result }}
+          GATE_RIG: ${{ needs.gate-rig.result }}
+          UPDATE: ${{ needs.update.result }}
+          RELEASE: ${{ needs.decide.outputs.release }}
+          RIG: ${{ needs.decide.outputs.rig }}
+        run: |
+          bad=0
+          pass() {
+            if [ "$2" = success ]; then return 0; fi
+            if [ "$2" = skipped ] && [ "$3" != true ]; then return 0; fi
+            echo "$1 ended $2."; bad=1
+          }
+          pass verify "$VERIFY" true
+          pass guards "$GUARDS" true
+          GATED=false; if [ "$RELEASE" = true ] || [ "$RIG" = true ]; then GATED=true; fi
+          pass gate "$GATE" "$GATED"
+          pass gate-rig "$GATE_RIG" "$GATED"
+          pass update "$UPDATE" "$RELEASE"
+          if [ "$bad" = 1 ]; then echo "main stays where it is."; exit 1; fi
+
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      # ⚠ THE RESULTS ABOVE CAN LIE. A called workflow folds its matrix into one result, and a Mac leg
-      # GitHub never started let main move with the Mac rig unrun. Every leg's own conclusion decides.
+      # ⚠ THE RESULTS ABOVE CAN LIE. A called workflow folds its matrix into one result, and a leg
+      # GitHub never started let main move with that leg unrun. Every leg's own conclusion decides.
       - name: Did every gate leg pass?
         env:
           GH_TOKEN: ${{ github.token }}
@@ -304,6 +290,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: write
+      actions: write   # starts mac.yml once the release is public
     steps:
       - uses: actions/checkout@v5
         with:
@@ -402,6 +389,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
         run: gh release edit "$TAG" --draft=false
+
+      # The Mac installer follows on its own (mac.yml) and blocks nothing. Three tries, since on the first
+      # release that carries mac.yml the file reached main only a minute ago.
+      # ⚠ NEVER FAIL HERE. The release is public; a missed dispatch is named by the next /release (ship.js).
+      - name: Start the Mac installer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.decide.outputs.version }}
+        run: |
+          for A in 1 2 3; do
+            if gh workflow run mac.yml --ref "$TAG" -f tag="$TAG"; then exit 0; fi
+            if [ "$A" -lt 3 ]; then sleep 20; fi
+          done
+          echo "::warning::could not start the Mac installer for $TAG; the next /release names it"
 
   # The staging branch has done its job once main holds the commit. Deleting it here rather than in
   # land, because publish checks out the branch ref to read the notes off it.

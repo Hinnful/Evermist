@@ -43,11 +43,11 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **DoD marks read `[rig: <scenario> "<check>"]`**, and `ship.js --accept <spec>` refuses an unmarked line.
 - **`/release` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
   lint, size guards, the components page, the blocker set at low priority, about four minutes); `ship.js` refuses a
-  release whose app files changed since the last clean run. CI runs the same set on the packaged app and every
-  platform.
+  release whose app files changed since the last clean run. CI runs the same set but the components page, on the
+  packaged app, on Windows and Linux.
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
   (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
-  `board-check`, locally and in CI (one runner, Noto Sans pinned). Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
+  `board-check`, locally only. Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
   text, a surface at the window's edge, a covered control and a control with no component, and never fail a
   scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
   only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a

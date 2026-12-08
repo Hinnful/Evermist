@@ -49,8 +49,10 @@ function refusal(seg) {
 // ran and failed was once called flaky, rerun green, and shipped an autosave bug.
 const rerunOf = (seg) => { const m = seg.match(GH); const r = m && seg.slice(m[0].length).match(/^run\s+rerun\s+(\d+)/); return r ? r[1] : null; };
 const FAILED = ['failure', 'cancelled', 'timed_out'];
+// land runs on every result and goes red with steps when a leg never started, so the jobs after the check never count.
+const { TAIL } = require('../../tools/check-gate-jobs.js');
 function rerunVerdict(jobs, attempt) {
-  const ran = jobs.filter((j) => FAILED.includes(j.conclusion) && ((j.steps && j.steps.length) || j.runner_name));
+  const ran = jobs.filter((j) => !TAIL.includes(j.name) && FAILED.includes(j.conclusion) && ((j.steps && j.steps.length) || j.runner_name));
   if (ran.length) return 'a rerun of a job that ran and failed (' + ran.map((j) => j.name).join(', ') + '). It is a red: diagnose and fix it';
   if (attempt >= 3) return 'a third attempt of a run whose jobs never got a machine. Tell the DM GitHub has no runners';
   return null;

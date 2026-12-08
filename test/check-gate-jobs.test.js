@@ -56,14 +56,29 @@ describe('the gate legs check', () => {
 
   it('runs inside land, before main moves, with a positive check on every call', () => {
     const steps = flow.jobs.land.steps.map((s) => s.run || '');
+    const calls = steps.findIndex((r) => r.includes('pass update'));
     const check = steps.findIndex((r) => r.includes('tools/check-gate-jobs.js'));
     const push = steps.findIndex((r) => r.includes('git push origin'));
+    assert.ok(calls >= 0 && calls < push, 'the calls check must run before the push to main');
     assert.ok(check >= 0 && check < push, 'the leg check must run before the push to main');
     assert.equal(flow.jobs.land.permissions.actions, 'read');
-    for (const call of ['gate', 'gate-rig', 'update']) {
-      assert.ok(flow.jobs.land.if.includes(`needs.${call}.result == 'success'`), call + ' needs a positive check');
+    for (const call of ['verify', 'guards', 'gate', 'gate-rig', 'update']) {
+      assert.ok(steps[calls].includes('pass ' + call + ' '), call + ' needs a positive check');
     }
-    assert.doesNotMatch(flow.jobs.land.if, /!= 'failure'|!= 'cancelled'|always\(\)/,
-      '"not failure and not cancelled" let a leg GitHub never started through');
+    assert.match(steps[calls], /if \[ "\$2" = success \]; then return 0; fi/, 'only success passes outright');
+  });
+
+  // Only Windows and Linux block: the components page is a local check, and the Mac installer follows on its own.
+  it('waits on exactly the calls that may stop main, none of them on a Mac', () => {
+    assert.deepEqual(flow.jobs.land.needs, ['decide', 'verify', 'guards', 'gate', 'gate-rig', 'update']);
+    const DIR = path.join(__dirname, '..', '.github', 'workflows');
+    for (const f of ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml']) {
+      assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /macos/, f + ' runs a Mac job inside the release run');
+    }
+  });
+
+  it('lands or goes red on every result, so a stuck run is never silent', () => {
+    assert.equal(flow.jobs.land.if, "always() && needs.decide.result == 'success'",
+      'a skipped land is neither red nor green, and nobody is told the release stopped');
   });
 });

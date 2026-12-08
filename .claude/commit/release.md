@@ -3,10 +3,11 @@
 The `release.guide` of `.claude/harness.json`: the harness plugin's `/release` reads each section at its step, and
 a section here wins where it differs. **`/release` pushes the change; a version bump makes that push a release**:
 `.github/workflows/release.yml` fires on a push to `release/**` or `change/**`, and when `package.json` holds a
-version with no tag it runs the unit tests, lint and the size guards, builds all three installers, proves each
-platform's update and runs the rig's blocker set against the packaged app. Every one of those blocks. It then
+version with no tag it runs the unit tests, lint and the size guards, builds the Windows and Linux installers,
+proves their updates and runs the rig's blocker set against the packaged app. Every one of those blocks. It then
 fast-forwards `main`, tags and publishes, and **the commit message becomes the release notes verbatim**. Nothing
-public exists until the gate is green. How the pipeline runs: `docs/architecture/releases.md`.
+public exists until the gate is green. The Mac installer follows the public release on its own (`mac.yml`) and
+blocks nothing; `ship.js` names the newest release when it still lacks one. The components page runs only here. How the pipeline runs: `docs/architecture/releases.md`.
 
 The gate is `node .claude/commit/gateStamp.js` (`release.gate`): unit tests, lint, the size guards, the components
 page through `board-check`, and the rig's blocker set at low priority, about four minutes. A clean run stamps the
@@ -60,7 +61,10 @@ the link. CI writes the in-app What's new list when it builds, so nothing is ame
 - **Nothing public happened.** No tag, no release page, users untouched on the last release.
 - **THE VERSION DOES NOT MOVE.** Nothing published under it, so the number is unused.
 - **The rig reruns once on its own**, and only when the app never started. Any other rig failure is a red, and
-  Linux blocks like the rest.
+  Linux blocks like Windows.
+- **A run that stops for any reason ends with `land` red**, so the CI monitor wakes the session. A run whose only
+  red jobs never got a machine is rerun with `gh run rerun --failed`, at most twice; `land`, red behind them, does
+  not count as a job that ran.
 - **Reproduce a geometry or layout failure locally rather than by pushing again.** A runner has a 1024x768 virtual
   display; `npm run rig -- <name> --dm-size 1008x681 --player-size 1024x768` reproduces it here in half a minute.
 - **The fix amends the version commit, never lands on top: one version is one commit.** Evermist uses `--amend` in

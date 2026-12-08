@@ -389,6 +389,7 @@ guard and world-map restart. No app code changed.
 `node tools/rig/record.js <clip>` records one clip off screen and encodes an animated WebP (`--encode` re-encodes the last frames), so a re-record after a UI change is one command. Clips run about 10 s, the pointer moves straight to each target, and each clip uses one map with no repeats. Maps are copied from a local map folder and loaded through the app's own import, never the Evermist library. Demo text is a published adventure's canon with no spoilers (no villain stat block, no NPC secrets). The reveal clip waits for each fade to finish before the next room, because a pick inside a fade lifts the whole fog on the TV for a moment, a known app bug left unfixed. The two-maps clip kept its old recording.
 
 ### The release gate is a small blocker set, and the full regression set is gone · `SETTLED` (2026-11-05)
+**Amended 2026-12-07** by "A release waits only for Windows and Linux; the Mac installer follows it": the gate runs on Windows and Linux; the Mac has no rig leg and no update proof.
 The regression set made a release take 60 to 90 minutes and went red mostly on CI machine faults: of the last
 month's 75 commits, 64 touched the rig or CI. The goal is no blockers and no critical bugs, not a perfect app,
 with less maintenance. The gate is now unit tests, lint and the guards; all three installers; the update and
@@ -433,6 +434,7 @@ Lint's `no-redeclare` is off for cross-file globals, so a later copy of a functi
 They are one subsystem's internals; in `state.js` they would invite other subsystems to write them, which the rule exists to prevent.
 
 ### Land reads the run's job list, and the Mac legs are back in the gate · `SETTLED` (2026-11-19)
+**Mac half reversed 2026-12-07** by "A release waits only for Windows and Linux; the Mac installer follows it"; the job-list check stands.
 Release 5.14.5's Mac rig leg was never picked up by a runner and was cancelled after 15 minutes. The called workflow folded its matrix legs into one result that was neither failure nor cancelled, so the old `land` condition passed and `main` moved with the Mac rig unrun (`publish` was skipped, so nothing went public). `land` now runs `tools/check-gate-jobs.js`, which refuses unless every job other than land, publish and cleanup is completed with conclusion success, and its `if:` uses positive checks with `!cancelled()`. Proven on 5.14.5's real job list (refused) and on green runs (passed). The Mac legs of `gate.yml`, `rig.yml` and `update-proofs.yml`, removed in 5.14.6 while macOS runners queued for hours, are back as before; a runner outage holds a release again, and a leg that never starts now blocks.
 **Rejected:** a positive `needs.<call>.result == 'success'` alone, and an aggregating job inside `rig.yml`/`gate.yml`: both read the same aggregate result of a matrix or called workflow, which can show success while a leg died. Not observed: the exact value that aggregate held on 5.14.5.
 
@@ -471,9 +473,7 @@ Drive, and runs as a probe when sync changes.
 
 ### `/commit` runs the gate locally, rig included · `SETTLED` (2026-11-28)
 **Reverses** "No rig run is part of this step". `node .claude/commit/gateStamp.js` runs CI's checks on the working files: `npm test`, lint, the size guards, the components page and the blocker set at low priority (about four minutes), then stamps the app's files, and `ship.js` refuses a release whose app files changed since. A red found locally costs about four minutes; a red in CI costs a whole gate (10+ minutes) and reds can chain. CI still runs the same set on the packaged app and every platform. **Rejected:** only lint and unit tests locally, everything else in CI.
-
-### CI runs a Components page job · `SETTLED` (2026-11-28)
-`release.yml` gained a "Components page" job (ubuntu, about 30 s, parallel; `land` needs it) with Noto Sans pinned. The 2026-11-26 reason for keeping the ink check out of CI (a whole-app sweep on a GPU-less runner) does not hold for one page. One platform and one font on purpose: the interface font is the system's, the runner's DejaVu Sans read two specimen rows off that Noto Sans draws level, and a quarter-pixel rule over three fonts would go red on the font.
+**Amended 2026-12-07** by "A release waits only for Windows and Linux; the Mac installer follows it": the components page runs locally only; unit tests, lint, the guards and the blockers still run in both, the blockers on Windows and Linux.
 
 ### Bugs found and fixed with the components · `SHIPPED` (5.22.5, 2026-11-28)
 The rail's "Map settings" label stopped wrapping after the move (specificity). A click on a Sounds row hit its ⋯ button because a group-heading rule kept every row name from growing (caught by the `table-session` blocker, proven both ways). The TV live pill's parts shrank instead of overflowing, so it never dropped Fullscreen's word and cut the state text (caught by the observer). The floor-plan file name in Map settings and the Campaign column names lost their letters' tails (`overflow: hidden` became `overflow-x: clip`).
@@ -541,9 +541,25 @@ independent guarantees, because a loud hour-long track out of an unwatched run i
 of intrusion as a window appearing on screen. `muted` does not touch `volume`, so a crossfade
 stays fully measurable.
 
+### A release waits only for Windows and Linux; the Mac installer follows it · `SETTLED` (2026-12-07)
+Option A after 6.2.0 sat about 1.5 hours on three Mac jobs that never got a runner: cancelled is not red, so nothing
+woke the session watching CI. Since 2026-11-27 macOS gave no runner in 5 release runs and the Mac rig failed with the
+app fine in 5 more; Windows and Linux never lacked one, and Evermist has no Mac users. The Mac legs left `gate.yml`,
+`rig.yml` and `update-proofs.yml` (`tools/mac-update-proof.js` deleted). `mac.yml` ("Mac installer"), dispatched by
+publish, builds the Mac installer after the release is public and uploads `latest-mac.yml` last; the next `/release`
+names a release without it. `land` runs on every result and goes red whenever `main` stays put, and the rerun guard
+leaves land, publish and cleanup out of "ran and failed". The components page left CI: CI keeps only deterministic
+copies of the local run (unit tests, lint, the size guards) beside the packaged-app checks, and `ship.js` lints on
+every push. **Rejected:** moving the Mac rig and update proof into the late workflow; signing the Mac build.
+**Accepted gap:** a broken Mac update ships unseen.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
+
+### CI runs a Components page job · `REVERTED` (2026-11-28, reversed 2026-12-07)
+**Reversed** by "A release waits only for Windows and Linux; the Mac installer follows it": the components page is a local check only.
+`release.yml` gained a "Components page" job (ubuntu, about 30 s, parallel; `land` needs it) with Noto Sans pinned. The 2026-11-26 reason for keeping the ink check out of CI (a whole-app sweep on a GPU-less runner) does not hold for one page. One platform and one font on purpose: the interface font is the system's, the runner's DejaVu Sans read two specimen rows off that Noto Sans draws level, and a quarter-pixel rule over three fonts would go red on the font.
 
 ### A commit runs the scenarios that executed what it changed, and a map says which · `SETTLED` (2026-10-17)
 **Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": the coverage map, the local pick and the BLOCK on an unrun `src/` script are gone; /commit runs unit tests, lint and the guards.

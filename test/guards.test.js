@@ -131,7 +131,7 @@ describe('ship guard reruns', () => {
     assert.equal(rerunOf('gh -R a/b run rerun 9'), '9');
     assert.equal(rerunOf('gh run view 123 --log'), null);
   });
-  const noMachine = { name: 'Gate / Mac', conclusion: 'failure', steps: [], runner_name: null };
+  const noMachine = { name: 'Gate / Linux', conclusion: 'failure', steps: [], runner_name: null };
   const ran = { name: 'Gate / Windows', conclusion: 'failure', steps: [{ name: 'x' }], runner_name: 'GitHub Actions 3' };
   it('allows a run whose red jobs never got a machine, twice', () => {
     assert.equal(rerunVerdict([noMachine, { name: 'ok', conclusion: 'success', steps: [{}] }], 1), null);
@@ -140,5 +140,11 @@ describe('ship guard reruns', () => {
   });
   it('refuses a rerun of a job that ran and failed', () => {
     assert.match(rerunVerdict([noMachine, ran], 1), /Gate \/ Windows/);
+  });
+  // land runs on every result, so a leg that never started leaves land red with steps behind it.
+  it('allows a run whose only ran-and-red job is land, behind a leg that never started', () => {
+    const land = { name: 'Move main to this commit', conclusion: 'failure', steps: [{ name: 'Did every call pass?' }], runner_name: 'GitHub Actions 7' };
+    assert.equal(rerunVerdict([noMachine, land], 1), null);
+    assert.match(rerunVerdict([noMachine, ran, land], 1), /Gate \/ Windows/);
   });
 });

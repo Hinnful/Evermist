@@ -13,7 +13,8 @@ const yaml = require('js-yaml');
 const RUN_MINUTES = 15;
 const DIR = path.join(__dirname, '..', '.github', 'workflows');
 const load = f => yaml.load(fs.readFileSync(path.join(DIR, f), 'utf8'));
-const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml'];
+// mac.yml runs after the release is public, so it carries limits but sits outside the 15-minute chain.
+const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml', 'mac.yml'];
 
 // One entry per leg a job runs: its limit and the minutes of that limit a pass along the chain spends.
 function legs(job) {

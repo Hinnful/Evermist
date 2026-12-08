@@ -2,8 +2,8 @@ name: Platform rig
 # One row in the Actions list, named by the branch, so a platform run never reads as a version.
 run-name: 'Platform rig: ${{ github.ref_name }}'
 
-# A push to any `platformrig/**` branch: the three installers, the rig's blocker set and the update
-# proofs on all three platforms, as a release runs them. Ships nothing and never lands.
+# A push to any `platformrig/**` branch: the installers, the rig's blocker set and the update proofs on
+# Windows and Linux, as a release runs them. Ships nothing and never lands.
 on:
   push:
     branches:

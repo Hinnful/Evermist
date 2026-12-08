@@ -1,0 +1,161 @@
+name: Mac installer
+run-name: 'Mac installer: ${{ inputs.tag }}'
+
+# The Mac installer for a release that is already public. release.yml's publish job dispatches it, and it blocks
+# nothing: Windows and Linux ship without it, and a Mac copy finds no update until latest-mac.yml is up.
+# When GitHub gives no macOS runner, or this fails, the release keeps every other file and its notes, and the
+# next /release names the missing Mac files (ship.js). A rerun of this run is safe.
+#
+# ⚠ IT ADDS FILES AND NOTHING ELSE. It never edits, deletes or re-drafts the release: the notes and the
+# Windows and Linux files are already public.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The published release to add the Mac installer to, such as v6.2.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One Mac build per tag; a second dispatch for the same tag waits instead of racing the upload.
+concurrency:
+  group: mac-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the Mac installer
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # ⚠ THE TAG REACHES A SHELL THROUGH env: ONLY, and is checked before anything uses it. A ${{ }} inside the
+      # script is pasted in before the shell parses the line, so a quote in the input would run what follows.
+      - name: Is the tag a version tag?
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v6.2.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+          fetch-depth: 0   # the What's new list is read off the release commits and tags
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/build-changelog.js
+
+      # As gate.yml writes it. ⚠ NEVER ECHO THEM.
+      - name: Write the Google client
+        run: node tools/write-google-client.js
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+
+      - name: Build the installer
+        run: npx electron-builder --mac --publish never
+        env:
+          # Unsigned by choice. Unset, the mac build fails looking for a certificate.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Check the update pointer
+        run: node tools/check-update-metadata.js dist/latest-mac.yml
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dist-mac
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest-mac.yml
+          if-no-files-found: error
+
+  # ⚠ NO npm ci HERE. This job holds a token that can write to the release, so it runs no dependency's install
+  # script; it only moves the files the build job made.
+  upload:
+    name: Add it to the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Is the tag a published release?
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v6.2.0"
+            exit 1
+          fi
+          DRAFT=$(gh release view "$TAG" --json isDraft --jq .isDraft) || { echo "::error::$TAG has no release"; exit 1; }
+          if [ "$DRAFT" != false ]; then
+            echo "::error::$TAG is still a draft; the Mac files go only onto a published release"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist-mac
+          path: incoming
+
+      # ⚠ ONE FILE AT A TIME, WITH RETRIES, as release.yml's publish uploads: uploads.github.com 500s on the
+      # 100MB+ installers. ⚠ latest-mac.yml GOES UP LAST, once every file it names is whole on the release, or a
+      # Mac copy reads a pointer to an installer that is missing or truncated.
+      - name: Upload the installers one at a time
+        run: |
+          up() {
+            for A in 1 2 3 4 5; do
+              if gh release upload "$TAG" "$1" --clobber; then return 0; fi
+              echo "attempt $A failed for $1, waiting $((A * 20))s"
+              sleep $((A * 20))
+            done
+            echo "::error::gave up on $1 after 5 attempts"
+            exit 1
+          }
+          for F in incoming/*; do
+            if [ "$(basename "$F")" != latest-mac.yml ]; then up "$F"; fi
+          done
+
+      - name: Every installer made it up whole
+        run: |
+          gh release view "$TAG" --json assets --jq '.assets[] | .name + " " + (.size|tostring)' | sort > up.txt
+          BAD=0
+          for F in incoming/*; do
+            if [ "$(basename "$F")" = latest-mac.yml ]; then continue; fi
+            WANT="$(basename "$F") $(stat -c%s "$F")"
+            if ! grep -qxF "$WANT" up.txt; then
+              echo "::error::$WANT is missing or truncated on the release"
+              BAD=1
+            fi
+          done
+          exit $BAD
+
+      - name: Upload the update pointer last
+        run: |
+          F=incoming/latest-mac.yml
+          for A in 1 2 3 4 5; do
+            if gh release upload "$TAG" "$F" --clobber; then break; fi
+            if [ "$A" = 5 ]; then echo "::error::gave up on $F after 5 attempts"; exit 1; fi
+            echo "attempt $A failed for $F, waiting $((A * 20))s"
+            sleep $((A * 20))
+          done
+          WANT="latest-mac.yml $(stat -c%s "$F")"
+          gh release view "$TAG" --json assets --jq '.assets[] | .name + " " + (.size|tostring)' | grep -qxF "$WANT" \
+            || { echo "::error::$WANT is missing or truncated on the release"; exit 1; }

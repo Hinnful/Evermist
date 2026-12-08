@@ -196,6 +196,25 @@ function stageGuards() {
   return 'pass';
 }
 
+// CI's verify job lints the whole tree, and the local gate only meets the app's files; a red lint there costs a whole
+// gate and an amend.
+function stageLint() {
+  execFileSync('npm', ['run', 'lint'], { cwd: ROOT, stdio: 'pipe', shell: process.platform === 'win32' });
+  return 'pass';
+}
+
+// Reports and never blocks: a release whose late Mac build failed or never got a runner is still public.
+function stageMac() {
+  try {
+    const release = JSON.parse(gh(['release', 'view', '--json', 'tagName,assets']));
+    const runs = JSON.parse(gh(['run', 'list', '--workflow', 'mac.yml', '--limit', '50', '--json', 'displayTitle,status,conclusion,url']) || '[]');
+    const line = rules.macReport({ release, runs });
+    return line ? 'NAME TO THE DM: ' + line : 'the newest release carries its Mac installer';
+  } catch (e) {
+    return 'could not check the newest release: ' + (e.stderr || e.message || e).toString().trim().split('\n')[0];
+  }
+}
+
 // ⚠ THE GUARDS READ THE WORKING TREE, and CI reads the commit. A guarded file edited after the notes
 // were agreed, or one a guard just ratcheted down, passes here and is absent from the commit.
 const GUARDED = ['index.html', 'CLAUDE.md', '.claude/hooks/blob-baseline.json', '.claude/hooks/claudemd-baseline.json'];
@@ -284,8 +303,10 @@ function main() {
   git(['fetch', '--prune', '--tags', 'origin'], { stdio: 'pipe' });
   if (alreadyShipped()) { console.log('already shipped: ' + PUSHED); return; }
   const notes = readNotes();
-  // Catching up comes first: until it does, the version on disk may be one another release already took.
+  // The Mac report reads only GitHub, so it comes before anything can stop the run. Then catching up: until it
+  // does, the version on disk may be one another release already took.
   const stages = [
+    ['mac', stageMac],
     ['base', () => stageBase(opts, notes)],
     ['branch', () => { opts.branch = branchFor(opts.slug, opts.paths, opts.amend); return opts.branch; }],
     ['yes', () => stageYes(opts, notes)],
@@ -294,6 +315,7 @@ function main() {
     ['gate', () => stageGate(opts)],
     ['disclosure', () => must(rules.disclosureCheck({ ...opts, disclosure: readText(path.join(RUN, 'disclosure.txt')) }), 'none needed')],
     ['guards', stageGuards],
+    ['lint', stageLint],
     ['guard inputs', () => stageGuardInputs(opts)],
     ['electron', () => stageElectron(opts, notes)],
     ['commit', () => stageCommit(opts, notes)],

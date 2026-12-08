@@ -23,9 +23,11 @@ Read-only:
 - `git ls-remote --tags origin` — the remote's tags, never `git tag --list`, which shows only local ones.
 - `node -p "require('./package.json').version"`
 
-Name three things back in one line each: **the version being pulled**, **the version that becomes newest after it goes**, and **whether that older release still carries its `latest*.yml` and installers**.
+Name three things back in one line each: **the version being pulled**, **the version that becomes newest after it goes**, and **whether that older release still carries its installers and `latest.yml`, `latest-linux.yml` and `latest-mac.yml`**.
 
-**BLOCK if the version becoming newest has no `latest*.yml`.** Deleting the bad release would then leave every installed copy with no update path at all, in either direction. Say so and stop; the fix is to ship a good version forward, not to pull this one back.
+**BLOCK if the version becoming newest has no `latest.yml` or no `latest-linux.yml`.** Deleting the bad release would then leave every Windows or Linux copy with no update path at all, in either direction. Say so and stop; the fix is to ship a good version forward, not to pull this one back.
+
+**A missing `latest-mac.yml` does not block.** The Mac installer follows each release on its own (`mac.yml`) and may never have landed. Name it in the plan: Mac copies find no update until a release that carries it is newest.
 
 **BLOCK if the release being pulled is the only one.** There is nowhere to fall back to.
 
@@ -48,7 +50,7 @@ The release first, then the tag. A tag with no release confuses nothing; a relea
 ## Step 4 — Verify, and say what happens next
 
 - `gh release list --limit 3` — the pulled version is gone and the expected one is newest.
-- `gh release view v<newest> --json assets` — it carries its installers and its `latest*.yml`.
+- `gh release view v<newest> --json assets` — it carries its installers, `latest.yml` and `latest-linux.yml`, and `latest-mac.yml` unless Step 1 named it missing.
 
 Then two lines the user needs:
 

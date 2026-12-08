@@ -1,6 +1,6 @@
 name: Update proofs
 
-# Proves every platform updates itself: install this version, walk it back to an older build and
+# Proves Windows and Linux update themselves: install this version, walk it back to an older build and
 # forward again through the Restart button. Each build gets a local feed baked in, since the app
 # reads its feed from inside the build. release.yml and platformrig.yml call it, so it never shows as
 # a row of its own.
@@ -23,15 +23,6 @@ jobs:
             old: --win nsis
             script: tools/win-update-proof.js
             run: ''
-          # The Mac updates outside electron-updater (electron/macUpdate.js). The zip users
-          # receive is universal; the older build is only something to walk back to, so the
-          # runner's own arch is enough.
-          - label: Mac
-            os: macos-15
-            new: --mac zip --universal
-            old: --mac zip --arm64
-            script: tools/mac-update-proof.js
-            run: ''
           - label: Linux
             os: ubuntu-latest
             new: --linux AppImage
@@ -53,7 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # ⚠ The port must match FEED_PORT in all three proof scripts.
+      # ⚠ The port must match FEED_PORT in both proof scripts.
       - name: Point the update feed at this machine
         run: |
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.build.publish=[{provider:'generic',url:'http://127.0.0.1:8765/'}];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"

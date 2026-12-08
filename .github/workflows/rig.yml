@@ -1,8 +1,8 @@
 name: Rig
 
-# The rig's blocker set against the packaged app, one job per platform, no sharding. Windows and Mac
-# run `blockers` (launch, prep, a table session, work kept); Linux runs `launch` only. All three
-# block a release. release.yml and platformrig.yml call it, so the legs live here once.
+# The rig's blocker set against the packaged app, one job per platform, no sharding. Windows runs
+# `blockers` (launch, prep, a table session, work kept); Linux runs `launch` only. Both block a
+# release. The Mac has no rig leg. release.yml and platformrig.yml call it, so the legs live here once.
 on:
   workflow_call:
 
@@ -22,7 +22,6 @@ jobs:
           # is the setup, that pass and one more pass for the rerun, which falls outside the release run's 15 minutes
           # (test/ciTimeLimits.test.js holds the sum).
           - { label: Windows, os: windows-latest, build: '--win dir', exe: 'dist/win-unpacked/Evermist.exe', run: '', set: blockers, budget: 8, limit: 17 }
-          - { label: Mac, os: macos-15, build: '--mac dir --universal', exe: 'dist/mac-universal/Evermist.app/Contents/MacOS/Evermist', run: '', set: blockers, budget: 5, limit: 13 }
           # xvfb at the Windows runner's screen size, so every geometry check reads the same. The runner
           # has no GPU, so the app draws at 5fps under software GL: launch is all Linux can answer.
           - { label: Linux, os: ubuntu-latest, build: '--linux dir', exe: 'dist/linux-unpacked/evermist', run: 'xvfb-run -a -s "-screen 0 1024x768x24"', set: launch, budget: 2, limit: 6 }

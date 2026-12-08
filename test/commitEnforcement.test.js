@@ -146,6 +146,31 @@ describe('guard-ship', () => {
   });
 });
 
+describe('ship.js Mac installer report', () => {
+  const win = [{ name: 'Evermist-Setup-6.3.0.exe' }, { name: 'latest.yml' }, { name: 'latest-linux.yml' }];
+  const runs = [
+    { displayTitle: 'Mac installer: v6.3.0', status: 'completed', conclusion: 'failure', url: 'https://x/runs/2' },
+    { displayTitle: 'Mac installer: v6.2.0', status: 'completed', conclusion: 'success', url: 'https://x/runs/1' },
+  ];
+  it('says nothing when the newest release carries latest-mac.yml', () => {
+    assert.equal(rules.macReport({ release: { tagName: 'v6.3.0', assets: [...win, { name: 'latest-mac.yml' }] }, runs }), null);
+  });
+  it('names the release and the conclusion of the run started for that tag', () => {
+    const line = rules.macReport({ release: { tagName: 'v6.3.0', assets: win }, runs });
+    assert.match(line, /v6\.3\.0/);
+    assert.match(line, /ended failure: https:\/\/x\/runs\/2/);
+  });
+  it('matches the run by its tag, never by being newest', () => {
+    const line = rules.macReport({ release: { tagName: 'v6.2.0', assets: win }, runs });
+    assert.match(line, /ended success: https:\/\/x\/runs\/1/);
+  });
+  it('says so when no run was started, or the run still waits for a machine', () => {
+    assert.match(rules.macReport({ release: { tagName: 'v6.4.0', assets: win }, runs }), /no "Mac installer" run was started/);
+    const queued = [{ displayTitle: 'Mac installer: v6.4.0', status: 'queued', conclusion: null, url: 'https://x/runs/3' }];
+    assert.match(rules.macReport({ release: { tagName: 'v6.4.0', assets: win }, runs: queued }), /is queued: https:\/\/x\/runs\/3/);
+  });
+});
+
 describe('ship.js pull request', () => {
   it('hands the session a pull request command that survives quotes in the Summary', () => {
     assert.equal(rules.prCreateCommand('change/x', "The DM's map", '.harness\\runs\\a\\pr-body.md'),
