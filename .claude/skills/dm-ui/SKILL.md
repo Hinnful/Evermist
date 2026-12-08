@@ -221,7 +221,7 @@ wears the colour of the room outline it will draw. Reveal all and Hide all wear 
   well (a click sets that room's fog at once; `T` still cycles it, every picked room to the main's next fog), a divider,
   the door as a bare button. It is hidden while the room is dragged, in the players' view and on the world map,
   and `drawCursor` is what places it, inside the map area the open dock leaves (`dockMapInset`), never under the pane. The door button arms Door; Esc or Select ends it and the
-  room stays selected.
+  room stays selected. Both map popups (this and the picked effect's) draw at z 106: over the TV card (100) and the first-use hints (105), under the Notes window (120) and the Bestiary and fight table (150+).
 - **The old trio (`#ctx-rooms`) and its ids are the hidden back end.** Pressed with Select in hand
   and a room selected it still sets that room, which is what the rig clicks.
 - **The players' view** (`playersView.js`): holding H, or the minimap's TV button, puts the fog at

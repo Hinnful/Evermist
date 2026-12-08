@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 336."
+description: "Open work only. 8 open items; IDs run to 336."
 metadata: 
   node_type: memory
   type: project
@@ -133,12 +133,6 @@ laptop stutters while the graphics driver builds it. Options: a short splash or 
 the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
 **Needs the DM's call between the options, on a board.**
 **Polish · Home page**
-
-### 336. A picked effect's popup slips under the minimap
-Filed 2026-12-07, seen while checking 6.2.0 in a 1024 × 640 window. A picked effect near the lower left corner opens its
-popup under the minimap, so its material field and size field are covered. The first-use hint "Put it on the TV"
-also lies over the popup there. Both stay on screen and work once the map is panned.
-**Polish · DM only**
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in

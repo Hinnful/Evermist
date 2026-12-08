@@ -193,9 +193,10 @@
   #tb-whole { gap: 2px; }
 
   /* The selected room's own fog and door buttons, on the map just above it. Zoomed like every floating
-     surface here, so only _rpScreenToStyle places it. */
+     surface here, so only _rpScreenToStyle places it. Over the minimap (100) and the hints (105), since it answers
+     the DM's last click; under the Notes window (120) and the fight windows. */
   #room-fog, #fx-pop {
-    position: fixed; left: 0; top: 0; z-index: 60; zoom: var(--ui-zoom, 1.2); display: none; padding: 6px; gap: 0; align-items: center;
+    position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none; padding: 6px; gap: 0; align-items: center;
     border-radius: var(--panel-radius); background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow);
   }
   #room-fog .tb-mdiv { display: block; margin: -6px 8px; }
