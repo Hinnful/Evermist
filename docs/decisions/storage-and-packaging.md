@@ -253,7 +253,7 @@ The update line shows nothing on error. Being offline is the usual failure and n
 about it from beside the table, so a dialog would be noise on a screen next to players.
 
 ### The Mac updates by swapping its own bundle · `SETTLED` (2026-09-27)
-**Amended 2026-12-07** by "A release waits only for Windows and Linux; the Mac installer follows it" (testing-and-the-rig.md): no Mac update proof runs for a release any more.
+**Amended 2026-12-08** by "A release is one CI run, and every gate leg blocks it, the Mac included" (testing-and-the-rig.md): the Mac update proof runs again for every release that has a Mac machine.
 Squirrel, which electron-updater hands a Mac install to, verifies a paid Apple signature, and paying
 for one was ruled out. The app reads the same `latest-mac.yml`, downloads the zip itself and checks
 its sha512, and a detached shell swaps the bundle once the process exits, restoring the old copy if

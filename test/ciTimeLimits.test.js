@@ -13,17 +13,24 @@ const yaml = require('js-yaml');
 const RUN_MINUTES = 15;
 const DIR = path.join(__dirname, '..', '.github', 'workflows');
 const load = f => yaml.load(fs.readFileSync(path.join(DIR, f), 'utf8'));
-// mac.yml runs after the release is public, so it carries limits but sits outside the 15-minute chain.
-const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml', 'mac.yml'];
+const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml'];
+
+// A matrix written as fromJSON(inputs.mac && '<the Mac leg>' || '<Windows and Linux>') holds both tables.
+function include(job) {
+  const inc = job.strategy && job.strategy.matrix && job.strategy.matrix.include;
+  return typeof inc === 'string' ? [...inc.matchAll(/'(\[[^']*\])'/g)].flatMap(m => JSON.parse(m[1])) : inc;
+}
 
 // One entry per leg a job runs: its limit and the minutes of that limit a pass along the chain spends.
 function legs(job) {
   const raw = job['timeout-minutes'];
-  const entries = (job.strategy && job.strategy.matrix && job.strategy.matrix.include) || [{}];
+  // A step's own limit counts outside the chain: land's wait for a Mac leg that started late, which the DM accepted.
+  const outside = (job.steps || []).reduce((n, st) => n + (st['timeout-minutes'] || 0), 0);
+  const entries = include(job) || [{}];
   return entries.map(e => {
     const m = /^\$\{\{\s*matrix\.(\w+)\s*\}\}$/.exec(String(raw));
     const limit = m ? e[m[1]] : raw;
-    return { label: e.label || '', limit, spent: limit - (e.budget || 0) };
+    return { label: e.label || '', limit, spent: limit - (e.budget || 0) - outside };
   });
 }
 
@@ -68,7 +75,7 @@ describe('a release run in 15 minutes', () => {
 
   it('holds every rig leg to its first-pass budget, with one more pass for the rerun', () => {
     const rig = load('rig.yml').jobs.rig;
-    for (const e of rig.strategy.matrix.include) {
+    for (const e of include(rig)) {
       assert.ok(e.budget > 0, 'the rig leg ' + e.label + ' has no first-pass budget');
       assert.ok(e.limit >= 2 * e.budget + 1, 'the rig leg ' + e.label + '\'s limit leaves no room for its setup and one rerun');
     }

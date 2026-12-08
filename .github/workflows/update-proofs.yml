@@ -1,14 +1,21 @@
 name: Update proofs
 
-# Proves Windows and Linux update themselves: install this version, walk it back to an older build and
+# Proves every platform updates itself: install this version, walk it back to an older build and
 # forward again through the Restart button. Each build gets a local feed baked in, since the app
 # reads its feed from inside the build. release.yml and platformrig.yml call it, so it never shows as
 # a row of its own.
 on:
   workflow_call:
+    inputs:
+      # true runs the Mac leg alone. release.yml calls this twice, so the release waits on Windows and Linux
+      # through `needs` and on the Mac only when GitHub gave it a machine (land's "Wait for the Mac legs").
+      mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read   # a Mac leg reads the run's job list ("Is the release still waiting for the Mac?")
 
 jobs:
   prove:
@@ -16,45 +23,56 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - label: Windows
-            os: windows-latest
-            new: --win nsis
-            old: --win nsis
-            script: tools/win-update-proof.js
-            run: ''
-          - label: Linux
-            os: ubuntu-latest
-            new: --linux AppImage
-            old: --linux AppImage
-            script: tools/linux-update-proof.js
-            run: xvfb-run -a -s "-screen 0 1024x768x24"
+        # The Mac updates outside electron-updater (electron/macUpdate.js). The zip users receive is universal; the
+        # older build is only something to walk back to, so the runner's own arch is enough.
+        include: >-
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "new": "--mac zip --universal", "old": "--mac zip --arm64", "script": "tools/mac-update-proof.js", "run": ""}]'
+          || '[{"label": "Windows", "os": "windows-latest", "new": "--win nsis", "old": "--win nsis", "script": "tools/win-update-proof.js", "run": ""}, {"label": "Linux", "os": "ubuntu-latest", "new": "--linux AppImage", "old": "--linux AppImage", "script": "tools/linux-update-proof.js", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\""}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     defaults:
       run:
         shell: bash
     steps:
+      # A Mac leg that starts after the release went on without it ends here, green: rig.yml says why.
+      - name: Is the release still waiting for the Mac?
+        id: late
+        if: inputs.mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          S=$(gh api "$JOBS" --paginate --jq '.jobs[] | select(.name == "Move main to this commit") | .steps[]? | select(.name == "Wait for the Mac legs that got a machine") | .status')
+          if [ -n "$S" ] && [ "$S" != queued ] && [ "$S" != pending ]; then echo "late=true" >> "$GITHUB_OUTPUT"; fi
+      - name: This Mac leg came after the release went on without it
+        if: steps.late.outputs.late == 'true'
+        run: echo "::notice::GitHub started this Mac leg after the release decided without the Mac."
       - uses: actions/checkout@v5
+        if: steps.late.outputs.late != 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@v5
+        if: steps.late.outputs.late != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.late.outputs.late != 'true'
 
-      # ⚠ The port must match FEED_PORT in both proof scripts.
+      # ⚠ The port must match FEED_PORT in all three proof scripts.
       - name: Point the update feed at this machine
+        if: steps.late.outputs.late != 'true'
         run: |
           node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.build.publish=[{provider:'generic',url:'http://127.0.0.1:8765/'}];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
 
       - name: Build this version
+        if: steps.late.outputs.late != 'true'
         run: npx electron-builder ${{ matrix.new }} --publish never -c.directories.output=dist-new
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: Build an older version
+        if: steps.late.outputs.late != 'true'
         run: npx electron-builder ${{ matrix.old }} --publish never -c.directories.output=dist-old -c.extraMetadata.version=0.0.1
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -63,16 +81,17 @@ jobs:
       # libfuse2, and that step changes both. The AppImage's own launcher drops the sandbox where it
       # is blocked, and the static runtime (build.toolsets) needs no FUSE library.
       - name: Open the AppImage on a stock Ubuntu
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.late.outputs.late != 'true'
         run: ${{ matrix.run }} node tools/linux-first-launch.js dist-new
 
       # The walk below drives installs the stock check above already proved can start.
       - name: Let Chromium sandbox itself, and AppImages mount
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.late.outputs.late != 'true'
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update
           sudo apt-get install -y libfuse2t64
 
       - name: Walk the installed app back and forward
+        if: steps.late.outputs.late != 'true'
         run: ${{ matrix.run }} node ${{ matrix.script }} dist-new dist-old

@@ -203,12 +203,13 @@ function stageLint() {
   return 'pass';
 }
 
-// Reports and never blocks: a release whose late Mac build failed or never got a runner is still public.
+// Reports and never blocks: a release whose Mac legs got no machine is public without the Mac files.
 function stageMac() {
   try {
     const release = JSON.parse(gh(['release', 'view', '--json', 'tagName,assets']));
-    const runs = JSON.parse(gh(['run', 'list', '--workflow', 'mac.yml', '--limit', '50', '--json', 'displayTitle,status,conclusion,url']) || '[]');
-    const line = rules.macReport({ release, runs });
+    const runs = JSON.parse(gh(['run', 'list', '--workflow', 'release.yml', '--limit', '50', '--json', 'databaseId,displayTitle,url']) || '[]');
+    const jobsOf = (run) => JSON.parse(gh(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs || [];
+    const line = rules.macReport({ release, runs, jobsOf });
     return line ? 'NAME TO THE DM: ' + line : 'the newest release carries its Mac installer';
   } catch (e) {
     return 'could not check the newest release: ' + (e.stderr || e.message || e).toString().trim().split('\n')[0];

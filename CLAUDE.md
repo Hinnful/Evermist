@@ -156,6 +156,6 @@ when `package.json` holds a version with no tag. How it runs: `docs/architecture
   upgrade.
 - **Windows ships an NSIS installer, not portable.** A portable build extracts to a temp folder and cannot
   replace itself, which kills auto-update.
-- **Every release must carry `latest*.yml` and `*.blockmap`**: Windows and Linux at publish, the Mac when
-  `mac.yml` lands. Without them installed copies silently stop updating, rollback included.
+- **Every release must carry `latest*.yml` and `*.blockmap`**: Windows and Linux always, the Mac when its
+  legs ran. Without them installed copies silently stop updating, rollback included.
   `tools/check-update-metadata.js` guards each.

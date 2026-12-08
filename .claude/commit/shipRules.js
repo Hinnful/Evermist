@@ -6,6 +6,7 @@
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const path = require('path');
+const { macVerdict, unstartedMac } = require('../../tools/check-gate-jobs.js');
 
 const norm = (p) => String(p).replace(/\\/g, '/');
 
@@ -138,16 +139,21 @@ function prStep({ open, ownBranch, branch, title, bodyFile }) {
   return { run: 'gh pr close ' + open.number + ' --comment ' + shq('Superseded by a pull request this session opens, so its CI monitor can be armed.') + ' && ' + create };
 }
 
-// The Mac installer follows a release on its own (mac.yml), so a release can be public without it. Report only:
-// the line naming the newest release with no latest-mac.yml and how its "Mac installer" run ended, or null.
-// `runs` is that workflow's run list, newest first; a run is matched by the tag in its title, never by being newest.
-function macReport({ release, runs }) {
+// A release ships its Mac files only when GitHub gave every Mac leg a machine and each passed (release.yml), so a release
+// can be public without them. Report only: the line naming the newest release with no latest-mac.yml and why, or null.
+// `runs` is release.yml's run list, newest first; the run is matched by its title, the release commit's
+// "<version> - " subject, never by being newest. `jobsOf(run)` lists that run's jobs.
+function macReport({ release, runs, jobsOf }) {
   if (!release || !release.tagName) return null;
   if ((release.assets || []).some((a) => a.name === 'latest-mac.yml')) return null;
   const tag = release.tagName;
-  const run = (runs || []).find((r) => r.displayTitle === 'Mac installer: ' + tag);
-  const how = !run ? 'no "Mac installer" run was started for it'
-    : 'its "Mac installer" run ' + (run.status === 'completed' ? 'ended ' + (run.conclusion || 'with no conclusion') : 'is ' + run.status) + ': ' + run.url;
+  const run = (runs || []).find((r) => (r.displayTitle || '').startsWith(tag.replace(/^v/, '') + ' - '));
+  const jobs = run ? jobsOf(run) : [];
+  const v = macVerdict(jobs, unstartedMac(jobs));
+  const how = !run ? 'no release run was found for it'
+    : v.mac === 'none' ? 'its release run has no Mac leg: ' + run.url
+      : v.problems.length ? v.problems.join(' ') + ' ' + run.url
+        : 'GitHub gave its Mac legs no machine in time: ' + run.url;
   return tag + ' has no Mac installer (no latest-mac.yml); ' + how;
 }
 

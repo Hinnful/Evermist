@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # the called workflows ask for it; their Mac guard never runs here
 
 jobs:
   gate:

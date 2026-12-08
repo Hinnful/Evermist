@@ -11,26 +11,28 @@ A push to that branch runs the release pipeline. It looks at `package.json`'s ve
 version has no tag yet, it treats the push as a release. A change that bumps nothing skips
 straight to the landing step and builds nothing.
 
-What happens then, in order. The gate (`gate.yml` builds the installers, `rig.yml` drives the app) runs on Windows
-and Linux at once. On each platform one machine builds the installer and checks its update
+What happens then, in order. The gate (`gate.yml` builds the installers, `rig.yml` drives the app) runs on Windows,
+Mac and Linux at once. On each platform one machine builds the installer and checks its update
 pointer, and another builds the packaged app and drives it through the rig: the blocker set on
-Windows, `launch` alone on Linux, whose runner has no graphics card and draws at five
+Windows and Mac, `launch` alone on Linux, whose runner has no graphics card and draws at five
 frames a second. No sharding. A run whose app never started reruns once; any other failure is red.
 A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red,
 and `land`, which goes red behind such a job, does not count as one that ran.
-Windows and Linux block the release; no Mac job runs in it. Every scenario runs against the real
+Every scenario runs against the real
 packaged application rather than the loose source files, which catches a file that works during
 development and is simply missing from the installer. Alongside the gate, `update-proofs.yml`
-proves the Windows and Linux update: it installs the new build, lets it walk back to an older one and
+proves each platform's update: it installs the new build, lets it walk back to an older one and
 forward again through the Restart button, and checks that each swapped copy opens.
 
-**The Mac installer follows the release.** Once the release is public, `publish` starts `mac.yml` ("Mac installer")
-for the new tag, up to three tries, and never fails the release over it. That workflow builds the unsigned Mac
-installer on a macOS machine whenever GitHub gives one, then adds the dmg, the zip and their blockmaps to the
-published release one file at a time, and `latest-mac.yml` last, once every file it names is up whole. It never
-edits the release. Until it lands, a Mac copy finds no update and shows nothing. When it fails or never gets a
-machine, the release keeps every other file and its notes, and the next `/release` names the release with no
-`latest-mac.yml` and how its "Mac installer" run ended. No per-release Mac rig or update proof runs.
+**Every red leg stops the release; a Mac leg GitHub gives no machine is skipped.** One release is one run, named
+after the release. Windows and Linux block through `needs`. The three Mac legs (installer, rig, update proof) run
+from calls of their own that nothing `needs`, so a leg that waits for a machine holds nothing. When Windows and Linux
+are done, `land` waits for the Mac legs that started; one not started by then is skipped, and one that started must
+pass. The Mac files ship only when every Mac leg ran and passed; otherwise the release goes out without them, and a
+Mac copy finds no update until a release that carries them. A skipped leg keeps the run in progress until GitHub
+starts it; it then sees `land`'s wait step has begun and ends green at once. The queue that keeps landings in
+order sits on `land` and `publish`, so the next release runs beside such a leg. The next `/release` names a newest
+release with no `latest-mac.yml`.
 
 Only if all of that passes does `main` move. The pipeline fast-forwards it onto the exact commit
 the gate drove, which is why the merge is never a squash or a rebase: those mint a new commit, and
@@ -76,28 +78,27 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
 1. **Decide.** Is there an untagged version? Did the rig change? Do the branch, the version and
    the files agree?
 2. **Unit tests, lint and the size guards** (`verify`), side by side with the gate, the rig and the update proofs, which start after `decide`; a red unit test still blocks land.
-3. **The gate**, only for a new version or a rig change: Windows and Linux each build the
+3. **The gate**, only for a new version or a rig change: Windows, Mac and Linux each build the
    installer, and the rig drives the packaged app, no sharding: `blockers` (launch, prep, a table
-   session, work kept) on Windows, `launch` alone on Linux. A run whose app never started
-   reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red. **Windows and Linux block the release.**
-4. **Update proofs**, only for a new version: Windows and Linux step back to an older build and
+   session, work kept) on Windows and Mac, `launch` alone on Linux. A run whose app never started
+   reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red. **Every red leg blocks the release; a Mac leg not started when Windows and Linux are done is skipped.**
+4. **Update proofs**, only for a new version: every platform steps back to an older build and
    forward again through the Restart button.
 5. **Land**, on every result: it goes red unless every call passed, and otherwise fast-forwards `main` to the gated commit.
 6. **Publish**, only for a new version: a draft release takes each file with retries, every size
-   is checked, and only then does the release go public and the tag appear. Then it starts the Mac installer
-   (`mac.yml`), which adds the Mac files later and blocks nothing.
+   is checked, and only then does the release go public and the tag appear. The Mac files are among them only
+   when every Mac leg ran and passed.
    **Home page**, only when the change touched `site/`: after the land, the Pages job publishes `site/`
    from the landed commit to GitHub Pages. `site/` is outside `build.files`, ships in no installer and
    takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
 
-**A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Linux 2), past which it prints `SLOW` and a warning without stopping the run, and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15. `mac.yml` runs outside the release run and carries its own limits.
+**A run is capped at 15 minutes, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Linux 2), past which it prints `SLOW` and a warning without stopping the run, and its one rerun has an allowance of its own. `test/ciTimeLimits.test.js` fails when the longest `needs` chain passes 15. `land`'s wait for a Mac leg that started late sits outside the 15.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
 workflow runs on a release or change push. `site-check.yml` ("Home page on a weak machine") is manual only: it
 opens the home page on a Windows machine with no graphics chip and reports times and freezes; it ships nothing. `platformrig/**` runs the gate's two installers,
-two rig legs and the update proofs as one row named after the branch, and ships nothing. `mac.yml` runs only when
-`publish` dispatches it.
+two rig legs and the update proofs on Windows and Linux as one row named after the branch, and ships nothing.
 
 ## What `/release` holds by script
 
@@ -110,8 +111,8 @@ turn after a push until the CI monitor is armed and the chat carries the Summary
 - `gateStamp.js` is the gate: a clean run stamps the app's files for `ship.js`.
 - `check-notes.js` runs after the plugin's checker and refuses private words and the campaign names read from the
   running app.
-- `ship.js` first reports, and never blocks on, a newest release with no `latest-mac.yml`, naming that tag's
-  "Mac installer" run and how it ended. It lints the whole tree on every push, since CI's lint covers files the
+- `ship.js` first reports, and never blocks on, a newest release with no `latest-mac.yml`, saying whether its Mac
+  legs got no machine or went red. It lints the whole tree on every push, since CI's lint covers files the
   local gate skips.
 - `ship.js` runs after the plugin's own checks of the yes, the backlog and the DoD marks, and checks the yes again
   from the same files: an amend that touches nothing shipped skips it. It refuses a release without

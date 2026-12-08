@@ -1,13 +1,21 @@
 name: Rig
 
-# The rig's blocker set against the packaged app, one job per platform, no sharding. Windows runs
-# `blockers` (launch, prep, a table session, work kept); Linux runs `launch` only. Both block a
-# release. The Mac has no rig leg. release.yml and platformrig.yml call it, so the legs live here once.
+# The rig's blocker set against the packaged app, one job per platform, no sharding. Windows and Mac
+# run `blockers` (launch, prep, a table session, work kept); Linux runs `launch` only. Windows and Linux
+# always block a release, the Mac when it got a machine (release.yml). release.yml and platformrig.yml call
+# it, so the legs live here once.
 on:
   workflow_call:
+    inputs:
+      # true runs the Mac leg alone. release.yml calls this twice, so the release waits on Windows and Linux
+      # through `needs` and on the Mac only when GitHub gave it a machine (land's "Wait for the Mac legs").
+      mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read   # a Mac leg reads the run's job list ("Is the release still waiting for the Mac?")
 
 jobs:
   # The title is the platform; the caller's name makes it "Gate / Windows".
@@ -16,34 +24,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # NEVER dist/Evermist.exe - see the rig skill.
-          # `budget` is the rig's first pass in minutes, from the last ten green runs plus a margin, and only warns; the job's `limit`
-          # is the setup, that pass and one more pass for the rerun, which falls outside the release run's 15 minutes
-          # (test/ciTimeLimits.test.js holds the sum).
-          - { label: Windows, os: windows-latest, build: '--win dir', exe: 'dist/win-unpacked/Evermist.exe', run: '', set: blockers, budget: 8, limit: 17 }
-          # xvfb at the Windows runner's screen size, so every geometry check reads the same. The runner
-          # has no GPU, so the app draws at 5fps under software GL: launch is all Linux can answer.
-          - { label: Linux, os: ubuntu-latest, build: '--linux dir', exe: 'dist/linux-unpacked/evermist', run: 'xvfb-run -a -s "-screen 0 1024x768x24"', set: launch, budget: 2, limit: 6 }
+        # NEVER dist/Evermist.exe - see the rig skill.
+        # `budget` is the rig's first pass in minutes, from the last ten green runs plus a margin, and only warns; the job's `limit`
+        # is the setup, that pass and one more pass for the rerun, which falls outside the release run's 15 minutes
+        # (test/ciTimeLimits.test.js holds the sum).
+        # Linux runs under xvfb at the Windows runner's screen size, so every geometry check reads the same. The runner
+        # has no GPU, so the app draws at 5fps under software GL: launch is all Linux can answer.
+        include: >-
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "build": "--mac dir --universal", "exe": "dist/mac-universal/Evermist.app/Contents/MacOS/Evermist", "run": "", "set": "blockers", "budget": 5, "limit": 13}]'
+          || '[{"label": "Windows", "os": "windows-latest", "build": "--win dir", "exe": "dist/win-unpacked/Evermist.exe", "run": "", "set": "blockers", "budget": 8, "limit": 17}, {"label": "Linux", "os": "ubuntu-latest", "build": "--linux dir", "exe": "dist/linux-unpacked/evermist", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\"", "set": "launch", "budget": 2, "limit": 6}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.limit }}
     defaults:
       run:
         shell: bash
     steps:
+      # ⚠ A MAC LEG THAT STARTS AFTER THE RELEASE DECIDED WITHOUT IT ENDS HERE, GREEN. GitHub gives no macOS machine
+      # some days and starts the leg hours later; land had counted it as skipped by then. The note step below is
+      # what land reads to tell this from a leg that ran.
+      - name: Is the release still waiting for the Mac?
+        id: late
+        if: inputs.mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          S=$(gh api "$JOBS" --paginate --jq '.jobs[] | select(.name == "Move main to this commit") | .steps[]? | select(.name == "Wait for the Mac legs that got a machine") | .status')
+          if [ -n "$S" ] && [ "$S" != queued ] && [ "$S" != pending ]; then echo "late=true" >> "$GITHUB_OUTPUT"; fi
+      - name: This Mac leg came after the release went on without it
+        if: steps.late.outputs.late == 'true'
+        run: echo "::notice::GitHub started this Mac leg after the release decided without the Mac."
       - uses: actions/checkout@v5
+        if: steps.late.outputs.late != 'true'
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@v5
+        if: steps.late.outputs.late != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+        if: steps.late.outputs.late != 'true'
       - run: node tools/build-changelog.js
+        if: steps.late.outputs.late != 'true'
 
       # The Google client, as gate.yml writes it, so the rig drives the build users get.
       - name: Write the Google client
+        if: steps.late.outputs.late != 'true'
         run: node tools/write-google-client.js
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -52,13 +80,14 @@ jobs:
       # Ubuntu 24.04 blocks the user namespaces Chromium's sandbox needs, and the app then exits
       # at launch.
       - name: Let Chromium sandbox itself
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.late.outputs.late != 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       # ⚠ THE GATE DRIVES THE PACKAGED APP, not the repo. A file missing from build.files works
       # under `npm start` and is simply absent from the package, where a missing stylesheet
       # renders unstyled rather than erroring.
       - name: Build the packaged app
+        if: steps.late.outputs.late != 'true'
         run: npx electron-builder ${{ matrix.build }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -66,6 +95,7 @@ jobs:
       # ⚠ ONE RERUN, ONLY FOR A MACHINE FAULT. A run whose app never started says nothing about the
       # app, so it goes once more on a fresh profile. Any other failure is red.
       - name: Drive the packaged app through the ${{ matrix.set }} set
+        if: steps.late.outputs.late != 'true'
         run: |
           set -o pipefail
           if ! ${{ matrix.run }} npm run rig -- ${{ matrix.set }} --exe "${{ matrix.exe }}" --budget ${{ matrix.budget }} 2>&1 | tee rig-run.log; then

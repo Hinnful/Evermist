@@ -449,7 +449,7 @@ a slower cadence would.
 release"**, both settled a day earlier. See DECISIONS for what changed the trade.
 
 ### A bad release is pulled back, and the app is allowed to go backwards · `SETTLED` (2026-09-08)
-**Amended 2026-12-07** by "The Mac installer follows a release": the promise holds for Windows and Linux at publish, and for the Mac once its late build lands.
+**Amended 2026-12-08** by "The Mac installer rides the release, or waits for the next": the promise holds for every platform whose files are on the release.
 Shipping every commit means a mistake reaches people in fifteen minutes rather than whenever
 someone chose to publish. The answer is not a slower pipeline, it is a recovery that works: the
 release and its tag get deleted, and every installed copy is offered the previous version through
@@ -460,13 +460,17 @@ able to reach the newest release, in either direction.** It is why `latest*.yml`
 every platform before anything is uploaded, and why the check treats a missing update pointer as
 a release failure rather than a warning.
 
-### The Mac installer follows a release · `SETTLED` (2026-12-07, scope call)
+### The Mac installer follows a release · `REVERTED` (2026-12-07, reversed 2026-12-08)
+**Reversed** by "The Mac installer rides the release, or waits for the next".
 A release goes public for Windows and Linux without waiting for any Mac job; the Mac installer and its
 `latest-mac.yml` reach the same release page later, when GitHub gives a macOS machine. Until then a Mac copy finds no
 update and shows nothing. A missing Mac pointer is not a release failure: `/rollback` blocks only on a missing
 `latest.yml` or `latest-linux.yml`, and names a missing `latest-mac.yml`. Evermist has no Mac users, and a release
 held for hours by a Mac job that never started cost more than a late Mac installer. Option A of the release-stall
 review; signing the Mac build stays ruled out.
+
+### The Mac installer rides the release, or waits for the next · `SETTLED` (2026-12-08)
+The Mac installer and `latest-mac.yml` go on a release only when every Mac check ran and passed. When GitHub gives no Mac machine, the release goes out for Windows and Linux without them, and Mac copies find no update until a release that carries them. A release never ships a Mac build that was not checked. Signing the Mac build stays ruled out.
 
 ### An update never installs itself · `SETTLED` (2026-09-07)
 A new version downloads in the background, and it applies only when the Restart to update button

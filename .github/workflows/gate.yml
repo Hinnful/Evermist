@@ -1,7 +1,7 @@
 name: Gate
 
-# The installers for Windows and Linux, one job each: builds the one users get and checks its update pointer.
-# The Mac installer is built after the release goes public (mac.yml), and blocks nothing.
+# The installers, one job per platform: builds the one users get and checks its update pointer. The Mac leg runs
+# in a call of its own (`mac: true`); release.yml says why.
 # Callers run it beside the rig (rig.yml), which drives the packaged app through its blocker set. The
 # rig is a separate file so a rig red and an installer red read as different jobs.
 #
@@ -10,9 +10,16 @@ name: Gate
 # rather than erroring. That class is invisible to every other check.
 on:
   workflow_call:
+    inputs:
+      # true runs the Mac leg alone. release.yml calls this twice, so the release waits on Windows and Linux
+      # through `needs` and on the Mac only when GitHub gave it a machine (land's "Wait for the Mac legs").
+      mac:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read   # a Mac leg reads the run's job list ("Is the release still waiting for the Mac?")
 
 jobs:
   package:
@@ -20,20 +27,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { label: Windows, os: windows-latest, flag: --win, meta: dist/latest.yml, name: dist-windows }
-          - { label: Linux, os: ubuntu-latest, flag: --linux, meta: dist/latest-linux.yml, name: dist-linux }
+        # The Mac's artifact is mac-dist, outside publish's dist-*: it ships only when every Mac leg ran and passed.
+        include: >-
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "flag": "--mac", "meta": "dist/latest-mac.yml", "name": "mac-dist"}]'
+          || '[{"label": "Windows", "os": "windows-latest", "flag": "--win", "meta": "dist/latest.yml", "name": "dist-windows"}, {"label": "Linux", "os": "ubuntu-latest", "flag": "--linux", "meta": "dist/latest-linux.yml", "name": "dist-linux"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 6
     defaults:
       run:
         shell: bash
     steps:
+      # A Mac leg that starts after the release went on without it ends here, green: rig.yml says why.
+      - name: Is the release still waiting for the Mac?
+        id: late
+        if: inputs.mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          S=$(gh api "$JOBS" --paginate --jq '.jobs[] | select(.name == "Move main to this commit") | .steps[]? | select(.name == "Wait for the Mac legs that got a machine") | .status')
+          if [ -n "$S" ] && [ "$S" != queued ] && [ "$S" != pending ]; then echo "late=true" >> "$GITHUB_OUTPUT"; fi
+      - name: This Mac leg came after the release went on without it
+        if: steps.late.outputs.late == 'true'
+        run: echo "::notice::GitHub started this Mac leg after the release decided without the Mac."
       - uses: actions/checkout@v5
+        if: steps.late.outputs.late != 'true'
         with:
           persist-credentials: false
           fetch-depth: 0   # the What's new list is read off the release commits and tags
       - uses: actions/setup-node@v5
+        if: steps.late.outputs.late != 'true'
         with:
           node-version: 22
           cache: npm
@@ -41,33 +64,41 @@ jobs:
       # postinstall fetches yt-dlp into vendor/. It fails hard on purpose: a soft failure would
       # ship an installer whose download button does nothing.
       - run: npm ci
+        if: steps.late.outputs.late != 'true'
 
       - name: Write the What's new list
+        if: steps.late.outputs.late != 'true'
         run: node tools/build-changelog.js
 
       # The Google client sync signs in with, from the repository secrets (callers pass them with
       # `secrets: inherit`). It fails when either is missing, so no build goes out without sync.
       # ⚠ NEVER ECHO THEM. GitHub masks a secret only as long as nothing transforms it first.
       - name: Write the Google client
+        if: steps.late.outputs.late != 'true'
         run: node tools/write-google-client.js
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
       - name: Build the installer
+        if: steps.late.outputs.late != 'true'
         run: npx electron-builder ${{ matrix.flag }} --publish never
         env:
-          # Unsigned by choice; mac.yml carries the same setting, without which the Mac build fails looking for a certificate.
+          # Unsigned by choice. Unset, the mac build fails looking for a certificate.
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: Check the update pointer
+        if: steps.late.outputs.late != 'true'
         run: node tools/check-update-metadata.js ${{ matrix.meta }}
 
       - uses: actions/upload-artifact@v6
+        if: steps.late.outputs.late != 'true'
         with:
           name: ${{ matrix.name }}
           path: |
             dist/*.exe
+            dist/*.dmg
+            dist/*.zip
             dist/*.AppImage
             dist/latest*.yml
             dist/*.blockmap

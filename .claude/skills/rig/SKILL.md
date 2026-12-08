@@ -34,7 +34,7 @@ through `xvfb-run -a` as `rig.yml` does.
 
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
 builds the packaged app and runs `blockers` on Windows (`scenarios/blockers/`: example-map, keeps-work,
-launch, prep, table-session) and `launch` alone on Linux. The Mac has no rig leg. Both block: a red means no tag, no
+launch, prep, table-session) and on the Mac, and `launch` alone on Linux. Each blocks, the Mac once GitHub gave it a machine: a red means no tag, no
 release and no installers. `/release` runs the same blocker set first, on the working files at low priority, inside
 its local gate (`.claude/commit/gateStamp.js`), so a red costs about four minutes here rather than a whole gate there.
 

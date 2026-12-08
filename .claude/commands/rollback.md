@@ -27,7 +27,7 @@ Name three things back in one line each: **the version being pulled**, **the ver
 
 **BLOCK if the version becoming newest has no `latest.yml` or no `latest-linux.yml`.** Deleting the bad release would then leave every Windows or Linux copy with no update path at all, in either direction. Say so and stop; the fix is to ship a good version forward, not to pull this one back.
 
-**A missing `latest-mac.yml` does not block.** The Mac installer follows each release on its own (`mac.yml`) and may never have landed. Name it in the plan: Mac copies find no update until a release that carries it is newest.
+**A missing `latest-mac.yml` does not block.** A release whose Mac legs got no machine ships without the Mac files. Name it in the plan: Mac copies find no update until a release that carries it is newest.
 
 **BLOCK if the release being pulled is the only one.** There is nowhere to fall back to.
 

@@ -25,12 +25,7 @@ on:
 # that push or publish get write, each in its own block.
 permissions:
   contents: read
-
-# One landing at a time, or two runs race to fast-forward main and the loser fails on a
-# non-ancestor.
-concurrency:
-  group: land-main
-  cancel-in-progress: false
+  actions: read   # the gate's Mac legs and land read this run's job list
 
 jobs:
   # Cheap and first: is there anything to release at all?
@@ -154,7 +149,7 @@ jobs:
 
   # THE GATE, in two called workflows that both display as "Gate": the Windows and Linux installers (gate.yml)
   # and the rig (rig.yml). GitHub shows a called job as "<this name> / <its name>", so the rig's legs read
-  # "Gate / Windows" and "Gate / Linux". The Mac installer is built after publish (mac.yml) and blocks nothing.
+  # "Gate / Windows" and "Gate / Linux". The Mac legs run in calls of their own (`gate-mac` and the like, below).
   gate:
     name: Gate
     needs: decide
@@ -177,13 +172,45 @@ jobs:
     if: needs.decide.outputs.release == 'true'
     uses: ./.github/workflows/update-proofs.yml
 
+  # THE MAC LEGS: the installer, the rig and the update proof, the same workflows with `mac: true`, shown as
+  # "Gate / Build installer (Mac)", "Gate / Mac" and "Prove updates / Mac". Nothing `needs` them, so a leg GitHub
+  # gives no machine holds nothing: land waits for the ones that started (its "Wait for the Mac legs" step), and a red
+  # one stops the release like any other leg. The run stays in progress while a skipped leg waits; when it starts late,
+  # it sees the release went on and ends green at once.
+  gate-mac:
+    name: Gate
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
+    uses: ./.github/workflows/gate.yml
+    with:
+      mac: true
+    secrets: inherit
+
+  gate-rig-mac:
+    name: Gate
+    needs: decide
+    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
+    uses: ./.github/workflows/rig.yml
+    with:
+      mac: true
+    secrets: inherit
+
+  update-mac:
+    name: Prove updates
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
+    uses: ./.github/workflows/update-proofs.yml
+    with:
+      mac: true
+
   # THE ONLY THING THAT WRITES TO MAIN, and it runs after the gate rather than before it. A change
   # that fails never reaches main, so main holds nothing but commits that passed.
   # ⚠ FAST-FORWARD, never a merge, rebase or squash. Those all mint a new commit, and main would
   # then carry a tree no gate ever drove. The commit main gets is the commit the gate proved.
   #
-  # ⚠ WINDOWS AND LINUX BLOCK. `gate-rig` holds the rig on both and `gate` both installer builds; a leg
-  # that did not pass, for any reason, stops everything below. No Mac job is in this run.
+  # ⚠ WINDOWS AND LINUX ALWAYS BLOCK. `gate-rig` holds the rig on both and `gate` both installer builds; a leg
+  # that did not pass, for any reason, stops everything below. A Mac leg blocks once GitHub gave it a machine: one
+  # not started when Windows and Linux are done is skipped, and the release ships without the Mac files.
   land:
     name: Move main to this commit
     needs: [decide, verify, guards, gate, gate-rig, update]
@@ -191,11 +218,20 @@ jobs:
     # neither red nor green, and the pull request's watcher wakes only on red: a leg that never got a
     # runner left a release stuck with nobody told. The two checks below decide, before the push.
     if: always() && needs.decide.result == 'success'
+    # One landing at a time, or two runs race to fast-forward main and the loser fails on a non-ancestor.
+    # ⚠ ON THE JOB, NEVER THE WORKFLOW: a run-wide queue would hold the next release behind a skipped Mac leg
+    # that waits hours for a machine.
+    concurrency:
+      group: land-main
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    # One minute of its own, plus the Mac wait's step limit, which sits outside the run's 15 (ciTimeLimits.test.js).
+    timeout-minutes: 16
     permissions:
       contents: write
-      actions: read   # the run's own job list, for the check below
+      actions: read   # the run's own job list, for the checks below
+    outputs:
+      mac: ${{ steps.mac.outputs.mac }}
     steps:
       # ⚠ POSITIVE CHECKS ONLY. A call the run needed must say `success`; `skipped` passes only when
       # decide said the gate was not needed. Never "not failure and not cancelled" - see the next step.
@@ -226,6 +262,17 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      # ⚠ THIS STEP'S NAME IS READ BY EVERY MAC LEG: once it starts, a Mac leg that starts is late and ends green.
+      # Windows and Linux are done here. A Mac leg not started by now got no machine and is skipped; one that started
+      # is waited for and must pass. `mac` says whether the Mac files ship: passed, skipped or none.
+      - name: Wait for the Mac legs that got a machine
+        id: mac
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: node tools/check-gate-jobs.js --wait-mac "$JOBS"
 
       # ⚠ THE RESULTS ABOVE CAN LIE. A called workflow folds its matrix into one result, and a leg
       # GitHub never started let main move with that leg unrun. Every leg's own conclusion decides.
@@ -286,11 +333,13 @@ jobs:
     name: Publish the release
     needs: [decide, land]
     if: needs.decide.outputs.release == 'true'
+    concurrency:
+      group: land-main
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       contents: write
-      actions: write   # starts mac.yml once the release is public
     steps:
       - uses: actions/checkout@v5
         with:
@@ -321,6 +370,13 @@ jobs:
           path: incoming
           pattern: dist-*
           merge-multiple: true
+
+      # The Mac files go up only when every Mac leg ran and passed; a release whose Mac got no machine ships without them.
+      - uses: actions/download-artifact@v7
+        if: needs.land.outputs.mac == 'passed'
+        with:
+          name: mac-dist
+          path: incoming
 
       - name: What is going up
         run: |
@@ -389,20 +445,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
         run: gh release edit "$TAG" --draft=false
-
-      # The Mac installer follows on its own (mac.yml) and blocks nothing. Three tries, since on the first
-      # release that carries mac.yml the file reached main only a minute ago.
-      # ⚠ NEVER FAIL HERE. The release is public; a missed dispatch is named by the next /release (ship.js).
-      - name: Start the Mac installer
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.decide.outputs.version }}
-        run: |
-          for A in 1 2 3; do
-            if gh workflow run mac.yml --ref "$TAG" -f tag="$TAG"; then exit 0; fi
-            if [ "$A" -lt 3 ]; then sleep 20; fi
-          done
-          echo "::warning::could not start the Mac installer for $TAG; the next /release names it"
 
   # The staging branch has done its job once main holds the commit. Deleting it here rather than in
   # land, because publish checks out the branch ref to read the notes off it.
