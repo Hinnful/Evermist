@@ -1,9 +1,9 @@
 'use strict';
 // site-check.js - the home page on a machine like a weak Windows laptop: Chrome or Edge on a CI machine with no
 // graphics chip, so the fog's programs go through Windows' own shader compiler and draw in software, on a 10 Mbit
-// line. It reports when the page shows, when the fog appears, freezes on the first click and the brush, and frame
-// rates, and writes a filmstrip of the load. Frame rates say little about real hardware; times to show and freezes
-// do. Run by `.github/workflows/site-check.yml`.
+// line. It reports when the page shows, when the fog appears, when the splash has melted away, freezes on the first
+// click and the brush, and frame rates, and writes a filmstrip of the load. Frame rates say little about real
+// hardware; times to show and freezes do. Run by `.github/workflows/site-check.yml`.
 // Usage: node tools/site-check.js <url or site folder> <chrome|edge> <out folder>
 
 const { spawn } = require('child_process');
@@ -30,7 +30,7 @@ function finish() {
   const fr = (f) => !f ? 'not reached' : f.timeout ? 'no frame within the limit' : f.fps + ' fps, middle frame ' + f.middle + ' ms, ' + f.over50 + ' over 50 ms' + (f.freezes ? '; freezes ' + f.freezes.count + ', longest ' + f.freezes.longest + ' ms' : '');
   const fz = r.loadFreezes ? r.loadFreezes.count + ', longest ' + r.loadFreezes.longest + ' ms, total ' + r.loadFreezes.total + ' ms' : 'not reached';
   const md = ['### ' + which + ' - ' + r.url, '', '| | |', '|---|---|', '| Reached | ' + r.reached + ' |', '| Renderer | ' + (r.renderer || '?') + ' |',
-    '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Page loaded | ' + r.loaded + ' ms |', '| Freezes while loading | ' + fz + ' |',
+    '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Splash gone | ' + r.splashGone + ' ms |', '| Page loaded | ' + r.loaded + ' ms |', '| Freezes while loading | ' + fz + ' |',
     '| Fog start steps | ' + (r.fogSteps || 'none marked') + ' |',
     '| Fog sharpness after load | ' + (r.fogCanvas || '?') + ' |', '| Idle | ' + fr(r.idle) + ' |', '| First click on the fog | ' + fr(r.firstClick) + ' |', '| Brush | ' + fr(r.brush) + ' |', '| Scroll | ' + fr(r.scroll) + ' |', ''].join('\n');
   console.log(md);
@@ -100,6 +100,9 @@ async function main() {
   // The fog marks each step of its start (sf-app.js): when its script ran, got its drawing surface, sent its
   // programs to compile, had its clouds, had its programs back, and drew its first frame.
   r.fogSteps = await ev(`performance.getEntriesByType('mark').filter((m) => m.name.startsWith('fog:')).map((m) => m.name.slice(4) + ' ' + Math.round(m.startTime) + ' ms').join(', ')`);
+  // The splash (sf-splash.js) leaves once its melt ends: the moment the visitor has the whole page.
+  for (let i = 0; i < 40 && !(await ev(`performance.getEntriesByName('splash:gone').length`)); i++) await sleep(250);
+  r.splashGone = await ev(`Math.round((performance.getEntriesByName('splash:gone')[0] || {}).startTime || -1)`);
   r.fogCanvas = await ev(`(() => { const c = document.querySelector('canvas.pagefog'); return c ? c.width + ' x ' + c.height + ' for a ' + innerWidth + ' px wide window' : 'no fog'; })()`);
   log('loaded', JSON.stringify(r));
   // Frames over a window: how many a second, the middle frame, and the ones over 50 ms.

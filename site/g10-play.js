@@ -175,10 +175,27 @@ function playSite10() {
   var loots = [].slice.call(document.querySelectorAll('.vial'));
   loots.forEach(function (v) { v.innerHTML = potionSVG(v.dataset.vial); });
   shelf.querySelectorAll('button').forEach(function (b) { b.innerHTML = potionSVG(b.dataset.k); });
-  // A pour spreads the new fog from where it was poured: the bottle found, or its place on the shelf.
+  // A pour spreads the new fog from where it was poured: the bottle found, or its place on the shelf. A theme still
+  // building keeps its bottle on the shelf grey and dim, with colour rising in it, and pours from there once ready;
+  // dimmed and still, it does not ask to be clicked.
   function pour(k, from) {
-    theme = k; fog.setTheme(k, from); refreshShelf();
+    var b = k === 'default' ? null : shelf.querySelector('[data-k=' + k + ']'), wait = b && !fog.themeReady(k), t0 = performance.now();
+    theme = k;
+    if (wait) brew(b, true);
+    fog.setTheme(k, wait ? function () { return performance.now() - t0 > 900 && b.offsetWidth ? centre(b) : from; } : from, function () { if (wait) brew(b, false); refreshShelf(); });
+    refreshShelf();
     if (k !== 'default') showTheme(k);
+  }
+  function brew(b, on) {
+    var f = b.querySelector('.fill');
+    if (on) {
+      if (!f) { f = document.createElement('span'); f.className = 'fill'; f.innerHTML = b.querySelector('svg').outerHTML; b.appendChild(f); }
+      b.classList.add('brew');
+      return;
+    }
+    if (!b.classList.contains('brew')) return;
+    b.classList.remove('brew'); b.classList.add('brewed');
+    setTimeout(function () { b.classList.remove('brewed'); if (f) f.remove(); refreshShelf(); }, 400);
   }
   loots.forEach(function (v) {
     if (got[v.dataset.vial]) v.hidden = true;
@@ -227,9 +244,10 @@ function playSite10() {
         b.setAttribute('aria-label', LABEL[k] + ' potion' + (has ? (theme === k ? ', poured: click for the usual fog' : ': click to pour it') : ', not found yet'));
         b.title = has ? (theme === k ? 'Back to the usual fog' : 'Pour the ' + LABEL[k] + ' potion') : 'Not found yet. It hides in the fog';
       }
+      if (b.classList.contains('brew')) { b.title = RU ? 'Зелье готовится' : 'The potion is brewing'; b.setAttribute('aria-label', (RU ? 'Зелье «' + LABEL[k] + '» готовится' : LABEL[k] + ' potion, brewing')); }
     });
   }
-  shelf.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = b.dataset.k; if (!got[k]) return; pour(theme === k ? 'default' : k, centre(b)); }; });
+  shelf.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var k = b.dataset.k; if (!got[k] || b.classList.contains('brew')) return; pour(theme === k ? 'default' : k, centre(b)); }; });
   refreshShelf();
 
   // ─── The fog themes row: the buttons switch its TV picture

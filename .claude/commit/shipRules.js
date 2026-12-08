@@ -45,8 +45,10 @@ function mainCheckout(cwd) {
 const runDir = (root, id) => path.join(root, '.harness', 'runs', String(id || 'local').replace(/[^\w-]/g, ''));
 
 // The DM's yes: notes that passed the checker unchanged, then a message of theirs after that.
-// An amend touching nothing that ships carries a fix, not new news, so it needs no yes.
-function yesCheck({ stamp, currentHash, lastUserMs, amend, paths, isPackaged }) {
+// An amend touching nothing that ships carries a fix, not new news, so it needs no yes. `geronimo` is the DM's
+// code word, recorded by the plugin's hook as `geronimo` in the run folder: every release of that session ships unasked.
+function yesCheck({ stamp, currentHash, lastUserMs, amend, paths, isPackaged, geronimo }) {
+  if (geronimo) return null;
   if (amend && paths.length && !paths.some((p) => isPackaged(norm(p)))) return null;
   const how = 'Show the notes to the DM and wait for their yes in a new message, then run ship.js again.';
   if (!stamp || !stamp.time) return 'the notes have not passed check-notes.js in this session. Run it first. ' + how;

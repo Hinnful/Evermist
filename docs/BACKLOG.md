@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 336."
+description: "Open work only. 7 open items; IDs run to 337."
 metadata: 
   node_type: memory
   type: project
@@ -118,21 +118,14 @@ on the TV beside the mini, which is a token and crosses the VTT line (PRODUCT.md
 
 ---
 
-### 325. The home page's first load waits on the fog
-Filed 2026-11-30, from a test on a weak laptop after three speed rounds. The text and the first photo show at once, but the
-fog arrives a few seconds later: the graphics driver builds the fog's programs, about 3 s on the weak-machine check
-(`.github/workflows/site-check.yml`, whose report names each step), and the sections below the first screen stay hidden
-until it does. The page answers meanwhile. The DM leans towards a splash that holds the page until the fog is ready,
-since a finished page looks better than a half-built one; the alternative is a lighter fog program that builds faster.
-**Needs a design round: splash looks on a board, with the lighter program as the other option.**
-**Polish · Home page**
-
-### 326. Finding a potion stalls while its fog theme builds
-Filed 2026-11-30, from the same test. A potion's fog theme is built only when it is poured, so the pour waits and a weak
-laptop stutters while the graphics driver builds it. Options: a short splash or loading moment over the pour, building
-the four themes one at a time while the page is idle, or lighter theme programs. The DM is not sure a splash fits here.
-**Needs the DM's call between the options, on a board.**
-**Polish · Home page**
+### 337. The weak-machine check measures a fog that stands still
+Filed 2026-12-08, found while checking 325 and 326. The Windows machine behind `.github/workflows/site-check.yml` reports
+"reduce motion", so the home page's fog stops drifting, a room opens without its animation and the splash only fades.
+Every speed figure from that check so far was taken on that still fog, so a weak laptop with motion on does more work
+than was measured. Run the check with normal motion (the acceptance run did it through `Emulation.setEmulatedMedia`),
+keep one pass with reduced motion, and compare frame rates and freezes with the figures in
+`docs/decisions/discoverability.md`.
+**Upkeep · Home page**
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in

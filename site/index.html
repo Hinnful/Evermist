@@ -150,6 +150,19 @@ h3{font:400 21px/1.3 var(--display);margin-bottom:6px}
 .shelf button.got:hover{background:rgba(255,255,255,.06)}
 .shelf button.on{background:rgba(233,194,122,.12);box-shadow:inset 0 0 0 1px rgba(233,194,122,.45)}
 .shelf.pop{animation:pop .5s}
+/* A found potion whose fog theme is still building: dim and still, with its colour rising from the bottom (g10-play.js). */
+.dock .shelf button{position:relative}
+.dock .shelf button.brew{cursor:progress}
+.dock .shelf button.brew:hover,.dock .shelf button.brew.on{background:none;box-shadow:none}
+.dock .shelf button.got.brew>svg{opacity:.45;filter:grayscale(1) brightness(.85)}
+.dock .shelf button.brew>svg *{animation-play-state:paused!important}
+.dock .shelf .fill{position:absolute;inset:0;pointer-events:none}
+.dock .shelf button:not(.got) .fill{display:none}
+.dock .shelf .fill svg{opacity:1;filter:none;clip-path:inset(14% 0 0 0);animation:brew 4s cubic-bezier(.3,.6,.4,1) both}
+.dock .shelf button.brewed .fill svg{animation:none;clip-path:inset(0);transition:clip-path .2s}
+.dock .shelf button.brewed>svg{animation:brewed .4s ease-out}
+@keyframes brew{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(14% 0 0 0)}}
+@keyframes brewed{50%{transform:scale(1.15)}}
 .zoomable{cursor:zoom-in}
 .zb{display:none}
 .chev{display:none;position:relative;width:38px;height:38px;box-sizing:border-box;padding:0;align-items:center;justify-content:center;border-radius:19px;border:1px solid rgba(255,255,255,.14);background:rgba(10,18,38,.9);color:#d9e1f0;cursor:pointer}
@@ -256,6 +269,7 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 <meta name="google-site-verification" content="EK2cXvrlihGgHKlz1KQj5ZBL3EIBdv6X4vAhi_pe-8o">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="img/bg/clouds.png" as="image" fetchpriority="high">
+<link rel="preload" href="img/bg/fog-still.jpg" as="image" fetchpriority="high">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Evermist">
 <meta property="og:title" content="Evermist · Free fog of war for D&amp;D on a TV table">
 <meta property="og:description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
@@ -422,7 +436,23 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
 #s-end{padding-bottom:0}
 /* Phones: no pointer to brush with, so the potion shelf waits until a potion is found, and the page ends clear of the dock */
 @media (max-width:700px){.shelf:not(:has(.got)){display:none}#s-end{padding-bottom:110px}}
-</style></head><body>
+</style>
+<style>
+/* The splash over the page until its fog draws (sf-splash.js): a still frame of the fog, the logo and a loading bar. */
+#splash{position:fixed;inset:0;z-index:1000;pointer-events:none;background:#2b2d45 url(img/bg/fog-still.jpg) center/cover}
+#splash.melt{background:none}
+#splash canvas{position:absolute;inset:0;width:100%;height:100%}
+#splash .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s}
+#splash .lg{display:flex;align-items:center;gap:14px}
+#splash .lg svg{width:46px;height:auto;display:block;filter:drop-shadow(0 8px 24px rgba(74,128,214,.45))}
+#splash .lg b{font:700 30px/1 var(--display);letter-spacing:.02em;color:#eef1fa}
+#splash .bar{width:min(220px,46vw);height:3px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+#splash .bar i{display:block;height:100%;background:#d8dcf5;border-radius:2px;transform:scaleX(.06);transform-origin:left;transition:transform .15s linear}
+</style><noscript><style>#splash{display:none}</style></noscript>
+</head><body>
+<div id="splash" aria-hidden="true"><canvas></canvas><div class="mid"><div class="lg"><svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="spnemkh"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z"/></clipPath><mask id="spnemfh" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M512 262L295.5 637M295.5 637L728.5 637M728.5 637L512 262M512 262L512 12M512 262L79 262M512 262L945 262M295.5 637L79 262M295.5 637L79 762M295.5 637L512 1012M728.5 637L945 262M728.5 637L945 762M728.5 637L512 1012M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="spnemmh" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g transform="translate(512 512) scale(1.024) translate(-512 -512)"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z" fill="#0c1834"/><g clip-path="url(#spnemkh)"><g mask="url(#spnemfh)"><path d="M512 262L295.5 637L728.5 637Z" fill="#2f62bd"/><path d="M512 262L512 12L79 262Z" fill="#4a80d6"/><path d="M512 262L945 262L512 12Z" fill="#3d72cc"/><path d="M512 262L79 262L295.5 637Z" fill="#346ac2"/><path d="M512 262L728.5 637L945 262Z" fill="#2858a8"/><path d="M295.5 637L79 262L79 762Z" fill="#2e60b4"/><path d="M295.5 637L79 762L512 1012Z" fill="#1f4890"/><path d="M295.5 637L512 1012L728.5 637Z" fill="#24509c"/><path d="M728.5 637L512 1012L945 762Z" fill="#1a3f80"/><path d="M728.5 637L945 762L945 262Z" fill="#1f4790"/><path d="M295.5 637L79 762L187.2 824.5Z" fill="#5a82c4"/><path d="M728.5 637L836.8 824.5L945 762Z" fill="#5a82c4"/></g><g mask="url(#spnemmh)"><path d="M512 262L187.2 824.5L512 1012Z" fill="#d6e3f6"/><path d="M512 262L512 1012L836.8 824.5Z" fill="#1d3566"/><path d="M512 262L295.5 637L512 637Z" fill="#ffffff"/></g></g></g></svg><b>Evermist</b></div><div class="bar"><i></i></div></div></div>
+<script src="sf-splash.js"></script>
+
 
 <nav class="lang" aria-label="Language"><a href="./" hreflang="en" aria-current="page">EN</a><a href="ru.html" hreflang="ru" lang="ru">RU</a></nav><header class="top"><div class="hbg"><img fetchpriority="high" src="img/photos/p9.jpg" width="2400" height="1109" alt="A player moves a mini across a D&amp;D river map on the TV by candlelight"></div><div class="hero" data-seed>
   <div class="hcopy">

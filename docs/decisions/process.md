@@ -246,6 +246,7 @@ costs time nobody chose to spend.
 pushed straight back with a report afterwards. **A gate that found a real APP bug stays manual**:
 that changes what installs, so it goes back through the notes and the yes. Held as "for now", so
 it can widen later. The version never moves either way, because nothing was published under it.
+Widened on 2026-12-08 by «Джеронимо» (below).
 Amending is the default when the fix rides a version that has not released: the workflow reads
 the notes off `git log -1`, so a separate fix commit would publish its own subject as the release
 notes.
@@ -614,6 +615,14 @@ and gate run, though the DM had asked for neither. `guard-commit.js` refuses the
 a DM message orders a commit (`record-user-message.js` leaves `commit-asked`, spent by the next push); talk about
 commits does not count. `gateStamp.js` and `ship.js` stay open, because a red gate's fix re-runs them on a commit the
 DM already asked for. `session-status.js` lists unlanded work at session start and no longer asks what to ship.
+
+### «Джеронимо» lifts the yes for a session; measurement branches push freely · `SETTLED` (2026-12-08)
+A release started at night stopped twice: on the yes to the notes, and on the yes to any red-gate fix that touched an
+app file, so nothing shipped by morning. The DM's code word «Джеронимо» in any message now lets every release of that
+session, and every fix to it, ship without a yes; the plugin's hook marks the run folder, `ship.js` reads the mark.
+Without the word nothing changed. Rejected: tying the yes to an unchanged notes text, which let app behaviour change
+after the yes unseen; a set of free phrases, read by Claude rather than a hook; Bypass Permissions, which lifts no
+hook. A `measure/**` branch ships and lands nothing, so `guard-ship.js` lets its push through without a yes.
 
 ## History
 

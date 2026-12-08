@@ -46,6 +46,12 @@ describe('ship.js yes check', () => {
     assert.equal(rules.yesCheck({ ...base, amend: true, lastUserMs: 0, isPackaged: () => false }), null);
     assert.match(rules.yesCheck({ ...base, amend: true, lastUserMs: 0 }), /has not sent a message/);
   });
+
+  it('ships every release and every amend unasked once the session holds the Geronimo mark', () => {
+    assert.equal(rules.yesCheck({ ...base, stamp: null, lastUserMs: 0, geronimo: true }), null);
+    assert.equal(rules.yesCheck({ ...base, amend: true, lastUserMs: 0, currentHash: rules.notesHash('New\n\n* text'), geronimo: true }), null);
+    assert.match(rules.yesCheck({ ...base, stamp: null, geronimo: false }), /have not passed/);
+  });
 });
 
 describe('ship.js Electron update', () => {
@@ -132,6 +138,12 @@ describe('guard-ship', () => {
     for (const c of ['git status', 'git tag', 'git tag -l', 'git tag --list "v4.*"', 'git tag -d v1.2.3', 'git tag --contains HEAD', 'gh release list', 'gh release view v1', 'gh release delete v1 --yes',
       'gh pr list', 'gh pr view 3', 'git commit -m "no push here"', 'node .claude/commit/ship.js -- a', 'node tools/rollback.js v1.2.3', 'git fetch --tags']) {
       assert.equal(run(c), null, c + ' should pass');
+    }
+  });
+  it('lets a push through only when every branch it names is a measure/** branch', () => {
+    for (const c of ['git push -u origin measure/fog-325', 'git push origin HEAD:measure/a', 'git push -f origin +x:refs/heads/measure/b']) assert.equal(run(c), null, c + ' should pass');
+    for (const c of ['git push origin measure/a release/6.3.0', 'git push origin measure', 'git push --all origin', 'git push origin measure/a --tags', 'git push origin measure/a:change/x']) {
+      assert.ok(run(c), c + ' should be refused');
     }
   });
   it('does not read text about a push as a push', () => {

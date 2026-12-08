@@ -87,7 +87,8 @@ from the text and could not be found.
 ### The home page paints its first screen before the fog · `SETTLED` (2026-11-28)
 Fogged sections stay hidden until the fog draws its first frame, with an 8-second fallback that shows them anyway. Only
 the first fog theme compiles before that frame, and the potion search and picture-edge masks were made cheap: on a phone
-the first frame came at about 0.5 s instead of 1.3 s. The effects and notes clips load only when played on screen, and
+the first frame came at about 0.5 s instead of 1.3 s. The hidden sections now sit under a splash
+(see "A splash covers the home page until its fog draws"); the first program is lighter still. The effects and notes clips load only when played on screen, and
 the other fog-theme pictures once their row nears: a phone's first load fell from about 5.2 MB to 2.3 MB.
 
 ### The home page's clips ship in git; the 404 resolves from the root · `SETTLED` (2026-11-28)
@@ -127,9 +128,8 @@ changed its label about two seconds in.
 `tools/bake-site-edges.js` bakes the pictures' cloudy edge masks into `site/img/edge/e<n>-<thin>.png` (pictures 1-16,
 wide and thin edge); the fog's cloud frame and the night-sky star tile are baked once into `site/img/bg/`. Working them
 out on load held a weak laptop's page for seconds. The cloud picture is preloaded in both pages' head; if it fails to
-load, the page works the clouds out as before. A potion's fog theme compiles only when it is poured, and the pour waits
-for its program (up to 1.5 s where the browser cannot report readiness): compiling all four at the first brush stuttered
-a weak laptop for seconds.
+load, the page works the clouds out as before. SUPERSEDED (2026-12-08, see "The fog's full programs build one at a time, in the visitor's pauses"): a potion's theme
+once compiled only when poured, and the pour waited up to 1.5 s for it.
 The fog's two start programs (the clearing masks and the current theme) are handed to the driver at once and not
 queried until the browser reports them done (`KHR_parallel_shader_compile`); querying early blocked the page until a
 compile ended, and a browser without the extension still blocks. The fog's WebGL context is made by a small script in
@@ -160,7 +160,7 @@ branch's `site/`) in Chrome and Edge on a Windows CI machine with no graphics ch
 own shader compiler and draws in software, over a 10 Mbit line. `tools/site-check.js` reports when the page shows, when
 the fog appears, freezes on the first click and the brush, frame rates and a filmstrip. Its frame rates do not stand for
 real hardware; its times to show and its freezes do. Rejected: measuring on the DM's machine, and relying only on family
-laptops. Starting a run needs a yes like any CI run. The check logs each phase, caps every browser call, gives each
+laptops. Claude starts a run without a yes, like any check that ships nothing. The check logs each phase, caps every browser call, gives each
 browser 6 minutes (`LIMIT_MIN`) inside a 7-minute step, and always writes its report with how far it got. `sf-app.js` sets `fog:*` performance marks
 (early-context, script, context, compiling, clouds, programs, first-frame) and the report lists them as "Fog start
 steps", so it names what the wait before the fog is made of.
@@ -181,3 +181,41 @@ itch.io and AlternativeTo open with what the app is, following the README's open
 
 ### The home page gained a Weather feature tab; the Trash and the laptop figures stay as they were · `SETTLED` (2026-12-04)
 `site/` gained a "Weather and time of day" tab with a TV-only clip; the effects line names seven effects, from fire to a poison cloud, prep mentions Ctrl+F search, the fight section mentions the Bestiary and the download block the example adventure. The Trash stays off the page: it is not a reason to download. The FAQ's laptop line is unchanged, since new figures need a capped weak-machine measurement.
+
+### A splash covers the home page until its fog draws · `SETTLED` (2026-12-08; BACKLOG 325, 326)
+On every machine, a fast one included (it melts away in about 0.3 s): a still frame of the page's own fog
+(`site/img/bg/fog-still.jpg`, every section fogged, 1920x1080, baked by `tools/bake-site-fog-still.js` in capped
+headless Chromium), the logo and a loading bar. The bar follows the `fog:*` start marks, creeps to 90 % until the first
+frame, then runs out in 150 ms. The still then melts away in patches over 1.8 s, drawn with 2D canvas over a coarse noise
+field: a second WebGL context costs a weak laptop its set-up. Reduced motion gets a 0.3 s fade; no WebGL leaves it as soon
+as the head's early context reports none; `<noscript>` hides it. Mark `splash:gone` is in the site-check report. A
+finished page looks better than text arriving seconds before its fog. The bar moves 8 times a second by a compositor
+transform: drawing it every frame took processor time from the fog's build on a machine that draws in software. Rejected
+on the DM's boards: a logo splash on the night sky, the fog parting from the centre, the fog blown away sideways, and no
+splash with only a lighter program.
+
+### The fog's first program is a light Default · `SETTLED` (2026-12-08)
+It leaves out the opening room's clock and the pour, which draw nothing at rest, so the look is unchanged; the full
+Default builds afterwards. On the weak CI machine the first program builds in 1.7-2.2 s against 2.7-3.2 s (run
+48079113224, beside the live site): the fog is ready 0.5 s (Chrome) to 1.4 s (Edge) sooner. A room revealed before the
+full Default exists waits for it, then opens with its own animation. Each new program first draws once into a 1x1 target
+and what waits on it starts a frame later: a program's first draw makes ANGLE on Windows finish a shader variant and
+holds that frame.
+
+### The fog's full programs build one at a time, in the visitor's pauses · `SETTLED` (2026-12-08)
+Default, then blood, toxic, ice, fire, each only 200 ms after the last pointer, wheel, key, touch or scroll input, since a
+build handed to the driver cannot be stopped. A pour or a room the visitor asks for starts its own build at once. On the
+weak CI machine (run 48057840548) scroll and brush run as without a build, and all four themes are ready about 1.5
+minutes after load. Rejected: lighter theme programs (they drop the room-opening clock and bring back the steps between
+neighbouring rooms, a look rejected 2026-11-30), and building all four right after load without waiting for pauses.
+
+### A potion found before its theme is built waits on its shelf slot · `SETTLED` (2026-12-08)
+The bottle is grey and dim, ignores hover, shows a progress cursor and no gold "poured" frame, while its colour rises
+from the bottom (clip-path to 86 % over about 4 s). When the theme is ready it pops back to colour and the fog pours from
+the shelf slot (from the find spot when the dock is folded, on a phone). Rejected on the DM's boards: a running ring, a
+filling ring, a glowing bottle (reads as "click me", not "loading"), bubbles, a sheen, dots.
+
+### Earlier site-check figures were taken on a still fog · `SETTLED` (2026-12-08; BACKLOG 337)
+The Windows CI machine behind `site-check.yml` reports reduced motion, so the fog stood still in every earlier run.
+The acceptance runs for the splash and the program changes used `Emulation.setEmulatedMedia` for normal motion; making
+the workflow do the same is BACKLOG 337.

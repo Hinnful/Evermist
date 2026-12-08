@@ -117,7 +117,7 @@ void sfPrepare(vec2 muv){
   gFront *= 1. - smoothstep(.85, 1., kk);
 }
 `;
-  function siteFrag(rec, i) {
+  function siteFrag(rec, i, light) {
     var s = (DERIV ? '#extension GL_OES_standard_derivatives : enable\n' : '') + playerFogFrag(rec, i, DERIV);
     s = s.replace('const int uTheme = ' + i + ';', 'const int uTheme = ' + i + ';\n' + SITE);
     s = s.replace(/void fogClock\(vec2 muv, vec2 sp, float now\) \{[\s\S]*?\n\}\n/, CLOCK);
@@ -130,6 +130,9 @@ void sfPrepare(vec2 muv){
       'vec2 aM = sfMask(muv + w).rg; float aC = 1. - aM.r, aP = uHasPrev > .5 ? 1. - aM.g : aC;');
     // A pour: the incoming theme inside a circle spreading from the bottle, the outgoing one outside it.
     s = s.replace(/void main\(\) \{/, 'void appMain() {');
+    // The first frame's program: no room is opening and nothing is poured yet, so it leaves out the opening room's
+    // clock and the pour, draws the same pixels at rest, and builds in about half the time on a weak laptop.
+    if (light) return s.replace(/  for\(int i=0;i<\d+;i\+\+\)\{ if\(i>=uSN\) break; vec4 s=uSRoom\[i\]; if\(s\.x<\.5\|\|s\.z>\.5\) continue;[\s\S]*?sfRank=sfRankOf\([^\n]*\n/, '') + '\nvoid main() { appMain(); }\n';
     s += '\nvoid main() { appMain(); if (uSDir != 0.) { vec2 P = (vScreen * uMaskM - uMaskO) * uSPage; float d = length(P - uSSpread.xy) + (sfF(P * .006) - .5) * 200.;'
       + ' float w = smoothstep(uSSpread.z + 50., uSSpread.z - 50., d); gl_FragColor *= uSDir > 0. ? w : 1. - w; } }\n';
     return s;
@@ -145,20 +148,56 @@ void sfPrepare(vec2 muv){
   var progs = {}, PAR = gl.getExtension('KHR_parallel_shader_compile');
   IDS.forEach(function (id, i) { var rec = fogThemeRecord(id), cols = deriveFogColors(rec.hex);
     progs[id] = { i: i, rec: rec, p: null, u: null, base: hex(cols.base), tint: hex(cols.tint) }; });
-  // Only the first theme compiles before the first frame: a phone takes long over each, and the page waits under
-  // its cover meanwhile. The rest start after it, and any query blocks until a compile ends, so none is asked early.
+  progs.boot = { i: 0, rec: progs.default.rec, light: true, p: null, u: null, base: progs.default.base, tint: progs.default.tint };
+  // Only the light Default compiles before the first frame: a phone takes long over each, and the page waits under
+  // its splash meanwhile. The rest start after it, and any query blocks until a compile ends, so none is asked early.
   function start(id) { var P = progs[id]; if (P.p) return P; var p = P.p = gl.createProgram();
-    gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, siteFrag(P.rec, P.i))); gl.linkProgram(p); return P; }
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, siteFrag(P.rec, P.i, P.light))); gl.linkProgram(p); return P; }
   function prog(id) {
     var P = start(id); if (P.u) return P;
     if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) { console.error(id, gl.getProgramInfoLog(P.p)); gl.getAttachedShaders(P.p).forEach(function (s) { console.error(gl.getShaderInfoLog(s)); }); }
     var u = {}; NAMES.forEach(function (k) { u[k] = gl.getUniformLocation(P.p, k); }); P.u = u; P.a = gl.getAttribLocation(P.p, 'a'); return P;
   }
-  // A potion's theme compiles only when it is poured: compiling the four ahead held a weak laptop's graphics for
-  // seconds. The pour waits for its program, up to 1.5 s where the browser cannot say it is ready.
-  var asked = null;
+  // The full programs build after the first frame, one at a time and only in the visitor's pauses, 200 ms after the
+  // last input: compiling the four themes at once stuttered a weak laptop for seconds, and a build handed to the
+  // driver cannot be stopped, so none starts under a scroll or a stroke. The full Default (a room's opening clock and
+  // the pour) goes first. A pour or a room the visitor asks for starts its own build at once and waits for it, up to
+  // 1.5 s more where the browser cannot say it is ready.
+  var BUILD = ['default', 'blood', 'toxic', 'ice', 'fire'], lastInput = performance.now(), asked = null, held = [];
+  ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'scroll'].forEach(function (e) { addEventListener(e, function () { lastInput = performance.now(); }, { passive: true, capture: true }); });
   function ready(id) { var P = start(id), t = performance.now(); return !!P.u || (PAR ? gl.getProgramParameter(P.p, PAR.COMPLETION_STATUS_KHR) : t - (P.t = P.t || t) >= 1500); }
-  function warm() { if (asked && ready(asked.id)) { var a = asked; asked = null; prog(a.id); pour(a.id, a.from); } }
+  // A program's first draw makes some drivers finish it (ANGLE on Windows builds a shader variant then), holding that
+  // frame for up to a second on a weak laptop; a built program draws once into a 1x1 target first, and what waits on
+  // it starts a frame later, so a room's opening clock or a pour never runs through the held frame.
+  var frameNo = 0, wt = texture(gl.CLAMP_TO_EDGE), wf = gl.createFramebuffer();
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, wf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, wt, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  function armed(id) {
+    if (!ready(id)) return false;
+    var P = prog(id);
+    if (!P.w) {
+      P.w = frameNo; gl.bindFramebuffer(gl.FRAMEBUFFER, wf); gl.viewport(0, 0, 1, 1); gl.useProgram(P.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(P.a); gl.vertexAttribPointer(P.a, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+    }
+    return frameNo > P.w;
+  }
+  // A pour draws the outgoing theme's half too, so leaving Default needs its full program as well.
+  function canPour(id) { return armed(id) && (cur !== 'default' || armed('default')); }
+  function build() {
+    for (var k = 0; k < BUILD.length; k++) {
+      var P = progs[BUILD[k]]; if (P.w) continue;
+      if (!P.p && (document.readyState !== 'complete' || performance.now() - lastInput < 200)) return;
+      if (!armed(BUILD[k])) return;
+    }
+  }
+  function warm() {
+    frameNo++;
+    build();
+    if (held.length && armed('default')) { var t = now(); held.forEach(function (o) { o.held = false; o.to = 1; o.at = t; }); held = []; }
+    if (asked && canPour(asked.id)) { var a = asked; asked = null; go(a); }
+  }
+  function go(a) { prog(a.id); if (cur === 'default') prog('default'); pour(a.id, typeof a.from === 'function' ? a.from() : a.from); if (a.began) a.began(true); }
   var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   function texture(wrap) { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -169,7 +208,7 @@ void sfPrepare(vec2 muv){
   // A browser that cannot say waits for nothing and blocks as before.
   var mp = gl.createProgram(); gl.attachShader(mp, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
   gl.attachShader(mp, sh(gl.FRAGMENT_SHADER, MASK)); gl.linkProgram(mp);
-  start(cur); mark('compiling');
+  start('boot'); mark('compiling');
   var mu = null, ma = 0;
   function maskProg() {
     if (mu) return true;
@@ -313,7 +352,12 @@ void sfPrepare(vec2 muv){
     room: function (id) { for (var i = 0; i < rooms.length; i++) if (rooms[i].el.id === id) return rooms[i]; return null; },
     roomAt: function (x, y) { for (var i = 0; i < rooms.length; i++) if (inBox(rooms[i].r, x, y, 14)) return rooms[i]; return null; },
     fogged: function (o) { return !all.to && !o.to; },
-    reveal: function (o) { if (o.to) return; o.to = 1; o.at = now(); if (still) o.done = true; },
+    // Before the full Default is built a room waits for it, so it still opens with its own animation.
+    reveal: function (o) {
+      if (o.to || o.held) return;
+      if (!still && cur === 'default' && !progs.default.w) { o.held = true; held.push(o); start('default'); return; }
+      o.to = 1; o.at = now(); if (still) o.done = true;
+    },
     fogAt: function (x, y) {
       if (all.open >= 1) return 0;
       var o = rooms.concat(seeds); for (var i = 0; i < o.length; i++) if (o[i].done && inBox(o[i].r, x, y, PAD * .6)) return 0;
@@ -325,13 +369,17 @@ void sfPrepare(vec2 muv){
     setHover: function () {},
     isClear: function () { return all.to === 1; },
     revealAll: function () { all.to = 1; all.c = [scrollX + innerWidth / 2, scrollY + innerHeight / 2]; if (still) all.open = 1; },
-    hideAll: function () { all.to = all.open = 0; rooms.forEach(function (o) { o.to = 0; o.done = false; }); brushA.fill(0); brushDirty = true; fresh.fill(0); },
-    // A pour spreads the new theme from `from` (page pixels), or from the middle of the screen.
-    setTheme: function (id, from) {
-      id = progs[id] ? id : 'default'; asked = null; if (id === cur) return;
-      if (!ready(id)) { asked = { id: id, from: from }; return; }
-      prog(id); pour(id, from);
+    hideAll: function () { all.to = all.open = 0; held = []; rooms.forEach(function (o) { o.to = 0; o.done = o.held = false; }); brushA.fill(0); brushDirty = true; fresh.fill(0); },
+    // A pour spreads the new theme from `from` (page pixels, or a function read when the pour begins), or from the
+    // middle of the screen. began(true) runs as it begins; began(false) when a later pour replaces this one.
+    setTheme: function (id, from, began) {
+      id = progs[id] ? id : 'default';
+      if (asked && asked.began) asked.began(false);
+      asked = null; if (id === cur) { if (began) began(true); return; }
+      var a = { id: id, from: from, began: began };
+      if (canPour(id)) go(a); else asked = a;
     },
+    themeReady: function (id) { id = progs[id] ? id : 'default'; return !!progs[id].w && (cur !== 'default' || !!progs.default.w); },
     state: function () { return { all: all.open, theme: cur, rooms: rooms.map(function (o) { return [o.el.id, o.done ? 1 : o.to ? .5 : 0]; }) }; },
   };
   size();
@@ -374,6 +422,7 @@ void sfPrepare(vec2 muv){
     fresh.fill(1, a, b + 1);
   }
   function one(id, dir, v) {
+    if (id === 'default' && !progs.default.w) id = 'boot';
     var P = prog(id), u = P.u, rec = P.rec, an = rec.anim;
     gl.useProgram(P.p);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(P.a); gl.vertexAttribPointer(P.a, 2, gl.FLOAT, false, 0, 0);
@@ -402,8 +451,8 @@ void sfPrepare(vec2 muv){
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function frame(t) {
-    if (!clouds || (booting && (!maskProg() || !(PAR ? ready(cur) : true)))) { requestAnimationFrame(frame); return; }
-    if (booting) { prog(cur); mark('programs'); }
+    if (!clouds || (booting && (!maskProg() || !(PAR ? ready('boot') : true)))) { requestAnimationFrame(frame); return; }
+    if (booting) { prog('boot'); mark('programs'); }
     if (booting) judgeAt = t + 2000; else judge(t);
     var dt = Math.min(.1, (t - last) / 1000); last = t; var s = now();
     check(t);

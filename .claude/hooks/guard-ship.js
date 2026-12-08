@@ -27,12 +27,20 @@ function makesTag(argv) {
   return argv.some((a) => !a.startsWith('-') || /^-[asfmu]/.test(a) || /^--(?:annotate|sign|force|message|local-user)/.test(a));
 }
 
+// A measurement branch ships and lands nothing: no workflow fires on it, so it needs no yes. Every refspec must
+// name measure/** outright; a bare push or --all/--mirror/--tags could reach a release branch or a tag.
+function measurePush(argv) {
+  if (argv.some((a) => /^--(?:all|mirror|tags|follow-tags)$/.test(a))) return false;
+  const specs = argv.filter((a) => !a.startsWith('-')).slice(1);
+  return specs.length > 0 && specs.every((s) => /^(?:refs\/heads\/)?measure\/[\w./-]+$/.test(s.replace(/^\+/, '').split(':').pop()));
+}
+
 // What a single shell segment is refused for, or null.
 function refusal(seg) {
   const git = seg.match(GIT);
   if (git) {
     const rest = seg.slice(git[0].length);
-    if (/^push\b/.test(rest)) return 'a git push';
+    if (/^push\b/.test(rest) && !measurePush(rest.slice(4).split(/\s+/).filter(Boolean))) return 'a git push';
     const tag = rest.match(/^tag\b\s*(.*)$/);
     if (tag && makesTag(tag[1].split(/\s+/).filter(Boolean))) return 'a new tag';
   }

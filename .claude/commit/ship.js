@@ -284,7 +284,9 @@ function stageYes({ branch, paths, amend }, notes) {
   let stamp = null;
   try { stamp = JSON.parse(readText(STAMP)); } catch { /* never passed */ }
   const last = Date.parse(readText(path.join(RUN, 'last-user-message')).trim());
-  return must(rules.yesCheck({ stamp, currentHash: rules.notesHash(readText(NOTES)), lastUserMs: last, amend, paths, isPackaged }), 'the DM said yes after the notes passed');
+  const geronimo = fs.existsSync(path.join(RUN, 'geronimo'));
+  return must(rules.yesCheck({ stamp, currentHash: rules.notesHash(readText(NOTES)), lastUserMs: last, amend, paths, isPackaged, geronimo }),
+    geronimo ? 'Geronimo - no yes needed this session' : 'the DM said yes after the notes passed');
 }
 
 // ⚠ THE SESSION OPENS THE PULL REQUEST, NOT THIS SCRIPT. The app arms Auto-fix only for a pull request it

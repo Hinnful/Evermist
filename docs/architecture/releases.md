@@ -115,7 +115,8 @@ turn after a push until the CI monitor is armed and the chat carries the Summary
   legs got no machine or went red. It lints the whole tree on every push, since CI's lint covers files the
   local gate skips.
 - `ship.js` runs after the plugin's own checks of the yes, the backlog and the DoD marks, and checks the yes again
-  from the same files: an amend that touches nothing shipped skips it. It refuses a release without
+  from the same files: an amend that touches nothing shipped skips it, and so does every push of a session whose run
+  folder holds `geronimo` (the plugin's hook writes it when a DM message says «Джеронимо»). It refuses a release without
   `docs/BACKLOG.md` among its paths (unless `--no-backlog`) and an amend that edits a test or scenario with no
   disclosure line naming it. It clears `notes.txt` after the push. It opens no pull request: it prints the
   `gh pr create` line and the session runs it, so the app can arm Auto-fix. An open pull request is kept only when
