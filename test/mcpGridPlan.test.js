@@ -117,7 +117,9 @@ describe('materials and finding one', () => {
   });
   it('finds the damage-type effects by their names, in English and Russian', () => {
     for (const [name, key] of [['Necrotic', 'necrotic'], ['Force', 'force'], ['Fire cloud', 'firecloud'], ['Necrotic cloud', 'necroticcloud'],
-      ['Огненное облако', 'firecloud'], ['Некротическое облако', 'necroticcloud'], ['Силовой', 'force']]) {
+      ['Огненное облако', 'firecloud'], ['Некротическое облако', 'necroticcloud'], ['Силовой', 'force'],
+      ['Lightning', 'lightning'], ['Lightning cloud', 'lightningcloud'], ['Cold cloud', 'coldcloud'], ['Storm cloud', 'lightningcloud'],
+      ['Электричество', 'lightning'], ['Грозовое облако', 'lightningcloud'], ['Морозное облако', 'coldcloud'], ['Буран', 'coldcloud']]) {
       assert.deepEqual(mcpFxMaterial(name), { material: key }, name);
     }
   });

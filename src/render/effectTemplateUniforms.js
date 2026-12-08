@@ -107,11 +107,32 @@ function fxtUniforms(rec) {
 
 // A material's uniforms without those a mesh sets itself: the shape, the clock and the flame's look (effects.js).
 const _FXT_OWN = new Set([..._FX_KIND_COMMON.concat(_FXT_FLAME).matchAll(/uniform\s+\w+\s+([^;]+);/g)]
-  .flatMap(m => m[1].split(',').map(x => x.trim().replace(/\[.*$/, ''))));
+  .flatMap(m => m[1].split(',').map(x => x.trim().replace(/\[.*$/, ''))).concat('uRimS'));
 function fxtLookUniforms(rec) {
   const u = fxtUniforms(rec);
   for (const k of _FXT_OWN) delete u[k];
   return u;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { fxtUniforms, fxtLookUniforms, FXT_ARRAYS };
+// The outer ring sampled FXT_RIM times by arc length, into `out` as the bolts read it (inPt in the template): each
+// sample's point and the normal of its edge, turned toward `hub`. Set once per shape, so no pixel walks the outline.
+function fxtRimSamples(ring, hub, out) {
+  out.fill(0);
+  const n = ring.length;
+  let per = 0;
+  for (let i = 0; i < n; i++) per += Math.hypot(ring[(i + 1) % n].x - ring[i].x, ring[(i + 1) % n].y - ring[i].y);
+  if (n < 2 || !(per > 0)) return out;
+  let i = 0, acc = 0;
+  for (let k = 0; k < FXT_RIM; k++) {
+    const s = k * per / FXT_RIM;
+    let a = ring[i], b = ring[(i + 1) % n], len = Math.hypot(b.x - a.x, b.y - a.y);
+    while (acc + len < s && i < n - 1) { acc += len; i++; a = ring[i]; b = ring[(i + 1) % n]; len = Math.hypot(b.x - a.x, b.y - a.y); }
+    const f = len > 0 ? Math.min(1, (s - acc) / len) : 0, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+    let nx = len > 0 ? -(b.y - a.y) / len : 0, ny = len > 0 ? (b.x - a.x) / len : 0;
+    if (nx * (hub[0] - x) + ny * (hub[1] - y) < 0) { nx = -nx; ny = -ny; }
+    out.set([x, y, nx, ny], k * 4);
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { fxtUniforms, fxtLookUniforms, fxtRimSamples, FXT_ARRAYS };

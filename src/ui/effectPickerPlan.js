@@ -15,8 +15,8 @@ const FXP_DAMAGE = [
   ['piercing', 'Piercing', '#d9d4c7'], ['slashing', 'Slashing', '#ff6b6b'],
 ];
 // The stored material each built damage type is, per tab.
-const FXP_BUILT = { ground: { fire: 'fire', cold: 'ice', acid: 'acid', necrotic: 'necrotic', radiant: 'radiant', force: 'force' },
-  air: { fire: 'firecloud', poison: 'poisoncloud', necrotic: 'necroticcloud' } };
+const FXP_BUILT = { ground: { fire: 'fire', cold: 'ice', lightning: 'lightning', acid: 'acid', necrotic: 'necrotic', radiant: 'radiant', force: 'force' },
+  air: { fire: 'firecloud', cold: 'coldcloud', lightning: 'lightningcloud', poison: 'poisoncloud', necrotic: 'necroticcloud' } };
 // Each tab's other effects after the damage types: a material key, or [id, English name, colour] for one not built.
 const FXP_OTHER = {
   ground: ['tentacles', 'thorns', 'web', 'grease', 'terrain'],

@@ -154,7 +154,7 @@ only while one is showing, and nothing of it is stored.
 Every effect but Web and Area is a template material (`effectTemplate.js`): one fragment source of steps, each written
 once and set by uniforms from the record's `steps` (`fxtUniforms`), compiled as one program per base (`template-surface`,
 `template-cloud`, `template-flame`). Thorns and Tentacles draw a special layer of their own over it (`effectKinds/`, kind
-in `layer`); Web and Area are programs of their own. A material draws with `fxtPrograms(record)`, one mesh each.
+in `layer`); Web and Area are programs of their own. The lightning step (`effectBolts.js`, surface and cloud bases) and the cloud steps (`effectCloud.js`) are spliced in like `effectFlame.js`; bolt ends read a 32-sample table of the outer ring that `effects.js` sets when the shape changes (`fxtRimSamples`, `uRimS`). A material draws with `fxtPrograms(record)`, one mesh each.
 `_fxShader` builds every program with a fixed name, `fx-<program><pass>`, so the GPU program cache hits whatever order they
 are first used in. Effect programs are ES 3.00 on WebGL2 (`_fxEs3`); the template's loops run to uniforms, which only ES
 3.00 allows. Under the splash `bootUnderSplash` (`playerWindow.js`) issues every program at once, bounded by 8 s, and each is

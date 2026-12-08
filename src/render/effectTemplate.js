@@ -5,7 +5,7 @@
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
-// step (effectFlame.js) works in map units.
+// step (effectFlame.js) works in map units. The lightning (effectBolts.js) and cloud (effectCloud.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -37,7 +37,7 @@ uniform vec3 uM;                         // where the body fades out at the edge
 uniform float uAir, uCe3;        // a cloud's body
 uniform vec3 uCc0, uCc1, uCc2, uCc3, uCs1, uCe2, uCA;
 uniform vec2 uCe1;
-uniform float uPatch, uPDrift, uPhA, uVeilA, uPkA, uDeepA, uDeepLate;   // faint patches and what rides them
+uniform float uPatch, uPDrift, uPhA, uVeilA, uPkA, uDeepA, uDeepLate, uPatchR;   // faint patches and what rides them; uPatchR their size (0 = 1)
 uniform vec3 uPhC, uVeilC, uPkC, uDeepC;
 uniform vec2 uDeepE;
 uniform float uBloom, uHzA;              // gas rings and a haze on its own drift
@@ -83,12 +83,21 @@ uniform vec3 uPulseC, uPulseGC;
 uniform float uClodA, uClodCell, uClodDen, uClodRate, uClodReach;   // clods pushed up past the line and sinking back
 uniform vec2 uClodSz;
 uniform vec3 uClodC1, uClodC2;
+#ifndef FXT_FLAME
+uniform float uBoltA, uBoltN, uBoltRate, uBoltLen, uBoltMode, uBoltW, uBoltGlow, uBoltVis, uFlashA, uBoltIn, uBoltEdge;   // lightning
+uniform vec3 uBoltC, uBoltCore, uFlashC;
+uniform vec4 uRimS[${FXT_RIM}];          // the outline sampled by arc length: point and inward normal (effects.js)
+#endif
 #ifdef FXT_SURFACE
 uniform float uCkEdge[2], uRuneA, uRuneCellEdge, uRuneW;   // cracks only that deep from the outline; runes in layer 0's cells
 uniform vec3 uRuneC;
+uniform float uCkFl[2], uCkFr[2], uCkFd[2];   // a crack's light striking cell by cell
 #else
 uniform float uSkullA, uSkullS, uSkullN, uSkullPer, uSkullLife, uSkullStag, uSkullRise;   // skulls surfacing in a cloud
 uniform vec3 uSkullC;
+uniform float uFlakeA, uFlakeS, uFlakeDen, uFlakeStreak, uFlakeGust;   // hail or snow driven through a cloud
+uniform vec2 uFlakeV;
+uniform vec3 uFlakeC;
 #endif
 
 // How far a drift whose direction turns slowly has carried by t: the integral of (cos .05t, sin .05t).
@@ -158,77 +167,9 @@ float wf(vec2 x, float tm, int c){
   if (uWfA[c] != 0.) w = vec2(oct(Q * uWfS1[c] + uWfA1[c] + uWfB1[c] * tm, uWfSet1[c]), oct(Q * uWfS1[c] + uWfA2[c] + uWfB2[c] * tm, uWfSet1[c]));
   return oct(Q + w * uWfA[c] + uWfC[c] * tm + uWfO[c], uWfSet2[c]);
 }
-// Soft round bumps at two sizes, each swelling and sinking on its own timer, summed so neighbours merge.
-float puffH(vec2 q, float t){
-  float hsum = 0.;
-  for (int L = 0; L < uL2; L++){
-    float size = L == 0 ? 88. : 46.;
-    vec2 qq = q + float(L) * 31.;
-    vec2 i = floor(qq / size);
-    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-      vec2 c = i + vec2(float(x), float(y));
-      float h = hs(c + float(L) * 11.);
-      vec2 ce = (c + .5 + .6 * (h2(c + float(L) * 11. + 3.) - .5)) * size;
-      float r = size * (.42 + .16 * h) * (.85 + .15 * sin(t * .35 + h * 40.));
-      vec2 v = qq - ce;
-      hsum += (L == 0 ? 1. : .55) * exp(-dot(v, v) / (r * r));
-    }
-  }
-  return hsum + (oct(q * .03 + t * .03, 1) - .5) * .06;
-}
-// Each point orbits a small circle out of phase with its neighbours, and eddies twist one way then back.
-vec2 churn(vec2 p, float t){
-  float ph = nz(p * .006) * 12.566;
-  vec2 orb = vec2(cos(t * .45 + ph), sin(t * .45 + ph)) * 20.;
-  vec2 i = floor(p / 120.), q = p;
-  for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-    vec2 c = i + vec2(float(x), float(y));
-    vec2 ce = (c + .5 + .4 * (h2(c) - .5)) * 120.;
-    vec2 v = p - ce; float fall = exp(-dot(v, v) / 3600.);
-    float a = 1.1 * sin(t * .22 + hs(c) * 6.2832) * fall;
-    float cs = cos(a), sn = sin(a);
-    q += mat2(cs, sn, -sn, cs) * v - v;
-  }
-  return q + orb;
-}
-// Faint patches riding pp: each cell may hold one, opening and closing on its own timer. 0 none, 1 open.
-float cellsT(vec2 pp, float t){
-  vec2 i = floor(pp / 115.); float o = 0.;
-  for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-    vec2 c = i + vec2(float(x), float(y));
-    float h = hs(c + 7.);
-    if (h < .1) continue;
-    vec2 ce = (c + .25 + .5 * h2(c + 3.)) * 115.;
-    float r = 60. * smoothstep(0., .6, sin(t * .12 + h * 40.));
-    if (r < 1.) continue;
-    vec2 v = pp - ce;
-    float dist = length(v) + (oct(v * .03 + c * 5. + t * .1, 1) - .5) * 27.;
-    o = max(o, smoothstep(r, r - 48., dist));
-  }
-  return o;
-}
-// Rings of gas swelling out from points: a lit lip on the light side, shade on the far side.
-void bloomRings(vec2 q, float t, out float ring, out float shade){
-  ring = 0.; shade = 0.;
-  for (int L = 0; L < uL2; L++){
-    float size = L == 0 ? 74. : 52., fl = float(L);
-    vec2 qq = q + fl * 37.;
-    vec2 i = floor(qq / size);
-    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-      vec2 c = i + vec2(float(x), float(y));
-      float h = hs(c + fl * 13.), ph = fract(t * (.09 + .04 * h) + h * 7.);
-      vec2 ce = (c + .25 + .5 * h2(c + fl * 5.)) * size, v = qq - ce;
-      float r = ph * size * .8;
-      float dist = length(v) + (oct(v * .05 + c * 3., 1) - .5) * 22. * ph;
-      float fade = smoothstep(0., .15, ph) * (1. - ph) * (1. - ph);
-      float disk = smoothstep(r + 4., r - 8. - 18. * ph, dist);
-      float lip = smoothstep(r - 24. * ph - 4., r - 2., dist) * disk;
-      float side = dot(v / max(length(v), 1.), normalize(vec2(-.6, -.7)));
-      ring = max(ring, (disk * .4 + lip * max(side, 0.) * 1.2) * fade);
-      shade = max(shade, lip * max(-side, 0.) * 1.3 * fade);
-    }
-  }
-}
+#ifdef FXT_CLOUD
+` + _FXT_CLOUD + `
+#endif
 // The two nearest of a jittered grid's points, x in cells. Mode 0 sets each point on a circle, 1 jitters it, 2 offsets
 // every other row (a honeycomb). Returns f2 - f1, the nearest point and its hash.
 vec4 vor(vec2 x, int mode){
@@ -249,6 +190,9 @@ float sparkleT(vec2 p, float t, float cell, float rate){
   vec2 sp = (c + .2 + .6 * vec2(hs(c + 1.), hs(c + 2.))) * cell;
   return star(p - sp, 1.) * pow(max(0., sin(t * 1.6 + h * 40.)), 14.) * step(1. - rate, h);
 }
+#ifndef FXT_FLAME
+` + _FXT_BOLTS + `
+#endif
 #ifdef FXT_SURFACE
 // A rune in a cell, q in cell units: a stem and up to three strokes between points of a 3 x 3 lattice, picked by h.
 float runeD(vec2 q, float h){
@@ -384,7 +328,15 @@ void main(){
     if (uCkGate[k] > 0.) gate *= smoothstep(.37, .57, oct((p + off) * .02 + 9., 0)) * smoothstep(-2., -8., dd);
     if (uCkEdge[k] > 0.) gate *= smoothstep(uCkEdge[k], uCkEdge[k] * .45, dep);
     over(uCkDC[k], band(cr, uCkDW[k]) * uCkDA[k] * gate);
-    over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k]) * uCkLA[k] * gate);
+    float lf = 1.;
+    if (uCkFl[k] > 0.){
+      // The charge strikes one cell at a time: its whole border lights, flickers and fades, with a halo round it.
+      vec2 cid = k == 0 ? v0.yz : v1.yz; float tt = t * uCkFr[k] + hs(cid) * 9., ph = fract(tt);
+      float on = step(1. - uCkFd[k], hs(cid + floor(tt) * 7.13)) * smoothstep(0., .06, ph) * exp(-ph * 5.) * (.85 + .15 * sin(ph * 60.));
+      lf = mix(1., on, uCkFl[k]);
+      over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k] * 5.) * .35 * on * uCkFl[k] * gate);
+    }
+    over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k]) * uCkLA[k] * gate * lf);
   }
   if (uRuneA > 0.){   // a rune in each lit cell of layer 0 near the edge, each lighting on its own clock
     float hc = hs(v0.yz * 1.7), rd = runeD((p / uVoS[0] + uVoO[0] - v0.yz) * 1.15, hc) * uVoS[0];
@@ -500,6 +452,10 @@ void main(){
     }
     over(uSkullC, sk * .55 * uSkullA * m * deepM); over(vec3(0.), eye * .6 * uSkullA * m * deepM);
   }
+  if (uFlakeA > 0.) over(uFlakeC, flakes(p, t) * uFlakeA * m * smoothstep(0., -10., dd));
+#endif
+#ifndef FXT_FLAME
+  if (uBoltA > 0. || uFlashA > 0.) boltLayer(p, t, m, n, dd, d);
 #endif
   // Light round the edge.
   if (uGlowA > 0.){

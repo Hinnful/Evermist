@@ -183,18 +183,18 @@ function _loadFxGeometry(inst, e) {
       inst.verts[n * 2] = v.x; inst.verts[n * 2 + 1] = v.y; n++;
     }
   }
-  const mat = effectMaterial(e.material), L = mat.look;
+  const mat = effectMaterial(e.material), L = mat.look, ring0 = rings[0] || e.vertices, hub = _fxHub(ring0);
   let cx = 0, cy = 0;
   for (const v of e.vertices) { cx += v.x; cy += v.y; }
-  const cen = [cx / e.vertices.length, cy / e.vertices.length];
+  const cen = [cx / e.vertices.length, cy / e.vertices.length], rim = fxtRimSamples(ring0, hub, new Float32Array(FXT_RIM * 4));
   for (const m of inst.meshes) {
     const u = m.shader.uniforms;
-    if (m.fxProg.startsWith('template-')) Object.assign(u, _fxtLook(e.material));
+    if (m.fxProg.startsWith('template-')) Object.assign(u, _fxtLook(e.material), { uRimS: rim });
     u.uVerts = inst.verts; u.uBreak = inst.breaks; u.uCount = n;
     // The ticks wrap on the outer ring's length, which the shader cannot sum cheaply per pixel.
     u.uPerim = rings[0] ? _ringLength(rings[0]) : 0;
     u.uTint = mat.tint || [1, 1, 1];
-    u.uHub = _fxHub(rings[0] || e.vertices);
+    u.uHub = hub;
     u.uInR = ringsInRadius(rings);
     if (!L) continue;
     u.uWarm = mat.warm; u.uCentroid = cen; u.uRamp = effectRamp(e.material);

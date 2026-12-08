@@ -125,7 +125,9 @@ function expect(got, want, what) {
 async function hop(want) {
   const run = await launch();
   await onDm(run, dm => dm.waitFor(READY, 600000, 'version ' + want + ' to be ready'), 'version ' + want + ' to be ready');
-  await onDm(run, dm => dm.evaluate("document.querySelector('#about-update .about-update-btn').click()"), 'the Restart click');
+  // ⚠ The click is queued and the call returns first: Restart quits the app at once, and a click answered after the quit
+  // read as the page going, so the retry waited 90 s for a window the swap had already closed.
+  await onDm(run, dm => dm.evaluate("setTimeout(() => document.querySelector('#about-update .about-update-btn').click(), 200); true"), 'the Restart click');
   await exited(run.proc, 'the app to quit for Restart to ' + want);
   await waitFor(() => installed() === want, 180000, 'the swap to ' + want);
   expect(installed(), want, 'Restart swaps in ' + want);

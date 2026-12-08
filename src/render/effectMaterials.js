@@ -35,6 +35,15 @@ function _fxCloud(body, extra) {
   }, extra) };
 }
 
+// Lightning's blue and its white-hot core, the fight table's lightning colour lifted (item-294-dmg2).
+const _FX_LB = [0.36, 0.61, 1], _FX_LW = [0.86, 0.93, 1];
+// A bolt step: thin blue-white bolts at full strength, each record its count, timing, reach and mode.
+function _fxBolt(o) { return Object.assign({ BoltA: 1, BoltW: 0.6, BoltGlow: 34, BoltVis: 1, BoltC: _FX_LB, BoltCore: [0.96, 0.98, 1] }, o); }
+// The storm clouds' shared body: faster, finer billows than _fxCloud's (item-294-dmg2 round 4).
+const _FX_STORM_SHAPE = { Out: 30, Tmul: 1.9, SwRef: 40, M: [2, -7, 1], LitLin: -3.7 };
+const _FX_STORM_FIELDS = [{ F: 0.0102, Dq: 0.05, S1: 1.3, B1: [0, 0.04], A2: [5.2, 0], B2: [0, -0.04], A: 1.5, Set1: 1, Set2: 1 }];
+const _FX_STORM = { Cc0: [0.05, 0.07, 0.13], Cc1: [0.17, 0.22, 0.34], Cc2: [0.5, 0.58, 0.75], Cc3: [0.03, 0.04, 0.08], CA: [0.9, 0.9, 0] };
+
 // `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
   fire: {
@@ -167,6 +176,24 @@ const EFFECT_MATERIALS = {
     cracks: [{ K: 22, DC: [0.2, 0.02, 0.04], DW: 1.8, DA: 0.25, LC: [1, 0.72, 0.72], LO: 0, LW: 0.6, LA: 0.4, Edge: 38 }],
     runes: { RuneA: 0.85, RuneCellEdge: 40, RuneW: 0.6, RuneC: [1, 0.45, 0.45] },
   } },
+  // An electric puddle: light water the floor shows through, the charge striking round one tile at a time, a flickering
+  // rim with tiny arcs hopping it (item-294-dmg2 board 2, К2).
+  lightning: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Lightning', aka: ['Электричество'], group: 'ground', edge: '#5b9bff', grid: '#5b9bff', steps: {
+    shape: { Out: 20, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.03, NrmS: 30, LDir: _FX_L1 },
+    samples: _fxRelief(1),
+    edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.04, EdgeO: [5, 2] },
+    fill: { FillA: 0.45, FillC: [0.12, 0.2, 0.34], FillC2: [0.22, 0.33, 0.5], FillE: [0.3, 0.8] },
+    light: { SpA1: 0.35, SpP1: 10, SpC1: [0.5, 0.68, 1], SpA2: 0.25, SpP2: 40, SpC2: [0.92, 0.96, 1] },
+    rip: { RipA: 0.08, RipC: [0.6, 0.78, 1] },
+    glow: { GlowC: _FX_LB, GlowO: 2, GlowW: 30, GlowA: 0.25 },
+    rim: { RimSe: 1, RimDC: [0.02, 0.05, 0.12], RimDO: 1.4, RimDW: 2.2, RimDA: 0.5, RimC: [0.62, 0.8, 1], RimO: 1.4, RimW: 0.9, RimA: 0.9,
+      GlMode: 1, GlC: [0.97, 0.99, 1], GlA: 1, Gl1: [0.08, -7, 2, 0], Gl2: [0.45, -11, 0, 9] },
+    cells: [{ Mode: 1, S: 40, Wa: 1.4, Wf: 0.03, Wo: [4, 4] }],
+    cracks: [{ K: 30, DC: [0, 0, 0], DW: 1, DA: 0, LC: [0.95, 0.98, 1], LO: 0, LW: 0.75, LA: 1, Fl: 0.9, Fr: 1.1, Fd: 0.45 }],
+    bolt: _fxBolt({ BoltN: 5, BoltRate: 2.5, BoltLen: 18, BoltMode: 2, BoltW: 0.35, BoltGlow: 14 }),
+    live: { MoteA: 0.9, MoteC: _FX_LW, MoteCell: 16, MoteDen: 0.35, MoteSrc: [-10, 0], MoteSz: [0.5, 0.35],
+      MoteRate: [0.4, 0.3], MoteTravel: 12, MoteFade: [14, 4], MoteStar: 1, MoteStreak: 2 },
+  } },
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
   tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
@@ -252,6 +279,23 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0, 0.02, 0.02], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [0.36, 0.82, 0.74], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     skulls: { SkullA: 0.55, SkullS: 80, SkullC: [0.4, 0.8, 0.73], SkullRise: 0, SkullN: 3, SkullPer: 9, SkullLife: 4, SkullStag: 1.2 },
   }), { label: 'Necrotic cloud', edge: '#45c4b0', grid: '#45c4b0' }),
+  // A violent storm cloud: fast fine billows, small see-through patches, long branching bolts inside it only, the edge
+  // flashing with each strike (item-294-dmg2 board 2, Б1′).
+  lightningcloud: Object.assign(_fxCloud(_FX_STORM, { shape: _FX_STORM_SHAPE, fields: _FX_STORM_FIELDS,
+    patches: { Patch: 0.7, PatchR: 0.5, PhC: _FX_LB, PhA: 0.35, PkC: [0.5, 0.7, 1], PkA: 0.12 },
+    glow: { GlowC: _FX_LB, GlowO: 3, GlowW: 30, GlowA: 0.2 },
+    rim: { RimSe: 1, RimDC: [0.02, 0.03, 0.06], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.6, 0.76, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    bolt: _fxBolt({ BoltN: 3, BoltRate: 0.7, BoltLen: 95, BoltMode: 1, BoltW: 0.45, BoltGlow: 26, BoltIn: 1, BoltEdge: 0.45,
+      FlashA: 0.15, FlashC: [0.7, 0.8, 1] }),
+  }), { label: 'Lightning cloud', aka: ['Storm cloud', 'Грозовое облако', 'Грозовая туча'], edge: '#5b9bff', grid: '#5b9bff' }),
+  // A dark fast frost cloud, hail slanting through it in gusty waves (item-294-dmg2 board 2, М2).
+  coldcloud: Object.assign(_fxCloud({ Cc0: [0.1, 0.16, 0.22], Cc1: [0.25, 0.36, 0.45], Cc2: [0.62, 0.74, 0.82], Cc3: [0.06, 0.1, 0.14], CA: [0.9, 0.9, 0] }, {
+    shape: Object.assign({}, _FX_STORM_SHAPE, { LitLin: -3.5 }), fields: _FX_STORM_FIELDS,
+    patches: { Patch: 0.5, PhC: [0.85, 0.95, 1], PhA: 0.15 },
+    glow: { GlowC: [0.5, 0.82, 0.94], GlowO: 3, GlowW: 30, GlowA: 0.22 },
+    rim: { RimSe: 1, RimDC: [0.02, 0.05, 0.08], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.66, 0.88, 0.97], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
+    flakes: { FlakeA: 1, FlakeC: [0.97, 0.99, 1], FlakeS: 13, FlakeDen: 0.6, FlakeStreak: 1.6, FlakeV: [-55, 140], FlakeGust: 1 },
+  }), { label: 'Cold cloud', aka: ['Sleet storm', 'Морозное облако', 'Буран'], edge: '#7fd0f0', grid: '#7fd0f0' }),
 };
 
 // The record for a stored name. An unknown one, from a newer release, burns as fire.

@@ -81,9 +81,9 @@ refused. **Needs a design round.**
 
 ### 294. The full set of effects
 Filed 2026-11-14, with 5.14.0. Under the 2026-11-29 damage-type framework (every type on the ground and in the air),
-built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant and Force (Necrotic and Force in 6.2.0); in the air
-Fire, Poison and Necrotic (Fire and Necrotic in 6.2.0). Still coming: **On the ground**: lightning, thunder, poison, psychic, bludgeoning, piercing,
-slashing. **In the air**: cold, lightning, thunder, acid, radiant, force, psychic, bludgeoning, piercing, slashing. Plus
+built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant, Force and Lightning (Necrotic and Force in 6.2.0, Lightning in 6.3.0); in the air
+Fire, Poison, Necrotic, Lightning and Cold (Fire and Necrotic in 6.2.0, Lightning and Cold in 6.3.0). Still coming: **On the ground**: thunder, poison, psychic, bludgeoning, piercing,
+slashing. **In the air**: thunder, acid, radiant, force, psychic, bludgeoning, piercing, slashing. Plus
 Smoke. Each follows the Edge squares grid rule and one colour per material (a damage type takes the fight table's colour),
 fits thin and small shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick
 from, three effects per board.**

@@ -12,6 +12,9 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ---
 
+### A scenario writes localStorage only after `lib.importWithPlan` · `SETTLED` (6.3.0)
+A scenario that wrote localStorage before `lib.importWithPlan` got a 0-byte table-map recording four times (cause not found); writing after the import fixed it. A name-whole check reads width only: a label trimmed to its capitals overflows its box in height by design.
+
 ### While building, the rig takes a look, never a set, and a hook enforces it · `SETTLED` (2026-10-25)
 **Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": reversed in part: `regression` and `smoke` no longer exist, and `blockers` or `launch` at `--low-priority` is allowed. /commit runs no rig at all.
 A look is one scenario or one `--shot` screenshot, used only when code cannot answer "did it show,
