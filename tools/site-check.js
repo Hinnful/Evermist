@@ -1,7 +1,7 @@
 'use strict';
 // site-check.js - the home page on a machine like a weak Windows laptop: Chrome or Edge on a CI machine with no
 // graphics chip, so the fog's programs go through Windows' own shader compiler and draw in software, on a 10 Mbit
-// line. It reports when the page shows, when the fog appears, when the splash has melted away, freezes on the first
+// line, with motion on as on a visitor's laptop. It reports when the page shows, when the fog appears, when the splash has melted away, freezes on the first
 // click and the brush, and frame rates, and writes a filmstrip of the load. Frame rates say little about real
 // hardware; times to show and freezes do. Run by `.github/workflows/site-check.yml`.
 // Usage: node tools/site-check.js <url or site folder> <chrome|edge> <out folder>
@@ -29,7 +29,7 @@ function finish() {
   fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(r, null, 2));
   const fr = (f) => !f ? 'not reached' : f.timeout ? 'no frame within the limit' : f.fps + ' fps, middle frame ' + f.middle + ' ms, ' + f.over50 + ' over 50 ms' + (f.freezes ? '; freezes ' + f.freezes.count + ', longest ' + f.freezes.longest + ' ms' : '');
   const fz = r.loadFreezes ? r.loadFreezes.count + ', longest ' + r.loadFreezes.longest + ' ms, total ' + r.loadFreezes.total + ' ms' : 'not reached';
-  const md = ['### ' + which + ' - ' + r.url, '', '| | |', '|---|---|', '| Reached | ' + r.reached + ' |', '| Renderer | ' + (r.renderer || '?') + ' |',
+  const md = ['### ' + which + ' - ' + r.url, '', '| | |', '|---|---|', '| Reached | ' + r.reached + ' |', '| Renderer | ' + (r.renderer || '?') + ' |', '| Motion | ' + (r.motion || '?') + ' |',
     '| First text | ' + r.firstText + ' ms |', '| Fog shown | ' + r.fogShown + ' ms |', '| Splash gone | ' + r.splashGone + ' ms |', '| Page loaded | ' + r.loaded + ' ms |', '| Freezes while loading | ' + fz + ' |',
     '| Fog start steps | ' + (r.fogSteps || 'none marked') + ' |',
     '| Fog sharpness after load | ' + (r.fogCanvas || '?') + ' |', '| Idle | ' + fr(r.idle) + ' |', '| First click on the fog | ' + fr(r.firstClick) + ' |', '| Brush | ' + fr(r.brush) + ' |', '| Scroll | ' + fr(r.scroll) + ' |', ''].join('\n');
@@ -72,7 +72,10 @@ async function main() {
   const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
   const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', ...extra });
 
-  await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
+  await send('Page.enable');
+  // Windows Server ships with animations off and the browser reports that as reduced motion, which stills the fog.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
   await send('Network.emulateNetworkConditions', { offline: false, latency: 60, downloadThroughput: 10 * 125000, uploadThroughput: 2 * 125000 });
   // From the first byte: every freeze over 50 ms, and the moment the fog lets the page show.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__lt = [];
@@ -93,6 +96,7 @@ async function main() {
   await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
   r.renderer = await ev(`(() => { const g = document.createElement('canvas').getContext('webgl'); const x = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? (x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'webgl') : 'no webgl'; })()`);
+  r.motion = await ev(`matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'normal'`);
   Object.assign(r, await ev(`({ firstText: Math.round((performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime || -1),
     fogShown: Math.round(window.__shown || -1), loaded: Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd) })`));
   const freezes = async (from) => ev(`(() => { const l = window.__lt.filter((e) => e[0] >= ${from}); return { count: l.length, longest: Math.max(0, ...l.map((e) => e[1])), total: l.reduce((a, e) => a + e[1], 0) }; })()`);

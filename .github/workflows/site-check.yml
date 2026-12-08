@@ -1,6 +1,6 @@
 name: Home page on a weak machine
 # Started by hand. Chrome and Edge open the home page on a Windows machine with no graphics chip, so the fog's
-# programs go through Windows' own shader compiler and draw in software, as on a weak laptop. The summary holds the
+# programs go through Windows' own shader compiler and draw in software, as on a weak laptop, with motion on. The summary holds the
 # times and freezes; the artifact holds the filmstrip of the load. Ships nothing.
 run-name: 'Home page check: ${{ inputs.live && ''live site'' || github.ref_name }}'
 

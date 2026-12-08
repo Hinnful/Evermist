@@ -157,7 +157,8 @@ The rule is in `.claude/rules/process.md`.
 ### Home page speed is checked on a weak CI machine · `SETTLED` (2026-11-30)
 The manual workflow `.github/workflows/site-check.yml` ("Home page on a weak machine") opens the home page (live, or a
 branch's `site/`) in Chrome and Edge on a Windows CI machine with no graphics chip, so the fog compiles through Windows'
-own shader compiler and draws in software, over a 10 Mbit line. `tools/site-check.js` reports when the page shows, when
+own shader compiler and draws in software, over a 10 Mbit line, with motion on (see "The weak-machine check measures
+with motion on"). `tools/site-check.js` reports when the page shows, when
 the fog appears, freezes on the first click and the brush, frame rates and a filmstrip. Its frame rates do not stand for
 real hardware; its times to show and its freezes do. Rejected: measuring on the DM's machine, and relying only on family
 laptops. Claude starts a run without a yes, like any check that ships nothing. The check logs each phase, caps every browser call, gives each
@@ -215,7 +216,15 @@ from the bottom (clip-path to 86 % over about 4 s). When the theme is ready it p
 the shelf slot (from the find spot when the dock is folded, on a phone). Rejected on the DM's boards: a running ring, a
 filling ring, a glowing bottle (reads as "click me", not "loading"), bubbles, a sheen, dots.
 
-### Earlier site-check figures were taken on a still fog · `SETTLED` (2026-12-08; BACKLOG 337)
-The Windows CI machine behind `site-check.yml` reports reduced motion, so the fog stood still in every earlier run.
-The acceptance runs for the splash and the program changes used `Emulation.setEmulatedMedia` for normal motion; making
-the workflow do the same is BACKLOG 337.
+### The weak-machine check measures with motion on · `SETTLED` (2026-12-08; BACKLOG 337)
+The Windows CI machine behind `site-check.yml` runs Windows Server, which ships with animations off; the browser reports
+that as reduced motion, and the home page then keeps its fog still, opens rooms at once and only fades the splash.
+`tools/site-check.js` sets normal motion through `Emulation.setEmulatedMedia` before the page loads and reports it in a
+Motion row: a visitor's laptop has motion on, and reduced motion is the same drawing with less animation, so never the
+heavier case. Rejected: a standing second pass with reduced motion. Every run before 2026-12-08, except the acceptance
+runs for the splash and the program changes, measured a still fog. Side by side on the live site (run 48095454157 with
+motion, 48095462574 still, one run each; Chrome and Edge ranges): the splash leaves 2.6-3.3 s later; loading freezes
+total 4.7-6.0 s against 2.1-3.6 s; the first click on the fog runs 46 fps with 6-9 freezes against 61 fps with none; the
+brush 29-34 fps against 51; the scroll 20 fps with 62-71 freezes up to 333 ms against 50 fps with 3-5. Idle is the same,
+62 fps. Motion adds the splash melt and rooms opening with their animation as the page scrolls, so the still fog left
+those out.

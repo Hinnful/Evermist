@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 337."
+description: "Open work only. 7 open items; IDs run to 338."
 metadata: 
   node_type: memory
   type: project
@@ -118,14 +118,13 @@ on the TV beside the mini, which is a token and crosses the VTT line (PRODUCT.md
 
 ---
 
-### 337. The weak-machine check measures a fog that stands still
-Filed 2026-12-08, found while checking 325 and 326. The Windows machine behind `.github/workflows/site-check.yml` reports
-"reduce motion", so the home page's fog stops drifting, a room opens without its animation and the splash only fades.
-Every speed figure from that check so far was taken on that still fog, so a weak laptop with motion on does more work
-than was measured. Run the check with normal motion (the acceptance run did it through `Emulation.setEmulatedMedia`),
-keep one pass with reduced motion, and compare frame rates and freezes with the figures in
-`docs/decisions/discoverability.md`.
-**Upkeep · Home page**
+### 338. On a weak laptop the home page's scroll stutters while rooms open
+Filed 2026-12-08, found by BACKLOG 337. With motion on, the weak-machine check scrolls at about 20 fps with 62-71
+freezes up to 333 ms, against 50 fps and 3-5 freezes with the fog still; the brush drops from 51 to 29-34 fps (runs
+48095454157 and 48095462574, "The weak-machine check measures with motion on" in `docs/decisions/discoverability.md`).
+Idle is the same, so the cost sits in rooms opening with their animation as the page scrolls. Find what each opening
+room costs a frame on software drawing and bring the scroll back near the still-fog figures without changing the look.
+**Polish · Home page**
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in
