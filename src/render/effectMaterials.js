@@ -20,7 +20,7 @@ function _fxRoll() { return { EdgeAmp: 22, EdgeFit: [60, 0.1], EdgeF: 0.02, Edge
 function _fxAir(c, k) { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15, g = [0.92, 1.05, 0.9];
   return c.map((v, i) => (v + (l * g[i] - v) * 0.25 * k) * (1 + 0.15 * k)); }
 
-// The flame step, with the flame's own hash, so Fire and Acid keep their noise.
+// The flame step, with the flame's own hash, so Fire keeps its noise.
 const _FX_FLAME = { flame: { HashK: [0.1031, 0.1030, 0.0973] } };
 // The light from upper left that the reliefs take.
 const _FX_L1 = _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9);
@@ -43,6 +43,9 @@ function _fxBolt(o) { return Object.assign({ BoltA: 1, BoltW: 0.6, BoltGlow: 34,
 const _FX_STORM_SHAPE = { Out: 30, Tmul: 1.9, SwRef: 40, M: [2, -7, 1], LitLin: -3.7 };
 const _FX_STORM_FIELDS = [{ F: 0.0102, Dq: 0.05, S1: 1.3, B1: [0, 0.04], A2: [5.2, 0], B2: [0, -0.04], A: 1.5, Set1: 1, Set2: 1 }];
 const _FX_STORM = { Cc0: [0.05, 0.07, 0.13], Cc1: [0.17, 0.22, 0.34], Cc2: [0.5, 0.58, 0.75], Cc3: [0.03, 0.04, 0.08], CA: [0.9, 0.9, 0] };
+
+// Thunder's violet and Acid's yellow, #a77bf0 and #ffe01a (item-294-dmg3).
+const _FX_TV = [0.655, 0.482, 0.941], _FX_AY = [1, 0.88, 0.1];
 
 // `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
@@ -69,17 +72,20 @@ const EFFECT_MATERIALS = {
             // Soft toon tones, tongues behind them a step cooler, the front ones crossing the rim by 1/12 cell.
             toonSoft: 1, toonOut: 1 / 12, bgTong: 0.85 },
   },
-  acid: {
-    kind: 'template', arm: { shape: 'line', size: 30 }, base: 'flame', steps: _FX_FLAME, label: 'Acid', group: 'ground', warm: 0.45, grid: '#d8f040', edge: '#d8f040',
-    ramp: [[0.04, 0.03, 0.0], [0.25, 0.30, 0.02], [0.60, 0.80, 0.05],
-           [0.85, 1.0, 0.2], [0.95, 1.0, 0.5], [1.0, 1.0, 0.85]],
-    look: { heightMul: 0.28, diss: 0.30, smoke: 0.20, haze: 0, spark: 0.45,
-            sparkCol: [0.94, 1.0, 0.5], smokeCol: [0.05, 0.05, 0.0],
-            steam: 0.95, steamCol: [0.75, 0.8, 0.45], liquid: 0.28, bub: 0.35, bubSize: 0.55,
-            toon: 0, core: 0, spill: 0, flicker: 0, scorch: 0, drift: 0,
-            // The living edge picked on `.claude/private/design/item-319/` (acid-B1); a flame without it has none.
-            edgeReach: 0.07, edgeFreq: 2.2, edgeSpeed: 2, edgeBreath: 0.6, edgeBorder: 0.3 },
-  },
+  // A light yellow floor where pits open, eat and heal shut somewhere new each time, small gas bubbles swelling and
+  // bursting (item-294-dmg3 board 3, Я1).
+  acid: { kind: 'template', arm: { shape: 'line', size: 30 }, base: 'surface', label: 'Acid', group: 'ground', edge: '#ffe01a', grid: '#ffe01a', steps: {
+    shape: { Out: 18, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
+    samples: _fxRelief(1),
+    edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+    light: { ShC: [0.2, 0.15, 0], ShA1: 0.3, ShE: [0.9, 0.6], HiC: [1, 0.95, 0.6], HiE: [0.95, 1], HiA: 0.3 },
+    cells: [{ Mode: 1, P: 1, S: 44, Wa: 1.2, Wf: 0.025, Wo: [4, 4] }],
+    rings: { Bloom: 1, BloomSC: [0.08, 0.07, 0], BloomRC: [1, 0.95, 0.4], BloomS: 1.7 },
+    glow: { GlowC: _FX_AY, GlowO: 2, GlowW: 30, GlowA: 0.3 },
+    rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 2.4, RimDA: 0.9, RimC: [1, 0.93, 0.4], RimO: 1.6, RimW: 0.9, RimA: 0.85 },
+    fill: { FillA: 0.55, FillC: [0.55, 0.47, 0.05], FillC2: [0.88, 0.78, 0.18], FillE: [0.3, 0.8] },
+    pits: { PitA: 1, PitS: 64, PitR: 0.28, PitDen: 0.35, PitC: [1, 0.88, 0.15], PitDark: 0.6, PitWob: 0.15, PitRate: 0.7 },
+  } },
     // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
   area: { kind: 'ward', arm: { shape: 'circle', size: 20 }, label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
   terrain: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
@@ -195,6 +201,18 @@ const EFFECT_MATERIALS = {
       MoteRate: [0.4, 0.3], MoteTravel: 12, MoteFade: [14, 4], MoteStar: 1, MoteStreak: 2 },
   } },
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
+  // A violet floor torn by long branching fissures, each sending waves out at random moments that bend and shake the edge
+  // (item-294-dmg3 board 3, "15").
+  thunder: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Thunder', aka: ['Звук'], group: 'ground', edge: '#a77bf0', grid: '#a77bf0', steps: {
+    shape: { Out: 20, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
+    samples: _fxRelief(1),
+    fill: { FillA: 0.45, FillC: [0.16, 0.11, 0.28], FillC2: [0.32, 0.24, 0.5], FillE: [0.3, 0.8] },
+    glow: { GlowC: _FX_TV, GlowO: 2, GlowW: 40, GlowA: 0.3, RadInA: 0.2, RadInC: _FX_TV },
+    rim: { RimSe: 1, RimDC: [0.02, 0, 0.05], RimDO: 1.6, RimDW: 2.4, RimDA: 0.8, RimC: [0.85, 0.74, 1], RimO: 1.6, RimW: 0.9, RimA: 0.85 },
+    light: { ShC: [0, 0, 0], ShA1: 0.25, ShE: [0.9, 0.6], HiC: [0.55, 0.48, 0.72], HiE: [0.95, 1], HiA: 0.25 },
+    rift: { RiftA: 1, RiftCell: 95, RiftDen: 0.8, RiftW: 5, RiftPer: 2.2, RiftReach: 100, RiftJag: 0.7, RiftWaveA: 1, RiftC: [0.62, 0.42, 1],
+      RiftKick: 9, RiftShake: 1, RiftFire: 0.5 },
+  } },
   tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
     edge: { EdgeAmp: 10, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -296,6 +314,29 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.02, 0.05, 0.08], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.66, 0.88, 0.97], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
     flakes: { FlakeA: 1, FlakeC: [0.97, 0.99, 1], FlakeS: 13, FlakeDen: 0.6, FlakeStreak: 1.6, FlakeV: [-55, 140], FlakeGust: 1 },
   }), { label: 'Cold cloud', aka: ['Sleet storm', 'Морозное облако', 'Буран'], edge: '#7fd0f0', grid: '#7fd0f0' }),
+  // A light violet haze with faint drifting dust, quivering as booms cross it; the whole edge bends and shakes
+  // (item-294-dmg3 board 3, Ж11).
+  thundercloud: Object.assign(_fxCloud({ Cc0: [0.26, 0.2, 0.4], Cc1: [0.36, 0.29, 0.54], Cc2: [0.55, 0.48, 0.75], Cc3: [0.2, 0.15, 0.32], CA: [0.4, 0.5, 0] }, {
+    shape: _FX_STORM_SHAPE, fields: _FX_STORM_FIELDS,
+    glow: { GlowC: _FX_TV, GlowO: 3, GlowW: 30, GlowA: 0.25 },
+    rim: { RimSe: 1, RimDC: [0.03, 0.01, 0.06], RimDO: 1.5, RimDW: 2.2, RimDA: 0.55, RimC: [0.9, 0.85, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    sparklesEnd: [{ B: 1, V: [3, -2], T: 0.08, C: 19, R: 0.3, A: 0.35, Col: [0.92, 0.9, 1], M: 1 }],
+    wave: { WavePer: 2.6, WaveW: 2.4, WaveN: 2, WaveRun: 0.35, WaveReach: 110, WaveRip: 0.7, WaveEdge: 9, WaveShake: 1, WaveEdgeW: 1, WaveHold: 0.35 },
+  }), { label: 'Thunder cloud', edge: '#a77bf0', grid: '#a77bf0' }),
+  // A pale yellow vapour with gas bubbles swelling and bursting, steam rising above it (item-294-dmg3 board 3, Л3).
+  acidcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Acid cloud', group: 'cloud', edge: '#ffe01a', grid: '#ffe01a', steps: {
+    shape: { Out: 70, Tmul: 1.3, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
+    samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
+              { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],
+    fields: [{}, { F: 0.01, O: [2, 2], Set2: 1 }],
+    edge: _fxRoll(),
+    body: { Cc0: [0.42, 0.36, 0.03], Cc1: [0.75, 0.66, 0.08], Ce1: [0.1, 0.7], Cs1: [1, 0, 0], Cc2: [1, 0.95, 0.5], Ce2: [0.55, 1, 0.55], CA: [0.45, 0.6, 1] },
+    glow: { GlowC: _FX_AY, GlowO: 3, GlowW: 30, GlowA: 0.25 },
+    rim: { RimSe: 1, RimDC: [0.05, 0.04, 0], RimDO: 1.5, RimDW: 2.2, RimDA: 0.55, RimC: [1, 0.93, 0.4], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
+    patches: { Patch: 0.7, PhC: _FX_AY, PhA: 0.55 },
+    rings: { Bloom: 1, BloomSC: [0.12, 0.1, 0.01], BloomRC: [1, 0.95, 0.4] },
+    steam: { SteamA: 0.7, SteamC: [0.9, 0.88, 0.6] },
+  } },
 };
 
 // The record for a stored name. An unknown one, from a newer release, burns as fire.

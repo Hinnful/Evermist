@@ -119,7 +119,9 @@ describe('materials and finding one', () => {
     for (const [name, key] of [['Necrotic', 'necrotic'], ['Force', 'force'], ['Fire cloud', 'firecloud'], ['Necrotic cloud', 'necroticcloud'],
       ['Огненное облако', 'firecloud'], ['Некротическое облако', 'necroticcloud'], ['Силовой', 'force'],
       ['Lightning', 'lightning'], ['Lightning cloud', 'lightningcloud'], ['Cold cloud', 'coldcloud'], ['Storm cloud', 'lightningcloud'],
-      ['Электричество', 'lightning'], ['Грозовое облако', 'lightningcloud'], ['Морозное облако', 'coldcloud'], ['Буран', 'coldcloud']]) {
+      ['Электричество', 'lightning'], ['Грозовое облако', 'lightningcloud'], ['Морозное облако', 'coldcloud'], ['Буран', 'coldcloud'],
+      ['Thunder', 'thunder'], ['Thunder cloud', 'thundercloud'], ['Acid', 'acid'], ['Acid cloud', 'acidcloud'],
+      ['Звук', 'thunder'], ['Звуковое облако', 'thundercloud'], ['Кислота', 'acid'], ['Кислотное облако', 'acidcloud']]) {
       assert.deepEqual(mcpFxMaterial(name), { material: key }, name);
     }
   });

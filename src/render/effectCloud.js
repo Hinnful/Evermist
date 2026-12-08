@@ -1,6 +1,32 @@
 'use strict';
-// effectCloud.js — the effect template's cloud steps: the body's bumps and churn, the faint patches, gas rings and
-// flakes. Its GLSL is spliced into the template's source (effectTemplate.js) for the cloud base only. Data only.
+// effectCloud.js — the effect template's cloud steps: the body's bumps and churn, the faint patches, gas rings,
+// flakes, booms and steam. Its GLSL is spliced into the template's source (effectTemplate.js) for the cloud base, the
+// gas rings for the surface too. Data only.
+
+const _FXT_BLOOM = `
+// Rings of gas swelling out from points: a lit lip on the light side, shade on the far side.
+void bloomRings(vec2 q, float t, out float ring, out float shade){
+  ring = 0.; shade = 0.;
+  for (int L = 0; L < uL2; L++){
+    float size = L == 0 ? 74. : 52., fl = float(L);
+    vec2 qq = q + fl * 37.;
+    vec2 i = floor(qq / size);
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 c = i + vec2(float(x), float(y));
+      float h = hs(c + fl * 13.), ph = fract(t * (.09 + .04 * h) + h * 7.);
+      vec2 ce = (c + .25 + .5 * h2(c + fl * 5.)) * size, v = qq - ce;
+      float r = ph * size * .8;
+      float dist = length(v) + (oct(v * .05 + c * 3., 1) - .5) * 22. * ph;
+      float fade = smoothstep(0., .15, ph) * (1. - ph) * (1. - ph);
+      float disk = smoothstep(r + 4., r - 8. - 18. * ph, dist);
+      float lip = smoothstep(r - 24. * ph - 4., r - 2., dist) * disk;
+      float side = dot(v / max(length(v), 1.), normalize(vec2(-.6, -.7)));
+      ring = max(ring, (disk * .4 + lip * max(side, 0.) * 1.2) * fade);
+      shade = max(shade, lip * max(-side, 0.) * 1.3 * fade);
+    }
+  }
+}
+`;
 
 const _FXT_CLOUD = `
 // Soft round bumps at two sizes, each swelling and sinking on its own timer, summed so neighbours merge.
@@ -53,27 +79,35 @@ float cellsT(vec2 pp, float t){
   }
   return o;
 }
-// Rings of gas swelling out from points: a lit lip on the light side, shade on the far side.
-void bloomRings(vec2 q, float t, out float ring, out float shade){
-  ring = 0.; shade = 0.;
-  for (int L = 0; L < uL2; L++){
-    float size = L == 0 ? 74. : 52., fl = float(L);
-    vec2 qq = q + fl * 37.;
-    vec2 i = floor(qq / size);
-    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-      vec2 c = i + vec2(float(x), float(y));
-      float h = hs(c + fl * 13.), ph = fract(t * (.09 + .04 * h) + h * 7.);
-      vec2 ce = (c + .25 + .5 * h2(c + fl * 5.)) * size, v = qq - ce;
-      float r = ph * size * .8;
-      float dist = length(v) + (oct(v * .05 + c * 3., 1) - .5) * 22. * ph;
-      float fade = smoothstep(0., .15, ph) * (1. - ph) * (1. - ph);
-      float disk = smoothstep(r + 4., r - 8. - 18. * ph, dist);
-      float lip = smoothstep(r - 24. * ph - 4., r - 2., dist) * disk;
-      float side = dot(v / max(length(v), 1.), normalize(vec2(-.6, -.7)));
-      ring = max(ring, (disk * .4 + lip * max(side, 0.) * 1.2) * fade);
-      shade = max(shade, lip * max(-side, 0.) * 1.3 * fade);
+` + _FXT_BLOOM + `
+// Booms: uWaveN points inside the shape, each on its own clock, sending one ring over uWaveRun of uWavePer that starts
+// fast and slows. Sums the haze's push (wvSum ahead of each crest, wvDk behind it) and returns the rim's kick, wider than
+// the ring by uWaveEdgeW and, with uWaveHold, eased back behind it rather than snapping.
+float wvSum = 0., wvDk = 0.;
+float booms(vec2 p, float t){
+  float reach = max(max(uInR / K, 1.) * .8, uWaveReach), wl = uWaveW * 4., es = 0.;
+  for (int j = 0; j < uL5; j++){
+    if (float(j) >= uWaveN) break;
+    float fj = float(j), tt = t / uWavePer * (.75 + .5 * hs(vec2(fj, 5.))) + hs(vec2(fj, 9.)) * 7., ph = fract(tt);
+    if (ph > uWaveRun * (uWaveHold > 0. ? 1.8 : 1.)) continue;
+    float q = ph / uWaveRun, q1 = min(q, 1.);
+    vec2 sd = vec2(floor(tt) * 1.37 + fj, fj * 3.1), c = inPt(hs(sd + 3.) * uPerim, .25 + .6 * hs(sd + 4.));
+    float x = length(p - c) - (1. - (1. - q1) * (1. - q1) + max(q - 1., 0.) * .3) * reach, amp = .6 + .4 * hs(sd + 8.);
+    float prof = uWaveHold > 0. && x < 0. ? exp(x / (reach * uWaveHold)) : exp(-x * x / (wl * wl * .35 * uWaveEdgeW * uWaveEdgeW));
+    es += prof * smoothstep(0., .04, q) * (1. - .25 * q1) * (1. - smoothstep(1., 1.8, q)) * amp;
+    if (q < 1.){
+      float fa = pow(1. - q, .6) * smoothstep(0., .04, q) * amp;
+      wvSum += exp(-x * x / (wl * wl * .35)) * fa;
+      wvDk += smoothstep(0., -wl * 1.2, x) * smoothstep(-wl * 7., -wl * 2.5, x) * fa;
     }
   }
+  return clamp(es, 0., 1.5);
+}
+// Steam off the top; uOut must leave room above the edge.
+void steam(vec2 p, float d, float t){
+  float within = smoothstep(4., -12., d), rise = smoothstep(90., 0., d) * smoothstep(0., -70., p.y - uHub.y / K);
+  float s1 = oct(p * .03 + vec2(sin(t * .2) * .4, t * .45), 0), s2 = oct(p * .065 + vec2(t * .1, t * .85) + s1 * 1.5, 0);
+  over(uSteamC, uSteamA * max(within * .6, rise) * smoothstep(.42, .85, s1 * .55 + s2 * .55) * .55);
 }
 // Flakes driven through the cloud in two layers, each a streak along its fall, as an alpha. ⚠ A streak stays shorter
 // than its cell.

@@ -9,14 +9,14 @@ const FXP_MAT = (typeof module !== 'undefined' && module.exports)
 
 // The DM's damage order: [type, English name, provisional colour]. A built type takes its material's own colour.
 const FXP_DAMAGE = [
-  ['fire', 'Fire', '#ff8a3d'], ['cold', 'Cold', '#4d9ef5'], ['lightning', 'Lightning', '#7fe3ff'], ['thunder', 'Thunder', '#a3a9ff'],
-  ['acid', 'Acid', '#d8f040'], ['poison', 'Poison', '#8fe060'], ['necrotic', 'Necrotic', '#74d8b0'], ['radiant', 'Radiant', '#fff2c6'],
+  ['fire', 'Fire', '#ff8a3d'], ['cold', 'Cold', '#4d9ef5'], ['lightning', 'Lightning', '#7fe3ff'], ['thunder', 'Thunder', '#a77bf0'],
+  ['acid', 'Acid', '#ffe01a'], ['poison', 'Poison', '#8fe060'], ['necrotic', 'Necrotic', '#74d8b0'], ['radiant', 'Radiant', '#fff2c6'],
   ['force', 'Force', '#c69cff'], ['psychic', 'Psychic', '#ff70c8'], ['bludgeoning', 'Bludgeoning', '#c9a27a'],
   ['piercing', 'Piercing', '#d9d4c7'], ['slashing', 'Slashing', '#ff6b6b'],
 ];
 // The stored material each built damage type is, per tab.
-const FXP_BUILT = { ground: { fire: 'fire', cold: 'ice', lightning: 'lightning', acid: 'acid', necrotic: 'necrotic', radiant: 'radiant', force: 'force' },
-  air: { fire: 'firecloud', cold: 'coldcloud', lightning: 'lightningcloud', poison: 'poisoncloud', necrotic: 'necroticcloud' } };
+const FXP_BUILT = { ground: { fire: 'fire', cold: 'ice', lightning: 'lightning', thunder: 'thunder', acid: 'acid', necrotic: 'necrotic', radiant: 'radiant', force: 'force' },
+  air: { fire: 'firecloud', cold: 'coldcloud', lightning: 'lightningcloud', thunder: 'thundercloud', acid: 'acidcloud', poison: 'poisoncloud', necrotic: 'necroticcloud' } };
 // Each tab's other effects after the damage types: a material key, or [id, English name, colour] for one not built.
 const FXP_OTHER = {
   ground: ['tentacles', 'thorns', 'web', 'grease', 'terrain'],

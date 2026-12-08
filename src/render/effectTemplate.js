@@ -5,7 +5,8 @@
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
-// step (effectFlame.js) works in map units. The lightning (effectBolts.js) and cloud (effectCloud.js) steps are spliced in.
+// step (effectFlame.js) works in map units. The lightning (effectBolts.js), cloud (effectCloud.js) and
+// Thunder's and Acid's ground (effectGround.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -92,12 +93,22 @@ uniform vec4 uRimS[${FXT_RIM}];          // the outline sampled by arc length: p
 uniform float uCkEdge[2], uRuneA, uRuneCellEdge, uRuneW;   // cracks only that deep from the outline; runes in layer 0's cells
 uniform vec3 uRuneC;
 uniform float uCkFl[2], uCkFr[2], uCkFd[2];   // a crack's light striking cell by cell
+uniform float uRiftA, uRiftCell, uRiftDen, uRiftW, uRiftPer, uRiftReach, uRiftJag, uRiftWaveA, uRiftKick, uRiftShake, uRiftFire;   // fissures
+uniform vec3 uRiftC;
+uniform float uPitA, uPitS, uPitR, uPitDen, uPitDark, uPitWob, uPitRate;   // pits eaten into the floor
+uniform vec3 uPitC;
+uniform float uBloomS;                   // the gas bubbles uBloomS times smaller
 #else
 uniform float uSkullA, uSkullS, uSkullN, uSkullPer, uSkullLife, uSkullStag, uSkullRise;   // skulls surfacing in a cloud
 uniform vec3 uSkullC;
 uniform float uFlakeA, uFlakeS, uFlakeDen, uFlakeStreak, uFlakeGust;   // hail or snow driven through a cloud
 uniform vec2 uFlakeV;
 uniform vec3 uFlakeC;
+#endif
+#ifdef FXT_CLOUD
+uniform float uWavePer, uWaveW, uWaveN, uWaveRun, uWaveReach, uWaveRip, uWaveEdge, uWaveShake, uWaveEdgeW, uWaveHold;   // booms
+uniform float uSteamA;                   // steam off the top
+uniform vec3 uSteamC;
 #endif
 
 // How far a drift whose direction turns slowly has carried by t: the integral of (cos .05t, sin .05t).
@@ -167,8 +178,8 @@ float wf(vec2 x, float tm, int c){
   if (uWfA[c] != 0.) w = vec2(oct(Q * uWfS1[c] + uWfA1[c] + uWfB1[c] * tm, uWfSet1[c]), oct(Q * uWfS1[c] + uWfA2[c] + uWfB2[c] * tm, uWfSet1[c]));
   return oct(Q + w * uWfA[c] + uWfC[c] * tm + uWfO[c], uWfSet2[c]);
 }
-#ifdef FXT_CLOUD
-` + _FXT_CLOUD + `
+#ifdef FXT_SURFACE
+` + _FXT_BLOOM + `
 #endif
 // The two nearest of a jittered grid's points, x in cells. Mode 0 sets each point on a circle, 1 jitters it, 2 offsets
 // every other row (a honeycomb). Returns f2 - f1, the nearest point and its hash.
@@ -192,6 +203,13 @@ float sparkleT(vec2 p, float t, float cell, float rate){
 }
 #ifndef FXT_FLAME
 ` + _FXT_BOLTS + `
+#endif
+#ifdef FXT_CLOUD
+` + _FXT_CLOUD + `
+#else
+#ifdef FXT_SURFACE
+` + _FXT_GROUND + `
+#endif
 #endif
 #ifdef FXT_SURFACE
 // A rune in a cell, q in cell units: a stem and up to three strokes between points of a 3 x 3 lattice, picked by h.
@@ -286,6 +304,13 @@ void main(){
     vec2 ex = p * uEdgeF + uEdgeO + vec2(sin(t * .05), cos(t * .043)) * 1.5 * uEdgeWob + (n * 1.5 - drift(t) * .22) * uEdgeCloud;
     dd += (oct(ex, uEdgeSet) - .5) * uEdgeAmp * fit(uEdgeFit.x, uEdgeFit.y);
   }
+#ifdef FXT_SURFACE
+  if (uRiftCell > 0.){ rifts(p, t); float k = min(riftWk, 1.5); dd -= k * uRiftKick + sin(t * 45.) * uRiftShake * min(k, 1.); }
+#endif
+#ifdef FXT_CLOUD
+  // ⚠ THE SHAKE IS UNIFORM IN TIME ONLY: a phase across the map drew diagonal stripes that aliased on circles.
+  if (uWaveN > 0.){ float k = booms(p, t); dd -= k * uWaveEdge + sin(t * 45.) * uWaveShake * min(k, 1.); }
+#endif
   float msc = mix(1., sw, uM.z), m = smoothstep(uM.x * msc, uM.y * msc, dd);
 
   // The body: a cloud lit by its own field, or a surface with its fill, relief, patterns and cracks.
@@ -413,6 +438,12 @@ void main(){
       over(uBubPC, band(L - r * (1. + pp * 1.3), .7) * step(.86, ph) * (1. - pp) * .7 * m);
     }
   }
+  if (uPitA > 0.) pits(p, t, m);
+  if (uBloom > 0.){
+    float ring, shade; bloomRings(p * uBloomS, t, ring, shade);
+    over(uBloomSC, shade * .55 * m);
+    over(uBloomRC, min(ring * 1.35, 1.) * m);
+  }
 #endif
   // What rides the patches, and a cloud's depth.
 #ifdef FXT_CLOUD
@@ -453,9 +484,17 @@ void main(){
     over(uSkullC, sk * .55 * uSkullA * m * deepM); over(vec3(0.), eye * .6 * uSkullA * m * deepM);
   }
   if (uFlakeA > 0.) over(uFlakeC, flakes(p, t) * uFlakeA * m * smoothstep(0., -10., dd));
+  if (uSteamA > 0.) steam(p, d, t);
 #endif
 #ifndef FXT_FLAME
   if (uBoltA > 0. || uFlashA > 0.) boltLayer(p, t, m, n, dd, d);
+#endif
+#ifdef FXT_SURFACE
+  if (uRiftA > 0. && uRiftCell > 0.) riftLayer(m, dd, se);
+#endif
+#ifdef FXT_CLOUD
+  // The haze quivers as the booms cross it: brighter on a crest, thinner behind it.
+  if (uWaveRip > 0.) col.rgb *= 1. + clamp(wvSum - wvDk, -1., 1.) * uWaveRip * m;
 #endif
   // Light round the edge.
   if (uGlowA > 0.){
