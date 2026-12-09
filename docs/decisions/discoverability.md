@@ -147,6 +147,16 @@ stepping back up in a visit, because the fog would flicker between sharpness ste
 as long too: a gap over 2.5 s was once skipped, so a machine that slow never stepped down (found when the weak-machine
 check hung at full sharpness). Only the gap of a hidden tab is skipped; judging restarts when the tab is shown again.
 
+### The home page's scroll on the weak CI machine stays as it is · `SETTLED` (2026-12-09; BACKLOG 338)
+With motion on, the weak-machine check scrolls at about 16-24 fps with 47-117 freezes while rooms open, against 27-36 fps
+when rooms open at once; run-to-run noise is about 5 fps. The DM checked the page on a real weak laptop and it runs well
+there, so the room opening stays as it is and the item is closed. Tried, each over two CI runs, none beyond noise:
+rooms dissolving whole instead of opening with their front once the fog has stepped down; the fog skipping ground that
+is clear while a room opens; an opening room drawn 30 times a second after a step down. A CPU profile of the scroll
+showed little page JavaScript: the time goes to the browser's own drawing without a graphics chip. Rejected without a
+build: rooms reached by the scroll appearing at once on a machine that stepped down (shown on a live board), since a
+real weak laptop does not need it. The weak-machine check's scroll figure is not a target on its own.
+
 ### `site/` is the only source of the home page · `SETTLED` (2026-11-30)
 `site/` is edited directly. The private build pipeline kept as an archive lags the live pages (the phone round's
 sources were lost with a deleted worktree), so rebuilding `site/` from it would roll back live fixes.
