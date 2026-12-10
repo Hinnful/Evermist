@@ -373,6 +373,7 @@ ipcMain.on('player-reveal', (_event, key) => showPlayerWindow(key));
 // The DM opened Evermist. One a Claude call left running unseen reloads as a normal start, so its
 // last map opens and the Player warms, and the page Claude was talking to is the one shown.
 function bringToFront() {
+  unseenForCall = false;
   if (!dmWin || dmWin.isDestroyed()) { inBackground = false; createDMWindow(); return; }
   if (inBackground) {
     inBackground = false;
@@ -384,6 +385,16 @@ function bringToFront() {
   if (dmWin.isMinimized()) dmWin.restore();
   reveal(dmWin);
   if (!offscreen) dmWin.focus();
+}
+
+// A Mac runs on with its window closed, and the shim starts only a closed app: a Claude call there opens the window
+// unseen, and Claude's quiet closes it again, leaving the app as the DM left it.
+let unseenForCall = false;
+function openUnseenForCall() {
+  if (quitAsked || (dmWin && !dmWin.isDestroyed())) return;
+  inBackground = true;
+  unseenForCall = true;
+  createDMWindow();
 }
 
 // ⚠ ONE APP PER LIBRARY. Two would both write the same scenes, and a second launch is either the DM
@@ -458,6 +469,7 @@ app.whenReady().then(async () => {
     mapsDir, musicDir, logsDir, userData, sendTo, isSafeId, offscreen,
     getDmWin: () => dmWin,
     getPlayerWin: (key) => playerWins.get(key || 'evermist-player'),
+    openUnseen: openUnseenForCall,
   };
   for (const mod of IPC) mod.register(ctx);
 
@@ -468,11 +480,11 @@ app.whenReady().then(async () => {
   // OS display configuration changes (resolution, scale factor, plugged-in TV).
   const onDisplayChange = () => pushPlayerDisplay();
   // The DM window also hears the list change: Show on TV waits on a screen appearing and
-  // notes one going.
+  // notes one going, and 1 inch reads a live TV's size and scale from the list.
   const tellDm = (kind) => () => { onDisplayChange(); sendTo(dmWin, 'displays-changed', { kind }); };
   screen.on('display-added',   tellDm('added'));
   screen.on('display-removed', tellDm('removed'));
-  screen.on('display-metrics-changed', onDisplayChange);
+  screen.on('display-metrics-changed', tellDm('changed'));
 
   // ⚠ A MAC GETS ELECTRON'S DEFAULT MENU when none is set, and setMenu(null) does not remove it there:
   // Cmd+R would reload the DM window and Cmd+W close the TV mid-game. Edit stays for copy and paste.
@@ -485,7 +497,11 @@ app.whenReady().then(async () => {
   ipcUpdates.initAutoUpdate();
   // Unseen, the app leaves once Claude has been quiet a while. Shown, it is the DM's to close.
   const lastActive = () => Math.max(ipcMcp.lastCallAt(), ipcMusic.musicActiveAt());
-  setInterval(() => { if (inBackground && Date.now() - lastActive() > IDLE_QUIT_MS) app.quit(); }, 60000);
+  setInterval(() => {
+    if (!inBackground || Date.now() - lastActive() <= IDLE_QUIT_MS) return;
+    if (!unseenForCall) app.quit();
+    else if (dmWin && !dmWin.isDestroyed()) dmWin.close();
+  }, 60000);
 
   app.on('activate', bringToFront);
 }).catch(err => {

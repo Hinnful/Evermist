@@ -239,6 +239,11 @@ function companionSetOn(on) {
     if (!_cmpOn) { _cmpStop(); cmpLeave(_cmp.s); _cmp.s.vis = 0; } else if (_cmp.inside) { cmpEnter(_cmp.s); _cmpStart(); }
   }
   if (isPlayer) return;
-  if (playerWindow && !playerWindow.closed) playerWindow.postMessage({ type: 'companion', on: _cmpOn }, '*');
+  companionSendToTv();
   if (!isPane && panesActive) broadcastToPanes({ type: 'pane-companion', on: _cmpOn });
+}
+
+// A TV window reads the switch once, at its boot: a window warmed before a change hears it when it reports ready.
+function companionSendToTv() {
+  if (playerWindow && !playerWindow.closed) playerWindow.postMessage({ type: 'companion', on: _cmpOn }, '*');
 }

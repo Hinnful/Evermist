@@ -200,7 +200,13 @@ function _wmCommitLive() {
   for (const id of Object.keys(live)) worldSceneSet(id, { worldPos: { x: Math.round(live[id].x), y: Math.round(live[id].y) } });
 }
 
+// A gesture's undo step ends with the gesture.
 function _wmUp(e) {
+  _wmUpNow(e);
+  worldUndoSeal();
+}
+
+function _wmUpNow(e) {
   const d = _wmDrag;
   if (!d) return;
   _wmDrag = null;
@@ -331,7 +337,7 @@ function _wmRenameDone(commit) {
   const text = ed.el.textContent;
   ed.el.textContent = ed.old;
   if (commit && ed.kind === 'scene') renameScene(ed.key, text);
-  else if (commit && ed.kind === 'road') worldRoadRename(ed.key, text);
+  else if (commit && ed.kind === 'road') worldRoadRenameStep(ed.key, text);
   else if (commit) {
     const next = sanitizeGroupName(text);
     if (next && next !== ed.old) renameGroupAsking(ed.old, next);

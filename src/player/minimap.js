@@ -136,12 +136,12 @@ function _postSnapThrottled() {
     // One minimap, and it drives whichever column is selected. Its Player is that column's.
     if (paneForward('player-view', { view: minimapView })) return;
     // Manual: the framing goes with the next Send.
-    if (!autoSync) { tvWait.view = true; playerUnsent = true; return; }
+    if (!autoSync) { tvHold('view'); return; }
     if (playerWindow && !playerWindow.closed) {
       // No viewW/viewH on purpose: minimapView.zoom is already in Player-canvas terms, so
       // resolveView's plain-zoom fallback replays it exactly. A region is only needed when the
       // zoom was measured on the DM's canvas.
-      playerWindow.postMessage({ type: 'view-snap', ...minimapView }, '*');
+      tvPost({ type: 'view-snap', ...minimapView });
     }
   });
 }

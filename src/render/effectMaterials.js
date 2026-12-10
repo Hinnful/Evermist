@@ -1,12 +1,17 @@
 'use strict';
-// effectMaterials.js — what an effect is made of: its one colour, its palette group, and the look it draws.
+// effectMaterials.js — what an effect is made of: its one colour, its place in the picker, its glyph, and the look it draws.
 // `kind: 'template'` draws with the effect template (effectTemplate.js) from its `base` with the `steps` it lists, each
 // setting named by its uniform without the u; `layer` names a special layer over it; a last `live` step is the living
 // edge. Web and Area are kinds of their own, Area reading `tint`.
 // A flame adds its warmth (0 ember, 1 white-hot), its border's six-stop ramp (coolest first; the hottest two mixed under
 // `warm`) and `look`, its flame's amounts. ⚠ EVERY NUMBER HERE IS A LOOK THE DM PICKED on the boards each record names;
 // change one only on a fresh look call. A stored effect keeps only its material's name, so a previous release reads
-// every map unchanged. `edge` (= `grid`) is its one colour everywhere; `group` ground, cloud or marks; `aka` its old names, for Claude's tools.
+// every map unchanged. `edge` (= `grid`) is its one colour everywhere; `aka` its old names, for Claude's tools.
+
+// A material's line glyph: its ink in a 24 box, the box moved by `at` ("x y") so the ink sits on the middle.
+function _fxGlyph(at, ink) {
+  return '<svg width="17" height="17" viewBox="' + at + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + ink + '</svg>';
+}
 
 // Settings the template records share (effectTemplate.js reads them as uniforms).
 function _fxDir(x, y, z) { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }
@@ -26,7 +31,7 @@ const _FX_FLAME = { flame: { HashK: [0.1031, 0.1030, 0.0973] } };
 const _FX_L1 = _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9);
 // The clouds' shared base, round 1's slow smoke cloud (item-294-dmg1); a type gives its body colours and its own detail.
 function _fxCloud(body, extra) {
-  return { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', group: 'cloud', steps: Object.assign({
+  return { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', tab: 'air', steps: Object.assign({
     shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
     fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
@@ -47,12 +52,16 @@ const _FX_STORM = { Cc0: [0.05, 0.07, 0.13], Cc1: [0.17, 0.22, 0.34], Cc2: [0.5,
 // Thunder's violet and Acid's yellow, #a77bf0 and #ffe01a (item-294-dmg3).
 const _FX_TV = [0.655, 0.482, 0.941], _FX_AY = [1, 0.88, 0.1];
 
+// The record is all a new effect needs, with its name in ru.js: `label` is its name wherever the DM reads it, `glyph` its
+// line icon in the picker, the row, its popup and the bar; `say` its name's dictionary key when `label` means something
+// else there; `tab` the picker's tab (ground, air or marks), where it fills its `damage` type's row or, with none, sits at
+// `at` among the tab's other effects (effectPickerPlan.js).
 // `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
   fire: {
     // The flames over a scorched body, the still rim on its dark band every ground effect wears and its rising sparks under
     // them (item-294-dmg1 round 13, Ж1).
-    kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'flame', label: 'Fire', group: 'ground', warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
+    kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'flame', label: 'Fire', tab: 'ground', damage: 'fire', glyph: _fxGlyph('0 0', '<path d="M12 3.15c0.6 2.9 2.4 4.6 3.8 6.4 1.3 1.6 2.2 3.2 2.2 5.3a6 6 0 0 1-12 0c0-2.3 1.2-3.9 2.4-5.2 0.3 1.5 1 2.5 2.1 3-0.5-3.3 0.4-6.6 1.5-9.5z"/><path d="M12 13.15c1 1.2 2.3 2.3 2.3 3.9a2.3 2.3 0 0 1-4.6 0c0-1.5 1-2.5 2.3-3.9z"/>'), warm: 0.30, grid: '#ff8a3d', edge: '#ff8a3d',
     steps: Object.assign({
       shape: { Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 20, LDir: _FX_L1 },
       edge: { EdgeAmp: 4, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -65,16 +74,16 @@ const EFFECT_MATERIALS = {
     }, _FX_FLAME),
     ramp: [[0.06, 0.0, 0.0], [0.62, 0.05, 0.0], [1.0, 0.30, 0.03],
            [1.0, 0.64, 0.14], [1.0, 0.84, 0.42], [1.0, 0.97, 0.85]],
-    look: { heightMul: 0.80, diss: 0.60, smoke: 0.35, haze: 0, spark: 0,
+    look: { heightMul: 0.80, diss: 0.60, smoke: 0.35,
             sparkCol: [1.0, 0.66, 0.28], smokeCol: [0.035, 0.03, 0.03],
-            steam: 0.95, steamCol: [0.055, 0.05, 0.045], liquid: 0, bub: 0, bubSize: 0,
+            steam: 0.95, steamCol: [0.055, 0.05, 0.045],
             toon: 0.8, core: 0.45, spill: 0.35, flicker: 0.6, scorch: 0.6, drift: 1.0,
             // Soft toon tones, tongues behind them a step cooler, the front ones crossing the rim by 1/12 cell.
             toonSoft: 1, toonOut: 1 / 12, bgTong: 0.85 },
   },
   // A light yellow floor where pits open, eat and heal shut somewhere new each time, small gas bubbles swelling and
   // bursting (item-294-dmg3 board 3, Я1).
-  acid: { kind: 'template', arm: { shape: 'line', size: 30 }, base: 'surface', label: 'Acid', group: 'ground', edge: '#ffe01a', grid: '#ffe01a', steps: {
+  acid: { kind: 'template', arm: { shape: 'line', size: 30 }, base: 'surface', label: 'Acid', tab: 'ground', damage: 'acid', glyph: _fxGlyph('0 -0.05', '<path d="M4.5 17.15c0-1.5 1.9-2.4 4-2.6 1.4-1.5 4.7-1.7 6.5-0.5 2.5-0.1 4.5 0.9 4.5 2.6 0 1.6-3.4 2.6-7.5 2.6s-7.5-0.7-7.5-2.1z"/><circle cx="9.5" cy="9.55" r="1.9"/><circle cx="14.6" cy="5.95" r="1.3"/>'), edge: '#ffe01a', grid: '#ffe01a', steps: {
     shape: { Out: 18, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -87,8 +96,8 @@ const EFFECT_MATERIALS = {
     pits: { PitA: 1, PitS: 64, PitR: 0.28, PitDen: 0.35, PitC: [1, 0.88, 0.15], PitDark: 0.6, PitWob: 0.15, PitRate: 0.7 },
   } },
     // Picked in `.claude/private/design/item-187/materials-lab-5.html` (Bezel with glyphs, Heaving ground).
-  area: { kind: 'ward', arm: { shape: 'circle', size: 20 }, label: 'Area', group: 'marks', edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
-  terrain: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], group: 'ground', edge: '#e0bf8a', grid: '#e0bf8a', steps: {
+  area: { kind: 'ward', arm: { shape: 'circle', size: 20 }, label: 'Area', tab: 'marks', at: 1, glyph: _fxGlyph('0 0', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.4"/><path d="M12 4.6v1.6M12 17.8v1.6M4.6 12h1.6M17.8 12h1.6M6.8 6.8l1 1M16.2 16.2l1 1M17.2 6.8l-1 1M7.8 16.2l-1 1"/>'), edge: '#ffd173', grid: '#ffd173', tint: [1.0, 0.82, 0.45] },
+  terrain: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', label: 'Difficult terrain', aka: ['Труднопроходимая местность'], tab: 'ground', at: 5, glyph: _fxGlyph('0 0', '<path d="M3 13.3c1.6-3 2.6-4.6 4.2-4.2 1.4 0.3 1.6 2.2 3 2.2s1.8-3.6 3.6-3.6c1.7 0 1.8 2.6 3.2 2.6 1 0 1.6-0.8 4-1.6V16.3H3z"/><ellipse cx="10" cy="13.9" rx="3.4" ry="1.5"/>'), edge: '#e0bf8a', grid: '#e0bf8a', steps: {
     shape: { Out: 12, Tmul: 1, M: [0.6, -0.6, 0], OffA: 16, RelF: 0.035, NrmS: 30, LDir: _fxDir(Math.cos(2.3), Math.sin(2.3), 0.9) },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 12, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -106,7 +115,7 @@ const EFFECT_MATERIALS = {
       ClodC1: [0.11, 0.075, 0.045], ClodC2: [0.5, 0.38, 0.24] },
   } },
   // Picked on `.claude/private/design/item-286/` round 4.
-  ice: { kind: 'template', arm: { shape: 'cone', size: 60 }, base: 'surface', label: 'Cold', aka: ['Ice', 'Лёд'], group: 'ground', edge: '#4d9ef5', grid: '#4d9ef5', steps: {
+  ice: { kind: 'template', arm: { shape: 'cone', size: 60 }, base: 'surface', label: 'Cold', aka: ['Ice', 'Лёд'], tab: 'ground', damage: 'cold', glyph: _fxGlyph('0 0', '<path d="M3.5 11.8l5.2-3.6 9.2 0.8 2.6 3.4-5.2 3.4-9.2-0.6z"/><path d="M10 9.8l1.8 2.4-1.2 2.3M15.2 9.6l-0.6 2.4 2.6 1.1"/>'), edge: '#4d9ef5', grid: '#4d9ef5', steps: {
     shape: { Out: 14, Tmul: 1, M: [0.7, -0.7, 0], Ice: 1 },
     fill: { FillA: 0.32, FillB: 0.14, FillC: [0.42, 0.7, 0.95], FillC2: [0.42, 0.7, 0.95] },
     cells: [{ Mode: 0, S: 46 }, { Mode: 0, S: 17, O: [7, 7] }, { Mode: 2, S: 24, Wa: 0.6, Wf: 0.02, Wo: [7, 7] }, { Mode: 0, S: 8 }],
@@ -118,9 +127,9 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.13], RimDO: 1.2, RimDW: 2, RimDA: 0.5, RimC: [0.3, 0.62, 1], RimO: 1.2, RimW: 0.85, RimA: 0.92,
       GlMode: 2, GlC: [0.92, 0.98, 1], Gl1: [0.06, -0.5, 0.3, 0], Gl2: [0.5, -3, 0, 9] },
   } },
-  web: { kind: 'orbweb', arm: { shape: 'rect', size: 20 }, label: 'Web', group: 'ground', edge: '#ece8dc', grid: '#ece8dc' },
+  web: { kind: 'orbweb', arm: { shape: 'rect', size: 20 }, label: 'Web', tab: 'ground', at: 3, glyph: _fxGlyph('0 0', '<path d="M12 12L21 12M12 12L18.36 18.36M12 12L12 21M12 12L5.64 18.36M12 12L3 12M12 12L5.64 5.64M12 12L12 3M12 12L18.36 5.64M15.4 12L14.4 14.4L12 15.4L9.6 14.4L8.6 12L9.6 9.6L12 8.6L14.4 9.6zM18.6 12L16.67 16.67L12 18.6L7.33 16.67L5.4 12L7.33 7.33L12 5.4L16.67 7.33z"/>'), edge: '#ece8dc', grid: '#ece8dc' },
   // Bubbling tar whose flow turns, with an amber rim (item-286 round 4, `grease4`).
-  grease: { kind: 'template', arm: { shape: 'rect', size: 10 }, base: 'surface', label: 'Grease', group: 'ground', edge: '#dca04a', grid: '#dca04a', steps: {
+  grease: { kind: 'template', arm: { shape: 'rect', size: 10 }, base: 'surface', label: 'Grease', tab: 'ground', at: 4, glyph: _fxGlyph('-0.25 -0.03', '<path d="M4 16.57c0-1.7 2.4-2.6 4.6-2.5 1.3-1.4 4.8-1.6 6.6-0.3 2.4 0 4.3 1 4.3 2.6s-3.5 2.6-7.7 2.6S4 18.17 4 16.57z"/><path d="M14.6 4.97c1.3 1.7 1.9 2.8 1.9 3.6a1.9 1.9 0 0 1-3.8 0c0-0.8 0.6-1.9 1.9-3.6z"/>'), edge: '#dca04a', grid: '#dca04a', steps: {
     shape: { Out: 30, Tmul: 1, SwRef: 30, M: [0.8, -0.8, 0], Flow: 1, RelF: 0.02, NrmS: 14, NrmS2: 1.8, LDir: _fxDir(-0.35, -0.45, 1) },
     samples: _fxRelief(2),
     // The tar creeps past the line in slow tongues, up to an eighth of a cell, and draws back.
@@ -135,7 +144,7 @@ const EFFECT_MATERIALS = {
       GlMode: 1, GlC: [1, 0.9, 0.66], GlA: 0.6, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Picked on item 294's boards 2 (A) and 4 (B).
-  radiant: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'surface', label: 'Radiant', aka: ['Radiant ground', 'Сияющая земля'], group: 'ground', edge: '#fff2c6', grid: '#fff2c6', steps: {
+  radiant: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'surface', label: 'Radiant', aka: ['Radiant ground', 'Сияющая земля'], tab: 'ground', damage: 'radiant', glyph: _fxGlyph('0 -0.1', '<ellipse cx="12" cy="17.6" rx="8" ry="2.6"/><path d="M9 3.6l-2 10.6M13.2 3.6l-1.6 10.9M17.4 3.6l-1.2 10.6"/>'), edge: '#fff2c6', grid: '#fff2c6', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.7, -0.7, 0] },
     fill: { FillA: 0.4, FillC: [1, 0.88, 0.52], FillC2: [1, 0.88, 0.52] },
     // Light shafts slanting in from one side, drifting across the pool.
@@ -154,7 +163,7 @@ const EFFECT_MATERIALS = {
       PulseA: 1, PulseG: 0.75, PulseN: 120, PulseV: [1.1, 0.7], PulseC: [1, 1, 0.97], PulseGC: [1, 0.97, 0.85] },
   } },
   // Ash-grey ground, teal light smouldering in its cracks, sparks rising off the edge (item-294-dmg1 round 2, A).
-  necrotic: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Necrotic', aka: ['Necrotic ground', 'Некротическая земля'], group: 'ground', edge: '#45c4b0', grid: '#45c4b0', steps: {
+  necrotic: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Necrotic', aka: ['Necrotic ground', 'Некротическая земля'], tab: 'ground', damage: 'necrotic', glyph: _fxGlyph('0 0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6 0.8a4.6 4.6 0 0 0-4.6 4.6c0 1.6 0.8 2.8 1.9 3.5v2.3h5.4V8.9c1.1-0.7 1.9-1.9 1.9-3.5A4.6 4.6 0 0 0 6 0.8z"/><circle cx="4.2" cy="5.4" r="1"/><circle cx="7.8" cy="5.4" r="1"/></g>'), edge: '#45c4b0', grid: '#45c4b0', steps: {
     shape: { Out: 18, Tmul: 1, M: [0.7, -0.7, 0], OffA: 10, RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -170,7 +179,7 @@ const EFFECT_MATERIALS = {
       MoteRate: [0.1, 0.06], MoteTravel: 10, MoteFade: [12, 4], MoteStar: 0 },
   } },
   // A red edge with a pale honeycomb near it, a rune lighting in one cell at a time; the middle clear (round 6, Л2).
-  force: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Force', aka: ['Силовое поле'], group: 'ground', edge: '#e8595f', grid: '#e8595f', steps: {
+  force: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Force', aka: ['Силовое поле'], tab: 'ground', damage: 'force', glyph: _fxGlyph('0 -0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6 0.6l4.7 2.7v5.4L6 11.4 1.3 8.7V3.3z"/><path d="M6 3.6l2.1 1.2v2.4L6 8.4 3.9 7.2V4.8z"/></g>'), edge: '#e8595f', grid: '#e8595f', steps: {
     shape: { Out: 22, Tmul: 1, M: [0.7, -0.7, 0] },
     fill: { FillA: 0.12, FillC: [0.75, 0.2, 0.22], FillC2: [0.75, 0.2, 0.22] },
     glow: { GlowC: [0.91, 0.35, 0.37], GlowO: 3, GlowW: 50, GlowA: 0.35, RadInA: 0.2, RadInC: [0.85, 0.28, 0.3] },
@@ -184,7 +193,7 @@ const EFFECT_MATERIALS = {
   } },
   // An electric puddle: light water the floor shows through, the charge striking round one tile at a time, a flickering
   // rim with tiny arcs hopping it (item-294-dmg2 board 2, К2).
-  lightning: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Lightning', aka: ['Электричество'], group: 'ground', edge: '#5b9bff', grid: '#5b9bff', steps: {
+  lightning: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Lightning', aka: ['Электричество'], tab: 'ground', damage: 'lightning', glyph: _fxGlyph('0 -0.1', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M7.4 0.5L2.6 6.9h3.7l-1.5 4.6 4.9-6.6H6z"/></g>'), edge: '#5b9bff', grid: '#5b9bff', steps: {
     shape: { Out: 20, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.03, NrmS: 30, LDir: _FX_L1 },
     samples: _fxRelief(1),
     edge: { EdgeAmp: 8, EdgeFit: [30, 0.15], EdgeF: 0.04, EdgeO: [5, 2] },
@@ -203,7 +212,7 @@ const EFFECT_MATERIALS = {
   // The black glossy pool; the tentacles writhing out of it are a layer of their own (effectKinds/tentacles.js).
   // A violet floor torn by long branching fissures, each sending waves out at random moments that bend and shake the edge
   // (item-294-dmg3 board 3, "15").
-  thunder: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Thunder', aka: ['Звук'], group: 'ground', edge: '#a77bf0', grid: '#a77bf0', steps: {
+  thunder: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Thunder', say: 'Thunder damage', aka: ['Звук'], tab: 'ground', damage: 'thunder', glyph: _fxGlyph('0 -0.2', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#a77bf0', grid: '#a77bf0', steps: {
     shape: { Out: 20, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
     samples: _fxRelief(1),
     fill: { FillA: 0.45, FillC: [0.16, 0.11, 0.28], FillC2: [0.32, 0.24, 0.5], FillE: [0.3, 0.8] },
@@ -213,7 +222,7 @@ const EFFECT_MATERIALS = {
     rift: { RiftA: 1, RiftCell: 95, RiftDen: 0.8, RiftW: 5, RiftPer: 2.2, RiftReach: 100, RiftJag: 0.7, RiftWaveA: 1, RiftC: [0.62, 0.42, 1],
       RiftKick: 9, RiftShake: 1, RiftFire: 0.5 },
   } },
-  tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', group: 'ground', edge: '#e6669e', grid: '#e6669e', steps: {
+  tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', tab: 'ground', at: 1, glyph: _fxGlyph('0 1.55', '<ellipse cx="12" cy="17.8" rx="8" ry="2.5"/><path d="M9.2 17c-0.6-3.4-2.6-4.6-2.4-7.6 0.2-2.6 3.4-3.6 4.2-1.4 0.5 1.4-0.6 2.4-1.6 1.8"/><path d="M14.6 17c0.4-2.8 2.6-3.6 2.6-6.4 0-2.2-2.6-3-3.4-1.2-0.5 1.2 0.4 2.2 1.4 1.6"/>'), edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
     edge: { EdgeAmp: 10, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
     fill: { FillA: 0.88, FillC: [0.02, 0.01, 0.03], FillC2: [0.02, 0.01, 0.03] },
@@ -227,7 +236,7 @@ const EFFECT_MATERIALS = {
     live: { Tongue: 4.5, EdgeWob: 1, GlMode: 1, GlC: [1, 0.8, 0.94], GlA: 0.75, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
   } },
   // Dry ground: dark soil, dry patches and leaf litter; the bushes and the hedge are a layer of their own (thorns.js).
-  thorns: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', layer: 'thorns', label: 'Thorns', group: 'ground', edge: '#d0563f', grid: '#d0563f', steps: {
+  thorns: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', layer: 'thorns', label: 'Thorns', tab: 'ground', at: 2, glyph: _fxGlyph('0 0.4', '<ellipse cx="12" cy="18" rx="8" ry="2.4"/><path d="M6.4 17.2C8 12 11.6 7.6 17.4 4.4M17.6 17.2C16 12 12.4 7.6 6.6 4.4"/><path d="M9.6 11.6l-2.2-0.9M13.4 7.6l0.2-2.3M14.4 11.6l2.2-0.9M10.6 7.6l-0.2-2.3"/>'), edge: '#d0563f', grid: '#d0563f', steps: {
     shape: { Out: 26, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.09, NrmS: 12, LDir: _fxDir(-0.6, -0.7, 0.8) },
     samples: _fxRelief(1),
     fill: { FillA: 0.8, FillC: [0.1, 0.09, 0.05], FillC2: [0.1, 0.09, 0.05] },
@@ -237,7 +246,7 @@ const EFFECT_MATERIALS = {
     leaves: { Leaf: 1, LeafC1: [0.3, 0.21, 0.1], LeafC2: [0.38, 0.26, 0.12] },
     rim: { RimDC: [0, 0, 0], RimDO: 0.5, RimDW: 1.4, RimDA: 0.5 },
   } },
-  darkness: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'cloud', label: 'Darkness', group: 'cloud', edge: '#a57cff', grid: '#a57cff', steps: {
+  darkness: { kind: 'template', arm: { shape: 'circle', size: 15 }, base: 'cloud', label: 'Darkness', tab: 'air', at: 2, glyph: _fxGlyph('-0.04 0', '<path d="M6.5 17.78h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 17.78z"/><path d="M8.6 15.18h6"/>'), edge: '#a57cff', grid: '#a57cff', steps: {
     // Slow churning billows: each point orbits out of phase with its neighbours, so eddies twist and return.
     shape: { Out: 34, Tmul: 0.6, SwRef: 40, Churn: 1, M: [2, -6, 1], LitLin: 7 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1.8 }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [9, 0] }, { P: 1, F: 1, Mul: 1, T: 1.8, Off: [0, 9] },
@@ -255,7 +264,7 @@ const EFFECT_MATERIALS = {
     sparklesEnd: [{ B: 1, V: [0, 5], T: 0.5, C: 27, R: 0.06, A: 0.6, Col: [0.45, 0.3, 0.75], M: 4 }],
   } },
   // Picked on `.claude/private/design/item-294/` round 6.
-  fogcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Fog', aka: ['Fog cloud', 'Туманное облако'], group: 'cloud', edge: '#d8e6f6', grid: '#d8e6f6', steps: {
+  fogcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Fog', aka: ['Fog cloud', 'Туманное облако'], tab: 'air', at: 1, glyph: _fxGlyph('-0.18 0', '<path d="M6.5 14.73h10.5a3.4 3.4 0 0 0 0.6-6.75 5 5 0 0 0-9.5-1.25A4 4 0 0 0 6.5 14.73z"/><path d="M5 17.83h9M10 20.23h8"/>'), edge: '#d8e6f6', grid: '#d8e6f6', steps: {
     shape: { Out: 30, Tmul: 1, SwRef: 40, M: [2, -7, 1], LitLin: -3.2 },
     samples: [{ P: 1, F: 1, Mul: 1, T: 1 }, { P: 1, F: 1, Mul: 1, T: 1, Off: [14, 0] }, { P: 1, F: 1, Mul: 1, T: 1, Off: [0, 14] }],
     fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
@@ -267,7 +276,7 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.04, 0.06, 0.11], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.86, 0.92, 1], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
   } },
   // Picked on `.claude/private/design/item-294-poison/` round 6.
-  poisoncloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], group: 'cloud', edge: '#8fe060', grid: '#8fe060', steps: {
+  poisoncloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], tab: 'air', damage: 'poison', glyph: _fxGlyph('-0.04 0', '<path d="M6.5 17.78h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 17.78z"/><circle cx="10.4" cy="14.58" r="1.5"/><circle cx="13.6" cy="10.68" r="1"/>'), edge: '#8fe060', grid: '#8fe060', steps: {
     shape: { Out: 34, Tmul: 1, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
     samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
               { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],
@@ -288,7 +297,7 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [1, 0.54, 0.3], GlowO: 3, GlowW: 30, GlowA: 0.2 },
     rim: { RimSe: 1, RimDC: [0.02, 0.01, 0], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [0.95, 0.55, 0.28], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     sparklesEnd: [{ B: 1, V: [0, 12], T: 1.4, C: 13, R: 0.22, A: 0.7, Col: [1, 0.7, 0.3], M: 4 }],
-  }), { label: 'Fire cloud', edge: '#ff8a3d', grid: '#ff8a3d' }),
+  }), { label: 'Fire cloud', damage: 'fire', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M6 0.6c0.5 2.4 2 3.8 3.2 5.3 1 1.3 1.6 2.5 1.6 4a4.8 4.8 0 0 1-9.6 0c0-1.8 1-3.1 2-4.2 0.2 1.2 0.8 2 1.7 2.4-0.4-2.7 0.3-5.3 1.1-7.5z"/></g>'), edge: '#ff8a3d', grid: '#ff8a3d' }),
   // The dark heart: a teal-black cloud, three skulls surfacing in a wave every nine seconds (round 2 H2, round 8 В2).
   necroticcloud: Object.assign(_fxCloud({ Cc0: [0.01, 0.025, 0.025], Cc1: [0.04, 0.1, 0.095], Cc2: [0.15, 0.34, 0.31], Cc3: [0.005, 0.015, 0.015], CA: [0.94, 0.94, 0] }, {
     patches: { Patch: 0.6, PhC: [0.3, 0.85, 0.76], PhA: 0.4, VeilC: [0, 0.01, 0.01], VeilA: 0.6,
@@ -296,7 +305,7 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [0.27, 0.77, 0.69], GlowO: 3, GlowW: 30, GlowA: 0.22 },
     rim: { RimSe: 1, RimDC: [0, 0.02, 0.02], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [0.36, 0.82, 0.74], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     skulls: { SkullA: 0.55, SkullS: 80, SkullC: [0.4, 0.8, 0.73], SkullRise: 0, SkullN: 3, SkullPer: 9, SkullLife: 4, SkullStag: 1.2 },
-  }), { label: 'Necrotic cloud', edge: '#45c4b0', grid: '#45c4b0' }),
+  }), { label: 'Necrotic cloud', damage: 'necrotic', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M6 0.8a4.6 4.6 0 0 0-4.6 4.6c0 1.6 0.8 2.8 1.9 3.5v2.3h5.4V8.9c1.1-0.7 1.9-1.9 1.9-3.5A4.6 4.6 0 0 0 6 0.8z"/><circle cx="4.2" cy="5.4" r="1"/><circle cx="7.8" cy="5.4" r="1"/></g>'), edge: '#45c4b0', grid: '#45c4b0' }),
   // A violent storm cloud: fast fine billows, small see-through patches, long branching bolts inside it only, the edge
   // flashing with each strike (item-294-dmg2 board 2, Б1′).
   lightningcloud: Object.assign(_fxCloud(_FX_STORM, { shape: _FX_STORM_SHAPE, fields: _FX_STORM_FIELDS,
@@ -305,7 +314,7 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.02, 0.03, 0.06], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.6, 0.76, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     bolt: _fxBolt({ BoltN: 3, BoltRate: 0.7, BoltLen: 95, BoltMode: 1, BoltW: 0.45, BoltGlow: 26, BoltIn: 1, BoltEdge: 0.45,
       FlashA: 0.15, FlashC: [0.7, 0.8, 1] }),
-  }), { label: 'Lightning cloud', aka: ['Storm cloud', 'Грозовое облако', 'Грозовая туча'], edge: '#5b9bff', grid: '#5b9bff' }),
+  }), { label: 'Lightning cloud', damage: 'lightning', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M7.4 0.5L2.6 6.9h3.7l-1.5 4.6 4.9-6.6H6z"/></g>'), aka: ['Storm cloud', 'Грозовое облако', 'Грозовая туча'], edge: '#5b9bff', grid: '#5b9bff' }),
   // A dark fast frost cloud, hail slanting through it in gusty waves (item-294-dmg2 board 2, М2).
   coldcloud: Object.assign(_fxCloud({ Cc0: [0.1, 0.16, 0.22], Cc1: [0.25, 0.36, 0.45], Cc2: [0.62, 0.74, 0.82], Cc3: [0.06, 0.1, 0.14], CA: [0.9, 0.9, 0] }, {
     shape: Object.assign({}, _FX_STORM_SHAPE, { LitLin: -3.5 }), fields: _FX_STORM_FIELDS,
@@ -313,7 +322,7 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [0.5, 0.82, 0.94], GlowO: 3, GlowW: 30, GlowA: 0.22 },
     rim: { RimSe: 1, RimDC: [0.02, 0.05, 0.08], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.66, 0.88, 0.97], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
     flakes: { FlakeA: 1, FlakeC: [0.97, 0.99, 1], FlakeS: 13, FlakeDen: 0.6, FlakeStreak: 1.6, FlakeV: [-55, 140], FlakeGust: 1 },
-  }), { label: 'Cold cloud', aka: ['Sleet storm', 'Морозное облако', 'Буран'], edge: '#7fd0f0', grid: '#7fd0f0' }),
+  }), { label: 'Cold cloud', damage: 'cold', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M6 0.6v10.8M1.3 3.3l9.4 5.4M1.3 8.7l9.4-5.4M4.4 0.9L6 2.5 7.6 0.9M4.4 11.1L6 9.5l1.6 1.6"/></g>'), aka: ['Sleet storm', 'Морозное облако', 'Буран'], edge: '#7fd0f0', grid: '#7fd0f0' }),
   // A light violet haze with faint drifting dust, quivering as booms cross it; the whole edge bends and shakes
   // (item-294-dmg3 board 3, Ж11).
   thundercloud: Object.assign(_fxCloud({ Cc0: [0.26, 0.2, 0.4], Cc1: [0.36, 0.29, 0.54], Cc2: [0.55, 0.48, 0.75], Cc3: [0.2, 0.15, 0.32], CA: [0.4, 0.5, 0] }, {
@@ -322,9 +331,9 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.03, 0.01, 0.06], RimDO: 1.5, RimDW: 2.2, RimDA: 0.55, RimC: [0.9, 0.85, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     sparklesEnd: [{ B: 1, V: [3, -2], T: 0.08, C: 19, R: 0.3, A: 0.35, Col: [0.92, 0.9, 1], M: 1 }],
     wave: { WavePer: 2.6, WaveW: 2.4, WaveN: 2, WaveRun: 0.35, WaveReach: 110, WaveRip: 0.7, WaveEdge: 9, WaveShake: 1, WaveEdgeW: 1, WaveHold: 0.35 },
-  }), { label: 'Thunder cloud', edge: '#a77bf0', grid: '#a77bf0' }),
+  }), { label: 'Thunder cloud', damage: 'thunder', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#a77bf0', grid: '#a77bf0' }),
   // A pale yellow vapour with gas bubbles swelling and bursting, steam rising above it (item-294-dmg3 board 3, Л3).
-  acidcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Acid cloud', group: 'cloud', edge: '#ffe01a', grid: '#ffe01a', steps: {
+  acidcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Acid cloud', tab: 'air', damage: 'acid', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M6 0.8c2 2.7 3.2 4.5 3.2 6a3.2 3.2 0 0 1-6.4 0c0-1.5 1.2-3.3 3.2-6z"/></g>'), edge: '#ffe01a', grid: '#ffe01a', steps: {
     shape: { Out: 70, Tmul: 1.3, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
     samples: [{ P: 1, F: 2, Mul: 1.1, T: 1 }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [4, 0] }, { P: 1, F: 2, Mul: 1.1, T: 1, Off: [0, 4] },
               { P: 1, F: 1, Mul: 1, T: 1, Cfg: 1 }],
@@ -338,6 +347,18 @@ const EFFECT_MATERIALS = {
     steam: { SteamA: 0.7, SteamC: [0.9, 0.88, 0.6] },
   } },
 };
+
+// Light is a mark in the picker but no material: a pick sends it to the lights list (lights.js), not the effects array.
+const EFFECT_LIGHT = { label: 'Light', say: 'Light effect', tab: 'marks', at: 2, glyph: _fxGlyph('0 0', '<circle cx="12" cy="12" r="3.4"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>') };
+
+// What the picker, the row, a popup and the bar show for `m`: its record, Light's, or null for a name not known here.
+function effectPickable(m) { return m === 'light' ? EFFECT_LIGHT : EFFECT_MATERIALS[m] || null; }
+
+// `m`'s glyph, or a plain ring for one that has none, so a record without a glyph never stops the picker drawing.
+function effectGlyph(m) {
+  const r = effectPickable(m);
+  return (r && r.glyph) || _fxGlyph('0 0', '<circle cx="12" cy="12" r="6"/>');
+}
 
 // The record for a stored name. An unknown one, from a newer release, burns as fire.
 function effectMaterial(name) { return EFFECT_MATERIALS[name] || EFFECT_MATERIALS.fire; }
@@ -376,11 +397,11 @@ function shapeAsLight(rec) {
 }
 function shapeAsEffect(rec, m) {
   const mat = EFFECT_MATERIALS[m] ? m : 'fire';
-  const out = { ...rec, material: mat, name: EFFECT_MATERIALS[mat].label + ' ' + rec.id };
+  const out = { ...rec, material: mat };
   delete out.light;
   return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { EFFECT_MATERIALS, effectMaterial, effectEdgeColor, effectEdgeRgb, effectRamp, shapeAsLight, shapeAsEffect };
+  module.exports = { EFFECT_MATERIALS, EFFECT_LIGHT, effectPickable, effectGlyph, effectMaterial, effectEdgeColor, effectEdgeRgb, effectRamp, shapeAsLight, shapeAsEffect };
 }

@@ -3,40 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { mergeGroupOrder, buildGroupSections } =
-  require('../src/scenes/sceneGroups.js');
-
-// ── sanitizeGroupName ────────────────────────────────────────────────────────
-
-// ── uniqueGroupName ──────────────────────────────────────────────────────────
-
-// ── mergeGroupOrder ──────────────────────────────────────────────────────────
-
-test('mergeGroupOrder keeps the stored order and appends unseen names', () => {
-  // The restore path is the case: a zip brings in a group the stored order never saw.
-  const out = mergeGroupOrder(['Watcherhouse', 'Greyhollow'], ['Greyhollow', 'Ashfall Mine']);
-  assert.deepStrictEqual(out, ['Watcherhouse', 'Greyhollow', 'Ashfall Mine']);
-});
-
-test('mergeGroupOrder keeps a stored group that holds nothing', () => {
-  // An empty group is a heading the DM made before dragging anything into it.
-  assert.deepStrictEqual(mergeGroupOrder(['Empty'], []), ['Empty']);
-});
-
-test('mergeGroupOrder drops blanks and duplicates', () => {
-  assert.deepStrictEqual(mergeGroupOrder(['A', '  ', 'A', ''], ['A']), ['A']);
-});
-
-// ── buildGroupSections ───────────────────────────────────────────────────────
-
-const S = (name, group) => ({ id: name, name, group });
-
-test('buildGroupSections matches a group name that needs sanitising', () => {
-  // A name written with stray whitespace must land under the same heading as the clean one.
-  const secs = buildGroupSections([S('a', ' House '), S('b', 'House')], ['House']);
-  assert.deepStrictEqual(secs[0].scenes.map(s => s.id), ['a', 'b']);
-});
-
 // ── The library order kernel (Music, Sounds, Pictures) ───────────────────────
 
 const lib = require('../src/scenes/sceneGroups.js');

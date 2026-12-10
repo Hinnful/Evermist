@@ -261,18 +261,31 @@ describe('the local gate stamp', () => {
     assert.equal(isApp('docs/BACKLOG.md'), false);
     assert.equal(isApp('tools/specimen.html'), false);
   });
-  it('changes with an app file and holds through the changelog', () => {
+  it('counts the main process, so a Drive sync change needs a clean local gate', () => {
+    assert.equal(isApp('electron/x.js'), true);
+    assert.equal(isApp('main.js'), true);
+    assert.equal(isApp('preload.js'), true);
+  });
+  it('changes with an app file or main.js and holds through the changelog and tooling', () => {
     const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'lookstamp-'));
     try {
       fs.mkdirSync(path.join(repo, 'src', 'ui'), { recursive: true });
+      fs.mkdirSync(path.join(repo, 'tools'), { recursive: true });
+      fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ build: { files: ['src/**/*.js', 'main.js'] } }));
       fs.writeFileSync(path.join(repo, 'src', 'ui', 'a.js'), 'a');
       fs.writeFileSync(path.join(repo, 'src', 'ui', 'changelogData.js'), '1');
+      fs.writeFileSync(path.join(repo, 'main.js'), 'm');
+      fs.writeFileSync(path.join(repo, 'tools', 't.js'), 't');
       execFileSync('git', ['init', '-q'], { cwd: repo });
-      const h0 = appHash(repo);
+      let h = appHash(repo);
+      const changed = () => { const was = h; h = appHash(repo); return h !== was; };
       fs.writeFileSync(path.join(repo, 'src', 'ui', 'changelogData.js'), '2');
-      assert.equal(appHash(repo), h0);
+      fs.writeFileSync(path.join(repo, 'tools', 't.js'), 'u');
+      assert.equal(changed(), false);
       fs.writeFileSync(path.join(repo, 'src', 'ui', 'a.js'), 'b');
-      assert.notEqual(appHash(repo), h0);
+      assert.equal(changed(), true);
+      fs.writeFileSync(path.join(repo, 'main.js'), 'n');
+      assert.equal(changed(), true);
     } finally { fs.rmSync(repo, { recursive: true, force: true }); }
   });
 });

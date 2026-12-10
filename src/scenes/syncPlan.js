@@ -8,6 +8,13 @@
 // hash last taken from another computer, keyed `machine/key`. A map file is named by its owner and content hash.
 
 const _SY_ES = typeof esCanon === 'function' ? { esCanon } : require('./editStamps.js');
+// Required on first use: the main process loads this file for the music kernel, and transferPlan.js needs
+// polygon-clipping, which the packaged app has only as the page's script.
+let _syTpMod = null;
+function _syTp() {
+  if (!_syTpMod) _syTpMod = typeof tpMergeScene === 'function' ? { tpMergeScene, tpExtraFields, tpTime } : require('./transferPlan.js');
+  return _syTpMod;
+}
 
 const SY_FORMAT = 1;
 const SY_TRASH_MS = 30 * 24 * 3600 * 1000;
@@ -82,21 +89,45 @@ function syBlobsUnreferenced(remoteNames, refs, recorded) {
   return remoteNames.filter(n => !used.has(n) && owners.has(ownerOf(n)));
 }
 
-// Why a pulled change must wait (open, tv, pane, fights, note), or null to apply it now. `ctx`: openScene, tvScene, paneScenes (Two maps),
-// fightTable (shown), openNoteKey (the record key the editor's note lives in).
+// Why a pulled change must wait (import, open, tv, pane, fights, note), or null to apply it now. `ctx`: importing (an
+// Import or its Stop runs, and writes records it read before), openScene, tvScene, paneScenes (Two maps), fightTable
+// (shown), tvFight (the fight started on the TV, whose turn order changes only on End fight), openNoteKey (the record
+// key the editor's note lives in).
 function syHeld(key, ctx) {
   const c = ctx || {};
+  if (c.importing) return 'import';
   if (key.startsWith('scene:')) {
     const id = key.slice(6);
     if (c.openScene === id) return 'open';
     if (c.tvScene === id) return 'tv';
     if ((c.paneScenes || []).includes(id)) return 'pane';
   }
-  if (c.fightTable && (key === 'local:evermist.combat' || key === 'local:evermist.combatFights')) return 'fights';
+  if ((c.fightTable || c.tvFight) && (key === 'local:evermist.combat' || key === 'local:evermist.combatFights')) return 'fights';
   if (c.openNoteKey && c.openNoteKey === key) return 'note';
   // A monster's note lives in the bestiary, which both combat records carry.
   if (c.openNoteKey === 'local:evermist.combat' && key === 'local:evermist.combatFights') return 'note';
   return null;
+}
+
+// A pulled map merged onto `cur`, the record as stored when the merge writes: what the remote takes, and the record to
+// write. Built from the record read last, so an edit made here while a file downloaded (a rename, a move on the
+// Campaign) is kept. `opts`: missing (no map file here), firstSync (the local map file stays, and its time with it).
+function sySceneMerge(cur, remote, moment, opts) {
+  const o = opts || {};
+  const plan = _syTp().tpMergeScene(cur, remote, moment, { localMapMissing: !!o.missing });
+  if (o.firstSync && !o.missing) { plan.take.map = false; plan.record.edits.scene.map = _syTp().tpTime((cur.edits || {}).scene, 'map', moment); }
+  const rec = { ..._syTp().tpExtraFields(remote), ...cur, ...plan.record };
+  if (rec.floorPlan === undefined) { rec.floorPlan = remote.floorPlan; rec.floorPlanName = remote.floorPlanName; }
+  return { rec, take: plan.take };
+}
+
+// One tick of a first sync: `keep` runs "keep every map this computer holds" (syGoneFirstKept), on the tick that starts
+// it and never again, so a map deleted elsewhere later is not undone; `done` ends it once nothing is left but what the
+// screen holds, which later ticks apply. `st`: first, kept (the keep already ran), failed (sends), waiting (pulled
+// records left for any other reason).
+function syFirstTick(st) {
+  const s = st || {};
+  return { keep: !!s.first && !s.kept, done: !!s.first && !s.failed && !s.waiting };
 }
 
 // ─── Deletion and the 30-day trash ───────────────────────────────────────────
@@ -341,12 +372,22 @@ function syIndexAt(prev, hash, now, firstDone) {
   return prev || firstDone ? now : 0;
 }
 
+// The record a pulled map's write puts down, decided on `last`, the record stored at the write: the one `built` while
+// the files came when nothing changed since `cur`, else the merge `rebuild` makes on `last`; null (try again next tick)
+// when nothing is stored or the rebuilt merge wants another map file than the one put in place.
+function syFinalScene(last, cur, built, rebuild) {
+  if (!last) return null;
+  if (syRecordBody(last) === syRecordBody(cur)) return built.rec;
+  const again = rebuild(last);
+  return again && again.take.map === built.take.map ? again.rec : null;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     SY_FORMAT, SY_TRASH_MS, SY_SCENE_BLOBS, syRecordBody, syBlobName, syBlobNameOk, syKeyOk, syToUpload, syNewRemote,
-    syBlobsToUpload, syBlobsUnreferenced, syHeld, sySceneEditedAt, syGonePurged, syGoneWins, syGoneNote, syRestore, syGoneRevived, syGoneFirstKept, syGoneMerge,
+    syBlobsToUpload, syBlobsUnreferenced, syHeld, sySceneMerge, syFirstTick, sySceneEditedAt, syGonePurged, syGoneWins, syGoneNote, syRestore, syGoneRevived, syGoneFirstKept, syGoneMerge,
     syTrashIds, syTrashDue, syPurge, syMissingScenes, syGoneClean, syGoneText, syGoneParse, syRestored, syRestoreFrom, syPurgedHeld, syNewestRecord,
     syPurgeFiles, syPicFilesGone, syCampaignText, syBackdropMetaText, syStatusLine, syDriveCounts, syKeptName, syKeptDue,
-    syKeptParse, syKeptList, syDriveSpace, syIndexAt,
+    syKeptParse, syKeptList, syDriveSpace, syIndexAt, syFinalScene,
   };
 }

@@ -560,6 +560,9 @@ every push. **Rejected:** moving the Mac rig and update proof into the late work
 ### A release is one CI run, and every gate leg blocks it, the Mac included · `SETTLED` (2026-12-08)
 One release is one CI run, named after the release; the separate dispatched "Mac installer" run is rejected and `mac.yml` deleted. Every gate leg that is red, cancelled or skipped stops the release, Mac included: the Mac installer build, the rig blocker set on the Mac and the Mac update proof (`tools/mac-update-proof.js` restored). **One exception:** a Mac leg GitHub gives no machine (not started when the Windows and Linux legs are done) is skipped and the release goes on; a Mac leg that started is waited for and must pass. The Mac files go on the release only when every Mac leg ran and passed; otherwise Mac copies find no update until a release that carries them. **Accepted:** the run stays "in progress" while a skipped Mac leg waits for a machine; when it starts late it sees the release decided and ends green at once, never re-running its checks. The Mac legs run from separate calls (`gate-mac`, `gate-rig-mac`, `update-mac`, input `mac: true`) that nothing `needs`; `land`'s step "Wait for the Mac legs that got a machine" (`tools/check-gate-jobs.js --wait-mac`) decides, its wait outside the 15-minute cap, and the `land-main` queue sits on `land` and `publish` so a waiting leg never holds the next release.
 
+### A flaky blocker fails the gate, and the gate covers `build.files` · `SETTLED` (6.4.1, 2026-12-10)
+A blocker that passes only on rerun is red. The gate's size and file checks cover everything `build.files` lists. **Reverses** the pass-as-warning half of "A failed scenario reruns once, and Linux only advises".
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.
@@ -601,7 +604,7 @@ calls stay with the greedy cover. **Rejected:** matching any mention of a change
 scenarios on the 4.8.0 diff. On a replay of that diff the rule adds help-and-about and first-use-path.
 
 ### A failed scenario reruns once, and Linux only advises · `SETTLED` (2026-10-17)
-**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux advisory is reversed, Linux blocks (launch only). The flake record and the three-rerun count are gone; the one rerun is for a run whose app never started.
+**Reversed 2026-11-05** by "The release gate is a small blocker set, and the full regression set is gone": Linux advisory is reversed, Linux blocks (launch only). The flake record and the three-rerun count are gone; the one rerun is for a run whose app never started. A flaky blocker now fails the gate ("A flaky blocker fails the gate").
 Most reds were one platform only, and a rerun of the whole gate costs twenty minutes. The rig now reruns a
 failed scenario once in a fresh app on a fresh profile. A pass is a flake: a warning, a summary line and a
 record the monitor counts, and a scenario that needs three reruns across recent runs is proposed for a fix

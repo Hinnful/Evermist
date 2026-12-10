@@ -17,7 +17,7 @@ const syncEngine = (() => {
   const FIRST_KEY = syncIndex.FIRST_KEY;
   // Set while the first-sync question is open. An app closed on it answered Cancel.
   const ASK_KEY = '$ask';
-  const MET = '$met:';
+  const MET = '$met:', KEPT_KEY = '$firstKept';  // KEPT: the first sync's syGoneFirstKept has run
   const MEETING_MS = 3600000;
 
   const status = { state: 'off', last: 0, progress: null, held: 0, message: '' };
@@ -76,7 +76,7 @@ const syncEngine = (() => {
       return await syncIndex.sha(blob) === w.hash ? _drive('putBlob', { name, data: await blob.arrayBuffer() }) : false;
     };
     if (w.kind === 'pic') {
-      const p = (await galleryStore.all()).find(x => x.id === w.id);
+      const p = await galleryStore.get(w.id);
       return send(p && p.blob);
     }
     if (w.kind === 'backdrop') {
@@ -106,7 +106,7 @@ const syncEngine = (() => {
       return { text, props: { hash: e.hash, format: SY_FORMAT, at: now, edited: sySceneEditedAt(rec, now), b1: map ? map.name : '', b2: fog ? fog.name : '' } };
     }
     if (e.key.startsWith('pic:')) {
-      const p = (await galleryStore.all()).find(x => x.id === e.key.slice(4));
+      const p = await galleryStore.get(e.key.slice(4));
       if (!p || !p.blob || !e.blobHash) return null;
       const blob = { name: syBlobName(p.id, e.blobHash) };
       const text = JSON.stringify({ format: SY_FORMAT, key: e.key, pic: { id: p.id, name: p.name, added: p.added, named: p.named || false, type: p.blob.type }, blob });
@@ -125,11 +125,10 @@ const syncEngine = (() => {
       if (await syncIndex.sha(text) !== e.hash) return null;
       return { text: JSON.stringify({ format: SY_FORMAT, key: e.key, text }), props: { hash: e.hash, format: SY_FORMAT, at: e.at || now, edited: e.at || 0 } };
     }
-    const lsKey = e.key.slice(6);
-    let text = await syncLayoutText(lsKey);
-    if (lsKey === 'evermist.combat' || lsKey === 'evermist.combatFights') text = cbBackupPayload();
+    const row = syncMerge.record(e.key.slice(6));
+    const text = row.send ? row.send() : await row.text();
     if (text === null) return { none: true };
-    const at = lsKey === 'evermist.campaignNotes' ? notesCampaignAt() : e.at;
+    const at = row.at ? row.at() : e.at;
     return { text: JSON.stringify({ format: SY_FORMAT, key: e.key, text, at }), props: { hash: e.hash, format: SY_FORMAT, at: e.at || now, edited: e.at || 0 } };
   }
 
@@ -154,6 +153,7 @@ const syncEngine = (() => {
       place: (id, ext) => _drive('placeVideo', { sceneId: id, ext }),
       dropPart: id => _drive('dropVideoPart', { sceneId: id }),
       keepMap: async (id, blob) => _drive('keepMap', { sceneId: id, data: await blob.arrayBuffer(), mime: blob.type }),
+      keepVideo: id => _drive('keepVideo', { sceneId: id }),
     };
     let r;
     try { r = JSON.parse(await _drive('getRecord', { fileId: item.fileId })); } catch (err) {
@@ -174,26 +174,30 @@ const syncEngine = (() => {
     return 'done';
   }
 
-  // The held records that may land now, one per idle slice.
+  // The held records that may land now, one per idle slice. Answers how many are left for anything but the screen.
   async function _drain(snap, first, prog, met) {
-    let held = 0;
+    let held = 0, waiting = 0;
+    const wait = () => ++waiting && ++held;
+    const holds = key => (syncMerge.deferred() ? wait() : syncMerge.held(key) ? ++held : false);
     // The Campaign after the maps, so a road's end finds the map it names.
     const order = Array.from(pending).sort((a, b) => (a[1].key === 'campaign') - (b[1].key === 'campaign'));
     for (const [id, item] of order) {
-      if (syncMerge.deferred() || syncMerge.held(item.key)) { held++; continue; }
+      if (holds(item.key)) continue;
       await syncMerge.idle();
-      if (syncMerge.deferred() || syncMerge.held(item.key)) { held++; continue; }
+      if (holds(item.key)) continue;
       let out;
       const meeting = !met.has(item.machine) || Date.now() - met.get(item.machine) < MEETING_MS;
       try { out = await _applyItem(item, snap, first, meeting); } catch (err) {
-        if (err.code === 'missingBlob') { held++; continue; }
+        if (err.code === 'missingBlob' && wait()) continue;
         throw err;
       }
-      if (out === 'retry') { held++; continue; }
+      if (out === 'retry') { wait(); continue; }
       pending.delete(id);
       if (prog) { prog.done++; status.progress = { done: prog.done, total: prog.total }; }
     }
+    await syncMerge.picturesLanded();
     status.held = held;
+    return waiting;
   }
 
   // ─── Deleted maps and the 30-day trash ──────────────────────────────────────
@@ -210,7 +214,7 @@ const syncEngine = (() => {
   }
 
   // Every other computer's deletion records merged into this one's, and the trash past 30 days purged.
-  async function _goneTake(snap, pulled, now, first) {
+  async function _goneTake(snap, pulled, now, keep) {
     const mine = await _goneMap(), marks = [];
     let gone = mine;
     for (const r of snap.records) {
@@ -221,7 +225,7 @@ const syncEngine = (() => {
       gone = syGoneMerge(gone, syGoneParse(text));
       marks.push({ key: mark, hash: r.hash });
     }
-    if (first) gone = syGoneFirstKept(gone, allScenes.map(s => s.id), now);
+    if (keep) gone = syGoneFirstKept(gone, allScenes.map(s => s.id), now);
     // Before the purge: a deletion a later edit beat must not purge the map 30 days on.
     const edited = {};
     for (const r of snap.records) {
@@ -237,6 +241,7 @@ const syncEngine = (() => {
     gone = syPurge(gone, syTrashDue(gone, now), now);
     await _goneSave(mine, gone);
     for (const m of marks) { await syncIndex.raw.put('pulled', m); pulled[m.key] = m.hash; }
+    if (keep) await syncIndex.raw.put('synced', { key: KEPT_KEY, hash: String(now) });
     return gone;
   }
 
@@ -340,9 +345,8 @@ const syncEngine = (() => {
   async function restoreKept(name) {
     const k = syKeptParse(name), local = k && allScenes.some(s => s.id === k.sceneId) ? await sceneStore.loadScene(k.sceneId) : null;
     if (!local) return 'gone';
-    const id = k.sceneId;
+    const id = k.sceneId, rec = { ...local };
     if (syncMerge.held('scene:' + id)) return 'held';
-    const rec = { ...local };
     let blob = null, d = null;
     if (k.video) {
       await _drive('restoreKept', { name });
@@ -358,9 +362,9 @@ const syncEngine = (() => {
     }
     if (local.mapBlob) await _drive('keepMap', { sceneId: id, data: await local.mapBlob.arrayBuffer(), mime: local.mapBlob.type });
     if (d) Object.assign(rec, { mapWidth: d.w, mapHeight: d.h, thumbnail: d.thumb });
-    const edits = local.edits || {};
-    rec.edits = { ...edits, scene: { ...(edits.scene || {}), map: Date.now() } };
+    rec.edits = { ...local.edits, scene: { ...(local.edits || {}).scene, map: Date.now() } };
     await sceneStore.putScene(rec);
+    if (!k.video && local.mapType === 'video') await _drive('keepVideo', { sceneId: id });
     syncMerge.cardUpdated(rec);
     return 'restored';
   }
@@ -437,7 +441,7 @@ const syncEngine = (() => {
   // ─── One tick ───────────────────────────────────────────────────────────────
 
   async function _tick() {
-    if (!started || asking) return;
+    if (!started || asking || syncMerge.importing()) return;
     _set('syncing', { last: status.last, held: status.held });
     try {
       await syncIndex.idle();
@@ -450,7 +454,7 @@ const syncEngine = (() => {
       for (const p of await syncIndex.raw.all('pulled')) pulled[p.key] = p.hash;
       const met = new Map(Object.keys(synced).filter(k => k.startsWith(MET)).map(k => [k.slice(MET.length), Number(synced[k]) || 0]));
       // Deletions first, so a map deleted on any computer is neither pulled nor sent. The first sync deletes nothing.
-      const gone = await _goneTake(snap, pulled, now, first);
+      const gone = await _goneTake(snap, pulled, now, syFirstTick({ first, kept: !!synced[KEPT_KEY] }).keep);
       const heldGone = first ? 0 : await _goneApply(gone, snap, now);
 
       // Inbox. A map deleted here stays gone, whatever another computer still holds of it.
@@ -466,7 +470,7 @@ const syncEngine = (() => {
       for (const r of fresh.take) pending.set(r.machine + '/' + r.key, r);
       const prog = { done: 0, total: pending.size };
       if (first) status.progress = { done: 0, total: prog.total };
-      await _drain(snap, first, first ? prog : null, met);
+      const waiting = await _drain(snap, first, first ? prog : null, met);
       for (const m of new Set(records.map(r => r.machine))) if (m !== machine && !met.has(m)) await syncIndex.raw.put('synced', { key: MET + m, hash: String(now) });
       status.held += heldGone;
 
@@ -481,13 +485,14 @@ const syncEngine = (() => {
       let total = prog.total + upBlobs.length + up.length, done = prog.done, failed = 0;
       const tick = () => { done++; if (first) status.progress = { done, total }; };
       const sent = new Set();
+      // ⚠ NO TICK DURING AN IMPORT (one after catches up): its record names a replaced video's old file until rehashed.
       for (const w of upBlobs) {
-        await syncMerge.idle();
+        if (await syncMerge.idle() || syncMerge.importing()) { failed++; break; }
         try { if (await _putBlob(w) !== false) sent.add(syBlobName(w.owner, w.hash)); } catch (err) { if (err.code === 'offline' || err.code === 'quota' || err.code === 'auth') throw err; failed++; console.error('[sync] a file was not sent', err); }
         tick();
       }
       for (const key of up) {
-        await syncMerge.idle();
+        if (await syncMerge.idle() || syncMerge.importing()) { failed++; break; }
         const e = await syncIndex.raw.get('index', key);
         if (!e || e.hash === synced[key]) { tick(); continue; }
         const need = _wanted([e]).map(w => syBlobName(w.owner, w.hash));
@@ -525,7 +530,7 @@ const syncEngine = (() => {
       status.held += (await syncSounds.tick(snap, { machine, first, now, changes: () => changes })).held;
       await _purgeCopies(Date.now());
       try { status.space = await _drive('about'); } catch (_) { /* the line keeps the last reading */ }
-      if (first && !failed && !pending.size) await syncIndex.raw.put('synced', { key: FIRST_KEY, hash: 'done' });
+      if (syFirstTick({ first, kept: true, failed, waiting }).done) await syncIndex.raw.put('synced', { key: FIRST_KEY, hash: 'done' });
       _set('idle', { last: Date.now(), held: status.held, message: status.message });
     } catch (err) {
       if (err.code === 'quota') try { status.space = await _drive('about'); } catch (_) { /* no reading */ }
@@ -568,7 +573,7 @@ const syncEngine = (() => {
 
   const soon = () => schedule(TICK_AFTER_CHANGE_MS);
 
-  return { start, now, soon, trash, restore, markRestored, kept, restoreKept, emptyNow, signedIn, remembered, connect, confirmFirst, cancelFirst, disconnect, status: () => ({ ...status, machine, pending: pending.size }), pending: () => Array.from(pending.keys()) };
+  return { start, now, soon, trash, restore, markRestored, kept, restoreKept, emptyNow, signedIn, remembered, connect, confirmFirst, cancelFirst, disconnect, status: () => ({ ...status, machine, pending: pending.size }) };
 })();
 
 // Sync's start after the scenes are up. The section shows wherever there is a Google client; the index and the

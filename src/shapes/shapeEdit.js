@@ -110,7 +110,7 @@ function deleteShapeHole(poly, holeIdx) {
 
 // The pure half of starting a bend: everything derivable from the poly and the grab point alone,
 // with no gesture state touched. THE GRAB POINT DECIDES THE SHAPE: the drag is shared between the
-// wall's two control points by their weight at t, so the curve leans where it was grabbed. A
+// wall's two control points by their weight at the grabbed point, so the curve leans where it was grabbed. A
 // single bow number would arc symmetrically, which is why it was refused. Pure. Unit-tested.
 function computeBendStart(poly, ei, raw) {
   const ref = flatVertexRef(poly, ei);
@@ -118,8 +118,9 @@ function computeBendStart(poly, ei, raw) {
   const ring = polyRings(poly)[ref.ring];
   const fb = edgeEndFlat(ring, ref.i, ei);
   const near = closestOnEdge(poly, ring, ref.i, ei, raw.x, raw.y);
-  // Clamped off the ends, where one control point's weight reaches zero and the share divides by it.
-  const t = Math.max(0.05, Math.min(0.95, near.t));
+  // The curve's PARAMETER, not the length share: bendMove weighs the control points at it, so on a bent wall the
+  // length share would move a point off the cursor. Clamped off the ends, where one weight reaches zero.
+  const t = Math.max(0.05, Math.min(0.95, near.u));
   const cubic = edgeCubic(ring[ref.i], ring[(ref.i + 1) % ring.length],
                           handleAt(poly.handles, ei), handleAt(poly.handles, fb));
   return { fb, t, cubic };
@@ -362,11 +363,11 @@ function addCornerAt(poly, raw) {
   const fb = edgeEndFlat(ring, ref.i, ei);
   const curved = edgeIsCurved(poly.handles, ei, fb);
   const near = closestOnEdge(poly, ring, ref.i, ei, raw.x, raw.y);
-  const splitT = near.t;
   // A curved wall SPLITS EXACTLY: de Casteljau gives two cubics tracing the same curve, so a new
   // point never flattens the bend it landed on. A straight wall just takes the point.
+  // ⚠ Split at the curve's PARAMETER and remap doors by the LENGTH share: on a bent wall the two differ.
   const cut = curved
-    ? splitCubic(...edgeCubic(a, b, handleAt(poly.handles, ei), handleAt(poly.handles, fb)), splitT)
+    ? splitCubic(...edgeCubic(a, b, handleAt(poly.handles, ei), handleAt(poly.handles, fb)), near.u)
     : null;
   const pt = cut ? { ...cut.mid } : near.pt;
   if (ref.ring === 0) poly.vertices.splice(ref.i + 1, 0, pt);
@@ -390,7 +391,7 @@ function addCornerAt(poly, raw) {
       set(fbAfter, 'in', cut.right[2], b);
     });
   }
-  if (poly.doors) poly.doors = remapDoorsForVertexChange(poly.doors, ei, 1, splitT);
+  if (poly.doors) poly.doors = remapDoorsForVertexChange(poly.doors, ei, 1, near.t);
   selectedVertexIndex = ei + 1;
   selectedHoleIndex = -1;
   shapeGeometryChanged();

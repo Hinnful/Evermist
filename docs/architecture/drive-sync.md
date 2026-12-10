@@ -59,7 +59,7 @@ Drive. Sync stays off until **Connect to Google** in Settings.
   computer holds, how many the Drive holds and from how many other computers, and that they will
   be merged with nothing deleted. Nothing syncs while the question is open. **Start syncing**
   starts the first sync; **Cancel**, or closing the app on the question, signs out again and
-  leaves everything as it was. A computer that has synced before is not asked again.
+  leaves everything as it was. A computer that has synced before is not asked again. A held record left after the first sync is applied by a normal tick (key `$firstKept` in the sync store).
 - **The first sync** merges two filled libraries: it deletes nothing, keeps every map this computer holds even one another computer deleted and purged (the deletion record is revived with `restoredAt` after `purgedAt`, the map goes up and returns on the computer that deleted it; 5.21.0 treats a revived map as purged), replaces no map file, and
   keeps a copy of every record it changes for 30 days. The status line shows its progress.
 - **A map file a sync replaces is kept 30 days.** When a later sync takes another computer's
@@ -69,7 +69,7 @@ Drive. Sync stays off until **Connect to Google** in Settings.
   kept file (the list left Settings). Each kept picture or video has its map's name and date. The list reads this
   computer's own kept files, so it shows offline and signed out. Restore on a picture makes it the
   map's picture; on a video it swaps with the map's current file, which goes into the kept list in
-  its place, so a restore is undoable. A restored picture counts as the map's newest edit and syncs
+  its place, so a restore is undoable; a video replaced by a picture is kept too, so the swap works both ways. A restored picture counts as the map's newest edit and syncs
   to the other computers. If the map is open, on the TV, in a column or in the Notes window, Restore
   does nothing and a "Close this map first" dialog says why.
 - **The status line** says when the last sync ran, or that it is syncing, offline, signed out,

@@ -3,8 +3,8 @@
 // cleaner, one list's children put in order, the moves a drop makes, two copies merged list by list, and the ids an
 // import remaps. The order rules are sceneGroups.js's. No DOM. Tested.
 // { v:1, lists: { <list>: { at, order:[token], groups:{ <gid>: { name, members:[item] } } } } }. A list is its parent's
-// key: campaign, place:<group uid>, map:<scene id>, roads, monster. A token is an item or a group id (`#…`). An item is a
-// map's scene id, a group's uid, `<scene id>:<room uid>`, a road's uid or a monster's uid, never a numeric id.
+// key: campaign, place:<group uid>, map:<scene id>, roads. A token is an item or a group id (`#…`). An item is a map's
+// scene id, a group's uid, `<scene id>:<room uid>` or a road's uid, never a numeric id.
 // ⚠ AN ITEM THAT IS MISSING IS SKIPPED, NEVER PRUNED: a restored map, an undone room delete or a sync record ahead of
 // its scene comes back to its old place and group.
 
@@ -180,7 +180,7 @@ function notesOrderUndone(was, at) {
   return l;
 }
 
-// Each list the newer of the two, so a reorder of monsters here and of rooms there both survive; a list only one side
+// Each list the newer of the two, so a reorder of roads here and of rooms there both survive; a list only one side
 // has is kept. `changed` when `theirs` brought anything.
 function notesOrderMerge(mine, theirs) {
   const out = notesOrderEmpty(), a = (mine && mine.lists) || {}, b = (theirs && theirs.lists) || {};

@@ -51,10 +51,11 @@ ipcMain.handle('save-video-blob', async (event, sceneId, arrayBuffer, mimeType) 
   if (!isSafeId(sceneId)) throw new Error(`Invalid sceneId: ${sceneId}`);
   const ext = mimeType === 'video/mp4' ? '.mp4' : '.webm';
   const destPath = path.join(mapsDir, sceneId + ext);
+  const partPath = destPath + '.part';   // as save-video-file: a quit mid-write leaves only a .part, swept at start
   const buffer = Buffer.from(arrayBuffer);
   const total = buffer.length;
   const CHUNK = 4 * 1024 * 1024;
-  const fd = await fs.promises.open(destPath, 'w');
+  const fd = await fs.promises.open(partPath, 'w');
   try {
     let written = 0;
     while (written < total) {
@@ -63,9 +64,13 @@ ipcMain.handle('save-video-blob', async (event, sceneId, arrayBuffer, mimeType) 
       written = end;
       sendTo(event.sender, 'video-save-progress', { sceneId, written, total });
     }
-  } finally {
-    await fd.close();
+  } catch (err) {
+    await fd.close().catch(() => {});
+    await fs.promises.unlink(partPath).catch(() => {});
+    throw err;
   }
+  await fd.close();
+  await fs.promises.rename(partPath, destPath);
   return destPath;
 });
 

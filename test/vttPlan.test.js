@@ -11,6 +11,7 @@ const {
   vttRingOnDoorlessWall,
   vttDerivePlan,
   vttScaleRooms,
+  vttCompactPlanText,
   VTT_NODE_SNAP,
   VTT_CLOSE_GAP_MAX,
   VTT_ROW_BUCKET,
@@ -739,5 +740,24 @@ describe('vttRingOnDoorlessWall', () => {
   it('skips a zero-length ring edge rather than dividing by it', () => {
     const doubled = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 2 }];
     assert.equal(vttRingOnDoorlessWall(doubled, [[{ x: 9, y: 9 }, { x: 9, y: 8 }]]), false);
+  });
+});
+
+// The stored plan carries only what Evermist reads: a Universal VTT file's embedded map image would ride every save,
+// sync and start-up. The previous release reads the same keys, so /rollback loads it.
+describe('vttCompactPlanText', () => {
+  const full = () => ({ ...plan(), image: 'A'.repeat(200000), objects_line_of_sight: [[{ x: 1, y: 1 }]], environment: {} });
+  it('keeps walls, portals, lights and resolution, drops the image, and draws the same rooms', () => {
+    const src = full();
+    const out = JSON.parse(vttCompactPlanText(JSON.stringify(src)));
+    assert.equal(out.image, undefined);
+    assert.equal(out.objects_line_of_sight, undefined);
+    for (const k of ['resolution', 'line_of_sight', 'portals', 'lights']) assert.deepEqual(out[k], src[k], k);
+    assert.deepEqual(vttDerivePlan(out), vttDerivePlan(src));
+  });
+  it('hands back a text that is already compact, or does not parse, as it was', () => {
+    const once = vttCompactPlanText(JSON.stringify(full()));
+    assert.equal(vttCompactPlanText(once), once);
+    assert.equal(vttCompactPlanText('{"resolution": {'), '{"resolution": {');
   });
 });

@@ -28,20 +28,45 @@ async function findPlanForFile(file) {
 
 // Reads a plan's text and derives it. ⚠ A truncated file must behave EXACTLY like no plan, and
 // throw nothing into the import path, where an unhandled rejection strands the progress overlay.
-// ⚠ The last answer is kept for its text, since a scene switch or an L press asks several times and a
-// big plan takes most of a second to derive. Every caller only reads it; one that wrote into it
-// would change the next caller's plan.
-let _fpLast = { text: null, derived: null };
-function describePlan(planText) {
-  if (typeof planText !== 'string' || !planText.trim()) return null;
-  if (_fpLast.text === planText) return _fpLast.derived;
-  _fpLast = { text: planText, derived: _derivePlan(planText) };
-  return _fpLast.derived;
+// ⚠ ONE PARSE PER PLAN: the last answer is kept for its text, since a scene switch, an L press and every frame of a
+// light or effect drag (the dock's "N rooms, M lights") ask again, and a big plan takes most of a second. Every
+// caller only reads what it gets; one that wrote into it would change the next caller's plan.
+let _fpLast = { text: null, parsed: null, derived: null, compact: null };
+function _fpRead(planText) {
+  if (_fpLast.text === planText) return _fpLast;
+  let parsed = null;
+  try { parsed = JSON.parse(planText); } catch (_) { parsed = null; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    _fpLast = { text: planText, parsed: null, derived: null, compact: planText };
+    return _fpLast;
+  }
+  const compact = vttCompactPlanText(planText, parsed);
+  // Only the compact plan is kept in memory; it parses again just once, and only where an image was dropped.
+  _fpLast = { text: planText, parsed: compact === planText ? parsed : JSON.parse(compact), derived: _derivePlan(parsed), compact };
+  return _fpLast;
 }
 
-function _derivePlan(planText) {
-  let parsed;
-  try { parsed = JSON.parse(planText); } catch (_) { return null; }
+function describePlan(planText) {
+  if (typeof planText !== 'string' || !planText.trim()) return null;
+  return _fpRead(planText).derived;
+}
+
+// The parsed plan, from the same one parse: what planLights reads. Null where there is none.
+function storedPlanObject(planText) {
+  if (typeof planText !== 'string' || !planText.trim()) return null;
+  return _fpRead(planText).parsed;
+}
+
+// The text as it is stored: without the image a Universal VTT file embeds (vttCompactPlanText). The cache moves to
+// the compact text, so the stored plan is not parsed again.
+function compactPlanText(planText) {
+  if (typeof planText !== 'string' || !planText.trim()) return planText;
+  const e = _fpRead(planText);
+  if (e.compact !== planText) _fpLast = { ...e, text: e.compact };
+  return e.compact;
+}
+
+function _derivePlan(parsed) {
   try {
     const derived = vttDerivePlan(parsed);
     // Nothing to draw is not an offer. Callers must never ask about zero rooms.
@@ -182,7 +207,7 @@ function _fpDoorTail(derived) {
 // here for. A confirmation for what was explicitly asked is noise.
 function applyPlanWithGuard(derived) {
   if (!derived || !derived.rooms.length) return;
-  const existing = Array.isArray(polygons) ? polygons.length : 0;
+  const existing = Array.isArray(polygons) ? roomHeads(polygons).length : 0;
   if (!existing) { applyPlanToScene(derived); return; }
   confirmDialog({
     title: 'Replace existing rooms?',
@@ -269,7 +294,7 @@ function drawStoredFloorPlan() {
 async function attachPlanText(planText, name) {
   if (!currentScene) return false;
   if (!describePlan(planText)) return false;
-  currentScene.floorPlan = planText;
+  currentScene.floorPlan = compactPlanText(planText);
   currentScene.floorPlanName = name || null;
   doAutoSave();
   refreshFloorPlanUI();
@@ -302,6 +327,8 @@ async function loadPlanFile(file) {
 // outlive it.
 function refreshFloorPlanUI() {
   hideFloorPlanNotice();
+  // A plan stored before plans were kept compact loses its image here, and the next save stores it so.
+  if (currentScene && currentScene.floorPlan) currentScene.floorPlan = compactPlanText(currentScene.floorPlan);
   const btn = document.getElementById('btn-floorplan');
   if (!btn) return;
   btn.disabled = !hasFloorPlan();

@@ -10,7 +10,8 @@ const MCP_SEE_QUALITY = [0.85, 0.75, 0.65, 0.55, 0.45, 0.35];
 const MCP_SEE_MIN_SPAN = 1;
 const MCP_SEE_STEPS = [0.1, 0.2, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50];
 
-const _MSP = (typeof module !== 'undefined' && module.exports) ? require('../shapes/roomPieces.js') : { roomHeads, piecesOf };
+const _MSP = (typeof module !== 'undefined' && module.exports)
+  ? Object.assign({}, require('../shapes/roomPieces.js'), require('../render/effectMaterials.js')) : { roomHeads, piecesOf, EFFECT_MATERIALS };
 
 const mcpSeeR1 = n => Math.round(n * 10) / 10;
 const _msR2 = n => Math.round(n * 100) / 100;
@@ -153,7 +154,9 @@ function mcpSeeRead(i) {
   });
   const fx = i.effects || [];
   const effects = _MSP.roomHeads(fx).map((e, k) => {
-    const out = { index: k + 1, name: e.name || null, material: e.material || null, outline: mcpSeeRing(e.vertices, W, H) };
+    // The name is the material's, never a stored one: an old save's `name` is stale after a recolour.
+    const mat = _MSP.EFFECT_MATERIALS[e.material];
+    const out = { index: k + 1, name: mat ? mat.label : null, material: e.material || null, outline: mcpSeeRing(e.vertices, W, H) };
     const more = pieces(fx, e);
     if (more.length) out.pieces = more.map(m => ({ outline: mcpSeeRing(m.vertices, W, H) }));
     return out;

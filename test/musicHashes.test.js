@@ -66,3 +66,17 @@ test('a downloaded track lands under a free name, and a remove takes only the sa
   assert.equal(fs.readFileSync(path.join(trash, 'r1.mp3'), 'utf8'), 'theirs', 'a removed track waits in the trash folder');
   await assert.rejects(h.place(h.partPath(sha('x')), '../x.mp3', sha('x')));
 });
+
+test('a music folder that fails to read is unknown, never empty, and a track whose stat fails stays', async () => {
+  const { dir, cache, h } = setup();
+  fs.writeFileSync(path.join(dir, 'A.mp3'), 'one');
+  await h.list(true);
+  fs.unlinkSync(path.join(dir, 'A.mp3'));
+  fs.symlinkSync(path.join(dir, 'nowhere'), path.join(dir, 'A.mp3'));
+  assert.deepEqual((await h.list(false)).tracks, [{ name: 'A.mp3', size: 3, hash: sha('one') }], 'kept by its hash');
+  const notDir = path.join(path.dirname(dir), 'file');
+  fs.writeFileSync(notDir, 'x');
+  await assert.rejects(createMusicHashes(notDir, cache).list(false));
+  const none = path.join(path.dirname(dir), 'never-made');
+  assert.deepEqual((await createMusicHashes(none, cache).list(false)).tracks, [], 'a folder not made yet is empty');
+});

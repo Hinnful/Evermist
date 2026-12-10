@@ -421,6 +421,9 @@ means "press this" (`test/blueMeaning.test.js`).
 ### Timing the search's first open · `REJECTED` (2026-11-02)
 Dropped unbuilt (was BACKLOG 248): no user value. A real item comes only if a DM feels a lag on the first Ctrl+F.
 
+### Ctrl+F searches from the Notes window too · `SETTLED` (6.4.1, 2026-12-10)
+The search opens from the Notes window with Ctrl+F, over a note's text and title as it does from the map.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

@@ -92,7 +92,9 @@ function _syncFolder(o) {
     if (!hashed) return { held: 0 };
     const now = ctx.now;
     const b = await _locked(async () => {
-      const folder = await _drive('musicTracks', { hash: false });
+      let folder;
+      // A folder that could not be read is unknown, not empty: the music part waits for the next tick.
+      try { folder = await _drive('musicTracks', { hash: false }); } catch (err) { if (_fatal(err)) throw err; console.warn('[sync] the music folder was not read', err); return null; }
       const st = syMuObserve(await _load(), folder.tracks, folder.stashed, now);
       const rems = await _syFolderRemotes(_drive, o.key, remotes, snap, ctx.machine);
       for (const r of rems) st.gone = syMuGoneMerge(st.gone, r.rec.gone);
@@ -131,6 +133,7 @@ function _syncFolder(o) {
       await _send(st, now);
       return { plan, rems, st };
     });
+    if (!b) return { held: 0 };
     const seen = ctx.changes();
     for (const u of b.plan.upload) {
       if (ctx.changes() !== seen) break;
@@ -207,7 +210,6 @@ function syncNoteSounds() { if (syncIndex.isOn()) syncSounds.landed(); }
 // Each is its own `local:` record. Music and the DM's own sounds key by file name here and by hash on the Drive
 // (syncMusicPlan.js); Pictures key by id and travel as stored.
 
-const SY_LAYOUT_KEYS = ['evermist.musicOrder', 'evermist.soundsLayout', 'evermist.picturesLayout'];
 const _SY_LAYOUT_FOLDER = { 'evermist.musicOrder': '$music', 'evermist.soundsLayout': '$sounds' };
 
 async function _syLayoutNames(lsKey) {

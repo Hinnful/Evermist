@@ -531,37 +531,6 @@ function drawPolyOutline(poly, isSelected, selectedVertIdx, dimmed, extra) {
   cursorCtx.restore();
 }
 
-function deletePolygonById(id) { deleteShapesById([id]); }
-
-// Every id in one undo step. startFogTransition() takes no argument: no mode survives to fade to.
-function deleteShapesById(ids) {
-  const id = ids[0];
-  if (id == null || worldMapOpen) { if (id != null) worldPlaceUngroup(id); return; }   // a place goes by the world map's delete
-  const gone = new Set(ids);
-  pushUndo();
-  if (placeMode !== 'rooms') {
-    setShapeListNamed(placeMode, activeShapeList().filter(e => !gone.has(e.id)));
-    if (gone.has(selectedPolygonId)) clearShapeSelection();
-    shapeListChanged(placeMode);
-    drawCursor(null, null);
-    scheduleAutoSync();   // rides the Auto/Manual gate exactly as a fog edit does
-    scheduleAutoSave();
-    scheduleRender();
-    return;
-  }
-  polygons = polygons.filter(p => !gone.has(p.id));
-  if (gone.has(selectedPolygonId)) clearShapeSelection();
-  rebuildFogFromPolygons();
-  drawCursor(null, null);
-  startFogTransition();
-  rebuildFogEffect();
-  fogDirty = true;
-  scheduleRender();
-  scheduleAutoSync();
-}
-
-function deleteSelectedPolygon() { deleteShapesById(pickedRoomIds()); }
-
 // By id, because the room card's fog pill names the room it acts on. ⚠ Never refresh the whole
 // card here: a rebuild steals focus from the name and description fields mid-edit.
 // ⚠ Fog states belong to rooms, so this and the T-key cycle refuse in Effects mode.
@@ -575,9 +544,9 @@ function setPolygonsMode(ids, mode) {
   if (!change.length) return;
   pushUndo();
   for (const p of change) p.mode = mode;
-  rebuildFogFromPolygons();
+  rebuildFogChanged();
   drawCursor(null, null);
-  startFogTransition(mode === 'shroud');
+  startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();

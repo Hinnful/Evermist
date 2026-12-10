@@ -108,6 +108,9 @@ On drag start the empty Ungrouped drop target appeared at the top and pushed eve
 no group formed. It sits at the bottom. The hold is 300 ms (was 500) and, once aimed, survives drift anywhere in the middle
 15-85% of the row (it reset outside 30-70%).
 
+### Library save failures use the notes' "not being saved" dialog · `SETTLED` (6.4.1, 2026-12-10)
+Music, sounds, pictures and the backdrop report a failed save through that dialog, not silently. A failed music-folder listing is "unknown", never "all tracks deleted". Pictures dropped with files that are not pictures are added and the refused files named, as the picker does. `libraryPane()` in `libraryList.js` is the one controller Music, Sounds and Pictures configure.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

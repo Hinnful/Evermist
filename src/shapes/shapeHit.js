@@ -130,19 +130,24 @@ function distToEdge(poly, ring, i, flat, mapX, mapY) {
 }
 
 // The point on a wall nearest the cursor, with `t` the fraction of the wall's own LENGTH — what a
-// door and a vertex insert both key off.
+// door keys off — and `u` the curve's own parameter there, which splitting a bent wall needs.
 function closestOnEdge(poly, ring, i, flat, mapX, mapY) {
   const pts = edgePolyline(poly, ring, i, flat);
-  let best = Infinity, bestPt = pts[0], bestRun = 0, run = 0, total = 0;
+  let best = Infinity, bestPt = pts[0], bestRun = 0, bestU = 0, run = 0, total = 0;
   for (let k = 0; k + 1 < pts.length; k++) {
     const seg = Math.hypot(pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y);
     const q = closestPointOnSegment(mapX, mapY, pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y);
     const d = Math.hypot(mapX - q.x, mapY - q.y);
-    if (d < best) { best = d; bestPt = q; bestRun = total + Math.hypot(q.x - pts[k].x, q.y - pts[k].y); }
+    if (d < best) {
+      const along = Math.hypot(q.x - pts[k].x, q.y - pts[k].y);
+      best = d; bestPt = q; bestRun = total + along;
+      // edgePolyline samples the cubic at even parameter steps, so the parameter runs linearly within a step.
+      bestU = (k + (seg > 0 ? along / seg : 0)) / (pts.length - 1);
+    }
     total += seg;
   }
   run = total > 0 ? bestRun / total : 0.5;
-  return { pt: bestPt, t: Math.max(0, Math.min(1, run)) };
+  return { pt: bestPt, t: Math.max(0, Math.min(1, run)), u: Math.max(0, Math.min(1, bestU)) };
 }
 
 // A dragged hole STOPS DEAD where it would leave its room: one off its room cuts nothing and reads

@@ -16,6 +16,10 @@ let _stageCanvas = null;
 let _stageMotes  = [];
 let _stageRaf    = null;
 let _stageLoaded = 0;
+let _stageFullScreen = false;   // main's push; native window fullscreen has no DOM state to read
+
+// Read by the DM window when it adopts a warm shell, whose own report went out before anyone held it.
+function stageIsFullScreen() { return _stageFullScreen; }
 
 // The two halves, by column; the DM window wires each to its column through stageFrameWindow().
 const _stageFrames = { A: null, B: null };
@@ -24,6 +28,20 @@ function stageFrameWindow(id) {
   const f = _stageFrames[id];
   return (f && f.contentWindow) || null;
 }
+
+// The shell's inbox, one record per message type: the split, fullscreen and every overlay over the whole TV
+// (tvSent.js), each of which has a twin in playerMessages.js's PLAYER_INBOX.
+const STAGE_INBOX = {
+  'stage-split': m => {
+    if (typeof m.frac !== 'number') return;
+    _stageSplit = Math.max(0.15, Math.min(0.85, m.frac));
+    applyStageSplit();
+  },
+  'tv-picture': m => applyTvPicture(m.blob),
+  'initiative': m => initiativePanelShow(m.slots, m.seat),
+  // Native window fullscreen has no DOM event, so the shell relays main's push the way a single Player window does.
+  'fullscreen': () => { if (window.electronAPI) window.electronAPI.toggleFullscreen(); },
+};
 
 function initStage() {
   document.title = 'Evermist - Player View';
@@ -63,31 +81,20 @@ function initStage() {
   window.addEventListener('resize', applyStageSplit);
   window.addEventListener('message', e => {
     const msg = e.data;
-    if (!msg) return;
-    if (msg.type === 'stage-split' && typeof msg.frac === 'number') {
-      _stageSplit = Math.max(0.15, Math.min(0.85, msg.frac));
-      applyStageSplit();
-      return;
-    }
-    if (msg.type === 'tv-picture') { applyTvPicture(msg.blob); return; }
-    if (msg.type === 'initiative') { initiativePanelShow(msg.slots, msg.seat); return; }
-    // Native window fullscreen has no DOM event, so the shell relays main's push the way a
-    // single Player window does.
-    if (msg.type === 'fullscreen' && window.electronAPI) window.electronAPI.toggleFullscreen();
+    if (msg && Object.hasOwn(STAGE_INBOX, msg.type)) STAGE_INBOX[msg.type](msg);
   });
 
   // The halves handle these themselves while the pointer is in one; this covers the chasm between.
-  let fullScreen = false;
   const toggle = () => { if (window.electronAPI) window.electronAPI.toggleFullscreen(); };
   document.addEventListener('keydown', e => {
     if (e.code === 'F11') { e.preventDefault(); toggle(); }
-    else if (e.code === 'Escape' && fullScreen) toggle();
+    else if (e.code === 'Escape' && _stageFullScreen) toggle();
   });
   document.addEventListener('dblclick', toggle);
 
   if (window.electronAPI && window.electronAPI.onFullscreenState) {
     window.electronAPI.onFullscreenState(data => {
-      fullScreen = !!(data && data.fullScreen);
+      _stageFullScreen = !!(data && data.fullScreen);
       if (!window.opener) return;
       window.opener.postMessage({ type: 'PLAYER_FULLSCREEN', fullScreen: !!(data && data.fullScreen) }, '*');
     });
@@ -144,7 +151,7 @@ function drawChasm(now) {
 
   g.clearRect(0, 0, w, h);
 
-  // Dark to nothing at the centre, the fog colour bleeding in over each frame's edge.
+  // Dark to nothing at the centre, one fixed blue bleeding in over each frame's edge, whatever the floors' fog.
   const grad = g.createLinearGradient(bx - bw * 0.28, 0, bx + bw * 1.28, 0);
   grad.addColorStop(0.00, 'rgba(58, 58, 140, 0.00)');
   grad.addColorStop(0.16, 'rgba(58, 58, 140, 0.55)');
@@ -183,3 +190,5 @@ function drawChasm(now) {
   g.stroke();
   g.restore();
 }
+
+if (typeof module !== 'undefined') module.exports = { STAGE_INBOX };

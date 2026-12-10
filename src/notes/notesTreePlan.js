@@ -4,7 +4,7 @@
 // path for the breadcrumbs; and which middle crumbs fold into "…". No DOM.
 //
 // A node is { key, kind, name, id, scene?, sec?, okey?, list?, children }. Keys: campaign, place:<name>, map:<id>,
-// room:<scene>:<id>, road:<uid>, entry:<id>, sec:<roads|faction|lore>, and a Notes group
+// room:<scene>:<id>, road:<uid>, entry:<id>, sec:<roads|an entry kind>, and a Notes group
 // ng:<list>:<gid>. `okey` is the node's item in evermist.notesOrder, `list` the key of the list its children are.
 
 function _ntGeo(name) {
@@ -16,7 +16,7 @@ function _ntOrder() {
 }
 
 function _ntEntries() {
-  return typeof neChildren === 'function' ? { neChildren } : require('./notesEntriesPlan.js');
+  return typeof neChildren === 'function' ? { neChildren, NE_KINDS } : require('./notesEntriesPlan.js');
 }
 
 // A group sits inside the smallest other group whose outline holds every corner of its own.
@@ -76,11 +76,11 @@ function notesTreeBuild(src) {
     sec.children = src.roads.map(r => _node('road:' + r.uid, 'road', r.name, r.uid, { okey: r.uid }));
     root.children.push(sec);
   }
-  const fac = _node('sec:faction', 'section', 'Factions', null, { sec: 'faction' });
-  fac.children = _entryNodes(src.entries || [], 'faction', 'faction');
-  const lore = _node('sec:lore', 'section', 'Lore', null, { sec: 'lore' });
-  lore.children = _entryNodes(src.entries || [], 'lore', 'lore');
-  root.children.push(fac, lore);
+  for (const k of _ntEntries().NE_KINDS) {
+    const sec = _node('sec:' + k.id, 'section', k.section, null, { sec: k.id });
+    sec.children = _entryNodes(src.entries || [], k.id, k.id);
+    root.children.push(sec);
+  }
   if (src.order) _ntSorted(root, src.order);
   return root;
 }

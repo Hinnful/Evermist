@@ -450,14 +450,44 @@ function syncVideoDomTransform() {
   dmShadePlace();
 }
 
+// ─── Opening and dropping a map's video ──────────────────────────────────────
+// The one way an animated map's <video> is opened, on the DM screen, the TV and an import's thumbnail: muted and
+// looping, `url` loaded into `video` (by default a 1 px one in the page, until activateVideoDom places it).
+// Resolves with it once frame 0 is decoded; drops it and rejects when it will not play. The caller checks it is
+// still wanted. ⚠ THE HANDLERS ARE on* PROPERTIES: a drop (dropMapVideo) nulls them, and a dropped load never settles.
+function openMapVideo(url, video) {
+  const v = video || document.body.appendChild(document.createElement('video'));
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+  if (!video) v.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;';
+  return new Promise((resolve, reject) => {
+    v.onerror = () => { dropMapVideo(v); reject(new Error('Video load failed')); };
+    v.oncanplay = () => {
+      v.onerror = null; v.oncanplay = null;
+      // Seeked, or 2 s on: a seek that never reports would hold the map forever.
+      v.onseeked = () => { v.onseeked = null; resolve(v); };
+      v.currentTime = 0.001;
+      setTimeout(() => { if (v.onseeked) { v.onseeked = null; resolve(v); } }, 2000);
+    };
+    v.src = url;
+  });
+}
+
+// ⚠ removeAttribute + load(), never src = '': an empty src sends the element after the document.
+function dropMapVideo(v) {
+  v.onerror = null; v.oncanplay = null; v.onseeked = null;
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+  if (v.parentNode) v.parentNode.removeChild(v);
+}
+
 function cleanupVideo() {
   _diagAppend('cleanupVideo');
   deactivateVideoDom();
   stopVideoLoop();
   if (mapVideo) {
     detachVideoListeners(mapVideo);
-    mapVideo.pause(); mapVideo.src = '';
-    if (mapVideo.parentNode) mapVideo.parentNode.removeChild(mapVideo);
+    dropMapVideo(mapVideo);
     mapVideo = null;
   }
   if (mapVideoUrl) {
@@ -486,89 +516,57 @@ function loadVideoFromFile(file, onVideoLoaded, onFail) {
   cleanupVideo();
   const url = URL.createObjectURL(file);
   mapVideoUrl = url;
-  const video = document.createElement('video');
-  video.muted = true;
-  video.loop = true;
-  video.playsInline = true;
-  video.preload = 'auto';
-  video.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;';
-  document.body.appendChild(video);
-  let settled = false;
-  function failLoad(reason) {
-    if (settled) return;
-    settled = true;
-    video.onerror = null; video.oncanplay = null;
-    video.pause(); video.src = '';
-    if (video.parentNode) video.parentNode.removeChild(video);
-    cleanupVideo();
-    bail(t('could not be played. WebM and MP4 are the safe choices.') + (reason ? ' ' + reason : ''));
-  }
-  video.onerror = () => failLoad();
-  video.oncanplay = function() {
-    if (settled) return;
-    settled = true;
-    video.onerror = null; video.oncanplay = null;
-
+  openMapVideo(url).then(video => {
     const vw = video.videoWidth;
     const vh = video.videoHeight;
     mapWidth  = vw;
     mapHeight = vh;
+    // Extract frame 0 as static fallback + thumbnail source
+    const extractCanvas = document.createElement('canvas');
+    extractCanvas.width = vw; extractCanvas.height = vh;
+    extractCanvas.getContext('2d').drawImage(video, 0, 0, vw, vh);
 
-    function finishLoad() {
-      // Extract frame 0 as static fallback + thumbnail source
-      const extractCanvas = document.createElement('canvas');
-      extractCanvas.width = vw; extractCanvas.height = vh;
-      extractCanvas.getContext('2d').drawImage(video, 0, 0, vw, vh);
+    if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
+    mapOffscreen = extractCanvas;
+    bindVideoFrameTexture(extractCanvas, vw, vh);
+    mapVideo = video;
+    attachVideoListeners(video);
+    mapVideoBlob = file;
 
-      if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
-      mapOffscreen = extractCanvas;
-      bindVideoFrameTexture(extractCanvas, vw, vh);
-      mapVideo = video;
-      attachVideoListeners(video);
-      mapVideoBlob = file;
+    fogDataCanvas = document.createElement('canvas');
+    fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
+    fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
+    fogDataCtx = fogDataCanvas.getContext('2d', FOG_CTX_OPTS);
+    fogDataCtx.fillStyle = '#1a1a2e';
+    fogDataCtx.fillRect(0, 0, fogDataCanvas.width, fogDataCanvas.height);
 
-      fogDataCanvas = document.createElement('canvas');
-      fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
-      fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
-      fogDataCtx = fogDataCanvas.getContext('2d', FOG_CTX_OPTS);
-      fogDataCtx.fillStyle = '#1a1a2e';
-      fogDataCtx.fillRect(0, 0, fogDataCanvas.width, fogDataCanvas.height);
+    baseFogCanvas = document.createElement('canvas');
+    baseFogCanvas.width = fogDataCanvas.width;
+    baseFogCanvas.height = fogDataCanvas.height;
+    baseFogCtx = baseFogCanvas.getContext('2d', FOG_CTX_OPTS);
+    baseFogCtx.fillStyle = '#1a1a2e';
+    baseFogCtx.fillRect(0, 0, baseFogCanvas.width, baseFogCanvas.height);
 
-      baseFogCanvas = document.createElement('canvas');
-      baseFogCanvas.width = fogDataCanvas.width;
-      baseFogCanvas.height = fogDataCanvas.height;
-      baseFogCtx = baseFogCanvas.getContext('2d', FOG_CTX_OPTS);
-      baseFogCtx.fillStyle = '#1a1a2e';
-      baseFogCtx.fillRect(0, 0, baseFogCanvas.width, baseFogCanvas.height);
+    polygons = []; activePolygon = null; clearShapeSelection();
+    nextPolygonId = 1;
+    playerMapSent = false;
 
-      polygons = []; activePolygon = null; clearShapeSelection();
-      nextPolygonId = 1;
-      playerMapSent = false;
+    if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
+    rebuildFogEffect();
+    if (!isPlayer) { pixiInitFog(fogDataCanvas, fogBlurCanvas, cloudBlendCanvas, mapWidth, mapHeight); pixiFlushTexturePool(); pixiUpdateFogBlurTexture(); }
 
-      if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
-      rebuildFogEffect();
-      if (!isPlayer) { pixiInitFog(fogDataCanvas, fogBlurCanvas, cloudBlendCanvas, mapWidth, mapHeight); pixiFlushTexturePool(); pixiUpdateFogBlurTexture(); }
+    fitToScreen();
+    if (!isPlayer) container.style.cursor = cursorFor('crosshair');
+    landing.style.display = 'none';
+    viewportDirty = true;
+    scheduleRender();
 
-      fitToScreen();
-      if (!isPlayer) container.style.cursor = cursorFor('crosshair');
-      landing.style.display = 'none';
-      viewportDirty = true;
-      scheduleRender();
-
-      startVideoLoop();
-      if (onVideoLoaded) onVideoLoaded(extractCanvas, file);
-    }
-
-    // Seek to near-zero and wait for decoded frame before extracting
-    video.onseeked = function() {
-      video.onseeked = null;
-      finishLoad();
-    };
-    video.currentTime = 0.001;
-    // Fallback if seeked never fires (already at target position)
-    setTimeout(() => { if (video.onseeked) { video.onseeked = null; finishLoad(); } }, 2000);
-  };
-  video.src = url;
+    startVideoLoop();
+    if (onVideoLoaded) onVideoLoaded(extractCanvas, file);
+  }, () => {
+    cleanupVideo();
+    bail(t('could not be played. WebM and MP4 are the safe choices.'));
+  });
 }
 
 function isVideoFile(file) {

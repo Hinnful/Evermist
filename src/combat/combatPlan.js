@@ -195,9 +195,11 @@ function combatDuplicateRow(row, rows, id) {
 }
 
 // A row's HP is its stat block's max, then the damage and healing typed after it: max 45 and
-// "- 9 - 12" is 24. With no max yet, the typed line stands alone, its first number the max.
+// "- 9 - 12" is 24. With no max yet, the typed line stands alone, its first number the max; a line that opens with
+// a sign, "-5", holds damage and no max, so it has no share.
 function combatRowHpState(max, rest) {
   const r = String(rest || '').trim();
+  if (!max && /^[+-]/.test(r)) return { value: combatHpSum(r), share: null, bloodied: false, down: false };
   if (!max) return combatHpState(r);
   if (r && !/^[+-]/.test(r)) return { value: NaN, share: null, bloodied: false, down: false };
   return combatHpState(max + r);
@@ -207,11 +209,16 @@ function combatRowHpState(max, rest) {
 // `cleaned` marks a defeated enemy the DM put away with Clean up. It is a render grouping only: the row keeps its
 // place in the array, and the previous release, which never reads the flag, shows it as an ordinary row.
 
-// An enemy with a max HP at 0 HP or below; an ally never is, it rolls death saves. With no max, a line such as
-// "-5" would read its own 5 as the max.
-function combatIsDefeated(row) {
+// A creature with a max HP at 0 HP or below. With no max, a line such as "-5" would read its own 5 as the max.
+function combatIsDown(row) {
   const max = combatFirstNum(row.sb && row.sb.hp);
-  return row.side !== 'ally' && !!max && combatRowHpState(max, row.hp).down;
+  return !!max && combatRowHpState(max, row.hp).down;
+}
+
+// The one rule for a dead monster, read by the row's colour, Clean up and the TV: an enemy that is down. An ally
+// never is, it rolls death saves.
+function combatIsDefeated(row) {
+  return row.side !== 'ally' && combatIsDown(row);
 }
 
 function combatIsCleaned(row) {
@@ -357,7 +364,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = { combatHpSum, combatHpState, combatBaseName, combatSortByInit, combatIsSortedByInit, combatAbilityMod, combatInitMod,
     combatBlankBlock, combatFirstNum, combatSetFirstNum, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid,
     combatAddEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowHpState, combatSourceName, combatNewBlocks,
-    combatSearchBlocks, combatNextName, combatDuplicateRow, combatIsDefeated, combatIsCleaned, combatToClean, combatCleanUp,
+    combatSearchBlocks, combatNextName, combatDuplicateRow, combatIsDown, combatIsDefeated, combatIsCleaned, combatToClean, combatCleanUp,
     combatRenderOrder, combatReviveRows, combatReturnRow, combatPickInto, combatLiveSorted, combatSortLive, combatAddIndex,
     combatHpHits, combatHpTail, combatReadCols, combatEntryOf, combatCopyDiffs, combatBackfillUids, combatSplitBig, combatJoinBig };
 }

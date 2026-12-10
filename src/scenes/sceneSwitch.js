@@ -15,6 +15,16 @@ function dmSwitchVeil(on) {
 // `{ id }` until the read lands, then the record itself; a change that needs the record waits in the stub's `patches`. Writers patch it as they patch currentScene; sync and Claude
 // treat it as open.
 let sceneOpening = null;
+let _sceneLeft = null;   // the map the switch in flight left, for a cancelled one to go back to
+
+// The map being opened was deleted: its switch stops where it stands and installs nothing, and the map the DM
+// left is the one to go back to. Returns it, or null.
+function sceneOpeningCancel() {
+  switchGeneration++;
+  sceneOpening = null;
+  dmSwitchVeil(false);
+  return _sceneLeft;
+}
 
 async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // Opening the scene the DM already has is how a held TV gets it after the open scene was deleted.
@@ -25,7 +35,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   clearTimeout(autoSyncTimer);
   // Its span and held still belong to the outgoing map.
   armGridCalibration(false);
-  if (!keepTvClear) tvHeld = false;   // the DM opening a scene is what lifts the hold
+  if (!keepTvClear) tvHeldSet(false);   // the DM opening a scene is what lifts the hold
   if (typeof notesPanelFlush === 'function') notesPanelFlush();
   if (typeof roomCardLeaveScene === 'function') roomCardLeaveScene();
   // ⚠ The TV is live and follows: its fog closes over the old map, and the DM window must start
@@ -39,6 +49,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
     try { await doAutoSave(); } catch (e) { dmSwitchVeil(false); throw e; }
   }
   const prevId = currentScene ? currentScene.id : null;
+  _sceneLeft = prevId;
   currentScene = null;
   hintsRoomsDone();
   hintsScreenChanged();
@@ -51,10 +62,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   const manualTv = !isPlayer && !autoSync && !tvHeld && playerWindow && !playerWindow.closed;
   const backToTv = manualTv && id === tvSceneId && !tvSceneSendTimer;
   dropHeldSceneSend();
-  if (manualTv) {
-    tvWait.scene = !backToTv;
-    if (!backToTv) playerUnsent = true;
-  }
+  if (manualTv) { if (backToTv) tvRelease('scene'); else tvHold('scene'); }
   let outPosted = false;
   if (tvFollows()) {
     playerWindow.postMessage({ type: 'scene-transition', phase: 'out' }, '*');
@@ -73,12 +81,6 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   opening = sceneOpening = Object.assign(scene, early);
   for (const patch of patches) patch(scene);
   searchRecentAdd('map:' + id);
-
-  // The destination fog colour, AS SOON AS IT IS KNOWN, so the Player reaches it while the fog is
-  // still closing. ⚠ Must beat applyFogSettingsFromScene, which would land it a frame later.
-  if (tvFollows()) {
-    playerWindow.postMessage({ type: 'scene-transition', phase: 'tint', theme: fogThemeNormalize(scene.fogTheme) }, '*');
-  }
 
   // Decoding and drawing the new map would freeze the TV's closing fog, so wait for it to close.
   if (deferLoad && outPosted) {
@@ -121,45 +123,9 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
     } else {
       throw new Error('Video data not found for this scene.');
     }
-    const video = document.createElement('video');
-    video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
-    video.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;';
-    document.body.appendChild(video);
-    await new Promise((resolve, reject) => {
-      let settled = false;
-      video.onerror = () => {
-        if (settled) return;
-        settled = true;
-        video.onerror = null; video.oncanplay = null;
-        video.pause(); video.src = '';
-        if (video.parentNode) video.parentNode.removeChild(video);
-        cleanupVideo();
-        reject(new Error('Video load failed'));
-      };
-      video.oncanplay = function() {
-        if (settled) return;
-        settled = true;
-        video.onerror = null; video.oncanplay = null;
-        resolve();
-      };
-      video.src = mapVideoUrl;
-    });
-    if (myGen !== switchGeneration) {
-      video.pause(); video.src = '';
-      if (video.parentNode) video.parentNode.removeChild(video);
-      return;
-    }
-    // Seek to near-zero and wait for decoded frame before extracting
-    await new Promise(resolve => {
-      video.onseeked = function() { video.onseeked = null; resolve(); };
-      video.currentTime = 0.001;
-      setTimeout(() => { if (video.onseeked) { video.onseeked = null; resolve(); } }, 2000);
-    });
-    if (myGen !== switchGeneration) {
-      video.pause(); video.src = '';
-      if (video.parentNode) video.parentNode.removeChild(video);
-      return;
-    }
+    let video;
+    try { video = await openMapVideo(mapVideoUrl); } catch (err) { cleanupVideo(); throw err; }
+    if (myGen !== switchGeneration) { dropMapVideo(video); return; }
     const extractCanvas = document.createElement('canvas');
     extractCanvas.width = mapWidth; extractCanvas.height = mapHeight;
     extractCanvas.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
@@ -280,7 +246,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
     scenePushTimer = setTimeout(() => { scenePushTimer = 0; sendToPlayer(false, true); }, Math.max(150, closedIn));
   } else if (outPosted && !tvHeld) {
     // Auto closed the TV's fog and the DM turned Manual since: the map waits for Send, marked.
-    tvWait.scene = true; playerUnsent = true;
+    tvHold('scene');
   }
   if (deferLoad) requestAnimationFrame(() => requestAnimationFrame(() => { if (myGen === switchGeneration) dmSwitchVeil(false); }));
   hintsMapOpened();      // hintsCues.js

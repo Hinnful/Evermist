@@ -41,12 +41,7 @@ function dropPendingPlayerVideo() {
   const v = _playerPendingVideo;
   _playerPendingVideo = null;
   if (!v) return;
-  v.onerror = null; v.oncanplay = null; v.onseeked = null;
-  v.pause();
-  // removeAttribute + load(), never src = '': an empty src sends the element after the document.
-  v.removeAttribute('src');
-  v.load();
-  if (v.parentNode) v.parentNode.removeChild(v);
+  dropMapVideo(v);
 }
 
 // The DM deleted the open scene: close the fog over it, drop it, and wait the way a Player does before its
@@ -167,7 +162,7 @@ function loadPlayerFog(msg, skipTransition) {
       }
       lightsFogChanged();   // lights.js: the TV draws a light only where the fog is cleared
       if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
-      if (!skipTransition && msg.fogChanged) startFogTransition(!!msg.isShroud);
+      if (!skipTransition && msg.fogChanged) startFogTransition();
       rebuildFogEffect();
       // Now this scene has a cloud pattern, the flat blind hands over to real fog, which is what
       // gets the session's first map onto fog instead of navy. The cover is already at 1, so only
@@ -206,71 +201,55 @@ function startPlayerVideoMap(msg) {
     mapVideoUrl = srcUrl;
     const video = createPlayerVideoElement(container);
     _playerPendingVideo = video;
-    let settled = false;
-    video.onerror = () => {
-      if (settled) return;
-      settled = true;
+    openMapVideo(srcUrl, video).then(finishPlayerVideo, () => {
       if (_playerPendingVideo === video) _playerPendingVideo = null;
-      video.onerror = null; video.oncanplay = null;
-      video.pause(); video.src = '';
-      if (video.parentNode) video.parentNode.removeChild(video);
       cleanupVideo();
       if (_playerMapLoadEnd(mapGen, msg)) _playerMapFailed();
-    };
-    video.oncanplay = function() {
-      if (settled) return;
-      settled = true;
-      video.onerror = null; video.oncanplay = null;
+    });
 
-      function finishPlayerVideo() {
-        const fogMsg = _playerMapLoadEnd(mapGen, msg);
-        if (!fogMsg) return;
-        _playerMapAskedAgain = false;
-        const extractCanvas = document.createElement('canvas');
-        extractCanvas.width = mapWidth; extractCanvas.height = mapHeight;
-        extractCanvas.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
-        if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
-        mapOffscreen = extractCanvas;
-        // mapVideo has to be live before the texture is built: both
-        // initPlayerMapRegionTexture and the sync tick read it.
-        // ⚠ Pending ends HERE, not at oncanplay: the seek above still reads the source.
-        if (_playerPendingVideo === video) _playerPendingVideo = null;
-        mapVideo = video;
-        // Refresh from the video every rendered frame, driven by the PixiJS render
-        // ticker so it never freezes between viewport changes.
-        var _texVideoTime = -1, _texPanX = NaN, _texPanY = NaN, _texZoom = NaN;
-        pixiStartVideoTextureSync(function() {
-          if (!mapVideo || !playerMapTexCtx || mapVideo.readyState < 2) return;
-          var t = mapVideo.currentTime;
-          // Pan and zoom join the dedup key, because the texture holds a region: on a paused
-          // video the frame never advances and the map would go stale under a moving camera.
-          if (t === _texVideoTime && panX === _texPanX && panY === _texPanY && zoom === _texZoom) return;
-          _texVideoTime = t; _texPanX = panX; _texPanY = panY; _texZoom = zoom;
-          refreshPlayerMapRegion();
-        });
-        attachVideoListeners(video);
-        fitToScreen();
-        const view = fogMsg.view || msg.view;
-        if (playerFollowDM && view) applyView(view);
-        reportPlayerView();
-        // After the camera is settled, so the first texture holds the region the players will
-        // see. Viewport-sized, never map-sized — the same cost on any map, and that figure is
-        // also the per-frame GPU upload.
-        initPlayerMapRegionTexture();
-        loadPlayerFog(fogMsg, !!msg.sceneChange).then(() => {
-          // loadFog already ran rebuildFogEffect(), which syncs the fog pass to the GPU.
-          viewportDirty = true;
-          scheduleRender();
-          startVideoLoop();
-          revealPlayer();
-        });
-      }
-
-      video.onseeked = function() { video.onseeked = null; finishPlayerVideo(); };
-      video.currentTime = 0.001;
-      setTimeout(() => { if (video.onseeked) { video.onseeked = null; finishPlayerVideo(); } }, 2000);
-    };
-    video.src = srcUrl;
+    function finishPlayerVideo() {
+      const fogMsg = _playerMapLoadEnd(mapGen, msg);
+      if (!fogMsg) return;
+      _playerMapAskedAgain = false;
+      const extractCanvas = document.createElement('canvas');
+      extractCanvas.width = mapWidth; extractCanvas.height = mapHeight;
+      extractCanvas.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
+      if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
+      mapOffscreen = extractCanvas;
+      // mapVideo has to be live before the texture is built: both
+      // initPlayerMapRegionTexture and the sync tick read it.
+      // ⚠ Pending ends HERE, not at canplay: openMapVideo's seek still reads the source.
+      if (_playerPendingVideo === video) _playerPendingVideo = null;
+      mapVideo = video;
+      // Refresh from the video every rendered frame, driven by the PixiJS render
+      // ticker so it never freezes between viewport changes.
+      var _texVideoTime = -1, _texPanX = NaN, _texPanY = NaN, _texZoom = NaN;
+      pixiStartVideoTextureSync(function() {
+        if (!mapVideo || !playerMapTexCtx || mapVideo.readyState < 2) return;
+        var t = mapVideo.currentTime;
+        // Pan and zoom join the dedup key, because the texture holds a region: on a paused
+        // video the frame never advances and the map would go stale under a moving camera.
+        if (t === _texVideoTime && panX === _texPanX && panY === _texPanY && zoom === _texZoom) return;
+        _texVideoTime = t; _texPanX = panX; _texPanY = panY; _texZoom = zoom;
+        refreshPlayerMapRegion();
+      });
+      attachVideoListeners(video);
+      fitToScreen();
+      const view = fogMsg.view || msg.view;
+      if (playerFollowDM && view) applyView(view);
+      reportPlayerView();
+      // After the camera is settled, so the first texture holds the region the players will
+      // see. Viewport-sized, never map-sized — the same cost on any map, and that figure is
+      // also the per-frame GPU upload.
+      initPlayerMapRegionTexture();
+      loadPlayerFog(fogMsg, !!msg.sceneChange).then(() => {
+        // loadFog already ran rebuildFogEffect(), which syncs the fog pass to the GPU.
+        viewportDirty = true;
+        scheduleRender();
+        startVideoLoop();
+        revealPlayer();
+      });
+    }
   };
 
   if (window.electronAPI && window.electronAPI.readVideoFile && msg.mapSceneId) {

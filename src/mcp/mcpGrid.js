@@ -4,7 +4,7 @@
 // Effects live in `effects`, lights in `lightShapes`; the two share nextEffectId.
 
 const _mcpSeenNow = s => (_mcpHolder(s.id) === 'here' ? ' The DM has it open and sees the change now.' : '');
-const _mcpFxLabel = (e, i) => 'the effect ' + (i + 1) + ' (' + (e.name || mcpFxName(e.material || 'fire')) + ')';
+const _mcpFxLabel = (e, i) => 'the effect ' + (i + 1) + ' (' + mcpFxName(e.material || 'fire') + ')';
 
 async function _mcpSetGrid(args) {
   const found = _mcpScene(args);
@@ -41,7 +41,7 @@ async function _mcpCreateEffect(args) {
     const id = d.nextEffectId++;
     // A uid now: a closed map's write assigns none, and two laptops' effect 3 would then match as one.
     d.effects.push({ id, uid: esRandomUid(), vertices: r.vertices, ...(r.holes ? { holes: r.holes } : {}), material: mat.material,
-      cornerRadius: 0, name: mcpFxName(mat.material) + ' ' + id });
+      cornerRadius: 0 });
     index = roomHeads(d.effects).length;
   });
   if (edit.no) return edit.no;

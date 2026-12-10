@@ -188,7 +188,7 @@ function _cpInitRooms() {
 
 function _cpInitLights() {
   _cpEl('cp-lights-row').addEventListener('click', () => {
-    if (paneForward('lights-toggle')) { setTimeout(refreshLightsControlUI, 120); return; }
+    if (paneForward('lights-toggle')) return;
     toggleLightsHidden();
   });
   _cpEl('btn-lights-redraw').addEventListener('click', () => {
@@ -208,7 +208,7 @@ function _cpInitCards() {
       message: 'Rooms and lights already drawn stay. Load it again any time.',
       confirmLabel: 'Remove',
       onConfirm: () => {
-        if (paneForward('plan-remove')) { setTimeout(refreshFloorPlanUI, 300); return; }
+        if (paneForward('plan-remove')) return;
         removeFloorPlan();
       },
     });
@@ -228,9 +228,22 @@ function _cpInitCards() {
 }
 
 function refreshLightsControlUI() {
+  _cpTellShell();
   if (!_cpEl('cp-lights-switch')) return;
   _cpSwitch('cp-lights-switch', !paneScope().lightsHidden);
   _cpPaintPlan();
+}
+
+// ⚠ A COLUMN SAYS WHEN ITS CARD WOULD READ DIFFERENTLY: the shell paints its card from the selected column
+// (paneScope), and a forwarded load, removal or toggle lands whenever the column is done. Only on a change, since a
+// light drag ends here every frame.
+let _cpToldShell = null;
+function _cpTellShell() {
+  if (!isPane || parent === window) return;
+  const s = paneScope(), now = [s.lightsHidden, s.hasPlan, s.planRooms, s.planLights, s.planName].join('|');
+  if (now === _cpToldShell) return;
+  _cpToldShell = now;
+  parent.postMessage({ type: 'pane-settings-changed', pane: paneId }, '*');
 }
 
 // The load row with no plan, the card with one; read from the selected column in two-map mode.

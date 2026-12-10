@@ -92,7 +92,6 @@ function vttBuildNodes(edges, snap) {
   const nodes = [];
   const buckets = new Map();
   const key = (ix, iy) => ix + ',' + iy;
-
   const idFor = (p) => {
     const ix = Math.floor(p.x / s), iy = Math.floor(p.y / s);
     for (let dx = -1; dx <= 1; dx++) {
@@ -112,7 +111,6 @@ function vttBuildNodes(edges, snap) {
     buckets.get(k).push(id);
     return id;
   };
-
   const pairs = [];
   for (const [a, b] of edges) {
     const ia = idFor(a), ib = idFor(b);
@@ -181,14 +179,12 @@ function vttWalkFaces(nodes, pairs) {
       .sort((p, q) => p.ang - q.ang)
       .map(e => e.n);
   });
-
   const nextCW = (v, u) => {
     const ring = sorted[v];
     const i = ring.indexOf(u);
     if (i < 0) return u;
     return ring[(i - 1 + ring.length) % ring.length];
   };
-
   const visited = new Set();
   const faces = [];
   for (const [ia, ib] of pairs) {
@@ -334,7 +330,6 @@ function vttCloseGaps(nodes, pairs, maxGap, snap, avoid, pairGap) {
   const byId = new Map(ends.map(e => [e.id, e]));
   const used = new Set();
   const added = [], closed = [];
-
   for (const e of ends) {
     // A mutual pair of loose ends reaches further than a stub reaching for a wall, because
     // it is far better evidence that the two were once joined.
@@ -434,7 +429,6 @@ function vttDoorlessWalls(plan, snap) {
   const pairs = vttSplitAtJunctions(nodes, built.pairs, s);
   const adj = nodes.map(() => []);
   for (const [ia, ib] of pairs) { adj[ia].push(ib); adj[ib].push(ia); }
-
   const comp = new Array(nodes.length).fill(-1);
   let nc = 0;
   for (let i = 0; i < nodes.length; i++) {
@@ -447,7 +441,6 @@ function vttDoorlessWalls(plan, snap) {
     }
     nc++;
   }
-
   const doors = [];
   for (const p of ((plan && plan.portals) || [])) {
     if (!p || !Array.isArray(p.bounds)) continue;
@@ -500,11 +493,9 @@ function vttDerivePlan(plan, opts) {
   // and uniformly displaced — silent on a zero-origin export, wrong on any other.
   const ox = Number(res.map_origin && res.map_origin.x) || 0;
   const oy = Number(res.map_origin && res.map_origin.y) || 0;
-
   const snap = o.nodeSnap == null ? VTT_NODE_SNAP : o.nodeSnap;
   const edges = vttCollectEdges(plan);
   if (!edges.length) return empty;
-
   const { nodes, pairs: rawPairs } = vttBuildNodes(edges, snap);
   // ⚠ THE DOORLESS WALLS ARE NEEDED BEFORE CLOSING, not just after it. They are what a wall
   // stub must not bridge into, and a bridge into rock costs the room it belonged to.
@@ -538,7 +529,6 @@ function vttDerivePlan(plan, opts) {
     // buildings, and then the smaller building's boundary outranks a real room.
     (area > 0 ? rooms : boundaries).push(ring);
   }
-
   // Spatially ordered so the numbering is predictable: rows down the map, then
   // left-to-right inside each row.
   const rowH = o.rowBucket == null ? VTT_ROW_BUCKET : o.rowBucket;
@@ -608,12 +598,22 @@ function vttScaleRooms(rooms, mapWidth, srcW) {
   return list.map(r => r.map(p => ({ x: p.x * k, y: p.y * k })));
 }
 
+// The plan as stored: only the keys Evermist reads, never a Universal VTT file's embedded `image` (often tens of MB).
+// ⚠ A key a reader starts to use joins VTT_PLAN_KEYS first. A text that does not parse, or holds no other key, comes back.
+const VTT_PLAN_KEYS = ['format', 'resolution', 'line_of_sight', 'portals', 'lights'];
+function vttCompactPlanText(text, parsed) {
+  let p = parsed;
+  if (p === undefined) { try { p = JSON.parse(text); } catch (_) { return text; } }
+  if (!p || typeof p !== 'object' || Object.keys(p).every(k => VTT_PLAN_KEYS.includes(k))) return text;
+  return JSON.stringify(Object.fromEntries(VTT_PLAN_KEYS.filter(k => p[k] !== undefined).map(k => [k, p[k]])));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     vttCollectEdges, vttPortalMidpoints, vttBuildNodes, vttSplitAtJunctions, vttWalkFaces,
     vttCleanRing, vttSignedArea, vttProjectToSegment,
     vttLooseEnds, vttCloseGaps, vttFindOpenWalls,
-    vttDoorlessWalls, vttRingOnDoorlessWall, vttDerivePlan, vttScaleRooms,
+    vttDoorlessWalls, vttRingOnDoorlessWall, vttDerivePlan, vttScaleRooms, vttCompactPlanText,
     VTT_NODE_SNAP, VTT_COLLINEAR_EPS, VTT_MIN_FACE_AREA,
     VTT_CLOSE_GAP_MAX, VTT_CLOSE_PAIR_MAX, VTT_OPEN_WALL_MAX_GAP, VTT_ROW_BUCKET,
   };

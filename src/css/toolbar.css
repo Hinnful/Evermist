@@ -69,8 +69,8 @@
     gap: 2px;
   }
   /* ⚠ ONLY THESE FOUR HIDE THEMSELVES, and only until init. updateContextPanels() writes an
-     inline display on exactly this list; a group not on it — #material-row — must not start
-     hidden, because nothing will ever turn it back on. */
+     inline display on exactly this list; a group not on it must not start hidden, because
+     nothing will ever turn it back on. */
   #ctx-rooms, #ctx-effects, #ctx-door, #ctx-presets, #panel-brush-bottom, #fx-aids, #fx-shapes, #edit-row, #er-done-grp { display: none; }
   /* Every row sits centred over the bar (#tools-wrapper centres both) and points at no tool. Effects mode and an open
      edit frame it (modeFrame.js): a canvas under the row and the bar, and the row's border in the frame's colour. */
@@ -152,10 +152,6 @@
   }
   #gridcal-hud #gridcal-hint { text-box: trim-both cap alphabetic; }
   #gridcal-done { flex: none; min-width: 62px; }
-  /* A material button is a stock .mode-btn with a plain SVG glyph, exactly like the fog trio it
-     stands in for: grey at rest, bare blue when picked, no box of its own. It used to hold a
-     canvas painted with the real material, which drew a rounded box inside the button inside the
-     row's pill - three nested boxes. No .mat-btn styling of its own is needed or wanted. */
 
   /* The typed corner radius floats beside a corner's circle, the Room tab's old field lifted onto
      the map. ⚠ position:fixed + zoom, so only _rpScreenToStyle() places it. The blue one-corner

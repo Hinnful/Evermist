@@ -132,13 +132,13 @@ describe('esSeen and esStampRecords - places and roads', () => {
 });
 
 describe('esStamp - deletion records', () => {
-  it('keeps the newest 300 deletions and drops the oldest', () => {
-    const goneRooms = {};
-    for (let i = 0; i < 300; i++) goneRooms['g' + i] = i + 1;
+  it('keeps the newest ES_GONE_MAX deletions and drops the oldest', () => {
+    const goneRooms = {}, M = E.ES_GONE_MAX;
+    for (let i = 0; i < M; i++) goneRooms['g' + i] = i + 1;
     const rec = scene([room(1)], { edits: { goneRooms } });
-    const st = E.esStamp(E.esSnapshot(rec), scene([]), 1000, false);
-    assert.equal(Object.keys(st.goneRooms).length, 300);
-    assert.equal(st.goneRooms['legacy-1'], 1000);
+    const st = E.esStamp(E.esSnapshot(rec), scene([]), M * 10, false);
+    assert.equal(Object.keys(st.goneRooms).length, M);
+    assert.equal(st.goneRooms['legacy-1'], M * 10);
     assert.equal(st.goneRooms.g0, undefined);
     assert.equal(st.goneRooms.g1, 2);
   });

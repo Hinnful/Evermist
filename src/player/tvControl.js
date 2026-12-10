@@ -42,7 +42,7 @@ let _tvSetupDd = false;      // its screen list is open
 let _tvSetupBusy = false;    // it is flying into the ··· button
 let _tvHot = false;          // the ··· button glows for a moment after it
 let _tvScreenPick = null;    // before the map is live: a display id, 'window', or null for the default
-let _tvWantFull = false;     // before the map is live: the window opens fullscreen
+let _tvWantFull = false;     // the window opens fullscreen: set in TV setup, or as Stop showing left it
 let _tvFullAsk = false;      // a window just opened is to go fullscreen once it reports loaded
 
 const _tvEl = id => document.getElementById(id);
@@ -131,7 +131,7 @@ function _tvGoLive(display) {
 }
 
 function _tvStop() {
-  if (_tvLive()) _tvLegacy('btn-player');
+  if (_tvLive()) { if (_tvRoute === 'window' && _tvCanPlace) _tvWantFull = !!paneScope().playerIsFullscreen; _tvLegacy('btn-player'); }
   _tvRoute = null;
   _tvScreenId = null;
   tvRefresh();
@@ -503,7 +503,7 @@ function _tvPill() {
     const word = t('Send');
     const send = _tvB({ over: true, cls: 'sd', title: word + ' - ' + t('Send your changes to the TV'), icon: _tvIcon(TV_ICON.send), label: _tvFit >= 2 ? undefined : word },
       () => _tvLegacy('btn-send'));
-    if (playerUnsent) send.append(_tvMake('span', 'unsent'));
+    if (tvUnsent()) send.append(_tvMake('span', 'unsent'));
     parts.push(send);
   }
   const stop = _tvFit >= 3 ? t('Stop') : t('Stop showing');

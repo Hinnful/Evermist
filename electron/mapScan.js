@@ -93,4 +93,4 @@ async function readMapFiles(p, opts) {
   return out;
 }
 
-module.exports = { findMapFiles, listMapFolder, readMapFiles, MAX_RESULTS, MAX_FOLDER_FILES };
+module.exports = { findMapFiles, listMapFolder, readMapFiles };

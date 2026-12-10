@@ -6,7 +6,7 @@
 function searchActionWord(row) {
   const e = row.entry;
   if (e.kind === 'monster') return t('Stat block');
-  if (e.kind === 'campaign' || row.rank === SP_NOTE || e.kind === 'faction' || e.kind === 'lore') return t('Show notes');
+  if (e.kind === 'campaign' || row.rank === SP_NOTE || neIsEntryKind(e.kind)) return t('Show notes');
   if (e.kind === 'map') return autoSync && !sceneOnTv(e.id) && !(currentScene && currentScene.id === e.id) ? t('Open and send') : t('Open');
   return t({ room: 'Open map', place: 'Show on Campaign', road: 'Show on Campaign', monster: 'Stat block', fight: 'Fight table', music: 'Pick track', picture: 'Open picture' }[e.kind]);
 }
@@ -34,6 +34,9 @@ async function _srGoScene(id, after) {
   }
   if (worldMapOpen && !after) { worldMapOpenScene(id); return; }
   await switchScene(id).catch(err => console.error('switchScene failed:', err));
+  // ⚠ A switch another open superseded, or one that failed, resolves too: room ids are per map, so `after` runs
+  // only on the map it was meant for.
+  if (!currentScene || currentScene.id !== id) return;
   if (worldMapOpen) worldMapHide();
   if (after) after();
 }
@@ -95,7 +98,7 @@ function searchPick(row) {
   else if (e.kind === 'road') _srRoad(e.id, notes);
   else if (e.kind === 'campaign') _srCampaign();
   else if (e.kind === 'monster') neOpen(e.key, { kind: 'monster', id: e.id });
-  else if (e.kind === 'faction' || e.kind === 'lore') notesShow({ kind: 'entry', id: e.id });
+  else if (neIsEntryKind(e.kind)) notesShow({ kind: 'entry', id: e.id });
   else if (e.kind === 'fight') { cbSetOpen(true); _cfSwitch(e.id); }
   else if (e.kind === 'music') { dockOpen('music'); musicPickTrack(e.id); }
   else if (e.kind === 'picture') { dockOpen('gallery'); galleryPickPicture(e.id); }

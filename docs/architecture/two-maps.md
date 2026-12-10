@@ -31,9 +31,9 @@ different map, and one Player window on the TV showing both.
   survives the switch. Two windows was the first shape and it cannot work: Windows gives one
   fullscreen window per display, so a pair on one TV would show two title bars and the desktop
   behind them. The shell is `stage.html`, and it owns only the split and the chasm.
-- **The chasm is the seam between the two floors on the TV**: a dark band with each floor's own
-  fog colour bleeding into it, embers drifting up through it and a faint seam of light down its
-  centre. Its numbers are fixed in `stage.js` with no UI over them, the way the fire effect's
+- **The chasm is the seam between the two floors on the TV**: a dark band with one fixed blue
+  (`#3a3a8c`) bleeding into it from both sides, whatever each floor's fog theme, embers drifting up
+  through it and a faint seam of light down its centre. Its numbers are fixed in `stage.js` with no UI over them, the way the fire effect's
   look is fixed in `effects.js`.
 - **The second column opens empty and waits to be picked.** Pressing the toggle splits the map
   area and opens the world map with the empty column selected, so the next double-click fills it.

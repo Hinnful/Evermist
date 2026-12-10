@@ -55,6 +55,16 @@ function mcpMusicWouldDelete(name) {
   return 'Would delete the track "' + name + '" from the music library. Nothing was deleted. Tell the DM what goes and, on their yes, call again with confirmed: true.';
 }
 
+const MCP_MUSIC_RESUME_MS = 30 * 60000;
+
+// The tracks a download Claude started still owes after the page reloaded: `saved` is { at, entries, current } as it
+// was last written, `have` the video ids in the library. The one in flight at the reload is left out: main goes on
+// fetching it, and a second fetch of one id would write into the same file. A saved job past MCP_MUSIC_RESUME_MS is dropped.
+function mcpMusicResume(saved, have, now) {
+  if (!saved || !Array.isArray(saved.entries) || !(now - saved.at < MCP_MUSIC_RESUME_MS)) return [];
+  return saved.entries.filter(e => e && typeof e.id === 'string' && e.id !== saved.current && !have[e.id]);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { MCP_MUSIC_MAX, mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick, mcpMusicWouldDelete };
+  module.exports = { MCP_MUSIC_MAX, mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick, mcpMusicWouldDelete, mcpMusicResume };
 }

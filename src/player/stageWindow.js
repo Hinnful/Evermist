@@ -56,6 +56,8 @@ function toggleStageWindow() {
   if (window.electronAPI && window.electronAPI.playerReveal) {
     window.electronAPI.playerReveal(playerWindowName());
   }
+  // ⚠ A warm shell's fullscreen report was dropped too; a stale value inverts the controls.
+  try { playerIsFullscreen = !!_stageWindow.stageIsFullScreen(); } catch (e) { playerIsFullscreen = false; }
   // ⚠ A warm shell announced itself while _stageWindow was still null, so its `stage-ready` was
   // dropped by the handler's source check and nothing sends a second one. A shell opened cold
   // finds no halves here and is bound by that message instead.
@@ -68,6 +70,7 @@ function closeStageWindow() {
   const dying = _stageWindow;
   if (stageIsOpen()) _stageWindow.close();
   _stageWindow = null;
+  playerIsFullscreen = false;
   if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
   prewarmStageAfter(dying);   // the next press should be as fast as this one was
 }
@@ -106,8 +109,7 @@ function bindStageHalves() {
   // Once per shell document, told apart by its own function: every resend replays the dissolve.
   if (_stagePictureShell !== _stageWindow.stageFrameWindow) {
     _stagePictureShell = _stageWindow.stageFrameWindow;
-    galleryResend();
-    initiativeTvResend();
+    tvOverlaysResend();
   }
   if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
 }

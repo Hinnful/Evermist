@@ -7,7 +7,6 @@ require('../src/fog/themes/blood.js');
 require('../src/fog/themes/toxic.js');
 require('../src/fog/themes/ice.js');
 require('../src/fog/themes/fire.js');
-const { parseSceneFogSettings } = require('../src/fog/fogColor.js');
 global.esWithUids = require('../src/scenes/editStamps.js').esWithUids;
 const E = require('../src/scenes/editStamps.js');
 const TP = require('../src/scenes/transferPlan.js');
@@ -26,15 +25,10 @@ describe('fogThemeNormalize', () => {
 });
 
 describe('a saved map\'s fog theme', () => {
-  // This release leaves fogColor.js as it was, so its reader IS the previous release's.
-  const rec = { fogTheme: 'ice', fogSettings: { pickedHex: '#c02020', tintAlpha: 0.6, anim: { enabled: true, speed: 0.4, drift: 0.3, morph: 0.12, warpStr: 0.08, warpRad: 0.05, pulse: 0.1 } } };
-  const DEF = { hex: '#3a3a8c', alpha: 0.18, anim: { enabled: true, speed: 1, drift: 1, morph: 0.35, warpStr: 0.15, warpRad: 0.08, pulse: 0.3 } };
-  it('leaves the old settings readable by the previous release, so /rollback keeps a custom colour', () => {
-    const before = parseSceneFogSettings(rec, DEF);
-    assert.equal(before.hex, '#c02020');
-    assert.equal(before.alpha, 0.6);
-    assert.equal(before.anim.speed, 0.4);
-    assert.deepEqual(parseSceneFogSettings({ ...rec, fogTheme: undefined }, DEF), before);
+  // The previous release reads its custom colour from fogSettings, so the record carries it untouched.
+  const rec = { id: 'a', fogTheme: 'ice', fogSettings: { pickedHex: '#c02020', tintAlpha: 0.6, anim: { enabled: true, speed: 0.4 } } };
+  it('leaves the old settings on the record untouched, so /rollback keeps a custom colour', () => {
+    assert.deepEqual(sceneBackupMeta(rec, '.jpg', 'image/jpeg', []).fogSettings, rec.fogSettings);
   });
   it('goes into a backup', () => {
     assert.equal(sceneBackupMeta({ id: 'a', fogTheme: 'ice' }, '.jpg', 'image/jpeg', []).fogTheme, 'ice');

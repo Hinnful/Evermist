@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick } = require('../src/mcp/mcpMusicPlan.js');
+const { mcpMusicFind, mcpMusicOne, mcpMusicGroupName, mcpMusicPick, mcpMusicResume } = require('../src/mcp/mcpMusicPlan.js');
 
 const tracks = [
   { name: 'Tavern Song [abcdefghijk].m4a', display: 'Tavern Song' },
@@ -56,3 +56,14 @@ describe('mcpMusicPick', () => {
   });
 });
 
+
+describe('mcpMusicResume', () => {
+  const saved = { at: 1000, current: 'id1', entries: entries(15).slice(1) };
+  it('owes every track not yet started after a reload, leaving the one main still fetches and the ones that landed', () => {
+    assert.deepEqual(mcpMusicResume(saved, { id2: true }, 2000).map(e => e.id), entries(15).slice(3).map(e => e.id));
+  });
+  it('drops a job saved too long ago, and owes nothing without one', () => {
+    assert.deepEqual(mcpMusicResume(saved, {}, 1000 + 31 * 60000), []);
+    assert.deepEqual(mcpMusicResume(null, {}, 0), []);
+  });
+});

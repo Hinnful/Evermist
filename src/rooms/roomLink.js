@@ -35,7 +35,7 @@ function paneApplyRoomEdit(m) {
     _rpEl(m.op === 'name' ? 'rp-name' : 'rp-desc').value = m.value;
     if (m.op === 'name') _rpCommitName(); else _rpCommitDesc();
   } else if (m.op === 'mode') setPolygonMode(room.id, m.mode);
-  else if (m.op === 'delete') deleteSelectedPolygon();
+  else if (m.op === 'delete') deleteRoomById(room.id);
   else if (m.op === 'entry') applyModuleEntryToRoom(m.entry);
   drawCursor(lastScreenX, lastScreenY);
 }

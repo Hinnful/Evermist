@@ -12,6 +12,7 @@ const MU_SPINNER_AFTER_MS = 1000;
 let _muLookup = null;      // { title, entries: [...] }
 let _muPicked = new Set(); // video ids ticked for download
 let _muQueue = [];
+let _muBatch = [];         // every track the running download took on, a link pasted during it included
 let _muQueueTotal = 0;     // what the pill's progress line is a fraction of
 let _muBusy = false;
 let _muProgress = {};
@@ -106,19 +107,21 @@ async function _muDoLookup() {
   if (!field) return;
   const parsed = parseMusicUrl(field.value);
   const token = ++_muLookupToken;
+  // ⚠ A LINK PASTED WHILE A DOWNLOAD RUNS JOINS ITS QUEUE. The list keeps the running rows, whose progress and
+  // failures the DM is still waiting to see.
+  const queue = _muBusy;
 
   if (!parsed.mode) {
     _muSpin(false);
-    _muLookup = null;
-    _muPicked.clear();
     const typed = !!field.value.trim();
-    _muSetStatus(typed ? 'That is not a link this can read. Paste a YouTube video or playlist address.' : '', typed);
+    if (!queue) { _muLookup = null; _muPicked.clear(); }
+    _muSetStatus(typed ? 'That is not a link this can read. Paste a YouTube video or playlist address.' : queue ? 'Downloading…' : '', typed);
     _muRenderLookup();
     return;
   }
 
   _muSpin(true);
-  _muSetStatus(parsed.mode === 'playlist' ? 'Reading the playlist…' : 'Reading the video…');
+  if (!queue) _muSetStatus(parsed.mode === 'playlist' ? 'Reading the playlist…' : 'Reading the video…');
   try {
     const id = parsed.mode === 'playlist' ? parsed.playlistId : parsed.videoId;
     const res = await window.electronAPI.musicLookup(parsed.mode, id, parsed.url);
@@ -129,6 +132,7 @@ async function _muDoLookup() {
       id: e.id, title: e.title, duration: e.duration, size: e.size, url: e.url,
       have: !!have[e.id],
     }));
+    if (queue || _muBusy) { _muSpin(false); _muQueueMore(entries); return; }
     _muLookup = { title: (res && res.title) || '', entries: entries };
     _muPicked.clear();
     // A single video is the one thing a video link asks for, so it arrives ticked.
@@ -136,12 +140,27 @@ async function _muDoLookup() {
     _muSetStatus('');
   } catch (err) {
     if (token !== _muLookupToken) return;
-    _muLookup = null;
-    _muPicked.clear();
+    if (!queue && !_muBusy) { _muLookup = null; _muPicked.clear(); }
     _muSetStatus((err && err.message) || String(err), true);
   }
   _muSpin(false);
   _muRenderLookup();
+}
+
+// The tracks behind a link pasted during a download, listed under its rows and downloaded after them. A queue that
+// ended while the link was read starts again, and its report still counts the run before.
+function _muQueueMore(entries) {
+  const more = musicQueueMore(_muLookup ? _muLookup.entries : [], entries);
+  if (!_muLookup) _muLookup = { title: '', entries: [] };
+  _muLookup.entries.push(...more);
+  for (const e of more) _muPicked.add(e.id);
+  _muQueue.push(...more);
+  _muBatch.push(...more);
+  _muQueueTotal += more.length;
+  if (_muBusy || !more.length) { _muRenderLookup(); return; }
+  _muBusy = true;
+  _muSetStatus('Downloading…');
+  _muQueueStep();
 }
 
 // Every entry that could still be downloaded. Select all means these, and nothing else.
@@ -251,6 +270,7 @@ function _muStartDownloads() {
   if (_muBusy || !_muLookup) return;
   _muQueue = _muLookup.entries.filter(e => _muPicked.has(e.id));
   if (!_muQueue.length) return;
+  _muBatch = _muQueue.slice();
   _muBusy = true;
   _muQueueTotal = _muQueue.length;
   _muSetStatus('Downloading…');
@@ -276,9 +296,9 @@ async function _muQueueStep() {
     _muBusy = false;
     _muQueueTotal = 0;
     _muPushProgress();
-    const failed = _muLookup ? _muLookup.entries.filter(e => e.failed) : [];
+    const failed = musicFailedTitles(_muBatch);
     _muSetStatus(failed.length
-      ? t.plural(failed.length, '{n} track failed', '{n} tracks failed') + ', ' + t('hover a row for the reason')
+      ? t.plural(failed.length, '{n} track failed', '{n} tracks failed') + ', ' + t('hover a row for the reason') + ': ' + failed.join(', ')
       : 'Done.', failed.length > 0);
     _muRefreshTracks();
     _muRenderLookup();

@@ -68,7 +68,7 @@ function _clipCommit(listName, toShroud) {
     return;
   }
   rebuildFogFromPolygons();
-  startFogTransition(toShroud);
+  startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();

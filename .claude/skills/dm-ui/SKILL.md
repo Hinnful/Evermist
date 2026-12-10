@@ -155,7 +155,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   lends them the world's camera for one synchronous call. Rounding circles, corner points, Ctrl+drag
   bends, curve handles, the scaling box and Escape's levels are therefore the room's. A change to that code
   must keep working with `worldMapOpen` true, and `pushUndo`, `commitShapeDrag`, `persistShapeEdit` and
-  `deletePolygonById` each stand down for the places.
+  `deleteShapesById` each stand down for the places.
 - **The room's overlay canvas rides above the layer** (`body.world #cursor-canvas`) and paints the places,
   so a polygon is drawn at every zoom.
 - **Drawing a place is an addition to dragging.** A scene dropped on a loose scene still makes a place, as
@@ -353,7 +353,7 @@ slider** (`.cp-slider`'s markup, never a styled native range).
 - **Music opens on a player**: a round play/pause, the track, level bars, the state line, the
   volume slider and the download bar. Pause keeps the position.
 - **Sounds open on their volume slider and a card** naming what plays, with a round stop-all button (grey when
-  nothing plays), then the rows. Left click plays one more copy, right click stops the newest; ×N and the draining bar stay.
+  nothing plays), then the rows. Left click plays one more copy; right click opens its ⋯ menu, whose first row stops it while it plays; ×N and the draining bar stay.
 - **One list pattern for Music, Sounds and Pictures** (`libraryList.js`): a "+ Add" word button in the header (never a bare +);
   a ⋯ on the item under the pointer holds Rename, Move to group, Delete; Ctrl+R renames, F2 does not; drag reorders with a blue
   line and a hold over another's middle groups the two; a group's ⋯ holds Rename and Ungroup. A folder-plus button in the header makes an empty group

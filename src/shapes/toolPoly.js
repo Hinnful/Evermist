@@ -45,7 +45,8 @@ function closeActivePolygon(e) {
   const verts = activePolygon.vertices;
   const mode  = activePolygon.mode;
   activePolygon = null;
-  const shape = commitClosedShape(verts, repairNow(e));
+  // ⚠ IT LANDS IN THE FOG IT WAS STARTED IN, the colour the preview drew it in, whatever cloud was picked since.
+  const shape = commitClosedShape(verts, repairNow(e), mode);
   drawCursor(null, null);
   // The polygon tool settles its own fog below rather than going through toolMouseUp's block,
   // so the flag that block reads must not be left set for the next release to act on.
@@ -57,7 +58,7 @@ function closeActivePolygon(e) {
   // ⚠ REBUILD FROM EVERY ROOM, NEVER PAINT THIS ONE ON TOP. The new room sits after any room it
   // contains, so a hidden room inside a revealed polygon must stay fogged; painting over clears it.
   rebuildFogFromPolygons();
-  startFogTransition(mode === 'shroud');
+  startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();

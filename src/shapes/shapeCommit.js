@@ -30,12 +30,11 @@ function findActiveShape() {
 }
 
 // ⚠ WHILE THE WORLD MAP IS UP the three below act on its places, never on the room or the fog.
-// Live feedback mid-drag. A room's geometry IS the fog stencil, so it rebuilds; an effect only
-// has to tell its own render path, and must never touch the fog.
+// Live feedback mid-drag. An effect tells its own render path. ⚠ A ROOM'S FOG WAITS FOR THE RELEASE: the DM's grey
+// shows the blurred mask, which only commitShapeDrag and persistShapeEdit rebuild, so a rebuild per move was never seen.
 function shapeGeometryChanged() {
   if (worldMapOpen) { worldMapDrawOverlay(); return; }
-  if (placeMode !== 'rooms') { shapeListChanged(placeMode); return; }
-  rebuildFogFromPolygons();
+  if (placeMode !== 'rooms') shapeListChanged(placeMode);
 }
 
 // THE ONE RELEASE PATH for a room or effect drag. It does NOT stop a running crossfade:
@@ -47,7 +46,6 @@ function commitShapeDrag(copyId) {
     const room = piecesOf(polygons, copy);
     polygons = polygons.filter(p => !room.includes(p));
     for (const p of room) polygons.splice(layerInsertIndex(polygons, p, gridSize), 0, p);
-    rebuildFogFromPolygons();
   }
   if (placeMode !== 'rooms') {
     shapeListChanged(placeMode);
@@ -56,7 +54,8 @@ function commitShapeDrag(copyId) {
     scheduleRender();
     return;
   }
-  startFogTransition(findActiveShape()?.mode === 'shroud');
+  rebuildFogChanged();
+  startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();
@@ -72,13 +71,14 @@ function persistShapeEdit() {
     scheduleAutoSave();
     return;
   }
+  rebuildFogChanged();
   rebuildFogEffect();
   scheduleAutoSync();
 }
 
 // A freshly drawn rectangle, circle or polygon, landed in whichever list the mode names. One set
 // of editing paths serves both: the records differ only in a fog `mode` against a `material`.
-function commitDrawnShape(verts) {
+function commitDrawnShape(verts, mode = tool) {
   let rec;
   if (placeMode === 'effects') {
     rec = currentMaterial === 'light' ? addLightShape(verts) : addEffect(verts);
@@ -88,7 +88,7 @@ function commitDrawnShape(verts) {
     fogModifiedThisStroke = true;
     const touches = polygons.some(s => s.vertices && s.vertices.length >= 3 && shapesOverlap(s, verts));
     const pid = nextPolygonId++;
-    rec = { id: pid, vertices: verts, mode: tool, cornerRadius: 0, name: t('Room {n}', { n: pid }) };
+    rec = { id: pid, vertices: verts, mode, cornerRadius: 0, name: t('Room {n}', { n: pid }) };
     polygons.splice(layerInsertIndex(polygons, verts, gridSize), 0, rec);
     hintsRoomsDone();
     hintsRoomDrawn(rec, touches);
@@ -146,11 +146,15 @@ function shapePlanApplied(list, plan, mode, newId) {
   const drop = new Set();
   const extras = new Map();
   const rooms = [];
-  let lostDoors = 0;
+  const lost = new Set(), placed = new Set();
+  // ⚠ Matched before any group writes: picked booleans hand every group the same detail, which the first group's
+  // records are part of, and a door counts as gone only when no group placed it.
+  const kept = plan.map(g => g.pieces.length ? restoreGroupDetail(g.detail || g.shapes, g.pieces) : null);
+  for (const k of kept) if (k) { for (const d of k.lostDoors) lost.add(d); for (const d of k.placedDoors) placed.add(d); }
   // `kind` makes a group room-aware (roomPieces.js): 'link' makes every extra a piece of the base's room, or of `joinTo`'s,
   // which the base joins; 'split' makes every record of the room a room of its own. Without it the extras are rooms of
   // their own, as for a light. The head is never dropped while its room survives; a head that goes hands the room on.
-  for (const g of plan) {
+  plan.forEach((g, gi) => {
     const kind = g.kind && !g.shapes[0].light ? g.kind : null;
     let shapes = g.shapes;
     const h0 = kind ? roomHeadOf(list, shapes[0]) : shapes[0];
@@ -158,12 +162,11 @@ function shapePlanApplied(list, plan, mode, newId) {
     const base = shapes[0], head = kind ? roomHeadOf(list, base) : base;
     for (let i = 1; i < shapes.length; i++) drop.add(shapes[i].id);
     if (kind) rooms.push({ g, kind, head, base, mine: [] });
-    if (!g.pieces.length) { drop.add(base.id); continue; }
+    if (!g.pieces.length) { drop.add(base.id); return; }
     // Curves, corner radii and doors are CARRIED, not dropped: shapeDetail.js matches the
     // library's answer back onto the walls it came from, and counts the doors left with no wall.
-    const kept = restoreGroupDetail(g.detail || g.shapes, g.pieces);
-    lostDoors += kept.droppedDoors;
-    let parts = kept.pieces.length ? kept.pieces : g.pieces.map(p => ({ vertices: p.verts, holes: p.holes }));
+    const k = kept[gi];
+    let parts = k.pieces.length ? k.pieces : g.pieces.map(p => ({ vertices: p.verts, holes: p.holes }));
     // A split's largest part keeps the record, so its id stays with the room's name.
     if (kind === 'split') { const big = largestPiece(parts); parts = [big, ...parts.filter(p => p !== big)]; }
     applyPieceToShape(base, parts[0]);
@@ -180,10 +183,12 @@ function shapePlanApplied(list, plan, mode, newId) {
     if (kind === 'link') { const uid = ensureRoomUid(holder); for (const m of mine) m.pieceOf = uid; }
     if (kind) rooms[rooms.length - 1].mine = mine;
     extras.set(base, mine);
-  }
+  });
   const out = [];
   for (const s of list) if (!drop.has(s.id)) out.push(s, ...(extras.get(s) || []));
   _planRooms(list, out, rooms, mode);
+  let lostDoors = 0;
+  for (const d of lost) if (!placed.has(d)) lostDoors++;
   return { list: out, drop, lostDoors };
 }
 
@@ -267,8 +272,8 @@ function commitShapeOpFog(toShroud) {
     scheduleRender();
     return;
   }
-  rebuildFogFromPolygons();
-  if (toShroud !== null) startFogTransition(toShroud);
+  rebuildFogChanged();
+  if (toShroud !== null) startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();
@@ -431,10 +436,10 @@ function editedRoom() {
 // repairKeys.js): 'new' makes a record; the three repairs make none, and an armed one stays armed.
 // ⚠ RETURNS NULL FOR EVERY OP BUT 'new', a refusal included, so no caller may reach into it.
 // A repair also takes a { vertices, holes } record (a Ring size); 'new' takes a point list only.
-function commitClosedShape(verts, op) {
+function commitClosedShape(verts, op, mode) {
   const as = op || shapeOp;
   if (as !== 'split' && Array.isArray(verts) && editedRoom()) { joinPieceToPicked(verts, as === 'trim' ? 'trim' : 'join'); return null; }
-  if (as === 'new') return commitDrawnShape(verts);
+  if (as === 'new') return commitDrawnShape(verts, mode);
   clearShapeSelection();
   commitShapeOp(verts, as);
   return null;

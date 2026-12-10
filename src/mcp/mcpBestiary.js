@@ -13,6 +13,16 @@ function _mcpDropEntries(ids) {
   bestiaryRender();
 }
 
+// The monsters Claude added, as it left them (id → mcpBlockLeft), for the undo to compare with.
+const _mcpBlocksLeft = ids => Object.fromEntries(ids.filter(id => cbState.blocks[id]).map(id => [id, mcpBlockLeft(cbState.blocks[id])]));
+
+// The undo of an add, refused with its step kept when the DM changed a monster since: the bestiary has no Trash.
+function _mcpDropUnchanged(left) {
+  const changed = mcpBlocksChanged(cbState.blocks, left);
+  if (changed.length) throw Object.assign(new Error('Not undone: the DM has changed ' + changed.map(n => '"' + n + '"').join(', ') + ' in the bestiary since Claude added it, and undoing would erase that too. The DM can delete it by hand.'), { mcpKeep: true });
+  _mcpDropEntries(Object.keys(left));
+}
+
 function _mcpReadStatBlock(args) {
   const q = String(args.name || '').trim().toLowerCase();
   const hits = Object.values(cbState.blocks).filter(b => String(b.name || '').toLowerCase() === q
@@ -53,7 +63,8 @@ function _mcpDuplicateMonster(args) {
   cbState.blocks[id] = made.entry;
   if (!cbSave(true)) { delete cbState.blocks[id]; return _mcpNo('Nothing was added: Evermist\'s storage is full.'); }
   bestiaryRender();
-  return mcpDone('copied the monster "' + found.entry.name + '"', async () => _mcpDropEntries([id]), 'Copied "' + found.entry.name + '" as "' + made.entry.name + '" in the bestiary.');
+  const left = _mcpBlocksLeft([id]);
+  return mcpDone('copied the monster "' + found.entry.name + '"', async () => _mcpDropUnchanged(left), 'Copied "' + found.entry.name + '" as "' + made.entry.name + '" in the bestiary.');
 }
 
 function _mcpDeleteMonster(args) {
@@ -74,11 +85,11 @@ function _mcpAddMonster(args) {
   const unclean = statBlockUnclean(parsed);
   if (unclean) return _mcpNo('The stat block could not be read cleanly (' + unclean + '), so nothing was added. Check the text and send it again.');
   const source = _mcpMonsterSource(args);
-  const res = cbAddBlocks([parsed], source);
+  const res = cbAddBlocks(statBlockTypes(parsed), source);   // one monster per type, as the book import reads it
   if (res.failed) return _mcpNo('Nothing was added: Evermist\'s storage is full.');
   if (!res.added.length) return _mcpNo('"' + parsed.name + '" is already in the bestiary under the source "' + source + '". Use another source to add it as a separate entry.');
-  const ids = res.added.map(e => e.id);
-  return mcpDone('added the monster "' + parsed.name + '" to the bestiary', async () => _mcpDropEntries(ids), 'Added "' + parsed.name + '" (CR ' + parsed.cr + ') to the bestiary, source "' + source + '".');
+  const left = _mcpBlocksLeft(res.added.map(e => e.id));
+  return mcpDone('added the monster "' + parsed.name + '" to the bestiary', async () => _mcpDropUnchanged(left), 'Added "' + parsed.name + '" (CR ' + parsed.cr + ') to the bestiary, source "' + source + '".');
 }
 
 // Each link is a monster's own page, read by the same fetch and parser as the bestiary's link box.
@@ -86,7 +97,7 @@ async function _mcpImportLinks(urls) {
   const ids = [], failed = [];
   for (const url of urls.slice(0, MCP_MAX_LINKS)) {
     const r = await _cbReadLink(String(url));
-    if (r.id) ids.push(r.id); else failed.push(url + ': ' + r.why);
+    if (r.ids) ids.push(...r.ids); else failed.push(url + ': ' + r.why);
   }
   if (ids.length) bestiaryMarkNew(ids);
   return { ids, said: ids.length + ' monster(s) from ' + urls.slice(0, MCP_MAX_LINKS).length + ' link(s).', failed };
@@ -125,7 +136,8 @@ async function _mcpImportMonsters(args) {
   const r = args.path ? await (/\.json$/i.test(String(args.path)) ? _mcpImportExport : _mcpImportBook)(String(args.path)) : await _mcpImportLinks(urls);
   const notes = r.failed.length ? ' ' + r.failed.join(' ') : '';
   if (!r.ids.length) return _mcpNo('Nothing was added.' + notes);
-  return mcpDone('imported ' + r.ids.length + ' monster(s) into the bestiary', async () => _mcpDropEntries(r.ids), 'Added ' + r.said + notes);
+  const left = _mcpBlocksLeft(r.ids);
+  return mcpDone('imported ' + r.ids.length + ' monster(s) into the bestiary', async () => _mcpDropUnchanged(left), 'Added ' + r.said + notes);
 }
 
 const MCP_BESTIARY_TOOLS = { read_stat_block: _mcpReadStatBlock, add_monster: _mcpAddMonster, edit_monster: _mcpEditMonster,

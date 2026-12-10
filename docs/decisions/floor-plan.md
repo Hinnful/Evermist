@@ -151,6 +151,9 @@ too, which is a further argument for reading vector data instead.
 ### The grid size is not read from the map's file name · `REJECTED` (2026-12-03)
 A name such as `castle_40x30.png` was rejected as a source: the floor plan and the N-cell calibration already set the grid, and a name is a guess.
 
+### The stored plan keeps five keys · `SETTLED` (6.4.1, 2026-12-10)
+`format`, `resolution`, `line_of_sight`, `portals` and `lights` are kept; nothing read the rest. The parse is cached.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

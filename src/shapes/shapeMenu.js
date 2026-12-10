@@ -8,13 +8,11 @@
 // handler is inside `if (isPlayer)` and input.js's covers #canvas-container, a sibling of
 // #tools-wrapper.
 
-// The shapes are MODE_SHAPES (toolbar.js) filtered to the drawable ones, so the list and the bar
-// can never disagree about what a mode offers. The Room list is always the rooms': a shape only Effects
-// has is greyed, not dropped, except on the world map, which has no Effects, so there it is absent.
-// The Effects switch has no list: its shapes are a well in the options row (effectsRow.js).
-const SHAPE_FAMILY = ['poly', 'rect', 'circle', 'cone', 'line', 'wall', 'ring'];
-const SHAPE_ROWS = { poly: ['Polygon', 'P'], rect: ['Rectangle', 'R'], circle: ['Circle', 'O'],
-                     cone: ['Cone', 'C'], line: ['Line', ''], wall: ['Wall', ''], ring: ['Ring', ''] };
+// The shapes are MODE_SHAPES filtered to SHAPE_FAMILY, the drawable ones, with SHAPE_ROWS their name and key, all
+// read off the tool rows (tools.js), so the list and the bar can never disagree about what a mode offers. The
+// Room list is always the rooms': a shape only Effects has is greyed, not dropped, except on the world map, which
+// has no Effects, so there it is absent. The Effects switch has no list: its shapes are a well in the options row
+// (effectsRow.js).
 // The Campaign's Group list holds the three group shapes alone: Road and Marker are buttons of their own. Places take no repairs.
 const WORLD_SHAPES = ['rect', 'circle', 'poly'];
 
@@ -27,9 +25,6 @@ function shapeMenuItems() {
 }
 
 function _shapeName(s) { return SHAPE_ROWS[s][0]; }
-
-// A repair needs something to act on: a room, an effect, or on the world map a place.
-function repairsAvailable() { return activeShapeList().length > 0; }
 
 // The bar's button wears the shape drawn with, always, and a shape the mode lacks is never worn, so the button never goes blank.
 function refreshShapeButton() {

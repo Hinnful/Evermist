@@ -118,7 +118,9 @@ function toggleLightsHidden() {
 // ─── From the floor plan ──────────────────────────────────────────────────────
 
 function planLightCount() {
-  return currentScene && currentScene.floorPlan ? planLights(currentScene.floorPlan, mapWidth).length : 0;
+  // The parsed plan floorPlan.js keeps, never the text: a drag asks on every frame.
+  const plan = currentScene && currentScene.floorPlan ? storedPlanObject(currentScene.floorPlan) : null;
+  return plan ? planLights(plan, mapWidth).length : 0;
 }
 
 // One shape per light in the file, each as lightShapeFor works it out from the plan's rooms. The
@@ -136,7 +138,7 @@ function applyPlanLights() {
 
 // The light shapes a plan draws on a map `mapW` wide, ids from `firstId`, open or not.
 function planLightShapes(planText, mapW, firstId) {
-  const lights = planLights(planText, mapW);
+  const lights = planLights(storedPlanObject(planText), mapW);
   if (!lights.length) return [];
   const derived = describePlan(planText);
   const rooms = derived ? vttScaleRooms(derived.rooms, mapW, derived.srcW) : [];
@@ -164,7 +166,7 @@ function drawPlanLights() {
 // Shrouded and half-shrouded ground draws no light, and no effect, on the TV. Half is the fog data's own
 // partial alpha, so the cut sits just above 0.
 const LIGHT_REVEALED_MAX_ALPHA = 3;
-let _lightRevealBits = null, _lightRevealCanvas = null, _lightsFogDirty = false;
+let _lightRevealBits = null, _lightRevealCanvas = null, _lightsFogDirty = false, _lightRevealGen = 0;
 
 function lightsFogChanged() { _lightsFogDirty = true; }
 
@@ -174,19 +176,25 @@ function _refreshLightReveal() {
   const w = fogDataCanvas.width, h = fogDataCanvas.height;
   const src = fogDataCtx.getImageData(0, 0, w, h).data;
   const bits = new Uint8Array(w * h);
-  let changed = !_lightRevealBits || _lightRevealBits.length !== bits.length;
+  const old = _lightRevealBits && _lightRevealCanvas.width === w && _lightRevealBits.length === bits.length ? _lightRevealBits : null;
+  // The box of bits that changed, [x0, y0, x1, y1) in fog px: an effect outside it keeps its mask (effects.js).
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let i = 0; i < bits.length; i++) {
     const b = src[i * 4 + 3] <= LIGHT_REVEALED_MAX_ALPHA ? 1 : 0;
     bits[i] = b;
-    if (!changed && _lightRevealBits[i] !== b) changed = true;
+    if (old && old[i] !== b) {
+      const x = i % w, y = (i - x) / w;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
+    }
   }
-  if (!changed) return;
+  if (old && x1 < 0) return;
   _lightRevealBits = bits;
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const cx = c.getContext('2d'), img = cx.createImageData(w, h);
   for (let i = 0; i < bits.length; i++) if (bits[i]) img.data[i * 4 + 3] = 255;
   cx.putImageData(img, 0, 0);
+  c.gen = ++_lightRevealGen; c.change = old ? [x0, y0, x1 + 1, y1 + 1] : null;
   _lightRevealCanvas = c;
   _lightsTexDirty = true;
   gridDirty = true;   // the lights' grid cells follow the same cut (grid.js)

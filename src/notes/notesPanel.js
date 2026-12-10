@@ -42,6 +42,10 @@ const _NP_SAVE_WORDS = {
   maps: () => [t('Your maps are not being saved'), t('Evermist could not write a map to disk, so changes to it since the last save will be gone after a restart. Freeing disk space usually clears it.')],
   notesOrder: () => [t('The order in Notes is not being saved'), t('Evermist could not write the order of the Notes tree to disk, so your last change will be gone after a restart.')],
   groups: () => [t('The order of the groups is not being saved'), t('Evermist could not write the order of the groups to disk, so it will be gone after a restart.')],
+  music: () => [t('Music is not being saved'), t('Evermist could not write the order, names and groups of your music to disk, so your last change will be gone after a restart.')],
+  sounds: () => [t('Sounds are not being saved'), t('Evermist could not write the order, names and groups of your sounds to disk, so your last change will be gone after a restart.')],
+  pictures: () => [t('Pictures are not being saved'), t('Evermist could not write the order, names and groups of your pictures to disk, so your last change will be gone after a restart.')],
+  backdrop: () => [t('The background picture is not being saved'), t('Evermist could not write the background picture\'s place to disk, so your last change will be gone after a restart.')],
 };
 
 // Every writer of campaign data reports a failed save here, once per launch per kind. Always false, for `return`.
@@ -175,7 +179,7 @@ function _npFollow(room, scene) {
   return scene ? { kind: 'map', id: scene.key } : { kind: 'campaign' };
 }
 
-const _NP_KIND = { campaign: 'Campaign', place: 'Group', road: 'Road', map: 'Map', room: 'Room', faction: 'Faction', lore: 'Lore' };
+const _NP_KIND = { campaign: 'Campaign', place: 'Group', road: 'Road', map: 'Map', room: 'Room', ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.label])) };
 
 // The target as the window draws it: its tree key, name, kind word and notes, or null when what it named is gone.
 // `notes` is null while a map's is being read.
@@ -439,6 +443,8 @@ function _npTitleCommit() {
   if (!el || !aim || el.readOnly || el.value === el.rpFilled) return;
   const v = el.value.trim();
   if (!v) { el.value = ntNameOf(aim.key); return; }
+  // ⚠ MARKED COMMITTED FIRST: a group's rename settles the notes, which would commit this title again, without end.
+  el.rpFilled = el.value;
   if (v !== ntNameOf(aim.key)) ntRenameKey(aim.key, v);
 }
 

@@ -12,8 +12,6 @@ let pixiWeatherLayer = null;
 let pixiEffectsLayer = null;
 let pixiFogLayer     = null;
 let pixiGroundLayer  = null; // the map and the weather on it: what the DM's grey fog filters (dmFogLayer.js)
-let pixiGridLayer    = null;
-let pixiToolLayer    = null;
 
 // ⚠ PAN AND ZOOM LIVE ON pixiWorld, NOT ON THE STAGE. The Player's fog is drawn in SCREEN space
 // and must escape that transform, which a child of a transformed stage cannot do.
@@ -78,8 +76,6 @@ function initPixiRenderer(containerEl) {
   pixiWeatherLayer = new PIXI.Container();
   pixiEffectsLayer = new PIXI.Container();
   pixiFogLayer     = new PIXI.Container();
-  pixiGridLayer    = new PIXI.Container();
-  pixiToolLayer    = new PIXI.Container();
 
   pixiWorld = new PIXI.Container();
   pixiApp.stage.addChild(pixiWorld);
@@ -88,8 +84,6 @@ function initPixiRenderer(containerEl) {
   pixiGroundLayer.addChild(pixiWeatherLayer);
   pixiWorld.addChild(pixiEffectsLayer);
   pixiWorld.addChild(pixiFogLayer);
-  pixiWorld.addChild(pixiGridLayer);
-  pixiWorld.addChild(pixiToolLayer);
 
   // Above the world and outside its transform: the Player's fog covers the whole window.
   pixiScreenLayer = new PIXI.Container();
@@ -268,8 +262,6 @@ function destroyPixiRenderer() {
   pixiWeatherLayer = null;
   pixiEffectsLayer = null;
   pixiFogLayer     = null;
-  pixiGridLayer    = null;
-  pixiToolLayer    = null;
   pixiWorld        = null;
   pixiScreenLayer  = null;
   if (pixiApp) {

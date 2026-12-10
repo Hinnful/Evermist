@@ -10,12 +10,9 @@ const NT_ICONS = {
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   room: '<rect x="4" y="4" width="16" height="16" rx="1"/>',
   road: '<path d="M5 21C8 14 9 9 7 3M19 21c-3-7-4-12-2-18"/>',
-  faction: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
-  lore: '<path d="M6 3h10l4 4v14H6z"/><path d="M9 11h8M9 15h8"/>',
+  ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.icon])),
   ngroup: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
 };
-// The words are whole strings so each one has its Russian entry.
-const NT_NEW = { faction: 'New faction', lore: 'New lore' };
 
 let _ntRoot = null;
 let _ntOpen = new Set();
@@ -30,17 +27,34 @@ let _ntReadStarted = false;
 
 const _ntList = () => document.getElementById('nw-tl');
 
+function _ntGroupNames() {
+  const known = knownGroupNames();
+  return known.concat(worldPlaceRecords().map(r => r.name).filter(n => !known.includes(n)));
+}
+
+// Names only: the tree shows no note, and a note commit must not cost a rebuild of every map's text.
 function _ntInput() {
-  const known = knownGroupNames(), recs = worldPlaceRecords();
-  const names = known.concat(recs.map(r => r.name).filter(n => !known.includes(n)));
   const rooms = {};
-  for (const s of allScenes) { const r = searchRoomsOf(s.id); if (r) rooms[s.id] = r; }
+  for (const s of allScenes) { const r = searchRoomsOf(s.id); if (r) rooms[s.id] = r.map(x => ({ id: x.id, uid: x.uid, name: x.name })); }
   return {
     scenes: allScenes.map(s => ({ id: s.id, name: s.name, group: sanitizeGroupName(s.group) })),
-    groups: names.map(name => { const rec = worldPlaceByName(name); return { name, uid: mxGroupUidPeek(name), outline: rec ? wmOutline(rec) : [] }; }),
+    groups: _ntGroupNames().map(name => { const rec = worldPlaceByName(name); return { name, uid: mxGroupUidPeek(name), outline: rec ? wmOutline(rec) : [] }; }),
     roads: worldRoadRecords().map(r => ({ uid: r.uid, name: r.name })),
-    entries: notesEntriesAll(), rooms, order: notesOrderAll(),
+    entries: notesEntriesAll().map(e => ({ id: e.id, kind: e.kind, name: e.name, parent: e.parent, order: e.order })), rooms, order: notesOrderAll(),
   };
+}
+
+// What the tree is built from, cheap enough for every pointer move: the counters of the entries, the order, the notes
+// and the read maps' rooms (mxRev, searchRoomsRev), and the small parts no counter covers: the maps' names and groups,
+// the groups' uids and shapes, the roads, and the open map's rooms, which change live as the DM draws.
+function _ntStamp() {
+  const here = !panesActive && currentScene ? currentScene.id : null;
+  return mxRev() + '|' + searchRoomsRev() + '|' + JSON.stringify([
+    allScenes.map(s => [s.id, s.name, s.group]),
+    _ntGroupNames().map(n => { const r = worldPlaceByName(n); return [n, mxGroupUidPeek(n), r && [r.vertices, r.handles, r.cornerRadius, r.cornerRadii]]; }),
+    worldRoadRecords().map(r => [r.uid, r.name]),
+    here ? (searchRoomsOf(here) || []).map(r => [r.id, r.uid, r.name]) : 0,
+  ]);
 }
 
 // The tree as the window would show it now, built fresh: what Claude reads and orders.
@@ -63,18 +77,19 @@ function ntSync(selKey) {
     _ntReadStarted = true;
     searchReadScenes().then(() => { _ntSig = ''; if (nwIsOpen()) refreshRoomPanel(); });
   }
-  const input = _ntInput();
+  let input = null;
+  const inputNow = () => input || (input = _ntInput());
   if (selKey !== _ntSel) {
     _ntSel = selKey;
     _ntCur = selKey;
-    const root = notesTreeBuild({ ...input, roomLabel: n => t('Room {n}', { n }) });
+    const root = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
     for (const n of notesTreePath(root, selKey)) if (n.kind !== 'section') _ntOpen.add(n.key);
   }
-  const sig = JSON.stringify(input) + '|' + [..._ntOpen].join('\u0001') + '|' + _ntSel + '|' + _ntCur + '|' + t('Room {n}', { n: 0 });
+  const sig = _ntStamp() + '|' + [..._ntOpen].join('\u0001') + '|' + _ntSel + '|' + _ntCur + '|' + t('Room {n}', { n: 0 });
   // ⚠ NEVER REDRAWN UNDER A DRAG: the dragged row would go; the redraw it skipped runs at the drop.
   if (sig === _ntSig || _ntRenaming || libHold(_ntList())) return;
   _ntSig = sig;
-  _ntRoot = notesTreeBuild({ ...input, roomLabel: n => t('Room {n}', { n }) });
+  _ntRoot = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
   _ntDraw();
   _ntNewLabel();
 }
@@ -112,7 +127,7 @@ function _ntRow(r) {
   nm.textContent = sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name;
   nm.dataset.noI18n = '';
   row.appendChild(nm);
-  const addable = sec ? NT_NEW[n.sec] : n.kind === 'faction' || n.kind === 'lore' ? 'New inside' : '';
+  const addable = sec ? (neKind(n.sec) || {}).make : neIsEntryKind(n.kind) ? 'New inside' : '';
   if (addable) {
     const a = document.createElement('span');
     a.className = 'nw-ta';
@@ -137,14 +152,14 @@ function _ntDraw() {
 
 function _ntNewLabel() {
   const n = _ntNode(_ntSel);
-  document.querySelector('#nw-new > span').textContent = n && NT_NEW[n.kind] ? t(NT_NEW[n.kind]) : t('+ New').replace(/^\+\s*/, '');
+  document.querySelector('#nw-new > span').textContent = n && neIsEntryKind(n.kind) ? t(neKind(n.kind).make) : t('+ New').replace(/^\+\s*/, '');
 }
 
 // ─── Where a click goes ──────────────────────────────────────────────────────
 
 function _ntTarget(n) {
   if (n.kind === 'campaign') return { kind: 'campaign' };
-  if (n.kind === 'faction' || n.kind === 'lore') return { kind: 'entry', id: n.id };
+  if (neIsEntryKind(n.kind)) return { kind: 'entry', id: n.id };
   if (n.kind === 'room') return { kind: 'room', id: n.id, scene: n.scene };
   return { kind: n.kind, id: n.id };
 }
@@ -270,7 +285,7 @@ function _ntDoDelete(n) {
       const col = paneColumnOf(n.scene);
       sendToPane({ type: 'pane-room-select', id: n.id }, col);
       sendToPane({ type: 'pane-room-edit', op: 'delete', id: n.id }, col);
-    } else { if (placeMode !== 'rooms') setPlaceMode('rooms'); selectedPolygonId = n.id; extraPickedIds = []; deleteSelectedPolygon(); }
+    } else deleteRoomById(n.id);
   } else {
     const to = notesEntryDelete(n.id);
     return _ntAfterDelete(n, to ? { kind: 'entry', id: to } : null);
@@ -299,7 +314,7 @@ function ntDelete(n) {
 // page is the Bestiary's, so a new one opens there and the Notes window stays as it is.
 function _ntMake(kind, parent) {
   if (kind === 'monster') { _bsNew(true); return; }
-  const e = notesEntryAdd(kind, t(kind === 'faction' ? 'New faction' : 'New lore'), parent || kind);
+  const e = notesEntryAdd(kind, t(neKind(kind).make), parent || kind);
   if (parent && parent !== kind) _ntOpen.add('entry:' + parent);
   notesLevelPick = { kind: 'entry', id: e.id };
   _ntSig = '';
@@ -311,9 +326,9 @@ function _ntMake(kind, parent) {
 
 function ntNewHere() {
   const n = _ntNode(_ntSel);
-  if (n && (n.kind === 'faction' || n.kind === 'lore')) { _ntMake(n.kind, notesEntryGet(n.id).parent); return; }
+  if (n && neIsEntryKind(n.kind)) { _ntMake(n.kind, notesEntryGet(n.id).parent); return; }
   const b = document.getElementById('nw-new').getBoundingClientRect();
-  ntMenuAt(b, [{ label: 'Monster or NPC', run: () => _ntMake('monster') }, { label: 'Faction', run: () => _ntMake('faction') }, { label: 'Lore', run: () => _ntMake('lore') }]);
+  ntMenuAt(b, [{ label: 'Monster or NPC', run: () => _ntMake('monster') }, ...NE_KINDS.map(k => ({ label: k.label, run: () => _ntMake(k.id) }))]);
 }
 
 function _ntNewFromRow(key) {
@@ -365,7 +380,7 @@ function ntRowsFor(n) {
   if (n.kind === 'section') return [];
   const far = n.kind === 'room' && !_ntHeld(n.scene), show = ['place', 'map', 'room', 'road'].includes(n.kind);
   const rows = [{ label: 'Rename', run: () => ntRenameStart(n) }];
-  if (n.kind === 'faction' || n.kind === 'lore') rows.push({ label: 'New inside', run: () => _ntMake(n.kind, n.id) });
+  if (neIsEntryKind(n.kind)) rows.push({ label: 'New inside', run: () => _ntMake(n.kind, n.id) });
   if (show) rows.push({ label: 'Show on map', run: () => searchShowOnMap({ ...n, sceneName: (allScenes.find(s => s.id === n.scene) || {}).name }) });
   rows.push({ sep: true }, { label: 'Delete', danger: true, off: far, hint: far ? t('Open the map to delete') : '', run: () => ntDelete(n) });
   return rows;

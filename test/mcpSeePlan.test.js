@@ -48,8 +48,12 @@ describe('mcpSeeRead', () => {
     { id: 3, name: 'Hall', mode: 'reveal', vertices: rect(0, 0, 160, 100), holes: [rect(40, 25, 20, 20)] },
   ];
   const read = mcpSeeRead({ name: 'Crypt', group: '', mapW: 1600, mapH: 1000, mapType: 'video', onTv: true, gridConfig: { enabled: true, cellSize: 80, mode: 'square' },
-    polygons, effects: [{ name: 'Fire 4', material: 'fire', vertices: rect(0, 0, 160, 100) }], floorPlan: '' });
+    polygons, effects: [{ name: 'Fire 4', material: 'acid', vertices: rect(0, 0, 160, 100) }], floorPlan: '' });
 
+  it('names an effect by its material, never by an old save\'s stale name', () => {
+    assert.equal(read.effects[0].name, 'Acid');
+    assert.equal(read.effects[0].material, 'acid');
+  });
   it('keeps polygons order with fog, notes and outlines in percent', () => {
     assert.deepEqual(read.rooms.map(r => [r.name, r.fog]), [['Vestry', 'hidden'], [null, 'half'], ['Hall', 'revealed']]);
     assert.deepEqual(read.rooms.map(r => r.index), [1, 2, 3]);

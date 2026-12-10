@@ -120,7 +120,7 @@ function calcViewport() {
 function doRender() {
   renderScheduled = false;
   flushBrushOps();
-  if (!isPlayer && isDrawing) pixiUpdateFogDataTexture();
+  if (!isPlayer && isDrawing && fogPainting) pixiUpdateFogDataTexture();
 
   // Ahead of the early returns so the flag always clears — drawCursor() guards the no-map case.
   if (cursorDirty) drawCursor(_cursorX, _cursorY);
@@ -285,8 +285,8 @@ function drawCursor(screenX, screenY) {
   // The centre dots stay white: they mark where the stroke lands and must read against every map.
   // In Effects mode the preview stops wearing a fog colour, or the only thing saying where the next
   // drag lands is a toolbar button the DM is not looking at.
-  const drawingEffect = placeMode === 'effects' &&
-                       (shape === 'rect' || shape === 'circle' || shape === 'cone');
+  const row = TOOLS[shape];
+  const drawingEffect = placeMode === 'effects' && !!(row && row.preview) && shapeInMode(shape, 'effects');
   const repair = SHAPE_FAMILY.indexOf(shape) >= 0 ? repairShown() : null;   // a held key or an armed repair outlines the shape in its colour
   const color = repair ? `rgb(${REPAIR_RGB[repair]})`
               : drawingEffect ? effectPreviewEdge()
@@ -295,54 +295,7 @@ function drawCursor(screenX, screenY) {
   cursorCtx.strokeStyle = color;
   cursorCtx.lineWidth = 1.5;
   cursorCtx.setLineDash([4, 3]);
-
-  if (shape === 'brush') {
-    const r = brushSize / 2;
-    cursorCtx.beginPath();
-    cursorCtx.arc(screenX, screenY, r, 0, Math.PI * 2);
-    cursorCtx.stroke();
-    cursorCtx.setLineDash([]);
-    cursorCtx.fillStyle = 'rgba(255,255,255,0.6)';
-    cursorCtx.beginPath();
-    cursorCtx.arc(screenX, screenY, 2, 0, Math.PI * 2);
-    cursorCtx.fill();
-  } else if (shape === 'rect' && isDrawing) {
-    const sx = rectStartX * zoom + panX;
-    const sy = rectStartY * zoom + panY;
-    cursorCtx.strokeRect(sx, sy, screenX - sx, screenY - sy);
-  } else if (shape === 'cone' && isDrawing && coneApex != null) {
-    // Previewed from the SNAPPED direction, not the raw cursor, so what the DM sees while
-    // dragging is the triangle they are about to get.
-    const tip = { x: (screenX - panX) / zoom, y: (screenY - panY) / zoom };
-    const v = coneVertices(coneApex, tip, axisLock ? CONE_SNAP_DEG : 0);
-    if (v) {
-      cursorCtx.beginPath();
-      v.forEach((pt, i) => {
-        const x = pt.x * zoom + panX, y = pt.y * zoom + panY;
-        if (i === 0) cursorCtx.moveTo(x, y); else cursorCtx.lineTo(x, y);
-      });
-      cursorCtx.closePath();
-      cursorCtx.stroke();
-      cursorCtx.setLineDash([]);
-      // The apex dot marks the point of origin, which is the thing the DM is aiming from.
-      cursorCtx.fillStyle = 'rgba(255,255,255,0.6)';
-      cursorCtx.beginPath();
-      cursorCtx.arc(coneApex.x * zoom + panX, coneApex.y * zoom + panY, 2.5, 0, Math.PI * 2);
-      cursorCtx.fill();
-    }
-  } else if (shape === 'circle' && isDrawing && circleCenter != null) {
-    const cx = circleCenter.x * zoom + panX;
-    const cy = circleCenter.y * zoom + panY;
-    const r = Math.hypot(screenX - cx, screenY - cy);
-    cursorCtx.beginPath();
-    cursorCtx.arc(cx, cy, r, 0, Math.PI * 2);
-    cursorCtx.stroke();
-    cursorCtx.setLineDash([]);
-    cursorCtx.fillStyle = 'rgba(255,255,255,0.6)';
-    cursorCtx.beginPath();
-    cursorCtx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    cursorCtx.fill();
-  }
+  if (row && row.preview) row.preview(screenX, screenY);   // the tool's own outline (tools.js)
 
   cursorCtx.restore();
 }

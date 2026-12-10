@@ -29,6 +29,18 @@ describe('a defeated row', () => {
     assert.equal(cp.combatIsDefeated({ id: 1, name: 'Rat', hp: '7 - 7', side: 'enemy' }), false);
     assert.equal(cp.combatIsDefeated({ id: 1, name: 'Rat', hp: '- 7', side: 'enemy', sb: { hp: '7' } }), true);
   });
+  it('stays on the TV and out of red with damage and no max: "+ New creature" hit for "-5"', () => {
+    const bandit = { id: 1, init: '12', name: 'Bandit', hp: '-5', side: 'enemy', sb: { hp: '' } };
+    assert.deepEqual(initiativeSlots([bandit]), [{ n: 1, count: 1 }]);
+    assert.equal(cp.combatIsDown(bandit), false);
+    assert.deepEqual(cp.combatRowHpState('', '-5'), { value: -5, share: null, bloodied: false, down: false });
+    assert.deepEqual(initiativeSlots([Object.assign({}, bandit, { hp: '7 - 7' })]), [{ n: 1, count: 1 }]);
+  });
+  it('leaves an ally down but never defeated', () => {
+    const ally = row(1, { hp: '-22', side: 'ally' });
+    assert.equal(cp.combatIsDown(ally), true);
+    assert.equal(cp.combatIsDefeated(ally), false);
+  });
 });
 
 describe('a cleaned row', () => {

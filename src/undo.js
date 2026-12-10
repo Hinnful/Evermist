@@ -36,14 +36,21 @@ function evictUndoPair(undo, redo, maxBytes) {
   return { undo, redo };
 }
 
+// ⚠ UIDS FIRST, ON THE LIVE LIST: a room is otherwise given its uid by the first autosave, so a step taken before it
+// would bring the room back with none, the next save would mint another, and every note mention of it would go dead.
+function undoShapesCopy(list) {
+  esAssignUids(list);
+  return list.map(copyShapeRings);
+}
+
 function _undoSnapshot() {
   return {
     baseFog: cloneCanvas(baseFogCanvas),
-    polygons: polygons.map(copyShapeRings),
+    polygons: undoShapesCopy(polygons),
     nextPolygonId,
     // Effects ride the same history, so one Ctrl+Z means the same thing in either mode.
     // ⚠ copyShapeRings copies every ring: an aliased hole is edited out from under this entry.
-    effects: effects.map(copyShapeRings),
+    effects: undoShapesCopy(effects),
     nextEffectId,
     lights: lightsSceneFields(),
   };
@@ -185,5 +192,5 @@ function redo() {
 
 // ─── Node.js export guard (unit tests only) ──────────────────────────────────
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { evictUndoStack, evictUndoPair };
+  module.exports = { evictUndoStack, evictUndoPair, undoShapesCopy };
 }

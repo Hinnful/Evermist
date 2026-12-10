@@ -15,6 +15,7 @@ function notesOrderAll() {
 
 function notesOrderWrite(value) {
   _noCache = value;
+  mxBump();
   try { localStorage.setItem(NOTES_ORDER_KEY, JSON.stringify(value)); } catch (err) { notesSaveFailed('notesOrder', err); }
   syncNoteLocal(NOTES_ORDER_KEY);
 }

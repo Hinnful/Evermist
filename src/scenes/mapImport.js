@@ -130,7 +130,8 @@ async function _importFront(file, quiet) {
     if (shrunk.converted) file = shrunk.file;
     else shrunk = null;
   }
-  return { file, floorPlan: plan ? plan.text : null, floorPlanName: plan ? plan.name : null, shrunk };
+  // Stored compact (floorPlan.js): a Universal VTT file's embedded image would ride every save and sync.
+  return { file, floorPlan: plan ? compactPlanText(plan.text) : null, floorPlanName: plan ? plan.name : null, shrunk };
 }
 
 // Resolves { ok, id, name, reason } once the map is on screen or refused — NEVER BEFORE, and never
@@ -230,8 +231,8 @@ async function createNewScene(file, opts) {
       createdAt:     Date.now(),
       sortOrder:     maxOrder + 1,
     };
-    await sceneStore.saveScene(scene);
-    allScenes.push({ id, name, group: '', thumbnail: thumb, sortOrder: scene.sortOrder, createdAt: scene.createdAt, mapType: scene.mapType, worldPos: scene.worldPos });
+    await sceneStore.saveScene(scene, { create: true });
+    allScenes.push(sceneMetaOf(scene));
     hideMapProgress();
     // ⚠ Reload through switchScene. The direct drop-load path leaves the PixiJS fog and video
     // uninitialised: the map renders fully revealed, shroud does nothing, video is frozen.
@@ -255,6 +256,14 @@ async function createNewScene(file, opts) {
   return settled;
 }
 
+// A map Claude read from disk: getPathForFile knows no path for a File built in-page, so its path is kept here.
+const _mapDiskPath = new WeakMap();
+function mapFileFromDisk(bytes, name, type, diskPath) {
+  const file = new File([bytes], name, { type });
+  _mapDiskPath.set(file, diskPath);
+  return file;
+}
+
 // Writes a picked video map into userData/maps and returns its relative mapPath.
 //
 // Two routes, because Electron 32 removed File.path: prefer a real filesystem path (webUtils via
@@ -262,9 +271,7 @@ async function createNewScene(file, opts) {
 // that has no path on disk.
 async function persistVideoMap(file, sceneId, mimeType) {
   const ext = mimeType === 'video/mp4' ? '.mp4' : '.webm';
-  const srcPath = window.electronAPI.getPathForFile
-    ? window.electronAPI.getPathForFile(file)
-    : null;
+  const srcPath = (window.electronAPI.getPathForFile && window.electronAPI.getPathForFile(file)) || _mapDiskPath.get(file) || null;
   if (srcPath) {
     await window.electronAPI.saveVideoFile(srcPath, sceneId, mimeType);
   } else {
@@ -323,13 +330,10 @@ async function _decodeOffscreen(file, isVid) {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('timed out')), 30000);
       const ok = () => { clearTimeout(timer); resolve(); };
-      el.onerror = () => { clearTimeout(timer); reject(new Error('unreadable')); };
-      if (isVid) {
-        el.muted = true; el.preload = 'auto';
-        el.onloadeddata = () => { el.onseeked = ok; el.currentTime = 0.001; setTimeout(ok, 2000); };
-      } else {
-        el.onload = ok;
-      }
+      const bad = () => { clearTimeout(timer); reject(new Error('unreadable')); };
+      if (isVid) { openMapVideo(url, el).then(ok, bad); return; }
+      el.onload = ok;
+      el.onerror = bad;
       el.src = url;
     });
     const w = isVid ? el.videoWidth : el.naturalWidth, h = isVid ? el.videoHeight : el.naturalHeight;
@@ -337,7 +341,7 @@ async function _decodeOffscreen(file, isVid) {
     return { w, h, thumb: await generateThumbnail(el, w, h) };
   } finally {
     if (url !== file) URL.revokeObjectURL(url);
-    if (isVid) { el.removeAttribute('src'); el.load(); }
+    if (isVid) dropMapVideo(el);
   }
 }
 
@@ -372,9 +376,8 @@ async function _addOneMap(file, at, quiet) {
     gridConfig: freshGridConfig(), thumbnail: decoded.thumb,
     createdAt: Date.now(), sortOrder: maxOrder + 1,
   };
-  await sceneStore.saveScene(scene);
-  allScenes.push({ id, name: scene.name, group: '', thumbnail: decoded.thumb, sortOrder: scene.sortOrder,
-                   createdAt: scene.createdAt, mapType: scene.mapType, worldPos: at });
+  await sceneStore.saveScene(scene, { create: true });
+  allScenes.push(sceneMetaOf(scene));
   hideMapProgress();
   sceneListChanged();
   return { ok: true, id };

@@ -74,10 +74,8 @@ const PANE_CONTROLS = {
     minimapView = { mapCX: m.view.mapCX, mapCY: m.view.mapCY, zoom: m.view.zoom };
     minimapDirty = true;
     scheduleRender();
-    if (!autoSync) { tvWait.view = true; playerUnsent = true; return; }
-    if (playerWindow && !playerWindow.closed) {
-      playerWindow.postMessage({ type: 'view-snap', ...m.view }, '*');
-    }
+    if (!autoSync) { tvHold('view'); return; }
+    tvPost({ type: 'view-snap', ...m.view });
   },
 };
 

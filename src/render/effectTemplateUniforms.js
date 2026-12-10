@@ -56,18 +56,11 @@ function _fxtRequests(rec, u) {
     if (g('Bloom')) q(0, 1, 0.045, [0, 0], [0.05, -0.04], 1);
     if (g('HzA')) { q(1, 2, 0.009, [5, 5], 0, 1); q(2, 2, 0.022, [9, 9], 0, 1); }
   } else if (rec.base === 'flame' && rec.look) {
-    const k = rec.look, sp = typeof FX_LOOK !== 'undefined' ? FX_LOOK.speed : 1, es = k.edgeSpeed || 0, ef = k.edgeFreq || 0;
+    const k = rec.look, sp = typeof FX_LOOK !== 'undefined' ? FX_LOOK.speed : 1;
     if (k.toon) { q(0, 1, 0.9, [0, 0], [0.03 * sp, -0.05 * sp], 4); q(1, 1, 0.9, [17, 17], [-0.04 * sp, -0.03 * sp], 4); }
     q(2, 2, 1, [0, 0], [0.9 * sp, 0], 4); q(3, 2, 2.6, [0, 5], [2.2 * sp, 0], 4);
     if (k.core) q(4, 2, 1.7, [0, 30], [1.8 * sp, 0], 4);
-    if (k.liquid) q(5, 1, 1.1, [0, 0], [0.05, 0.03], 4);
     if (k.flicker) q(6, 4, [0, 0.004, 0, 0], [0, 0], [5, 0], 2);
-    if (k.edgeReach) {
-      q(7, 1, 5, [0, 0], [0.6 * es, -0.4 * es], 2);
-      q(12, 1, ef * 1.3, [0, 0], [0.07 * es, -0.05 * es], 2); q(13, 1, ef * 2.7, [0, 0], [-0.11 * es, -0.04 * es], 2);
-      q(14, 3, ef * 3, [0, 3], [0.18 * es, 0], 2); q(19, 1, 3.2, 0, 0, 4);
-    }
-    if (k.haze) q(15, 1, 1.6, [0, 0], [0.15, -0.6 * sp], 4);
     if (k.smoke) { q(16, 2, 0.85, [40, 0], [0.5 * sp, 0], 4); q(17, 2, 1.9, [0, 20], [1.1 * sp, 0], 4); }
     if (k.scorch) q(18, 1, 1.3, 0, 0, 4);
   }

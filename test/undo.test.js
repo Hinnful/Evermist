@@ -1,7 +1,10 @@
 'use strict';
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { evictUndoStack, evictUndoPair } = require('../src/undo.js');
+const { copyShapeRings } = require('../src/fog/fogGeometry.js');
+const { esAssignUids } = require('../src/scenes/editStamps.js');
+Object.assign(global, { copyShapeRings, esAssignUids });
+const { evictUndoStack, evictUndoPair, undoShapesCopy } = require('../src/undo.js');
 
 function entry(w, h) { return { baseFog: { width: w, height: h } }; }
 
@@ -72,5 +75,18 @@ describe('a settings entry', () => {
     const s = [entry(100, 100), { settings: {} }, { settings: {} }];
     evictUndoStack(s, 100 * 100 * 4);
     assert.equal(s.length, 3);
+  });
+});
+
+describe('undoShapesCopy - a room keeps its uid across undo', () => {
+  it('a step taken before the first save brings the room back with the uid a mention holds', () => {
+    let polygons = [{ id: 1, mode: 'hidden', vertices: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }] }];
+    const snap = undoShapesCopy(polygons);
+    polygons[0].mode = 'revealed';
+    esAssignUids(polygons);
+    const mentioned = polygons[0].uid;
+    polygons = snap.map(copyShapeRings);
+    esAssignUids(polygons);
+    assert.equal(polygons[0].uid, mentioned);
   });
 });

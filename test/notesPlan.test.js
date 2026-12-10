@@ -43,11 +43,11 @@ describe('notesMergeCampaign', () => {
 
 describe('campaign.json', () => {
   it('carries nothing when the notes are empty', () => {
-    assert.equal(N.notesCampaignPayload(''), null);
-    assert.equal(N.notesCampaignPayload('  \n'), null);
+    assert.equal(N.notesCampaignPayload({}), null);
+    assert.equal(N.notesCampaignPayload({ text: '  \n' }), null);
   });
   it('round-trips the notes', () => {
-    assert.deepEqual(N.notesParseCampaign(N.notesCampaignPayload('lore')), { text: 'lore', broken: false });
+    assert.deepEqual(N.notesParseCampaign(N.notesCampaignPayload({ text: 'lore' })), { text: 'lore', broken: false });
   });
   it('treats a missing file as normal and a damaged one as broken', () => {
     assert.deepEqual(N.notesParseCampaign(null), { text: '', broken: false });
@@ -60,17 +60,17 @@ describe('place notes in campaign.json', () => {
   const places = o => Object.assign(N.notesPlacesNew(), o);
 
   it('carries the place notes beside the campaign note, and nothing when both are empty', () => {
-    assert.equal(N.notesCampaignPayload('', places({})), null);
-    assert.equal(N.notesCampaignPayload('', places({ Vallaki: '  ' })), null);
-    assert.equal(N.notesCampaignPayload('lore'), JSON.stringify({ notes: 'lore' }));
-    const both = JSON.parse(N.notesCampaignPayload('lore', places({ Vallaki: 'feast' })));
+    assert.equal(N.notesCampaignPayload({ places: places({}) }), null);
+    assert.equal(N.notesCampaignPayload({ places: places({ Vallaki: '  ' }) }), null);
+    assert.equal(N.notesCampaignPayload({ text: 'lore' }), JSON.stringify({ notes: 'lore' }));
+    const both = JSON.parse(N.notesCampaignPayload({ text: 'lore', places: places({ Vallaki: 'feast' }) }));
     assert.deepEqual(both, { notes: 'lore', places: { Vallaki: 'feast' } });
   });
 
   it('round-trips notes under a name that is also an Object property', () => {
     const src = places({ constructor: 'a', __proto__: 'b', toString: 'c', Plain: 'd' });
     src.__proto__ = 'b';
-    const back = N.notesParsePlaces(N.notesCampaignPayload('', src));
+    const back = N.notesParsePlaces(N.notesCampaignPayload({ places: src }));
     assert.equal(back.broken, false);
     assert.deepEqual(Object.keys(back.places).sort(), ['Plain', '__proto__', 'constructor', 'toString']);
     assert.equal(back.places.constructor, 'a');
@@ -107,34 +107,6 @@ describe('place notes in campaign.json', () => {
 
   it('leaves a file that does not parse to the campaign note to report', () => {
     assert.deepEqual([N.notesParsePlaces('{nope').broken, Object.keys(N.notesParsePlaces('{nope').places).length], [false, 0]);
-  });
-});
-
-describe('notesMergePlaces', () => {
-  const places = o => Object.assign(N.notesPlacesNew(), o);
-
-  it('joins a restored note below the DM\'s own, and adds a new place whole', () => {
-    const r = N.notesMergePlaces(places({ A: 'mine' }), places({ A: 'theirs', B: 'new' }));
-    assert.equal(r.map.A, 'mine' + N.NOTES_SEPARATOR + 'theirs');
-    assert.equal(r.map.B, 'new');
-    assert.deepEqual(r.tooLong, []);
-  });
-
-  it('adds nothing on a second restore of the same backup', () => {
-    const once = N.notesMergePlaces(places({ A: 'mine' }), places({ A: 'theirs' })).map;
-    assert.equal(N.notesMergePlaces(once, places({ A: 'theirs' })).map.A, once.A);
-  });
-
-  it('keeps the DM\'s text and names the place when the join passes the cap', () => {
-    const cur = 'a'.repeat(ROOM_DESC_MAX - 3);
-    const r = N.notesMergePlaces(places({ A: cur }), places({ A: 'bbbbbbbb' }));
-    assert.equal(r.map.A, cur);
-    assert.deepEqual(r.tooLong, ['A']);
-  });
-
-  it('merges under a name that is also an Object property', () => {
-    const r = N.notesMergePlaces(places({}), places({ constructor: 'x' }));
-    assert.equal(r.map.constructor, 'x');
   });
 });
 
@@ -185,53 +157,37 @@ describe('road notes', () => {
 
 
   it('carries roads and their notes, and a note for a road that is gone stays behind', () => {
-    const out = JSON.parse(N.notesCampaignPayload('', null, null, { r1: road }, places({ r1: 'ambush here', r2: 'old note' })));
+    const out = JSON.parse(N.notesCampaignPayload({ roads: { r1: road }, roadNotes: places({ r1: 'ambush here', r2: 'old note' }) }));
     assert.deepEqual(Object.keys(out.roads), ['r1']);
     assert.deepEqual(out.roadNotes, { r1: 'ambush here' });
   });
 
   it('writes nothing for a campaign with no roads', () => {
-    assert.equal(N.notesCampaignPayload('', null, null, {}, places({ r1: 'x' })), null);
+    assert.equal(N.notesCampaignPayload({ roads: {}, roadNotes: places({ r1: 'x' }) }), null);
   });
 
   it('reads road notes back, and calls a bad one broken', () => {
-    const raw = N.notesCampaignPayload('', null, null, { r1: road }, places({ r1: 'ambush here' }));
+    const raw = N.notesCampaignPayload({ roads: { r1: road }, roadNotes: places({ r1: 'ambush here' }) });
     assert.deepEqual({ ...N.notesParseRoadNotes(raw).notes }, { r1: 'ambush here' });
     assert.equal(N.notesParseRoadNotes('{"roadNotes":{"r1":5}}').broken, true);
     assert.equal(N.notesParseRoadNotes('{"notes":"x"}').broken, false);
     assert.equal(N.notesParseRoadNotes('nope').broken, false);
   });
 
-  it('moves notes to new keys and drops the ones with no key', () => {
-    const out = N.notesRekey(places({ a: 'one', b: 'two' }), { a: 'a2' });
-    assert.deepEqual({ ...out }, { a2: 'one' });
-  });
-
-  it('rekeys a road called __proto__ without touching the prototype', () => {
-    const keys = Object.create(null);
-    keys.__proto__ = 'safe';
-    const src = Object.create(null);
-    src.__proto__ = 'note';
-    const out = N.notesRekey(src, keys);
-    assert.equal(out.safe, 'note');
-    assert.equal(Object.getPrototypeOf(out), null);
-  });
-
-
   it('carries factions and lore in campaign.json as entries, and only then', () => {
     const list = [{ id: 'a', kind: 'lore', name: 'Sunsword', note: 'x', parent: 'lore', order: 0 }];
-    const raw = N.notesCampaignPayload('', null, null, null, null, null, list);
+    const raw = N.notesCampaignPayload({ entries: list });
     assert.deepEqual(JSON.parse(raw).entries, list);
     assert.deepEqual(N.notesParseEntries(raw), { entries: list, broken: false });
-    assert.equal(N.notesCampaignPayload('', null, null, null, null, null, []), null);
+    assert.equal(N.notesCampaignPayload({ entries: [] }), null);
     assert.equal(N.notesParseEntries('{"entries":5}').broken, true);
     assert.equal(N.notesParseEntries('{"notes":"x"}').broken, false);
   });
 
   it('is read by the previous release as before: the entries field is ignored', () => {
     const list = [{ id: 'a', kind: 'faction', name: 'Vistani', note: '', parent: 'faction', order: 0 }];
-    const raw = N.notesCampaignPayload('The duke', places({ Vallaki: 'walled' }), null, null, null, null, list);
-    const bare = N.notesCampaignPayload('The duke', places({ Vallaki: 'walled' }));
+    const raw = N.notesCampaignPayload({ text: 'The duke', places: places({ Vallaki: 'walled' }), entries: list });
+    const bare = N.notesCampaignPayload({ text: 'The duke', places: places({ Vallaki: 'walled' }) });
     assert.deepEqual(N.notesParseCampaign(raw), N.notesParseCampaign(bare));
     assert.deepEqual({ ...N.notesParsePlaces(raw).places }, { ...N.notesParsePlaces(bare).places });
     assert.equal(N.notesParseRoadNotes(raw).broken, false);
@@ -261,7 +217,7 @@ describe('notesPickCampaign', () => {
     assert.equal(N.notesPickCampaign('mine', 0, 'theirs', 5000, 1000).at, 1000);
   });
   it('carries the time in the file, and an older file reads as untimed', () => {
-    assert.deepEqual(N.notesParseCampaign(N.notesCampaignPayload('lore', {}, {}, {}, {}, null, [], {}, 77)), { text: 'lore', broken: false, at: 77 });
+    assert.deepEqual(N.notesParseCampaign(N.notesCampaignPayload({ text: 'lore', places: {}, shapes: {}, roads: {}, roadNotes: {}, entries: [], groupUids: {}, textAt: 77 })), { text: 'lore', broken: false, at: 77 });
     assert.equal(N.notesParseCampaign('{"notes":"x"}').at, undefined);
   });
 });

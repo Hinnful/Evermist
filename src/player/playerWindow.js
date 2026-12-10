@@ -167,6 +167,7 @@ function togglePlayerWindow() {
     const dying = playerWindow;
     playerWindow.close();
     playerWindow = null;
+    playerIsFullscreen = false;   // the next window reports its own state with PLAYER_READY
     if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
     prewarmPlayerAfter(dying);   // the next press should be as fast as this one was
     return;
@@ -203,20 +204,19 @@ function canSendToPlayer() {
 }
 
 // The DM's own push (Send, Space, Shift+S) lifts a hold; every automatic path stays behind it. In
-// Manual it also delivers what was held besides fog (tvWait): animation and Turn first, then a map
-// change the way Auto does it - cover, tint, and the new map once the fog has closed.
+// Manual it also delivers what was held besides fog (tvSent.js): animation and Turn first, then a map
+// change the way Auto does it - cover, and the new map once the fog has closed.
 function sendToPlayerNow() {
-  tvHeld = false;
+  tvHeldSet(false);
   deliverToPlayer();
 }
 
 function deliverToPlayer() {
   if (!canSendToPlayer() || tvSceneSendTimer) return;
-  if (tvWait.theme) syncFogThemeToPlayer(true);
-  if (tvWait.scene) {
-    tvWait.scene = false;
+  if (tvWaiting('theme')) syncFogThemeToPlayer(true);
+  if (tvWaiting('scene')) {
+    tvRelease('scene');
     playerWindow.postMessage({ type: 'scene-transition', phase: 'out' }, '*');
-    playerWindow.postMessage({ type: 'scene-transition', phase: 'tint', theme: fogTheme }, '*');
     tvSceneSendTimer = setTimeout(() => { tvSceneSendTimer = 0; deliverHeld(true); }, FOG_SCENE_COVER_MS);
     return;
   }
@@ -226,15 +226,15 @@ function deliverToPlayer() {
 function deliverHeld(sceneChange) {
   if (!canSendToPlayer()) return;
   // A first delivery carries the turn in its map message; a map already there is told apart.
-  if (tvWait.turn && !sceneChange) playerWindow.postMessage({ type: 'tv-fit', turn: tvFit.turn }, '*');
+  if (tvWaiting('turn') && !sceneChange) tvPost({ type: 'tv-fit', turn: tvFit.turn });
   // The drag's own framing, and the message that makes the Player follow the DM again.
-  if (tvWait.view) playerWindow.postMessage({ type: 'view-snap', ...minimapView }, '*');
+  if (tvWaiting('view')) tvPost({ type: 'view-snap', ...minimapView });
   sendToPlayer(false, sceneChange);
   if (!sceneChange) weatherSendHeld();
 }
 
 // The TV shows a map other than the one open here: a ping would point at the wrong place.
-function tvShowsOtherMap() { return tvWait.scene || !!tvSceneSendTimer; }
+function tvShowsOtherMap() { return tvWaiting('scene') || !!tvSceneSendTimer; }
 
 // The map this window's TV shows now, else null. A column answers for its half of the TV (panes.js).
 function tvShownSceneId() {
@@ -251,14 +251,14 @@ function dropHeldSceneSend() {
 
 // The open scene is gone: the TV closes its fog over it and falls back to its waiting screen.
 function holdTvClear() {
-  tvHeld = true;
+  tvHeldSet(true);
   playerMapSent = false;
   tvSceneId = null;
   clearTimeout(autoSyncTimer);
-  if (playerWindow && !playerWindow.closed) playerWindow.postMessage({ type: 'scene-clear' }, '*');
+  tvPost({ type: 'scene-clear' });
 }
 
-// Sends immediately if mapOffscreen is ready, and defers to onSceneLoaded() if not.
+// Sends now if mapOffscreen is ready, else defers to onSceneLoaded(). True when the TV got tvSent.js's record.
 //
 // ⚠ THE FLAG MEANS "ASKED AND NOT YET SERVED", AND ONLY A REAL DELIVERY CLEARS IT, in sendMap()
 // at the moment the payload goes out. Clearing it in onSceneLoaded leaves it clear after a flush
@@ -272,10 +272,20 @@ function onPlayerResyncRequest() {
   _playerResyncPending = true;
   playerMapSent = false;
   tvSceneId = null;   // a Player asking holds no map
-  // Manual with anything held: the asking TV keeps its fog until Send, which then brings the whole
-  // map. ⚠ sendToPlayer reads the LIVE fog, so answering here hands the TV every unsent reveal.
-  if (!autoSync && (tvWait.scene || playerUnsent)) { tvWait.scene = true; playerUnsent = true; return; }
+  // Manual with anything held: the asking TV gets what it was last sent (tvSent.js), and the prep waits
+  // for Send. ⚠ sendToPlayer reads the LIVE fog, so answering from it hands the TV every unsent reveal.
+  if (!autoSync && (tvWaiting('scene') || tvUnsent())) {
+    const sceneHeld = tvWaiting('scene');
+    tvHold('scene');
+    return tvReplay(rec => {
+      _playerResyncPending = false;
+      tvSceneId = rec.mapSceneId;
+      // The same map back: Send then brings the held fog and view over it, with no cover.
+      if (currentScene && rec.mapSceneId === currentScene.id) { playerMapSent = true; if (!sceneHeld) tvRelease('scene'); }
+    });
+  }
   sendToPlayer();
+  return false;
 }
 
 // Called at the end of a successful switchScene load: if the Player asked for the map while the
@@ -284,15 +294,14 @@ function onPlayerResyncRequest() {
 // delivers nothing leaves the request standing for the next scene load.
 function onSceneLoaded() {
   if (!_playerResyncPending) return;
-  if (!autoSync) { tvWait.scene = true; playerUnsent = true; return; }
+  if (!autoSync) { tvHold('scene'); return; }
   sendToPlayer();
 }
 
 function sendToPlayer(fogOnly = false, sceneChange = false) {
   if (!canSendToPlayer()) return;
-  playerUnsent = false;
-  const viewHeld = tvWait.view;
-  tvWait.scene = tvWait.view = tvWait.turn = false;
+  const viewHeld = tvWaiting('view');
+  tvDelivered();
 
   // The fog's own pixels at 1/4 scale (native fogDataCanvas size). ⚠ NEVER ENCODED: a PNG encode of a
   // big map's fog ran 60+ ms on this thread, on the click's own path, and the Player decoded it again.
@@ -303,16 +312,15 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
   let view;
   if (!fogOnly) view = viewHeld ? { ...minimapView } : dmVisibleRegion();
 
-  const isShroud   = fogTransIsShroud;
   // Only trigger a Player transition when fog actually changed.
   // Grid toggles / manual Send leave fogTransRafId null → fogChanged=false → no flash.
   const fogChanged = fogTransRafId !== null;
 
   if (!playerMapSent) {
-    const sendMap = (mapUrl, mapType) => {
-      playerWindow.postMessage({
+    const sendMap = (mapUrl, mapType, mapSrc) => {
+      tvPost({
         type: 'fog-update',
-        mapUrl, mapType, mapWidth, mapHeight, fogImage, view, isShroud, sceneChange, fogChanged,
+        mapUrl, mapType, mapWidth, mapHeight, fogImage, view, sceneChange, fogChanged,
         mapSceneId: currentScene ? currentScene.id : null,
         effects,
         lights: lightPolys, doors: doorLightQuads(),
@@ -320,7 +328,7 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
         fogTheme,
         tvTurn: tvFit.turn,
         ...weatherPayload(),
-      }, '*');
+      }, mapSrc);
       playerMapSent = true;
       tvSceneId = currentScene ? currentScene.id : null;
       // THE ONE PLACE A FIRST DELIVERY ACTUALLY HAPPENS, so it is the one place the Player's
@@ -328,29 +336,30 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
       _playerResyncPending = false;
     };
     if (currentScene && currentScene.mapPath && window.electronAPI) {
-      window.electronAPI.getVideoFilePath(currentScene.id).then(absPath => {
+      const sceneId = currentScene.id;
+      window.electronAPI.getVideoFilePath(sceneId).then(absPath => {
         if (!absPath || !playerWindow || playerWindow.closed) return;
-        sendMap('file:///' + absPath.replace(/\\/g, '/'), 'video');
+        sendMap('file:///' + absPath.replace(/\\/g, '/'), 'video', { sceneId });
       }).catch(() => {});   // the request stays pending, so the Player asks again
     } else if (mapVideoBlob) {
-      sendMap(URL.createObjectURL(mapVideoBlob), 'video');
+      sendMap(URL.createObjectURL(mapVideoBlob), 'video', { blob: mapVideoBlob });
     } else if (currentScene && currentScene.mapBlob) {
-      sendMap(URL.createObjectURL(currentScene.mapBlob), 'image');
+      sendMap(URL.createObjectURL(currentScene.mapBlob), 'image', { blob: currentScene.mapBlob });
     } else if (mapOffscreen) {
       mapOffscreen.toBlob(blob => {
         if (!playerWindow || playerWindow.closed) return;
-        sendMap(URL.createObjectURL(blob), 'image');
+        sendMap(URL.createObjectURL(blob), 'image', { blob });
       }, 'image/jpeg', 0.9);
     }
   } else {
     // Effects ride along as SHAPE DESCRIPTORS PLUS A MATERIAL NAME, never as pixels. The Player
     // paints the material itself from the same seeded masks.
-    playerWindow.postMessage({
+    tvPost({
       type: 'fog-update',
-      mapWidth, mapHeight, fogImage, view, isShroud, sceneChange, fogChanged, effects,
+      mapWidth, mapHeight, fogImage, view, sceneChange, fogChanged, effects,
       lights: lightPolys, doors: doorLightQuads(),
       gridEnabled, gridSize, gridOffsetX, gridOffsetY, gridColor, gridOpacity, gridMode, gridLineWidth, gridLineStyle,
-    }, '*');
+    });
   }
 }
 
@@ -358,12 +367,11 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
 // the Player derives the rest from its own copy of the theme.
 function syncFogThemeToPlayer(deliver) {
   // Manual holds a change until Send. `deliver` is Send itself and the Player's own hello.
-  if (!autoSync && !deliver) { tvWait.theme = true; playerUnsent = true; return; }
+  if (!autoSync && !deliver) { tvHold('theme'); return; }
   // A held TV waits too; the push that lifts the hold delivers it.
-  if (tvHeld && !deliver) { tvWait.theme = true; return; }
-  tvWait.theme = false;
-  if (!playerWindow || playerWindow.closed) return;
-  playerWindow.postMessage({ type: 'fog-theme', theme: fogTheme }, '*');
+  if (tvHeld && !deliver) { tvOwe('theme'); return; }
+  tvRelease('theme');
+  tvPost({ type: 'fog-theme', theme: fogTheme });
 }
 
 // Turn: the open scene's picture of the TV, one of the three tiles (tvFit.js). Its own message, never a
@@ -377,8 +385,8 @@ function setSceneFit(tile) {
   tvFit = next;
   doAutoSave();
   minimapSeedView();
-  if (!autoSync) { tvWait.turn = true; playerUnsent = true; }
-  else if (canSendToPlayer() && playerMapSent) playerWindow.postMessage({ type: 'tv-fit', turn: tvFit.turn }, '*');
+  if (!autoSync) tvHold('turn');
+  else if (canSendToPlayer() && playerMapSent) tvPost({ type: 'tv-fit', turn: tvFit.turn });
   minimapLayout();
 }
 
@@ -394,7 +402,7 @@ function pingAt(mx, my) {
 // TV starts moving at once; a continuous one keeps the debounce. Manual still holds either way.
 function scheduleAutoSync(now) {
   scheduleAutoSave();
-  if (!autoSync) { playerUnsent = true; return; }
+  if (!autoSync) { tvHold('fog'); return; }
   clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => sendToPlayer(true), now ? 0 : 300);
 }

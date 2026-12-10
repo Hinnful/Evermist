@@ -301,4 +301,27 @@ describe('computeBendStart', () => {
     const start = computeBendStart({ vertices: square }, 0, { x: 0.02, y: 0 });
     assert.ok(start.t >= 0.05 && start.t < 0.5, `expected a low t, got ${start.t}`);
   });
+
+  // bendMove weighs the control points at start.t, so the cubic at start.t is the point that follows the
+  // cursor. On a strongly bent wall the length share sits 14-22 px off it; the parameter sits on it.
+  test('on a bent wall the bend grabs the point under the cursor', () => {
+    global.edgeIsCurved = _fg.edgeIsCurved;
+    global.sampleCubic = _fg.sampleCubic;
+    const at = (c, t) => {
+      const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      return { x: k.reduce((a, w, i) => a + w * c[i].x, 0), y: k.reduce((a, w, i) => a + w * c[i].y, 0) };
+    };
+    const poly = {
+      vertices: [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 200 }, { x: 0, y: 200 }],
+      handles: [{ ix: 0, iy: 0, ox: 20, oy: -160 }, { ix: -10, iy: -20, ox: 0, oy: 0 }, null, null],
+    };
+    const wall = _fg.edgeCubic(poly.vertices[0], poly.vertices[1], poly.handles[0], poly.handles[1]);
+    for (const p of [0.3, 0.5, 0.7]) {
+      const grab = at(wall, p);
+      const start = computeBendStart(poly, 0, grab);
+      const held = at(start.cubic, start.t);
+      const off = Math.hypot(held.x - grab.x, held.y - grab.y);
+      assert.ok(off < 0.5, `grabbed at parameter ${p}: the bend holds a point ${off.toFixed(1)} px off the cursor`);
+    }
+  });
 });

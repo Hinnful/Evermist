@@ -34,14 +34,27 @@ describe('the deletion records', () => {
     assert.equal(ES.esGoneWins({ a: 5000 }, 'a', 90, 100), true);
     assert.equal(ES.esGoneWins({}, 'a', 0, 100), false);
   });
-  it('keeps the newest 300 of a kind, so the record does not grow without end', () => {
-    const before = [], after = [];
-    for (let i = 0; i < 400; i++) before.push('id' + i);
-    const g = ES.esGoneNote({}, before, after, 1);
-    assert.equal(Object.keys(g).length, ES.ES_GONE_MAX);
-    const more = ES.esGoneNote(g, ['fresh'], [], 99);
-    assert.equal(more.fresh, 99);
-    assert.equal(Object.keys(more).length, ES.ES_GONE_MAX);
+  it('keeps a whole delete and drops only older whole deletes past the bound', () => {
+    const M = ES.ES_GONE_MAX, list = (p, n) => Array.from({ length: n }, (_, i) => p + i);
+    const book = ES.esGoneNote({}, list('b', 350), [], 7);
+    assert.equal(Object.keys(book).length, 350, 'a 350-monster delete keeps all 350');
+    const huge = ES.esGoneNote(book, list('h', M + 10), [], 9);
+    assert.equal(Object.keys(huge).length, M + 10, 'one delete past the bound is kept whole, older ones dropped');
+    const full = ES.esGoneNote(ES.esGoneNote({}, list('o', M - 100), [], 5), list('n', 200), [], 6);
+    assert.equal(Object.keys(full).length, 200, 'the older delete that straddles the bound goes whole');
+    assert.ok(Object.keys(ES.esGoneMerge(book, ES.esGoneNote({}, list('x', M - 349), [], 8))).every(k => !k.startsWith('b')));
+  });
+  it('keeps 350 monsters deleted at once deleted through sync and an older backup', () => {
+    const st = { rows: [], blocks: {}, nextId: 1, openId: 'f1', fights: [{ id: 'f1', name: 'Fight' }] };
+    for (let i = 0; i < 350; i++) st.blocks['b' + i] = Object.assign(combatBlankBlock('b' + i, 'M' + i), { uid: 'u' + i });
+    const ship = s => plain(F.combatBackupData(F.combatStampEdits(s, s.at)));
+    const a = F.combatStampEdits(st, 1000), backup = plain(F.combatBackupData(a)), b = plain(a);
+    a.blocks = {};
+    F.combatStampEdits(a, 2000);
+    const b2 = F.combatMerge(b, ship(Object.assign(a, { at: 2000 })), ids(), 3000);
+    assert.equal(Object.keys(b2.blocks).length, 0, 'the other computer deletes all 350');
+    assert.equal(Object.keys(F.combatMerge(a, ship(Object.assign(b2, { at: 3000 })), ids(), 4000).blocks).length, 0);
+    assert.equal(Object.keys(F.combatMerge(a, backup, ids(), 5000).blocks).length, 0, 'an older backup brings none back');
   });
   it('reads a poisoned key as an ordinary id', () => {
     const g = ES.esGoneClean(JSON.parse('{"__proto__": 5}'));
@@ -231,15 +244,15 @@ describe('the campaign note cleared on one laptop', () => {
     assert.equal(NP.notesPickCampaign('Old note', 0, '', undefined, 1000).text, 'Old note');
   });
   it('writes the clear into the file by its time, and reads it back', () => {
-    const json = NP.notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 500);
+    const json = NP.notesCampaignPayload({ textAt: 500 });
     assert.notEqual(json, null);
     assert.equal(JSON.parse(json).notesAt, 500);
     const p = NP.notesParseCampaign(json);
     assert.deepEqual([p.text, p.at, p.broken], ['', 500, false]);
   });
   it('writes nothing for a note never edited, and a partial export carries no clear', () => {
-    assert.equal(NP.notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0), null);
-    assert.equal(NP.notesCampaignPayload('', {}, {}, {}, {}), null);
+    assert.equal(NP.notesCampaignPayload({ textAt: 0 }), null);
+    assert.equal(NP.notesCampaignPayload({}), null);
   });
   it('does not read a note it could not read as a cleared one', () => {
     const p = NP.notesParseCampaign(JSON.stringify({ notes: 42, notesAt: 500 }));
@@ -255,19 +268,19 @@ describe('the campaign note cleared on one laptop', () => {
 describe('the deletion records in a campaign.json', () => {
   const gone = { entries: { a: 5 }, pictures: { p1: 7 } };
   it('travel in the file and read back', () => {
-    const json = NP.notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0, gone);
+    const json = NP.notesCampaignPayload({ gone });
     const back = NP.notesParseGone(json);
     assert.deepEqual([plain(back.entries), plain(back.pictures)], [{ a: 5 }, { p1: 7 }]);
   });
   it('are left out of a file that has none, and read as none from any file that is not theirs', () => {
-    assert.equal(NP.notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0, { entries: {}, pictures: {} }), null);
+    assert.equal(NP.notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, textAt: 0, gone: { entries: {}, pictures: {} } }), null);
     for (const raw of [null, 'nope', '{}', '{"gone":3}', '{"gone":{"entries":[1]}}']) {
       const g = NP.notesParseGone(raw);
       assert.deepEqual([Object.keys(g.entries).length, Object.keys(g.pictures).length], [0, 0]);
     }
   });
   it('are ignored by what the previous release reads of the file', () => {
-    const json = NP.notesCampaignPayload('The note', {}, {}, {}, {}, undefined, [E1()], undefined, 9, gone);
+    const json = NP.notesCampaignPayload({ text: 'The note', places: {}, shapes: {}, roads: {}, roadNotes: {}, entries: [E1()], textAt: 9, gone });
     assert.equal(NP.notesParseCampaign(json).text, 'The note');
     assert.equal(NP.notesParseEntries(json).entries.length, 1);
     assert.equal(NP.notesParseEntries(json).broken, false);
@@ -356,7 +369,7 @@ describe('a group or road deleted on one laptop', () => {
     assert.deepEqual(TP.tpMergeRoads({ r1: rd('r1') }, {}, 1000, { here: {}, file: { r1: 5 } }).remove, ['r1']);
   });
   it('travels in the file as `gone.places` and `gone.roads`', () => {
-    const json = NP.notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0, { places: { u1: 5 }, roads: { r1: 6 } });
+    const json = NP.notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, textAt: 0, gone: { places: { u1: 5 }, roads: { r1: 6 } } });
     const g = NP.notesParseGone(json);
     assert.deepEqual([plain(g.places), plain(g.roads)], [{ u1: 5 }, { r1: 6 }]);
   });

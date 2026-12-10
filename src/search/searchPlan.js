@@ -8,11 +8,13 @@ const SP_PER_GROUP = 5;          // rows a group shows before "N more"
 const SP_RECENT = 6;             // recently opened things kept and shown
 const SP_NOTE = 4;               // the rank of a hit inside a note, below every kind of name hit
 
+const _SP_KINDS = typeof NE_KINDS !== 'undefined' ? NE_KINDS : require('../notes/notesEntriesPlan.js').NE_KINDS;
+
 // The groups in the order a tie falls: maps first. A road sits with the groups; the campaign's own notes too.
 const SP_GROUPS = [
   { id: 'map', label: 'Maps' }, { id: 'room', label: 'Rooms' }, { id: 'place', label: 'Groups and roads' },
-  { id: 'monster', label: 'Monsters and NPCs' }, { id: 'faction', label: 'Factions' }, { id: 'lore', label: 'Lore' }, { id: 'fight', label: 'Fights' }, { id: 'music', label: 'Music' },
-  { id: 'picture', label: 'Pictures' },
+  { id: 'monster', label: 'Monsters and NPCs' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
+  { id: 'music', label: 'Music' }, { id: 'picture', label: 'Pictures' },
 ];
 
 function spGroupOf(kind) { return kind === 'road' || kind === 'campaign' ? 'place' : kind; }
@@ -81,9 +83,6 @@ function spSearch(query, entries, open) {
   return out;
 }
 
-// The rows in the order the keys walk them.
-function spFlat(found) { return found.groups.flatMap(g => g.rows); }
-
 // The words around a note's hit: { pre, hit, post }, starting on a whole word, with an ellipsis where the note goes on.
 // Newlines and runs of spaces count as one space. null when the note does not hold the query.
 function spSnippet(text, query) {
@@ -122,5 +121,5 @@ function spNoteRows(entries, sectionName) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { SP_PER_GROUP, SP_RECENT, SP_NOTE, SP_GROUPS, spGroupOf, wfRank, wfHit, spRank, spSearch, spFlat, spSnippet, spRecentAdd, spRecentRows, spNoteRows };
+  module.exports = { SP_PER_GROUP, SP_RECENT, SP_NOTE, SP_GROUPS, spGroupOf, wfRank, wfHit, spRank, spSearch, spSnippet, spRecentAdd, spRecentRows, spNoteRows };
 }

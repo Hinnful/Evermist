@@ -36,17 +36,23 @@ function createMusicHashes(musicDir, cacheFile, trashDir) {
   const fresh = (c, st) => !!c && c.size === st.size && c.mtime === st.mtimeMs && HASH_RE.test(c.hash);
 
   // The folder's tracks as [{ name, size, hash }], `hash` null for a file not hashed yet unless `withHash`, and the
-  // hashes of the tracks waiting in Claude's undo folder.
+  // hashes of the tracks waiting in Claude's undo folder. ⚠ A FOLDER THAT FAILS TO READ THROWS, never answers empty: a
+  // sync tick would send every track as deleted. A track whose stat fails stays, by its kept hash or unhashed.
   async function list(withHash) {
     const c = load();
     let names = [];
-    try { names = await fs.promises.readdir(musicDir); } catch (_) { names = []; }
+    try { names = await fs.promises.readdir(musicDir); } catch (err) { if (err.code !== 'ENOENT') throw err; }
     const tracks = [], seen = new Set();
     let changed = false;
     for (const name of names) {
       if (!syMuNameOk(name)) continue;
       let st;
-      try { st = await fs.promises.stat(path.join(musicDir, name)); } catch (_) { continue; }
+      try { st = await fs.promises.stat(path.join(musicDir, name)); } catch (_) {
+        seen.add(name);
+        const k = c.files[name];
+        tracks.push({ name, size: k ? k.size : 0, hash: k && HASH_RE.test(k.hash) ? k.hash : null });
+        continue;
+      }
       if (!st.isFile()) continue;
       seen.add(name);
       let hash = fresh(c.files[name], st) ? c.files[name].hash : null;

@@ -36,7 +36,6 @@ function initDisplayDetection() {
     if (raw && raw.playerName && raw.playerName !== playerWindowName()) return;
     const prev = displayInfo;
     displayInfo = normalizeDisplayRecord(raw);
-    updateDisplayReadout();
     // Only re-texture when the dimensions genuinely changed, which skips the spurious pushes a
     // window minimize produces.
     const changed = !prev
@@ -45,14 +44,6 @@ function initDisplayDetection() {
       || prev.scaleFactor !== displayInfo.scaleFactor;
     if (changed && typeof onDisplayInfoUpdated === 'function') onDisplayInfoUpdated();
   });
-}
-
-// Updates the DM-only readout element. No-ops in Player mode.
-function updateDisplayReadout() {
-  if (typeof isPlayer !== 'undefined' && isPlayer) return;
-  const el = document.getElementById('display-info-readout');
-  if (!el || !displayInfo) return;
-  el.textContent = `${displayInfo.w} × ${displayInfo.h}  @${displayInfo.scaleFactor}x`;
 }
 
 // ─── Export guard (Node require for tests; no-op on file://) ────────────────

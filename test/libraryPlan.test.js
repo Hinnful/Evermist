@@ -109,3 +109,32 @@ test('a new picture placed before the next one the file lists that is already th
   assert.deepStrictEqual(P.picturesLayoutMerge(mine, FILE, ['u1']).order, ['u1', 'u2']);
   assert.deepStrictEqual(P.picturesLayoutMerge(mine, null, ['u1']).order, ['u2'], 'an older backup with no layout changes nothing');
 });
+
+test('libSameStored ignores a change only to a blank group, and sees any other', () => {
+  const L = { order: ['a'], groups: { g1: { name: 'One', members: ['b'] } }, groupOrder: ['g1'] };
+  const blank = { order: ['a'], groups: { g2: { name: 'New group', members: [], blank: true }, g1: { name: 'One', members: ['b'] } }, groupOrder: ['g2', 'g1'] };
+  assert.strictEqual(P.libSameStored(blank, L), true);
+  assert.strictEqual(P.libSameStored({ order: ['a'], groups: { g1: { name: 'Two', members: ['b'] } }, groupOrder: ['g1'] }, L), false);
+  assert.strictEqual(P.libSameStored({ order: [], groups: { g1: { name: 'One', members: ['b', 'a'] } }, groupOrder: ['g1'] }, L), false);
+});
+
+test('libGroupKey makes a key the layout cleaners keep, and two draws differ', () => {
+  const a = P.libGroupKey(1733800000000, 0.123456789), b = P.libGroupKey(1733800000000, 0.987654321);
+  assert.match(a, /^g[a-z0-9]+$/);
+  assert.notStrictEqual(a, b);
+  assert.ok(P.libKeyOk(a));
+  const c = P.cleanPicturesLayout({ order: [], groups: { [a]: { name: 'X', members: [] } }, groupOrder: [a] });
+  assert.deepStrictEqual(c.groupOrder, [a]);
+});
+
+test('libRenamePlan: nothing typed is no rename, a name in use ignoring case asks to merge, the group itself never clashes', () => {
+  const L = { order: [], groups: { g1: { name: 'Battle', members: ['a'] }, g2: { name: 'Tavern', members: ['b'] } }, groupOrder: ['g1', 'g2'] };
+  const nameOf = g => L.groups[g].name;
+  assert.strictEqual(P.libRenamePlan(L, 'g2', '   ', nameOf), null);
+  assert.deepStrictEqual(P.libRenamePlan(L, 'g2', '  battle ', nameOf), { name: 'battle', merge: 'g1' });
+  assert.deepStrictEqual(P.libRenamePlan(L, 'g1', 'BATTLE', nameOf), { name: 'BATTLE', merge: null });
+  assert.deepStrictEqual(P.libRenamePlan(L, 'g2', 'Road', nameOf), { name: 'Road', merge: null });
+  // Music: the key is the name.
+  const M = { order: [], groups: { Boss: { name: 'Boss', members: ['x'] }, Calm: { name: 'Calm', members: ['y'] } }, groupOrder: ['Boss', 'Calm'] };
+  assert.deepStrictEqual(P.libRenamePlan(M, 'Calm', 'boss', g => g), { name: 'boss', merge: 'Boss' });
+});

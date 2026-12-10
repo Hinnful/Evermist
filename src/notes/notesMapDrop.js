@@ -46,7 +46,9 @@ function _nmLeave(id) {
 
 // Before or after a row, or into a group: the map's place there, and its card moved when its group changes.
 // ⚠ THE TREE IS READ BEFORE THE CAMPAIGN CHANGES: a Campaign refresh rebuilds it, and these nodes would be stale.
+// ⚠ THE CAMPAIGN'S OPEN STEP CLOSES FIRST: a drop is the tree's to undo, never part of the Campaign's last step.
 function nmDrop(a, b, zone) {
+  worldUndoSeal();
   if (zone === 'hold') { _nmPair(a, b); return; }
   const to = zone === 'in' ? b : _ndParent(b), from = _ndParent(a);
   let card = null;
@@ -77,6 +79,7 @@ function _nmPair(a, b) {
   worldSceneSet(a.id, { worldPos: pair.pos });
   const name = worldPlaceCreate(pair.shape);
   worldUndoDropLast();
+  worldUndoSeal();
   card.made = worldPlaceByName(name).id;
   if (worldMapOpen) worldMapRefresh();
   const uid = mxGroupUidFor(name), now = Date.now(), inner = 'place:' + uid;
@@ -100,6 +103,7 @@ function _nmCardWas(id) {
 // The card back where it stood, the group a pair made gone (followed by its id, so a rename since still finds it),
 // and every map refiled by the outlines.
 function nmUndoCard(card) {
+  worldUndoSeal();
   if (card.made) {
     const name = worldPlaceNameOfId(card.made);
     if (name) {

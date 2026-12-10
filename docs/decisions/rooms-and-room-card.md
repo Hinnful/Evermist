@@ -457,6 +457,12 @@ that column alone, aimed at the column the fields were filled from rather than t
 now. A column refuses an edit once its selection has moved on. Two columns number rooms alike, so
 the tab tells rooms apart by column too. The left panel is that tab now.
 
+### The room card's trash deletes the room it shows · `SETTLED` (6.4.1, 2026-12-10)
+The trash on the card removes the room the card shows, with all its pieces, whatever else is picked on the map or the Campaign. Keyboard Delete on the map still deletes every picked room. A trash that took the whole pick deleted rooms the card never named. The three entry points share `shapeDelete.js`.
+
+### A door rides with the wall the DM bends · `SETTLED` (6.4.1, 2026-12-10)
+A door keeps its place along its wall, not its map point, when the wall is bent. A drawn polygon lands in the fog mode it was started in, not the mode the tool shows when it closes.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

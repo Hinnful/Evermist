@@ -8,11 +8,16 @@ const ITV_POLL_MS = 250;
 let _itvFight = null;  // the started fight's id
 let _itvSent = null;   // the slot list last sent, as JSON
 let _itvTimer = 0;
+let _itvTyping = null;  // { id, name }: the row whose Name field has the focus, and its name on focus
 
 function initInitiativeTv() {
   const b = uiButton({ kind: 'icon', icon: 'play', attrs: { id: 'cb-tv' } });
   document.querySelector('#cb-fight .cb-head').insertBefore(b, document.getElementById('cb-close'));
   b.addEventListener('click', () => initiativeTvSet(!initiativeTvOn()));
+  document.getElementById('cb-list').addEventListener('focusin', e => {
+    const r = e.target.dataset.f === 'name' && _cbRowOf(e.target);
+    if (r) _itvTyping = { id: r.id, name: r.name };
+  });
   initiativeTvButton();
 }
 
@@ -48,18 +53,18 @@ function _itvTick() {
   if (_itvFight && !f) { initiativeTvSet(false); return; }
   // The Player and the two-map shell carry no translations, so the monster word travels in the slot.
   const word = t('Monster');
-  const slots = f ? initiativeSlots(combatFightRows(cbState, f)).map(s => s.name == null ? Object.assign({ word }, s) : s) : null;
+  const a = document.activeElement, row = a && f && f.id === cbState.openId && a.matches('#cb-list [data-f="name"]') && _cbRowOf(a);
+  const typing = row && _itvTyping && _itvTyping.id === row.id ? _itvTyping : null;
+  const slots = f ? initiativeSlots(combatFightRows(cbState, f), typing).map(s => s.name == null ? Object.assign({ word }, s) : s) : null;
   // The DM's seat travels with the slots, so the TV keeps the DM's own edge clear (seatAlignment.js).
   const key = JSON.stringify([slots, seatTurn]);
   if (key === _itvSent) return;
   _itvSent = key;
-  // ⚠ In two-map mode the panel goes to the shell, so it shows once across both halves.
-  const msg = { type: 'initiative', slots, seat: seatTurn };
-  if (panesActive) { if (stageIsOpen()) _stageWindow.postMessage(msg, '*'); }
-  else if (playerWindow && !playerWindow.closed) playerWindow.postMessage(msg, '*');
+  sendToTv({ type: 'initiative', slots, seat: seatTurn });   // an overlay: once across both halves in two-map mode
 }
 
 // A Player or shell that opened or reloaded holds nothing yet.
+tvOverlay('initiative', initiativeTvResend);
 function initiativeTvResend() {
   if (isPlayer || isPane) return;
   _itvSent = null;

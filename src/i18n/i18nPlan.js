@@ -20,19 +20,17 @@ function i18nFill(str, vars) {
     Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m);
 }
 
-function i18nPluralForm(lang, n) {
-  if (lang !== 'ru') return n === 1 ? 'one' : 'other';
-  return new Intl.PluralRules('ru').select(n);
-}
+function i18nPluralForm(lang, n) { return new Intl.PluralRules(lang).select(n); }
 
-// A Russian entry is { one, few, many } keyed by the English `one` string; a fraction picks
-// 'other', which Russian writes as `few`.
+// `dict` is the active language's plural dictionary, null in English. An entry is keyed by the English `one` string and
+// holds that language's plural forms ({ one, few, many } in Russian); a form it lacks takes Russian's stand-in, then
+// `other`.
 function i18nPlural(lang, dict, n, one, other, vars) {
   const all = Object.assign({ n: n }, vars);
   const form = i18nPluralForm(lang, n);
-  const entry = lang === 'ru' ? i18nLookup(dict, one) : one;
+  const entry = dict ? i18nLookup(dict, one) : one;
   if (entry === one) return i18nFill(n === 1 ? one : other, all);
-  return i18nFill(entry[form] || (form === 'other' ? entry.few : entry.many), all);
+  return i18nFill(entry[form] || (form === 'other' ? entry.few : entry.many) || entry.other, all);
 }
 
 if (typeof module !== 'undefined' && module.exports) {

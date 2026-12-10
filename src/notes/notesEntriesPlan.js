@@ -1,10 +1,23 @@
 'use strict';
 // notesEntriesPlan.js — the pure rules behind factions and lore: a list of entries cleaned, and what adding,
 // renaming, moving, ordering, deleting and restoring one does to it. An entry is
-// { id, kind: 'faction'|'lore', name, note, parent, order }; `parent` is the section (the kind itself) or the id
+// { id, kind, name, note, parent, order }, `kind` one of NE_KINDS; `parent` is the section (the kind itself) or the id
 // of another entry of the same kind.
 
-const NE_KINDS = ['faction', 'lore'];
+// The kinds, in tree order. Every list of them (tree sections, menus, search groups, Claude's tools) is built from
+// this; electron/mcpShim.js cannot read it, and a test ties its enums and Claude's words (mcpEntriesPlan.js) here.
+// `label` names one, `section` the tree's and search's group, `make` the new one's name and tip, `icon` the tree's and
+// search's glyph. The words are whole strings so each one has its Russian entry.
+const NE_KINDS = [
+  { id: 'faction', label: 'Faction', section: 'Factions', make: 'New faction',
+    icon: '<path d="M5 21V4h11l-2 4 2 4H5"/>' },
+  { id: 'lore', label: 'Lore', section: 'Lore', make: 'New lore',
+    icon: '<path d="M6 3h10l4 4v14H6z"/><path d="M9 11h8M9 15h8"/>' },
+];
+const NE_KIND_IDS = NE_KINDS.map(k => k.id);
+
+function neIsEntryKind(k) { return NE_KIND_IDS.includes(k); }
+function neKind(k) { return NE_KINDS.find(r => r.id === k) || null; }
 const NE_NAME_MAX = 60;
 
 // The deletion records (editStamps.js), read lazily: that file loads before this one in the app and by path in a test.
@@ -25,7 +38,7 @@ function neClean(raw) {
   const seen = new Set(), kept = [];
   let dropped = !Array.isArray(raw);
   for (const e of Array.isArray(raw) ? raw : []) {
-    if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id || seen.has(e.id) || !NE_KINDS.includes(e.kind)) { dropped = true; continue; }
+    if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id || seen.has(e.id) || !neIsEntryKind(e.kind)) { dropped = true; continue; }
     seen.add(e.id);
     const note = _neSanitize(e.note);
     if (note.dropped) dropped = true;
@@ -172,5 +185,5 @@ function neMerge(existing, incoming, now, gone) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { NE_KINDS, neCleanName, neClean, neChildren, neById, neDescendants, neAdd, neRename, neSetNote, neMove, neDelete, neFallback, neStamp, neMerge, neGone };
+  module.exports = { NE_KINDS, NE_KIND_IDS, neIsEntryKind, neKind, neCleanName, neClean, neChildren, neById, neDescendants, neAdd, neRename, neSetNote, neMove, neDelete, neFallback, neStamp, neMerge, neGone };
 }

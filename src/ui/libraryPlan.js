@@ -8,7 +8,7 @@
 // evermist.picturesLayout { v, at, order:[id], groups:{ key:{ name, members } }, groupOrder }
 // ⚠ The previous release never reads these keys, so it shows file names, its own order and every built-in sound.
 
-const _LP = typeof libEmpty === 'function' ? { libEmpty, libSoundsSeed } : require('../scenes/sceneGroups.js');
+const _LP = typeof libEmpty === 'function' ? { libEmpty, libSoundsSeed, libStored, libGroupNamed, sanitizeGroupName } : require('../scenes/sceneGroups.js');
 
 const LIB_V = 1;
 const LIB_LABEL_MAX = 120;
@@ -153,6 +153,25 @@ function picturesLayoutMerge(mine, theirs, added) {
   return out;
 }
 
+// ─── What every library pane decides alike ───────────────────────────────────
+
+// Whether two layouts store the same: a change only to a blank group stores nothing.
+function libSameStored(a, b) {
+  return JSON.stringify(_LP.libStored(a)) === JSON.stringify(_LP.libStored(b));
+}
+
+// A new group's key, from the time and a random number in [0, 1).
+function libGroupKey(now, rnd) {
+  return 'g' + now.toString(36) + rnd.toString(36).slice(2, 6);
+}
+
+// A group renamed to `typed`: null when nothing is typed, else the clean name and the other group already wearing it
+// (ignoring case), which the DM is asked to merge into, or null.
+function libRenamePlan(L, gk, typed, nameOf) {
+  const name = _LP.sanitizeGroupName(typed);
+  return name ? { name, merge: _LP.libGroupNamed(L, name, nameOf, gk) } : null;
+}
+
 // ─── Music: the order beside the groups the music record carries ─────────────
 
 // The groups are names a track carries (`of`), kept in evermist.musicGroups; the order is one list of files.
@@ -184,5 +203,5 @@ function musicFromLib(L) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { LIB_V, LIB_LABEL_MAX, LIB_MUSIC_KEY, LIB_SOUNDS_KEY, LIB_PICTURES_KEY, libLabelClean, libKeyOk,
     cleanMusicOrder, cleanSoundsLayout, cleanPicturesLayout, libParse, musicOrderSeed, musicGroupsUpgrade, soundsSeedLayout,
-    picturesSeed, picturesLayoutFor, picturesLayoutMerge, musicToLib, musicFromLib };
+    picturesSeed, picturesLayoutFor, picturesLayoutMerge, libSameStored, libGroupKey, libRenamePlan, musicToLib, musicFromLib };
 }

@@ -157,6 +157,29 @@ function mcpCombatChangedSince(now, left, snap) {
   return out;
 }
 
+// A monster as Claude left it, for its undo to compare with. A uid is minted when a note first mentions the
+// monster, which changes nothing of its stat block.
+function mcpBlockLeft(b) {
+  const c = Object.assign({}, b);
+  delete c.uid;
+  return JSON.stringify(c);
+}
+
+// The names of the monsters Claude added (`left`: id → mcpBlockLeft) that the DM changed since. One already gone is skipped.
+function mcpBlocksChanged(blocks, left) {
+  return Object.keys(left).filter(id => blocks[id] && mcpBlockLeft(blocks[id]) !== left[id]).map(id => blocks[id].name);
+}
+
+const mcpFightLeft = (name, rows) => JSON.stringify({ name, rows });
+
+// Why the rows Claude added to the fight open at the table cannot come out again, or null. `rows` are the fight's
+// rows now, `left` maps each added row's id to its JSON as Claude left it, `onTv` says the fight runs on the TV.
+function mcpAddedRowsRefusal(name, rows, left, onTv) {
+  if (onTv) return 'Not undone: "' + name + '" is the fight running on the TV, and undoing would change what the players see. Ask the DM to end the fight first, or to remove the rows by hand.';
+  const changed = rows.filter(r => left[r.id] !== undefined && JSON.stringify(r) !== left[r.id]).map(r => r.name);
+  return changed.length ? 'Not undone: the DM has changed ' + changed.join(', ') + ' in "' + name + '" since Claude added them, and undoing would erase that too. The DM can remove the rows by hand.' : null;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpWouldDeleteMonster };
+  module.exports = { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpWouldDeleteMonster };
 }

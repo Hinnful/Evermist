@@ -1,7 +1,7 @@
 'use strict';
-// timeOfDayPlan.js - pure time-of-day kernel: the four ids, a saved id read back, each filter's numbers
-// and the filter itself per pixel, the lamp mask, and the blend a fade walks. No DOM. Tested.
-// All maths is in LINEAR light. weatherShader.js carries the same numbers into GLSL.
+// timeOfDayPlan.js - pure time-of-day kernel: the four ids, a saved id read back, each filter's numbers,
+// the lamp mask, and the blend a fade walks. No DOM. All maths is in LINEAR light. The filters themselves
+// run per pixel only in weatherShader.js's GLSL, fed these numbers.
 
 const TIME_OF_DAY_IDS = ['none', 'day', 'dusk', 'night'];
 const TIME_OF_DAY_LABELS = { none: 'None', day: 'Day', dusk: 'Dusk', night: 'Night' };
@@ -38,66 +38,8 @@ function timeOfDayWrite(rec, id) {
 
 const LW = [0.2126, 0.7152, 0.0722];
 const todLum = c => c[0] * LW[0] + c[1] * LW[1] + c[2] * LW[2];
-const _norm = c => { const l = todLum(c); return c.map(v => v / l); };
 const todSmooth = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-const todShoulder = x => (x < TOD.shoulder[0] ? x : TOD.shoulder[0] + TOD.shoulder[1] * (1 - Math.exp(-(x - TOD.shoulder[0]) / TOD.shoulder[1])));
 const todToLinear = s => (s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4));
-const todToSrgb = l => { const c = Math.max(0, Math.min(1, l)); return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
-
-function _contrast(c, p) {
-  const L = todLum(c), Lc = TOD.pivot * Math.pow((L + 1e-4) / TOD.pivot, p);
-  return c.map(v => v * Lc / (L + 1e-4));
-}
-const _resat = (c, k) => { const L = todLum(c); return c.map(v => L + (v - L) * k); };
-
-// Each filter of the board, before rooms: `a` is linear RGB.
-function todNight(a) {
-  const n = TOD.night, L = todLum(a), t = _norm(n.tint);
-  const c = a.map((v, i) => (v + (L - v) * n.desat) * t[i]);
-  return _contrast(c, n.contrast).map((v, i) => v * n.gain + n.floor[i]);
-}
-
-// u, v: the pixel's place on the map, 0..1 from the top left; the low sun is on the left.
-function todDusk(a, u, v) {
-  const d = TOD.dusk, L = todLum(a);
-  const sun = d.sun[0] - d.sun[1] * todSmooth(0, 1, u * d.sunDir[0] + v * d.sunDir[1]);
-  const rel = todSmooth(0, d.relTop, L);
-  const mx = Math.max(a[0], a[1], a[2]), mn = Math.min(a[0], a[1], a[2]);
-  const k = todSmooth(d.satEdge[0], d.satEdge[1], (mx - mn) / (mx + 1e-4));
-  const hf = _norm(d.hiFull), hs = _norm(d.hiSoft), lo = _norm(d.lo);
-  const c = _resat(a.map((x, i) => x * (lo[i] + (hs[i] + (hf[i] - hs[i]) * k - lo[i]) * rel)), d.sat);
-  const g = (d.gain + d.bright * todSmooth(d.brightEdge[0], d.brightEdge[1], L)) * sun;
-  return _contrast(c, d.contrast).map(x => x * g);
-}
-
-// lamp: the lamp mask's value here, which takes the lamps' orange off the ground.
-function todDay(a, lamp) {
-  const d = TOD.day;
-  let b = a.map((v, i) => v * d.sun[i]);
-  const Lb = todLum(b);
-  b = b.map(v => v + (Lb * d.lampGrey - v) * lamp * d.lampPull);
-  return _resat(b.map(v => d.lift * v / (1 + (d.lift - 1) * v / d.white)), d.sat);
-}
-
-// Dusk and Night outside rooms; inside, a dark interior stays as drawn and bright ground dims.
-// inside: the room mask, glow: the blurred mask less the room.
-function _withRooms(a, out, inside, glow, spill, cap) {
-  const L = todLum(a), dim = 1 - cap * todSmooth(0.05, 0.5, L), cast = 1 - todSmooth(0.12, 0.35, L);
-  return out.map((o, i) => {
-    const lit = o + a[i] * TOD.warm[i] * glow * spill;
-    const room = a[i] * dim * (1 + (TOD.roomWarm[i] - 1) * cast);
-    return todShoulder(lit * (1 - inside) + room * inside);
-  });
-}
-
-// One pixel through one time of day. px: { inside, glow, lamp, u, v }, each 0..1.
-function todGrade(id, a, px) {
-  const p = Object.assign({ inside: 0, glow: 0, lamp: 0, u: 0.5, v: 0.5 }, px);
-  if (id === 'day') return todDay(a, p.lamp).map(todShoulder);
-  if (id === 'dusk') return _withRooms(a, todDusk(a, p.u, p.v), p.inside, p.glow, TOD.dusk.spill, TOD.dusk.cap);
-  if (id === 'night') return _withRooms(a, todNight(a), p.inside, p.glow, TOD.night.spill, TOD.night.cap);
-  return a.slice();
-}
 
 // A fade blends the grades by weight: [day, dusk, night], None being what is left. A change picked mid-fade
 // starts from the weights on screen, so it never jumps.
@@ -164,7 +106,7 @@ function todLampMaskRgba(data, w, h) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, TOD, timeOfDayNormalize, timeOfDayWrite, todLum, todSmooth, todShoulder,
-    todToLinear, todToSrgb, todNight, todDusk, todDay, todGrade, todWeights, todWeightsMix, todBlur, todLampMask,
+  module.exports = { TIME_OF_DAY_IDS, TIME_OF_DAY_LABELS, TOD, timeOfDayNormalize, timeOfDayWrite, todLum, todSmooth,
+    todToLinear, todWeights, todWeightsMix, todBlur, todLampMask,
     todLampMaskRgba };
 }

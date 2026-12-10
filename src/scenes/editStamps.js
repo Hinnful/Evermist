@@ -5,7 +5,9 @@
 
 const ES_SCENE_PARTS = ['name', 'grid', 'map', 'fog', 'notes', 'fogSettings', 'weather', 'timeOfDay', 'lights', 'tvFit', 'place', 'order'];
 const ES_ROOM_OWN = ['id', 'uid', 'name', 'desc', 'mode', 'modeWithHoles'];
-const ES_GONE_MAX = 300;
+// Deletion records kept per kind: several whole imported books. A trim drops only whole deletes, oldest first, and
+// never the newest one, so one delete past the bound is kept whole (docs/decisions/storage-and-packaging.md).
+const ES_GONE_MAX = 5000;
 
 // A stable text of any JSON value: object keys sorted, so equal data compares equal.
 function esCanon(v) {
@@ -98,13 +100,22 @@ function esDiff(times, prev, next, now) {
   return out;
 }
 
-function _esTrim(gone) {
+// The newest records up to ES_GONE_MAX, the ids one save deleted (one time) kept or dropped together.
+function _esGoneKeep(gone, out) {
   const keys = Object.keys(gone);
   if (keys.length <= ES_GONE_MAX) return gone;
-  const out = {};
-  keys.sort((a, b) => gone[b] - gone[a]).slice(0, ES_GONE_MAX).forEach(k => { out[k] = gone[k]; });
+  keys.sort((a, b) => gone[b] - gone[a]);
+  let n = ES_GONE_MAX;
+  if (gone[keys[n]] === gone[keys[n - 1]]) {
+    const t = gone[keys[n]];
+    while (n > 0 && gone[keys[n - 1]] === t) n--;
+    if (n === 0) while (n < keys.length && gone[keys[n]] === t) n++;
+  }
+  for (const k of keys.slice(0, n)) out[k] = gone[k];
   return out;
 }
+
+function _esTrim(gone) { return _esGoneKeep(gone, {}); }
 
 function _esStampList(prevMap, nextMap, prevTimes, prevGone, now, one) {
   const times = {}, gone = { ...prevGone };
@@ -158,15 +169,9 @@ function esStampRecords(recs, seen, partsOf, now) {
 // A kept record that has an id and an edit time (a monster, fight, faction, lore entry, picture) leaves a
 // deletion record, `gone`: { id: time }. An import applies the later of the two times: a deletion at or after a
 // record's last edit removes it, an edit after the deletion brings it back, and a record with no time is the oldest.
-// Kept to the newest ES_GONE_MAX per kind. A record that is back is dropped from `gone`. An older build never reads it.
+// Kept to the newest ES_GONE_MAX per kind, whole deletes only (_esGoneKeep). A record that is back is dropped from `gone`. An older build never reads it.
 
-function _esGoneTrim(gone) {
-  const keys = Object.keys(gone);
-  if (keys.length <= ES_GONE_MAX) return gone;
-  const out = Object.create(null);
-  keys.sort((a, b) => gone[b] - gone[a]).slice(0, ES_GONE_MAX).forEach(k => { out[k] = gone[k]; });
-  return out;
-}
+function _esGoneTrim(gone) { return _esGoneKeep(gone, Object.create(null)); }
 
 // A parsed `gone` read safely: own keys only, a positive finite time each. Anything else reads as empty.
 function esGoneClean(raw) {

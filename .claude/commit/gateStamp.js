@@ -17,14 +17,33 @@ const { mainCheckout, runDir } = require('./shipRules.js');
 
 // Rewritten by every npm test and rig run, and changes no screen.
 const SKIP = new Set(['src/ui/changelogData.js']);
-const APP = ['src', 'index.html', 'stage.html', 'splash.html'];
 const STAMP = 'gate-passed.json';
 
-const isApp = (p) => { const n = String(p).replace(/\\/g, '/'); return !SKIP.has(n) && (n.startsWith('src/') || /^(index|stage|splash)\.html$/.test(n)); };
+// The app is every path the build ships, read from package.json's `build.files` so the main process (electron/,
+// main.js, preload.js) counts too and a new entry there needs no second list here.
+const globRe = (g) => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+  .replace(/\*\*\//g, '\0').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
+
+// In order, as electron-builder reads them: the last pattern a path matches decides, so a `!` exclusion can be
+// taken back by an include after it (pdfjs-dist).
+function shipped(root) {
+  const globs = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).build.files
+    .map((g) => (g.startsWith('!') ? { keep: false, re: globRe(g.slice(1)) } : { keep: true, re: globRe(g) }));
+  return (p) => {
+    const n = String(p).replace(/\\/g, '/');
+    if (!n || SKIP.has(n)) return false;
+    let keep = false;
+    for (const g of globs) if (g.re.test(n)) keep = g.keep;
+    return keep;
+  };
+}
+
+const isApp = shipped(path.join(__dirname, '..', '..'));
 
 function appHash(root) {
-  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', ...APP], { cwd: root, encoding: 'utf8' })
-    .split('\n').filter((f) => f && !SKIP.has(f)).sort();
+  const inApp = shipped(root);
+  const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
+    .split('\n').filter(inApp).sort();
   const h = crypto.createHash('sha256');
   for (const f of files) {
     const p = path.join(root, f);

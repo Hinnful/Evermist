@@ -1,7 +1,7 @@
 'use strict';
 // screenLog.js — screens.log: every screen list the main process reads in the first seconds after launch,
 // one line per change. It exists so a TV that is not found can be explained after the fact. The log is
-// replaced on each launch and nothing on screen changes. Plain Node apart from register(): unit-tested.
+// replaced on each launch and nothing on screen changes.
 
 const path = require('path');
 const fs = require('fs');
@@ -60,4 +60,4 @@ function register(ctx) {
   }, SCREEN_LOG_MS);
 }
 
-module.exports = { register, screenBody, screenLogger, tvLabel, SCREEN_LOG_MS };
+module.exports = { register };

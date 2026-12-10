@@ -8,7 +8,6 @@ const WM_PLACE_ID0 = 1000000;    // clear of every room id, which the room editi
 let _wpRecs = null;              // name → record: the live truth, edited in place by the room code
 const _wpIds = Object.create(null);
 let _wpNextId = WM_PLACE_ID0;
-let _wpUndo = [], _wpRedo = [];
 let _wpSeen = Object.create(null);   // uid → the parts as last saved, which a save compares against
 let _wpQuiet = false;                // an import keeps the times that arrive, so its writes stamp nothing
 
@@ -64,8 +63,6 @@ function _wpMarkSeen() {
   _wpSeen = esSeen(Object.keys(_wpRecs).map(k => _wpRecs[k]), r => _wpParts(r, notes));
 }
 
-// name → record, the LIVE map: the room editing code writes into these objects.
-function worldPlacesAll() { return _wpLoad(); }
 function worldPlaceRecords() { const m = _wpLoad(); return Object.keys(m).map(k => m[k]); }
 function worldPlaceByName(name) { const m = _wpLoad(); return _wsOwn(m, name) ? m[name] : null; }
 function worldPlaceNameOfId(id) { const r = worldPlaceRecords().find(x => x.id === id); return r ? r.name : ''; }
@@ -84,7 +81,7 @@ function worldPlacesGone() {
 function _wpGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(WM_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(WM_GONE_KEY);
-  } catch (_) { /* the place is gone either way; only its record is not kept */ }
+  } catch (err) { notesSaveFailed('places', err); }
   syncNoteLocal(WM_GONE_KEY);
 }
 
@@ -240,20 +237,51 @@ function worldPlaceCreate(verts) {
 }
 
 // ─── Undo ────────────────────────────────────────────────────────────────────
-// The room editing code pushes an undo step before each edit; here a step is the places, their notes and
-// where every scene stands.
+// A Campaign step is only what one action changed (worldUndo.js). A place as a step holds it, keyed by its uid.
+function worldPlaceUndoEntry(rec, notes) {
+  return { name: rec.name, shape: esCanon(_wpShape(rec)), notes: _wsOwn(notes, rec.name) ? notes[rec.name] : '', rec: _wpStrip(rec) };
+}
+
+// A step's plan for the places (worldUndoPlan.js). `keep(uid, notes)` hears a place's notes before it goes, so the
+// other way brings them back.
+function worldPlacesUndoApply(plan, keep) {
+  const m = _wpLoad();
+  for (const g of plan.placesGone) {
+    if (!_wsOwn(m, g.name)) continue;
+    keep(g.uid, notesPlaceGet(g.name));
+    forgetGroup(g.name);
+    worldShapeDelete(g.name);
+    notesPlaceSet(g.name, '');
+  }
+  for (const r of plan.renames) if (_wsOwn(m, r.from) && !_wsOwn(m, r.to)) renameGroup(r.from, r.to);
+  for (const b of plan.placesBack) {
+    const c = wmCleanPlace(b.rec);
+    if (!c || _wsOwn(m, b.name)) continue;
+    _wpAdopt(b.name, c);
+    restoreGroupName(b.name);
+    if (b.notes) notesPlaceSet(b.name, b.notes);
+  }
+  for (const s of plan.shapes) {
+    const rec = worldPlaceRecords().find(r => r.uid === s.uid), c = wmCleanPlace(s.rec);
+    if (!rec || !c) continue;
+    for (const k of ['vertices', 'cornerRadius', 'cornerRadii', 'handles']) { if (c[k] === undefined) delete rec[k]; else rec[k] = c[k]; }
+  }
+  worldPlacesSave();
+}
+
+// The whole Campaign as one value and back, for an import's undo (mcpImport.js); the DM's Ctrl+Z never takes this.
 function _wpSnapshot() {
   const places = JSON.stringify(worldPlaceRecords().map(r => [r.name, _wpStrip(r)]));
   return { places, notes: notesPlacesAll(), roads: worldRoadsSnapshot(), party: worldPartySnapshot(), scenes: allScenes.map(s => ({ id: s.id, pos: s.worldPos && { ...s.worldPos }, group: _wsGroup(s) })) };
 }
 
-// ⚠ ONLY A PLACE THE STEP BRINGS BACK OR TAKES AWAY has its notes touched; one that stays keeps what was typed since.
+// ⚠ ONLY A PLACE THE SNAPSHOT BRINGS BACK OR TAKES AWAY has its notes touched; one that stays keeps what was typed since.
 function _wpRestoreNotes(before, snap) {
   const after = new Set(worldPlaceRecords().map(r => r.name));
   for (const name of before) {
     if (after.has(name)) continue;
     notesPlaceSet(name, '');
-    // A group the step takes away that no map wears leaves no empty heading behind.
+    // A group the snapshot takes away that no map wears leaves no empty heading behind.
     if (!snap.scenes.some(s => s.group === name)) forgetGroup(name);
   }
   for (const name of after) {
@@ -263,17 +291,10 @@ function _wpRestoreNotes(before, snap) {
   }
 }
 
-// The whole world map's state as one value and back, for a caller with a history of its own (mcpHistory.js).
 function worldSnapshotTake() { return _wpSnapshot(); }
-function worldSnapshotPut(snap) { _wpRestore(snap); }
 
-function worldUndoPush() {
-  _wpUndo.push(_wpSnapshot());
-  if (_wpUndo.length > 50) _wpUndo.shift();
-  _wpRedo = [];
-}
-
-function _wpRestore(snap) {
+function worldSnapshotPut(snap) {
+  worldUndoSeal();
   const before = new Set(worldPlaceRecords().map(r => r.name));
   _wpRecs = Object.create(null);
   for (const [name, rec] of JSON.parse(snap.places)) _wpAdopt(name, wmCleanPlace(rec));
@@ -288,21 +309,3 @@ function _wpRestore(snap) {
     }
   }
 }
-
-function worldUndoStep(from, to) {
-  if (!from.length) return;
-  notesPanelSettle();   // as deleteGroup: or the Notes field writes a group the step takes away back
-  to.push(_wpSnapshot());
-  _wpRestore(from.pop());
-  // As a room's undo: a place or road that survived stays picked at its level, only the indices go.
-  if (selectedPolygonId == null || !activeShapeList().some(s => s.id === selectedPolygonId)) clearShapeSelection();
-  else { selectedVertexIndex = -1; selectedHoleIndex = -1; holeEditMode = false; }
-  worldMapRefresh();
-}
-
-function worldUndo() { worldUndoStep(_wpUndo, _wpRedo); }
-function worldRedo() { worldUndoStep(_wpRedo, _wpUndo); }
-// `redo`, when given, is the redo history as it stood before the dropped step's push emptied it.
-function worldUndoDropLast(redo) { _wpUndo.pop(); if (redo) _wpRedo = redo; }
-function worldRedoTake() { return _wpRedo.slice(); }
-function worldUndoClear() { _wpUndo = []; _wpRedo = []; }

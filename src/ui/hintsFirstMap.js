@@ -117,9 +117,15 @@ function hintsRoomDrawn(room, touches) {
   if (_hintCur && (_hintCur.id === 'room-edit' || _hintCur.id === 'repair-keys')) _hfNewId = room.id;
 }
 
+// Every hint this sync (and hintsCuesSync under it) can start.
+const _HF_SYNC_SHOWS = ['room-reveal', 'reveal', 'show-on-tv', 'effects', 'open-map', 'groups'];
+function _hfAllSeen() { const seen = _hintsSeen(); return _HF_SYNC_SHOWS.every(id => seen.includes(id)); }
+
 // From refreshRoomPanel on every repaint, with the selected room or null. An anchor not laid out
 // yet leaves its hint unspent, so the next repaint tries again.
+// ⚠ IT RUNS ON EVERY POINTER MOVE (drawCursor): with no toast up and none left to start, it returns before any room walk.
 function hintsFirstSync(room) {
+  if (!_hintCur && (_hintsOff() || _hfAllSeen())) return;
   const live = _hfLive();
   const select = live && shape === 'select';
   if (!select) hintClose('reveal');
@@ -132,7 +138,7 @@ function hintsFirstSync(room) {
   if (cur === 'room-reveal' && (!live || !roomReveal)) hintClose('room-reveal');
   hintsFirstPlace();
   hintsCuesSync();
-  if (live && roomReveal && !_hintCur && _hintQuiet()) {
+  if (live && roomReveal && !_hintCur && _hintQuiet() && _hintsMayShow('room-reveal')) {
     _hintShow('room-reveal', 'Show a room', 'Click a room, then its clouds to show it to the players.', null, _hfAtRoom(_hfCentralRoom().id));
   }
   if (live && !_hintCur && _hintQuiet() && hintShowOnTvOpenDue(f)) hintsShowOnTvShow();

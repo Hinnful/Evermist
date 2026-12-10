@@ -372,6 +372,16 @@ function register(ctx) {
   }
   if (cfg) purgeKept();
 
+  // The map's own video file into the kept list, under the time it left.
+  async function keepVideoFile(id) {
+    for (const e of ['.webm', '.mp4']) {
+      const f = path.join(ctx.mapsDir, id + e);
+      if (!fs.existsSync(f)) continue;
+      await fs.promises.mkdir(keptDir, { recursive: true });
+      await fs.promises.rename(f, path.join(keptDir, sp.syKeptName(id, Date.now(), e.slice(1))));
+    }
+  }
+
   const ops = {
     machine: async () => machine,
     snapshot: () => remote.snapshot(),
@@ -390,12 +400,7 @@ function register(ctx) {
     // The downloaded file takes the place of the map's own, other extension included.
     placeVideo: async a => {
       const id = safe(a.sceneId);
-      for (const e of ['.webm', '.mp4']) {
-        const f = path.join(ctx.mapsDir, id + e);
-        if (!fs.existsSync(f)) continue;
-        await fs.promises.mkdir(keptDir, { recursive: true });
-        await fs.promises.rename(f, path.join(keptDir, sp.syKeptName(id, Date.now(), e.slice(1))));
-      }
+      await keepVideoFile(id);
       await fs.promises.rename(part(id), path.join(ctx.mapsDir, id + ext(a.ext)));
       purgeKept();
       return true;
@@ -407,6 +412,8 @@ function register(ctx) {
       purgeKept();
       return true;
     },
+    // A picture took the place of the map's video: the video is kept as a replaced picture is.
+    keepVideo: async a => { await keepVideoFile(safe(a.sceneId)); purgeKept(); return true; },
     listKept: async () => {
       let names = [];
       try { names = await fs.promises.readdir(keptDir); } catch (_) { return []; }
@@ -420,10 +427,7 @@ function register(ctx) {
       const id = safe(k.sceneId), from = path.join(keptDir, k.name);
       if (!k.video) return new Uint8Array(await fs.promises.readFile(from));
       await fs.promises.access(from);
-      for (const e of ['.webm', '.mp4']) {
-        const f = path.join(ctx.mapsDir, id + e);
-        if (fs.existsSync(f)) await fs.promises.rename(f, path.join(keptDir, sp.syKeptName(id, Date.now(), e.slice(1))));
-      }
+      await keepVideoFile(id);
       await fs.promises.rename(from, path.join(ctx.mapsDir, id + '.' + k.ext));
       return true;
     },

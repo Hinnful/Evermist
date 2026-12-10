@@ -122,7 +122,12 @@ async function _muAddFiles(paths) {
   return res;
 }
 
+// The deck holding `track`'s file, playing, paused or fading out, or null.
+const _muDeckOf = track => (_muDecks && _muDecks.find(d => d.el.getAttribute('src') === track.url)) || null;
+
 // Durations come off the files rather than a store, because a store means a database.
+// ⚠ A track a deck holds is never opened by the probe (see _muRenderRow): its length is the deck's, or waits for the
+// next scan.
 function _muScanDurations() {
   const pending = _muTracks.filter(t => _muDurations[t.name] === undefined);
   if (!pending.length) return;
@@ -131,7 +136,7 @@ function _muScanDurations() {
   probe.muted = true;
   let i = 0;
   const next = () => {
-    if (i >= pending.length) return;
+    if (i >= pending.length) { probe.removeAttribute('src'); probe.load(); return; }
     const track = pending[i++];
     const done = (secs) => {
       _muDurations[track.name] = secs || 0;
@@ -142,6 +147,8 @@ function _muScanDurations() {
       if (meta && secs) meta.textContent = formatDuration(secs);
       next();
     };
+    const deck = _muDeckOf(track);
+    if (deck) { if (isFinite(deck.el.duration) && deck.el.duration > 0) done(deck.el.duration); else next(); return; }
     probe.onloadedmetadata = () => done(probe.duration);
     probe.onerror = () => done(0);
     probe.src = track.url;
@@ -339,12 +346,20 @@ function _muSetVolume(v) {
 }
 
 // No question: the track goes to the Trash, and the toast's Undo brings it back where it was.
+// ⚠ THE DECK LETS GO OF THE FILE BEFORE IT MOVES, fade or no fade: Windows refuses to move a file a media element has open.
 async function _muDelete(track) {
   if (track.name === _muPlaying) {
     _muPlaying = null;
     _muPaused = false;
-    if (_muDecks) _muRampTo(_muDecks[_muActive], 0, false);
     _muRenderPill();
+  }
+  const deck = _muDeckOf(track);
+  if (deck) {
+    clearInterval(deck.timer);
+    Object.assign(deck, { timer: 0, phase: 0, target: 0 });
+    deck.el.pause();
+    deck.el.removeAttribute('src');
+    deck.el.load();
   }
   const group = musicGroupOf(track.name);
   let id = null;

@@ -54,6 +54,7 @@ function getScaledFeatherRadius() { return scaledRadius(fogFeatherRadius, getFog
 // insetPolygon lives in fogGeometry.js (pure geometry kernel, loaded first).
 
 function revealCircle(mx, my, r) {
+  _fogBuilt = null;
   const fx = mx / FOG_SCALE, fy = my / FOG_SCALE, fr = r / FOG_SCALE;
   for (const ctx of [fogDataCtx, baseFogCtx]) {
     if (!ctx) continue;
@@ -67,6 +68,7 @@ function revealCircle(mx, my, r) {
 }
 
 function shroudCircle(mx, my, r) {
+  _fogBuilt = null;
   for (const ctx of [fogDataCtx, baseFogCtx]) {
     if (!ctx) continue;
     ctx.fillStyle = '#1a1a2e';
@@ -367,6 +369,70 @@ function rebuildFogFromPolygons() {
   // straddles its wall, so it reaches into whatever is on the other side; carved room by room, a
   // shrouded neighbour applied later in this walk paints over it and the door silently vanishes.
   for (const poly of polygons) applyDoorsToFog(poly);
+  _fogBuilt = _fogRoomsNow();
+}
+
+// ─── Repainting only what a room change touched ──────────────────────────────
+// What the last build drew: the canvases and settings it read, and each room as { id, sig, box }. ⚠ Anything that
+// paints fogDataCanvas outside a rebuild must drop it (revealCircle, shroudCircle), or a region repaint would trust
+// pixels a full rebuild no longer makes.
+let _fogBuilt = null;
+const _fogKeyNow = () => [fogDataCanvas, baseFogCanvas, cloudCanvas, fogDataCanvas && fogDataCanvas.width,
+  fogDataCanvas && fogDataCanvas.height, gridSize, gridMode, doorWidthPct, doorDepthPct];
+
+// Every pixel a room's own paint and its doors' notches can reach, in fog px; the box applyPolygonToFog and
+// carveDoorNotches pad, grown a pixel, with every door counted whether it carves now or not.
+function _fogRoomBox(poly, feather, size) {
+  if (!poly.vertices || poly.vertices.length < 3) return null;
+  const pad = Math.ceil(feather) + 3, bb = shapeBBox(poly);
+  const box = { x0: Math.floor(bb.minX / FOG_SCALE) - pad, y0: Math.floor(bb.minY / FOG_SCALE) - pad,
+                x1: Math.ceil(bb.maxX / FOG_SCALE) + pad, y1: Math.ceil(bb.maxY / FOG_SCALE) + pad };
+  if (!poly.doors || !poly.doors.length || !(size.width > 0) || !(size.depth > 0)) return box;
+  const sc = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
+  const fv = { vertices: sc(poly.vertices), holes: polyHoleRings(poly).map(sc), handles: scaleHandles(poly.handles, 1 / FOG_SCALE) };
+  const inward = Math.max(size.depth, feather * 1.5 + 3);
+  for (const d of poly.doors) {
+    const c = doorNotchCorners(fv, d, size.width, size.depth, inward);
+    if (!c) continue;
+    for (const p of [c.outerL, c.outerR, c.innerL, c.innerR]) {
+      box.x0 = Math.min(box.x0, Math.floor(p.x) - pad); box.y0 = Math.min(box.y0, Math.floor(p.y) - pad);
+      box.x1 = Math.max(box.x1, Math.ceil(p.x) + pad); box.y1 = Math.max(box.y1, Math.ceil(p.y) + pad);
+    }
+  }
+  return box;
+}
+
+function _fogRoomsNow() {
+  const feather = getScaledFeatherRadius();
+  const size = doorSizeForCell(doorCellForGrid(gridSize, gridMode) / FOG_SCALE, doorWidthPct, doorDepthPct);
+  try {
+    return { key: _fogKeyNow(), rooms: polygons.map(p => ({ id: p.id, sig: JSON.stringify(p), box: _fogRoomBox(p, feather, size) })) };
+  } catch (_) { return null; }
+}
+
+// The fog after a change to rooms alone (a fog pill, a drag, a door, a delete): only the box the changed rooms
+// covered before and after, and every room touching it, is cleared and painted again, in the full walk's order and
+// clipped to that box, so every pixel matches rebuildFogFromPolygons. Anything else falls back to the full walk.
+function rebuildFogChanged() {
+  if (!fogDataCtx || !fogDataCanvas) return;
+  const was = _fogBuilt, now = _fogRoomsNow();
+  const key = now && now.key;
+  const same = was && key && was.key.every((k, i) => k === key[i]);
+  const plan = same ? fogDirtyRegion(was.rooms, now.rooms,
+    Math.ceil(gridSize * DOOR_SHARED_WALL_TOL / FOG_SCALE) + 1, fogDataCanvas.width, fogDataCanvas.height) : { full: true };
+  if (plan.full) { rebuildFogFromPolygons(); return; }
+  _fogBuilt = now;
+  const r = plan.rect;
+  if (!r) return;
+  const c = fogDataCtx, w = r.x1 - r.x0, h = r.y1 - r.y0;
+  c.save();
+  c.beginPath(); c.rect(r.x0, r.y0, w, h); c.clip();
+  c.clearRect(r.x0, r.y0, w, h);
+  if (baseFogCanvas) c.drawImage(baseFogCanvas, 0, 0);
+  else { c.fillStyle = '#1a1a2e'; c.fillRect(0, 0, fogDataCanvas.width, fogDataCanvas.height); }
+  for (let i = polygons.length - 1; i >= 0; i--) if (fogBoxesMeet(now.rooms[i].box, r, 0)) applyPolygonToFog(polygons[i]);
+  for (let i = 0; i < polygons.length; i++) if (fogBoxesMeet(now.rooms[i].box, r, 0)) applyDoorsToFog(polygons[i]);
+  c.restore();
 }
 
 // ─── Fog effect pipeline ──────────────────────────────────────────────────────
@@ -564,7 +630,8 @@ function renderFog(vp) {
   const hasPrev = fogCoverT < 1 && pixiPlayerFogChanging() ? 1 : 0;
   _pfogDur[0] = rec.trans.dur[0]; _pfogDur[1] = rec.trans.dur[1];
 
-  _pfogRes[0] = window.innerWidth; _pfogRes[1] = window.innerHeight;
+  // The pass's own size, the quad it runs on (pixiSizePlayerFogQuad): Fit to TV's quarter turn swaps it from the window's.
+  _pfogRes[0] = pixiApp.renderer.screen.width; _pfogRes[1] = pixiApp.renderer.screen.height;
   _pfogRim.set(rec.rim);
 
   pixiUpdatePlayerFog({
@@ -604,15 +671,15 @@ function shroudAllFog() {
 }
 
 // Reveal All and Shroud All as the DM presses them: the whole edit, not just the canvas fill.
-function revealAllRooms() { _wholeMapFog(revealAllFog, false); }
-function shroudAllRooms() { _wholeMapFog(shroudAllFog, true); }
+function revealAllRooms() { _wholeMapFog(revealAllFog); }
+function shroudAllRooms() { _wholeMapFog(shroudAllFog); }
 
-function _wholeMapFog(fill, isShroud) {
+function _wholeMapFog(fill) {
   if (!fogDataCtx) return;
   pushUndo();
   activePolygon = null; clearShapeSelection();
   fill();
-  startFogTransition(isShroud);
+  startFogTransition();
   rebuildFogEffect();
   fogDirty = true;
   scheduleRender();

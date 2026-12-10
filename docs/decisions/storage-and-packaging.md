@@ -508,8 +508,8 @@ export leaving the backdrop out.
 ### A deletion is an edit with a time · `SETTLED` (2026-11-05)
 Import left deleted records alive on the other machine. Each kind (monsters, fights, factions, lore, pictures, groups, roads)
 keeps `{id: time}` deletion records, the campaign note's clear counts as an edit, and the records ride in the backup. The
-later of edit and deletion wins; a record with no edit time loses to a deletion. The newest 300 per kind are kept
-(`ES_GONE_MAX`). Whole maps are not covered (deleting a map on Import was left to BACKLOG 271, the Drive sync that shipped in 5.5.0) and music is not in a backup.
+later of edit and deletion wins; a record with no edit time loses to a deletion. The newest 5000 per kind are kept, trimmed oldest whole delete first
+(`ES_GONE_MAX`; 300 before 6.4.1). Whole maps are not covered (deleting a map on Import was left to BACKLOG 271, the Drive sync that shipped in 5.5.0) and music is not in a backup.
 The previous release ignores the new keys, so rollback is safe.
 
 ### Every computer keeps its own Trash · `SETTLED` (2026-11-09)
@@ -517,6 +517,9 @@ Reverses the parked "local trash that works without Google Drive" and "hidden wi
 
 ### Opening the example holds the import's loading window · `SETTLED` (5.24.0, 2026-11-29)
 On a fast disk the example opened as a flicker. Its click holds the map import's own window ("Opening the example…", the bar by steps) until the map is ready, at least one second, then the Campaign flies in (`mapProgressHold`/`mapProgressRelease`). **Rejected:** a spinner inside the button and a bar inside the card, which would each add a second loading pattern.
+
+### Export carries map fields this version does not know · `SETTLED` (6.4.1, 2026-12-10)
+Rollback safety: an unknown map field survives an export and import. Restore previous picture on an animated map keeps the video in the kept list, so a second Restore brings it back (no Ctrl+Z). A music-folder or record read that fails is not read as a deletion. `syncMerge.records()` is the one registry of synced stored records.
 
 ## History
 

@@ -175,7 +175,7 @@ function _wxFlushToPlayer(send) {
   const msg = { type: 'weather', weather: weatherId, timeOfDay: timeOfDayId };
   if (hasMask) msg.mask = held ? _wxHeldMaskUrl() : _wxMaskDataUrl();
   _wxSendPending = false;
-  playerWindow.postMessage(msg, '*');
+  tvPost(msg);   // tvSent.js keeps it, for a TV that reopens in Manual
   if (hasMask) { _wxMaskSent = true; if (!held) _wxMaskDirty = false; }
 }
 

@@ -1,11 +1,11 @@
 'use strict';
 // effectPickerPlan.js — the effect picker's list, as data and pure rules: three tabs, every damage type in the DM's
-// order on the ground and in the air, each tab's other effects after a blank row, built effects by their material and
-// the rest faint, a search across every tab grouped by tab, and the cell of each entry, two columns filled top to
-// bottom per block. No DOM. Tested.
+// order on the ground and in the air, each tab's other effects after a blank row, built effects placed by their material
+// record's `tab`, `damage` and `at` (effectMaterials.js) and the rest faint, a search across every tab grouped by tab, and
+// the cell of each entry, two columns filled top to bottom per block. No DOM. Tested.
 
-const FXP_MAT = (typeof module !== 'undefined' && module.exports)
-  ? require('../render/effectMaterials.js').EFFECT_MATERIALS : EFFECT_MATERIALS;
+const FXP_REC = (typeof module !== 'undefined' && module.exports)
+  ? require('../render/effectMaterials.js') : { EFFECT_MATERIALS, EFFECT_LIGHT };
 
 // The DM's damage order: [type, English name, provisional colour]. A built type takes its material's own colour.
 const FXP_DAMAGE = [
@@ -14,15 +14,8 @@ const FXP_DAMAGE = [
   ['force', 'Force', '#c69cff'], ['psychic', 'Psychic', '#ff70c8'], ['bludgeoning', 'Bludgeoning', '#c9a27a'],
   ['piercing', 'Piercing', '#d9d4c7'], ['slashing', 'Slashing', '#ff6b6b'],
 ];
-// The stored material each built damage type is, per tab.
-const FXP_BUILT = { ground: { fire: 'fire', cold: 'ice', lightning: 'lightning', thunder: 'thunder', acid: 'acid', necrotic: 'necrotic', radiant: 'radiant', force: 'force' },
-  air: { fire: 'firecloud', cold: 'coldcloud', lightning: 'lightningcloud', thunder: 'thundercloud', acid: 'acidcloud', poison: 'poisoncloud', necrotic: 'necroticcloud' } };
-// Each tab's other effects after the damage types: a material key, or [id, English name, colour] for one not built.
-const FXP_OTHER = {
-  ground: ['tentacles', 'thorns', 'web', 'grease', 'terrain'],
-  air: ['fogcloud', 'darkness', ['smoke', 'Smoke', '#b9b4ad']],
-  marks: ['area', 'light'],
-};
+// The effects not built yet among each tab's others: [id, English name, colour, place among the tab's others].
+const FXP_COMING = { ground: [], air: [['smoke', 'Smoke', '#b9b4ad', 3]], marks: [] };
 const FXP_TABS = [['ground', 'On the ground'], ['air', 'In the air'], ['marks', 'Marks']];
 // The dictionary key of a name the dictionary already gives another meaning: the Thunder sound is Гром, the damage Звук.
 const FXP_SAY = { Thunder: 'Thunder damage' };
@@ -62,23 +55,30 @@ function fxPickerGlyph(tab, sign) {
   return '<svg width="17" height="17" viewBox="' + d[0] + ' ' + d[1] + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
 }
 
+// Every built mark and material as [key, record]: Light first only because the records follow it.
+function _fxpRecords() { return [['light', FXP_REC.EFFECT_LIGHT], ...Object.entries(FXP_REC.EFFECT_MATERIALS)]; }
+
 // One entry: { id, tab, name (English), say (its dictionary key), material (null when not built), and when not built its
 // color and glyph }.
-function _fxpMaterialEntry(tab, mat, name) {
-  const nm = name || (mat === 'light' ? 'Light' : FXP_MAT[mat].label);
+function _fxpMaterialEntry(tab, mat, rec, name) {
+  const nm = name || rec.label;
   return { id: mat, tab, name: nm, say: FXP_SAY[nm] || nm, material: mat };
 }
 function _fxpComingEntry(tab, id, name, color, sign) {
   return { id: tab + '-' + id, tab, name, say: FXP_SAY[name] || name, material: null, color, glyph: fxPickerGlyph(tab, sign) };
 }
 
-// A tab's blocks, in order: the damage types (not on Marks), then its other effects.
+// A tab's blocks, in order: the damage types (not on Marks), then its other effects by their place.
 function fxPickerBlocks(tab) {
-  const other = FXP_OTHER[tab].map(o => (typeof o === 'string' ? _fxpMaterialEntry(tab, o) : _fxpComingEntry(tab, o[0], o[1], o[2], o[0])));
+  const recs = _fxpRecords().filter(([, r]) => r.tab === tab);
+  const other = recs.filter(([, r]) => !r.damage).map(([k, r]) => [r.at, _fxpMaterialEntry(tab, k, r)])
+    .concat(FXP_COMING[tab].map(([id, name, color, at]) => [at, _fxpComingEntry(tab, id, name, color, id)]))
+    .sort((a, b) => a[0] - b[0]).map(x => x[1]);
   if (tab === 'marks') return [other];
-  const built = FXP_BUILT[tab] || {};
-  const dmg = FXP_DAMAGE.map(([type, name, color]) =>
-    (built[type] ? _fxpMaterialEntry(tab, built[type], tab === 'air' ? null : name) : _fxpComingEntry(tab, type, name, color, type)));
+  const dmg = FXP_DAMAGE.map(([type, name, color]) => {
+    const hit = recs.find(([, r]) => r.damage === type);
+    return hit ? _fxpMaterialEntry(tab, hit[0], hit[1], tab === 'air' ? null : name) : _fxpComingEntry(tab, type, name, color, type);
+  });
   return [dmg, other];
 }
 

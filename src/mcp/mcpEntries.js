@@ -4,7 +4,7 @@
 // write and read goes through: mcpeLink turns "@{Name}" into the stored mention, mcpeShow turns mentions back.
 // Rules in mcpEntriesPlan.js; the stores are notesEntries.js and the Bestiary's blocks.
 
-const _MCPE_MAKES = ['faction', 'lore', 'monster'];
+const _MCPE_MAKES = [...MPE_KINDS, 'monster'];
 
 // Every entry a note can mention, as the plan's candidates. `mint` answers the id a stored mention carries.
 function _mcpeCands() {
@@ -51,10 +51,9 @@ const _mcpeMonsterHasNote = b => !!String(b.notes || '').trim();
 
 function _mcpeList(args) {
   const want = args.kind;
-  if (want && !_MCPE_MAKES.includes(want)) return _mcpNo('kind must be faction, lore or monster.');
+  if (want && !_MCPE_MAKES.includes(want)) return _mcpNo('kind must be ' + mpeOr(_MCPE_MAKES) + '.');
   const entries = notesEntriesAll(), out = {};
-  if (!want || want === 'faction') out.factions = mpeTree(entries, 'faction');
-  if (!want || want === 'lore') out.lore = mpeTree(entries, 'lore');
+  for (const k of MPE_KINDS) if (!want || want === k) out[MPE_KIND_SAY[k].list] = mpeTree(entries, k);
   if (!want || want === 'monster') {
     out.monsters = Object.values(cbState.blocks).filter(b => b.listed || _mcpeMonsterHasNote(b))
       .map(b => ({ name: b.name, source: b.source || null, hasNote: _mcpeMonsterHasNote(b) }));
@@ -64,7 +63,7 @@ function _mcpeList(args) {
 
 async function _mcpeCreate(args) {
   const kind = args.kind;
-  if (!_MCPE_MAKES.includes(kind)) return _mcpNo('kind must be faction, lore or monster.');
+  if (!_MCPE_MAKES.includes(kind)) return _mcpNo('kind must be ' + mpeOr(_MCPE_MAKES) + '.');
   const name = kind === 'monster' ? String(args.name || '').trim() : neCleanName(args.name);
   if (!name) return _mcpNo('Give the new ' + kind + ' a name.');
   const entries = notesEntriesAll();
@@ -89,19 +88,27 @@ async function _mcpeCreate(args) {
     if (!cbSave(true)) { delete cbState.blocks[id]; return _mcpNo('Nothing was created: Evermist\'s storage is full.'); }
     bestiaryRender();
     mxBump();
-    return mcpDone('made the monster or NPC "' + b.name + '" in the Bestiary', async () => { delete cbState.blocks[id]; cbSave(); bestiaryRender(); mxBump(); },
+    const left = _mcpBlocksLeft([id]);
+    return mcpDone('made the monster or NPC "' + b.name + '" in the Bestiary', async () => { _mcpDropUnchanged(left); mxBump(); },
       'Made a blank Bestiary entry "' + b.name + '"' + said + ' Its stat block is empty; the DM fills it in.');
   }
   const e = notesEntryAdd(kind, name, parent);
   if (note) notesEntrySetNote(e.id, note);
   mxBump();
-  return mcpDone('made the ' + kind + ' entry "' + e.name + '"', async () => { if (notesEntryGet(e.id)) notesEntryDelete(e.id); mxBump(); },
+  const left = mpeEntryLeft(notesEntriesAll(), e.id);
+  const undo = async () => {
+    const changed = mpeEntryChanged(notesEntriesAll(), e.id, left);
+    if (changed.length) throw Object.assign(new Error('Not undone: the DM has changed ' + changed.join(' and ') + ' of the ' + kind + ' entry "' + notesEntryGet(e.id).name + '" since Claude made it, and undoing would erase that too. The DM can delete it by hand.'), { mcpKeep: true });
+    if (notesEntryGet(e.id)) notesEntryDelete(e.id);
+    mxBump();
+  };
+  return mcpDone('made the ' + kind + ' entry "' + e.name + '"', undo,
     'Made the ' + kind + ' entry "' + e.name + '"' + (parent !== kind ? ' inside "' + notesEntryGet(parent).name + '"' : '') + said);
 }
 
 async function _mcpeEdit(args) {
   const kind = args.kind;
-  if (kind !== 'faction' && kind !== 'lore') return _mcpNo('kind must be faction or lore.');
+  if (!neIsEntryKind(kind)) return _mcpNo('kind must be ' + mpeOr(MPE_KINDS) + '.');
   const entries = notesEntriesAll();
   const f = mpeFind(entries, kind, args.name);
   if (f.error) return _mcpNo(f.error);
@@ -169,7 +176,7 @@ function _mcpeMentions(ids) {
 
 async function _mcpeDelete(args) {
   const kind = args.kind;
-  if (kind !== 'faction' && kind !== 'lore') return _mcpNo('kind must be faction or lore. A monster is deleted with delete_monster.');
+  if (!neIsEntryKind(kind)) return _mcpNo('kind must be ' + mpeOr(MPE_KINDS) + '. A monster is deleted with delete_monster.');
   const entries = notesEntriesAll();
   const f = mpeFind(entries, kind, args.name);
   if (f.error) return _mcpNo(f.error);

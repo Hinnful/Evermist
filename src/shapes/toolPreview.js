@@ -84,3 +84,12 @@ function drawActivePolyPreview(screenX, screenY) {
 
 // The selected room's card — markup, wiring, positioning and the map labels — lives in
 // roomPanel.js (refreshRoomPanel), called from drawCursor().
+
+// The white dot a drag-a-shape tool or the brush draws where the stroke lands, solid over the dashed outline.
+function toolPreviewDot(x, y, r) {
+  cursorCtx.setLineDash([]);
+  cursorCtx.fillStyle = 'rgba(255,255,255,0.6)';
+  cursorCtx.beginPath();
+  cursorCtx.arc(x, y, r, 0, Math.PI * 2);
+  cursorCtx.fill();
+}

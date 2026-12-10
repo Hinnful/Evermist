@@ -82,12 +82,14 @@ async function _cbReadLink(link) {
   if (!parsed) return { why: 'No stat block on that page, so nothing was added.' };
   const unclean = statBlockUnclean(parsed);
   if (unclean) return { why: t('The stat block on that page could not be read cleanly ({why}), so nothing was added.', { why: t(unclean) }) };
-  const id = combatAddEntry(cbState.blocks, Object.assign(parsed, { source: url.hostname.replace(/^www\./, '') })).id;
+  // A block with an action set per type is one monster per type, as the book import reads it.
+  const source = url.hostname.replace(/^www\./, '');
+  const ids = statBlockTypes(parsed).map(b => combatAddEntry(cbState.blocks, Object.assign(b, { source })).id);
   cbSave();
-  return { id };
+  return { ids };
 }
 
-// `onChange(id)` hears every step; `id` is set when a link has just become an entry.
+// `onChange(id)` hears every step; `id` is set when a link has just become an entry, once per entry it became.
 async function _cbImportPump(onChange) {
   if (_cbImportBusy) return;
   _cbImportBusy = true;
@@ -97,8 +99,8 @@ async function _cbImportPump(onChange) {
     onChange(null);
     const res = await _cbReadLink(item.url);
     // A link removed while it was being read is not wanted any more, even if it worked.
-    if (!cbImportQueue.includes(item)) { if (res.id) { delete cbState.blocks[res.id]; cbSave(); } continue; }
-    if (res.id) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); onChange(res.id); }
+    if (!cbImportQueue.includes(item)) { if (res.ids) { res.ids.forEach(id => delete cbState.blocks[id]); cbSave(); } continue; }
+    if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); }
     else { item.state = 'failed'; item.why = res.why; onChange(null); }
   }
   _cbImportBusy = false;

@@ -37,12 +37,12 @@ describe('wptSceneAt', () => {
 
 describe('the marker in a backup', () => {
   it('rides in campaign.json and reads back', () => {
-    const json = N.notesCampaignPayload('', null, null, null, null, { x: 5, y: 6, scene: 's1' });
+    const json = N.notesCampaignPayload({ party: { x: 5, y: 6, scene: 's1' } });
     assert.deepEqual(P.wptParse(json), { x: 5, y: 6, scene: 's1' });
   });
   it('leaves the file out when there is nothing else to carry', () => {
-    assert.equal(N.notesCampaignPayload('', null, null, null, null, null), null);
-    assert.equal(N.notesCampaignPayload('', null, null, null, null, { x: 'no' }), null);
+    assert.equal(N.notesCampaignPayload({}), null);
+    assert.equal(N.notesCampaignPayload({ party: { x: 'no' } }), null);
   });
   it('reads none from a file without it, or a broken one', () => {
     assert.equal(P.wptParse(null), null);
@@ -51,7 +51,7 @@ describe('the marker in a backup', () => {
     assert.equal(P.wptParse(JSON.stringify({ party: { x: 'a' } })), null);
   });
   it('still reads the notes of a file that carries a marker, as the previous release does', () => {
-    const json = N.notesCampaignPayload('lore', null, null, null, null, { x: 1, y: 2 });
+    const json = N.notesCampaignPayload({ text: 'lore', party: { x: 1, y: 2 } });
     assert.deepEqual(N.notesParseCampaign(json), { text: 'lore', broken: false });
   });
 });

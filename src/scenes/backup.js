@@ -25,11 +25,16 @@ function mapExtFromScene(scene) {
   return '.jpg';
 }
 
-// What one scene writes to the zip's manifest.
-// ⚠ A WHITELIST: a field missing from it is silently dropped on export. The floor plan
-// has to survive, or a restored scene loses its Draw Rooms button.
+// The record's fields that go in the zip as files, or name a file on this disk.
+const BACKUP_FILE_FIELDS = ['mapBlob', 'mapPath', 'baseFogBlob', 'baseFogPNG', 'thumbnail', 'pictureBlobs'];
+
+// What one scene writes to the zip's manifest: every field of the record but its files, the ones below normalised.
+// ⚠ NEVER A WHITELIST: a field a later release added rides along, so a map exported after a /rollback keeps it.
 function sceneBackupMeta(scene, mapExt, mapMimeType, picList) {
+  const rest = {};
+  for (const k of Object.keys(scene)) if (!BACKUP_FILE_FIELDS.includes(k)) rest[k] = scene[k];
   return {
+    ...rest,
     id:            scene.id,
     name:          scene.name,
     group:         scene.group || '',
@@ -166,9 +171,11 @@ async function doExport(selectedIds, opts) {
       ? wpSubset(selectedIds, allScenes.map(s => ({ id: s.id, group: sanitizeGroupName(s.group) })), worldPlacesExport(), worldRoadsExport(), notesPlacesAll(), notesRoadsAll())
       : null;
     const campaignJson = sub
-      ? notesCampaignPayload('', sub.placeNotes, sub.shapes, sub.roads, sub.roadNotes, undefined, undefined, mxGroupUidsOf(Object.keys(sub.shapes).concat(Object.keys(sub.placeNotes))))
-      : notesCampaignPayload(notesCampaignGet(), notesPlacesAll(), worldPlacesExport(), worldRoadsExport(), notesRoadsAll(), worldPartyExport(), notesEntriesAll(), mxGroupUids(), notesCampaignAt(),
-        { entries: notesEntriesGone(), pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() }, notesOrderExport());
+      ? notesCampaignPayload({ places: sub.placeNotes, shapes: sub.shapes, roads: sub.roads, roadNotes: sub.roadNotes,
+        groupUids: mxGroupUidsOf(Object.keys(sub.shapes).concat(Object.keys(sub.placeNotes))) })
+      : notesCampaignPayload({ text: notesCampaignGet(), textAt: notesCampaignAt(), places: notesPlacesAll(), shapes: worldPlacesExport(),
+        roads: worldRoadsExport(), roadNotes: notesRoadsAll(), party: worldPartyExport(), entries: notesEntriesAll(), groupUids: mxGroupUids(),
+        gone: { entries: notesEntriesGone(), pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() }, order: notesOrderExport() });
     const worldBg = await worldBackgroundBackupPayload();
     // The gallery belongs to no scene, so an export of picked scenes leaves it out.
     const gallery = opts && opts.partial ? null : await galleryBackupPayload();

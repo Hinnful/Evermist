@@ -19,6 +19,8 @@ const READ = { readOnlyHint: true };
 const EDIT = { readOnlyHint: false, destructiveHint: false };
 
 const DELETE = { readOnlyHint: false, destructiveHint: true };
+// The Notes entry kinds, in NE_KINDS order (src/notes/notesEntriesPlan.js), which this file cannot load; a test ties them.
+const ENTRY_KINDS = ['faction', 'lore'];
 const POSITION = { type: 'integer', description: 'Where in that group, 1 at the top. Default: the end.' };
 
 const INSTRUCTIONS = [
@@ -48,34 +50,34 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} } },
   { name: 'read_notes', annotations: READ, description: 'Read notes from Evermist: the campaign\'s, a group\'s, or a map\'s (with each room\'s notes).',
     inputSchema: { type: 'object', required: ['level'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', 'faction', 'lore', 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' } } } },
   { name: 'add_notes', annotations: EDIT, description: 'Add text to the notes of the campaign, a group, or a map. The text goes below what is there.',
     inputSchema: { type: 'object', required: ['level', 'text'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', 'faction', 'lore', 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' },
       text: { type: 'string', description: 'Text to add. Write @{Name} to link another entry, @{Map › Room} for a room, or @{faction: Name} to pick a kind; a name that matches none or two stays plain and is reported. Group, map and room notes are timeless, written like a module: no episode numbers, session order or "next" (a session\'s plan is a lore entry inside "Сессии"). One fact in one place, linked elsewhere.' } } } },
   { name: 'set_notes', annotations: EDIT, description: 'Replace the notes of the campaign, a group, or a map with new text. The old text is kept in Claude\'s history, so undo_last_change brings it back. Use add_notes to add without replacing.',
     inputSchema: { type: 'object', required: ['level', 'text'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', 'faction', 'lore', 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' },
-      text: { type: 'string', description: 'The full new notes. Empty text clears them. It replaces the DM\'s own text: read the notes first and keep what they wrote, or use add_notes. Group, map and room notes are timeless, written like a module: no episode numbers, session order or "next" (a session\'s plan is a lore entry inside "Сессии"). One fact in one place, linked elsewhere.' } } } },
+      text: { type: 'string', description: 'The full new notes. Empty text clears them. It replaces the DM\'s own text: read the notes first and keep what they wrote, or use add_notes. Keep each @[Name](kind:id) exactly as read: it is the DM\'s link to one of two same-named things, or to a deleted one. Group, map and room notes are timeless, written like a module: no episode numbers, session order or "next" (a session\'s plan is a lore entry inside "Сессии"). One fact in one place, linked elsewhere.' } } } },
   { name: 'list_entries', annotations: READ, description: 'List the factions and lore with their nesting, and the Bestiary monsters and NPCs that have a note. Call it before create_entry: link to what exists instead of making a second one.',
-    inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: ['faction', 'lore', 'monster'] } } } },
+    inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: [...ENTRY_KINDS, 'monster'] } } } },
   { name: 'create_entry', annotations: EDIT, description: 'Make a faction or lore entry in the Notes window, at the end of the section or inside another entry, with an optional note. kind monster makes a blank Bestiary entry for a monster or NPC with a note (for one with no stat block). A name that already exists in that kind is refused and the reply names it.',
-    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ['faction', 'lore', 'monster'] }, name: { type: 'string' },
+    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: [...ENTRY_KINDS, 'monster'] }, name: { type: 'string' },
       parent: { type: 'string', description: 'The entry it goes inside (its name, or Parent › Child). Leave out for the top of the section. Not for a monster.' },
       notes: { type: 'string', description: 'Its note. @{Name} links another entry. A monster or NPC note says who they are; a session\'s plan is a lore entry inside "Сессии", titled like "Эпизод 3. Старая мельница", with the order of maps, timing, beats and @{} links.' } } } },
   { name: 'edit_entry', annotations: EDIT, description: 'Rename a faction or lore entry, move it (inside another entry, to the section with parent set to empty text, or before a sibling), or replace or add to its note.',
-    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ['faction', 'lore'] }, name: { type: 'string', description: 'The name, or Parent › Child when two share a name.' },
+    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ENTRY_KINDS }, name: { type: 'string', description: 'The name, or Parent › Child when two share a name.' },
       newName: { type: 'string' }, parent: { type: 'string', description: 'The entry to move it inside; empty text moves it to the section.' },
       before: { type: 'string', description: 'A sibling (in the new place) it should sit before.' },
       notes: { type: 'string', description: 'Replaces the note, the DM\'s own text included: prefer addNotes. @{Name} links another entry.' }, addNotes: { type: 'string', description: 'Added below the note.' } } } },
   { name: 'delete_entry', annotations: DELETE, description: 'Delete a faction or lore entry with the entries inside it. Tell the DM what goes, get their yes, then call again with confirmed: true. Without confirmed nothing is deleted and the reply lists what would go and which notes mention it. undo_last_change brings it back.',
-    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ['faction', 'lore'] }, name: { type: 'string' }, confirmed: { type: 'boolean', description: 'true only after the DM said yes.' } } } },
+    inputSchema: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ENTRY_KINDS }, name: { type: 'string' }, confirmed: { type: 'boolean', description: 'true only after the DM said yes.' } } } },
   { name: 'read_notes_order', annotations: READ, description: 'Read a list of the Notes window\'s tree top to bottom: the Campaign\'s groups and maps, one group\'s, a map\'s rooms or the roads, each row with the Notes group it sits in. The order is the Notes window\'s own: it is not the map\'s room order, its fog or the Campaign.',
     inputSchema: { type: 'object', required: ['level'], properties: { level: NOTES_LIST, name: { type: 'string', description: 'The group or the map, for level group or map.' }, place: PLACE_OF } } },
   { name: 'set_notes_order', annotations: EDIT, description: 'Set the order of a list in the Notes window\'s tree. order names rows top to bottom; rows left out keep their order after them. groups, for rooms and roads only, replaces that list\'s Notes groups ([] removes them); leave it out to keep them. Notes-only: no map, fog or Campaign group changes (move_scene moves a map into a group). undo_last_change brings the old order back.',
@@ -83,7 +85,7 @@ const TOOLS = [
       order: { type: 'array', items: { type: 'string' }, description: 'Row names as read_notes_order shows them, top to bottom.' },
       groups: { type: 'array', items: { type: 'object', required: ['name', 'items'], properties: { name: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } } }, description: 'The Notes groups, each with the rows in it.' } } } },
   { name: 'appears_in', annotations: READ, description: 'List the notes that mention a map, room, group, road, faction, lore entry, monster or the Campaign.',
-    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'Its name; Map › Room for a room.' }, kind: { type: 'string', enum: ['faction', 'lore', 'monster', 'group', 'map', 'room', 'road', 'fight', 'campaign'] } } } },
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'Its name; Map › Room for a room.' }, kind: { type: 'string', enum: [...ENTRY_KINDS, 'monster', 'group', 'map', 'room', 'road', 'fight', 'campaign'] } } } },
   { name: 'create_place', annotations: EDIT, description: 'Create a new group (the tool name still says place) on the Campaign, in an empty spot, with optional notes. A group starts with no maps; it gets them when maps are added into it. The DM drags it into position later.',
     inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, notes: { type: 'string', description: 'What the region is and who lives there, written like a module. Timeless: no episode numbers, session order or "next".' } } } },
   { name: 'create_fight', annotations: EDIT, description: 'Create a new fight in the Fights tab from monsters already in the bestiary. A monster the bestiary lacks is left out and named in the reply. The DM\'s open fight is not changed.',
@@ -305,6 +307,47 @@ const START_MS = 60000;
 const MAX_CALL_BYTES = 1024 * 1024;
 const tooLarge = bytes => 'The call is too large: it is ' + (Math.round(bytes / 10485.76) / 100) + ' MB, and Evermist takes at most 1 MB in one call. Send the text in smaller parts, over several calls.';
 
+// The tools the bridge waits 5 minutes for instead of 20 s. ⚠ A TOOL THAT READS FILES BELONGS HERE: past its wait
+// Claude is told the work goes on, and a same call while it runs is refused (`runningCalls`); a retry would do it
+// twice, every map of a folder made again.
+const SLOW = new Set(['import_monsters', 'create_scene', 'copy_scene', 'shrink_map', 'set_backdrop', 'view_scene', 'load_module_text', 'import_maps_zip',
+  'load_floor_plan', 'add_picture', 'add_music', 'add_music_from_youtube', 'undo_last_change']);
+
+// What the bridge does with a call: 'ask' the DM window, 'wait' for one still loading, or 'open' one unseen when the
+// app runs with no window (a Mac keeps running with its window closed, and this shim starts only a closed app).
+const callRoute = (hasWindow, ready) => (!hasWindow ? 'open' : ready ? 'ask' : 'wait');
+
+// Where Claude looks to see a long call's work land.
+const CHECK_WITH = { create_scene: 'list_campaign', copy_scene: 'list_campaign', import_maps_zip: 'list_campaign', set_backdrop: 'list_campaign',
+  shrink_map: 'read_scene', load_floor_plan: 'read_scene', add_picture: 'list_gallery', add_music: 'list_music', add_music_from_youtube: 'list_music',
+  import_monsters: 'list_bestiary', load_module_text: 'list_module_entries' };
+
+// The calls the app is still working on, kept by the bridge. A call for the same work (tool and arguments) while one
+// runs is refused: a slow tool's at once, any other's once its answer is overdue. Never refused as a failure.
+// `activeAt()` is now while any call runs, else when the last one ended: the unseen app's idle clock.
+function runningCalls(now = Date.now) {
+  const byId = new Map();
+  let endedAt = 0;
+  const keyOf = (tool, args) => tool + ' ' + JSON.stringify(args, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v));
+  const say = run => 'Still working on it' + (run.total ? ' - ' + run.done + ' of ' + run.total + ' done' : '') + '. The work goes on in Evermist and has not failed, so do not call it again: '
+    + (CHECK_WITH[run.tool] ? 'check with ' + CHECK_WITH[run.tool] : 'read what is there') + ' in a minute or two to see it land.';
+  return {
+    // The refusal for a call the app is already doing, or '' when it may go ahead.
+    busy(tool, args) {
+      const key = keyOf(tool, args);
+      const run = [...byId.values()].find(r => r.key === key && (r.slow || r.overdue));
+      return run ? say(run) : '';
+    },
+    start(id, tool, args, slow) { byId.set(id, { key: keyOf(tool, args), tool, slow, overdue: false, done: 0, total: 0 }); },
+    progress(id, done, total) { const r = byId.get(id); if (r) { r.done = Math.max(0, done | 0); r.total = Math.max(0, total | 0); } },
+    // The answer Claude gets when the call outlasts the bridge's wait: the work goes on.
+    overdue(id) { const r = byId.get(id); if (!r) return ''; r.overdue = true; return say(r); },
+    end(id) { if (byId.delete(id)) endedAt = now(); },
+    clear() { if (byId.size) endedAt = now(); byId.clear(); },
+    activeAt() { return byId.size ? now() : endedAt; },
+  };
+}
+
 function readAddress() {
   try { return JSON.parse(fs.readFileSync(process.env.EVERMIST_MCP || '', 'utf8')); } catch { return null; }
 }
@@ -463,4 +506,4 @@ function serveStdio() {
 // is not the main module there, and a server that waits for that never answers. Only Evermist's main
 // process requires it for the tool list.
 if (process.type !== 'browser') serveStdio();
-module.exports = { TOOLS, MAX_CALL_BYTES, tooLarge, sessionEnv, ownScope };
+module.exports = { TOOLS, SLOW, MAX_CALL_BYTES, tooLarge, callRoute, runningCalls, sessionEnv, ownScope };

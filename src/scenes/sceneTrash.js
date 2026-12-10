@@ -176,8 +176,7 @@ const sceneTrash = (() => {
       const o = trashReattach(r, id, held);
       r.ends = o.ends; r.scenes = o.scenes;
     }
-    const { name, group, thumbnail, sortOrder, createdAt, mapType, worldPos } = e.rec;
-    allScenes.splice(Math.min(sortOrder ?? allScenes.length, allScenes.length), 0, { id, name, group: group || '', thumbnail, sortOrder, createdAt, mapType, worldPos });
+    allScenes.splice(Math.min(e.rec.sortOrder ?? allScenes.length, allScenes.length), 0, sceneMetaOf(e.rec));
     allScenes.forEach((s, i) => { s.sortOrder = i; });
     persistSceneOrder();
     worldRoadsFollow();

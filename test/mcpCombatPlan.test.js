@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { combatBlankBlock } = require('../src/combat/combatPlan.js');
-const { mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpCombatUndoImport, mcpCombatChangedSince } = require('../src/mcp/mcpCombatPlan.js');
+const { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpCombatUndoImport, mcpCombatChangedSince } = require('../src/mcp/mcpCombatPlan.js');
 
 const rows = () => [
   { id: 1, init: '', name: 'Goblin', hp: '', ac: '15', conds: [], side: 'enemy', sb: { name: 'Goblin', ac: '15 (leather)' } },
@@ -188,5 +188,42 @@ describe('mcpCombatChangedSince', () => {
     const opened = { ...left(), openId: 'f2', rows: [{ id: 2 }] }, played = { ...opened, rows: [{ id: 2, hp: '-3' }] };
     assert.deepEqual(mcpCombatChangedSince(played, opened, snap), ['the fight open at the table']);
     assert.deepEqual(mcpCombatChangedSince(opened, opened, snap), []);
+  });
+});
+
+describe('the undo of a monster or fight Claude made', () => {
+  const blocks = () => ({ b1: { id: 'b1', name: 'Goblin', hp: '7' } });
+  const left = { b1: mcpBlockLeft(blocks().b1) };
+  it('goes ahead when the monster is untouched, gone, or only took a uid from a mention', () => {
+    assert.deepEqual(mcpBlocksChanged(blocks(), left), []);
+    assert.deepEqual(mcpBlocksChanged({}, left), []);
+    const mentioned = blocks(); mentioned.b1.uid = 'u1';
+    assert.deepEqual(mcpBlocksChanged(mentioned, left), []);
+  });
+  it('is refused, naming the monster, when the DM changed its stat block', () => {
+    const typed = blocks(); typed.b1.hp = '12';
+    assert.deepEqual(mcpBlocksChanged(typed, left), ['Goblin']);
+  });
+  it('tells a fight the DM changed from one left as Claude made it', () => {
+    const was = mcpFightLeft('Ambush', rows());
+    assert.equal(mcpFightLeft('Ambush', rows()), was);
+    const hit = rows(); hit[0].hp = '-3';
+    assert.notEqual(mcpFightLeft('Ambush', hit), was);
+  });
+});
+
+describe('the undo of rows Claude added to the open fight', () => {
+  const left = Object.fromEntries(rows().map(r => [r.id, JSON.stringify(r)]));
+  it('goes ahead when the rows are untouched', () => {
+    assert.equal(mcpAddedRowsRefusal('Ambush', rows(), left, false), null);
+  });
+  it('is refused while the fight runs on the TV', () => {
+    assert.match(mcpAddedRowsRefusal('Ambush', rows(), left, true), /running on the TV/);
+  });
+  it('is refused, naming the row, when the DM typed initiative, damage or a condition into it', () => {
+    for (const edit of [r => { r.init = '14'; }, r => { r.hp = '-3'; }, r => { r.conds = ['Prone']; }]) {
+      const now = rows(); edit(now[1]);
+      assert.match(mcpAddedRowsRefusal('Ambush', now, left, false), /changed Goblin 2 in "Ambush"/);
+    }
   });
 });

@@ -31,14 +31,14 @@ function loadMusicGroups() {
 function _mgSave(edited) {
   if (edited) _mgAt = Date.now();
   const order = _mgOrder.filter(n => !_mgBlank.has(n));
-  try { localStorage.setItem(MU_GROUPS_KEY, JSON.stringify({ order, shut: _mgShut, of: _mgOf, at: _mgAt })); } catch (_) {}
+  try { localStorage.setItem(MU_GROUPS_KEY, JSON.stringify({ order, shut: _mgShut, of: _mgOf, at: _mgAt })); } catch (err) { notesSaveFailed('music', err); }
   if (edited) syncNoteMusic();
 }
 
 // `edited`: the DM changed the order or a name now; otherwise the time stays what it was.
 function _moSave(edited) {
   if (edited) _mo.at = Date.now();
-  try { localStorage.setItem(LIB_MUSIC_KEY, JSON.stringify(_mo)); } catch (_) {}
+  try { localStorage.setItem(LIB_MUSIC_KEY, JSON.stringify(_mo)); } catch (err) { notesSaveFailed('music', err); }
   syncNoteLocal(LIB_MUSIC_KEY);
 }
 
@@ -65,17 +65,9 @@ function musicGroupsAdopt(g) {
   _muRenderList();
 }
 
-function musicOrderAdopt(mo) {
-  _mo = mo;
-  _moSave();
-  _muRenderList();
-}
+function musicOrderAdopt(mo) { _mgLp.adopt(mo); }
 
-// Tracks another computer named before their files landed here, named now they have.
-function musicOrderResolve(byHash) {
-  const next = _mo && syLayoutResolve(_mo, byHash);
-  if (next) musicOrderAdopt(cleanMusicOrder(next));
-}
+function musicOrderResolve(byHash) { _mgLp.resolve(byHash, cleanMusicOrder); }
 
 // What the DM reads for a track: the name they gave it, else its file name without the extension and video id.
 function musicLabel(file) {
@@ -115,7 +107,8 @@ function musicLib() {
 
 // A change only to a blank group stores nothing.
 function _mgCommit(L) {
-  for (const n of [..._mgBlank]) if (!L.groups[n] || L.groups[n].members.length) _mgBlank.delete(n);
+  _mgBlank.clear();
+  for (const g of L.groupOrder) if (L.groups[g].blank && !L.groups[g].members.length) _mgBlank.add(g);
   const m = musicFromLib(L);
   if (!_mo) _mo = musicOrderSeed([]);
   if (esCanon(m.order) !== esCanon(_mo.order)) { _mo.order = m.order; _moSave(true); }
@@ -184,46 +177,26 @@ function _mgRenameTrack(file) {
   if (row) libEditName(row.querySelector('.lib-name'), musicLabel(file), text => { if (text) setMusicLabel(file, text); });
 }
 
-// Renaming onto a name in use merges the two groups, after the DM says yes.
-function _mgRenameGroup(g) {
-  libEditGroup(_muEl('mu-list'), g, g, typed => {
-    const next = sanitizeGroupName(typed);
-    if (!next || next === g) return;
-    const clash = _mgOrder.find(n => n !== g && n.toLocaleLowerCase() === next.toLocaleLowerCase());
-    if (!clash) { _mgRename(g, next); return; }
-    confirmDialog({
-      title: 'Merge these groups?',
-      message: t('“{next}” already exists. Both groups end up under that one heading, and “{old}” ' +
-                 'goes away. No track is deleted.', { next: clash, old: g }),
-      confirmLabel: 'Merge',
-      onConfirm: () => _mgRename(g, clash),
-    });
-  });
-}
-
-function _mgHold(drag, target) {
-  const name = uniqueGroupName(t('New group'), _mgOrder);
-  const r = libHoldGroup(musicLib(), drag, target, name, name);
-  _mgCommit(r.L);
-  if (r.made) _mgRenameGroup(name);
-}
-
-// `file` into a new group at the top, or a blank one with none; its name field opens.
-function _mgNewGroup(file) {
-  const name = uniqueGroupName(t('New group'), _mgOrder);
-  if (!file) _mgBlank.add(name);
-  _mgCommit(libNewGroup(musicLib(), file ? [file] : [], name, name));
-  _mgRenameGroup(name);
-}
-
-function musicListInit() {
-  libNewGroupBtn(_muEl('btn-mu-add'), () => _mgNewGroup(null));
-  document.addEventListener('dockpane', e => {
-    if (e.detail === 'music' || !_mgBlank.size) return;
+// A group's key is its name, the order is the one in evermist.musicOrder and the groups and folds are
+// evermist.musicGroups, so Music brings its own commit, rename and blank cleanup.
+const _mgLp = libraryPane({
+  pane: 'music', root: () => _muEl('mu-list'), lib: () => musicLib(), nameOf: g => g, keyOf: name => name,
+  get: () => _mo, put: mo => { _mo = mo; }, save: edited => _moSave(edited), render: () => _muRenderList(),
+  shut: () => _mgShut, shutSave: () => _mgSave(),
+  commit: L => _mgCommit(L),
+  rename: (g, next) => { if (next !== g) _mgRename(g, next); },
+  merge: (g, into) => _mgRename(g, into),
+  mergeText: (next, old) => t('“{next}” already exists. Both groups end up under that one heading, and “{old}” goes away. No track is deleted.', { next, old }),
+  dropBlank: () => {
+    if (!_mgBlank.size) return;
     _mgOrder = _mgOrder.filter(n => !_mgBlank.has(n));
     _mgBlank.clear();
     _muRenderList();
-  });
+  },
+});
+
+function musicListInit() {
+  libNewGroupBtn(_muEl('btn-mu-add'), () => _mgLp.newGroup(null));
   _mgList = libraryList(_muEl('mu-list'), {
     scroller: _muEl('mu-list').closest('.dk-scroll'),
     redraw: _muRenderList,
@@ -233,13 +206,13 @@ function musicListInit() {
     del: file => { const x = _muTracks.find(y => y.name === file); if (x) _muDelete(x); },
     moveTo: (file, g) => _mgCommit(libMove(musicLib(), [file], g, null)),
     move: (file, g, before) => _mgCommit(libMove(musicLib(), [file], g, before)),
-    hold: _mgHold,
-    newGroup: _mgNewGroup,
+    hold: _mgLp.hold,
+    newGroup: _mgLp.newGroup,
     playing: file => file === _muPlaying && !_muPaused,
     stop: () => { if (!_muPaused) _muTogglePause(); },
-    groupRename: _mgRenameGroup,
+    groupRename: _mgLp.renameGroup,
     ungroup: g => _mgCommit(libUngroup(musicLib(), g)),
-    fold: g => { const k = g || ''; if (_mgShut[k]) delete _mgShut[k]; else _mgShut[k] = true; _mgSave(); _muRenderList(); },
+    fold: _mgLp.fold,
   });
 }
 
@@ -252,7 +225,7 @@ function musicRenderSections(list, shown, filtering) {
   for (const sec of sections) {
     const items = sec.items.filter(k => want.has(k));
     if (filtering && !items.length) continue;
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !filtering && !!_mgShut[sec.key || '']);
+    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !filtering && _mgLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     for (const k of items) _muRenderRow(el.querySelector('.lib-body'), byName.get(k));

@@ -16,6 +16,8 @@ const {
   combatBackupData,
   combatStampEdits,
   combatFightKey,
+  combatSaveTexts,
+  combatEditsFrom,
 } = require('../src/combat/fightPlan.js');
 
 const ids = () => { let n = 0; return () => 'id' + (++n); };
@@ -134,6 +136,80 @@ describe('what goes to disk', () => {
     const old = oldMerge({ rows: [], blocks: {}, nextId: 1 }, JSON.parse(JSON.stringify(combatBackupData(twoFights()))));
     assert.deepEqual(old.rows.map(r => r.name), ['Goblin']);
     assert.deepEqual(Object.values(old.blocks).map(b => b.name), ['Goblin']);
+  });
+});
+
+describe('a save writes what changed', () => {
+  const wolf = () => Object.assign(combatBlankBlock('b1', 'Wolf'), { uid: 'uw', ac: '13' });
+  const st = () => ({ rows: [{ id: 1, name: 'Wolf', hp: '' }], blocks: { b1: wolf() }, nextId: 3, openId: 'fA',
+    fights: [{ id: 'fA', name: 'Ambush' }, { id: 'fB', name: 'Strahd', rows: [{ id: 2, name: 'Strahd' }] }] });
+  // A save as cbSave makes it: the list first, the bestiary key only when there is one.
+  const save = (s, now, mem, disk, rowsOnly) => {
+    const w = combatSaveTexts(s, now, mem, rowsOnly);
+    disk.fights = w.list;
+    if (w.combat !== null) { disk.combat = w.combat; mem.sig = w.sig; }
+    return w;
+  };
+  const load = disk => {
+    const d = JSON.parse(disk.combat), list = JSON.parse(disk.fights);
+    return Object.assign({ rows: d.rows, blocks: d.blocks, nextId: d.nextId, edits: combatEditsFrom(d.edits, list.edits) }, combatFightsFrom(list, ids(), d.openId));
+  };
+  // The previous release's _cbLoad, as it shipped.
+  const prevLoad = disk => {
+    const d = JSON.parse(disk.combat);
+    return Object.assign({ rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {}, nextId: d.nextId || 1, edits: d.edits },
+      combatFightsFrom(JSON.parse(disk.fights), ids(), d.openId));
+  };
+  it('leaves the bestiary unwritten when only a fight row changed, and every load still finds the HP', () => {
+    const s = st(), mem = { seen: new Map(), sig: null }, disk = {};
+    assert.notEqual(save(s, 1, mem, disk).combat, null, 'the first save of a session writes both');
+    s.rows[0].hp = '- 4';
+    assert.equal(save(s, 2, mem, disk).combat, null);
+    for (const l of [load(disk), prevLoad(disk)]) {
+      assert.equal(l.openId, 'fA');
+      assert.deepEqual(l.rows.map(r => r.hp), ['- 4']);
+      assert.deepEqual(combatFightRows(l, l.fights[1]).map(r => r.name), ['Strahd']);
+    }
+    assert.equal(load(disk).edits.fights.fA.t, 2, 'the fight edit keeps its time across a restart');
+  });
+  it('writes the bestiary when an entry changes in place, and stamps only that entry with the save\'s time', () => {
+    const s = st(), mem = { seen: new Map(), sig: null }, disk = {};
+    s.blocks.b2 = Object.assign(combatBlankBlock('b2', 'Bat'), { uid: 'ub' });
+    save(s, 1, mem, disk);
+    s.blocks.b1.ac = '15';
+    assert.notEqual(save(s, 7, mem, disk).combat, null);
+    const l = load(disk);
+    assert.equal(l.blocks.b1.ac, '15');
+    assert.deepEqual([l.edits.blocks.uw.t, l.edits.blocks.ub.t], [7, 0], 'the sync stamp names the edited entry alone');
+    assert.equal(prevLoad(disk).blocks.b1.ac, '15');
+  });
+  it('writes the bestiary when a row is added or a fight deleted, so the previous release keeps its ids and deletions', () => {
+    const s = st(), mem = { seen: new Map(), sig: null }, disk = {};
+    save(s, 1, mem, disk);
+    s.rows.push({ id: s.nextId++, name: 'Bat' });
+    assert.notEqual(save(s, 2, mem, disk).combat, null);
+    assert.equal(prevLoad(disk).nextId, 4);
+    combatDeleteFight(s, 'fB', ids());
+    assert.notEqual(save(s, 3, mem, disk).combat, null);
+    assert.ok(prevLoad(disk).edits.goneFights.fB);
+    assert.ok(load(disk).edits.goneFights.fB);
+  });
+  it('looks at no entry on a rows-only save once one full save is on disk', () => {
+    const s = st(), mem = { seen: new Map(), sig: null }, disk = {};
+    assert.notEqual(save(s, 1, mem, disk, true).combat, null, 'the first save of a session looks at every entry');
+    s.rows[0].hp = '- 2';
+    assert.equal(save(s, 2, mem, disk, true).combat, null);
+    assert.equal(load(disk).edits.blocks.uw.t, 0);
+  });
+  it('writes the bestiary again after a failed write, though no entry changed since', () => {
+    const s = st(), mem = { seen: new Map(), sig: null };
+    combatSaveTexts(s, 1, mem);   // the bestiary write failed: mem.sig stays unset
+    assert.notEqual(combatSaveTexts(s, 2, mem).combat, null);
+  });
+  it('takes the bestiary key\'s fight times from a list the previous release wrote', () => {
+    const e = { blocks: { uw: { k: 'a', t: 1 } }, fights: { fA: { k: 'b', t: 5 } } };
+    assert.equal(combatEditsFrom(e, undefined), e);
+    assert.deepEqual(combatEditsFrom(e, { fights: { fA: { k: 'c', t: 9 } } }), { blocks: e.blocks, fights: { fA: { k: 'c', t: 9 } } });
   });
 });
 

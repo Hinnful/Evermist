@@ -247,9 +247,10 @@ function setPart(h, part, dx, dy) {
 }
 
 // Each door onto whichever output wall now carries the stretch it sat on. ⚠ One whose wall the
-// repair removed has nowhere to go, and is COUNTED so the DM can be told.
+// repair removed has nowhere to go, and is COUNTED so the DM can be told. `lost` holds the source door objects, so a
+// plan whose groups share one detail counts a door gone only when no group placed it (shapePlanApplied).
 function restoreDoors(index, pieces) {
-  const doors = [];
+  const doors = [], lost = [], placedFrom = [];
   let dropped = 0;
   for (const w of index.walls) {
     const src = w.shape.doors;
@@ -266,14 +267,15 @@ function restoreDoors(index, pieces) {
           if (d.t < lo || d.t > hi || hi <= lo) continue;
           // Along the output wall, which runs from s0 to s1 whichever way that is.
           doors.push({ ...d, piece: pi, edge: e, t: (d.t - sp.s0) / (sp.s1 - sp.s0) });
+          placedFrom.push(d);
           placed = true;
           break;
         }
       }
-      if (!placed) dropped++;
+      if (!placed) { dropped++; lost.push(d); }
     }
   }
-  return { doors, dropped };
+  return { doors, dropped, lost, placedFrom };
 }
 
 // The one call a repair makes: shapes in, {verts, holes} pieces in, a record per piece out.
@@ -311,7 +313,7 @@ function restoreGroupDetail(shapes, pieces, tol) {
     if (doors.length) shape.doors = doors;
     return shape;
   });
-  return { pieces: out, droppedDoors: doorPlan.dropped };
+  return { pieces: out, droppedDoors: doorPlan.dropped, lostDoors: doorPlan.lost, placedDoors: doorPlan.placedFrom };
 }
 
 // One shape's own rings: flatten a room, hand them straight back, and nothing may have changed.

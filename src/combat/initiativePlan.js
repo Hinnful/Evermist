@@ -4,23 +4,23 @@
 // players read, and the chain each TV edge shows them in. No DOM. Unit-tested.
 
 function _inpPlan() {
-  return typeof combatRowHpState === 'function' ? { combatRowHpState, combatFirstNum } : require('./combatPlan.js');
+  return typeof combatIsDefeated === 'function' ? { combatIsDefeated } : require('./combatPlan.js');
 }
 
-function _inpDown(cp, r) {
-  return cp.combatRowHpState(cp.combatFirstNum(r.sb && r.sb.hp), r.hp).down;
-}
-
-// The fight table's own order. Every ally shows, by its name as typed; an enemy shows once it has an initiative
-// and until it is down, and enemies back to back are one nameless slot with a count. Slot numbers count slots.
-function initiativeSlots(rows) {
+// The fight table's own order. Every ally shows by its committed name, and not until it has one; an enemy shows
+// once it has an initiative and until it is defeated, and enemies back to back are one nameless slot with a count.
+// Slot numbers count slots. `typing` is the row whose Name field is being edited, with the name it had on focus:
+// a name reaches the TV on blur or Enter, never a keystroke at a time.
+function initiativeSlots(rows, typing) {
   const cp = _inpPlan(), out = [];
   for (const r of rows || []) {
     const ally = r.side === 'ally';
-    if (!ally && (Number.isNaN(parseInt(r.init, 10)) || _inpDown(cp, r))) continue;
+    if (!ally && (Number.isNaN(parseInt(r.init, 10)) || cp.combatIsDefeated(r))) continue;
+    const name = ally && String((typing && typing.id === r.id ? typing.name : r.name) || '').trim();
+    if (ally && !name) continue;
     const last = out[out.length - 1];
     if (!ally && last && last.count) last.count++;
-    else out.push(ally ? { name: String(r.name == null ? '' : r.name).trim() } : { count: 1 });
+    else out.push(ally ? { name } : { count: 1 });
   }
   return out.map((s, i) => Object.assign({ n: i + 1 }, s));
 }

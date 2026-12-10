@@ -69,3 +69,6 @@ Russian default fight names are translated at display and stored names stay Engl
 only the theme. AI weather is its own part. AI edits give old rooms the shared `legacy-<id>` uid. Unknown fields on groups,
 roads, road ends, part times, the party marker, Notes entries and imported scene records survive a round trip, so rollback
 loses nothing. `set_fog_look` takes weather too, one undo step per call covering only what it set.
+
+### Review fixes to the Claude connection · `SETTLED` (6.4.1, 2026-12-10)
+`add_picture` and `set_backdrop` carry one picture per IPC call. A fight edit by Claude writes only `evermist.combatFights`; a long answer reports "still working", and a queued music job resumes (`evermist.mcpMusicJob`). On a Mac with the window closed a Claude call opens the DM window unseen; Claude's 15 minutes of quiet closes it again rather than quitting, and a running call keeps an unseen Evermist awake. `NE_KINDS` is a table, tied by test to the shim's `ENTRY_KINDS` and `MPE_KIND_SAY`; `SLOW` lives in `mcpShim.js`, tied by test to the shim's tools and the window handlers.

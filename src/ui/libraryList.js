@@ -207,6 +207,7 @@ function _llStart(d) {
   const r = d.item.getBoundingClientRect();
   d.ghost = d.item.cloneNode(true);
   d.ghost.classList.add('lib-ghost');
+  d.ghost.setAttribute('data-no-i18n', '');
   // The dock is zoomed and the body is not, so the ghost wears the same zoom and its numbers are divided by it.
   d.z = r.width / (d.item.offsetWidth || r.width) || 1;
   d.ghost.style.zoom = d.z;
@@ -425,30 +426,116 @@ function libEditGroup(root, gk, value, done) {
   if (el) libEditName(el, value, done);
 }
 
-// Files dropped on a pane add to it. ⚠ STOPPED HERE, so a file dropped on the pane is never imported as a map.
-function libDropFiles(pane, onPaths) {
+// Files dropped on a pane add to it, handed over as paths on disk. `o.cls` marks the pane while files are over it;
+// `o.files` hands the File objects instead, for a pane that reads them in the page (a picture dragged out of a browser
+// has no path). ⚠ STOPPED HERE, so a file dropped on the pane is never imported as a map.
+function libDropFiles(pane, onDrop, o = {}) {
+  const cls = o.cls || 'lib-filedrop';
   const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.items || []).some(i => i.kind === 'file');
   let depth = 0;
-  pane.addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; pane.classList.add('lib-filedrop'); } });
-  pane.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; pane.classList.remove('lib-filedrop'); } });
+  pane.addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; pane.classList.add(cls); } });
+  pane.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; pane.classList.remove(cls); } });
   pane.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); } });
   pane.addEventListener('drop', e => {
     if (!hasFiles(e)) return;
     e.preventDefault();
     e.stopPropagation();
     depth = 0;
-    pane.classList.remove('lib-filedrop');
-    const paths = Array.from(e.dataTransfer.files || []).map(f => window.electronAPI.getPathForFile(f)).filter(Boolean);
-    if (paths.length) onPaths(paths);
+    pane.classList.remove(cls);
+    const files = Array.from(e.dataTransfer.files || []);
+    const got = o.files ? files : files.map(f => window.electronAPI.getPathForFile(f)).filter(Boolean);
+    if (got.length) onDrop(got);
   });
 }
 
-// Renaming a group onto a name in use: both groups end up under that heading, once the DM says yes.
-function libAskMerge(next, old, onYes) {
+// Renaming a group onto a name in use: both groups end up under that heading, once the DM says yes. `text(next, old)`
+// is a pane's own wording of the question.
+function libAskMerge(next, old, onYes, text) {
   confirmDialog({
     title: 'Merge these groups?',
-    message: t('“{next}” already exists. Both groups end up under that one heading, and “{old}” goes away. Nothing is deleted.', { next, old }),
+    message: text ? text(next, old)
+      : t('“{next}” already exists. Both groups end up under that one heading, and “{old}” goes away. Nothing is deleted.', { next, old }),
     confirmLabel: 'Merge',
     onConfirm: onYes,
   });
+}
+
+// ─── The pane over the list ──────────────────────────────────────────────────
+
+// What Music, Sounds and Pictures each put over sceneGroups.js: commit, hold-to-group, new group, rename with the merge
+// question, fold, the blank group gone when the pane shuts, and another computer's layout taken whole. `c`: pane (its
+// dock name), root() the list, lib() the layout as drawn, nameOf(gk), get() and put(L) the stored layout,
+// save(edited), render(), seed() for a first commit with nothing stored, shutKey for what is folded. Music, whose
+// group keys are their names and whose layout is two stores, adds keyOf(name), commit(L), rename(gk, name),
+// merge(gk, into), dropBlank(), mergeText(next, old), and shut() with shutSave() in place of shutKey.
+function libraryPane(c) {
+  let shut = null;
+  const shutNow = () => {
+    if (!c.shutKey) return c.shut();
+    if (!shut) { try { shut = JSON.parse(localStorage.getItem(c.shutKey) || '{}') || {}; } catch (_) { shut = {}; } }
+    return shut;
+  };
+  const shutSave = () => {
+    if (!c.shutKey) { c.shutSave(); return; }
+    try { localStorage.setItem(c.shutKey, JSON.stringify(shut)); } catch (_) {}
+  };
+  const keyOf = c.keyOf || (() => libGroupKey(Date.now(), Math.random()));
+  const newName = L => uniqueGroupName(t('New group'), L.groupOrder.map(c.nameOf));
+  const p = {
+    shut: gk => !!shutNow()[gk || ''],
+    commit: c.commit || (L => {
+      if (!c.get() && c.seed) c.put(c.seed());
+      const was = c.get(), same = libSameStored(L, was);
+      Object.assign(was, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
+      if (!same) c.save(true);
+      c.render();
+    }),
+    hold(drag, target) {
+      const L = c.lib(), name = newName(L);
+      const r = libHoldGroup(L, drag, target, keyOf(name), name);
+      p.commit(r.L);
+      if (r.made) p.renameGroup(r.group);
+    },
+    // `key` into a new group at the top, or a blank one with none; its name field opens.
+    newGroup(key) {
+      const L = c.lib(), name = newName(L), gk = keyOf(name);
+      p.commit(libNewGroup(L, key ? [key] : [], gk, name));
+      p.renameGroup(gk);
+    },
+    renameGroup(gk) {
+      libEditGroup(c.root(), gk, c.nameOf(gk), typed => {
+        const r = libRenamePlan(c.lib(), gk, typed, c.nameOf);
+        if (!r) return;
+        if (!r.merge) { (c.rename || ((g, name) => p.commit(libRenameGroup(c.lib(), g, name))))(gk, r.name); return; }
+        const merge = c.merge || ((g, into) => p.commit(libMergeGroups(c.lib(), g, into)));
+        libAskMerge(c.nameOf(r.merge), c.nameOf(gk), () => merge(gk, r.merge), c.mergeText);
+      });
+    },
+    fold(gk) {
+      const s = shutNow(), k = gk || '';
+      if (s[k]) delete s[k]; else s[k] = true;
+      shutSave();
+      c.render();
+    },
+    adopt(theirs) {
+      c.put(theirs);
+      c.save();
+      c.render();
+    },
+    // Items another computer named before their files landed here, named now they have.
+    resolve(byHash, clean) {
+      const next = c.get() && syLayoutResolve(c.get(), byHash);
+      if (next) p.adopt(clean(next));
+    },
+  };
+  const dropBlank = c.dropBlank || (() => {
+    const L = c.get();
+    if (!L || !L.groupOrder.some(g => L.groups[g].blank)) return;
+    const S = libStored(L);
+    Object.assign(L, { order: S.order, groups: S.groups, groupOrder: S.groupOrder });
+    c.render();
+  });
+  // A blank group lives only while its pane is open.
+  document.addEventListener('dockpane', e => { if (e.detail !== c.pane) dropBlank(); });
+  return p;
 }

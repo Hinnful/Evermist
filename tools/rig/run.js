@@ -35,6 +35,7 @@ const { fakeVerdict } = require('./fakeInput');
 const look = require('./look');
 const { user } = require('./user');
 const host = require('./host');
+const { scenarioVerdict } = require('./rerun');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -63,8 +64,9 @@ const TIMEOUT_PER_SCENARIO_MS = 150000;
 // takes and still trips a hung scenario in minutes.
 const SCENARIO_TIMEOUT_MS = 900000;
 
-// ⚠ A FAILED SCENARIO RUNS AGAIN, ONCE, in a fresh app on a fresh profile. Pass on the rerun and the
-// run does not fail: the scenario is recorded as a flake (a ::warning, a summary line) and /release's monitor counts them. Fail twice and the failure stands.
+// ⚠ A FAILED SCENARIO RUNS AGAIN, ONCE, in a fresh app on a fresh profile, so the verdict can say flaky or failed
+// twice. Only a first attempt whose app never started may pass on the rerun; any other pass on the rerun is a FLAKE
+// and fails the run (`rerun.js`), since an intermittent race in the app looks exactly like one.
 // Capped per run, so an app that is simply broken doubles nothing past the third scenario.
 const MAX_RERUNS = 3;
 
@@ -1073,7 +1075,7 @@ async function main() {
         throw new Error(MAX_BOOT_FAILURES + ' scenarios in a row could not start the app, so the ' +
           'fault is the machine and not the scenarios. Last: ' + (err && err.message ? err.message : err));
       }
-      return { warnings };
+      return { warnings, booted: false };
     }
 
     const rig = makeRig(inst, dirs, tally, args);
@@ -1115,7 +1117,7 @@ async function main() {
         for (const o of new Set(newOffences(outDir))) tally.fails.push(name + ': a window ' + o);
       }
     }
-    return { warnings };
+    return { warnings, booted: true };
   }
 
   for (const file of plan) {
@@ -1128,6 +1130,7 @@ async function main() {
     pass.scenario = name;
 
     let firstFailure = null;     // what the first attempt said, once a rerun is under way
+    const attempts = [];
     for (let attempt = 1; ; attempt++) {
       if (attempt > 1) pass.rerunFrom = Date.now();
       const firstNote = tally.notes.length;
@@ -1143,6 +1146,7 @@ async function main() {
       if (pass.rerunFrom) { pass.rerunMs += Date.now() - pass.rerunFrom; pass.rerunFrom = 0; }
       const failed = tally.fails.length > firstFail;
       const lines = tally.fails.slice(firstFail);
+      attempts.push({ failed, booted: done.booted });
       if (!failed && tally.consoleErrors.length === firstErr) dropProfiles(path.join(outDir, name), profileName);
 
       if (failed && attempt === 1 && file && rerunsLeft > 0) {
@@ -1168,11 +1172,14 @@ async function main() {
         annotate('error', 'Rig scenario ' + name, said);
         summarize('### Failed: `' + name + '` on ' + platformName() +
                   (firstFailure !== null ? ' (failed twice)' : '') + '\n\n```\n' + said + '\n```\n');
-      } else if (firstFailure !== null) {
+      } else if (scenarioVerdict(attempts) === 'flaky') {
         flakes.push(name);
+        tally.fails.push(name + ' is flaky: failed once and passed on the rerun. First failure: ' + firstFailure);
         console.log('  FLAKE: ' + name + ' failed once and passed on the rerun. First failure: ' + firstFailure);
-        annotate('warning', 'Rig flake ' + name, 'Failed once and passed on the rerun on ' + platformName() + '. First failure: ' + firstFailure);
-        summarize('### Flake: `' + name + '` on ' + platformName() + '\n\nFailed once, passed on the rerun. First failure:\n\n```\n' + firstFailure + '\n```\n');
+        annotate('error', 'Rig flake ' + name, 'Failed once and passed on the rerun on ' + platformName() + ', so the run fails. First failure: ' + firstFailure);
+        summarize('### Flaky: `' + name + '` on ' + platformName() + '\n\nFailed once, passed on the rerun, and fails the run. First failure:\n\n```\n' + firstFailure + '\n```\n');
+      } else if (firstFailure !== null) {
+        console.log('  the app never started on the first attempt and the rerun passed: ' + firstFailure);
       }
       break;
     }
@@ -1185,7 +1192,7 @@ async function main() {
   if (fails.length) console.log('FAIL ' + fails.join('; '));
   else console.log('PASS — ' + tally.checked + ' checks');
   for (const item of tally.byEye) console.log('UNCHECKED (yours to judge): ' + item);
-  if (flakes.length) console.log('FLAKES (passed on rerun): ' + flakes.join(', '));
+  if (flakes.length) console.log('FLAKY (failed, then passed on rerun; each fails the run): ' + flakes.join(', '));
   console.log('output: ' + outDir);
 
   killAll();

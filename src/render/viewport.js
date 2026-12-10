@@ -163,7 +163,7 @@ function bindPlayerWindow(w, waitForSend) {
   playerWindow = w;
   playerMapSent = false;
   tvSceneId = null;
-  if (w && waitForSend) { tvWait.scene = true; playerUnsent = true; }
+  if (w && waitForSend) tvHold('scene');
   if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
 }
 
@@ -183,13 +183,6 @@ function notifyDMOfMode() {
     msg.zoom  = zoom;
   }
   playerReplyTarget().postMessage(msg, '*');
-}
-
-function updatePlayerModeIndicator() {
-  const btn = document.getElementById('btn-player');
-  if (!btn) return;
-  btn.classList.toggle('player-following', playerFollowMode);
-  btn.classList.toggle('player-freelook',  !playerFollowMode);
 }
 
 

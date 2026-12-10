@@ -18,7 +18,6 @@ const _sbPlaying = {};     // file → [{ src, gain, start, dur }], oldest first
 let _sbRaf = 0;
 let _sbOwn = null;         // the DM's own sounds: file names straight off the folder, null until first read
 let _sbL = null;           // evermist.soundsLayout, cleaned
-let _sbShut = {};          // group key, '' for Ungrouped → folded shut, on this computer only
 const SB_OWN = 'my/';      // an own sound's play id, so it never meets a built-in file of the same name
 const _SB_BUILTIN = {};    // built-in file → { name, group } in English
 
@@ -28,7 +27,6 @@ function initSoundboard() {
   if (!_sbEl('dock-pane-sounds')) return;
   for (const g of SOUND_GROUPS) for (const s of g.sounds) _SB_BUILTIN[s.file] = { name: s.name, group: g.name };
   _sbL = libParse(localStorage.getItem(LIB_SOUNDS_KEY), cleanSoundsLayout);
-  try { _sbShut = JSON.parse(localStorage.getItem(SB_SHUT_KEY) || '{}') || {}; } catch (_) { _sbShut = {}; }
 
   const saved = parseFloat(localStorage.getItem(SB_VOL_KEY));
   if (isFinite(saved) && saved >= 0 && saved <= 1) _sbVolume = saved;
@@ -38,7 +36,7 @@ function initSoundboard() {
   vol.addEventListener('input', () => { _sbSetVolume(Number(vol.value) / 100); _sbSyncSlider(); });
 
   _sbEl('btn-sb-add').addEventListener('click', _sbPickFiles);
-  libNewGroupBtn(_sbEl('btn-sb-add'), () => _sbNewGroup(null));
+  libNewGroupBtn(_sbEl('btn-sb-add'), () => _sbLp.newGroup(null));
   _sbEl('btn-sb-stop').addEventListener('click', soundsStopAll);
   _sbEl('sb-filter').addEventListener('input', _sbRender);
   _sbEl('sb-filter').addEventListener('keydown', e => e.stopPropagation());
@@ -55,10 +53,6 @@ function initSoundboard() {
     for (const g of SOUND_GROUPS) for (const s of g.sounds) _sbBuffer(s.file).catch(() => {});
     soundboardRefreshOwn();
   });
-  // A blank group lives only while the pane is open.
-  document.addEventListener('dockpane', e => {
-    if (e.detail !== 'sounds' && _sbL && _sbL.groupOrder.some(g => _sbL.groups[g].blank)) { _sbSet(libStored(_sbL)); _sbRender(); }
-  });
 }
 
 // The folder is the list of own sounds, so this read is the only source of truth for them.
@@ -73,7 +67,7 @@ async function soundboardRefreshOwn() {
 // `edited`: the DM changed it now; otherwise the time stays what it was.
 function _sbSave(edited) {
   if (edited) _sbL.at = Date.now();
-  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(Object.assign({}, _sbL, libStored(_sbL)))); } catch (_) {}
+  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(Object.assign({}, _sbL, libStored(_sbL)))); } catch (err) { notesSaveFailed('sounds', err); }
   syncNoteLocal(LIB_SOUNDS_KEY);
 }
 
@@ -102,33 +96,23 @@ function _sbPresent() {
 
 const _sbLib = () => libNormalize(_sbL || libEmpty(), _sbPresent());
 
-const _sbSet = L => Object.assign(_sbL, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
-
-// A change only to a blank group stores nothing: blank groups are never saved.
-function _sbCommit(L) {
-  const same = JSON.stringify(libStored(L)) === JSON.stringify(libStored(_sbL));
-  _sbSet(L);
-  if (!same) _sbSave(true);
-  _sbRender();
-}
+const _sbLp = libraryPane({
+  pane: 'sounds', shutKey: SB_SHUT_KEY, root: () => _sbEl('sb-cols'), lib: () => _sbLib(), nameOf: gk => _sbGroupName(gk),
+  get: () => _sbL, put: L => { _sbL = L; }, save: edited => _sbSave(edited), render: () => _sbRender(),
+});
 
 const _sbPlayId = key => libBuiltinOf(key) || SB_OWN + key;
 
 // Another computer's later layout. A built-in hidden there lands in this computer's Trash; one shown there again leaves it.
 async function soundsLayoutAdopt(theirs, mine) {
   const was = mine || _sbL;
-  _sbL = theirs;
-  _sbSave();
-  _sbRender();
+  _sbLp.adopt(theirs);
   const change = syHiddenChange(was ? was.hidden : [], theirs.hidden);
   for (const f of change.trash) await sceneTrash.putBuiltin(f, theirs.at || Date.now(), soundLabel(libBuiltinKey(f)));
   for (const f of change.back) await sceneTrash.dropBuiltin(f);
 }
 
-function soundsLayoutResolve(byHash) {
-  const next = _sbL && syLayoutResolve(_sbL, byHash);
-  if (next) { _sbL = cleanSoundsLayout(next); _sbSave(); _sbRender(); }
-}
+function soundsLayoutResolve(byHash) { _sbLp.resolve(byHash, cleanSoundsLayout); }
 
 // A built-in sound back from the Trash, where it was.
 function soundsUnhide(file) {
@@ -201,7 +185,7 @@ function _sbRender() {
     const items = sec.items.filter(k => !q || soundLabel(k).toLocaleLowerCase().includes(q));
     if (q && !items.length) continue;
     if (!groups) { items.forEach(k => list.appendChild(_sbRow(k))); continue; }
-    const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), items.length, !q && !!_sbShut[sec.key || '']);
+    const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), items.length, !q && _sbLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     for (const k of items) el.querySelector('.lib-body').appendChild(_sbRow(k));
@@ -238,20 +222,15 @@ function _sbListInit() {
       if (row) libEditName(row.querySelector('.lib-name'), soundLabel(key), text => { if (text) _sbRename(key, text); });
     },
     del: key => _sbDelete(key),
-    moveTo: (key, g) => _sbCommit(libMove(_sbLib(), [key], g, null)),
-    move: (key, g, before) => _sbCommit(libMove(_sbLib(), [key], g, before)),
-    hold: _sbHold,
-    newGroup: _sbNewGroup,
+    moveTo: (key, g) => _sbLp.commit(libMove(_sbLib(), [key], g, null)),
+    move: (key, g, before) => _sbLp.commit(libMove(_sbLib(), [key], g, before)),
+    hold: _sbLp.hold,
+    newGroup: _sbLp.newGroup,
     playing: key => !!_sbPlaying[_sbPlayId(key)],
     stop: key => _sbStopNewest(_sbPlayId(key)),
-    groupRename: _sbRenameGroup,
-    ungroup: g => _sbCommit(libUngroup(_sbLib(), g)),
-    fold: g => {
-      const k = g || '';
-      if (_sbShut[k]) delete _sbShut[k]; else _sbShut[k] = true;
-      try { localStorage.setItem(SB_SHUT_KEY, JSON.stringify(_sbShut)); } catch (_) {}
-      _sbRender();
-    },
+    groupRename: _sbLp.renameGroup,
+    ungroup: g => _sbLp.commit(libUngroup(_sbLib(), g)),
+    fold: _sbLp.fold,
   });
 }
 
@@ -261,33 +240,6 @@ function _sbRename(key, text) {
   if (name && name !== plain) _sbL.labels[key] = name; else delete _sbL.labels[key];
   _sbSave(true);
   _sbRender();
-}
-
-const _sbNewKey = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-function _sbHold(drag, target) {
-  const names = _sbLib().groupOrder.map(_sbGroupName);
-  const r = libHoldGroup(_sbLib(), drag, target, _sbNewKey(), uniqueGroupName(t('New group'), names));
-  _sbCommit(r.L);
-  if (r.made) _sbRenameGroup(r.group);
-}
-
-// `key` into a new group at the top, or a blank one with none; its name field opens.
-function _sbNewGroup(key) {
-  const L = _sbLib(), gk = _sbNewKey();
-  _sbCommit(libNewGroup(L, key ? [key] : [], gk, uniqueGroupName(t('New group'), L.groupOrder.map(_sbGroupName))));
-  _sbRenameGroup(gk);
-}
-
-// Renaming onto a name in use merges the two groups, after the DM says yes.
-function _sbRenameGroup(gk) {
-  libEditGroup(_sbEl('sb-cols'), gk, _sbGroupName(gk), typed => {
-    const next = sanitizeGroupName(typed);
-    if (!next) return;
-    const L = _sbLib(), clash = libGroupNamed(L, next, _sbGroupName, gk);
-    if (!clash) { _sbCommit(libRenameGroup(L, gk, next)); return; }
-    libAskMerge(_sbGroupName(clash), _sbGroupName(gk), () => _sbCommit(libMergeGroups(_sbLib(), gk, clash)));
-  });
 }
 
 // No question: an own sound's file goes to the Trash, a built-in is hidden and its entry goes there; either keeps its
@@ -322,11 +274,10 @@ function soundsList() {
 }
 function soundsGroups() { return _sbLib().groupOrder.filter(g => libSections(_sbLib(), _sbPresent()).some(s => s.key === g)).map(g => ({ key: g, name: _sbGroupName(g) })); }
 function soundsLayoutNow() { return _sbLib(); }
-function soundsCommit(L) { _sbCommit(L); }
+function soundsCommit(L) { _sbLp.commit(L); }
 function soundsRename(key, text) { _sbRename(key, text); }
 function soundsOwnLabel(key) { return (_sbL && _sbL.labels[key]) || ''; }
-function soundsNewGroupKey() { return _sbNewKey(); }
-function soundsGroupName(gk) { return _sbGroupName(gk); }
+function soundsNewGroupKey() { return libGroupKey(Date.now(), Math.random()); }
 function soundsPresent() { return _sbPresent(); }
 function soundsDelete(key) { return _sbDelete(key, true); }
 

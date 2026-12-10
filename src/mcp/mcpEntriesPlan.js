@@ -5,11 +5,17 @@
 
 const _mpeDeps = (typeof module !== 'undefined' && module.exports)
   ? { ...require('../notes/notesEntriesPlan.js'), ...require('../notes/mentionPlan.js') }
-  : { neChildren, mpToken, mpParse };
+  : { NE_KINDS, neChildren, neDescendants, mpToken, mpParse };
 
 const MPE_SEP = ' › ';
-const MPE_WORDS = ['faction', 'lore', 'monster', 'group', 'map', 'room', 'road', 'campaign', 'fight'];
+const MPE_KINDS = _mpeDeps.NE_KINDS.map(k => k.id);
+// Claude's words for each kind, English only: its phrase for one, and its key in list_entries' answer.
+const MPE_KIND_SAY = { faction: { a: 'a faction', list: 'factions' }, lore: { a: 'a lore entry', list: 'lore' } };
+const MPE_WORDS = [...MPE_KINDS, 'monster', 'group', 'map', 'room', 'road', 'campaign', 'fight'];
 const MPE_NAME_MAX = 200;
+
+// "a, b or c", for the replies that name what a field takes.
+function mpeOr(words) { return words.length > 1 ? words.slice(0, -1).join(', ') + ' or ' + words[words.length - 1] : words.join(''); }
 
 const _mpeNorm = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
 
@@ -46,7 +52,7 @@ function mpeCreateRefusal(entries, kind, name) {
   const q = _mpeNorm(name);
   const hit = entries.find(e => e.kind === kind && _mpeNorm(e.name) === q);
   if (!hit) return null;
-  return 'Not created: ' + (kind === 'faction' ? 'a faction' : 'a lore entry') + ' called "' + hit.name + '" already exists' + (hit.parent !== kind ? ' (at "' + mpePath(entries, hit) + '")' : '')
+  return 'Not created: ' + MPE_KIND_SAY[kind].a + ' called "' + hit.name + '" already exists' + (hit.parent !== kind ? ' (at "' + mpePath(entries, hit) + '")' : '')
     + '. Link to it with @{' + hit.name + '} instead of making a second one.';
 }
 
@@ -139,19 +145,38 @@ function mpeUnresolvedSay(list) {
 
 // A note's stored text as Claude reads it: each mention as "@{Name}". `describe(kind, id)` answers { name, word }: the
 // name to show ("Map › Room" for a room) and its kind word, or null when the entry is gone. A name that is not exactly
-// one of `cands` reads as "@{word: Name}", or a read-then-set finds it ambiguous and unlinks it. A gone entry's mention
-// reads as its stored form, which a write passes through untouched, so a read-then-set keeps the DM's dashed label.
+// one of `cands` reads as "@{word: Name}". A gone entry's mention, and one whose name two of its kind share, reads as
+// its stored form, which a write passes through untouched: "@{word: Name}" would find two and unlink it.
 function mpeReadBack(text, describe, cands) {
   if (typeof text !== 'string' || text.indexOf('@[') < 0) return typeof text === 'string' ? text : '';
   return _mpeDeps.mpParse(text).map(p => {
     if (p.text !== undefined) return p.text;
     const d = describe(p.kind, p.id);
     if (d == null) return p.raw;
-    const bare = mpeMatch(cands, d.name).hits.length === 1;
-    return '@{' + (bare ? '' : d.word + ': ') + _mpeEscape(d.name) + '}';
+    if (mpeMatch(cands, d.name).hits.length === 1) return '@{' + _mpeEscape(d.name) + '}';
+    const word = String(d.word).toLowerCase();
+    return mpeMatch(cands, d.name, word).hits.length === 1 ? '@{' + word + ': ' + _mpeEscape(d.name) + '}' : p.raw;
   }).join('');
 }
 
+// An entry Claude made, as it left it: what its undo compares with before deleting it.
+function mpeEntryLeft(entries, id) {
+  const e = entries.find(x => x.id === id);
+  return { name: e.name, note: e.note || '', below: _mpeDeps.neDescendants(entries, id) };
+}
+
+// What the DM changed in an entry Claude made since it was `left`, as the words a refused undo names. Empty when the
+// undo would erase nothing of theirs, the entry already gone included.
+function mpeEntryChanged(entries, id, left) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return [];
+  const out = [];
+  if (e.name !== left.name) out.push('its name');
+  if ((e.note || '') !== left.note) out.push('its note');
+  if (_mpeDeps.neDescendants(entries, id).some(x => !left.below.includes(x))) out.push('the entries inside it');
+  return out;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { MPE_SEP, MPE_WORDS, mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeWouldDelete, mpeParse, mpeMatch, mpeResolve, mpeUnresolvedSay, mpeReadBack };
+  module.exports = { MPE_KINDS, MPE_KIND_SAY, mpeOr, mpeEntryLeft, mpeEntryChanged, MPE_SEP, MPE_WORDS, mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeWouldDelete, mpeParse, mpeMatch, mpeResolve, mpeUnresolvedSay, mpeReadBack };
 }

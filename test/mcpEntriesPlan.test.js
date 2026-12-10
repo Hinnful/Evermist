@@ -2,8 +2,9 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeParse, mpeResolve, mpeUnresolvedSay, mpeReadBack } = require('../src/mcp/mcpEntriesPlan.js');
+const { mpeEntryLeft, mpeEntryChanged, mpePath, mpeTree, mpeFind, mpeCreateRefusal, mpeMonsterRefusal, mpeParse, mpeResolve, mpeUnresolvedSay, mpeReadBack } = require('../src/mcp/mcpEntriesPlan.js');
 const { mpToken } = require('../src/notes/mentionPlan.js');
+const ne = require('../src/notes/notesEntriesPlan.js');
 
 const E = (id, kind, name, parent, order, note) => ({ id, kind, name, note: note || '', parent: parent || kind, order: order || 0 });
 const entries = [E('f1', 'faction', 'Zhentarim'), E('f2', 'faction', 'Black Network', 'f1', 0, 'Spies.'), E('f3', 'faction', 'Wachter', 'f1', 1),
@@ -118,6 +119,13 @@ describe('mpeReadBack', () => {
     assert.equal(shown, 'In @{group: Barovia}.');
     assert.equal(mpeResolve(shown, both, () => 'g7').text, 'In ' + mpToken('Barovia', 'group', 'g7') + '.');
   });
+  it('keeps the link to one of two same-named things of one kind through a read-then-set', () => {
+    const two = [{ kind: 'monster', word: 'monster', name: 'Goblin', where: '' }, { kind: 'monster', word: 'monster', name: 'Goblin', where: '' }];
+    const stored = 'Ambush: ' + mpToken('Goblin', 'monster', 'uidB') + ' x4.';
+    const back = mpeResolve(mpeReadBack(stored, () => ({ name: 'Goblin', word: 'monster' }), two), two, () => 'uidA');
+    assert.equal(back.text, stored);
+    assert.deepEqual(back.unresolved, []);
+  });
 });
 
 describe('the assistant links a fight', () => {
@@ -130,5 +138,22 @@ describe('the assistant links a fight', () => {
   it('reads a fight link back as its name', () => {
     assert.equal(mpeReadBack('See ' + mpToken('Goblin ambush', 'fight', 'fxyz1'), () => ({ name: 'Goblin ambush', word: 'fight' }), [fc[0]]), 'See @{Goblin ambush}');
     assert.equal(mpeReadBack('See ' + mpToken('Goblin ambush', 'fight', 'fxyz1'), () => ({ name: 'Goblin ambush', word: 'fight' }), fc), 'See @{fight: Goblin ambush}');
+  });
+});
+
+describe('the undo of an entry Claude made', () => {
+  const made = () => ne.neAdd([], 'lore', 'Barovia history', 'lore', 'L1').entries;
+  it('erases nothing of the DM\'s when nobody touched it, or the entry is already gone', () => {
+    const left = mpeEntryLeft(made(), 'L1');
+    assert.deepEqual(mpeEntryChanged(made(), 'L1', left), []);
+    assert.deepEqual(mpeEntryChanged([], 'L1', left), []);
+  });
+  it('is refused when the DM typed notes into it, renamed it or nested an entry inside', () => {
+    const left = mpeEntryLeft(made(), 'L1');
+    const typed = ne.neSetNote(made(), 'L1', 'A page the DM typed');
+    assert.deepEqual(mpeEntryChanged(typed, 'L1', left), ['its note']);
+    assert.deepEqual(mpeEntryChanged(ne.neRename(made(), 'L1', 'Mine'), 'L1', left), ['its name']);
+    const nested = ne.neAdd(typed, 'lore', 'DM child', 'L1', 'L2').entries;
+    assert.deepEqual(mpeEntryChanged(nested, 'L1', left), ['its note', 'the entries inside it']);
   });
 });

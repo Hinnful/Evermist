@@ -63,6 +63,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `shapes/toolPreview.js` | What a tool draws before it is committed |
 | `shapes/shapeHit.js` | Pure hit-test kernel: point-in-room, the smallest room under a point, distance to a wall, where along it. Tested |
 | `shapes/shapeSelect.js` | The selection: its levels, hit tests, hole and whole-shape drags, outline drawing |
+| `shapes/shapeDelete.js` | Deleting shapes: the picked ones in one undo step, or one room by id with every piece of it (the room card's trash, the Notes tree's Delete) |
 | `shapes/shapeEdit.js` | Hand edits on the open shape: corner, wall, bend and curve-handle drags, a corner added or deleted |
 | `shapes/openLine.js` | A picked road's chrome (an open line, no closing wall) and the curve-handle markers shared with the closed shapes |
 | `shapes/shapeBox.js` | The bounding box, its handles, rotate, scale |
@@ -116,6 +117,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `render/mapTurn.js` | The seat: the DM map turned in quarter steps, and client ↔ view conversion |
 | `render/ping.js` | The ping at a map point, drawn in both views |
 | `render/lights.js` | A scene's light polygons: model, seeding from the plan, the outline texture under the fog |
+| `player/tvSent.js` | What the TV was last sent (map, fog, view, turn, theme), replayed to a TV that reopens in Manual. Its record kernel tested |
 | `player/playerWindow.js` | The Player window: opening, warming, what it gets |
 | `player/twoMaps.js` | The Two maps toggle: into two columns from the open map, and back |
 | `player/panes.js` | Two-column mode: the columns, the divider, the messages sent to them |
@@ -173,9 +175,11 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `world/worldMapStore.js` | Where a scene sits on the world map, its place and its name: the one writer, and a column's inbox for it |
 | `world/worldRoadPlan.js` | Pure road kernel: a road cleaned and parsed, its line sampled, an end laid on its scene or place, what deleting, renaming and restoring do to it. Tested |
 | `world/worldPartyPlan.js` | Pure party-marker kernel: a record cleaned, the anchor on a card, which map a point lands on, the marker read from a backup. Tested |
-| `world/worldPlaces.js` | The places: room-shaped records kept by name, undo for them, and the rule that a scene belongs to the outline holding its whole card |
+| `world/worldPlaces.js` | The places: room-shaped records kept by name, what an undo step holds of them, and the rule that a scene belongs to the outline holding its whole card |
 | `world/worldRoads.js` | The roads: open-line records kept by a stored id, undo for them, the ends that follow their scene or place, and the scenes a road holds |
 | `world/worldParty.js` | The party marker on the Campaign: its record, its drag onto a map, undo, backup and import |
+| `world/worldUndoPlan.js` | Pure Campaign-undo kernel: a step as only the parts one action changed, the plan that brings a side back (a rename as a rename), whether a step's parts changed since. Tested |
+| `world/worldUndo.js` | The Campaign's Ctrl+Z: a step open until its action ends, then kept as what it changed; Claude's Campaign steps on the same history, refused when what they touched changed since |
 | `world/worldMist.js` | The world map's mist: veil, drifting wisps, masks cut by the places, the backdrop's colour inside them |
 | `world/worldBackground.js` | The world map's backdrop: one image from Settings, its place, size and opacity set when it is chosen |
 | `world/worldMap.js` | The world map: its layer, camera, opening and closing, and the keys it keeps from the hidden scene |
@@ -342,11 +346,11 @@ fog/fogClouds.js → fog/fog.js → fog/fogAnim.js → fog/fogTheme.js → fog/f
 shapes/shapeDetail.js → shapes/shapeCommit.js → shapes/toolPoly.js → shapes/repairKeys.js → shapes/toolShapes.js →
 shapes/toolPreset.js → shapes/toolBrush.js → shapes/toolDoor.js → shapes/toolCut.js → shapes/shapeMarkers.js →
 shapes/toolPreview.js →
-shapes/tools.js → shapes/shapeHit.js → shapes/shapeSelect.js → shapes/shapeEdit.js → shapes/openLine.js → shapes/shapeBox.js → shapes/cornerGeometry.js → shapes/cornerRound.js →
+shapes/tools.js → shapes/shapeHit.js → shapes/shapeSelect.js → shapes/shapeDelete.js → shapes/shapeEdit.js → shapes/openLine.js → shapes/shapeBox.js → shapes/cornerGeometry.js → shapes/cornerRound.js →
 shapes/shapeClipboard.js → scenes/mapLoader.js → scenes/mapConvert.js → undo.js →
 scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scenes/scenes.js → scenes/sceneList.js →
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
-render/viewport.js → render/mapTurn.js → render/ping.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
+render/viewport.js → render/mapTurn.js → render/ping.js → player/tvSent.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
 scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → shapes/effectArmPlan.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectBolts.js → render/effectCloud.js → render/effectGround.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
 render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectPickerPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/modeFrame.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
@@ -354,7 +358,7 @@ dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/gpuNotice.js → ui/confirmDialog.js → rooms/floorPlan.js →
 content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
 ui/libraryPlan.js → ui/libraryList.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
-world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
+world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
 combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/bestiaryPlan.js →

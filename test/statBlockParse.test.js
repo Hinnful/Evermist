@@ -259,4 +259,14 @@ describe('site quirks, on made-up pages', () => {
     assert.deepEqual(types.map(t => [t.name, t.secs.Actions.map(e => e.n).join()]), [['Шпион (вид 1)', 'Укус'], ['Шпион (вид 2)', 'Сжимание']]);
     assert.equal(types[1].secs.Traits.length, 1);
   });
+  it('splits a page read from a link the same way, each type with its own attack', () => {
+    const page = `<h1>Элементаль</h1><p>Большой элементаль, нейтральный</p><p>Класс доспеха 15</p><p>Хиты 90 (12к10 + 24)</p>
+      <p>Скорость 30 фт.</p><p>СИЛ 18 (+4) ЛОВ 14 (+2) ТЕЛ 14 (+2) ИНТ 6 (-2) МДР 10 (+0) ХАР 6 (-2)</p><p>Опасность 5 (1800 опыта)</p>
+      <h3>Действия</h3><p>Мультиатака. Элементаль совершает две атаки.</p>
+      <h3>Действия для вида 1</h3><p>Удар. Рукопашная атака оружием: +7 к попаданию, досягаемость 5 фт. Попадание: 13 (2к8 + 4) дробящего урона.</p>
+      <h3>Действия для вида 2</h3><p>Ожог. Рукопашная атака оружием: +7 к попаданию, досягаемость 5 фт. Попадание: 13 (2к8 + 4) урона огнём.</p>`;
+    const types = P.statBlockTypes(P.statBlockFromPage(page));
+    assert.deepEqual(types.map(t => [t.name, Object.keys(t.secs).join(), t.secs.Actions.map(e => e.n).join()]),
+      [['Элементаль (вид 1)', 'Actions', 'Мультиатака,Удар'], ['Элементаль (вид 2)', 'Actions', 'Мультиатака,Ожог']]);
+  });
 });

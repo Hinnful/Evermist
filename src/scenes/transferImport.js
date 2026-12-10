@@ -249,7 +249,7 @@ async function _tiWrite(zipPath, plan, run, job) {
       run.created.push(x.id);
       out.added.push(x.id);
       out.pictured.push({ polygons: scene.polygons, pictureBlobs: scene.pictureBlobs });
-      out.newMeta.push({ id: x.id, name, group: scene.group, thumbnail: scene.thumbnail, sortOrder: order, createdAt: scene.createdAt, mapType: scene.mapType, worldPos: scene.worldPos });
+      out.newMeta.push(sceneMetaOf(scene));
     }
     updateMapProgress(Math.round(((i + 1) / plan.items.length) * 100));
   }
@@ -342,6 +342,9 @@ async function restoreFromZipPath(zipPath, say) {
     await reattach();
   };
   showMapProgress('Reading export…');
+  // ⚠ SYNC PULLS NOTHING UNTIL THIS ENDS, its Stop included: a change from another computer pulled meanwhile would be
+  // written over by the record read here, and marked pulled, so it never came again.
+  await syncMerge.pause();
   try {
     const manifest = await window.electronAPI.readBackupManifest(zipPath);
     if (!Array.isArray(manifest) || !manifest.length) {
@@ -366,7 +369,12 @@ async function restoreFromZipPath(zipPath, say) {
     // and the rooms and fog stay with the map they were drawn on. The report then leaves it out.
     done.mapFailed = [];
     for (const x of run.toSettle) {
-      try { await window.electronAPI.settleImportVideo(x.id, x.ext, true); await importJournal.settled(x.id); } catch (err) {
+      try {
+        await window.electronAPI.settleImportVideo(x.id, x.ext, true);
+        await importJournal.settled(x.id);
+        // The index hashed the old file as the record landed; the new one is what sync sends.
+        if (syncIndex.isOn()) syncIndex.sceneFileReplaced(x.id);
+      } catch (err) {
         console.error('[import] settle', err);
         const old = run.snapshots.get(x.id), meta = allScenes.find(s => s.id === x.id);
         await sceneStore.putScene(old);
@@ -402,5 +410,6 @@ async function restoreFromZipPath(zipPath, say) {
     await importJournal.clear().catch(err => console.error('[import] journal', err));
     mapJobEnd(job);
     setMapProgressRun('');
+    syncMerge.resume();
   }
 }

@@ -5,7 +5,7 @@
 // drop leaves one step on the tree's undo (notesTree.js).
 
 const _ndParent = n => { const p = notesTreePath(_ntRoot, n.key); return p.length > 1 ? p[p.length - 2] : null; };
-const _ndEntry = n => n.kind === 'faction' || n.kind === 'lore';
+const _ndEntry = n => neIsEntryKind(n.kind);
 const _ndListed = n => n.kind === 'room' || n.kind === 'road';
 const _ndCampaign = n => n.kind === 'map' || n.kind === 'place';
 

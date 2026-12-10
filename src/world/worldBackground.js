@@ -36,7 +36,7 @@ async function _wbStore(mode, fn) {
 // ⚠ STAMPS `at`, the time an import compares. An import passes its own `at` and keeps it.
 function _wbMetaSave(keepAt) {
   if (_wbMeta && !keepAt) _wbMeta.at = Date.now();
-  try { localStorage.setItem(WB_META_KEY, JSON.stringify(_wbMeta)); } catch (_) { /* full or blocked */ }
+  try { localStorage.setItem(WB_META_KEY, JSON.stringify(_wbMeta)); } catch (err) { notesSaveFailed('backdrop', err); }
   if (typeof syncIndex !== 'undefined') syncIndex.backdropChanged(false);
 }
 

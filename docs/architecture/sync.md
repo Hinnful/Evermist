@@ -24,7 +24,7 @@ The DM window is the boss. The Player window follows.
 - **Auto vs Manual.** With Auto on, every change the DM makes appears on the TV instantly.
   With Auto off, the DM holds everything about the map until **Send**: opening a map (the TV
   keeps the old one, with no fog cover), minimap drag and zoom, Sync, Turn and the fog animation.
-  `state.tvWait` {scene, view, turn, anim} records what waits and Send delivers it in one go;
+  `tvSent.js` (`tvHold`/`tvOwe`/`tvRelease`) records what waits and Send delivers it in one go;
   Manual to Auto sends it too. The first map opened while the TV shows none (a fresh TV, or one cleared
   by a delete) waits for Send, though Show on TV with nothing waiting shows it at once. Turning Two maps
   on or off is not a Send: each TV half waits for its own, and the single TV after leaving waits too. In Manual, Stop showing then Show on TV (or a TV reconnect) sends only what was last sent; unsent reveals wait for Send. A Player's retry for a missing map asks for the map alone. Both Send keys, Space and Shift+S, send in either mode. TV setup states the rule under
@@ -137,7 +137,7 @@ The Player takes the turn the way the DM takes My seat: one turn of the whole ca
 map, fog, grid, effects and ping cannot drift, with `seatTurn` set directly from the fit and never
 through `setSeatTurn`, which writes the key the DM window reads. The Player's own pan and wheel convert
 through `mapTurn.js`, and the animated map's region texture is rebuilt after a turn. A pick sends the
-Player a `tv-fit` message of its own in Auto; in Manual it waits in `tvWait.turn` until Send;
+Player a `tv-fit` message of its own in Auto; in Manual it waits in the TV's owed set until Send;
 a new map's payload carries the scene's turn and the Player applies it behind the transition cover. The
 minimap turns each half's picture by its own fit on top of the seat, and Sync View swaps the region it
 sends only when exactly one of the seat and the fit is sideways.

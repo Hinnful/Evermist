@@ -7,13 +7,22 @@
 const galleryStore = (() => {
   const DB_NAME = 'evermist-gallery';
 
+  // Opened once and kept: sync reads one picture at a time. A newer version opened elsewhere closes it, and the next
+  // call opens it again.
+  let _db = null;
   function open() {
-    return new Promise((resolve, reject) => {
+    if (!_db) _db = new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => req.result.createObjectStore('pics', { keyPath: 'id' });
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => { db.close(); _db = null; };
+        db.onclose = () => { _db = null; };
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
+    return _db.catch(err => { _db = null; throw err; });
   }
 
   async function run(mode, fn) {
@@ -21,12 +30,13 @@ const galleryStore = (() => {
     return new Promise((resolve, reject) => {
       const tx = db.transaction('pics', mode);
       const req = fn(tx.objectStore('pics'));
-      tx.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
-      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      tx.oncomplete = () => resolve(req ? req.result : undefined);
+      tx.onerror = tx.onabort = () => reject(tx.error);
     });
   }
 
   const all = async () => (await run('readonly', s => s.getAll())) || [];
+  const get = async id => (await run('readonly', s => s.get(id))) || null;
   // Sync's index hears of a write after it commits.
   const put = async pic => { await run('readwrite', s => s.put(pic)); if (typeof syncIndex !== 'undefined') syncIndex.picSaved(pic); };
   const remove = async id => { await run('readwrite', s => s.delete(id)); if (typeof syncIndex !== 'undefined') syncIndex.picDeleted(id); };
@@ -39,5 +49,5 @@ const galleryStore = (() => {
     return added;
   }
 
-  return { all, put, remove, addMissing };
+  return { all, get, put, remove, addMissing };
 })();

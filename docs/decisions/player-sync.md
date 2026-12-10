@@ -294,6 +294,15 @@ The DM window's own resize is unchanged and still leaves the map where it is. Th
 halves still refit, because a TV showing less of the floor after a bar moved in the DM's own
 window is worse than a rescale.
 
+### The seam between two floors is one fixed blue · `SETTLED` (6.4.1, 2026-12-10)
+The seam stays `#3a3a8c` whatever each floor's fog theme. `two-maps.md` had promised each floor's fog colour; the doc was wrong and is corrected, the code is unchanged.
+
+### The "TV went free-look" ring on the minimap's TV button is gone · `REVERTED` (6.4.1, 2026-12-10)
+The ring was lost in 1.4.5 and is not coming back; its leftover code is removed.
+
+### The TV's pending set lives in `tvSent.js` · `SETTLED` (6.4.1, 2026-12-10)
+`tvWait`, `playerUnsent` and `tvHeld` left `state.js`: one module owns what waits, the hold, the last delivery (weather included) and `sendToTv`. A TV that reconnects in Manual gets the last delivery back, and a TV-wide overlay is one `tvOverlay` call plus one handler per inbox. Writers were scattered across folders and a reconnect could lose a delivery.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

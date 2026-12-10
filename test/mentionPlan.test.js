@@ -143,9 +143,9 @@ describe('a transfer import that renumbers a map', () => {
 describe('the campaign.json writer carries the group uids', () => {
   const { notesCampaignPayload } = require('../src/notes/notesPlan.js');
   it('writes them, and a file with only them is still a file', () => {
-    const json = notesCampaignPayload('', {}, {}, {}, {}, null, [], { Town: 'g1' });
+    const json = notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, entries: [], groupUids: { Town: 'g1' } });
     assert.deepEqual(M.mpParseGroupUids(json), Object.assign(M.mpGroupUidsNew(), { Town: 'g1' }));
-    assert.equal(notesCampaignPayload('', {}, {}, {}, {}, null, [], {}), null);
+    assert.equal(notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, entries: [], groupUids: {} }), null);
   });
 });
 

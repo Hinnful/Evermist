@@ -333,13 +333,6 @@ function wmSpotInOutline(verts, taken) {
   return best;
 }
 
-// Where a picked place's name goes: just inside its highest corner.
-function wmLabelSpot(verts) {
-  let top = verts[0];
-  for (const v of verts) if (v.y < top.y || (v.y === top.y && v.x < top.x)) top = v;
-  return top;
-}
-
 // ─── The name plate ──────────────────────────────────────────────────────────
 // A place's plate sits at the top left, a fixed gap from the walls: of every spot the whole plate fits in, the one
 // nearest the top-left corner of the place's bounds (smallest x + y), the higher one on a tie. Answers { x, y, w }
@@ -510,7 +503,7 @@ if (typeof module !== 'undefined' && module.exports) {
     WM_CARD_W, WM_CARD_H, WM_PAD, WM_LABEL, WM_SPLIT, WM_FRAME_FILL, WM_FRAME_MAX, WM_STEP_X, WM_STEP_Y,
     wmCleanPos, wmBesideOffset, wmPlanPositions, wmHullRect, wmRectCentre, wmFillZoom,
     wmCardRect, wmGroupRectAt, wmPointInPoly, wmRectInPoly, wmPolyArea, wmPolyBounds, wmPolyCentre, wmRectShape, wmCircleShape,
-    wmCleanShape, wmCleanEdits, wmUnknownFields, wmCleanPlace, wmOutline, wmPlaceOf, wmParseShapes, wmSlotInPoly, wmSpotInOutline, wmPairPlace, wmLabelSpot,
+    wmCleanShape, wmCleanEdits, wmUnknownFields, wmCleanPlace, wmOutline, wmPlaceOf, wmParseShapes, wmSlotInPoly, wmSpotInOutline, wmPairPlace,
     wmPlateSpot, WM_PILL, wmPillWidth, WM_FAN, WM_FAN_SCALES, wmFanCards, wmFanSize, wmFanSpot, wmExtent, wmZoomFloor, wmClampCamera,
     wmContentBox, wmFrameCamera, wmPlaceCamera, wmLevelFor, wmZoomAround, wmSideBySide, wmFreeSpot, wmMatches,
   };

@@ -130,10 +130,10 @@ function refreshEffectPopup() {
   _fxpKey = key;
   const was = motionOpen(el);
   _fxpAt = { left: l, top, width: r - l, height: bottom - top };
-  const m = effectsMaterials().find(x => x[0] === mat);
+  const m = effectPickable(mat);
   const btn = el.querySelector('#fxp-mat .mt-btn');
-  btn.querySelector('.fxp-glyph').innerHTML = m ? m[2] : '';
-  btn.querySelector('.fxp-name').textContent = m ? t(m[1]) : '';
+  btn.querySelector('.fxp-glyph').innerHTML = m ? effectGlyph(mat) : '';
+  btn.querySelector('.fxp-name').textContent = m ? effectsMaterialName(mat) : '';
   btn.title = t('Every material');
   const field = el.querySelector('.sz-field');
   field.classList.toggle('off', !p);

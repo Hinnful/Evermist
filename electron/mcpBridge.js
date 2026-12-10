@@ -12,17 +12,15 @@ const path = require('path');
 const fs = require('fs');
 const archiver = require('archiver');
 const { mcpManifest } = require('./mcpConfig.js');
-const { TOOLS, MAX_CALL_BYTES, tooLarge } = require('./mcpShim.js');
+const { TOOLS, SLOW, MAX_CALL_BYTES, tooLarge, callRoute, runningCalls } = require('./mcpShim.js');
 
 const REPLY_MS = 20000;
 const SLOW_MS = 300000;   // a PDF book is read, a folder of maps imported
-// ⚠ A TOOL THAT READS FILES BELONGS HERE. Past REPLY_MS Claude is told it failed while the work goes on, and its retry
-// does it twice.
-const SLOW = new Set(['import_monsters', 'create_scene', 'copy_scene', 'shrink_map', 'set_backdrop', 'view_scene', 'load_module_text', 'import_maps_zip',
-  'load_floor_plan', 'add_picture', 'add_music', 'add_music_from_youtube', 'undo_last_change']);
 const pending = new Map();
+const running = runningCalls();
 let getDmWin = () => null;
 let sendTo = () => {};
+let openUnseen = () => {};
 let ready = false;
 let lastCall = Date.now();
 let nextId = 1;
@@ -51,21 +49,30 @@ ipcMain.on('mcp-ready', (event) => {
   if (win && event.sender === win.webContents) ready = true;
 });
 
+// A reply carrying `progress: [done, total]` is how far a long call has come, and the call goes on.
 ipcMain.on('mcp-reply', (event, id, result) => {
   const win = getDmWin();
   if (!win || event.sender !== win.webContents) return;
+  if (result && Array.isArray(result.progress)) { running.progress(id, result.progress[0], result.progress[1]); return; }
   const p = pending.get(id);
   if (p) { pending.delete(id); p(result); }
 });
 
 function askDmWindow(tool, args) {
   const win = getDmWin();
-  if (!ready || !win || win.isDestroyed()) return Promise.resolve({ starting: true, text: 'Evermist is still starting. Try again in a moment.', isError: true });
+  const route = callRoute(!!win && !win.isDestroyed(), ready);
+  if (route === 'open') openUnseen();
+  if (route !== 'ask') return Promise.resolve({ starting: true, text: 'Evermist is still starting. Try again in a moment.', isError: true });
+  const busy = running.busy(tool, args);
+  if (busy) return Promise.resolve({ text: busy, isError: true });
   const id = nextId++;
+  running.start(id, tool, args, SLOW.has(tool));
   return new Promise(resolve => {
-    const timer = setTimeout(() => { pending.delete(id); resolve({ text: 'Evermist did not answer in time.', isError: true }); }, SLOW.has(tool) ? SLOW_MS : REPLY_MS);
-    pending.set(id, (r) => { clearTimeout(timer); resolve(r || { text: 'Evermist gave no answer.', isError: true }); });
-    sendTo(win, 'mcp-request', { id, tool, args });
+    // ⚠ THE WINDOW'S LATE ANSWER STILL ENDS THE CALL: `pending` keeps it past the timer, so a same call is refused
+    // until the work is really done.
+    const timer = setTimeout(() => resolve({ text: running.overdue(id), isError: false }), SLOW.has(tool) ? SLOW_MS : REPLY_MS);
+    pending.set(id, (r) => { clearTimeout(timer); running.end(id); resolve(r || { text: 'Evermist gave no answer.', isError: true }); });
+    sendTo(win, 'mcp-request', { id, tool, args: { ...args, _call: id } });
   });
 }
 
@@ -135,6 +142,7 @@ function buildExtension(addressFile) {
 function register(ctx) {
   getDmWin = ctx.getDmWin;
   sendTo = ctx.sendTo;
+  openUnseen = ctx.openUnseen;
   const addressFile = path.join(app.getPath('userData'), 'mcp.json');
   stateFile = path.join(app.getPath('userData'), 'claude.json');
   state = readState(stateFile);
@@ -162,10 +170,12 @@ function register(ctx) {
 // The page Claude was talking to is going, so a call still waiting on it is answered now, not after its timer.
 function notReady() {
   ready = false;
+  running.clear();
   for (const [id, answer] of pending) {
     pending.delete(id);
     answer({ text: 'Evermist reloaded or closed its window in the middle of this call, so the change may have only partly happened. Check what is there before trying again.', isError: true });
   }
 }
 
-module.exports = { register, notReady, lastCallAt: () => lastCall };
+// A call the window is still working on keeps the unseen app awake, past the bridge's own wait too.
+module.exports = { register, notReady, lastCallAt: () => Math.max(lastCall, running.activeAt()) };

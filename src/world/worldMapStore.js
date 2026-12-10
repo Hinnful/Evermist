@@ -71,6 +71,7 @@ function renameGroupAsking(from, next) {
     notesPanelSettle();
     worldUndoPush();
     renameGroup(from, next);
+    worldUndoSeal();
     return;
   }
   messageDialog({ title: 'Nothing changed', message: t('There is already a group called “{name}”. Pick another name.', { name: next }) });
@@ -85,5 +86,6 @@ function deleteGroup(sec) {
   worldShapeDelete(sec.name);
   notesPlaceSet(sec.name, '');
   for (const s of sec.scenes) worldSceneSet(s.id, { group: '' });
+  worldUndoSeal();
   sceneListChanged();
 }

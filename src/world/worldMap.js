@@ -80,12 +80,6 @@ function worldMapPlaceName() {
   return worldMapSel.place;
 }
 
-// The road the notes panel shows: the picked road, else the road holding the picked scene.
-function worldMapRoadKey() {
-  if (worldMapSel.sceneId) { const r = worldRoadOfScene(worldMapSel.sceneId); return r ? r.uid : ''; }
-  return worldMapSel.road || '';
-}
-
 // ─── Drawing ─────────────────────────────────────────────────────────────────
 
 function _wmEl(key, layer, cls, html) {
@@ -527,8 +521,9 @@ function worldMapOpenScene(id) {
   if (!worldMapOpen || _wmAnim || !s) return;
   if (panesActive) { worldMapColumnFill(id); return; }
   _wmFly({ cx: s.worldPos.x, cy: s.worldPos.y, z: wmFillZoom(_wmView()) }, 750, async () => {
-    await switchScene(id).catch(err => console.error('switchScene failed:', err));
-    worldMapHide();
+    const listed = () => allScenes.some(x => x.id === id);   // deleted in the fly or while opening, it opens nowhere
+    if (listed()) await switchScene(id).catch(err => console.error('switchScene failed:', err));
+    if (listed()) worldMapHide();
   });
 }
 

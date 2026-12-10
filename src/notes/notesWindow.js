@@ -285,6 +285,12 @@ function nwInit() {
     if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); _nwStep(-1); }
     if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); _nwStep(1); }
   });
+  // The window keeps the map's keys, but Ctrl+F opens the search from here too. Caught on the way down,
+  // since the note and title fields stop every key they get.
+  w.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.code !== 'KeyF') return;
+    e.preventDefault(); e.stopPropagation(); searchOpen();
+  }, true);
   document.getElementById('nw-tedge').addEventListener('mousedown', _nwEdge);
   document.getElementById('nw-tree-btn').addEventListener('click', _nwToggleTree);
   document.getElementById('nw-back').addEventListener('click', () => _nwStep(-1));

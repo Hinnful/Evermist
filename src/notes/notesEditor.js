@@ -8,7 +8,7 @@
 
 const NE_PICK_MAX = 8;
 const NE_BURST_MS = 1000;
-const NE_CREATE = [['faction', 'Faction'], ['lore', 'Lore'], ['monster', 'Monster or NPC']];
+const NE_CREATE = NE_KINDS.map(k => [k.id, k.label]).concat([['monster', 'Monster or NPC']]);
 
 let _nePick = null;       // the open picker: { el, node, start, end, items, at, pop }
 let _neTip = null;

@@ -179,3 +179,6 @@ The two hazed sheets are gone: with players on every side of the table, two shee
 
 ### The TV keeps the started fight while others are edited · `SETTLED` (2026-11-26)
 Opening and editing other fights used to rewrite the TV's turn order. It now changes only on End fight (on that fight) or Start on another fight, which replaces it; deleting the started fight takes it off the TV, and Claude's refusals target it by id. The fight list marks it with a "На TV" status word, chosen over a bar above the list and a plate on the open fight's header.
+
+### A new ally shows on the TV once its name is committed · `SETTLED` (6.4.1, 2026-12-10)
+Blur or Enter commits the name; a rename shows when committed, not per keystroke. A fight synced from another computer is held while a fight runs on the TV, the table open or closed. A fight edit writes only `evermist.combatFights`, not the whole campaign record.

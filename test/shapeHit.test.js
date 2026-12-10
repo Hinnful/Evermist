@@ -68,6 +68,19 @@ describe('closestOnEdge', () => {
     assert.ok(Math.abs(r.t - 0.5) < 0.05);
     assert.ok(r.pt.y > 40);
   });
+
+  // A corner added on a bent wall splits the cubic at `u`: split at the length share it lands away from the click.
+  test('u is the curve parameter of the nearest point on a wall bent harder at one end', () => {
+    const FG = require('../src/fog/fogGeometry.js');
+    const p = { vertices: [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 100 }, { x: 0, y: 100 }],
+      handles: [{ ix: 0, iy: 0, ox: 20, oy: -120 }, { ix: -5, iy: -10, ox: 0, oy: 0 }, null, null] };
+    const c = FG.edgeCubic(p.vertices[0], p.vertices[1], FG.handleAt(p.handles, 0), FG.handleAt(p.handles, 1));
+    const click = FG.splitCubic(c[0], c[1], c[2], c[3], 0.5).mid;
+    const r = closestOnEdge(p, p.vertices, 0, 0, click.x, click.y);
+    const at = FG.splitCubic(c[0], c[1], c[2], c[3], r.u).mid;
+    assert.ok(Math.hypot(at.x - click.x, at.y - click.y) < 0.5);
+    assert.ok(Math.abs(r.t - 0.5) > 0.03, 'the length share differs from the parameter here');
+  });
 });
 
 describe('pointInShape — bent walls', () => {

@@ -43,7 +43,7 @@ async function _mcpRemoveScenes(ids) {
 // ⚠ A MAP CLAUDE MADE BECOMES THE DM'S ONCE THEY OPEN IT. Undoing its creation goes to the Trash with their work,
 // and while it is open, in a column or on the TV (Manual keeps the last map sent) it is refused and the step kept.
 function mcpRefuseRemovingOpen(ids, what) {
-  const open = allScenes.find(x => ids.includes(x.id) && _mcpHolder(x.id));
+  const open = allScenes.find(x => ids.includes(x.id) && _mcpDmHas(x.id));
   if (open) throw Object.assign(new Error('Not undone: the DM has "' + open.name + '" open, and ' + what + ' would take it away. Ask the DM to open another map first.'), { mcpKeep: true });
   const tv = allScenes.find(x => ids.includes(x.id) && sceneOnTv(x.id));
   if (tv) throw Object.assign(new Error('Not undone: the TV shows "' + tv.name + '", and ' + what + ' would take it off the players\' screen. Ask the DM to send another map to the TV first.'), { mcpKeep: true });
@@ -58,27 +58,33 @@ async function _mcpFind(args) {
   return _mcpOk(files.map(f => ({ path: f.path, name: f.name, kind: f.kind, sizeMB: Math.round(f.size / 1048576 * 10) / 10, modified: f.modified })));
 }
 
+// How far a long call has come, sent under its call's id (`_call`) for the bridge's "N of M done" answer.
+function mcpCallProgress(args, done, total) {
+  if (args._call) window.electronAPI.mcpReply(args._call, { progress: [done, total] });
+}
+
 async function _mcpCreateScene(args) {
   const place = _mcpPlaceArg(args.place);
   if (place.error) return _mcpNo(place.error);
   const read = await window.electronAPI.listMapFolder(String(args.path || ''));
   if (read.error) return _mcpNo(read.error);
   if (!read.files.length) return _mcpNo('No map was made: ' + read.skipped.map(s => '"' + s.name + '" ' + s.reason).join(' '));
-  const snap = worldSnapshotTake();
   // ⚠ ONE MAP CROSSES IPC AND SITS IN THIS WINDOW AT A TIME. A folder's maps in one message froze the page and
   // killed it past about 500 MB (docs/decisions/storage-and-packaging.md).
   const dropAt = wmSideBySide(0, 0, read.files.length);
   const done = { ids: [], failures: [] };
   for (let i = 0; i < read.files.length; i++) {
+    mcpCallProgress(args, i, read.files.length);
     const one = await window.electronAPI.readMapFiles(read.files[i].path);
     const f = one.files && one.files[0];
     if (!f) { read.skipped.push({ name: read.files[i].name, reason: (one.skipped && one.skipped[0] && one.skipped[0].reason) || 'could not be read.' }); continue; }
-    const r = await addMapsToLibrary([new File([f.bytes], f.name, { type: f.type })], dropAt[i], true);
+    const r = await addMapsToLibrary([mapFileFromDisk(f.bytes, f.name, f.type, read.files[i].path)], dropAt[i], true);
     done.ids.push(...r.ids);
     done.failures.push(...r.failures);
   }
   const ids = done.ids;
   if (!ids.length) return _mcpNo('No map was made: ' + done.failures.join(' '));
+  const w = worldStepBegin();
   const skip = new Set(ids);
   const spots = [];
   for (const id of ids) {
@@ -93,11 +99,12 @@ async function _mcpCreateScene(args) {
   const made = ids.map(id => allScenes.find(s => s.id === id));
   if (args.name && made.length === 1) renameScene(ids[0], args.name);
   worldAssignAll();
+  const step = worldStepEnd(w, ids);
   sceneListChanged();
   const names = made.map(s => '"' + s.name + '"');
   const left = [...read.skipped.map(s => '"' + s.name + '" ' + s.reason), ...done.failures];
   const crowded = spots.length < ids.length ? ' The group had no free spot for ' + (ids.length - spots.length) + ' of them; the DM can drag them into position.' : '';
-  return mcpDone('created ' + names.join(', '), async () => { mcpRefuseRemovingOpen(ids, 'undoing its creation'); await _mcpRemoveScenes(ids); worldSnapshotPut(snap); },
+  return mcpDone('created ' + names.join(', '), async () => { mcpRefuseRemovingOpen(ids, 'undoing its creation'); mcpWorldKeep(step); await _mcpRemoveScenes(ids); worldStepRevert(step); },
     'Created ' + names.join(', ') + (place.name ? ' in the group "' + place.name + '"' : ' in no group') + '. The DM has not opened it and the TV does not show it. It starts fully fogged with no rooms.' + crowded + (left.length ? ' Not made: ' + left.join(' ') : '') + (await _mcpSizes(ids)), _mcpTrashed(names));
 }
 
@@ -136,19 +143,20 @@ async function _mcpCopyScene(args) {
     try { await window.electronAPI.saveVideoFile(from, id, mime); } catch (err) { return _mcpNo('Nothing was copied: the map file could not be copied (' + (err && err.message) + ').'); }
     mapPath = 'maps/' + id + (mime === 'video/mp4' ? '.mp4' : '.webm');
   }
-  const snap = worldSnapshotTake();
   const spot = _mcpSpot(place.name, new Set()) || (s.worldPos ? { x: s.worldPos.x + 40, y: s.worldPos.y + 40 } : { x: 0, y: 0 });
   const maxOrder = allScenes.length ? Math.max(...allScenes.map(x => x.sortOrder ?? 0)) : -1;
   const rec = mcpSceneCopy(src, { id, name, group: place.name, worldPos: spot, sortOrder: maxOrder + 1, now: Date.now(), mapPath });
-  try { await sceneStore.saveScene(rec); } catch (err) {
+  try { await sceneStore.saveScene(rec, { create: true }); } catch (err) {
     if (mapPath) await window.electronAPI.deleteVideoFile(id).catch(() => {});
     return _mcpNo('Nothing was copied: the new map could not be saved (' + (err && err.message) + ').');
   }
-  allScenes.push({ id, name, group: place.name, thumbnail: rec.thumbnail, sortOrder: rec.sortOrder, createdAt: rec.createdAt, mapType: rec.mapType, worldPos: spot });
+  const w = worldStepBegin();
+  allScenes.push(sceneMetaOf(rec));
   worldAssignAll();
+  const step = worldStepEnd(w);
   sceneListChanged();
   const rooms = roomHeads(rec.polygons || []).length;
-  return mcpDone('copied the map "' + s.name + '"', async () => { mcpRefuseRemovingOpen([id], 'undoing the copy'); await _mcpRemoveScenes([id]); worldSnapshotPut(snap); },
+  return mcpDone('copied the map "' + s.name + '"', async () => { mcpRefuseRemovingOpen([id], 'undoing the copy'); mcpWorldKeep(step); await _mcpRemoveScenes([id]); worldStepRevert(step); },
     'Copied the map "' + s.name + '" as "' + name + '"' + (place.name ? ' in the group "' + place.name + '"' : ' in no group') + ', with its own ' + (mapPath ? 'video file' : 'picture') + ', ' + rooms + ' rooms, its grid, fog, effects, lights and notes. ' + mcpSizeNote(rec, false).text, _mcpTrashed(['"' + name + '"']));
 }
 
@@ -164,14 +172,15 @@ async function _mcpRename(args) {
 // The card's centre exactly there: a road it lands on takes it, and its group follows from the outlines.
 async function _mcpMoveExact(s, spot, toPlace) {
   if (toPlace) return _mcpNo('Give toPlace or an exact x and y, not both: the group follows from where the card lands.');
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   const landed = worldRoadsSettleScene(s.id, spot);
   await worldSceneSet(s.id, { worldPos: landed });
   worldAssignAll();
   worldRoadsSave();
+  const step = worldStepEnd(w);
   _mcpWorldRefresh();
   const now = sanitizeGroupName(allScenes.find(x => x.id === s.id).group);
-  return mcpDone('moved the map "' + s.name + '"', async () => { worldSnapshotPut(snap); _mcpWorldRefresh(); },
+  return mcpDone('moved the map "' + s.name + '"', async () => mcpWorldUndo(step),
     'Moved the map "' + s.name + '" to ' + landed.x + ',' + landed.y + ' on the Campaign. It is ' + (now ? 'in the group "' + now + '"' : worldRoadOfScene(s.id) ? 'on a road' : 'in no group') + '.');
 }
 
@@ -186,10 +195,11 @@ async function _mcpMove(args) {
   const s = found.scene;
   const at = _mcpSpot(place.name, new Set([s.id]));
   if (!at) return _mcpNo(place.name ? 'The group "' + place.name + '" has no free spot for the map. Reshape it bigger first.' : 'No free spot on the Campaign.');
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   await worldSceneSet(s.id, { worldPos: at, group: place.name });
+  const step = worldStepEnd(w);
   _mcpWorldRefresh();
-  return mcpDone('moved the map "' + s.name + '"', async () => { worldSnapshotPut(snap); _mcpWorldRefresh(); },
+  return mcpDone('moved the map "' + s.name + '"', async () => mcpWorldUndo(step),
     'Moved the map "' + s.name + '" ' + (place.name ? 'into the group "' + place.name + '"' : 'out of its group') + '.');
 }
 
@@ -197,7 +207,7 @@ async function _mcpMove(args) {
 function _mcpScenePinned(scene, what) {
   const tv = _mcpTvRefuse(scene, what);
   if (tv) return tv;
-  return _mcpHolder(scene.id) ? _mcpNo('Not done: the DM has "' + scene.name + '" open, and ' + what + ' would change it under them. Ask the DM to open another map first.') : null;
+  return _mcpDmHas(scene.id) ? _mcpNo('Not done: the DM has "' + scene.name + '" open, and ' + what + ' would change it under them. Ask the DM to open another map first.') : null;
 }
 
 async function _mcpSetScene(args) {
@@ -225,11 +235,13 @@ async function _mcpDeleteScene(args) {
   const rec = await sceneStore.loadScene(s.id);
   if (!rec) return _mcpNo('The map "' + s.name + '" is no longer in the library.');
   if (args.confirmed !== true) return _mcpOk(mcpWouldDelete('scene', { name: s.name, rooms: roomHeads(rec.polygons || []).length }));
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   await _mcpRemoveScenes([s.id]);
+  const step = worldStepEnd(w);
   return mcpDone('deleted the map "' + s.name + '"', async () => {
+    mcpWorldKeep(step);
     if (!(await sceneTrash.restore(s.id))) throw new Error('"' + s.name + '" is no longer in the Trash.');
-    worldSnapshotPut(snap);
+    worldStepRevert(step);
   }, 'Moved the map "' + s.name + '" with its map, fog and rooms to the Trash in Settings, where the DM can restore it for 30 days.');
 }
 

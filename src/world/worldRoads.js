@@ -83,7 +83,7 @@ function worldRoadsGone() {
 function _wrGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(WR_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(WR_GONE_KEY);
-  } catch (_) { /* the road is gone either way; only its record is not kept */ }
+  } catch (err) { notesSaveFailed('roads', err); }
   syncNoteLocal(WR_GONE_KEY);
 }
 
@@ -114,11 +114,29 @@ function worldRoadDelete(uid) {
   worldRoadsSave();
 }
 
-function worldRoadRename(uid, name) {
+const _wrName = name => (typeof name === 'string' ? name.trim().slice(0, WR_NAME_MAX) : '');
+
+function _wrRename(uid, name) {
   const r = worldRoadByUid(uid);
-  if (!r || typeof name !== 'string' || !name.trim()) return;
-  r.name = name.trim().slice(0, WR_NAME_MAX);
+  if (!r || !_wrName(name)) return;
+  r.name = _wrName(name);
   worldRoadsSave();
+}
+
+// A rename outside the Campaign's own steps (the Notes tree, Claude): the step still open closes first, so its
+// Ctrl+Z never takes this rename along.
+function worldRoadRename(uid, name) {
+  worldUndoSeal();
+  _wrRename(uid, name);
+}
+
+// The Campaign's rename by hand: a step of its own.
+function worldRoadRenameStep(uid, name) {
+  const r = worldRoadByUid(uid);
+  if (!r || !_wrName(name) || _wrName(name) === r.name) return;
+  worldUndoPush();
+  _wrRename(uid, name);
+  worldUndoSeal();
 }
 
 // ─── Undo ────────────────────────────────────────────────────────────────────
@@ -127,17 +145,45 @@ function worldRoadsSnapshot() {
   return JSON.stringify(worldRoadRecords().map(r => [r.uid, _wrStrip(r)]));
 }
 
-// The ids stay with their roads, so a pick survives an undo.
 // ⚠ AN END ON A MAP DELETED SINCE COMES BACK OPEN, as the delete left it: no drag can move an end off a map that is gone.
 // A map still under its undo toast is not gone.
+function _wrHeld(road) {
+  const held = new Set(allScenes.map(s => s.id).concat(smPending ? smPending.ids : []));
+  const gone = road.ends.filter(e => e.kind === 'scene' && !held.has(e.ref)).map(e => e.ref)
+    .concat(road.scenes.filter(s => !held.has(s.id)).map(s => s.id));
+  return gone.length ? wrOpenEnds(road, 'scene', gone) : road;
+}
+
+// The ids stay with their roads, so a pick survives an undo.
 function worldRoadsRestore(snap) {
   _wrRecs = Object.create(null);
-  const held = new Set(allScenes.map(s => s.id).concat(smPending ? smPending.ids : []));
-  for (const [uid, rec] of JSON.parse(snap)) {
-    const road = wrCleanRoad(rec);
-    const gone = road.ends.filter(e => e.kind === 'scene' && !held.has(e.ref)).map(e => e.ref)
-      .concat(road.scenes.filter(s => !held.has(s.id)).map(s => s.id));
-    _wrAdopt(uid, gone.length ? wrOpenEnds(road, 'scene', gone) : road);
+  for (const [uid, rec] of JSON.parse(snap)) _wrAdopt(uid, _wrHeld(wrCleanRoad(rec)));
+  worldRoadsSave();
+}
+
+// A road as a Campaign step holds it (worldUndo.js): its name apart from its line, ends and maps.
+function worldRoadUndoEntry(rec, notes) {
+  const geo = { ..._wrShape(rec) };
+  delete geo.name;
+  return { name: rec.name, geo: esCanon(geo), notes: _wrOwn(notes, rec.uid) ? notes[rec.uid] : '', rec: _wrStrip(rec) };
+}
+
+// A step's plan for the roads (worldUndoPlan.js). A road's notes stay under its uid when it goes, as a delete leaves them.
+function worldRoadsUndoApply(plan) {
+  const m = _wrLoad();
+  for (const uid of plan.roadsGone) delete m[uid];
+  for (const b of plan.roadsBack) {
+    const c = wrCleanRoad(b.rec);
+    if (!c || _wrOwn(m, b.uid)) continue;
+    _wrAdopt(b.uid, _wrHeld(c));
+    if (b.notes && !notesRoadGet(b.uid)) notesRoadSet(b.uid, b.notes);
+  }
+  for (const n of plan.roadNames) if (_wrOwn(m, n.uid)) m[n.uid].name = n.name;
+  for (const g of plan.roadGeos) {
+    const r = _wrOwn(m, g.uid) ? m[g.uid] : null, c = wrCleanRoad(g.rec);
+    if (!r || !c) continue;
+    const back = _wrHeld(c);
+    for (const k of ['vertices', 'ends', 'scenes', 'handles', 'cornerRadius', 'cornerRadii']) { if (back[k] === undefined) delete r[k]; else r[k] = back[k]; }
   }
   worldRoadsSave();
 }

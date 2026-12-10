@@ -2,6 +2,14 @@
 // toolBrush.js — the fog brush: the strokes queued while the pointer moves, and the one pass that
 // paints them into the fog canvases.
 
+// The brush's ring under the pointer, with the dot where it paints (render.js set the stroke).
+function toolBrushPreview(screenX, screenY) {
+  cursorCtx.beginPath();
+  cursorCtx.arc(screenX, screenY, brushSize / 2, 0, Math.PI * 2);
+  cursorCtx.stroke();
+  toolPreviewDot(screenX, screenY, 2);
+}
+
 // ─── Brush flush ──────────────────────────────────────────────────────────────
 
 function flushBrushOps() {

@@ -89,7 +89,7 @@ function setShape(s) {
     setModeShape(placeMode, s);
   }
   presetArmed = presetForShape(s);
-  ['brush', 'rect', 'poly', 'circle', 'cone', 'line', 'wall', 'ring', 'select', 'door', 'cut'].forEach(sh => {
+  TOOL_BUTTONS.forEach(sh => {   // tools.js
     const el = document.getElementById('btn-' + sh);
     if (el) el.classList.toggle('active', sh === s);
   });
@@ -308,6 +308,9 @@ function initInput() {
     }
     // ⚠ RETURNS WHATEVER THE KEY WAS, or Ctrl+C picks the Cone and Ctrl+R the Rectangle.
     if (e.ctrlKey || e.metaKey) {
+      // ⚠ NOT MID-DRAG: undo would pop the drag's own step and the live drag would then write onto the restored room
+      // with no step of its own. The key is dropped; the drag lands and the next Ctrl+Z takes it back.
+      if ((e.code === 'KeyZ' || e.code === 'KeyY') && (isDrawing || selectDragging())) { e.preventDefault(); return; }
       // With two maps the history is the selected column's; the DM window has none of its own.
       if (e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); if (!paneForward('undo')) undo(); }
       else if (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey)) { e.preventDefault(); if (!paneForward('redo')) redo(); }
@@ -338,11 +341,6 @@ function initInput() {
       // at all: a bare letter means a tool.
       case 'KeyV': if (!editRowSelectKey()) setShape('select'); break;
       case 'KeyE': effectsToolToggle(); break;
-      case 'KeyR': pickShapeByKey('rect');   break;
-      case 'KeyO': pickShapeByKey('circle'); break;
-      case 'KeyP': pickShapeByKey('poly');   break;
-      case 'KeyC': pickShapeByKey('cone');   break;
-      case 'KeyB': pickShapeByKey('brush');  break;
       case 'KeyN': document.getElementById('btn-snap').click(); break;
       case 'KeyM':
         if (isPane && parent !== window) parent.postMessage({ type: 'pane-world-key', pane: paneId }, '*');
@@ -415,6 +413,11 @@ function initInput() {
         if (!paneForward('send')) sendToPlayerNow();
         break;
       case 'Slash': if (e.shiftKey) toggleLegend(); break;
+      // A tool's own letter, from its row (TOOL_KEYS, tools.js).
+      default: {
+        const letter = /^Key([A-Z])$/.exec(e.code);
+        if (letter && TOOL_KEYS[letter[1]]) pickShapeByKey(TOOL_KEYS[letter[1]]);
+      }
     }
   });
 }

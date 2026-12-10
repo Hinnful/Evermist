@@ -1,43 +1,40 @@
 'use strict';
 // playerMessages.js — one handler per message the DM sends; a map payload goes to playerMap.js.
 
+// The Player's inbox, one record per message type. An overlay over the whole TV (tvSent.js) has a twin in
+// stage.js's STAGE_INBOX.
+const PLAYER_INBOX = {
+  'fog-theme':        m => receivePlayerFogTheme(m.theme, false),
+  'scene-clear':      () => applyPlayerSceneClear(),
+  'scene-transition': m => applyPlayerSceneTransition(m),
+  // ⚠ A pre-warmed window's PLAYER_READY was dropped — the DM was not holding it yet.
+  'player-hello':     () => { if (playerReplyTarget()) playerReplyTarget().postMessage(playerReadyMessage(), '*'); },
+  'ping':             m => showPing(m.x, m.y),
+  'tv-fit':           m => setPlayerTurn(m.turn),
+  'weather':          m => applyWeatherMessage(m),
+  'tv-picture':       m => applyTvPicture(m.blob),
+  'companion':        m => companionSetOn(m.on),
+  'initiative':       m => initiativePanelShow(m.slots, m.seat),
+  'view-snap': m => {
+    playerFollowDM = true;
+    lastDMView = m;   // what a resize re-fits: resolveView keeps a plain zoom, so 1 inch stays 1 inch
+    notifyDMOfMode();
+    if (mapOffscreen) startViewLerp(resolveView(m));
+  },
+  'fullscreen': () => {
+    if (window.electronAPI) window.electronAPI.toggleFullscreen();
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  },
+  'fog-update':       m => applyFogUpdate(m),
+};
+
 function initPlayerMessages() {
   window.addEventListener('message', e => {
     const msg = e.data;
     if (!msg) return;
     startPlayerMapRetryOnce();   // anything from the DM means it is holding this window
-
-    if (msg.type === 'fog-theme') { receivePlayerFogTheme(msg.theme, false); return; }
-    if (msg.type === 'scene-clear') { applyPlayerSceneClear(); return; }
-    if (msg.type === 'scene-transition') { applyPlayerSceneTransition(msg); return; }
-    // ⚠ A pre-warmed window's PLAYER_READY was dropped — the DM was not holding it yet.
-    if (msg.type === 'player-hello') {
-      if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_READY', ...playerScreenReport() }, '*');
-      return;
-    }
-
-    if (msg.type === 'ping') { showPing(msg.x, msg.y); return; }
-    if (msg.type === 'tv-fit') { setPlayerTurn(msg.turn); return; }
-    if (msg.type === 'weather') { applyWeatherMessage(msg); return; }
-    if (msg.type === 'tv-picture') { applyTvPicture(msg.blob); return; }
-    if (msg.type === 'companion') { companionSetOn(msg.on); return; }
-    if (msg.type === 'initiative') { initiativePanelShow(msg.slots, msg.seat); return; }
-
-    if (msg.type === 'view-snap') {
-      playerFollowDM = true;
-      notifyDMOfMode();
-      if (mapOffscreen) startViewLerp(resolveView(msg));
-      return;
-    }
-
-    if (msg.type === 'fullscreen') {
-      if (window.electronAPI) window.electronAPI.toggleFullscreen();
-      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else document.documentElement.requestFullscreen().catch(() => {});
-      return;
-    }
-
-    if (msg.type === 'fog-update') applyFogUpdate(msg);
+    if (Object.hasOwn(PLAYER_INBOX, msg.type)) PLAYER_INBOX[msg.type](msg);
   });
 }
 
@@ -61,6 +58,6 @@ function applyPlayerSceneTransition(msg) {
       covered();
     }
   }
-  // phase 'tint' (the incoming theme, sent ahead of the map) is left to the map's own payload: the
-  // outgoing theme keeps its colour through the close, and the swap under the cover is the change.
 }
+
+if (typeof module !== 'undefined') module.exports = { PLAYER_INBOX };

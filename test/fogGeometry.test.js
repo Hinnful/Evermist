@@ -20,6 +20,7 @@ const {
   cloudBlendElapsedSec,
   animLogScale,
   animSliderFromVal,
+  fogDirtyRegion,
 } = require('../src/fog/fogGeometry.js');
 
 // Records path commands so buildRoundedPolyPath can be tested without a real canvas.
@@ -354,3 +355,40 @@ describe('outsetPolygon and insetPolyRings', () => {
   });
 });
 
+
+// A room repaint trusts every pixel outside its box, so a wrong box leaves stale fog on screen and on the TV.
+describe('fogDirtyRegion', () => {
+  const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
+  const rooms = () => [
+    { id: 1, sig: 'a', box: box(0, 0, 10, 10) },
+    { id: 2, sig: 'b', box: box(8, 0, 20, 10) },    // shares a wall with 1
+    { id: 3, sig: 'c', box: box(50, 50, 60, 60) },  // far away
+  ];
+  it('repaints nothing when no room changed', () => {
+    assert.deepEqual(fogDirtyRegion(rooms(), rooms(), 0, 100, 100), { rect: null });
+  });
+  it('repaints a changed room and the room beside it, not the far one', () => {
+    const now = rooms(); now[0].sig = 'a2';
+    assert.deepEqual(fogDirtyRegion(rooms(), now, 0, 100, 100).rect, box(0, 0, 20, 10));
+  });
+  it('covers where a moved room was and where it is now', () => {
+    const now = rooms(); now[2] = { id: 3, sig: 'c2', box: box(70, 70, 80, 80) };
+    assert.deepEqual(fogDirtyRegion(rooms(), now, 0, 100, 100).rect, box(50, 50, 80, 80));
+  });
+  it('reaches a room within the grow distance, for a door beside the change', () => {
+    const now = rooms(); now[2].sig = 'c2';
+    now.push({ id: 4, sig: 'd', box: box(62, 50, 70, 60) });
+    const before = rooms().concat([{ id: 4, sig: 'd', box: box(62, 50, 70, 60) }]);
+    assert.deepEqual(fogDirtyRegion(before, now, 0, 100, 100).rect, box(50, 50, 60, 60));
+    assert.deepEqual(fogDirtyRegion(before, now, 3, 100, 100).rect, box(50, 50, 70, 60));
+  });
+  it('covers a deleted room and an added one, clipped to the canvas', () => {
+    const now = rooms().slice(0, 2).concat([{ id: 9, sig: 'n', box: box(90, 90, 120, 120) }]);
+    assert.deepEqual(fogDirtyRegion(rooms(), now, 0, 100, 100).rect, box(50, 50, 100, 100));
+  });
+  it('falls back to a full rebuild on an unknown build, a repeated id or a new order', () => {
+    assert.equal(fogDirtyRegion(null, rooms(), 0, 100, 100).full, true);
+    assert.equal(fogDirtyRegion(rooms(), rooms().concat([{ id: 1, sig: 'x', box: box(0, 0, 1, 1) }]), 0, 100, 100).full, true);
+    assert.equal(fogDirtyRegion(rooms(), rooms().reverse(), 0, 100, 100).full, true);
+  });
+});

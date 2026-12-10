@@ -115,9 +115,9 @@ describe('campaign.json carries the order', () => {
   const { notesCampaignPayload } = require('../src/notes/notesPlan.js');
   it('writes the key when it holds a list, and nothing for an empty one', () => {
     const order = O.cleanNotesOrder({ lists: { roads: { at: 3, order: ['r1'] } } });
-    const text = notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0, undefined, order);
+    const text = notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, textAt: 0, order });
     assert.deepEqual(plain(O.cleanNotesOrder(JSON.parse(text).notesOrder)), plain(order));
-    assert.equal(notesCampaignPayload('', {}, {}, {}, {}, undefined, undefined, undefined, 0, undefined, O.notesOrderEmpty()), null);
+    assert.equal(notesCampaignPayload({ places: {}, shapes: {}, roads: {}, roadNotes: {}, textAt: 0, order: O.notesOrderEmpty() }), null);
   });
 });
 

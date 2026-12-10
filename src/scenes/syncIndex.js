@@ -11,11 +11,6 @@ const syncIndex = (() => {
   const STORES = { index: 'key', synced: 'key', pulled: 'key', gone: 'id', copies: 'key' };
   // The `synced` mark of a finished first sync.
   const FIRST_KEY = '$first';
-  const LOCAL_KEYS = ['evermist.combat', 'evermist.combatFights', 'evermist.notesEntries', 'evermist.campaignNotes',
-    'evermist.campaignNotesAt', 'evermist.moduleText', 'evermist.musicOrder', 'evermist.soundsLayout', 'evermist.picturesLayout', 'evermist.notesOrder'];
-  // What the one `campaign` record carries: the Campaign's places, roads and party marker, and the deletion records.
-  const CAMPAIGN_KEYS = ['evermist.placeNotes', 'evermist.roadNotes', 'evermist.placeShapes', 'evermist.worldRoads',
-    'evermist.worldParty', 'evermist.groupUids', 'evermist.gonePlaces', 'evermist.goneRoads', 'evermist.gonePictures'];
 
   let _db = null;
   let _on = false;
@@ -159,11 +154,14 @@ const syncIndex = (() => {
     });
   }
 
+  // Only the records syncMerge registers (`records`, `campaignParts`); any other key is not synced.
   function localChanged(lsKey) {
     if (!_on) return null;
-    if (CAMPAIGN_KEYS.includes(lsKey)) return campaignChanged();
+    if (syncMerge.campaignParts().includes(lsKey)) return campaignChanged();
+    const row = syncMerge.record(lsKey);
+    if (!row) return null;
     return _later(async () => {
-      const text = await syncLayoutText(lsKey);
+      const text = await row.text();
       if (text === null) { await del('index', 'local:' + lsKey); return; }
       const hash = await _sha(text), prev = await get('index', 'local:' + lsKey);
       if (prev && prev.hash === hash) return;
@@ -198,7 +196,7 @@ const syncIndex = (() => {
       for (const e of await all('index')) if (e.key.startsWith('pic:') && !ids.has(e.key)) await del('index', e.key);
     });
     await backdropChanged(false);
-    for (const k of LOCAL_KEYS) await localChanged(k);
+    for (const row of syncMerge.records()) await localChanged(row.key);
     await campaignChanged();
   }
 
@@ -213,7 +211,7 @@ const syncIndex = (() => {
   }
 
   return { init, reconcile, sceneSaved, sceneFileReplaced, sceneDeleted, picSaved, picDeleted, backdropChanged, localChanged,
-    entries: () => all('index'), goneRecords: () => all('gone'), isOn: () => _on, FIRST_KEY,
+    goneRecords: () => all('gone'), isOn: () => _on, FIRST_KEY,
     // For sync.js: the writes finished, a callback after each change, and the stores it keeps its own marks in.
     idle: () => _chain, onChange: fn => { _listener = fn; }, sha: _sha, raw: { get, all, put, del } };
 })();
@@ -224,6 +222,7 @@ function syncNoteLocal(lsKey) { if (syncIndex.isOn()) syncIndex.localChanged(lsK
 // The `campaign` record's text: the Campaign as an export's campaign.json carries it, less the campaign note and the
 // factions and lore, which travel as records of their own. Null with nothing to carry.
 function syncCampaignText() {
-  return syCampaignText(notesCampaignPayload('', notesPlacesAll(), worldPlacesExport(), worldRoadsExport(), notesRoadsAll(), worldPartyExport(),
-    undefined, mxGroupUids(), 0, { pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() }));
+  return syCampaignText(notesCampaignPayload({ places: notesPlacesAll(), shapes: worldPlacesExport(), roads: worldRoadsExport(),
+    roadNotes: notesRoadsAll(), party: worldPartyExport(), groupUids: mxGroupUids(),
+    gone: { pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() } }));
 }

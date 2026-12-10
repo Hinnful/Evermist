@@ -12,7 +12,7 @@ global.restoreGroupDetail = require('../src/shapes/shapeDetail.js').restoreGroup
 const RP = require('../src/shapes/roomPieces.js');
 Object.assign(global, RP);
 const { shapePlanApplied, newShapeFromPiece } = require('../src/shapes/shapeCommit.js');
-const { trimShapes, mergeShapes, cutRing, joinShapes, cutOutShapes } = require('../src/shapes/roomOps.js');
+const { trimShapes, mergeShapes, cutRing, joinShapes, cutOutShapes, excludeShapes } = require('../src/shapes/roomOps.js');
 const { esAssignUids } = require('../src/scenes/editStamps.js');
 const { normalizeRoomFields } = require('../src/rooms/roomPanel.js');
 const { decodeShapeFromSave, encodeShapeForSave, copyShapeRings } = require('../src/fog/fogGeometry.js');
@@ -159,6 +159,16 @@ describe('Merge of rooms that do not touch', () => {
     assert.equal(Math.max(...a.vertices.map(v => v.x)), 200);
   });
 
+  it('a door on each of two rooms apart: both kept and none reported lost', () => {
+    const a = room(1, rect(0, 0, 200, 100), { uid: 'A', doors: [{ edge: 3, t: 0.5 }] });
+    const b = room(2, rect(400, 0, 600, 100), { uid: 'B', doors: [{ edge: 1, t: 0.5 }] });
+    const list = [a, b];
+    const out = mergeShapes(a, [b], MIN, 2);
+    const res = shapePlanApplied(list, RP.pickedBooleanPlan(list, [a, b], 1, out), null, ids());
+    assert.equal(res.list.reduce((n, r) => n + (r.doors ? r.doors.length : 0), 0), 2);
+    assert.equal(res.lostDoors, 0);
+  });
+
   it('a room picked with pieces brings every piece, in pick order, each once', () => {
     const h = room(1, rect(0, 0, 10, 10), { uid: 'H' });
     const x = room(2, rect(50, 0, 60, 10), { uid: 'X' });
@@ -181,6 +191,15 @@ describe('Merge of rooms that do not touch', () => {
     assert.deepEqual(res.list.map(r => r.id), [1, 2]);
     assert.equal(p.pieceOf, 'H');
     assert.equal(h.desc, 'h\n\nk');
+  });
+
+  it('Exclude on two overlapping rooms keeps both doors and reports none lost', () => {
+    const a = room(1, rect(0, 0, 200, 100), { uid: 'A', doors: [{ edge: 3, t: 0.5 }] });
+    const b = room(2, rect(150, 0, 350, 100), { uid: 'B', doors: [{ edge: 1, t: 0.5 }] });
+    const list = [a, b];
+    const res = shapePlanApplied(list, RP.pickedBooleanPlan(list, [a, b], 1, excludeShapes([[a], [b]], MIN)), null, ids());
+    assert.equal(res.list.reduce((n, r) => n + (r.doors ? r.doors.length : 0), 0), 2);
+    assert.equal(res.lostDoors, 0);
   });
 
   it('a Merge of effects apart makes one effect of the main\'s material', () => {

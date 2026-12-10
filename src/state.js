@@ -199,9 +199,6 @@ let panStartX, panStartY, panStartPanX, panStartPanY;
 let playerWindow = null;
 let playerMapSent = false;
 let tvSceneId = null;   // the scene the TV was last given a map of
-// The open scene was deleted: the TV shows its waiting screen and nothing reaches it until the DM opens a
-// scene or pushes by hand (sendToPlayerNow).
-let tvHeld = false;
 let lastScreenX = null, lastScreenY = null;
 
 // ─── Rooms (called polygons in code) ─────────────────────────────────────────
@@ -286,12 +283,7 @@ let lightPolys = [];         // what is drawn: per light, its rings as flat [x, 
 // ─── Auto-Sync ───────────────────────────────────────────────────────────────
 let autoSync = true;   // Auto until the DM saves Manual (toolbar.js reads 'evermist-auto-sync')
 let autoSyncTimer = null;
-// Manual mode: a change has been made that the Player has not been sent. Send clears it.
-let playerUnsent = false;
-// Manual mode: what is held back besides fog. scene: a map opened that the TV has not been given;
-// view: a minimap drag the TV has not framed; turn: a Turn pick; anim: fog animation settings.
-// Send delivers all four; Manual to Auto does the same (playerWindow.js).
-const tvWait = { scene: false, view: false, turn: false, theme: false };
+// What waits for Send, and a TV held on its waiting screen: tvSent.js.
 let tvSceneSendTimer = 0;   // a held map change is covering the TV, then sends
 
 // ─── Scene management ────────────────────────────────────────────────────────
@@ -300,7 +292,6 @@ let allScenes       = [];     // lightweight list for the sidebar
 let autoSaveTimer   = null;
 
 // ─── Player sync state ───────────────────────────────────────────────────────
-let playerFollowMode   = true;  // DM side: last known player mode
 let playerFollowDM     = true;  // Player side: whether to mirror DM viewport
 let lastDMView       = null;    // Player side: most recent view received from DM
 let viewLerpActive   = false;

@@ -17,7 +17,6 @@ let fogTransPrev        = null; // the DM's mask as it showed when the fade bega
 let fogTransT           = 0;   // 0→1 during transition
 let fogTransStart       = 0;
 // fogTransRafId lives in state.js (fog RAF lifecycle handle)
-let fogTransIsShroud    = false;
 
 
 
@@ -145,11 +144,9 @@ function stopFogAnim() {
 // The DM keeps the mask as it was before the rebuild and mixes it to the new one, per pixel, so only the
 // pixels whose fog changed move (dmFogLayer.js).
 
-function startFogTransition(isShroud = false) {
-  fogTransIsShroud = isShroud;
-
+function startFogTransition() {
   // The Player keeps the outgoing mask and finds the change itself once the new mask lands, so
-  // changes in a row each run their own clock. The direction is read per pixel, not from isShroud.
+  // changes in a row each run their own clock. The direction is read per pixel.
   if (isPlayer) {
     if (fogBlurCanvas) pixiPlayerFogChangeBegin(fogBlurCanvas);
     return;

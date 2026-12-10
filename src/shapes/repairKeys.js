@@ -10,7 +10,7 @@
 const REPAIR_NAMES = { join: 'Merge', trim: 'Cut out', split: 'Split' };
 const REPAIR_KEYS  = { join: 'Shift', trim: 'Alt', split: 'Ctrl' };
 const REPAIR_RGB   = { join: '95,227,154', trim: '255,123,123', split: '255,208,96' };
-const HAND_SHAPES  = ['poly', 'rect', 'circle', 'cone'];
+// The shapes the keys act on are HAND_SHAPES, the tool rows marked `hand` (tools.js).
 
 let heldRepair = null;         // the key down in this window: 'join' | 'trim' | 'split' | null
 let heldRepairRemote = null;   // the key down in a column, reported up (reportPaneRepairKey)

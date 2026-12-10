@@ -9,19 +9,6 @@ function _notesCap() {
   return typeof ROOM_DESC_MAX !== 'undefined' ? ROOM_DESC_MAX : require('../rooms/roomPanel.js').ROOM_DESC_MAX;
 }
 
-// `names` carries the labels: { campaign, place, road, scene, room }. Each crumb after the campaign exists
-// only when its label does: a place for a scene in a group, a road for a road or a scene on one, a room
-// with a room selected.
-function notesCrumbs(names) {
-  const n = names || {};
-  const out = [{ level: 'campaign', label: n.campaign }];
-  if (n.place != null) out.push({ level: 'place', label: n.place });
-  if (n.road != null) out.push({ level: 'road', label: n.road });
-  if (n.scene != null) out.push({ level: 'scene', label: n.scene });
-  if (n.room != null) out.push({ level: 'room', label: n.room });
-  return out;
-}
-
 // editStamps.js, which loads before this file in the app and is required by path in a test.
 function _notesEs() {
   return typeof esGoneClean === 'function' ? { esGoneClean } : require('../scenes/editStamps.js');
@@ -94,9 +81,12 @@ function notesPlacesClean(raw) {
 
 // The campaign.json at a backup's root. Null when there is nothing to carry, so the zip looks as it
 // always did.
+// One object, every part optional: text, textAt, places, shapes, roads, roadNotes, party, entries, groupUids, gone, order.
 // `gone` is { entries, pictures, places, roads }: { id: time } of what was deleted, so an import deletes it too. A note cleared
 // after it was written is carried by its time alone. `order` is the Notes tree's evermist.notesOrder, null for none.
-function notesCampaignPayload(text, places, shapes, roads, roadNotes, party, entries, groupUids, textAt, gone, order) {
+function notesCampaignPayload(parts) {
+  const { text, places, shapes, roads, roadNotes, party, entries, groupUids, gone, order } = parts || {};
+  const textAt = parts && parts.textAt;
   const hasText = typeof text === 'string' && !!text.trim();
   const named = notesPlacesNew();
   for (const k of Object.keys(places || {})) if (typeof places[k] === 'string' && places[k].trim()) named[k] = places[k];
@@ -154,26 +144,6 @@ function notesParseRoadNotes(raw) {
   return { notes: c.places, broken: c.dropped };
 }
 
-// A map of notes under new keys: `keys` is { oldKey: newKey }, and a note whose key is not in it is dropped.
-function notesRekey(map, keys) {
-  const out = notesPlacesNew();
-  for (const k of Object.keys(map || {})) if (_notesOwn(keys, k) && typeof map[k] === 'string') out[keys[k]] = map[k];
-  return out;
-}
-
-// Each restored place note joins the DM's own like the campaign note does. `tooLong` names the places
-// whose join would pass the cap, which keep the DM's text.
-function notesMergePlaces(existing, incoming) {
-  const map = notesPlacesCopy(existing);
-  const tooLong = [];
-  for (const name of Object.keys(incoming || {})) {
-    const r = notesMergeCampaign(_notesOwn(map, name) ? map[name] : '', incoming[name]);
-    if (r.tooLong) tooLong.push(name);
-    if (r.text) map[name] = r.text;
-  }
-  return { map, tooLong };
-}
-
 // A rename moves a place's notes to its new name, or joins them below the notes already there. A join
 // that would pass the cap leaves them under the old name, so nothing is lost.
 function notesRenamePlace(map, from, to) {
@@ -228,8 +198,8 @@ function notesParseCampaign(raw) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    NOTES_SEPARATOR, notesCrumbs, notesSanitize, notesMergeCampaign, notesPickCampaign, notesCampaignPayload, notesParseCampaign,
-    notesPlacesNew, notesPlacesCopy, notesPlacesClean, notesParsePlaces, notesMergePlaces, notesRenamePlace,
-    notesParseRoadNotes, notesParseEntries, notesParseGone, notesRekey, notesSaveReportDue,
+    NOTES_SEPARATOR, notesSanitize, notesMergeCampaign, notesPickCampaign, notesCampaignPayload, notesParseCampaign,
+    notesPlacesNew, notesPlacesCopy, notesPlacesClean, notesParsePlaces, notesRenamePlace,
+    notesParseRoadNotes, notesParseEntries, notesParseGone, notesSaveReportDue,
   };
 }

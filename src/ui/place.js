@@ -27,6 +27,8 @@ function placeSurface(el, anchor, opts) {
   el.style.top = st.top + 'px';
   if (p.maxHeight != null) { el.style.maxHeight = p.maxHeight / z + 'px'; el.style.overflowY = 'auto'; }
   if (p.maxWidth != null) el.style.maxWidth = p.maxWidth / z + 'px';
+  // A surface taken out of the page is forgotten here, or every menu ever opened stays held until a resize.
+  for (const k of _placed.keys()) if (!k.isConnected) _placed.delete(k);
   _placed.set(el, { anchor, opts: o });
   return p;
 }

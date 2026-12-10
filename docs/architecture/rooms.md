@@ -257,7 +257,7 @@ arrives; pressing Draw Rooms later never moves a grid that has been adjusted sin
 still yours to nudge, because a plan can declare its own origin and a correctly-sized grid can
 still sit half a square out of phase.
 
-The geometry is five steps and lives in `vttPlan.js`, entirely separate from the app. Wall
+The stored plan keeps only `format`, `resolution`, `line_of_sight`, `portals` and `lights`. The geometry is five steps and lives in `vttPlan.js`, entirely separate from the app. Wall
 segments are unioned with the portals that fill their gaps, because walls alone have a hole at
 every opening and are not a closed plan. Endpoints that nearly coincide are snapped into one
 node. Edges are split where one wall meets another

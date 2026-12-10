@@ -35,6 +35,7 @@ function deleteScenesWithUndo(ids) {
   // Manual, with another map open: the TV's own map can go while the open one stays, or the other way.
   const tvLost = tvShowsOtherMap() && idset.has(tvSceneId);
   if (currentScene && idset.has(currentScene.id)) handleCurrentDeleted();
+  else if (sceneOpening && idset.has(sceneOpening.id)) handleCurrentDeleted(sceneOpeningCancel());
   if (tvLost) holdTvClear();
   // Two maps: a half of the TV still showing a map that goes clears the same way.
   if (panesActive) for (const id of idset) { const col = paneTvColumn(id); if (col) col.holdTvClear(); }
@@ -46,7 +47,8 @@ function deleteScenesWithUndo(ids) {
   sceneListChanged();
 }
 
-function handleCurrentDeleted() {
+// `back` is the map to fall back to while it is still listed: the one a cancelled opening left.
+function handleCurrentDeleted(back) {
   // ⚠ SAVED BEFORE IT GOES: the edit's own save is due 5 s later, when the open map is another one, and Undo and
   // Restore would bring back the record from before it. The switch follows the write, which lands only while
   // currentScene is null (doAutoSave).
@@ -68,7 +70,10 @@ function handleCurrentDeleted() {
   // another map (Manual) keeps it.
   if (!tvShowsOtherMap()) holdTvClear();
   // A map the DM opened during the write stays open.
-  if (allScenes.length) saved.then(() => { if (!currentScene && allScenes.length) return switchScene(allScenes[0].id, false, true); }).catch(err => console.error('switchScene failed:', err));
+  if (allScenes.length) saved.then(() => {
+    if (currentScene || !allScenes.length) return;
+    return switchScene(allScenes.some(s => s.id === back) ? back : allScenes[0].id, false, true);
+  }).catch(err => console.error('switchScene failed:', err));
   else worldMapShow();
 }
 

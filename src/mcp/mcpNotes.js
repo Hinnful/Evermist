@@ -4,6 +4,8 @@
 // records the old state first, so undo_last_change brings it back. Mentions read back as @{Name} and written text
 // resolves @{Name} (mcpEntries.js).
 
+const _MCPN_LEVELS = 'level must be ' + mpeOr(['campaign', 'group', 'road', 'map', ...MPE_KINDS, 'monster']) + '.';
+
 async function _mcpRead(args) {
   if (args.level === 'campaign') return _mcpOk(await mcpeShow(notesCampaignGet()) || '(no campaign notes yet)');
   if (args.level === 'place') {
@@ -14,11 +16,11 @@ async function _mcpRead(args) {
     const f = _mcpRoadFor(args);
     return f.error ? _mcpNo(f.error) : _mcpOk(await mcpeShow(notesRoadGet(f.road.uid)) || '(no notes for this road yet)');
   }
-  if (args.level === 'faction' || args.level === 'lore' || args.level === 'monster') {
+  if (neIsEntryKind(args.level) || args.level === 'monster') {
     const target = _mcpNotesTarget(args);
     return target.error ? _mcpNo(target.error) : _mcpOk(await mcpeShow(await target.get()) || '(no note yet)');
   }
-  if (args.level !== 'scene') return _mcpNo('level must be campaign, group, road, map, faction, lore or monster.');
+  if (args.level !== 'scene') return _mcpNo(_MCPN_LEVELS);
   const found = _mcpScene(args);
   if (found.error) return _mcpNo(found.error);
   const rec = await _mcpSceneRecord(found.scene.id);
@@ -64,7 +66,7 @@ function _mcpNotesTarget(args) {
       get: async () => (await _mcpSceneRecord(s.id)).notes || '',
       put: async text => { if (!await _mcpPutSceneNotes(s.id, text)) throw new Error('The map "' + s.name + '" is no longer in the library.'); } };
   }
-  if (args.level === 'faction' || args.level === 'lore') {
+  if (neIsEntryKind(args.level)) {
     const f = mpeFind(notesEntriesAll(), args.level, args.name);
     if (f.error) return { error: f.error };
     const id = f.entry.id;
@@ -78,7 +80,7 @@ function _mcpNotesTarget(args) {
     return { where: 'the monster "' + f.entry.name + '"', get: async () => (cbState.blocks[id] || {}).notes || '',
       put: async text => { const b = cbState.blocks[id]; if (!b) return; b.notes = text; cbSave(); mxBump(); bestiaryRender(); } };
   }
-  return { error: 'level must be campaign, group, road, map, faction, lore or monster.' };
+  return { error: _MCPN_LEVELS };
 }
 
 // `make(old)` is mcpAppend or mcpReplace on the old text; `verb` fills the reply and the toast.

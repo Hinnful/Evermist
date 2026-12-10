@@ -78,12 +78,18 @@ function _mcpDeletePictureGroup(args) {
 }
 
 async function _mcpAddPicture(args) {
-  const read = await window.electronAPI.readMapFiles(String(args.path || ''), { only: 'image' });
+  const read = await window.electronAPI.readMapFiles(String(args.path || ''), { only: 'image', list: true });
   if (read.error) return _mcpNo(read.error);
   const images = read.files;
   if (!images.length) return _mcpNo('Pictures holds images, and no image was found at that path.');
+  // ⚠ ONE PICTURE CROSSES IPC AT A TIME, as create_scene reads maps: a folder's files in one message froze the page
+  // and killed it past about 500 MB (docs/decisions/storage-and-packaging.md).
   const added = [], failed = [];
-  for (const f of images) {
+  for (let i = 0; i < images.length; i++) {
+    mcpCallProgress(args, i, images.length);
+    const one = await window.electronAPI.readMapFiles(images[i].path, { only: 'image' });
+    const f = one.files && one.files[0];
+    if (!f) { failed.push('"' + images[i].name + '" ' + ((one.skipped && one.skipped[0] && one.skipped[0].reason) || 'could not be read.')); continue; }
     const p = await galleryAddFile(new File([f.bytes], f.name, { type: f.type }));
     if (p) added.push(p); else failed.push('"' + f.name + '" would not open as a picture.');
   }

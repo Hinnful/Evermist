@@ -6,9 +6,10 @@ const {
   parseMusicUrl,
   videoIdFromFileName,
   fadeLevel,
-  fadePhase,
   ytdlpOutdated,
   uniqueMusicName,
+  musicQueueMore,
+  musicFailedTitles,
 } = require('../src/ui/musicPlan');
 
 describe('parseMusicUrl', () => {
@@ -56,7 +57,7 @@ describe('videoIdFromFileName', () => {
 
 });
 
-describe('fadeLevel and fadePhase', () => {
+describe('fadeLevel', () => {
 
   // Two linear ramps dip audibly in the middle, because power goes as the square of amplitude.
   it('holds constant power across a crossfade', () => {
@@ -67,19 +68,10 @@ describe('fadeLevel and fadePhase', () => {
     }
   });
 
-  it('inverts itself, so a reversed fade resumes where it is', () => {
-    for (const p of [0, 0.13, 0.5, 0.87, 1]) {
-      assert.ok(Math.abs(fadePhase(fadeLevel(p)) - p) < 1e-9, 'round trip fails at ' + p);
-    }
-  });
-
-  it('clamps a phase or a level from outside the range', () => {
+  it('clamps a phase from outside the range', () => {
     assert.equal(fadeLevel(-3), 0);
     assert.ok(Math.abs(fadeLevel(9) - 1) < 1e-9);
-    assert.equal(fadePhase(-3), 0);
-    assert.ok(Math.abs(fadePhase(9) - 1) < 1e-9);
     assert.equal(fadeLevel(NaN), 0);
-    assert.equal(fadePhase(undefined), 0);
   });
 });
 
@@ -105,5 +97,19 @@ describe('uniqueMusicName', () => {
   });
   it('skips numbers already taken, and matches case-insensitively', () => {
     assert.equal(uniqueMusicName('Tavern.mp3', ['tavern.MP3', 'Tavern (2).mp3']), 'Tavern (3).mp3');
+  });
+});
+
+describe('a link pasted while a download runs', () => {
+  it('queues only the tracks not in the library and not listed yet', () => {
+    const listed = [{ id: 'a' }, { id: 'b' }];
+    const found = [{ id: 'b' }, { id: 'c' }, { id: 'd', have: true }, { id: 'c' }, { id: 'e' }];
+    assert.deepEqual(musicQueueMore(listed, found).map(e => e.id), ['c', 'e']);
+  });
+  it('reports the failed tracks of both batches by name', () => {
+    const first = [{ id: 'a', title: 'Rain', failed: true }, { id: 'b', title: 'Wind', done: true }];
+    const second = musicQueueMore(first, [{ id: 'c', title: '' }]);
+    second[0].failed = true;
+    assert.deepEqual(musicFailedTitles(first.concat(second)), ['Rain', 'c']);
   });
 });

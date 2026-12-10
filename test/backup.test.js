@@ -54,4 +54,14 @@ describe('sceneBackupMeta', () => {
     assert.deepEqual(Object.keys(meta).filter(k => !(k in FULL)).sort(), ['mapExt', 'mapMimeType', 'pictures']);
   });
 
+  test('a field this release does not know survives export and import', () => {
+    const { tpExtraFields } = require('../src/scenes/transferPlan.js');
+    const rec = { ...FULL, mapPath: 'maps/a.webm', baseFogPNG: 'data:,', future: { mark: 'x' } };
+    const entry = JSON.parse(JSON.stringify(sceneBackupMeta(rec, '.webm', 'video/webm', [])));
+    assert.deepEqual(entry.future, { mark: 'x' });
+    assert.deepEqual(tpExtraFields(entry), { future: { mark: 'x' } });
+    assert.equal(entry.mapPath, undefined);
+    assert.equal(entry.baseFogPNG, undefined);
+  });
+
 });

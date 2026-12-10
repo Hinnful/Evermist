@@ -79,6 +79,12 @@ describe('what waits', () => {
     assert.ok(S.syHeld('local:evermist.combat', ctx));
     assert.equal(S.syHeld('local:evermist.combat', { ...ctx, fightTable: false }), null);
   });
+  it('holds fights and bestiary while a fight runs on the TV, the table closed', () => {
+    const tv = { fightTable: false, tvFight: 'f1' };
+    assert.equal(S.syHeld('local:evermist.combat', tv), 'fights');
+    assert.equal(S.syHeld('local:evermist.combatFights', tv), 'fights');
+    assert.equal(S.syHeld('local:evermist.combat', { fightTable: false, tvFight: null }), null);
+  });
   it('holds the record of the note open in the editor', () => {
     assert.ok(S.syHeld('local:evermist.campaignNotes', ctx));
     assert.equal(S.syHeld('local:evermist.placeNotes', ctx), null);
@@ -292,5 +298,22 @@ describe('a stored text\'s time in the index', () => {
     assert.equal(S.syIndexAt({ hash: 'a', at: 0 }, 'b', T, false), T, 'an edit during the first sync is an edit');
     assert.equal(S.syIndexAt(null, 'a', T, true), T, 'a text new after the first sync is new');
     assert.equal(S.syIndexAt({ hash: 'a', at: 7 }, 'a', T, true), 7);
+  });
+});
+
+describe('a pulled map written on the record stored at the write', () => {
+  const cur = { id: 'a', name: 'Old', fog: 1 };
+  const built = { rec: { id: 'a', name: 'Theirs', fog: 1 }, take: { map: false } };
+  const rebuild = last => ({ rec: { ...last, name: 'Theirs' }, take: { map: false } });
+  it('writes what was built when nothing changed since', () => {
+    assert.equal(S.syFinalScene({ ...cur }, cur, built, rebuild), built.rec);
+  });
+  it('merges again onto an edit that landed meanwhile, keeping it', () => {
+    assert.deepEqual(S.syFinalScene({ ...cur, fog: 2 }, cur, built, rebuild), { id: 'a', name: 'Theirs', fog: 2 });
+  });
+  it('writes nothing when the map is gone or the merge now wants another map file', () => {
+    assert.equal(S.syFinalScene(undefined, cur, built, rebuild), null);
+    assert.equal(S.syFinalScene({ ...cur, fog: 2 }, cur, built, () => ({ rec: {}, take: { map: true } })), null);
+    assert.equal(S.syFinalScene({ ...cur, fog: 2 }, cur, built, () => null), null);
   });
 });

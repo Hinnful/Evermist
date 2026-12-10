@@ -31,7 +31,7 @@ between PCs.
   A deletion is an edit with a time: `{id: time}` records per kind (monsters, fights, factions, lore, pictures, groups,
   roads) sit in `edits.gone*` in the combat data, `gone` beside Notes entries, localStorage `evermist.gonePictures`,
   `evermist.gonePlaces` and `evermist.goneRoads`, and `gone` in `campaign.json`. The later of edit and deletion wins, a
-  record with no edit time loses, and the newest 300 per kind are kept. Whole maps and music are not covered.
+  record with no edit time loses, and the newest 5000 per kind are kept. Whole maps and music are not covered.
   Where neither copy has an edit time, a differing monster still arrives as a copy once. Stopping an
   import puts the Campaign cards' names, thumbnails, groups and spots back.
   Afterwards the world map opens on what came in and a report names what was added,

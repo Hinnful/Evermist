@@ -222,7 +222,7 @@ function initRoomPanel() {
 
   _rpEl('rp-delete').onclick = () => {
     if (paneRoomEdit('delete')) return;
-    if (selectedPolygonId != null) deleteSelectedPolygon();
+    if (_rpFieldPid != null) deleteRoomById(_rpFieldPid);
   };
 }
 

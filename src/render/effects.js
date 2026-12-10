@@ -37,8 +37,7 @@ function addEffect(vertices, preset) {
   pushUndo();
   const id = nextEffectId++;
   const mat = EFFECT_MATERIALS[currentMaterial] ? currentMaterial : 'fire';
-  const e = { id, vertices, material: mat, cornerRadius: 0,
-              name: EFFECT_MATERIALS[mat].label + ' ' + id, ...(preset ? { preset } : {}) };
+  const e = { id, vertices, material: mat, cornerRadius: 0, ...(preset ? { preset } : {}) };
   effects.push(e);
   effectsChanged();
   // Rides the Auto/Manual sync gate exactly as a fog reveal does. scheduleAutoSync sends fog and
@@ -61,7 +60,7 @@ function clearEffects() {
 
 // The one hook that tells the render path the array changed. A function rather than a shared dirty
 // flag, so the graphics bookkeeping stays inside this file.
-let _effectSpritesDirty = false;
+let _effectSpritesDirty = false, _fxCellSeen = 0;   // the cell the quads were padded for (_fxQuad)
 function effectsChanged() {
   _effectSpritesDirty = true;
   // The grid's ember relight (grid.js) lives on the grid canvas, not here, so a change to the
@@ -134,8 +133,8 @@ function _fxHub(ring) {
 
 function _fxGeomKey(e) {
   // Corner radius is part of the shape now, so a rounding change reloads the outline. The material
-  // ends the key, or picking Acid for a placed fire keeps its fire uniforms.
-  let k = (e.cornerRadius || 0) + '|' + (e.cornerRadii ? e.cornerRadii.join(',') : '') + '|' +
+  // ends the key, or picking Acid for a placed fire keeps its fire uniforms. The cell starts it: the quad pads by cells.
+  let k = _gridCell() + '|' + (e.cornerRadius || 0) + '|' + (e.cornerRadii ? e.cornerRadii.join(',') : '') + '|' +
           (e.handles ? JSON.stringify(e.handles) : '') + '|';
   for (const ring of polyRings(e)) {
     for (const v of ring) k += (v.x | 0) + ',' + (v.y | 0) + ';';
@@ -198,12 +197,11 @@ function _loadFxGeometry(inst, e) {
     u.uInR = ringsInRadius(rings);
     if (!L) continue;
     u.uWarm = mat.warm; u.uCentroid = cen; u.uRamp = effectRamp(e.material);
-    u.uDiss = L.diss; u.uSpark = L.spark; u.uSmoke = L.smoke; u.uHaze = L.haze;
+    u.uDiss = L.diss; u.uSmoke = L.smoke;
     u.uSparkCol = L.sparkCol; u.uSmokeCol = L.smokeCol; u.uSteamCol = L.steamCol; u.uSteam = L.steam;
-    u.uLiquid = L.liquid; u.uBub = L.bub; u.uBubSize = L.bubSize; u.uToon = L.toon; u.uCore = L.core;
+    u.uToon = L.toon; u.uCore = L.core;
     u.uSpill = L.spill; u.uFlicker = L.flicker; u.uScorch = L.scorch; u.uDrift = L.drift;
-    u.uEdgeReach = L.edgeReach || 0; u.uEdgeFreq = L.edgeFreq || 0; u.uEdgeSpeed = L.edgeSpeed || 0;
-    u.uEdgeBreath = L.edgeBreath || 0; u.uEdgeBorder = L.edgeBorder || 0; u.uToonSoft = L.toonSoft || 0; u.uToonOut = L.toonOut || 0; u.uBgTong = L.bgTong || 0;
+    u.uToonSoft = L.toonSoft || 0; u.uToonOut = L.toonOut || 0; u.uBgTong = L.bgTong || 0;
   }
   inst.geom.getBuffer('aVertexPosition').update(_fxQuad(rings[0] || e.vertices, _gridCell()));
 }
@@ -244,10 +242,9 @@ function _fxShader(kind, pass, verts, breaks) {
     uVerts: verts, uBreak: breaks,
     uCount: 0, uTime: 0, uHeight: 40, uSpeed: FX_LOOK.speed, uAlong: 0.03,
     uDiss: 0, uWarm: 0.30, uFill: FX_LOOK.fill, uG: 70, uRamp: effectRamp('fire'),
-    uSpark: 0, uSmoke: 0, uHaze: 0, uCentroid: [0, 0],
-    uSparkCol: [0, 0, 0], uSmokeCol: [0, 0, 0], uSteamCol: [0, 0, 0], uSteam: 0, uLiquid: 0,
-    uBub: 0, uBubSize: 0, uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
-    uEdgeReach: 0, uEdgeFreq: 0, uEdgeSpeed: 0, uEdgeBreath: 0, uEdgeBorder: 0,
+    uSmoke: 0, uCentroid: [0, 0],
+    uSparkCol: [0, 0, 0], uSmokeCol: [0, 0, 0], uSteamCol: [0, 0, 0], uSteam: 0,
+    uToon: 0, uCore: 0, uSpill: 0, uFlicker: 0, uScorch: 0, uDrift: 0,
     uPerim: 0, uTint: [1, 1, 1], uHub: [0, 0], uInR: 1e4, uNodes: PIXI.Texture.EMPTY, uCell0: [0, 0], uL1: 1, uL2: 2,
   }));
 }
@@ -369,7 +366,7 @@ function _makeFxInstance(progs) {
 }
 
 function _syncFxInstances() {
-  _effectSpritesDirty = false;
+  _effectSpritesDirty = false; _fxCellSeen = _gridCell();
   const live = new Set(effects.map(e => e.id));
   for (const [id, inst] of _fxInstances) {
     if (!live.has(id)) { _destroyFxInstance(inst); _fxInstances.delete(id); }
@@ -401,7 +398,7 @@ function _dropFxMask(inst) {
 }
 
 function _applyFxFog(inst, e, reveal) {
-  _dropFxMask(inst);
+  _dropFxMask(inst); inst.fogBox = null;
   const meshes = _fxMeshes(inst);
   for (const m of meshes) m.visible = true;
   if (!reveal) return;
@@ -417,6 +414,7 @@ function _applyFxFog(inst, e, reveal) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.ceil(hiX * s) + 1 + side - ox);
   c.height = Math.max(1, Math.ceil(hiY * s) + 1 + side - oy);
+  inst.fogBox = [ox, oy, ox + c.width, oy + c.height];
   const g = c.getContext('2d', { willReadFrequently: true });
   g.setTransform(s, 0, 0, s, -ox, -oy);
   g.fillStyle = '#fff';
@@ -453,14 +451,16 @@ function _applyFxFog(inst, e, reveal) {
   inst.mask = mask;
 }
 
-// Rebuilt only when the cleared ground, the shape or the grid cell changed.
+// Rebuilt only when the shape, the cell or the cleared ground in its box changed since its mask's reveal (lights.js).
 function _pumpFxFog() {
   const reveal = tvRevealCanvas(), cell = _gridCell();
   for (const e of effects) {
     const inst = _fxInstances.get(e.id);
     if (!inst || (inst.fogReveal === reveal && inst.fogKey === inst.geomKey && inst.fogCell === cell)) continue;
+    const k = reveal && reveal.change, b = inst.fogBox, last = inst.fogReveal, same = inst.fogKey === inst.geomKey && inst.fogCell === cell;
     inst.fogReveal = reveal; inst.fogKey = inst.geomKey; inst.fogCell = cell;
-    _applyFxFog(inst, e, reveal);
+    const kept = same && b && k && last && last.gen === reveal.gen - 1 && (k[2] <= b[0] || b[2] <= k[0] || k[3] <= b[1] || b[3] <= k[1]);
+    if (!kept) _applyFxFog(inst, e, reveal);
   }
 }
 
@@ -475,7 +475,7 @@ function pumpEffects() {
     _fxLayerRef = pixiEffectsLayer;
     _effectSpritesDirty = true;
   }
-  if (_effectSpritesDirty) _syncFxInstances();
+  if (_effectSpritesDirty || _fxCellSeen !== _gridCell()) _syncFxInstances();
   if (!_fxInstances.size) return;
   if (isPlayer) _pumpFxFog();
 

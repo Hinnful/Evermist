@@ -16,7 +16,8 @@ const CB_ICON_X = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" s
 
 let _cbSaveTimer = null;
 let _cbSaveFailed = false;
-let _cbDiskOpen = null;   // the fight whose rows CB_KEY holds on disk
+let _cbFullDue = false;   // a pending save may carry a bestiary edit
+let _cbDisk = { seen: new Map(), sig: null };   // what the last save left on disk (combatSaveTexts)
 
 function cbZoom() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1.2;
@@ -24,17 +25,22 @@ function cbZoom() {
 
 // ── Saving ───────────────────────────────────────────────────────────────────
 
-// `quiet`: the caller reports a failure itself, and later saves still get their own dialog.
-function cbSave(quiet) {
+// `quiet`: the caller reports a failure itself, and later saves still get their own dialog. `rowsOnly`: the caller
+// changed fight rows and nothing in the bestiary, so the save neither looks at nor rewrites it.
+function cbSave(quiet, rowsOnly) {
   clearTimeout(_cbSaveTimer);
   _cbSaveTimer = null;
+  const rows = rowsOnly && !_cbFullDue;
+  _cbFullDue = false;
   try {
-    const p = combatSavedParts(combatStampEdits(cbState, Date.now()));
-    // Two keys cannot be written as one: after a switch the list goes first with the open fight's rows in it too.
-    if (_cbDiskOpen !== cbState.openId) localStorage.setItem(CB_FIGHTS_KEY, JSON.stringify(p.moving));
-    localStorage.setItem(CB_KEY, JSON.stringify(p.combat));
-    _cbDiskOpen = cbState.openId;
-    localStorage.setItem(CB_FIGHTS_KEY, JSON.stringify(p.fights)); syncNoteLocal(CB_KEY); syncNoteLocal(CB_FIGHTS_KEY);
+    const w = combatSaveTexts(cbState, Date.now(), _cbDisk, rows);
+    // The list goes first: it holds the open fight's rows, so a failed bestiary write after it loses no row.
+    if (w.combat === null) { localStorage.setItem(CB_FIGHTS_KEY, w.list); syncNoteLocal(CB_FIGHTS_KEY); return true; }
+    _cbDisk.sig = null;   // `seen` already counts the blocks as saved: a failed write must force the next one
+    localStorage.setItem(CB_FIGHTS_KEY, w.list);
+    localStorage.setItem(CB_KEY, w.combat);
+    _cbDisk.sig = w.sig;
+    syncNoteLocal(CB_KEY); syncNoteLocal(CB_FIGHTS_KEY);
     return true;
   } catch (err) {
     if (quiet) return false;
@@ -45,9 +51,10 @@ function cbSave(quiet) {
     return false;
   }
 }
-function cbSaveSoon() {
+function cbSaveSoon(rowsOnly) {
   clearTimeout(_cbSaveTimer);
-  _cbSaveTimer = setTimeout(cbSave, 400);
+  if (!rowsOnly) _cbFullDue = true;
+  _cbSaveTimer = setTimeout(() => cbSave(false, true), 400);
 }
 for (const e of ['beforeunload', 'pagehide']) window.addEventListener(e, () => { if (_cbSaveTimer) cbSave(true); });   // no timer fires while closing
 
@@ -59,10 +66,10 @@ function _cbRead(key) {
 }
 
 function _cbLoad() {
-  const read = _cbRead(CB_KEY), d = read || {};
-  cbState = Object.assign({ rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {}, nextId: d.nextId || 1, edits: d.edits },
-    combatFightsFrom(_cbRead(CB_FIGHTS_KEY), combatFightId, d.openId));
-  _cbDiskOpen = d.openId || cbState.openId;
+  const read = _cbRead(CB_KEY), d = read || {}, list = _cbRead(CB_FIGHTS_KEY);
+  cbState = Object.assign({ rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {}, nextId: d.nextId || 1, edits: combatEditsFrom(d.edits, list && list.edits) },
+    combatFightsFrom(list, combatFightId, d.openId));
+  _cbDisk = { seen: new Map(), sig: null };
   // Entries imported before statBlockJoinHp read a split HP as its first half.
   const copies = cbState.fights.flatMap(f => combatFightRows(cbState, f)).map(r => r.sb).filter(Boolean);
   for (const b of Object.values(cbState.blocks).concat(copies)) b.hp = statBlockJoinHp(b.hp);
@@ -292,7 +299,7 @@ function _cbDragRow(rowEl) {
         const dest = _cbRowOf(target);
         cbState.rows = cbState.rows.filter(x => x !== moving);
         cbState.rows.splice(cbState.rows.indexOf(dest) + (below ? 1 : 0), 0, moving);
-        cbSave();
+        cbSave(false, true);
       }
       cbRender();
     });
@@ -514,7 +521,7 @@ function initCombatTracker() {
       const hp = combatRowHpState(combatFirstNum(sb.hp), r.hp), rowEl = e.target.closest('.cb-row');
       e.target.nextElementSibling.innerHTML = _cbSumHtml(hp.value);
       rowEl.classList.remove('low', 'dead');
-      if (_cbHpClass(hp)) rowEl.classList.add(_cbHpClass(hp));
+      if (_cbHpClass(r, hp)) rowEl.classList.add(_cbHpClass(r, hp));
       cbHpWiden(e.target);
     }
     if (f === 'ac') { sb.ac = combatSetFirstNum(sb.ac, r.ac.trim()); _cbRowEdited(r, 'ac'); }
@@ -523,7 +530,7 @@ function initCombatTracker() {
       _cbRowEdited(r, 'name');
       _cbSuggest(e.target, r);
     }
-    cbSaveSoon(); cbSortRefresh();
+    cbSaveSoon(true); cbSortRefresh();
   });
   list.addEventListener('focusin', e => {
     if (e.target.dataset.f !== 'hp') return;
@@ -559,12 +566,12 @@ function initCombatTracker() {
       cbHeadRefresh();
       // A row that leaves the Defeated line moves at once, and the field the DM moved to keeps the focus.
       if (revived) {
-        cbSave();
+        cbSave(false, true);
         _cbRenderKeepFocus(e.relatedTarget);
         return;
       }
     }
-    cbSave();
+    cbSave(false, true);
     setTimeout(() => { if (!list.contains(document.activeElement)) cbRender(); });
   });
   list.addEventListener('mousedown', e => {

@@ -67,31 +67,7 @@ function lerpHex(fromHex, toHex, t) {
   return out;
 }
 
-// A raw scene record plus caller-supplied defaults into a typed settings object. No DOM, no
-// globals, no side effects.
-function parseSceneFogSettings(scene, defaults) {
-  const fs  = scene && scene.fogSettings;
-  const hex   = (fs && fs.pickedHex)        ? fs.pickedHex  : defaults.hex;
-  const alpha = (fs && fs.tintAlpha != null) ? fs.tintAlpha  : defaults.alpha;
-  const a  = (fs && fs.anim) ? fs.anim : {};
-  const D  = defaults.anim;
-  const num = (v, def) => (typeof v === 'number' && isFinite(v)) ? v : def;
-  return {
-    hex,
-    alpha,
-    anim: {
-      enabled: (typeof a.enabled === 'boolean') ? a.enabled : D.enabled,
-      speed:   num(a.speed,   D.speed),
-      drift:   num(a.drift,   D.drift),
-      morph:   num(a.morph,   D.morph),
-      warpStr: num(a.warpStr, D.warpStr),
-      warpRad: num(a.warpRad, D.warpRad),
-      pulse:   num(a.pulse,   D.pulse),
-    },
-  };
-}
-
 // ─── Node.js export guard (unit tests only) ──────────────────────────────────
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { _hexToHsl, _hslToHex, deriveFogColors, lerpHex, parseSceneFogSettings };
+  module.exports = { _hexToHsl, _hslToHex, deriveFogColors, lerpHex };
 }

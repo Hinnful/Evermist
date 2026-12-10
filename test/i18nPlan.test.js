@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { i18nLookup, i18nFill, i18nPluralForm } = require('../src/i18n/i18nPlan');
+const { i18nLookup, i18nFill, i18nPluralForm, i18nPlural } = require('../src/i18n/i18nPlan');
 
 describe('i18nLookup', () => {
   const dict = { 'Reveal': 'Открыть' };
@@ -23,3 +23,16 @@ describe('i18nPluralForm', () => {
   });
 });
 
+
+// A third language is a dictionary, never another "is it Russian" branch.
+describe('i18nPlural', () => {
+  const de = { '{n} map': { one: '{n} Karte', other: '{n} Karten' } };
+  it('takes the plural forms of any language with a dictionary', () => {
+    assert.deepEqual([1, 3].map(n => i18nPlural('de', de, n, '{n} map', '{n} maps')), ['1 Karte', '3 Karten']);
+  });
+  it('keeps English with no dictionary, Russian with its own', () => {
+    assert.equal(i18nPlural('en', null, 3, '{n} map', '{n} maps'), '3 maps');
+    const ru = { '{n} map': { one: '{n} карта', few: '{n} карты', many: '{n} карт' } };
+    assert.deepEqual([1, 3, 5, 1.5].map(n => i18nPlural('ru', ru, n, '{n} map', '{n} maps')), ['1 карта', '3 карты', '5 карт', '1.5 карты']);
+  });
+});

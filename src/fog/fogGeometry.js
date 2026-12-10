@@ -625,6 +625,32 @@ function scaledRadius(base, sizeScale) {
   return Math.max(1, base * sizeScale);
 }
 
+// ─── Dirty region ─────────────────────────────────────────────────────────────
+// Boxes are { x0, y0, x1, y1 } in fog px, x1/y1 exclusive. `before`/`after` list each room as { id, sig, box } in
+// polygons order: what the last build drew and what the next one will. The answer is the box to repaint (null:
+// nothing changed), or `full` when no region can be trusted: an unknown last build, a repeated id or a new order.
+const fogBoxJoin = (a, b) => (!a ? b : !b ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
+const fogBoxesMeet = (a, b, g) => !!a && !!b && a.x0 - g < b.x1 && b.x0 - g < a.x1 && a.y0 - g < b.y1 && b.y0 - g < a.y1;
+function fogDirtyRegion(before, after, grow, w, h) {
+  if (!before) return { full: true };
+  const was = new Map(before.map(r => [r.id, r])), now = new Map(after.map(r => [r.id, r]));
+  if (was.size !== before.length || now.size !== after.length) return { full: true };
+  const kept = list => list.filter(r => was.has(r.id) && now.has(r.id)).map(r => r.id).join(',');
+  if (kept(before) !== kept(after)) return { full: true };
+  let dirty = null;
+  for (const r of before) if (!now.has(r.id)) dirty = fogBoxJoin(dirty, r.box);
+  for (const r of after) {
+    const old = was.get(r.id);
+    if (!old) dirty = fogBoxJoin(dirty, r.box);
+    else if (old.sig !== r.sig) dirty = fogBoxJoin(fogBoxJoin(dirty, old.box), r.box);
+  }
+  if (!dirty) return { rect: null };
+  let rect = dirty;   // a room touching the change repaints whole: its shared walls and doors read the rooms beside it
+  for (const r of after) if (fogBoxesMeet(r.box, dirty, grow)) rect = fogBoxJoin(rect, r.box);
+  rect = { x0: Math.max(0, rect.x0), y0: Math.max(0, rect.y0), x1: Math.min(w, rect.x1), y1: Math.min(h, rect.y1) };
+  return { rect: rect.x1 > rect.x0 && rect.y1 > rect.y0 ? rect : null };
+}
+
 // ─── Fog animation math ────────────────────────────────────────────────────────
 // Wrap a drift offset into [0, tile) so cloud tiling repeats seamlessly.
 function wrapOffset(v, tile) {
@@ -718,6 +744,7 @@ if (typeof module !== 'undefined' && module.exports) {
     CIRCLE_TOOL_SEGS,
     fogSizeScale,
     scaledRadius,
+    fogDirtyRegion, fogBoxesMeet,
     wrapOffset,
     pulseAlpha,
     cloudBlendIndices,

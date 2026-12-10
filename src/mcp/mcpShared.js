@@ -41,6 +41,11 @@ function _mcpHolder(id) {
   return panesActive ? paneColumnOf(id) : null;
 }
 
+// Whether the DM holds the scene or is opening it: what a call that would take it away refuses.
+function _mcpDmHas(id) {
+  return !!_mcpHolder(id) || !!(sceneOpening && sceneOpening.id === id);
+}
+
 function _mcpRooms(polys) {
   return roomHeads(polys || []).filter(p => p.name || p.desc).map(p => ({ name: p.name || null, notes: p.desc || '' }));
 }

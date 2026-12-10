@@ -81,7 +81,7 @@ function doorLightQuads() {
 
 // The fade snapshots the old fog, so it starts before the rebuild. Removing a door closes fog.
 function commitDoorChange(closes) {
-  startFogTransition(closes);
+  startFogTransition();
   rebuildFogFromPolygons();
   rebuildFogEffect();
   fogDirty = true;

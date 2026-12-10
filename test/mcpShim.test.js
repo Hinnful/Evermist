@@ -132,6 +132,80 @@ describe('mcpShim', () => {
 
 });
 
+describe('the calls the bridge is still working on', () => {
+  // Loaded as main loads it, or it serves this test's stdin and the run never ends.
+  process.type = 'browser';
+  const { runningCalls } = require('../electron/mcpShim.js');
+  delete process.type;
+  it('refuses a same slow call while one runs, with how far it has come, and lets it through once done', () => {
+    const r = runningCalls();
+    r.start(1, 'create_scene', { path: '/maps', place: 'Cave' }, true);
+    r.progress(1, 3, 10);
+    assert.match(r.busy('create_scene', { place: 'Cave', path: '/maps' }), /Still working on it - 3 of 10 done.*list_campaign/);
+    assert.equal(r.busy('create_scene', { path: '/other' }), '');
+    r.end(1);
+    assert.equal(r.busy('create_scene', { path: '/maps', place: 'Cave' }), '');
+  });
+  it('answers an overdue call as work going on, and refuses a quick tool\'s repeat only once it is overdue', () => {
+    const r = runningCalls();
+    r.start(2, 'list_campaign', {}, false);
+    assert.equal(r.busy('list_campaign', {}), '');
+    assert.match(r.overdue(2), /goes on in Evermist and has not failed/);
+    assert.match(r.busy('list_campaign', {}), /Still working on it/);
+  });
+  it('keeps the unseen app awake while a call runs, past the bridge\'s wait, and starts the idle clock when the last ends', () => {
+    let t = 1000;
+    const r = runningCalls(() => t);
+    r.start(3, 'create_scene', { path: '/maps' }, true);
+    r.overdue(3);
+    t += 20 * 60 * 1000;
+    assert.equal(r.activeAt(), t);
+    r.end(3);
+    const ended = t;
+    t += 60000;
+    assert.equal(r.activeAt(), ended);
+  });
+});
+
+describe('a call with no DM window', () => {
+  process.type = 'browser';
+  const { callRoute } = require('../electron/mcpShim.js');
+  delete process.type;
+  it('opens one unseen when the app runs windowless (a Mac with its window closed), and waits on one still loading', () => {
+    assert.equal(callRoute(false, false), 'open');
+    assert.equal(callRoute(true, false), 'wait');
+    assert.equal(callRoute(true, true), 'ask');
+  });
+});
+
+// mcpShim.js ships alone inside the Claude extension, so its lists are kept by hand against the DM window's.
+describe('the tool lists agree', () => {
+  process.type = 'browser';
+  const { TOOLS, SLOW } = require('../electron/mcpShim.js');
+  delete process.type;
+  const dir = path.join(__dirname, '..', 'src', 'mcp');
+  const maps = new Map();
+  for (const f of fs.readdirSync(dir)) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const m of src.matchAll(/^const (MCP_\w+_TOOLS) = \{([^}]*)\}/gm)) maps.set(m[1], [...m[2].matchAll(/(\w+)\s*:/g)].map(x => x[1]));
+  }
+  const shim = TOOLS.map(t => t.name);
+  it('every map of handlers is merged into the dispatcher', () => {
+    const merged = fs.readFileSync(path.join(dir, 'mcpTools.js'), 'utf8').match(/const MCP_TOOLS = Object\.assign\(\{\}, ([^)]*)\)/)[1].split(/,\s*/);
+    assert.deepEqual([...maps.keys()].filter(k => !merged.includes(k)), []);
+    assert.deepEqual(merged.filter(k => !maps.has(k)), []);
+  });
+  it('every tool Claude sees has a handler in the DM window, and every handler is a tool Claude sees', () => {
+    const handlers = [...maps.values()].flat();
+    assert.ok(shim.length > 50 && handlers.length > 50);
+    assert.deepEqual(shim.filter(n => !handlers.includes(n)), []);
+    assert.deepEqual(handlers.filter(n => !shim.includes(n)), []);
+  });
+  it('the slow set names only real tools', () => {
+    assert.deepEqual([...SLOW].filter(n => !shim.includes(n)), []);
+  });
+});
+
 describe('mcpShim session env', () => {
   // Loaded as Evermist's main process loads it, or it serves this test's stdin and the run never ends.
   process.type = 'browser';

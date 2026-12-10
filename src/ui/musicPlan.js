@@ -83,12 +83,6 @@ function fadeLevel(phase) {
   return Math.sin(p * Math.PI / 2);
 }
 
-// The inverse, so a fade reversed part-way resumes from where it is instead of jumping.
-function fadePhase(level) {
-  const v = Math.min(1, Math.max(0, Number(level) || 0));
-  return Math.asin(v) / (Math.PI / 2);
-}
-
 // yt-dlp versions are dates (2026.08.19), so a plain string compare orders them. Anything that
 // does not look like one answers false rather than offering an update nobody can trust.
 function ytdlpOutdated(current, latest) {
@@ -128,10 +122,21 @@ function uniqueMusicName(name, taken) {
   }
 }
 
+// What a link pasted while a download runs adds to its queue: the tracks not in the library and not listed yet.
+function musicQueueMore(listed, found) {
+  const seen = new Set((listed || []).map(e => e.id));
+  return (found || []).filter(e => !e.have && !seen.has(e.id) && seen.add(e.id));
+}
+
+// The tracks of a whole run that failed, by the name its row shows.
+function musicFailedTitles(batch) {
+  return (batch || []).filter(e => e.failed).map(e => e.title || e.id);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     parseMusicUrl, videoIdFromFileName, displayName, filterTracks,
-    fadeLevel, fadePhase, ytdlpOutdated, formatDuration, formatBytes,
-    uniqueMusicName,
+    fadeLevel, ytdlpOutdated, formatDuration, formatBytes,
+    uniqueMusicName, musicQueueMore, musicFailedTitles,
   };
 }

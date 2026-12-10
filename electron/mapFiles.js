@@ -5,6 +5,7 @@
 const fs = require('fs');
 const { app, ipcMain } = require('electron');
 const { findMapFiles, listMapFolder, readMapFiles } = require('./mapScan.js');
+const { vttCompactPlanText } = require('../src/rooms/vttPlan.js');
 
 const MAX_BESTIARY_BYTES = 20 * 1024 * 1024;
 const FOLDERS = ['downloads', 'desktop', 'documents', 'pictures'];
@@ -32,7 +33,8 @@ const PREP_FILES = {
   module: { re: /\.(txt|md|pdf)$/i, max: 20, what: 'module text (.txt, .md or .pdf)' },
 };
 
-// A floor plan or a module's text, as bytes. A PDF answers { pdf: true } and is read from its path (pdfText.js).
+// A floor plan or a module's text, as bytes. A PDF answers { pdf: true } and is read from its path (pdfText.js). A floor
+// plan crosses compact, without the image a Universal VTT file embeds.
 async function readPrepFile(p, kind) {
   const k = PREP_FILES[kind];
   if (!k || typeof p !== 'string' || !k.re.test(p)) return { error: 'Only ' + (k ? k.what : 'a known file') + ' can be read here.' };
@@ -41,7 +43,8 @@ async function readPrepFile(p, kind) {
     if (!st.isFile()) return { error: 'There is no file at "' + p + '".' };
     if (/\.pdf$/i.test(p)) return { pdf: true };
     if (st.size > k.max * 1024 * 1024) return { error: 'That file is over ' + k.max + ' MB, too big for ' + k.what + '.' };
-    return { bytes: await fs.promises.readFile(p) };
+    const bytes = await fs.promises.readFile(p);
+    return { bytes: kind === 'plan' ? Buffer.from(vttCompactPlanText(bytes.toString('utf8'))) : bytes };
   } catch { return { error: 'There is no file at "' + p + '".' }; }
 }
 
@@ -50,7 +53,12 @@ function register() {
   ipcMain.handle('find-map-files', (_event, query) => findMapFiles(roots(), { query: typeof query === 'string' ? query : '' }).catch(() => []));
   ipcMain.handle('read-bestiary-file', (_event, p) => readBestiaryFile(p));
   ipcMain.handle('list-map-folder', (_event, p) => (typeof p === 'string' && p ? listMapFolder(p) : { files: [], skipped: [], error: 'A path is needed.' }));
-  ipcMain.handle('read-map-files', (_event, p, opts) => (typeof p === 'string' && p ? readMapFiles(p, opts && typeof opts === 'object' ? opts : undefined) : { files: [], skipped: [], error: 'A path is needed.' }));
+  // `list: true` answers the listing alone, with its `only` and `maxMB`, so a caller reads the files one per call after.
+  ipcMain.handle('read-map-files', (_event, p, opts) => {
+    if (typeof p !== 'string' || !p) return { files: [], skipped: [], error: 'A path is needed.' };
+    const o = opts && typeof opts === 'object' ? opts : undefined;
+    return o && o.list ? listMapFolder(p, o) : readMapFiles(p, o);
+  });
 }
 
 module.exports = { register };

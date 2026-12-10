@@ -8,7 +8,7 @@ const e = (kind, name, text, id) => ({ key: kind + ':' + (id || name), kind, nam
 describe('spSearch', () => {
   it('shows a result once however often it is listed', () => {
     const f = F.spSearch('inn', [e('map', 'Inn', '', 'a'), e('map', 'Inn', '', 'a')]);
-    assert.equal(F.spFlat(f).length, 1);
+    assert.equal(f.groups.flatMap(g => g.rows).length, 1);
   });
 });
 

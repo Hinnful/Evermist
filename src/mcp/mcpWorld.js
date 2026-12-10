@@ -31,6 +31,19 @@ function _mcpList() {
 
 function _mcpWorldRefresh() { if (worldMapOpen) worldMapRefresh(); else refreshRoomPanel(); }
 
+// Claude's Campaign change is one step on the DM's Ctrl+Z too (worldUndo.js). Its undo is refused, and the step kept,
+// once what it touched has changed since, as a map's is (mcpMapEdit.js).
+function mcpWorldKeep(step) {
+  if (!worldStepChanged(step)) return;
+  throw Object.assign(new Error('Not undone: the Campaign has changed there since Claude\'s change, and undoing it would erase that too.'), { mcpKeep: true });
+}
+
+function mcpWorldUndo(step) {
+  mcpWorldKeep(step);
+  worldStepRevert(step);
+  _mcpWorldRefresh();
+}
+
 function _mcpTaken() {
   const rects = worldPlaceRecords().map(r => wmPolyBounds(wmOutline(r)));
   for (const s of allScenes) if (wmCleanPos(s.worldPos)) rects.push(wmCardRect(s.worldPos));
@@ -45,13 +58,14 @@ async function _mcpCreatePlace(args) {
   const notes = linked.text.trim();
   if (notes.length > _mcpCap()) return _mcpNo('Nothing was created: the notes pass ' + _mcpCap() + ' characters.');
   const r = mcpFreeRect(_mcpTaken());
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   const name = addGroup(want);
   worldPlaceSet(name, { vertices: wmRectShape(r.x, r.y, r.x + r.w, r.y + r.h) });
   worldAssignAll();
   if (notes) notesPlaceSet(name, notes);
+  const step = worldStepEnd(w);
   _mcpWorldRefresh();
-  return mcpDone('created the group "' + name + '"', async () => { worldSnapshotPut(snap); forgetGroup(name); _mcpWorldRefresh(); },
+  return mcpDone('created the group "' + name + '"', async () => mcpWorldUndo(step),
     'Created the group "' + name + '" in an empty spot on the Campaign' + (notes ? ', with its notes' : '') + '.' + linked.say + ' The DM can drag it into position. The group holds no maps yet: it gets them when the DM or Claude adds maps into it.');
 }
 
@@ -67,9 +81,11 @@ function _mcpRenamePlace(args) {
   const to = sanitizeGroupName(args.newName);
   if (!to) return _mcpNo('A group needs a name.');
   if (to !== p.name && _mcpPlaceName(to)) return _mcpNo('A group called "' + to + '" already exists.');
+  const w = worldStepBegin();
   const now = renameGroup(p.name, to);
+  const step = worldStepEnd(w);
   _mcpWorldRefresh();
-  return mcpDone('renamed the group "' + p.name + '" to "' + now + '"', async () => { renameGroup(now, p.name); _mcpWorldRefresh(); },
+  return mcpDone('renamed the group "' + p.name + '" to "' + now + '"', async () => mcpWorldUndo(step),
     'Renamed the group "' + p.name + '" to "' + now + '". Its notes, maps and roads came with it.');
 }
 
@@ -81,11 +97,12 @@ function _mcpReshapePlace(args) {
   if (args.outline !== undefined) return _mcpReshapeOutline(p.name, args.outline);
   const r = mcpRectArg(args);
   if (!r) return _mcpNo('x, y, w and h are needed, in Campaign units, at least ' + MCP_PLACE_MIN_W + ' wide and ' + MCP_PLACE_MIN_H + ' high, or an outline of at least 3 points. list_campaign shows each group\'s bounds.');
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   worldPlaceSet(p.name, { vertices: wmRectShape(r.x, r.y, r.x + r.w, r.y + r.h) });
   worldReconcile();
+  const step = worldStepEnd(w);
   _mcpWorldRefresh();
-  return mcpDone('reshaped the group "' + p.name + '"', async () => { worldSnapshotPut(snap); _mcpWorldRefresh(); },
+  return mcpDone('reshaped the group "' + p.name + '"', async () => mcpWorldUndo(step),
     'The group "' + p.name + '" is now a rectangle at ' + r.x + ',' + r.y + ', ' + r.w + ' by ' + r.h + '. Maps in it were pulled inside; a map whose card now lies in another group or none was filed there.');
 }
 
@@ -94,12 +111,13 @@ function _mcpReshapeOutline(name, raw) {
   const o = mcpOutlineArg(raw);
   if (o.error) return _mcpNo(o.error);
   const held = allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => s.id);
-  const snap = worldSnapshotTake();
+  const w = worldStepBegin();
   worldPlaceSet(name, { vertices: o.points });
   worldAssignAll();
+  const step = worldStepEnd(w);
   const left = held.map(id => allScenes.find(s => s.id === id)).filter(s => s && sanitizeGroupName(s.group) !== name);
   _mcpWorldRefresh();
-  return mcpDone('reshaped the group "' + name + '"', async () => { worldSnapshotPut(snap); _mcpWorldRefresh(); },
+  return mcpDone('reshaped the group "' + name + '"', async () => mcpWorldUndo(step),
     'The group "' + name + '" now has an outline of ' + o.points.length + ' points.' + (left.length
       ? ' These maps no longer fit wholly inside and left it: ' + left.map(s => '"' + s.name + '"' + (s.group ? ' (now in "' + s.group + '")' : ' (now in no group)')).join(', ') + '.'
       : ' Every map in it still fits.'));
@@ -110,17 +128,18 @@ function _mcpDeletePlace(args) {
   if (p.error) return _mcpNo(p.error);
   const kept = allScenes.filter(s => sanitizeGroupName(s.group) === p.name);
   if (args.confirmed !== true) return _mcpOk(mcpWouldDelete('place', { name: p.name, notes: notesPlaceGet(p.name).length, maps: kept.length }));
-  const snap = worldSnapshotTake(), notes = notesPlaceGet(p.name);
+  const w = worldStepBegin(), notes = notesPlaceGet(p.name);
   forgetGroup(p.name);
   worldShapeDelete(p.name);
   notesPlaceSet(p.name, '');
   for (const s of kept) worldSceneSet(s.id, { group: '' });
+  const step = worldStepEnd(w);
   sceneListChanged();
   _mcpWorldRefresh();
   return mcpDone('deleted the group "' + p.name + '"', async () => {
-    worldSnapshotPut(snap);
+    mcpWorldUndo(step);
     if (!knownGroupNames().includes(p.name)) addGroup(p.name);
-    // A group with no outline is not in the snapshot's notes (worldPlaces.js), so its own are put back here.
+    // A group with no outline is not in the step (worldUndo.js), so its own notes are put back here.
     if (notes && !notesPlaceGet(p.name)) notesPlaceSet(p.name, notes);
     sceneListChanged();
     _mcpWorldRefresh();

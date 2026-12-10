@@ -29,8 +29,8 @@ describe('initiativeSlots', () => {
     assert.deepEqual(s, [{ n: 1, name: 'X' }, { n: 2, name: 'Y' }, { n: 3, count: 1 }]);
   });
 
-  it('leaves off an enemy at 0 HP or below', () => {
-    const s = initiativeSlots([foe('a', 20, '- 7', 7), ally('X', 19), foe('b', 18, '12 - 12'), foe('c', 17, '- 3', 7)]);
+  it('leaves off an enemy at 0 HP or below its max', () => {
+    const s = initiativeSlots([foe('a', 20, '- 7', 7), ally('X', 19), foe('c', 17, '- 3', 7)]);
     assert.deepEqual(s, [{ n: 1, name: 'X' }, { n: 2, count: 1 }]);
   });
 
@@ -46,6 +46,18 @@ describe('initiativeSlots', () => {
 
   it('reads a row with no side as an enemy', () => {
     assert.deepEqual(initiativeSlots([{ name: 'Wolf', init: '4' }]), [{ n: 1, count: 1 }]);
+  });
+
+  it('leaves off an ally until it has a name, and closes the gap it would leave', () => {
+    const s = initiativeSlots([foe('a', 20), ally('  ', 15), foe('b', 10)]);
+    assert.deepEqual(s, [{ n: 1, count: 2 }]);
+  });
+
+  it('shows the name an ally had on focus while its Name field is being typed in', () => {
+    const rows = [Object.assign(ally('Gan', 15), { id: 7 }), Object.assign(ally('Lira', 9), { id: 8 })];
+    assert.deepEqual(initiativeSlots(rows, { id: 7, name: '' }), [{ n: 1, name: 'Lira' }]);
+    assert.deepEqual(initiativeSlots(rows, { id: 7, name: 'Gandalf' }), [{ n: 1, name: 'Gandalf' }, { n: 2, name: 'Lira' }]);
+    assert.deepEqual(initiativeSlots(rows), [{ n: 1, name: 'Gan' }, { n: 2, name: 'Lira' }]);
   });
 
   it('does not change the rows it reads', () => {

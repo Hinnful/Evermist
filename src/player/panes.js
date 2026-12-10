@@ -61,7 +61,7 @@ window.paneView = {
   get playerIsFullscreen() { return playerIsFullscreen; },
   get minimapView()       { return minimapView; },
   get tvFit()             { return tvFit; },
-  get playerUnsent()      { return playerUnsent; },
+  get playerUnsent()      { return tvUnsent(); },
   get gridCalArmed()      { return gridCalArmed; },
   get lightsHidden()      { return lightsHidden; },
   get planLights()        { return planLightCount(); },
@@ -288,8 +288,9 @@ async function _exitPanes(keepSceneId) {
   if (keepSceneId) await switchScene(keepSceneId).catch(console.error);
   if (hadPlayer) {
     playerWindow = null;
+    tvSentForget();   // the halves showed what the TV had since; the map this brings waits for Send
     // Manual: leaving Two maps is not a Send either. The TV keeps its fog until Send brings this map.
-    if (!autoSync) { tvWait.scene = true; playerUnsent = true; }
+    if (!autoSync) tvHold('scene');
     revealPlayerWindow();
   }
 }
@@ -390,7 +391,8 @@ function initPanes() {
     // Calibration ends inside the column (Done, Esc, a tool), so only its report puts the DM's pane back.
     if (msg.type === 'pane-calibrate') { paneCalibrateReported(!!msg.on); return; }
     // A grid change made inside a column; the next dock nudge pushes a whole config, so it starts from this one.
-    if (msg.type === 'pane-grid-changed') { if (msg.pane === panesSelected) paneAdoptSelectedSettings(); return; }
+    // The floor plan and lights report the same way, when a forwarded load, removal or toggle has landed (controlPanel.js).
+    if (msg.type === 'pane-grid-changed' || msg.type === 'pane-settings-changed') { if (msg.pane === panesSelected) paneAdoptSelectedSettings(); return; }
     if (msg.type === 'pane-saved') { searchStale(msg.sceneId); return; }
     if (msg.type === 'pane-scene-result') {
       p.sceneId = msg.sceneId || null;

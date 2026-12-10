@@ -6,6 +6,12 @@
 // ⚠ listScenes() returns lightweight metadata only, over a cursor, so the heavy map Blobs are never
 // pulled into the JS heap during a listing. IDB Blobs are lazy until read.
 
+// A map's entry in `allScenes`, the card the Campaign and the map list draw. ⚠ EVERY WRITER OF allScenes BUILDS ITS
+// ENTRY HERE, so a field the card gains reaches every path in.
+function sceneMetaOf(rec) {
+  return { id: rec.id, name: rec.name, group: rec.group || '', thumbnail: rec.thumbnail, sortOrder: rec.sortOrder, createdAt: rec.createdAt, mapType: rec.mapType, worldPos: rec.worldPos };
+}
+
 const sceneStore = (() => {
   const DB_NAME    = 'evermist';
   const DB_VERSION = 1;
@@ -68,18 +74,23 @@ const sceneStore = (() => {
 
   // ⚠ STAMPS BY DIFF against the stored record, in the same transaction, so every save path times its
   // own edits. An import writes with putScene, which keeps the times that arrive.
+  // ⚠ A RECORD THAT IS GONE STAYS GONE unless `create`: a save of a map deleted under it would put it back
+  // beside its Trash entry, and the start-up reconcile then purges that entry with the map's only video file.
   function saveScene(scene, opts) {
-    const fogEdited = !!(opts && opts.fogEdited);
+    const fogEdited = !!(opts && opts.fogEdited), create = !!(opts && opts.create);
     return new Promise((resolve, reject) => {
       const { tx, store } = getTx('readwrite');
       const req = store.get(scene.id);
+      let wrote = false;
       req.onerror = e => reject(e.target.error);
       req.onsuccess = e => {
         const stored = e.target.result;
+        if (!stored && !create) return;
         scene.edits = esStamp(stored ? esSnapshot(stored) : null, scene, Date.now(), fogEdited);
         store.put(scene);
+        wrote = true;
       };
-      tx.oncomplete = () => { searchStale(scene.id); _syncNote(scene); resolve(); };
+      tx.oncomplete = () => { if (wrote) { searchStale(scene.id); _syncNote(scene); } resolve(); };
       tx.onabort    = e => reject(_writeFailed(e.target.error));
     });
   }
@@ -130,6 +141,32 @@ const sceneStore = (() => {
     });
   }
 
+  // A record written from the one stored at the write, in the same transaction, so a save cannot land between the read
+  // and the write and be overwritten. `build(stored)` answers the record to write, or null to write nothing; no record
+  // stored writes nothing. Resolves the record written, or null. Times arrive with the record, as with putScene.
+  // ⚠ build IS SYNCHRONOUS: an await inside it lets the transaction commit before the put.
+  function mergeScene(id, build) {
+    return new Promise((resolve, reject) => {
+      const { tx, store } = getTx('readwrite');
+      const req = store.get(id);
+      let rec = null, failed = null;
+      req.onerror = e => reject(e.target.error);
+      req.onsuccess = e => {
+        const stored = e.target.result;
+        if (!stored) return;
+        // A throw here would abort the transaction and read as a failed disk write.
+        try { rec = build(stored) || null; } catch (err) { failed = err; return; }
+        if (rec) store.put(rec);
+      };
+      tx.oncomplete = () => {
+        if (failed) { reject(failed); return; }
+        if (rec) { searchStale(id); _syncNote(rec); }
+        resolve(rec);
+      };
+      tx.onabort    = e => reject(_writeFailed(e.target.error));
+    });
+  }
+
   async function deleteScene(id) {
     const { store } = getTx('readwrite');
     await idbWrite(store.delete(id));
@@ -147,8 +184,7 @@ const sceneStore = (() => {
       req.onsuccess = e => {
         const cursor = e.target.result;
         if (!cursor) { resolve(results); return; }
-        const { id, name, group, thumbnail, sortOrder, createdAt, mapType, worldPos } = cursor.value;
-        results.push({ id, name, group: group || '', thumbnail, sortOrder, createdAt, mapType, worldPos });
+        results.push(sceneMetaOf(cursor.value));
         cursor.continue();
       };
       req.onerror = e => reject(e.target.error);
@@ -169,5 +205,5 @@ const sceneStore = (() => {
     });
   }
 
-  return { initSceneDB, saveScene, putScene, updateScene, loadScene, deleteScene, listScenes, eachRecord };
+  return { initSceneDB, saveScene, putScene, mergeScene, updateScene, loadScene, deleteScene, listScenes, eachRecord };
 })();

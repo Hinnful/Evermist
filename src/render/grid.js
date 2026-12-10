@@ -100,9 +100,17 @@ function renderGrid(vp) {
   // Calibration hides it instead: the old grid over the map art is what the DM is not aiming at,
   // and the shape draws its own cells.
   if (gridCalArmed) return;
-  if (!gridEnabled && shape !== 'door') return;
+  if (!gridEnabled && (shape !== 'door' || playersViewOn)) return;
   drawGridLines(gridCtx, vp);
   drawEffectGridGlow(gridCtx, vp);
+  // Held H shows the TV, whose grid lies under the fog: this canvas is over it, so the clouds' cover is cut out.
+  if (playersViewOn && fogBlurCanvas) {
+    const scale = vp.dstW / vp.srcW;
+    gridCtx.save();
+    gridCtx.globalCompositeOperation = 'destination-out';
+    gridCtx.drawImage(fogBlurCanvas, vp.dstX - vp.srcX * scale, vp.dstY - vp.srcY * scale, mapWidth * scale, mapHeight * scale);
+    gridCtx.restore();
+  }
 }
 
 // Edge squares: the grid relit in each effect's and light's own colour, bright at its edge and gone within one
@@ -119,17 +127,19 @@ function drawEffectGridGlow(ctx, vp) {
   }
   // Every light as one union, as lights.js draws their glow; lightPolys is what both screens hold.
   if (typeof lightPolys !== 'undefined' && lightPolys.length) {
-    items.push({ key: lightPolys, color: LIGHT_RGB, reveal: tvRevealCanvas(),
+    items.push({ key: lightPolys, color: LIGHT_RGB,
       shapes: lightPolys.map(rings => rings.map(flat => {
         const pts = [];
         for (let i = 0; i < flat.length; i += 2) pts.push({ x: flat[i], y: flat[i + 1] });
         return pts;
       })) });
   }
+  // Read only when something draws: the TV's reveal is a fog readback, and a bare map skips it (lights.js).
+  const reveal = !items.length ? null : playersViewOn ? playersViewReveal() : tvRevealCanvas();
   const live = new Set();
   for (const it of items) {
     live.add(it.key);
-    _drawEdgeSquares(ctx, vp, it);
+    _drawEdgeSquares(ctx, vp, it, reveal);
   }
   for (const k of _glowMasks.keys()) if (!live.has(k)) _glowMasks.delete(k);
 }
@@ -209,7 +219,7 @@ function _glowLayer(i, W, H) {
   return k;
 }
 
-function _drawEdgeSquares(ctx, vp, it) {
+function _drawEdgeSquares(ctx, vp, it, reveal) {
   const scale = vp.dstW / vp.srcW;
   const box = _glowBox(it.shapes);
   // ⚠ HAND drawGridLines THIS SHAPE'S BOX, never the whole viewport. It walks every cell in the region it is
@@ -230,8 +240,8 @@ function _drawEdgeSquares(ctx, vp, it) {
   const clip = _glowLayer(1, W, H), c = clip.getContext('2d');
   _fillShapes(c, it.shapes, v => ({ x: (v.x - mx1) * scale, y: (v.y - my1) * scale }));
   l.drawImage(clip, 0, 0);
-  // A light's cells stop where its glow does on the TV: half fog is see-through, and they would give the room away.
-  if (it.reveal) l.drawImage(it.reveal, -mx1 * scale, -my1 * scale, mapWidth * scale, mapHeight * scale);
+  // On the TV the cells stop where the effect or light itself does: half fog is see-through, and they would give the room away.
+  if (reveal) l.drawImage(reveal, -mx1 * scale, -my1 * scale, mapWidth * scale, mapHeight * scale);
   ctx.save();
   ctx.globalAlpha = (typeof FX_LOOK !== 'undefined') ? FX_LOOK.gridGlow : 0.7;
   ctx.drawImage(lines, 0, 0, W, H, ox, oy, W, H);
@@ -311,8 +321,6 @@ function applyGridConfig(cfg) {
     document.getElementById('btn-grid').classList.toggle('active', gridEnabled);
     document.getElementById('grid-size').value                = gridSize;
     document.getElementById('grid-size-num').value            = gridSize;
-    document.getElementById('grid-offset-x').value            = gridOffsetX;
-    document.getElementById('grid-offset-y').value            = gridOffsetY;
     document.getElementById('grid-color').value               = gridColor;
     document.getElementById('grid-opacity').value             = Math.round(gridOpacity * 100);
     document.getElementById('grid-opacity-num').value         = Math.round(gridOpacity * 100);

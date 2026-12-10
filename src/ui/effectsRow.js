@@ -4,8 +4,8 @@
 // between them. No Snap or Straight walls here. The material field opens the effect picker: a "Find a material" field,
 // three tabs and their effects (effectPickerPlan.js), the ones not built yet faint. The size field steps one grid square (5 ft) at a
 // time: drag its arrows, type, scroll, or [ ]; it stops at both ends. Its chevron lists the sizes largest first, "By
-// hand" last for the shapes that have it. The buttons in #material-row are the back end that holds each
-// material's name, glyph and id; a pick calls setMaterial (toolbar.js), or setPickedMaterial from a popup.
+// hand" last for the shapes that have it. A material's name and glyph are its record's (effectMaterials.js); a pick calls
+// setMaterial (toolbar.js), or setPickedMaterial from a popup.
 
 const SIZE_SCRUB_PX = 14;   // pointer travel for one step while scrubbing
 
@@ -75,21 +75,20 @@ function refreshFxShapeWell() {
   btn.innerHTML = document.getElementById('btn-' + effectsShape).querySelector('svg').outerHTML;
 }
 
-// The materials that exist, read off the back-end buttons: [id, name, glyph].
-function effectsMaterials() {
-  return Array.from(document.querySelectorAll('#material-row [data-material]')).map(b =>
-    [b.dataset.material, b.title.split(' - ')[0], b.querySelector('svg').outerHTML]);
+// A material's name as the row and a popup show it: its `say` entry in the dictionary, else its label.
+function effectsMaterialName(m) {
+  const r = effectPickable(m), key = r.say || r.label, s = t(key);
+  return s === key ? t(r.label) : s;
 }
 
 function refreshMaterialButton() {
   const box = document.getElementById('mat-pick');
   if (!box) return;
-  const m = effectsMaterials().find(x => x[0] === currentMaterial) || effectsMaterials()[0];
-  if (!m) return;
+  const m = effectPickable(currentMaterial) ? currentMaterial : 'fire', name = effectsMaterialName(m);
   box.className = 'tb-group ui-field pick';
-  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + t(m[1]) + ' - ' + t('click for every material') + '">' + m[2] + '<span></span></button>' +
+  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + name + ' - ' + t('click for every material') + '">' + effectGlyph(m) + '<span></span></button>' +
     '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button>';
-  box.querySelector('.mt-btn span').textContent = t(m[1]);
+  box.querySelector('.mt-btn span').textContent = name;
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
 }
 
@@ -159,7 +158,7 @@ function _renderPalette() {
       el = uiMenuRow({ label: _fxpName(e), noI18n: true, on: !!e.material && e.material === picked, cls: 'mt-tile' + (e.material ? '' : ' off'),
         attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
         icon: '<span class="ui-ic" style="color:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
-          (e.material ? document.querySelector('#material-row [data-material="' + e.material + '"] svg').outerHTML : e.glyph) + '</span>' });
+          (e.material ? effectGlyph(e.material) : e.glyph) + '</span>' });
       if (e.material === 'light' && pal.dataset.nolight) { el.disabled = true; el.title = t('An effect of several pieces cannot become a light'); }
       else if (e.material) {
         el.onclick = () => {

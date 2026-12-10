@@ -51,6 +51,14 @@ function playerScreenReport() {
     scr: { w: screen.width, h: screen.height, dpr: window.devicePixelRatio || 1 } };
 }
 
+// The hello the DM adopts this window by. A single Player carries its fullscreen state, which main pushed
+// at load while a warm window's own report could not reach the DM; a half's is the shell's.
+function playerReadyMessage() {
+  const m = { type: 'PLAYER_READY', ...playerScreenReport() };
+  if (!paneId) m.fullScreen = !!playerIsFullscreen;
+  return m;
+}
+
 // A move to a screen of another scale may resize nothing, so the scale is watched on its own.
 function watchPlayerScreenScale() {
   const mq = matchMedia('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)');
@@ -124,7 +132,7 @@ function initPlayer() {
   // ⚠ A HALF OF THE TWO-MAP TV WARMS IN THE BACKGROUND INSTEAD: by then the DM window holds every kind, and two halves
   // compiling them all before they reported kept both dark for minutes on a slow GPU (a Windows CI runner).
   if (paneId) _fxWarmAside(); else effectsWarm(_fxSourceKinds());
-  if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_READY', ...playerScreenReport() }, '*');
+  if (playerReplyTarget()) playerReplyTarget().postMessage(playerReadyMessage(), '*');
   watchPlayerScreenScale();
 
   // Relay this window's fullscreen state to the DM. It is native window fullscreen, driven
@@ -139,11 +147,16 @@ function initPlayer() {
     });
   }
 
+  // A resize keeps the framing the DM gave (the newest view, a 1 inch zoom included) or, in free-look, the
+  // centre and zoom the TV had, re-fitted to the new size.
   window.addEventListener('resize', () => {
+    const held = playerFollowDM ? null : captureCamera();   // ⚠ before syncSize, while the old size reads
     syncSize();
     if (playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_SCREEN', ...playerScreenReport() }, '*');
     if (mapBitmap || mapOffscreen) {
+      viewLerpActive = false;   // its target was resolved for the old size
       if (playerFollowDM && lastDMView) applyView(lastDMView);
+      else if (held) applyCamera(held);
       else fitToScreen();
       // The animated-map texture is sized from the viewport, so this is the one event
       // that has to reallocate it. Pan and zoom must not, and do not.

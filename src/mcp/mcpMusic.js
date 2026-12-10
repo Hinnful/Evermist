@@ -4,6 +4,9 @@
 
 let _mcpMusicJob = null;   // the download Claude started: { entries, ids, done, pct, current, cancelled }
 let _mcpMusicListening = false;
+// ⚠ THE QUEUE OUTLIVES A RELOAD HERE. Opening Evermist reloads the page Claude's download runs in (main.js
+// bringToFront), and the tracks not yet started would be lost though Claude was told they are on the way.
+const _MCP_MUSIC_KEY = 'evermist.mcpMusicJob';
 
 // The library as the app lists it, read fresh off the folder.
 async function _mcpMusicTracks() {
@@ -55,9 +58,28 @@ function _mcpMusicDropIds(ids) {
   return _mcpMusicDrop(_muTracks.filter(t => ids.has(videoIdFromFileName(t.name))).map(t => t.name));
 }
 
+function _mcpMusicSave(job, from) {
+  try {
+    if (job.cancelled || from >= job.entries.length) localStorage.removeItem(_MCP_MUSIC_KEY);
+    else localStorage.setItem(_MCP_MUSIC_KEY, JSON.stringify({ at: Date.now(), current: job.entries[from].id, entries: job.entries.slice(from).map(e => ({ id: e.id, url: e.url })) }));
+  } catch (_) { /* storage blocked: the download still runs, only a reload loses its rest */ }
+}
+
+function _mcpMusicListen() {
+  // Registered after the Music pane's own listener, so this bar is the last write on every tick.
+  if (_mcpMusicListening || !window.electronAPI.onMusicProgress) return;
+  _mcpMusicListening = true;
+  window.electronAPI.onMusicProgress(d => {
+    if (!_mcpMusicJob || !d || d.id !== _mcpMusicJob.current) return;
+    _mcpMusicJob.pct = d.percent;
+    _mcpMusicProgress();
+  });
+}
+
 async function _mcpMusicRun(job) {
-  for (const e of job.entries) {
+  for (const [i, e] of job.entries.entries()) {
     if (job.cancelled) break;
+    _mcpMusicSave(job, i);
     job.current = e.id;
     job.pct = 0;
     _mcpMusicProgress();
@@ -66,6 +88,7 @@ async function _mcpMusicRun(job) {
     job.pct = 0;
     _muRefreshTracks();
   }
+  _mcpMusicSave(job, job.entries.length);
   _mcpMusicJob = null;
   setMusicDownloadProgress(null);
   await _muRefreshTracks();
@@ -85,15 +108,7 @@ async function _mcpAddFromYoutube(args) {
   const pick = mcpMusicPick(fresh, args.pick);
   if (pick.error) return _mcpNo(pick.error);
   const job = { entries: pick.entries, ids: new Set(pick.entries.map(e => e.id)), done: 0, pct: 0, current: null, cancelled: false };
-  // Registered after the Music pane's own listener, so this bar is the last write on every tick.
-  if (!_mcpMusicListening && window.electronAPI.onMusicProgress) {
-    _mcpMusicListening = true;
-    window.electronAPI.onMusicProgress(d => {
-      if (!_mcpMusicJob || !d || d.id !== _mcpMusicJob.current) return;
-      _mcpMusicJob.pct = d.percent;
-      _mcpMusicProgress();
-    });
-  }
+  _mcpMusicListen();
   _mcpMusicJob = job;
   _mcpMusicRun(job);
   const n = job.entries.length;
@@ -198,3 +213,20 @@ async function _mcpRenameMusic(args) {
 
 const MCP_MUSIC_TOOLS = { list_music: _mcpListMusic, add_music: _mcpAddMusic, add_music_from_youtube: _mcpAddFromYoutube, delete_music: _mcpDeleteMusic,
   rename_music: _mcpRenameMusic, create_music_group: _mcpCreateMusicGroup, rename_music_group: _mcpRenameMusicGroup, delete_music_group: _mcpDeleteMusicGroup, set_music_group: _mcpSetMusicGroup };
+
+// A download Claude started that a reload cut short goes on with the tracks it still owes, with no undo step: Claude's
+// history went with the page.
+async function _mcpMusicResume() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(_MCP_MUSIC_KEY) || 'null'); } catch (_) { return; }
+  if (!saved || _mcpMusicJob) return;
+  await _muRefreshTracks();
+  const entries = mcpMusicResume(saved, _muHaveIds(), Date.now());
+  const job = { entries, ids: new Set(entries.map(e => e.id)), done: 0, pct: 0, current: null, cancelled: false };
+  if (!entries.length) { _mcpMusicSave(job, 0); return; }
+  _mcpMusicListen();
+  _mcpMusicJob = job;
+  _mcpMusicRun(job);
+}
+
+window.addEventListener('load', () => { if (!isPlayer && !isPane) _mcpMusicResume(); });

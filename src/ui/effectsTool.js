@@ -5,7 +5,7 @@
 // tool, Brush and Room grey in place and do nothing, and the row wears its magenta frame (modeFrame.js). The button wears the
 // current material's glyph in the bar's own grey; only the picker's rows are in colour. The shapes are the row's well (effectsRow.js).
 
-const FX_SHAPE_ORDER = ['rect', 'circle', 'cone', 'line', 'wall', 'ring', 'poly'];
+const FX_SHAPE_ORDER = fxShapeOrder(s => !!PRESET_MIN[s]);   // tools.js; a shape with a size has a minimum (presetGeometry.js)
 
 // Picks `s` in Effects mode and arms it at the last size; the Polygon has no size and just takes the tool.
 function effectsToolArm(s) {
@@ -62,11 +62,8 @@ function refreshEffectsTool() {
   }
   const label = btn.querySelector('.tb-shape-label');
   if (label) label.textContent = t('Effects');
-  const src = document.querySelector('#material-row [data-material="' + currentMaterial + '"] svg');
   const glyph = btn.querySelector('.tb-shape-glyph');
-  if (src && glyph) {
-    glyph.innerHTML = src.outerHTML;
-  }
+  if (glyph) glyph.innerHTML = effectGlyph(currentMaterial);
   const off = [document.getElementById('btn-brush'), document.getElementById('btn-shape'),
                document.querySelector('#tb-grp-shape .tb-chev')];
   off.forEach(el => {

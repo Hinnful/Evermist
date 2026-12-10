@@ -6,18 +6,29 @@
 
 const I18N_KEY = 'evermist-lang';
 
+// Every language but English, the key: its name on the switch, its words and its plural forms. A new language is its
+// dictionary file and one line here.
+const I18N_DICTS = { ru: { name: 'Русский', words: RU, plural: RU_PLURAL } };
+const _i18nHas = code => Object.prototype.hasOwnProperty.call(I18N_DICTS, code);
+
 function _i18nStored() {
-  try { const s = localStorage.getItem(I18N_KEY); return s === 'en' || s === 'ru' ? s : null; }
+  try { const s = localStorage.getItem(I18N_KEY); return s === 'en' || _i18nHas(s) ? s : null; }
   catch (_) { return null; }
 }
 
 // ⚠ No stored choice means follow the computer, existing installs included.
-const I18N_LANG = _i18nStored() || (/^ru\b/i.test(navigator.language || '') ? 'ru' : 'en');
+function _i18nComputer() {
+  const code = String(navigator.language || '').toLowerCase().split(/[-_]/)[0];
+  return _i18nHas(code) ? code : 'en';
+}
+
+const I18N_LANG = _i18nStored() || _i18nComputer();
+const I18N_DICT = I18N_DICTS[I18N_LANG] || null;   // null in English
 
 function t(src, vars) {
-  return i18nFill(I18N_LANG === 'ru' ? i18nLookup(RU, src) : src, vars);
+  return i18nFill(I18N_DICT ? i18nLookup(I18N_DICT.words, src) : src, vars);
 }
-t.plural = function (n, one, other, vars) { return i18nPlural(I18N_LANG, RU_PLURAL, n, one, other, vars); };
+t.plural = function (n, one, other, vars) { return i18nPlural(I18N_LANG, I18N_DICT && I18N_DICT.plural, n, one, other, vars); };
 
 const I18N_ATTRS = ['title', 'placeholder', 'aria-label'];
 
@@ -31,16 +42,16 @@ function _i18nText(node) {
   if (node.parentNode && node.parentNode.nodeName === 'TEXTAREA') return;
   const v = node.nodeValue;
   const k = i18nKey(v);
-  if (!k || !Object.prototype.hasOwnProperty.call(RU, k)) return;
+  if (!k || !Object.prototype.hasOwnProperty.call(I18N_DICT.words, k)) return;
   const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
-  node.nodeValue = lead + RU[k] + trail;
+  node.nodeValue = lead + I18N_DICT.words[k] + trail;
 }
 
 function _i18nAttr(el, a) {
   const v = el.getAttribute(a);
   if (v === null) return;
   const k = i18nKey(v);
-  if (Object.prototype.hasOwnProperty.call(RU, k)) el.setAttribute(a, RU[k]);
+  if (Object.prototype.hasOwnProperty.call(I18N_DICT.words, k)) el.setAttribute(a, I18N_DICT.words[k]);
 }
 
 function _i18nWalk(root) {
@@ -64,15 +75,15 @@ function _i18nObserve(muts) {
   }
 }
 
-// The About block's English / Русский pick. It writes the choice for the next start; the note
+// The About block's pick: English, then each dictionary's own name. It writes the choice for the next start; the note
 // under it shows only while the choice differs from the running language.
 function buildLanguageSwitch() {
   const box = document.createElement('div');
   box.className = 'about-lang';
+  const names = Object.assign({ en: 'English' }, ...Object.keys(I18N_DICTS).map(k => ({ [k]: I18N_DICTS[k].name })));
   box.innerHTML =
     '<div class="ui-well cp-tabs" data-no-i18n>' +
-      '<button type="button" class="ui-well-item cp-segtab" data-lang="en"><span>English</span></button>' +
-      '<button type="button" class="ui-well-item cp-segtab" data-lang="ru"><span>Русский</span></button>' +
+      Object.keys(names).map(k => '<button type="button" class="ui-well-item cp-segtab" data-lang="' + k + '"><span>' + names[k] + '</span></button>').join('') +
     '</div>' +
     '<div class="about-lang-note" style="display:none">' + t('Applies after restart') + '</div>';
   const note = box.querySelector('.about-lang-note');
@@ -89,8 +100,8 @@ function buildLanguageSwitch() {
 }
 
 (function () {
-  if (I18N_LANG !== 'ru' || new URLSearchParams(location.search).get('mode') === 'player') return;
-  document.documentElement.lang = 'ru';
+  if (!I18N_DICT || new URLSearchParams(location.search).get('mode') === 'player') return;
+  document.documentElement.lang = I18N_LANG;
   _i18nWalk(document.body);
   new MutationObserver(_i18nObserve).observe(document.body,
     { childList: true, subtree: true, attributes: true, attributeFilter: I18N_ATTRS });

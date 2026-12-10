@@ -25,6 +25,11 @@ function _mcpOpenKeep(fight) {
   if (fight.id === cbState.openId) throw Object.assign(new Error('Not undone: "' + fight.name + '" is the fight open at the table, and undoing would change it under the DM. Ask the DM to open another fight first.'), { mcpKeep: true });
 }
 
+// The undo of a fight Claude made, refused with its step kept when the DM changed it since: a fight has no Trash.
+function _mcpFightKeep(fight, left) {
+  if (mcpFightLeft(fight.name, combatFightRows(cbState, fight)) !== left) throw Object.assign(new Error('Not undone: the DM has changed the fight "' + fight.name + '" since Claude made it, and undoing would erase that too. The DM can delete it by hand.'), { mcpKeep: true });
+}
+
 function _mcpCreateFight(args) {
   const name = String(args.name || '').trim() || 'New fight';
   const built = mcpFightRows(cbState.blocks, args.monsters, cbState.nextId);
@@ -34,9 +39,11 @@ function _mcpCreateFight(args) {
   cbState.nextId = built.nextId;
   cbState.fights.push(fight);
   _mcpFightsShown();
+  const made = mcpFightLeft(fight.name, fight.rows);
   // Row ids only grow on undo, or a row added since would share one with the next.
   return mcpDone('created the fight "' + name + '"', async () => {
     _mcpOpenKeep(fight);
+    _mcpFightKeep(fight, made);
     cbState.fights = cbState.fights.filter(f => f.id !== fight.id);
     _mcpFightsShown();
   }, 'Created the fight "' + name + '" with ' + built.rows.length + ' rows.' + left);
@@ -94,8 +101,11 @@ function _mcpEditOpen(f, edit, newName) {
   cbState.nextId = edit.nextId;
   _mcpFightsShown();
   const notes = [...edit.notes, ...(edit.missing.length ? ['Left out, not in the bestiary: ' + _mcpMissing(edit.missing).join('; ') + '.'] : [])];
+  const left = Object.fromEntries(cbState.rows.filter(r => added.includes(r.id)).map(r => [r.id, JSON.stringify(r)]));
   return mcpDone('added ' + added.length + ' row(s) to the open fight "' + f.name + '"', async () => {
     const gone = new Set(added), rows = combatFightRows(cbState, f);
+    const why = mcpAddedRowsRefusal(f.name, rows, left, f.id === initiativeTvFight());
+    if (why) throw Object.assign(new Error(why), { mcpKeep: true });
     for (let i = rows.length - 1; i >= 0; i--) if (gone.has(rows[i].id)) rows.splice(i, 1);
     _mcpFightsShown();
   }, 'Added ' + added.length + ' row(s) to "' + f.name + '", the fight open at the table: now ' + edit.rows.length + ' rows.' + (notes.length ? ' ' + notes.join(' ') : ''));
@@ -111,8 +121,10 @@ function _mcpDuplicateFight(args) {
   const copy = cbState.fights.find(f => !before.has(f.id));
   if (newName) copy.name = newName;
   _mcpFightsShown();
+  const left = mcpFightLeft(copy.name, copy.rows);
   return mcpDone('duplicated the fight "' + found.fight.name + '"', async () => {
     _mcpOpenKeep(copy);
+    _mcpFightKeep(copy, left);
     cbState.fights = cbState.fights.filter(f => f.id !== copy.id);
     _mcpFightsShown();
   }, 'Duplicated the fight "' + found.fight.name + '" as "' + copy.name + '" with ' + copy.rows.length + ' rows.');

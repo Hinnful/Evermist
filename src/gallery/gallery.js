@@ -12,7 +12,6 @@ const _gaUrls = {};
 const _gaTiles = {};
 const GA_SHUT_KEY = 'evermist.picturesShut';
 let _gaL = null;            // evermist.picturesLayout, null until the pictures were first read
-let _gaShut = {};           // group key, '' for Ungrouped → folded shut, on this computer only
 
 function _gaUrl(p) {
   if (!_gaUrls[p.id]) _gaUrls[p.id] = URL.createObjectURL(p.blob);
@@ -25,13 +24,9 @@ function _gaNewId() {
 
 // ─── The TV ──────────────────────────────────────────────────────────────────
 
-// ⚠ In two-map mode the DM window has no Player of its own: the picture goes to the shell, which
-// covers both halves.
-function _gaSend(blob) {
-  const msg = { type: 'tv-picture', blob };
-  if (panesActive) { if (stageIsOpen()) _stageWindow.postMessage(msg, '*'); }
-  else if (playerWindow && !playerWindow.closed) playerWindow.postMessage(msg, '*');
-}
+// An overlay over the whole TV (tvSent.js): in two-map mode it covers both halves.
+function _gaSend(blob) { sendToTv({ type: 'tv-picture', blob }); }
+tvOverlay('tv-picture', galleryResend);
 
 // Columns hold no gallery, but Escape typed inside one has to know whether a picture is up.
 function _gaTellPanes(id) {
@@ -88,7 +83,7 @@ function _gaGoneRead() {
 function _gaGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(GA_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(GA_GONE_KEY);
-  } catch (_) { /* the picture is gone either way; only its record is not kept */ }
+  } catch (err) { notesSaveFailed('pictures', err); }
   syncNoteLocal(GA_GONE_KEY);
 }
 
@@ -354,7 +349,7 @@ function _gaRender() {
       return tile;
     }));
     if (sections.length === 1) { grid.appendChild(tiles); continue; }
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !words.length && !!_gaShut[sec.key || '']);
+    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !words.length && _gaLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     el.querySelector('.lib-body').appendChild(tiles);
@@ -400,13 +395,12 @@ async function initGallery() {
   const input = document.getElementById('ga-input');
   const filter = document.getElementById('ga-filter');
   document.getElementById('btn-ga-add').onclick = () => input.click();
-  libNewGroupBtn(document.getElementById('btn-ga-add'), () => _gaNewGroup(null));
+  libNewGroupBtn(document.getElementById('btn-ga-add'), () => _gaLp.newGroup(null));
   input.onchange = () => {
     const files = Array.from(input.files || []);
     input.value = '';
     if (files.length) _gaAdd(files);
   };
-  try { _gaShut = JSON.parse(localStorage.getItem(GA_SHUT_KEY) || '{}') || {}; } catch (_) { _gaShut = {}; }
   _gaListInit();
   filter.oninput = () => { _gaQuery = filter.value; _gaPicked = null; _gaRender(); };
   filter.onkeydown = e => {
@@ -414,24 +408,8 @@ async function initGallery() {
     if (e.key === 'Escape') { filter.value = ''; _gaQuery = ''; _gaRender(); filter.blur(); }
   };
   document.addEventListener('dockpane', e => { if (e.detail === 'gallery' && _gaPics.length) filter.focus(); });
-  // A blank group lives only while the pane is open.
-  document.addEventListener('dockpane', e => {
-    if (e.detail !== 'gallery' && _gaL && _gaL.groupOrder.some(g => _gaL.groups[g].blank)) { _gaSet(libStored(_gaL)); _gaRender(); }
-  });
-
-  // ⚠ STOPPED HERE, so a picture dropped on the pane is never imported as a map.
-  const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.items || []).some(i => i.kind === 'file');
-  let depth = 0;
-  pane.addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; pane.classList.add('ga-dragging'); } });
-  pane.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; pane.classList.remove('ga-dragging'); } });
-  pane.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); } });
-  pane.addEventListener('drop', e => {
-    if (!hasFiles(e)) return;
-    e.preventDefault(); e.stopPropagation();
-    depth = 0; pane.classList.remove('ga-dragging');
-    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
-    if (files.length) _gaAdd(files);
-  });
+  // Every file goes in: one that will not read as a picture is named in the same message as the picker's.
+  libDropFiles(pane, _gaAdd, { cls: 'ga-dragging', files: true });
 
   await galleryReload();
 }
@@ -441,54 +419,20 @@ async function initGallery() {
 // `edited`: the DM changed it now; otherwise the time stays what it was.
 function _gaSave(edited) {
   if (edited) _gaL.at = Date.now();
-  try { localStorage.setItem(LIB_PICTURES_KEY, JSON.stringify(Object.assign({}, _gaL, libStored(_gaL)))); } catch (_) {}
+  try { localStorage.setItem(LIB_PICTURES_KEY, JSON.stringify(Object.assign({}, _gaL, libStored(_gaL)))); } catch (err) { notesSaveFailed('pictures', err); }
   syncNoteLocal(LIB_PICTURES_KEY);
 }
 
 const _gaLib = () => libNormalize(_gaL || libEmpty(), _gaPics.map(p => p.id));
 
-const _gaSet = L => Object.assign(_gaL, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
+const _gaLp = libraryPane({
+  pane: 'gallery', shutKey: GA_SHUT_KEY, root: () => document.getElementById('ga-grid'), lib: () => _gaLib(), nameOf: gk => _gaGroupName(gk),
+  get: () => _gaL, put: L => { _gaL = L; }, seed: () => picturesSeed(_gaPics), save: edited => _gaSave(edited), render: () => _gaRender(),
+});
 
-// A change only to a blank group stores nothing: blank groups are never saved.
-function _gaCommit(L) {
-  if (!_gaL) _gaL = picturesSeed(_gaPics);
-  const same = JSON.stringify(libStored(L)) === JSON.stringify(libStored(_gaL));
-  _gaSet(L);
-  if (!same) _gaSave(true);
-  _gaRender();
-}
-
-function picturesLayoutAdopt(theirs) {
-  _gaL = theirs;
-  _gaSave();
-  _gaRender();
-}
+function picturesLayoutAdopt(theirs) { _gaLp.adopt(theirs); }
 
 const _gaGroupName = gk => (_gaL && _gaL.groups[gk] ? _gaL.groups[gk].name : gk);
-
-function _gaRenameGroup(gk) {
-  libEditGroup(document.getElementById('ga-grid'), gk, _gaGroupName(gk), typed => {
-    const next = sanitizeGroupName(typed);
-    if (!next) return;
-    const L = _gaLib(), clash = libGroupNamed(L, next, _gaGroupName, gk);
-    if (!clash) { _gaCommit(libRenameGroup(L, gk, next)); return; }
-    libAskMerge(_gaGroupName(clash), _gaGroupName(gk), () => _gaCommit(libMergeGroups(_gaLib(), gk, clash)));
-  });
-}
-
-function _gaHold(drag, target) {
-  const L = _gaLib(), gk = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const r = libHoldGroup(L, drag, target, gk, uniqueGroupName(t('New group'), L.groupOrder.map(_gaGroupName)));
-  _gaCommit(r.L);
-  if (r.made) _gaRenameGroup(r.group);
-}
-
-// `id` into a new group at the top, or a blank one with none; its name field opens.
-function _gaNewGroup(id) {
-  const L = _gaLib(), gk = galleryNewGroupKey();
-  _gaCommit(libNewGroup(L, id ? [id] : [], gk, uniqueGroupName(t('New group'), L.groupOrder.map(_gaGroupName))));
-  _gaRenameGroup(gk);
-}
 
 function _gaListInit() {
   const root = document.getElementById('ga-grid');
@@ -500,23 +444,18 @@ function _gaListInit() {
     groups: () => libSections(_gaLib(), _gaPics.map(p => p.id)).filter(s => s.key).map(s => ({ key: s.key, name: s.name })),
     rename: id => { const tile = _gaTiles[id], p = _gaPics.find(x => x.id === id); if (tile && p) _gaEditName(p, tile.querySelector('.ga-name')); },
     del: id => { const p = _gaPics.find(x => x.id === id); if (p) _gaRemove(p); },
-    moveTo: (id, g) => _gaCommit(libMove(_gaLib(), [id], g, null)),
-    move: (id, g, before) => _gaCommit(libMove(_gaLib(), [id], g, before)),
-    hold: _gaHold,
-    newGroup: _gaNewGroup,
-    groupRename: _gaRenameGroup,
-    ungroup: g => _gaCommit(libUngroup(_gaLib(), g)),
-    fold: g => {
-      const k = g || '';
-      if (_gaShut[k]) delete _gaShut[k]; else _gaShut[k] = true;
-      try { localStorage.setItem(GA_SHUT_KEY, JSON.stringify(_gaShut)); } catch (_) {}
-      _gaRender();
-    },
+    moveTo: (id, g) => _gaLp.commit(libMove(_gaLib(), [id], g, null)),
+    move: (id, g, before) => _gaLp.commit(libMove(_gaLib(), [id], g, before)),
+    hold: _gaLp.hold,
+    newGroup: _gaLp.newGroup,
+    groupRename: _gaLp.renameGroup,
+    ungroup: g => _gaLp.commit(libUngroup(_gaLib(), g)),
+    fold: _gaLp.fold,
   });
 }
 
 // What Claude's picture tools (mcpGallery.js) read and change of the order and groups.
 function galleryLayoutNow() { return _gaLib(); }
-function galleryCommit(L) { _gaCommit(L); }
+function galleryCommit(L) { _gaLp.commit(L); }
 function galleryGroupName(gk) { return _gaGroupName(gk); }
-function galleryNewGroupKey() { return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function galleryNewGroupKey() { return libGroupKey(Date.now(), Math.random()); }

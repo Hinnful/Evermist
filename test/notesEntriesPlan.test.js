@@ -103,3 +103,43 @@ describe('neStamp', () => {
     assert.deepEqual(N.neStamp(before, after, 70).map(e => e.edited), [5, 70, 70]);
   });
 });
+
+// A kind missing from one of these lists shows in the tree but cannot be searched, made by Claude or named in Russian.
+describe('NE_KINDS reaches every list of kinds', () => {
+  const fs = require('fs'), path = require('path');
+  const ids = N.NE_KINDS.map(k => k.id);
+
+  it('gives each kind a tree section, in order, after the rest', () => {
+    const root = require('../src/notes/notesTreePlan.js').notesTreeBuild({ scenes: [], groups: [], roads: [], entries: [], rooms: {}, roomLabel: n => n });
+    const secs = root.children.filter(c => c.kind === 'section');
+    assert.deepEqual(secs.map(c => c.sec), ids);
+    assert.deepEqual(secs.map(c => c.name), N.NE_KINDS.map(k => k.section));
+  });
+
+  it('gives each kind a search group and Claude\'s words', () => {
+    const { SP_GROUPS } = require('../src/search/searchPlan.js');
+    for (const k of N.NE_KINDS) assert.ok(SP_GROUPS.some(g => g.id === k.id && g.label === k.section), k.id + ' has no search group');
+    const { MPE_WORDS, MPE_KIND_SAY } = require('../src/mcp/mcpEntriesPlan.js');
+    for (const id of ids) assert.ok(MPE_WORDS.includes(id), id + ' is not a mention word');
+    assert.deepEqual(Object.keys(MPE_KIND_SAY), ids, "mcpEntriesPlan.js MPE_KIND_SAY differs from NE_KINDS");
+  });
+
+  it('matches the shim\'s ENTRY_KINDS, which every entry tool\'s enum spreads', () => {
+    const shim = fs.readFileSync(path.join(__dirname, '..', 'electron', 'mcpShim.js'), 'utf8');
+    const m = shim.match(/^const ENTRY_KINDS = \[([^\]]*)\];$/m);
+    assert.ok(m, 'mcpShim.js has no ENTRY_KINDS line');
+    assert.deepEqual(m[1].match(/'[^']*'/g).map(s => s.slice(1, -1)), ids, 'mcpShim.js ENTRY_KINDS differs from NE_KINDS');
+    const lines = shim.split('\n');
+    for (const tool of ['read_notes', 'add_notes', 'set_notes', 'list_entries', 'create_entry', 'edit_entry', 'delete_entry', 'appears_in']) {
+      const at = lines.findIndex(l => l.includes("name: '" + tool + "'"));
+      assert.ok(at >= 0, tool + ' is not in the shim');
+      assert.match(lines.slice(at, at + 3).join('\n'), /enum: (\[[^\]]*)?(\.\.\.)?ENTRY_KINDS/, tool + "'s enum does not take ENTRY_KINDS");
+    }
+    for (const id of ids) assert.equal(shim.split("'" + id + "'").length, 2, id + ' is written into the shim outside ENTRY_KINDS');
+  });
+
+  it('has every word a kind shows in Russian', () => {
+    const { RU } = new Function(fs.readFileSync(path.join(__dirname, '../src/i18n/ru.js'), 'utf8') + '\nreturn { RU };')();
+    for (const k of N.NE_KINDS) for (const w of [k.label, k.section, k.make]) assert.ok(RU[w], k.id + ': "' + w + '" has no Russian entry');
+  });
+});

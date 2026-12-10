@@ -34,39 +34,6 @@ function uniqueGroupName(base, taken) {
   return want;
 }
 
-// The stored order is a preference, not a record: a name can arrive on a scene from a backup zip
-// long after the order was written. The stored order leads, and unseen names are appended.
-function mergeGroupOrder(storedOrder, namesInUse) {
-  const inUse = new Set((namesInUse || []).map(sanitizeGroupName).filter(Boolean));
-  const out = [];
-  const seen = new Set();
-  for (const raw of (storedOrder || [])) {
-    const n = sanitizeGroupName(raw);
-    if (!n || seen.has(n)) continue;
-    seen.add(n);
-    out.push(n);
-  }
-  for (const n of inUse) {
-    if (!seen.has(n)) { seen.add(n); out.push(n); }
-  }
-  return out;
-}
-
-// Splits scenes into display sections. Ungrouped is ALWAYS last and ALWAYS present: a DM who
-// groups nothing sees a flat list, and one who files everything can still drag a card back out.
-function buildGroupSections(scenes, order) {
-  const list = scenes || [];
-  const names = mergeGroupOrder(order, list.map(s => sanitizeGroupName(s && s.group)));
-  const sections = names.map(name => ({
-    name,
-    ungrouped: false,
-    scenes: list.filter(s => sanitizeGroupName(s && s.group) === name),
-  }));
-  const loose = list.filter(s => !sanitizeGroupName(s && s.group));
-  sections.push({ name: '', ungrouped: true, scenes: loose });
-  return sections;
-}
-
 // ── DM-local persistence ─────────────────────────────────────────────────────
 
 function loadGroupPrefs() {
@@ -290,7 +257,7 @@ function libSoundsSeed(soundGroups, own) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { sanitizeGroupName, uniqueGroupName, mergeGroupOrder, buildGroupSections,
+  module.exports = { sanitizeGroupName, uniqueGroupName,
     libBuiltinKey, libIsBuiltin, libBuiltinOf, libEmpty, libClone, libWhere, libNormalize, libSections, libMove, libMoveTo,
     libHoldGroup, libNewGroup, libStored, libRenameGroup, libMergeGroups, libUngroup, libGroupNamed, libSoundsSeed };
 }

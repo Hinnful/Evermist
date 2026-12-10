@@ -121,15 +121,33 @@ function combatFightKey(name, rows) {
   return _fpHash(FP.esCanon({ name, rows: (rows || []).map(r => Object.assign({}, r, { id: undefined }, r.sbChanged ? {} : { sb: undefined })) }));
 }
 
-// Run before every save: a monster or fight whose hash moved takes `now`.
-function combatStampEdits(st, now) {
+// `seen` is each block's JSON and key as last saved, by its id: a block whose JSON did not move keeps its key, so a
+// save hashes only the blocks that changed. Answers whether any block was added, changed or removed.
+function combatBlocksSeen(blocks, seen) {
+  let changed = false;
+  const ids = Object.keys(blocks);
+  for (const id of ids) {
+    const b = blocks[id], json = JSON.stringify(b), s = seen.get(id);
+    if (s && s.json === json) continue;
+    seen.set(id, { json, k: b && b.uid ? combatBlockKey(b) : null });
+    changed = true;
+  }
+  if (seen.size !== ids.length) {
+    for (const id of seen.keys()) if (!(id in blocks)) seen.delete(id);
+    changed = true;
+  }
+  return changed;
+}
+
+// Run before every save: a monster or fight whose hash moved takes `now`. With `seen`, block keys come from it.
+function combatStampEdits(st, now, seen) {
   const prev = st.edits || {}, out = { blocks: {}, fights: {} };
   const gone = { blocks: FP.esGoneClean(prev.goneBlocks), fights: FP.esGoneClean(prev.goneFights) };
   const stamp = (kind, id, k) => {
     const p = (prev[kind] || {})[id];
     out[kind][id] = { k, t: !p ? (id in gone[kind] ? now : 0) : p.k === k ? p.t : now };
   };
-  for (const b of Object.values(st.blocks)) if (b && b.uid) stamp('blocks', b.uid, combatBlockKey(b));
+  for (const [id, b] of Object.entries(st.blocks)) if (b && b.uid) stamp('blocks', b.uid, seen && seen.has(id) ? seen.get(id).k : combatBlockKey(b));
   for (const f of st.fights) stamp('fights', f.id, combatFightKey(f.name, combatFightRows(st, f)));
   const next = Object.assign({}, prev, out);
   for (const [kind, key] of [['blocks', 'goneBlocks'], ['fights', 'goneFights']]) {
@@ -242,6 +260,33 @@ function combatSavedParts(st) {
   };
 }
 
+// What a save writes, so one fight edit costs about what the edit is. The list, written every save, holds every
+// fight's rows, the open one's too, and the fights' edit times. `combat` (the bestiary) is written only when a block,
+// `nextId` or a deletion record changed since `mem.sig`, the last one written; else it is null. Its `openId` names no
+// fight, so the previous release takes the open fight's rows from the list (combatFightsFrom), as after a switch.
+// `mem` is { seen, sig }: the caller keeps it, and sets `mem.sig = sig` only once `combat` is on disk. `rowsOnly`
+// promises no block changed since the last save, and skips looking at them once one full save is on disk.
+const COMBAT_ROWS_IN_LIST = 'rows-in-list';
+function combatSaveTexts(st, now, mem, rowsOnly) {
+  const changed = rowsOnly && mem.sig !== null ? false : combatBlocksSeen(st.blocks, mem.seen);
+  combatStampEdits(st, now, mem.seen);
+  const e = st.edits || {};
+  const sig = JSON.stringify([st.nextId, e.blocks, e.goneBlocks, e.goneFights]);
+  const p = combatSavedParts(st);
+  const list = Object.assign(p.moving, st.edits ? { edits: Object.assign({ fights: e.fights }, e.goneFights ? { goneFights: e.goneFights } : {}) } : {});
+  const combat = changed || sig !== mem.sig ? JSON.stringify(Object.assign(p.combat, { openId: COMBAT_ROWS_IN_LIST })) : null;
+  return { list: JSON.stringify(list), combat, sig };
+}
+
+// The edit times on load: the list's fight times are newer than the bestiary key's, which a fight edit leaves alone.
+// A list the previous release wrote carries none, and the bestiary key's are then current.
+function combatEditsFrom(combatEdits, listEdits) {
+  if (!listEdits || typeof listEdits !== 'object') return combatEdits;
+  const out = Object.assign({}, combatEdits, { fights: listEdits.fights || {} });
+  if (listEdits.goneFights) out.goneFights = listEdits.goneFights; else delete out.goneFights;
+  return out;
+}
+
 // A backup's combat.json: the old shape at the top, so an older build restores the open fight, and
 // every fight beside it.
 function combatBackupData(st) {
@@ -251,6 +296,6 @@ function combatBackupData(st) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight,
-    combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatBlockKey, combatFightKey, combatStampEdits, combatMerge,
-    combatSavedParts, combatBackupData };
+    combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatBlockKey, combatFightKey, combatBlocksSeen, combatStampEdits, combatMerge,
+    combatSavedParts, combatSaveTexts, combatEditsFrom, combatBackupData };
 }

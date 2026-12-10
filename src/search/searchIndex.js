@@ -8,6 +8,7 @@ const SR_RECENT_KEY = 'evermist.searchRecent';
 const _srRooms = new Map();       // scene id → { notes, rooms: [{ id, name, desc }] }
 let _srFailed = new Set();        // scene ids the last read could not open
 let _srReading = false;
+let _srRev = 0;                   // counts every change to _srRooms: the Notes tree rebuilds on it
 
 function _srHere(id) { return !panesActive && currentScene && currentScene.id === id; }
 
@@ -23,7 +24,7 @@ function searchStale(id) {
   mxBump();
   if (typeof notesMapStale === 'function') notesMapStale(id);
   // The old read stays until the new one lands, or a room being edited from the tree vanishes under the DM.
-  if (_srHere(id) || !allScenes.some(s => s.id === id)) { _srRooms.delete(id); return; }
+  if (_srHere(id) || !allScenes.some(s => s.id === id)) { _srRooms.delete(id); _srRev++; return; }
   _srReadOne(id, gen);
 }
 
@@ -33,6 +34,7 @@ function _srReadOne(id, gen) {
   sceneStore.loadScene(id).then(rec => {
     if (!rec || (_srRereadGen.get(id) || 0) !== gen || _srHere(id)) return;
     _srRooms.set(id, _srFromRecord(rec));
+    _srRev++;
     mxBump();
     if (typeof nwIsOpen === 'function' && nwIsOpen()) refreshRoomPanel();
   }).catch(err => { _srFailed.add(id); console.error(err); }).finally(() => _srPending.delete(id));
@@ -78,12 +80,14 @@ async function searchReadScenes(onStep) {
   _srReading = true;
   try {
     for (const s of todo) {
-      try { _srRooms.set(s.id, _srFromRecord(await sceneStore.loadScene(s.id))); } catch (_) { _srFailed.add(s.id); }
+      try { _srRooms.set(s.id, _srFromRecord(await sceneStore.loadScene(s.id))); _srRev++; } catch (_) { _srFailed.add(s.id); }
       if (onStep) onStep(++done, todo.length);
     }
   } finally { _srReading = false; }
   return [..._srFailed];
 }
+
+function searchRoomsRev() { return _srRev; }
 
 // True while stored scenes are being read, so what is built from them may still lack some.
 function searchReading() { return _srReading; }
@@ -114,7 +118,7 @@ function searchEntries() {
   for (const b of Object.values(cbState.blocks)) {
     out.push({ key: 'monster:' + b.id, kind: 'monster', id: b.id, name: b.name, where: t('CR {cr}', { cr: bsCr(b) }) + ', ' + t(bsType(b)), text: b.notes || '' });
   }
-  out.push(...spNoteRows(notesEntriesAll(), k => t(k === 'faction' ? 'Factions' : 'Lore')));
+  out.push(...spNoteRows(notesEntriesAll(), k => t(neKind(k).section)));
   for (const f of cbState.fights) out.push({ key: 'fight:' + f.id, kind: 'fight', id: f.id, name: _cfName(f), where: _cfCount(f), text: '' });
   for (const m of _muTracks) out.push({ key: 'music:' + m.name, kind: 'music', id: m.name, name: musicLabel(m.name), where: musicGroupOf(m.name), text: '' });
   for (const p of galleryList()) out.push({ key: 'picture:' + p.id, kind: 'picture', id: p.id, name: p.name, where: '', text: '' });

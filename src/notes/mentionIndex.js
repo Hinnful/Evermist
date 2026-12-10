@@ -7,7 +7,8 @@
 // only when it leaves the Bestiary.
 
 const MX_GROUP_UIDS_KEY = 'evermist.groupUids';
-const MX_WORDS = { campaign: 'Campaign', group: 'Group', road: 'Road', map: 'Map', room: 'Room', monster: 'Monster or NPC', faction: 'Faction', lore: 'Lore', fight: 'Fight' };
+const MX_WORDS = { campaign: 'Campaign', group: 'Group', road: 'Road', map: 'Map', room: 'Room', monster: 'Monster or NPC',
+  ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.label])), fight: 'Fight' };
 
 let _mxRev = 0;
 let _mxSoon = 0;
@@ -27,12 +28,20 @@ function _mxGroupNames() {
 
 // ─── Group uids ──────────────────────────────────────────────────────────────
 
-function mxGroupUids() {
-  try { return mpGroupUidsClean(JSON.parse(localStorage.getItem(MX_GROUP_UIDS_KEY) || '{}')); } catch (_) { return mpGroupUidsNew(); }
+// Read once per write: the Notes tree asks for a uid per group on every repaint. Callers get a copy they may change.
+let _mxUids = null;
+function _mxUidsHeld() {
+  if (!_mxUids) {
+    try { _mxUids = mpGroupUidsClean(JSON.parse(localStorage.getItem(MX_GROUP_UIDS_KEY) || '{}')); } catch (_) { _mxUids = mpGroupUidsNew(); }
+  }
+  return _mxUids;
 }
+
+function mxGroupUids() { return Object.assign(mpGroupUidsNew(), _mxUidsHeld()); }
 
 function mxGroupUidsWrite(map) {
   try { localStorage.setItem(MX_GROUP_UIDS_KEY, JSON.stringify(map)); } catch (err) { notesSaveFailed('groupUids', err); }
+  _mxUids = null;
   syncNoteLocal(MX_GROUP_UIDS_KEY);
 }
 
@@ -44,7 +53,7 @@ function mxGroupUidFor(name) {
 }
 
 function mxGroupUidPeek(name) {
-  const map = mxGroupUids();
+  const map = _mxUidsHeld();
   return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;
 }
 
@@ -192,7 +201,7 @@ function mxRefOf(m) {
 function _mxTargetOf(row) {
   if (row.kind === 'campaign') return { kind: 'campaign' };
   if (row.kind === 'room') return { kind: 'room', id: row.roomId, scene: row.id };
-  if (row.kind === 'faction' || row.kind === 'lore') return { kind: 'entry', id: row.id };
+  if (neIsEntryKind(row.kind)) return { kind: 'entry', id: row.id };
   return { kind: row.kind, id: row.id };
 }
 

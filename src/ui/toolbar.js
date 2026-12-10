@@ -105,11 +105,7 @@ function setPlaceMode(m) {
 }
 
 // ⚠ A TOOL A MODE CANNOT USE GREYS IN PLACE AND DOES NOTHING (effectsTool.js): Brush and Room in Effects.
-// The bar never changes width. These are the SHAPES each mode draws with.
-const MODE_SHAPES = {
-  rooms:   ['select', 'poly', 'rect', 'circle', 'brush', 'door', 'cut'],
-  effects: ['select', 'poly', 'rect', 'circle', 'cone', 'line', 'wall', 'ring', 'cut'],
-};
+// The bar never changes width. The SHAPES each mode draws with are MODE_SHAPES, read off the tool rows (tools.js).
 
 // The shape each mode last drew with, so a mode switch puts the DM back where they were.
 function modeShape(m) { return m === 'effects' ? effectsShape : roomsShape; }
@@ -122,7 +118,7 @@ function refreshModeTools() {
   const fx = placeMode === 'effects';
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
   ROOMS_ONLY.forEach(id => show(id, placeMode === 'rooms'));
-  ['btn-cone', 'btn-line', 'btn-wall', 'btn-ring'].forEach(id => show(id, fx));
+  SHAPE_FAMILY.filter(s => !shapeInMode(s, 'rooms')).forEach(s => show('btn-' + s, fx));   // the Effects-only shapes
   refreshShapeButton();
   refreshEffectsTool();
 }
@@ -130,13 +126,7 @@ function refreshModeTools() {
 // ─── Materials ────────────────────────────────────────────────────────────────
 // What the next effect is made of. Pick-exactly-one, so ONE helper owns the value and the
 // highlight. It never touches a picked effect: that is its popup's (setPickedMaterial).
-//
-// ⚠ The buttons in #material-row are the back end: their glyph, name and data-material feed the one
-// material button and its palette (effectsRow.js), which is all the DM sees.
 function initMaterialPicker() {
-  document.querySelectorAll('#material-row [data-material]').forEach(btn => {
-    btn.onclick = () => setMaterial(btn.dataset.material);
-  });
   setMaterial(currentMaterial);   // the highlight starts where the value does
 }
 
@@ -146,8 +136,6 @@ function setMaterial(m) {
   if (typeof refreshMaterialButton === 'function') refreshMaterialButton();
   if (typeof refreshEffectsTool === 'function') refreshEffectsTool();   // the Effects button wears the material
   paneForward('material', { material: m });
-  document.querySelectorAll('#material-row [data-material]').forEach(b =>
-    b.classList.toggle('active', b.dataset.material === m));
 }
 
 // The picked shape's popup (effectPopup.js): that effect or light takes material `m`, a real edit to a stored shape with
@@ -269,7 +257,7 @@ function initToolbar() {
   planInput.onchange = () => {
     const f = planInput.files[0];
     planInput.value = '';
-    if (paneForward('plan-file', { file: f })) { setTimeout(refreshFloorPlanUI, 400); return; }
+    if (paneForward('plan-file', { file: f })) return;
     loadPlanFile(f);
   };
 
@@ -299,14 +287,6 @@ function initToolbar() {
   document.getElementById('grid-size-num').oninput = gridSizeTyped;
   document.getElementById('grid-size-num').onchange = gridSizeTyped;
   // No offset FIELD any more - calibration sets the phase, and a typed number cannot be aimed.
-  document.getElementById('grid-offset-x').oninput = e => {
-    gridOffsetX = parseInt(e.target.value);
-    commitGridChange();
-  };
-  document.getElementById('grid-offset-y').oninput = e => {
-    gridOffsetY = parseInt(e.target.value);
-    commitGridChange();
-  };
   (['sq', 'hptop']).forEach(m => {
     document.getElementById('btn-grid-' + m).onclick = () => {
       gridMode = m === 'sq' ? 'square' : 'hex-pointy';
@@ -344,8 +324,6 @@ function initToolbar() {
     gridLineStyle = 'solid';
     document.getElementById('grid-size').value          = GRID_DEFAULT_SIZE;
     document.getElementById('grid-size-num').value      = GRID_DEFAULT_SIZE;
-    document.getElementById('grid-offset-x').value      = 0;
-    document.getElementById('grid-offset-y').value      = 0;
     document.getElementById('grid-color').value         = '#ffffff';
     document.getElementById('grid-opacity').value       = 25;
     document.getElementById('grid-opacity-num').value   = 25;
@@ -358,12 +336,12 @@ function initToolbar() {
   function setAutoSync(enabled) {
     autoSync = enabled;
     // Manual to Auto with anything waiting sends it all at once; a deleted scene's hold stays.
-    if (enabled && playerUnsent && !tvHeld) deliverToPlayer();
+    if (enabled && tvUnsent() && !tvHeld) deliverToPlayer();
     // ⚠ MANUAL CANCELS A PUSH ALREADY QUEUED. scheduleAutoSync debounces by 300ms, so a reveal
     // made just after the switch used to ride out on the timer the previous edit armed.
     if (!enabled) clearTimeout(autoSyncTimer);
     // A new map's push still waiting for the TV's fog to close now waits for Send, marked.
-    if (!enabled && scenePushTimer) { clearTimeout(scenePushTimer); scenePushTimer = 0; tvWait.scene = true; playerUnsent = true; }
+    if (!enabled && scenePushTimer) { clearTimeout(scenePushTimer); scenePushTimer = 0; tvHold('scene'); }
     paneBroadcast('auto-sync', { on: enabled });
     const btn = document.getElementById('btn-auto-sync');
     btn.classList.toggle('active', autoSync);
@@ -387,9 +365,9 @@ function initToolbar() {
     // Send the REGION the DM can read, never the DM's zoom: the Player refits it, so a bigger TV
     // shows the same map rather than more of it. Same helper as a manual Send.
     const v = dmVisibleRegion();
-    // ⚠ Manual: the framing waits for Send, which sends the DM's region itself.
-    if (!autoSync) { tvWait.view = false; playerUnsent = true; }
-    else playerWindow.postMessage({ type: 'view-snap', ...v }, '*');
+    // ⚠ Manual: the framing waits for Send as a view-snap, the one message that brings a free-look TV back.
+    if (!autoSync) tvHold('view');
+    else tvPost({ type: 'view-snap', ...v });
     // ⚠ minimapView.zoom is ALWAYS in Player-canvas terms, so convert before handing it over.
     // Passing the DM's own zoom leaves the dotted TV frame wrong until the next drag.
     const tvSideways = tvFit.turn % 180 !== 0;
@@ -409,13 +387,20 @@ function initToolbar() {
         minimapRefreshAspect();
       }
       if (msg.scr) playerScreenInfo = msg.scr;
+      // ⚠ BEFORE tvPlayerLoaded: a warm window's own fullscreen report was dropped before adoption, and a
+      // stale value makes the wanted fullscreen skip and the controls read inverted.
+      if (typeof msg.fullScreen === 'boolean' && msg.fullScreen !== playerIsFullscreen) {
+        playerIsFullscreen = msg.fullScreen;
+        if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
+      }
       if (typeof tvPlayerLoaded === 'function') tvPlayerLoaded();
-      onPlayerResyncRequest();
+      const replayed = onPlayerResyncRequest();
       // A need-map retry asks for the map alone: a picture re-sent with it cross-fades on the TV every 5 s.
       if (msg.type === 'need-map') return;
-      syncFogThemeToPlayer(true);
-      galleryResend();
-      initiativeTvResend();
+      // A replay carries the theme the TV last had; the live one waits for Send.
+      if (!replayed) syncFogThemeToPlayer(true);
+      tvOverlaysResend();
+      companionSendToTv();
       return;
     }
     if (msg.type === 'PLAYER_SCREEN') {
@@ -428,8 +413,6 @@ function initToolbar() {
       return;
     }
     if (msg.type === 'PLAYER_MODE') {
-      playerFollowMode = msg.mode === 'follow';
-      updatePlayerModeIndicator();
       if (msg.mode === 'freelook' && msg.mapCX != null) {
         minimapSyncFromPlayer(msg);
       }

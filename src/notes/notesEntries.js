@@ -4,16 +4,16 @@
 
 const NOTES_ENTRIES_KEY = 'evermist.notesEntries';
 
-let _neList = null;       // the list as last read or written
-let _nePending = false;   // the last write failed, so this copy is the truth
+let _neList = null;       // the list as last read or written; once held it is the truth, a failed write included
 let _neGone = null;       // { id: time } of the entries deleted (editStamps.js), kept with the list
 
 function _neMint() {
   return (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
+// ⚠ READ ONCE: every label and tree repaint asks for the list. Every write, a sync pull's too, goes through _neWrite.
 function notesEntriesAll() {
-  if (_neList && _nePending) return _neList;
+  if (_neList) return _neList;
   try {
     const raw = JSON.parse(localStorage.getItem(NOTES_ENTRIES_KEY) || 'null');
     _neList = neClean(raw && raw.entries).entries;
@@ -37,8 +37,8 @@ function _neWrite(list, stamped, gone) {
   _neList = list;
   const saved = { v: 1, entries: list };
   if (Object.keys(_neGone).length) saved.gone = _neGone;
-  try { localStorage.setItem(NOTES_ENTRIES_KEY, JSON.stringify(saved)); } catch (err) { _nePending = true; return notesSaveFailed('entries', err); }
-  _nePending = false;
+  mxBump();
+  try { localStorage.setItem(NOTES_ENTRIES_KEY, JSON.stringify(saved)); } catch (err) { return notesSaveFailed('entries', err); }
   syncNoteLocal(NOTES_ENTRIES_KEY);
   return true;
 }

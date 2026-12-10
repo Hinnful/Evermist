@@ -22,7 +22,7 @@ function _cbCondChips(r) {
     r.conds.length > 1 ? `<span class="ui-thing clip cb-chip more" data-cond title="${all}" data-no-i18n>+${r.conds.length - 1}</span>` : ''}`;
 }
 
-function _cbHpClass(hp) { return hp.down ? 'dead' : hp.bloodied ? 'low' : ''; }
+function _cbHpClass(r, hp) { return combatIsDown(r) ? 'dead' : hp.bloodied ? 'low' : ''; }
 
 // The DM's own line once written, else what the stat block's actions read as.
 function _cbAtkCell(sb) {
@@ -33,7 +33,7 @@ function _cbAtkCell(sb) {
 function _cbRowHtml(r, shown, ex) {
   const sb = cbRowBlock(r), max = combatFirstNum(sb.hp), ac = combatFirstNum(sb.ac);
   const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(sb) : '';
-  const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(hp), r.id === shown ? 'shown' : '',
+  const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
       <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
