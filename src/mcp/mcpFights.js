@@ -25,7 +25,7 @@ function _mcpOpenKeep(fight) {
   if (fight.id === cbState.openId) throw Object.assign(new Error('Not undone: "' + fight.name + '" is the fight open at the table, and undoing would change it under the DM. Ask the DM to open another fight first.'), { mcpKeep: true });
 }
 
-// The undo of a fight Claude made, refused with its step kept when the DM changed it since: a fight has no Trash.
+// The undo of a fight Claude made, refused with its step kept when the DM changed it since: undoing a make is no delete.
 function _mcpFightKeep(fight, left) {
   if (mcpFightLeft(fight.name, combatFightRows(cbState, fight)) !== left) throw Object.assign(new Error('Not undone: the DM has changed the fight "' + fight.name + '" since Claude made it, and undoing would erase that too. The DM can delete it by hand.'), { mcpKeep: true });
 }
@@ -130,7 +130,8 @@ function _mcpDuplicateFight(args) {
   }, 'Duplicated the fight "' + found.fight.name + '" as "' + copy.name + '" with ' + copy.rows.length + ' rows.');
 }
 
-function _mcpDeleteFight(args) {
+// To the Trash whole, as the DM's delete; the undo restores it from there and its row leaves.
+async function _mcpDeleteFight(args) {
   const found = _mcpFight(args.name);
   if (found.error) return _mcpNo(found.error);
   const f = found.fight;
@@ -138,13 +139,21 @@ function _mcpDeleteFight(args) {
   if (refuse) return refuse;
   if (f.id === initiativeTvFight()) return _mcpNo('Not done: "' + f.name + '" is the fight running on the TV, and only the DM ends it. Ask the DM to end the fight first.');
   if (args.confirmed !== true) return _mcpOk(mcpWouldDelete('fight', { name: f.name, rows: (f.rows || []).length }));
-  const index = cbState.fights.indexOf(f), kept = { ...f, rows: f.rows || [] };
+  const rows = f.rows || [];
+  const [id] = await sceneTrash.putItems([{ kind: 'fight', key: f.id, name: combatFightLabel(f.name, t), rec: { id: f.id, name: f.name, rows },
+    place: cbState.fights.indexOf(f) }], Date.now());
   combatDeleteFight(cbState, f.id, combatFightId);
   _mcpFightsShown();
-  return mcpDone('deleted the fight "' + f.name + '"', async () => {
-    cbState.fights.splice(Math.min(index, cbState.fights.length), 0, kept);
-    _mcpFightsShown();
-  }, 'Deleted the fight "' + f.name + '" with its ' + kept.rows.length + ' rows.');
+  return mcpDone('deleted the fight "' + f.name + '"', () => _mcpFromTrash(id, f.name),
+    'Deleted the fight "' + f.name + '" with its ' + rows.length + ' rows. It is in the Trash for 30 days.');
+}
+
+// An undo of Claude's delete: the item back from the Trash. Refused when it is no longer there and not back either.
+async function _mcpFromTrash(id, name) {
+  if (await sceneTrash.restoreItem(id)) return;
+  const kind = trashKindOf(id), key = id.slice(kind.length + 1);
+  const here = kind === 'fight' ? cbState.fights.some(f => f.id === key) : Object.values(cbState.blocks).some(b => (b.uid || b.id) === key);
+  if (!here) throw new Error('Not undone: "' + name + '" is no longer in the Trash.');
 }
 
 function _mcpBestiary(args) {

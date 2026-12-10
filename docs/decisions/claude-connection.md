@@ -59,6 +59,9 @@ A doorless plan merges rooms through every opening, and tracing one by hand took
 ### The assistant lays out notes like a module · `SETTLED` (2026-11-19, 5.14.7)
 Option C of three. Place notes are timeless: a group is the region and who lives there, a map its overview, terrain rules and exits, a room what is seen, hidden, checked and found, with its fight linked. A character's own note is their Bestiary entry. Each session's plan is a lore entry under "Сессии", and no episode number or order goes into place notes. Prep kept outside Evermist is the source the notes copy. Guide text and tool descriptions only.
 
+### Claude edits a light and adds sounds from a folder · `SHIPPED` (6.4.2, 2026-12-10)
+`edit_light` moves, resizes or changes a light; `add_sounds` accepts a folder. Claude's delete tools send to the Trash like the DM's (see "Every computer keeps its own Trash").
+
 ### AI-assistant undo and edits are serialised per target · `SETTLED` (2026-11-04)
 Undo of an assistant-created map (`create_scene`, `import_maps_zip`) is refused while the map is open, in a column or on the
 TV, and the step is kept. Map edits and notes writes run one at a time per target (`mcpInTurn`), not globally, so a quick

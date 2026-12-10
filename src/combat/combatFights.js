@@ -1,5 +1,6 @@
 // combatFights.js — the fight picker on the fight table's title: the list of fights, and new,
-// rename, duplicate, delete and switch. The list itself is plain data in fightPlan.js.
+// rename, duplicate, delete to the Trash and switch; a fight or monster another computer deleted, to this Trash. The
+// list itself is plain data in fightPlan.js.
 
 let _cfMenu = null;
 
@@ -81,22 +82,38 @@ function _cfRename(el, f) {
   el.addEventListener('blur', blur);
 }
 
-function _cfDelete(f) {
+// No question: the whole fight goes to the Trash first, then leaves the list. A started fight leaves the TV with it
+// (initiativeTv.js), and the last one gives way to an empty "Fight".
+async function _cfDelete(f) {
   cbCloseFights();
-  const n = combatFightRows(cbState, f).length;
-  confirmDialog({
-    title: t('Delete “{name}”?', { name: _cfName(f) }),
-    message: n ? t.plural(n, 'Its one creature goes with it, with its HP and conditions.',
-      'Its {n} creatures go with it, with their HP and conditions.') : t('It is empty.'),
-    confirmLabel: 'Delete', danger: true,
-    onConfirm: () => {
-      if (f.id === cbState.openId) bcClose();
-      combatDeleteFight(cbState, f.id, combatFightId);
-      cbSave();
-      cbRender();
-      cbFightsTitle();
-    },
-  });
+  const name = _cfName(f), rec = { id: f.id, name: f.name, rows: combatFightRows(cbState, f) };
+  let ids;
+  try { ids = await sceneTrash.putItems([{ kind: 'fight', key: f.id, name, rec, place: cbState.fights.indexOf(f) }], Date.now()); }
+  catch (err) { console.error('[trash]', err); return; }
+  if (!cbState.fights.some(x => x.id === f.id)) return;
+  if (f.id === cbState.openId) bcClose();
+  combatDeleteFight(cbState, f.id, combatFightId);
+  cbSave();
+  cbRender();
+  cbFightsTitle();
+  showItemsUndo(ids, t('"{name}" moved to Trash', { name }));
+}
+
+// Back from the Trash at its old place, not opened and not started; the save stamps it an edit now.
+sceneTrash.itemKind('fight', (rec, place) => {
+  if (!combatRestoreFight(cbState, rec, place)) return false;
+  cbSave();
+  cbRender();
+  cbFightsTitle();
+  return true;
+});
+
+// What another computer deleted goes to this Trash at its deletion time (just after the merge), and what came back leaves.
+function cbTrashMoves(m) {
+  const items = m.fights.map(f => ({ kind: 'fight', key: f.rec.id, name: combatFightLabel(f.rec.name, t), rec: f.rec, place: f.place, at: f.at }))
+    .concat(m.blocks.map(b => ({ kind: 'monster', key: b.rec.uid, name: b.rec.name, rec: b.rec, at: b.at })));
+  const back = m.back.fights.map(id => 'fight:' + id).concat(m.back.uids.map(u => 'monster:' + u));
+  sceneTrash.putItems(items, Date.now()).then(() => sceneTrash.dropItems(back)).catch(err => console.error('[trash]', err));
 }
 
 function _cfToggle() {

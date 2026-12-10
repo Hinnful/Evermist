@@ -2,7 +2,8 @@
 // sceneTrash.js — Recently deleted on this computer: a deleted map's whole record kept 30 days in its own database,
 // its animated file in userData/trash, and Restore putting both back with the road ends it held; a deleted music track
 // the same way, its file in userData/trash/music, and one of the DM's own sounds in userData/trash/sounds; a deleted
-// picture whole and a hidden built-in sound in `evermist-trash-more`. The rules are trashPlan.js; the list in Settings is trashPanel.js.
+// picture whole and a hidden built-in sound in `evermist-trash-more`; a deleted fight or monster whole in
+// `evermist-trash-kinds`. The rules are trashPlan.js; the list in Settings is trashPanel.js.
 
 const sceneTrash = (() => {
   // ⚠ A DATABASE OF ITS OWN, never a store in `evermist`: a new store means a version bump, and the previous release's
@@ -292,6 +293,76 @@ const sceneTrash = (() => {
     trashPanelRefresh();
   }
 
+  // ─── Fights, monsters and the other kinds kept whole ─────────────────────────
+
+  // ⚠ A THIRD DATABASE, never a store in `evermist-trash` or `evermist-trash-more`: either's version bump locks the
+  // previous release out of its Trash. One keyed store: a kind joins by its id prefix (TRASH_ITEM_KINDS) and a back.
+  const KINDS = 'evermist-trash-kinds', ITEMS = 'items';
+  let _kindsP = null;
+  function _kinds() {
+    if (!_kindsP) {
+      _kindsP = new Promise((resolve, reject) => {
+        const req = indexedDB.open(KINDS, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(ITEMS, { keyPath: 'id' });
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+        req.onblocked = () => reject(new Error('IndexedDB blocked'));
+      });
+      _kindsP.catch(() => { _kindsP = null; });
+    }
+    return _kindsP;
+  }
+  async function _itemTx(mode, fn) {
+    const db = await _kinds();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(ITEMS, mode);
+      let out;
+      const req = fn(tx.objectStore(ITEMS));
+      if (req) req.onsuccess = e => { out = e.target.result; };
+      tx.oncomplete = () => resolve(out);
+      tx.onabort = tx.onerror = e => reject(e.target.error);
+    });
+  }
+
+  // kind → back(rec, place): puts the record back and answers false when it is already here. Its owner registers it.
+  const _backs = {};
+  function itemKind(kind, back) { _backs[kind] = back; }
+
+  // [{ kind, key, name, rec, place?, at? }] in one transaction, each whole as it was, `at` its own or the call's. The
+  // caller takes them out after.
+  async function putItems(list, at) {
+    if (!list.length) return [];
+    const out = list.map(x => Object.assign({ id: x.kind + ':' + x.key, at: x.at || at, name: x.name || '', kind: x.kind, rec: x.rec },
+      x.place == null ? {} : { place: x.place }));
+    await _itemTx('readwrite', s => { for (const e of out) s.put(e); });
+    trashPanelRefresh();
+    return out.map(e => e.id);
+  }
+
+  // ⚠ A RESTORED ITEM IS SAVED AS AN EDIT NOW by its owner's save, so a deletion record anywhere lets it back in.
+  // False when it is not here, or it was here already and its entry just goes.
+  async function restoreItem(id) {
+    const e = await _itemTx('readonly', s => s.get(id));
+    if (!e) return false;
+    const back = _backs[e.kind] ? await _backs[e.kind](e.rec, e.place) : false;
+    if (_backs[e.kind]) await _itemTx('readwrite', s => s.delete(id));
+    trashPanelRefresh();
+    return back;
+  }
+  async function restoreItems(ids) { for (const id of ids) await restoreItem(id); }
+
+  // Entries let go without restoring: what came back by sync.
+  async function dropItems(ids) {
+    if (!ids.length) return;
+    const have = new Set(await _itemTx('readonly', s => s.getAllKeys())), gone = ids.filter(id => have.has(id));
+    if (!gone.length) return;
+    await _itemTx('readwrite', s => { for (const id of gone) s.delete(id); });
+    trashPanelRefresh();
+  }
+
+  const _itemRows = async () => ((await _itemTx('readonly', s => s.getAll())) || []).map(e => ({ id: e.id, at: e.at, name: e.name, kind: e.kind }));
+  const _itemsDel = ids => (ids.length ? _itemTx('readwrite', s => { for (const id of ids) s.delete(id); }) : null);
+
   const _moreDel = id => _moreTx(id.startsWith('pic:') ? PICS : BUILTINS, 'readwrite', s => s.delete(id));
   const _moreAll = async () => (await _moreRows(PICS)).map(e => ({ ...e, kind: 'picture' })).concat((await _moreRows(BUILTINS)).map(e => ({ ...e, kind: 'builtin' })));
 
@@ -307,6 +378,7 @@ const sceneTrash = (() => {
     }
     for (const e of await _tracks()) out.push({ id: e.id, at: e.at, name: _sounds(e) ? soundLabel(e.name) : musicLabel(e.name), hash: e.hash, kind: _kindOf(e) });
     for (const e of await _moreAll()) out.push(e);
+    for (const e of await _itemRows()) out.push(e);
     return out.sort((a, b) => b.at - a.at);
   }
 
@@ -316,12 +388,14 @@ const sceneTrash = (() => {
     for (const id of trashDue(await _all(), now)) await purge(id);
     for (const id of trashDue(await _tracks(), now)) await purgeTrack(id);
     for (const id of trashDue(await _moreAll(), now)) await _moreDel(id);
+    await _itemsDel(trashDue(await _itemRows(), now));
   }
 
   async function emptyAll() {
     for (const e of await _all()) await purge(e.id);
     for (const e of await _tracks()) await purgeTrack(e.id);
     for (const e of await _moreAll()) await _moreDel(e.id);
+    await _itemsDel((await _itemRows()).map(e => e.id));
     trashPanelRefresh();
   }
 
@@ -332,5 +406,5 @@ const sceneTrash = (() => {
   }
 
   return { roadsOf, put, restore, purge, putTrack, trashTrack, trashSound, restoreTrack, purgeTrack, trackHashes, list, ids, purgeDue, emptyAll, reconcile,
-    putPicture, putBuiltin, restorePicture, restoreBuiltin, dropPicture, dropBuiltin };
+    putPicture, putBuiltin, restorePicture, restoreBuiltin, dropPicture, dropBuiltin, itemKind, putItems, restoreItem, restoreItems, dropItems };
 })();

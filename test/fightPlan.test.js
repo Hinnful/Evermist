@@ -10,7 +10,7 @@ const {
   combatOpenFight,
   combatTakeFight,
   combatDuplicateFight,
-  combatDeleteFight,
+  combatDeleteFight, combatRestoreFight,
   combatMerge,
   combatSavedParts,
   combatBackupData,
@@ -375,5 +375,21 @@ describe('a cleaned row in a save and a backup', () => {
     const fresh = { rows: [], blocks: {}, nextId: 1, openId: 'e', fights: [{ id: 'e', name: 'Fight' }] };
     const got = combatMerge(fresh, JSON.parse(JSON.stringify(combatBackupData(st()))), ids(), 1000);
     assert.equal(got.rows[0].cleaned, true);
+  });
+});
+
+describe('combatRestoreFight', () => {
+  it('puts a fight from the Trash back at its place with its rows, not opened, and moves nextId past its rows', () => {
+    const st = { openId: 'fA', rows: [{ id: 1 }], nextId: 5, fights: [{ id: 'fA', name: 'A' }, { id: 'fC', name: 'C', rows: [] }] };
+    const back = combatRestoreFight(st, { id: 'fB', name: 'B', rows: [{ id: 7, name: 'Wolf', spent: { x: 1 } }] }, 1);
+    assert.deepEqual(st.fights.map(f => f.id), ['fA', 'fB', 'fC']);
+    assert.equal(st.openId, 'fA');
+    assert.deepEqual(back.rows, [{ id: 7, name: 'Wolf', spent: { x: 1 } }]);
+    assert.equal(st.nextId, 8);
+  });
+  it('adds nothing when the fight came back another way', () => {
+    const st = { openId: 'fA', rows: [], nextId: 1, fights: [{ id: 'fA', name: 'A' }] };
+    assert.equal(combatRestoreFight(st, { id: 'fA', name: 'A', rows: [] }, 0), null);
+    assert.equal(st.fights.length, 1);
   });
 });

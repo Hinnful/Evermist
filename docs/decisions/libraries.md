@@ -109,7 +109,13 @@ no group formed. It sits at the bottom. The hold is 300 ms (was 500) and, once a
 15-85% of the row (it reset outside 30-70%).
 
 ### Library save failures use the notes' "not being saved" dialog · `SETTLED` (6.4.1, 2026-12-10)
-Music, sounds, pictures and the backdrop report a failed save through that dialog, not silently. A failed music-folder listing is "unknown", never "all tracks deleted". Pictures dropped with files that are not pictures are added and the refused files named, as the picker does. `libraryPane()` in `libraryList.js` is the one controller Music, Sounds and Pictures configure.
+Music, sounds, pictures and the backdrop report a failed save through that dialog, not silently. A failed music-folder listing is "unknown", never "all tracks deleted". Pictures dropped with files that are not pictures are added and the refused files named, as the picker does. `libraryPane()` in `libraryPane.js` is the one controller Music, Sounds and Pictures configure.
+
+### Music, Sounds and Pictures pick several, and undo while the pane is in use · `SETTLED` (6.4.2, 2026-12-10)
+Picking works the Bestiary's way: Ctrl/Shift-click, Esc clears, Ctrl+A picks all; move, delete and drag act on every picked item. A picked row wears the blue tint of a picked Campaign card, never the grey plate, which means "playing" in Music; a picked picture tile wears a blue ring. A plain click with nothing picked still plays, adds or shows. Ctrl+Z works as in the Notes tree: it acts while the pane is in use, over what each change replaced.
+
+### A sound found with Ctrl+F is marked, never played · `SETTLED` (6.4.2, 2026-12-10)
+The pick opens Sounds, opens the sound's group, clears the filter and highlights the row, as a track or picture pick already did.
 
 ## History
 

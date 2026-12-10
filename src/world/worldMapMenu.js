@@ -72,13 +72,17 @@ function _wmPickRows(ids) {
     [{ label: t.plural(ids.length, 'Delete {n} map', 'Delete {n} maps'), danger: true, raw: true, run: () => _wmDeletePicked(ids) }]);
 }
 
+// Edit points opens the outline as a double-click inside it does; Export carries the maps filed under the group.
 function _wmPlaceRows(name, at) {
+  const rec = worldPlaceByName(name), ids = allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => s.id);
   return _wmBlocks(
     [{ label: 'Add maps…', run: () => { _wmAddIn = name; document.getElementById('wm-add').click(); } }],
     [{ label: 'Rename', off: !_wmNameShown(name), run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
-     { label: 'Show notes', run: () => _wmOpenNotes('place') }],
+     { label: 'Show notes', run: () => _wmOpenNotes('place') },
+     { label: 'Edit points', run: () => { enterShapeEditMode(rec.id); _wmSyncSelection(); } }],
     [{ label: 'Put the marker here', run: () => worldPartyPlace(at) }],
     [{ label: 'Zoom to group', key: 'Shift+2', run: () => worldMapFlyToPlace(name) }],
+    ids.length ? [{ label: 'Export maps…', run: () => worldBackupExport(ids) }] : [],
     [{ label: 'Ungroup', key: 'Ctrl+Shift+G', run: () => worldPlaceUngroup(worldPlaceByName(name).id) }]);
 }
 

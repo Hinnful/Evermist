@@ -77,6 +77,7 @@ async function _tiAdoptCampaign(raw, readFailed, plans, shift, items, noNotes, s
 // The places, roads and party marker of a campaign.json, as Import and sync both take them in. `sceneMap` is { id: id }
 // for the maps a road's end or the marker may keep.
 function tiAdoptWorld(raw, plans, shift, sceneMap, groupUids) {
+  const was = worldTrashTake();
   // Before the places come in: a rename there moves the uid with its group.
   mxGroupUidsWrite(groupUids);
   worldPlacesImport(plans.places, shift.dx, shift.dy);
@@ -84,6 +85,8 @@ function tiAdoptWorld(raw, plans, shift, sceneMap, groupUids) {
   for (const r of worldPlaceRecords()) placeSet[r.name] = true;
   worldRoadsImport(plans.roads, sceneMap, placeSet, shift.dx, shift.dy);
   worldPartyImport(wptParse(raw), sceneMap, shift.dx, shift.dy);
+  // What the file's deletion records took out goes to the Trash, and what came back leaves it (worldTrash.js).
+  worldTrashMoves(was);
   // ⚠ The Campaign's Ctrl+Z holds snapshots from before this; one would wipe what just came in and stamp it deleted.
   worldUndoClear();
 }

@@ -3,8 +3,8 @@
 // door are (roomSwitcher.js): its material field and its size field. The material opens the row's palette over
 // this popup and sets that shape alone through setPickedMaterial, Light moving it between the two lists. Size resizes
 // a placed effect at its own origin (presetGeometry.js's presetResized), one undo step a change. One drawn,
-// reshaped or combined by hand reads "By hand" and its size is greyed. On the single map only. doRender calls
-// refreshEffectPopup.
+// reshaped or combined by hand reads "By hand" and its size is greyed. In two maps each column shows its own, and the
+// DM window, which holds no map then, none. doRender calls refreshEffectPopup.
 
 const FXP_SCRUB_PX = 14;   // pointer travel for one step while scrubbing, as in the row
 
@@ -63,9 +63,10 @@ function initEffectPopup() {
   };
 }
 
-// The picked effect or light the popup is for, while Select is in hand in Effects mode on the single map.
+// The picked effect or light the popup is for, while Select is in hand in Effects mode, as roomSwitcher.js's _rfRoom.
 function _fxpRec() {
-  if (isPlayer || worldMapOpen || gridCalArmed || isPane || panesActive || placeMode !== 'effects') return null;
+  if (isPlayer || worldMapOpen || gridCalArmed || placeMode !== 'effects') return null;
+  if (panesActive && !isPane) return null;
   if (shape !== 'select' || selectedPolygonId == null || pickedExtras().length) return null;
   return findActiveShape();
 }

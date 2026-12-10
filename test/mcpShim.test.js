@@ -204,6 +204,14 @@ describe('the tool lists agree', () => {
   it('the slow set names only real tools', () => {
     assert.deepEqual([...SLOW].filter(n => !shim.includes(n)), []);
   });
+  it('edit_light takes a light by index and the outline create_light takes; add_sounds takes a folder', () => {
+    const tool = n => TOOLS.find(t => t.name === n);
+    const edit = tool('edit_light').inputSchema, create = tool('create_light').inputSchema;
+    assert.deepEqual(edit.required, ['name', 'light', 'outline']);
+    assert.deepEqual(edit.properties.outline, create.properties.outline);
+    assert.equal(edit.properties.light.type, 'integer');
+    assert.match(tool('add_sounds').inputSchema.properties.path.description, /folder/);
+  });
 });
 
 describe('mcpShim session env', () => {

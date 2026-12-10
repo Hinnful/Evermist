@@ -271,43 +271,39 @@ function _ntAfterDelete(n, to) {
   refreshRoomPanel();
 }
 
-function _ntDoDelete(n) {
+async function _ntDoDelete(n) {
   if (n.kind === 'map') {
     if (worldMapOpen) worldMapSelect({ sceneId: null, place: '' });
     deleteScenesWithUndo([n.id]);
   } else if (n.kind === 'place') {
     const rec = worldPlaceByName(n.id);
-    if (rec) worldPlaceUngroup(rec.id);
-    else deleteGroup({ name: n.id, scenes: allScenes.filter(s => sanitizeGroupName(s.group) === n.id) });
-  } else if (n.kind === 'road') worldMapRoadDelete(n.id);
+    await (rec ? worldPlaceUngroup(rec.id) : deleteGroup({ name: n.id, scenes: allScenes.filter(s => sanitizeGroupName(s.group) === n.id) }));
+  } else if (n.kind === 'road') await worldMapRoadDelete(n.id);
   else if (n.kind === 'room') {
     if (panesActive) {
       const col = paneColumnOf(n.scene);
       sendToPane({ type: 'pane-room-select', id: n.id }, col);
       sendToPane({ type: 'pane-room-edit', op: 'delete', id: n.id }, col);
     } else deleteRoomById(n.id);
-  } else {
-    const to = notesEntryDelete(n.id);
-    return _ntAfterDelete(n, to ? { kind: 'entry', id: to } : null);
-  }
+  } else return _ntTrashEntry(n);
   _ntAfterDelete(n, null);
 }
 
-function _ntDeleteWords(n) {
-  const name = n.unnamed || !n.name ? t('Room') : n.name, v = { name };
-  if (n.kind === 'place') return [t('Delete the group “{name}”?', v), t('The group and its notes go. Its maps stay.')];
-  if (n.kind === 'road') return [t('Delete the road “{name}”?', v), t('The road and its notes go. Its maps stay where they are.')];
-  if (n.kind === 'room') return [t('Delete “{name}”?', v), t('The room and its notes go from the map.')];
-  const inside = n.children.length ? _ntLeaves(n).length - 1 : 0;
-  return [t('Delete “{name}”?', v), inside ? t.plural(inside, 'It and the {n} entry inside it go, with their notes.', 'It and the {n} entries inside it go, with their notes.') : t('Its note goes with it.')];
+async function _ntTrashEntry(n) {
+  notesPanelSettle();
+  let r;
+  try { r = await notesEntryTrash(n.id); } catch (err) { console.error('[trash]', err); return; }
+  if (!r) return;
+  _ntAfterDelete(n, r.to ? { kind: 'entry', id: r.to } : null);
+  showItemsUndo(r.ids, t('"{name}" moved to Trash', { name: r.name }));
 }
 
+// A room's delete is the one left that asks; a map, group, road, faction or lore goes to the Trash with the undo toast.
 function ntDelete(n) {
   if (n.kind === 'campaign' || n.kind === 'section' || n.kind === 'ngroup' || (n.kind === 'room' && (!_ntHeld(n.scene) || worldMapOpen))) return;
-  // A map goes to the Trash with the delete's undo toast, so it asks nothing.
-  if (n.kind === 'map') { _ntDoDelete(n); return; }
-  const w = _ntDeleteWords(n);
-  confirmDialog({ title: w[0], message: w[1], confirmLabel: 'Delete', danger: true, onConfirm: () => _ntDoDelete(n) });
+  if (n.kind !== 'room') { _ntDoDelete(n); return; }
+  const name = n.unnamed || !n.name ? t('Room') : n.name;
+  confirmDialog({ title: t('Delete “{name}”?', { name }), message: t('The room and its notes go from the map.'), confirmLabel: 'Delete', danger: true, onConfirm: () => _ntDoDelete(n) });
 }
 
 // A new blank one of `kind` under `parent` (a section's kind or an entry id), named and ready to type. A creature's
@@ -394,6 +390,8 @@ function _ntMoveCursor(d) {
   if (next) { _ntCur = next.node.key; _ntSig = ''; ntSync(_ntSel); }
 }
 
+const _ntTyping = el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable;
+
 function _ntKey(e) {
   const n = _ntNode(_ntCur);
   const open = n && _ntOpen.has(n.key);
@@ -408,7 +406,12 @@ function _ntKey(e) {
   } else if (e.key === 'Enter' && n) ntGo(n);
   else if (e.ctrlKey && e.code === 'KeyR' && n) ntRenameStart(n);
   else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey) _ntUndo();
-  else return;
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && !_ntTyping(e.target)) {
+    // ⚠ STOPPED HERE: input.js would otherwise delete the map's selected room as well.
+    e.stopPropagation();
+    const del = n && ntMenuRows(n).find(r => r.label === 'Delete');
+    if (del && !del.off) ntDelete(n);
+  } else return;
   e.preventDefault();
 }
 

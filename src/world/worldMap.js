@@ -309,15 +309,15 @@ function worldPlaceCommit() {
   worldMapRefresh();
 }
 
-// Ungroup, and Delete on a picked place: the outline goes and its maps stay. Undoable, so it asks nothing.
+// Ungroup, and Delete on a picked place: the outline goes to the Trash and its maps stay, so it asks nothing.
 function worldPlaceUngroup(id) {
   const road = worldRoadById(id);
-  if (road) { worldMapRoadDelete(road.uid); return; }
+  if (road) return worldMapRoadDelete(road.uid);
   const name = worldPlaceNameOfId(id);
   if (!name) return;
   if (worldMapOpen) clearShapeSelection();   // off the Campaign the selection is a room of the open map
   worldMapSel = { sceneId: null, place: '' };
-  deleteGroup({ name, scenes: allScenes.filter(s => sanitizeGroupName(s.group) === name) });
+  return deleteGroup({ name, scenes: allScenes.filter(s => sanitizeGroupName(s.group) === name) });
 }
 
 // ⚠ THE TOOLBAR IS THE SCENE'S, lent to the layer: Select with no repair armed and the rooms' tool list, so

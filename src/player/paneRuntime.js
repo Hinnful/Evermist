@@ -40,6 +40,8 @@ const PANE_CONTROLS = {
   'pane-door-size':       m => _paneField(m.id, m.value, 'change'),
 
   'pane-room-edit':   m => paneApplyRoomEdit(m),
+  'pane-clip':        m => clipboardTake(m.clip),
+  'pane-paste':       () => paneApplyPaste(),
   'pane-edit-row':    m => paneApplyEditRow(m),
   'pane-scene-notes': m => paneApplySceneNotes(m),
   'pane-room-patch':  m => paneApplyRoomPatch(m),
@@ -100,6 +102,7 @@ function _paneClick(id) {
 
 function initPane() {
   reportPaneClicks();
+  initClipboardPointer();
   if (parent !== window) parent.postMessage({ type: 'pane-hello', pane: paneId }, '*');
   // A column opened empty is filled from the world map, which M opens from inside the column too.
   if (!new URLSearchParams(location.search).get('scene')) {

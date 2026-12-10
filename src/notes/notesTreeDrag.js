@@ -118,11 +118,12 @@ function _ndDropListed(a, b, zone) {
   const top = _ndTop(a), lk = _ndListKey(top), key = _ndKey(a), now = Date.now();
   if (!key || !lk) return;
   let l = _ndFilled(top, lk);
-  if (zone === 'hold') {
-    const target = _ndKey(b), gid = notesOrderNewGid();
+  if (zone === 'hold' || zone === 'new') {
+    const target = zone === 'new' ? key : _ndKey(b), gid = notesOrderNewGid();
     if (!target) return;
-    const made = !_ndGroupOf(b);
-    l = notesOrderHold(l, key, target, gid, t('New group'), now);
+    const made = zone === 'new' || !_ndGroupOf(b);
+    if (zone === 'new') l = notesOrderNewGroup(l, key, gid, uniqueGroupName(t('New group'), Object.values(l.groups).map(g => g.name)), now);
+    else l = notesOrderHold(l, key, target, gid, t('New group'), now);
     _ndWriteList(lk, l, null, () => {
       const k = 'ng:' + lk + ':' + (made ? gid : _ndGroupOf(b));
       ntOpenKey(k);
@@ -164,7 +165,7 @@ function _ndMoveRows(n) {
   const groups = top.children.filter(c => c.kind === 'ngroup' && c.id !== here);
   const rows = groups.map(g => ({ label: g.name, raw: true, run: () => _ndDropListed(n, g, 'in') }));
   if (here) rows.push({ sep: true }, { label: 'No group', run: () => _ndDropListed(n, _ndParent(n), 'after') });
-  return rows.length ? rows : [{ label: 'No groups yet', off: true, run: () => {} }];
+  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: () => { notesPanelFlush(); _ndDropListed(n, n, 'new'); } });
 }
 
 function ntGroupRename(n, name) {

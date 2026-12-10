@@ -121,6 +121,7 @@ function searchEntries() {
   out.push(...spNoteRows(notesEntriesAll(), k => t(neKind(k).section)));
   for (const f of cbState.fights) out.push({ key: 'fight:' + f.id, kind: 'fight', id: f.id, name: _cfName(f), where: _cfCount(f), text: '' });
   for (const m of _muTracks) out.push({ key: 'music:' + m.name, kind: 'music', id: m.name, name: musicLabel(m.name), where: musicGroupOf(m.name), text: '' });
+  for (const s of soundsList()) out.push({ key: 'sound:' + s.key, kind: 'sound', id: s.key, name: s.label, where: s.group || '', text: '' });
   for (const p of galleryList()) out.push({ key: 'picture:' + p.id, kind: 'picture', id: p.id, name: p.name, where: '', text: '' });
   return out;
 }

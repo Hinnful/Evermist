@@ -245,20 +245,29 @@ function _bsTargets() {
   return bs.open ? [cbState.blocks[bs.open]] : [];
 }
 
-function _bsDelete(ids) {
-  if (!ids.length) return;
-  confirmDialog({
-    title: ids.length === 1 ? t('Delete {name}?', { name: cbState.blocks[ids[0]].name }) : t('Delete {n} monsters?', { n: ids.length }),
-    message: 'Monsters already in the fight keep their own copies.',
-    confirmLabel: 'Delete', danger: true,
-    onConfirm: () => {
-      for (const id of ids) delete cbState.blocks[id];
-      bs.picked.clear();
-      cbSave();
-      _bsRenderPage();
-    },
-  });
+// No question: each picked monster goes to the Trash whole first, then leaves the bestiary, under one toast. Fights
+// already built keep their own copies.
+async function _bsDelete(ids) {
+  const list = ids.map(id => cbState.blocks[id]).filter(Boolean);
+  if (!list.length) return;
+  let tids;
+  try { tids = await sceneTrash.putItems(list.map(b => ({ kind: 'monster', key: b.uid || b.id, name: b.name, rec: b })), Date.now()); }
+  catch (err) { console.error('[trash]', err); return; }
+  for (const b of list) if (cbState.blocks[b.id] === b) delete cbState.blocks[b.id];
+  bs.picked.clear();
+  cbSave();
+  _bsRenderPage();
+  showItemsUndo(tids, list.length === 1 ? t('"{name}" moved to Trash', { name: list[0].name })
+    : t.plural(list.length, '{n} monster moved to Trash', '{n} monsters moved to Trash'));
 }
+
+// Back from the Trash under its old id unless a new monster took it; the save stamps it an edit now.
+sceneTrash.itemKind('monster', rec => {
+  if (!combatRestoreEntry(cbState.blocks, rec)) return false;
+  cbSave();
+  bestiaryRender();
+  return true;
+});
 
 function _bsExport() {
   const list = _bsTargets();

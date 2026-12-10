@@ -1,7 +1,7 @@
 'use strict';
-// trashPanel.js — Campaign's Trash line and its pop-out: this computer's maps, tracks, sounds and pictures
-// (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
-// days left, Restore; then Empty now, which asks first. Works with no Google client.
+// trashPanel.js — Campaign's Trash line and its pop-out: this computer's maps, tracks, sounds, pictures, fights and
+// monsters (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
+// days left, Restore, under a section title per kind; then Empty now, which asks first. Works with no Google client.
 
 let _tpReady = false;
 let _tpDrive = false;     // sync signed in here (syncSettings.js says): Drive entries join, Empty now reaches every computer
@@ -14,6 +14,17 @@ function trashPanelDrive(on) {
   if (on === _tpDrive) return;
   _tpDrive = on;
   trashPanelRefresh();
+}
+
+// Each kind under its own section title, named as the search names it.
+const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'Pictures', fight: 'Fights', monster: 'Monsters and NPCs',
+  entry: 'Notes', campaign: 'Campaign' };
+
+function _tpHead(id) {
+  const el = document.createElement('div');
+  el.className = 'ui-stitle dk-trash-sec';
+  el.textContent = t(_TP_SECTIONS[id]);
+  return el;
 }
 
 function _tpRow(item) {
@@ -35,8 +46,8 @@ async function _tpRestore(item) {
   if (!item.local) { await syncEngine.restore(item.id); return; }
   const synced = syncIndex.isOn(), kind = trashKindOf(item.id);
   // Each comes back as an edit made now, which the next tick carries to every computer.
-  if (kind === 'picture' || kind === 'builtin') {
-    await (kind === 'picture' ? sceneTrash.restorePicture(item.id) : sceneTrash.restoreBuiltin(item.id));
+  if (kind === 'picture' || kind === 'builtin' || TRASH_ITEM_KINDS.includes(kind)) {
+    await (kind === 'picture' ? sceneTrash.restorePicture(item.id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(item.id) : sceneTrash.restoreItem(item.id));
     if (synced) syncEngine.now().catch(() => {});
     return;
   }
@@ -69,7 +80,7 @@ async function trashPanelRefresh() {
   try { local = await sceneTrash.list(); } catch (err) { console.error('[trash]', err); }
   if (gen !== _tpGen) return;
   const list = trashRows(local, drive);
-  _tpEl('sy-trash').replaceChildren(...list.map(_tpRow));
+  _tpEl('sy-trash').replaceChildren(...trashSections(list).flatMap(sec => [_tpHead(sec.id), ...sec.rows.map(_tpRow)]));
   const open = _tpEl('sy-trash-open');
   open.disabled = _tpEl('sy-empty').disabled = !list.length;
   _tpEl('sy-empty').title = t(_tpDrive ? 'Delete everything in the Trash for good, on every computer.' : 'Delete everything in the Trash for good.');
@@ -87,7 +98,7 @@ async function _tpRun(fn) {
 }
 
 function _tpEmpty() {
-  if (!_tpEl('sy-trash').children.length) return;
+  if (!_tpEl('sy-trash').querySelector('.dk-trash-row')) return;
   confirmDialog({
     title: 'Empty the Trash?',
     message: _tpDrive

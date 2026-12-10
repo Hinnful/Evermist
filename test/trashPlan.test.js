@@ -21,6 +21,11 @@ describe('trashDue', () => {
     const e = [{ id: 'track:t1.mp3', at: NOW - 30 * DAY }, { id: 'm', at: NOW - 31 * DAY }, { id: 'track:t2.mp3', at: NOW - DAY }];
     assert.deepEqual(P.trashDue(e, NOW), ['track:t1.mp3', 'm']);
   });
+  it('lets a fight and a monster go at 30 days like the rest, and knows them by their ids', () => {
+    const e = [{ id: 'fight:f1', at: NOW - 30 * DAY }, { id: 'monster:u1', at: NOW - 29 * DAY }, { id: 'monster:u2', at: NOW - 40 * DAY }];
+    assert.deepEqual(P.trashDue(e, NOW), ['fight:f1', 'monster:u2']);
+    assert.deepEqual(e.map(x => P.trashKindOf(x.id)), ['fight', 'monster', 'monster']);
+  });
 });
 
 describe('trashRows', () => {
@@ -49,8 +54,8 @@ describe('trashRoadEnds', () => {
       road('r3', [{ kind: 'scene', ref: 'n' }, { kind: null }], []),
     ];
     assert.deepEqual(P.trashRoadEnds(roads, 'm'), [
-      { uid: 'r1', ends: [0], scene: null },
-      { uid: 'r2', ends: [], scene: { id: 'm', t: 0.4 } },
+      { uid: 'r1', ends: [0], at: { 0: { kind: 'scene', ref: 'm' } }, scene: null },
+      { uid: 'r2', ends: [], at: {}, scene: { id: 'm', t: 0.4 } },
     ]);
   });
   it('records both ends of a road that starts and ends at the map', () => {
@@ -87,4 +92,28 @@ describe('trashReattach', () => {
 
 describe('trashKindOf', () => it('names what an entry holds by its id', () => {
   assert.deepEqual(['track:abc.mp3', 'pic:a1', 'builtin:bell.mp3', 'k3x9'].map(P.trashKindOf), ['track', 'picture', 'builtin', 'map']);
+}));
+
+describe('a group or road back from the Trash', () => {
+  it('gives a group back the road ends it held, under the name it comes back as', () => {
+    const before = road('r', [{ kind: 'place', ref: 'Town', dx: 12, dy: -4 }, { kind: 'scene', ref: 'm' }], [{ id: 'Town', t: 0.1 }]);
+    const held = P.trashRoadEnds([before], 'Town', 'place')[0];
+    const back = P.trashReattach(wrOpenEnds(before, 'place', ['Town']), 'Town 2', held, 'place');
+    // A group's end keeps its offset: without it the road's cleaner drops the end as open.
+    assert.deepEqual(back.ends, [{ kind: 'place', ref: 'Town 2', dx: 12, dy: -4 }, { kind: 'scene', ref: 'm' }]);
+  });
+  it('opens a road\'s end on a map or group gone since, and drops a map that is no longer free', () => {
+    const r = road('r', [{ kind: 'place', ref: 'Gone' }, { kind: 'scene', ref: 'm' }], [{ id: 'a', t: 0.2 }, { id: 'b', t: 0.6 }]);
+    const back = P.trashRoadBack(r, { scene: id => id === 'm', place: () => false, free: id => id === 'a' });
+    assert.deepEqual(back.ends, [{ kind: null }, { kind: 'scene', ref: 'm' }]);
+    assert.deepEqual(back.scenes, [{ id: 'a', t: 0.2 }]);
+    assert.deepEqual(['entry:e1', 'group:pl1', 'road:r1'].map(P.trashKindOf), ['entry', 'group', 'road']);
+  });
+});
+
+describe('trashSections', () => it('puts a track only the Drive holds under its own kind, the sections ordered by their newest row', () => {
+  const rows = [{ id: 'monster:m1' }, { id: 'music:h1' }, { id: 'k3x9' }, { id: 'sounds:h2' }, { id: 'track:a.mp3', kind: 'sounds' }, { id: 'road:r1' }, { id: 'monster:m2' }];
+  assert.deepEqual(P.trashSections(rows).map(s => [s.id, s.rows.map(r => r.id)]), [
+    ['monster', ['monster:m1', 'monster:m2']], ['music', ['music:h1']], ['map', ['k3x9']], ['sound', ['sounds:h2', 'track:a.mp3']], ['campaign', ['road:r1']],
+  ]);
 }));

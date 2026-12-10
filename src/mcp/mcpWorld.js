@@ -123,27 +123,41 @@ function _mcpReshapeOutline(name, raw) {
       : ' Every map in it still fits.'));
 }
 
-function _mcpDeletePlace(args) {
+// To the Trash first, as the DM's delete. The undo takes the step back and drops the Trash row; once the Campaign
+// changed there since, it restores from the Trash instead.
+async function _mcpDeletePlace(args) {
   const p = _mcpPlaceFor(args.name);
   if (p.error) return _mcpNo(p.error);
   const kept = allScenes.filter(s => sanitizeGroupName(s.group) === p.name);
   if (args.confirmed !== true) return _mcpOk(mcpWouldDelete('place', { name: p.name, notes: notesPlaceGet(p.name).length, maps: kept.length }));
-  const w = worldStepBegin(), notes = notesPlaceGet(p.name);
+  const item = worldGroupTrashItem(p.name, kept), notes = notesPlaceGet(p.name);
+  const [id] = await sceneTrash.putItems([item], Date.now());
+  const w = worldStepBegin();
   forgetGroup(p.name);
   worldShapeDelete(p.name);
   notesPlaceSet(p.name, '');
   for (const s of kept) worldSceneSet(s.id, { group: '' });
   const step = worldStepEnd(w);
+  worldUndoTrash([item], step);
   sceneListChanged();
   _mcpWorldRefresh();
   return mcpDone('deleted the group "' + p.name + '"', async () => {
-    mcpWorldUndo(step);
+    if (await mcpWorldFromTrash(step, id)) return;
     if (!knownGroupNames().includes(p.name)) addGroup(p.name);
     // A group with no outline is not in the step (worldUndo.js), so its own notes are put back here.
     if (notes && !notesPlaceGet(p.name)) notesPlaceSet(p.name, notes);
     sceneListChanged();
     _mcpWorldRefresh();
-  }, 'Deleted the group "' + p.name + '" and its notes. ' + (kept.length ? kept.length + ' map(s) stay, now in no group.' : 'It held no maps.'));
+  }, 'Deleted the group "' + p.name + '" and its notes; it is in the Trash for 30 days. ' + (kept.length ? kept.length + ' map(s) stay, now in no group.' : 'It held no maps.'));
+}
+
+// The undo of Claude's group or road delete. True when the item came back from the Trash because the Campaign changed
+// there since; refused when it is neither in the Trash nor back.
+async function mcpWorldFromTrash(step, id) {
+  if (!step || !worldStepChanged(step)) { mcpWorldUndo(step); await sceneTrash.dropItems([id]); return false; }
+  if (await sceneTrash.restoreItem(id)) return true;
+  mcpWorldKeep(step);
+  return true;
 }
 
 const MCP_WORLD_TOOLS = { list_campaign: _mcpList, create_place: _mcpCreatePlace, rename_place: _mcpRenamePlace,

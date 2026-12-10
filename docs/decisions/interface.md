@@ -279,7 +279,7 @@ the only tools for two open questions, and 27 silently-swallowing catches are a 
 question rather than dead code.
 
 ### The undo toast belongs to Trash actions only · `SETTLED` (2026-11-12)
-A Fight table row delete keeps Ctrl+Z and shows no toast; the toast means "this went to the Trash".
+A Fight table row delete keeps Ctrl+Z and shows no toast; the toast means "this went to the Trash". A whole fight is no row: since 2026-12-10 it goes to the Trash with the toast (BACKLOG 341).
 
 ### Positioning fixes found alongside motion · `SETTLED` (2026-11-24, BACKLOG 310)
 Each existed before and was proven both ways in the rig. The bottom toast stack re-centres over the toolbar on a window resize (300px off). Popups placed by `_rpScreenToStyle` read the exact zoom (`currentCSSZoom`), so arming Door no longer nudges the room popup 0.4px. The submenu arrow is an icon and the Campaign's Open label is trimmed to its capitals, both on one centre line. A library drop is measured before the drag's empty groups vanish, so rows no longer jump and the dropped row glides from the pointer.
@@ -289,6 +289,9 @@ Each popup, list, menu, pop-out, hint and HUD used to hand-roll its own clamp, m
 
 ### The map's popups stand over the TV card and the hints · `SETTLED` (2026-12-08, BACKLOG 336)
 The room popup and a picked effect's popup (`#room-fog`, `#fx-pop`) moved from z 60 to 106: over the TV card in the lower left (100) and the first-use hints (105), under the Notes window (120) and the Bestiary and fight table (150+). A popup answers the last click, so it draws in front; at 60 a picked effect near the map's lower left opened under the TV card with its material and size fields hidden. Accepted cost: the popup may cover a hint's text or its Got it button, reached by deselecting, and the TV card's own menu lies under a popup opened in that corner. **Rejected:** moving the popup instead, above the card and the hint or beside them; the placement was never wrong.
+
+### The Trash pop-out groups rows under a section title per kind · `SETTLED` (6.4.2, 2026-12-10)
+Each kind has its own section with a 14px title named as the search names its groups (Maps, Music, Sounds, Pictures, Fights, Monsters and NPCs, Notes, Campaign). Sections are ordered by their newest row, rows newest first, and the pop-out title rose to 16. **Rejected:** a kind word in each row's meta line, and a kind icon on the left of each row. A small 11px sub-header is never used as a heading.
 
 ## Keyboard, pointer, input and scale
 

@@ -4,6 +4,8 @@
 // lands under the pointer.
 // ⚠ THE CLIPBOARD OUTLIVES A SCENE SWITCH - copying a guard post between floors is the case that
 // asked for this, so it is a module variable and never anything a scene carries.
+// ⚠ ONE CLIPBOARD FOR BOTH COLUMNS AND THE SINGLE MAP: a column's copy goes up to the DM window (panes.js), which
+// keeps the latest and hands it to the other column; a paste goes to the column under the pointer.
 // ⚠ IT REMEMBERS WHICH LIST IT CAME FROM. A paste goes back to that list even from the other
 // placement mode, so an effect pasted in Rooms mode lands among the effects and is drawn faint.
 
@@ -144,7 +146,21 @@ function copySelectedShape() {
   const clip = _clipRead();
   if (!clip || !clip.centre) return false;
   shapeClip = clip;
+  if (isPane && parent !== window) parent.postMessage({ type: 'pane-clip', pane: paneId, clip }, '*');
   return true;
+}
+
+// The latest copy, from the DM window: another column's, or the single map's on a column's first load.
+function clipboardTake(clip) { shapeClip = clip || null; }
+function clipboardHeld() { return shapeClip; }
+
+// Whether the pointer is over this column's page: a key goes to the column that holds the focus, and a paste belongs
+// to the one under the pointer.
+let _clipPointerIn = false;
+function initClipboardPointer() {
+  if (!isPane) return;
+  document.addEventListener('mousemove', () => { _clipPointerIn = true; }, true);
+  document.documentElement.addEventListener('mouseleave', () => { _clipPointerIn = false; });
 }
 
 // ─── Paste ────────────────────────────────────────────────────────────────────
@@ -217,6 +233,19 @@ function _clipDrop(clip, dx, dy, into) {
 }
 
 function pasteShapeAtCursor() {
+  // Two maps: the DM window holds no map, and a column with the pointer away asks the other one.
+  if (panesActive && !isPane) return paneBroadcast('paste');
+  if (isPane && !_clipPointerIn && parent !== window) { parent.postMessage({ type: 'pane-paste', pane: paneId }, '*'); return true; }
+  return _clipPaste();
+}
+
+// A paste handed over by the DM window lands only in the column under the pointer, which then becomes the selected one.
+function paneApplyPaste() {
+  if (!_clipPointerIn || !_clipPaste()) return;
+  if (parent !== window) parent.postMessage({ type: 'pane-clicked', pane: paneId }, '*');
+}
+
+function _clipPaste() {
   if (!shapeClip || !shapeClip.centre) return false;
   const p = _clipDropPoint();
   return _clipDrop(shapeClip, p.x - shapeClip.centre.x, p.y - shapeClip.centre.y);

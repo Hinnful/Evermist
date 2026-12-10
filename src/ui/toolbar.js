@@ -450,7 +450,10 @@ function initToolbar() {
   initRoomSwitcher();   // the selected room's own clouds and door → roomSwitcher.js
   initPlayersView();    // hold H: the map as the TV shows it → playersView.js
   initRepairKeys();     // Shift, Alt and Ctrl while a shape is drawn → repairKeys.js
-  if (!isPane) { initFogBar(); initEffectsRow(); initEffectPopup(); }   // the bar and its row, which a column does not show
+  if (!isPane) initFogBar();   // the bar, which a column does not show
+  // A column builds the effects row too, hidden, for the palette its own effect popup opens.
+  initEffectsRow();
+  initEffectPopup();
   initEditRow();   // a column holds the edit's keys and reports its row (editRowPane.js)
   initEffectsTool();   // the Effects switch
 

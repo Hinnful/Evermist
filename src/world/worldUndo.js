@@ -46,6 +46,19 @@ function worldUndoDropLast(redo) {
   if (redo) _wuRedo = redo;
 }
 
+// A delete's Trash entries (sceneTrash.putItems' list) on `step`, else the newest: taking the step back drops their
+// rows, redoing it puts them back.
+function worldUndoTrash(items, step) {
+  const s = step || _wuUndo[_wuUndo.length - 1];
+  if (s) s.trash = items;
+}
+
+function _wuTrashRows(step, back) {
+  if (!step.trash) return;
+  (back ? sceneTrash.dropItems(step.trash.map(x => x.kind + ':' + x.key)) : sceneTrash.putItems(step.trash, Date.now()))
+    .catch(err => console.error('[trash]', err));
+}
+
 function worldRedoTake() { return _wuRedo.slice(); }
 function worldUndoClear() { _wuUndo = []; _wuRedo = []; }
 
@@ -66,6 +79,7 @@ function worldUndoStep(from, to, toA) {
   notesPanelSettle();   // as deleteGroup: or the Notes field writes a group the step takes away back
   const step = from.pop();
   _wuApply(step, toA);
+  _wuTrashRows(step, toA);
   to.push(step);
   // As a room's undo: a place or road that survived stays picked at its level, only the indices go.
   if (selectedPolygonId == null || !activeShapeList().some(s => s.id === selectedPolygonId)) clearShapeSelection();
@@ -108,6 +122,7 @@ function worldStepRevert(step) {
   if (!step) return;
   worldUndoSeal();
   _wuApply(step, true);
+  _wuTrashRows(step, true);
   _wuUndo = _wuUndo.filter(s => s !== step);
   _wuRedo = _wuRedo.filter(s => s !== step);
   if (worldMapOpen && selectedPolygonId != null && !activeShapeList().some(s => s.id === selectedPolygonId)) clearShapeSelection();

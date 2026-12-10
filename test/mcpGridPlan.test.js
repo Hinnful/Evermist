@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpPickOne, mcpFxMaterial } = require('../src/mcp/mcpGridPlan.js');
+const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpPickOne, mcpFxMaterial, mcpLightEdit } = require('../src/mcp/mcpGridPlan.js');
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' is not ' + b);
 const base = { enabled: false, cellSize: 70, offsetX: 0, offsetY: 0, color: '#ffffff', opacity: 0.25, mode: 'square', lineWidth: 1 };
@@ -137,5 +137,23 @@ describe('materials and finding one', () => {
     assert.match(mcpPickOne(fx, 'fire', 'effect').error, /3 Fire effects, at indexes 1, 3, 4/);
     assert.match(mcpPickOne(fx, 'ice', 'effect').error, /No effect/);
     assert.match(mcpPickOne([{}], 'fire', 'light').error, /index/);
+  });
+});
+
+describe('mcpLightEdit', () => {
+  const lights = [
+    { id: 4, vertices: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }], cornerRadius: 0, light: true },
+    { id: 7, uid: 'u7', vertices: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }], holes: [[{ x: 1, y: 1 }]], cornerRadii: [3], handles: [{}], cornerRadius: 5, light: true },
+  ];
+  it('gives the named light the new outline, keeping its id and dropping what the old outline carried', () => {
+    const r = mcpLightEdit(lights, 2, [[50, 50], [60, 50], [60, 60]], 1000, 500);
+    assert.equal(r.i, 1);
+    assert.deepEqual(r.light, { id: 7, uid: 'u7', vertices: [{ x: 500, y: 250 }, { x: 600, y: 250 }, { x: 600, y: 300 }], cornerRadius: 0, light: true });
+    assert.equal(lights[1].holes.length, 1, 'the stored light is left for the undo');
+  });
+  it('refuses a light out of range or an outline with no area', () => {
+    assert.match(mcpLightEdit(lights, 3, [[1, 1], [2, 1], [2, 2]], 100, 100).error, /from 1 to 2/);
+    assert.match(mcpLightEdit(lights, 1, [[1, 1], [2, 2], [3, 3]], 100, 100).error, /no area/);
+    assert.match(mcpLightEdit([], 1, [[1, 1], [2, 1], [2, 2]], 100, 100).error, /no lights/);
   });
 });

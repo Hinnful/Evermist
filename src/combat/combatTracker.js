@@ -89,8 +89,10 @@ function cbBackupPayload() {
 function cbMergePayload(json) {
   let d;
   try { d = JSON.parse(json); if (!d || typeof d !== 'object') throw d; } catch (err) { return { ok: false, error: t('The fight in this file could not be read.') }; }
-  cbState = combatMerge(cbState, { rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {},
+  const was = cbState;
+  cbState = combatMerge(was, { rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {},
     fights: Array.isArray(d.fights) ? d.fights : [], openId: d.openId, edits: d.edits }, combatFightId, Date.now());
+  cbTrashMoves(combatMergeMoves(was, cbState));
   cbSave();
   cbRender();
   cbFightsTitle();

@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 18 open items; IDs run to 350."
+description: "Open work only. 8 open items; IDs run to 350."
 metadata: 
   node_type: memory
   type: project
@@ -135,63 +135,10 @@ Backspace or Ctrl+X, and right-click on the map does nothing. Rooms have a trash
 Delete in its right-click menu. Effects are taken away mid-fight (a Wall of Fire ends). **Needs a board.**
 **Play · DM only**
 
-### 340. The effect popup in two maps
-Filed 2026-12-09. In two maps a picked effect or light shows no popup in either column, so its material and size cannot
-change without leaving two maps; a room's cloud popup does work there. Two maps exists for a fight moving between
-floors, when effects get placed.
-**Play · DM only**
-
-### 341. Undo for the DM's own delete of a fight, a monster or a faction or lore entry
-Filed 2026-12-09. These deletes are final once the question is answered (Ctrl+A then Del can take the whole Bestiary),
-while Claude's delete of the same things shows an Undo toast. Maps, tracks, sounds and pictures go to Recently deleted;
-rooms, groups and roads have Ctrl+Z. **Needs the DM's call: an Undo toast, or Recently deleted.**
-**Prep · Campaign · DM only**
-
-### 342. Undo in Music, Sounds and Pictures
-Filed 2026-12-09. Ungroup, a merge after a rename, a drop into the wrong group and a rename cannot be taken back, and
-Ctrl+Z in the pane does nothing; the Notes tree and the Campaign undo the same actions. Claude's moves of these lists are
-already undoable.
-**Prep · DM only**
-
-### 343. "New group…" in the Notes tree's Move to group
-Filed 2026-12-09. Music, Sounds and Pictures end Move to group with "New group…"; in the Notes tree a room or road with
-no Notes group yet shows a greyed "No groups yet", so the first Notes group can only be made by a 300 ms hold-drag.
-**Polish · DM only**
-
-### 344. Ctrl+F finds sounds
-Filed 2026-12-09. The one search lists maps, rooms, groups, roads, monsters, factions, lore, fights, music and pictures,
-never a sound, though Sounds is the library reached for fastest at the table.
-**Play · DM only**
-
 ### 345. Ordering and grouping fights
 Filed 2026-12-09. The fight list is one flat menu in creation order, with no drag to reorder, no groups and no filter;
 every other list has both order and groups. A long module holds dozens of fights.
 **Prep · DM only**
-
-### 346. Picking several items in Music, Sounds and Pictures
-Filed 2026-12-09. The Campaign, the map and the Bestiary pick several things at once; the three libraries act on one
-item at a time, so filing a 20-track playlist is 20 drags. Claude's group tools already take a list.
-**Prep · DM only**
-
-### 347. Claude can move or reshape a light, and add a folder of sounds
-Filed 2026-12-09. Claude has create_light and delete_light but no edit_light beside edit_effect, so a misplaced light is
-a delete (which asks the DM) plus a create; add_sounds takes one file where add_music and add_picture take a folder.
-**Prep · Claude**
-
-### 348. Copy in one two-map column, paste in the other
-Filed 2026-12-09. Each column keeps its own clipboard, so a room or effect copied on one floor pastes nothing on the
-other, though the clipboard outlives a map switch on one map for exactly that use.
-**Play · DM only**
-
-### 349. Delete in the Notes tree
-Filed 2026-12-09. Delete and Backspace delete the picked thing on the map, the Campaign and in the Bestiary; in the
-Notes tree, driven by the keyboard otherwise, they do nothing. The tree already asks before every delete.
-**Polish · DM only**
-
-### 350. "Edit points" and "Export maps…" in a Campaign group's menu
-Filed 2026-12-09. A road's menu has Edit points, and a map and a pick of maps have Export; a group's menu has neither, so
-reshaping a group needs a double-click inside it and exporting its maps needs Shift-picking each card.
-**Campaign · DM only**
 
 ---
 

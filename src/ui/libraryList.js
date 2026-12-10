@@ -14,15 +14,17 @@ let _llHover = null;     // { list, el } under the pointer, for Ctrl+R
 let _llMenu = null;
 let _llDrag = null;
 let _llSwallow = -1e9;   // when the drop's mouseup came: its own click is never a play or a show
+let _llActive = null;    // the library pane in use: the last press landed inside it
 
 // `o`: grid (tiles side by side), filtering(), scroller, redraw(), groups() [{ key, name }], and the pane's calls back:
-// rename(key), del(key), moveTo(key, group), move(key, group, before), hold(drag, target), newGroup(key), groupRename(gk),
-// ungroup(gk), fold(gk); a player adds playing(key) and stop(key), which put Stop first in a playing item's menu. A tree
+// rename(key), del(keys), moveTo(keys, group), move(keys, group, before), hold(keys, target), newGroup(keys), groupRename(gk),
+// ungroup(gk), fold(gk), and pane, its libraryPane, which turns on picking and Ctrl+Z; a player adds playing(key) and
+// stop(key), which put Stop first in a playing item's menu. A tree
 // of rows (the Notes window) passes its own rules instead of sections: menu(key) the ⋯ rows, canDrag(key), aim(drag,
 // over, zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
 // drop(drag, { key, zone }) with zone 'before', 'after', 'in' or 'hold'.
 function libraryList(root, o) {
-  const list = { root, o };
+  const list = { root, o, picked: new Set(), anchor: null };
   _llLists.push(list);
   root.addEventListener('mouseover', e => {
     const el = e.target.closest('[data-lib-key], .lib-gh');
@@ -36,6 +38,29 @@ function libraryList(root, o) {
     if (head && !e.target.closest('input')) o.fold(_llGroupOf(head));
   }, true);
   root.addEventListener('mousedown', e => _llDown(list, e));
+  if (o.pane) {
+    // A pick, as the Bestiary's: Ctrl toggles, Shift adds the run from the last pick, neither plays, adds or shows. A
+    // plain click drops the picks and does what it always did.
+    root.addEventListener('click', e => {
+      const item = e.target.closest('[data-lib-key]');
+      if (!item || !root.contains(item) || e.target.closest('input, .lib-more')) return;
+      const key = item.dataset.libKey;
+      if (!(e.ctrlKey || e.metaKey || e.shiftKey)) { if (list.picked.size) libPickClear(list); list.anchor = key; return; }
+      e.stopPropagation();
+      e.preventDefault();
+      const shown = _llShownKeys(list);
+      if (e.shiftKey && list.anchor != null && shown.includes(list.anchor)) {
+        const [a, b] = [shown.indexOf(list.anchor), shown.indexOf(key)].sort((x, y) => x - y);
+        shown.slice(a, b + 1).forEach(k => list.picked.add(k));
+      } else {
+        if (list.picked.has(key)) list.picked.delete(key); else list.picked.add(key);
+        list.anchor = key;
+      }
+      _llPaint(list);
+    }, true);
+    // Every redraw builds new rows, which wear the pick again.
+    new MutationObserver(() => _llPaint(list)).observe(root, { childList: true, subtree: true });
+  }
   // A right-click opens the ⋯ menu at the pointer. The tree opens its own.
   if (!o.menu) root.addEventListener('contextmenu', e => {
     const head = e.target.closest('.lib-gh'), item = !head && e.target.closest('[data-lib-key]');
@@ -59,6 +84,46 @@ function libHold(root) {
 function _llFresh(root) {
   const l = root && _llLists.find(x => x.root === root);
   if (l && root._libStale) { root._libStale = false; l.o.redraw(); }
+}
+
+// ─── Picking several ─────────────────────────────────────────────────────────
+
+const _llRows = list => [...list.root.querySelectorAll('[data-lib-key]')];
+const _llShownKeys = list => _llRows(list).filter(el => el.checkVisibility()).map(el => el.dataset.libKey);
+
+function _llPaint(list) {
+  for (const el of _llRows(list)) el.classList.toggle('lib-pick', list.picked.has(el.dataset.libKey));
+}
+
+function libPickClear(list) {
+  list.picked.clear();
+  _llPaint(list);
+}
+
+// What an action on `key` acts on: every pick in the order shown when it is one of them, else that item alone.
+function _llTargets(list, key) {
+  if (!list.picked.has(key) || list.picked.size < 2) return [key];
+  return _llRows(list).map(el => el.dataset.libKey).filter(k => list.picked.has(k));
+}
+
+// The pane in use, while it is on screen.
+function _llInUse() {
+  const l = _llActive;
+  return l && l.root.isConnected && l.root.checkVisibility() ? l : null;
+}
+
+// Ctrl+Z, Ctrl+A and Esc while a library pane is in use, ahead of the map's keys (input.js). A text field keeps its own.
+function _llPaneKey(e) {
+  const l = _llInUse(), tg = e.target;
+  if (!l || (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) || (_llDrag && _llDrag.on)) return false;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.code === 'KeyZ' && !e.shiftKey) l.o.pane.undo();
+  else if (mod && e.code === 'KeyA') { _llShownKeys(l).forEach(k => l.picked.add(k)); _llPaint(l); }
+  else if (e.key === 'Escape' && l.picked.size) libPickClear(l);
+  else return false;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  return true;
 }
 
 const _llGroupOf = el => { const s = el.closest('[data-lib-group]'); return s && s.dataset.libGroup ? s.dataset.libGroup : null; };
@@ -176,20 +241,25 @@ function _llOpenMenu(list, btn) {
 }
 
 function _llItemRows(list, item) {
-  const key = item.dataset.libKey, here = _llGroupOf(item), o = list.o;
+  const key = item.dataset.libKey, here = _llGroupOf(item), o = list.o, keys = _llTargets(list, key);
+  const moveTo = g => () => { _llMark(list); o.moveTo(keys, g); };
   const move = () => {
-    const rows = o.groups().filter(g => g.key !== here).map(g => ({ label: g.name, raw: true, run: () => o.moveTo(key, g.key) }));
-    if (here != null) rows.push({ sep: true }, { label: 'No group', run: () => o.moveTo(key, null) });
-    return rows.concat({ sep: true }, { label: 'New group…', run: () => o.newGroup(key) });
+    const rows = o.groups().filter(g => g.key !== here).map(g => ({ label: g.name, raw: true, run: moveTo(g.key) }));
+    if (here != null) rows.push({ sep: true }, { label: 'No group', run: moveTo(null) });
+    return rows.concat({ sep: true }, { label: 'New group…', run: () => o.newGroup(keys) });
   };
   const stop = o.playing && o.playing(key) ? [{ label: 'Stop', run: () => o.stop(key) }, { sep: true }] : [];
   return stop.concat({ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, { label: 'Move to group', sub: move },
-    { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => o.del(key) });
+    { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => { libPickClear(list); o.del(keys); } });
 }
 
 function _llGroupRows(list, gk) {
-  return [{ label: 'Rename', key: 'Ctrl+R', run: () => list.o.groupRename(gk) }, { label: 'Ungroup', run: () => list.o.ungroup(gk) }];
+  return [{ label: 'Rename', key: 'Ctrl+R', run: () => list.o.groupRename(gk) },
+    { label: 'Ungroup', run: () => { _llMark(list); list.o.ungroup(gk); } }];
 }
+
+// The pane's undo step, taken before a change; a tree keeps its own.
+function _llMark(list) { if (list.o.pane) list.o.pane.mark(); }
 
 // ─── Drag ────────────────────────────────────────────────────────────────────
 
@@ -197,7 +267,8 @@ function _llDown(list, e) {
   const item = e.target.closest('[data-lib-key]');
   if (e.button !== 0 || !item || e.target.closest('input, .lib-more, button.lib-more') || list.o.filtering()) return;
   if (list.o.canDrag && !list.o.canDrag(item.dataset.libKey)) return;
-  _llDrag = { list, item, key: item.dataset.libKey, x: e.clientX, y: e.clientY, on: false, ghost: null, line: null, at: null, hold: null, timer: 0, raf: 0 };
+  const key = item.dataset.libKey;
+  _llDrag = { list, item, key, keys: list.o.pane ? _llTargets(list, key) : [key], x: e.clientX, y: e.clientY, on: false, ghost: null, line: null, at: null, hold: null, timer: 0, raf: 0 };
 }
 
 function _llStart(d) {
@@ -216,7 +287,8 @@ function _llStart(d) {
   d.dx = d.x - r.left;
   d.dy = d.y - r.top;
   document.body.appendChild(d.ghost);
-  d.item.classList.add('lib-faded');
+  d.items = _llRows(d.list).filter(el => d.keys.includes(el.dataset.libKey));
+  d.items.forEach(el => el.classList.add('lib-faded'));
   // ⚠ THE EMPTY SECTION A DRAG SHOWS (Ungrouped, as a place to drop) GOES LAST, so no row moves under the pointer:
   // at the top it pushed every row down and the hold the DM aimed landed on a heading.
   d.list.root.querySelectorAll(':scope > .lib-sec.lib-empty').forEach(s => d.list.root.appendChild(s));
@@ -271,8 +343,10 @@ function _llAim(d) {
     d.at = { join: head };
     return;
   }
-  if (!item || !root.contains(item) || item === d.item) {
-    if (!item || item !== d.item) { _llClearHold(d); d.line.hidden = true; d.at = null; }
+  // A row the drag carries is no target, and passing over it keeps the aim.
+  const carried = item && d.keys.includes(item.dataset.libKey);
+  if (!item || !root.contains(item) || carried) {
+    if (!carried) { _llClearHold(d); d.line.hidden = true; d.at = null; }
     return;
   }
   const r = item.getBoundingClientRect(), grid = d.list.o.grid;
@@ -321,7 +395,7 @@ function _llUp(e) {
   _llClearHold(d);
   d.ghost.remove();
   d.line.remove();
-  d.item.classList.remove('lib-faded');
+  d.items.forEach(el => el.classList.remove('lib-faded'));
   _llSwallow = e.timeStamp;
   const at = d.at, root = d.list.root;
   // The rows glide from where they stood, the dropped one from where the ghost let go; a redraw held meanwhile
@@ -344,16 +418,14 @@ function _llDrop(d, at) {
     o.drop(d.key, { key: el.dataset.libKey, zone: at.into ? 'in' : at.hold ? 'hold' : at.after ? 'after' : 'before' });
     return;
   }
-  if (at.join) { o.moveTo(d.key, _llGroupOf(at.join)); return; }
-  if (at.hold) { o.hold(d.key, at.hold.dataset.libKey); return; }
+  if (at.hold) { o.hold(d.keys, at.hold.dataset.libKey); return; }
+  _llMark(d.list);
+  if (at.join) { o.moveTo(d.keys, _llGroupOf(at.join)); return; }
   const group = _llGroupOf(at.item);
-  let before = at.item;
-  if (at.after) {
-    const items = [...(at.item.closest('[data-lib-group]') || d.list.root).querySelectorAll('[data-lib-key]')];
-    before = items[items.indexOf(at.item) + 1] || null;
-    if (before === d.item) before = items[items.indexOf(at.item) + 2] || null;
-  }
-  o.move(d.key, group, before ? before.dataset.libKey : null);
+  // The first item from the aimed edge on that the drag does not carry.
+  const items = [...(at.item.closest('[data-lib-group]') || d.list.root).querySelectorAll('[data-lib-key]')];
+  const before = items.slice(items.indexOf(at.item) + (at.after ? 1 : 0)).find(el => !d.keys.includes(el.dataset.libKey));
+  o.move(d.keys, group, before ? before.dataset.libKey : null);
 }
 
 function _llKey(e) {
@@ -370,9 +442,14 @@ window.addEventListener('mouseup', _llUp);
 // Only the real click that same mouseup makes, a moment later; a click the page itself sends is never one.
 window.addEventListener('click', e => { if (e.isTrusted && e.timeStamp - _llSwallow < 50) { _llSwallow = -1e9; e.stopPropagation(); e.preventDefault(); } }, true);
 // A new press is a new click, so a drop whose own click never came cannot eat it.
-window.addEventListener('mousedown', e => { _llSwallow = -1e9; if (_llMenu && !_llMenu.contains(e.target)) libCloseMenu(); }, true);
+window.addEventListener('mousedown', e => {
+  _llSwallow = -1e9;
+  if (_llMenu && !_llMenu.contains(e.target)) libCloseMenu();
+  // A press in a menu, a dialog or a toast answers the pane, so it stays in use.
+  if (!(_llMenu && _llMenu.contains(e.target)) && !e.target.closest('#cd-anchor, #sm-toasts')) _llActive = _llLists.find(l => l.o.pane && (l.root.closest('[id^="dock-pane-"]') || l.root).contains(e.target)) || null;
+}, true);
 window.addEventListener('wheel', () => libCloseMenu(), { passive: true });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && _llMenu) { e.stopImmediatePropagation(); libCloseMenu(); } else _llKey(e); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && _llMenu) { e.stopImmediatePropagation(); libCloseMenu(); } else if (!_llPaneKey(e)) _llKey(e); }, true);
 
 // ─── The parts each pane draws ───────────────────────────────────────────────
 
@@ -446,96 +523,4 @@ function libDropFiles(pane, onDrop, o = {}) {
     const got = o.files ? files : files.map(f => window.electronAPI.getPathForFile(f)).filter(Boolean);
     if (got.length) onDrop(got);
   });
-}
-
-// Renaming a group onto a name in use: both groups end up under that heading, once the DM says yes. `text(next, old)`
-// is a pane's own wording of the question.
-function libAskMerge(next, old, onYes, text) {
-  confirmDialog({
-    title: 'Merge these groups?',
-    message: text ? text(next, old)
-      : t('“{next}” already exists. Both groups end up under that one heading, and “{old}” goes away. Nothing is deleted.', { next, old }),
-    confirmLabel: 'Merge',
-    onConfirm: onYes,
-  });
-}
-
-// ─── The pane over the list ──────────────────────────────────────────────────
-
-// What Music, Sounds and Pictures each put over sceneGroups.js: commit, hold-to-group, new group, rename with the merge
-// question, fold, the blank group gone when the pane shuts, and another computer's layout taken whole. `c`: pane (its
-// dock name), root() the list, lib() the layout as drawn, nameOf(gk), get() and put(L) the stored layout,
-// save(edited), render(), seed() for a first commit with nothing stored, shutKey for what is folded. Music, whose
-// group keys are their names and whose layout is two stores, adds keyOf(name), commit(L), rename(gk, name),
-// merge(gk, into), dropBlank(), mergeText(next, old), and shut() with shutSave() in place of shutKey.
-function libraryPane(c) {
-  let shut = null;
-  const shutNow = () => {
-    if (!c.shutKey) return c.shut();
-    if (!shut) { try { shut = JSON.parse(localStorage.getItem(c.shutKey) || '{}') || {}; } catch (_) { shut = {}; } }
-    return shut;
-  };
-  const shutSave = () => {
-    if (!c.shutKey) { c.shutSave(); return; }
-    try { localStorage.setItem(c.shutKey, JSON.stringify(shut)); } catch (_) {}
-  };
-  const keyOf = c.keyOf || (() => libGroupKey(Date.now(), Math.random()));
-  const newName = L => uniqueGroupName(t('New group'), L.groupOrder.map(c.nameOf));
-  const p = {
-    shut: gk => !!shutNow()[gk || ''],
-    commit: c.commit || (L => {
-      if (!c.get() && c.seed) c.put(c.seed());
-      const was = c.get(), same = libSameStored(L, was);
-      Object.assign(was, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
-      if (!same) c.save(true);
-      c.render();
-    }),
-    hold(drag, target) {
-      const L = c.lib(), name = newName(L);
-      const r = libHoldGroup(L, drag, target, keyOf(name), name);
-      p.commit(r.L);
-      if (r.made) p.renameGroup(r.group);
-    },
-    // `key` into a new group at the top, or a blank one with none; its name field opens.
-    newGroup(key) {
-      const L = c.lib(), name = newName(L), gk = keyOf(name);
-      p.commit(libNewGroup(L, key ? [key] : [], gk, name));
-      p.renameGroup(gk);
-    },
-    renameGroup(gk) {
-      libEditGroup(c.root(), gk, c.nameOf(gk), typed => {
-        const r = libRenamePlan(c.lib(), gk, typed, c.nameOf);
-        if (!r) return;
-        if (!r.merge) { (c.rename || ((g, name) => p.commit(libRenameGroup(c.lib(), g, name))))(gk, r.name); return; }
-        const merge = c.merge || ((g, into) => p.commit(libMergeGroups(c.lib(), g, into)));
-        libAskMerge(c.nameOf(r.merge), c.nameOf(gk), () => merge(gk, r.merge), c.mergeText);
-      });
-    },
-    fold(gk) {
-      const s = shutNow(), k = gk || '';
-      if (s[k]) delete s[k]; else s[k] = true;
-      shutSave();
-      c.render();
-    },
-    adopt(theirs) {
-      c.put(theirs);
-      c.save();
-      c.render();
-    },
-    // Items another computer named before their files landed here, named now they have.
-    resolve(byHash, clean) {
-      const next = c.get() && syLayoutResolve(c.get(), byHash);
-      if (next) p.adopt(clean(next));
-    },
-  };
-  const dropBlank = c.dropBlank || (() => {
-    const L = c.get();
-    if (!L || !L.groupOrder.some(g => L.groups[g].blank)) return;
-    const S = libStored(L);
-    Object.assign(L, { order: S.order, groups: S.groups, groupOrder: S.groupOrder });
-    c.render();
-  });
-  // A blank group lives only while its pane is open.
-  document.addEventListener('dockpane', e => { if (e.detail !== c.pane) dropBlank(); });
-  return p;
 }

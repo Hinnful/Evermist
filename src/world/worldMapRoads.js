@@ -218,14 +218,21 @@ function worldMapRoadFinish() {
 
 // ─── Deleting ────────────────────────────────────────────────────────────────
 
-// A road goes and its scenes stay where they are, as scenes with no road.
-function worldMapRoadDelete(uid) {
+// A road goes to the Trash first (worldTrash.js) and its scenes stay where they are, as scenes with no road. It asks
+// nothing and shows the Trash toast; Ctrl+Z still brings it back and drops the Trash row.
+async function worldMapRoadDelete(uid) {
+  const item = worldRoadTrashItem(uid);
+  if (!item) return;
+  let ids;
+  try { ids = await sceneTrash.putItems([item], Date.now()); } catch (err) { console.error('[trash]', err); return; }
   if (!worldRoadByUid(uid)) return;
   worldUndoPush();
   if (worldMapOpen) clearShapeSelection();
   worldMapSel = { sceneId: null, place: '', road: '' };
   worldRoadDelete(uid);
+  worldUndoTrash([item]);
   worldMapRefresh();
+  showItemsUndo(ids, t('"{name}" moved to Trash', { name: item.name }));
 }
 
 // A scene let go of its road: set a little to the side, so it is plain that it left.

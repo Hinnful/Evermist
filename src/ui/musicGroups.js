@@ -174,7 +174,7 @@ function _mgRow(file) { return [..._muEl('mu-list').querySelectorAll('.mu-row')]
 
 function _mgRenameTrack(file) {
   const row = _mgRow(file);
-  if (row) libEditName(row.querySelector('.lib-name'), musicLabel(file), text => { if (text) setMusicLabel(file, text); });
+  if (row) libEditName(row.querySelector('.lib-name'), musicLabel(file), text => { if (text) { _mgLp.mark(); setMusicLabel(file, text); } });
 }
 
 // A group's key is its name, the order is the one in evermist.musicOrder and the groups and folds are
@@ -184,6 +184,16 @@ const _mgLp = libraryPane({
   get: () => _mo, put: mo => { _mo = mo; }, save: edited => _moSave(edited), render: () => _muRenderList(),
   shut: () => _mgShut, shutSave: () => _mgSave(),
   commit: L => _mgCommit(L),
+  snap: () => JSON.parse(JSON.stringify({ mo: _mo, of: _mgOf, order: _mgOrder, blank: [..._mgBlank] })),
+  restore: s => {
+    if (s.mo) { _mo = s.mo; _moSave(true); }
+    _mgOf = s.of;
+    _mgOrder = s.order;
+    _mgBlank.clear();
+    s.blank.forEach(g => _mgBlank.add(g));
+    _mgSave(true);
+    _muRenderList();
+  },
   rename: (g, next) => { if (next !== g) _mgRename(g, next); },
   merge: (g, into) => _mgRename(g, into),
   mergeText: (next, old) => t('“{next}” already exists. Both groups end up under that one heading, and “{old}” goes away. No track is deleted.', { next, old }),
@@ -203,9 +213,9 @@ function musicListInit() {
     filtering: () => !!_muEl('mu-filter').value.trim(),
     groups: () => libSections(musicLib(), _mgPresent()).filter(s => s.key).map(s => ({ key: s.key, name: s.key })),
     rename: _mgRenameTrack,
-    del: file => { const x = _muTracks.find(y => y.name === file); if (x) _muDelete(x); },
-    moveTo: (file, g) => _mgCommit(libMove(musicLib(), [file], g, null)),
-    move: (file, g, before) => _mgCommit(libMove(musicLib(), [file], g, before)),
+    del: files => libTrashAll(files, file => { const x = _muTracks.find(y => y.name === file); return x && _muDelete(x, true); }),
+    moveTo: (files, g) => _mgCommit(libMove(musicLib(), files, g, null)),
+    move: (files, g, before) => _mgCommit(libMove(musicLib(), files, g, before)),
     hold: _mgLp.hold,
     newGroup: _mgLp.newGroup,
     playing: file => file === _muPlaying && !_muPaused,
@@ -213,6 +223,7 @@ function musicListInit() {
     groupRename: _mgLp.renameGroup,
     ungroup: g => _mgCommit(libUngroup(musicLib(), g)),
     fold: _mgLp.fold,
+    pane: _mgLp,
   });
 }
 

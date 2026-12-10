@@ -165,6 +165,18 @@ function mcpPickOne(list, raw, noun) {
   return { error: 'The map has ' + hits.length + ' ' + mcpFxName(m) + ' effects, at indexes ' + hits.map(i => i + 1).join(', ') + '. Give the index.' };
 }
 
+// edit_light's change: the light a call names given the new outline, its id kept and what belonged to the old outline
+// (holes, rounded corners, curves) dropped. { i, light } (i from 0) or { error }.
+function mcpLightEdit(lights, raw, outline, mapW, mapH) {
+  const pick = mcpPickOne(lights, raw, 'light');
+  if (pick.error) return pick;
+  const r = mcpPctRing(outline, mapW, mapH);
+  if (r.error) return r;
+  const light = { ...lights[pick.i], vertices: r.vertices, cornerRadius: 0 };
+  for (const k of ['holes', 'cornerRadii', 'handles']) delete light[k];
+  return { i: pick.i, light };
+}
+
 // The answer to a delete without confirmed.
 function mcpFxWouldDelete(what, mapName) {
   return 'Would delete ' + what + ' from the map "' + mapName + '". Nothing was deleted. Tell the DM what goes and, on their yes, call again with confirmed: true.';
@@ -172,5 +184,5 @@ function mcpFxWouldDelete(what, mapName) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPctRing, mcpFxShape, mcpFxMaterial, mcpFxName,
-    mcpPickOne, mcpFxWouldDelete };
+    mcpPickOne, mcpFxWouldDelete, mcpLightEdit };
 }

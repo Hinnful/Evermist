@@ -208,6 +208,7 @@ const syncMerge = (() => {
     slice('campaign', () => tiAdoptWorld(r.text, world.plans, { dx: 0, dy: 0 }, sceneMap, world.mentions.groupUids));
     await galleryAdoptGone(world.gone.pictures);
     if (worldMapOpen) slice('campaign', worldMapRefresh);
+    if (typeof refreshRoomPanel === 'function') refreshRoomPanel();   // the Notes tree's groups and roads
     return { applied: true };
   }
 
@@ -249,6 +250,7 @@ const syncMerge = (() => {
     try { d = JSON.parse(r.text); } catch (_) { return { skipped: 'bad' }; }
     _keepStored(r, ctx);
     notesEntriesAdopt(d && d.entries, esGoneClean(d && d.gone));
+    if (typeof refreshRoomPanel === 'function') refreshRoomPanel();   // the Notes tree shows what came or went
     return { applied: true };
   }
   // Each list the newer of the two, so a reorder here and another there both survive.

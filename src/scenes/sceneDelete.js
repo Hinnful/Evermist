@@ -149,20 +149,33 @@ function showUndoToast(msg, onUndo, noTrash) {
 // `onBack(name)` with the name it came back under. A map delete still pending is finalised first, so its Undo is not
 // replaced silently.
 // A picture or a built-in sound (`kind` 'picture' or 'builtin') comes back by its own restore.
-async function showTrackUndo(id, kind, label, onBack) {
-  const whole = kind === 'picture' || kind === 'builtin';
-  const { hash } = whole ? {} : (await sceneTrash.trackHashes(kind)).find(x => x.id === id) || {};
-  const folder = kind === 'sounds' ? syncSounds : syncMusic;
+async function showTrackUndo(id, kind, label, onBack) { return showTracksUndo([{ id, kind, label, onBack }]); }
+
+// Several at once, `items` [{ id, kind, label, onBack }] of one library: one toast names how many, its Undo brings each back.
+async function showTracksUndo(items) {
+  const backs = [];
+  for (const { id, kind, onBack } of items) {
+    const whole = kind === 'picture' || kind === 'builtin';
+    const { hash } = whole ? {} : (await sceneTrash.trackHashes(kind)).find(x => x.id === id) || {};
+    const folder = kind === 'sounds' ? syncSounds : syncMusic;
+    const restore = () => (kind === 'picture' ? sceneTrash.restorePicture(id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(id) : sceneTrash.restoreTrack(id));
+    backs.push(async () => {
+      // With sync on the deletion is marked restored before the file returns (syncMusic.restoreHere).
+      const back = syncIndex.isOn() && !whole ? await folder.restoreHere(hash, restore) : await restore();
+      if (back && onBack) onBack(back);
+    });
+  }
   commitPendingDelete();
-  const restore = () => (kind === 'picture' ? sceneTrash.restorePicture(id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(id) : sceneTrash.restoreTrack(id));
   const undo = async () => {
     hideUndoToast();
-    // With sync on the deletion is marked restored before the file returns (syncMusic.restoreHere).
-    const back = syncIndex.isOn() && !whole ? await folder.restoreHere(hash, restore) : await restore();
-    if (back && onBack) onBack(back);
+    for (const back of backs) await back();
     if (syncIndex.isOn()) syncEngine.now().catch(() => {});
   };
-  showUndoToast(t('"{name}" moved to Trash', { name: label }), undo);
+  const n = items.length, kind = items[0].kind;
+  showUndoToast(n === 1 ? t('"{name}" moved to Trash', { name: items[0].label })
+    : kind === 'music' ? t.plural(n, '{n} track moved to Trash', '{n} tracks moved to Trash')
+    : kind === 'picture' ? t.plural(n, '{n} picture moved to Trash', '{n} pictures moved to Trash')
+    : t.plural(n, '{n} sound moved to Trash', '{n} sounds moved to Trash'), undo);
   clearTimeout(smUndoTimer);
   smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, 4200);
 }
@@ -170,4 +183,17 @@ async function showTrackUndo(id, kind, label, onBack) {
 function hideUndoToast() {
   smToastUndo = null;
   hideToast(document.getElementById('scene-undo-toast'));
+}
+
+// A fight or monsters just put in the Trash (`ids`, sceneTrash.putItems): the toast `msg` whose Undo brings each back.
+function showItemsUndo(ids, msg) {
+  commitPendingDelete();
+  const undo = async () => {
+    hideUndoToast();
+    await sceneTrash.restoreItems(ids);
+    if (syncIndex.isOn()) syncEngine.now().catch(() => {});
+  };
+  showUndoToast(msg, undo);
+  clearTimeout(smUndoTimer);
+  smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, 4200);
 }

@@ -77,15 +77,23 @@ function renameGroupAsking(from, next) {
   messageDialog({ title: 'Nothing changed', message: t('There is already a group called “{name}”. Pick another name.', { name: next }) });
 }
 
-// Deletes the place, never the maps: its scenes are left with no place. Ctrl+Z brings back the place, its
-// roads' ends and its notes, so it asks nothing.
-function deleteGroup(sec) {
+// Deletes the place, never the maps: its scenes are left with no place. It goes to the Trash first (worldTrash.js),
+// asks nothing and shows the Trash toast; Ctrl+Z still brings back the place, its roads' ends and its notes, and
+// drops the Trash row.
+async function deleteGroup(sec) {
   notesPanelSettle();   // as renameGroup: or the Notes field writes the deleted group's notes back
+  const item = worldGroupTrashItem(sec.name, sec.scenes);
+  let ids;
+  try { ids = await sceneTrash.putItems([item], Date.now()); } catch (err) { console.error('[trash]', err); return; }
+  if (!worldPlaceByName(sec.name) && !knownGroupNames().includes(sec.name)) return;
   worldUndoPush();
   forgetGroup(sec.name);
   worldShapeDelete(sec.name);
   notesPlaceSet(sec.name, '');
   for (const s of sec.scenes) worldSceneSet(s.id, { group: '' });
+  worldUndoTrash([item]);
   worldUndoSeal();
   sceneListChanged();
+  if (worldMapOpen) worldMapRefresh();
+  showItemsUndo(ids, t('"{name}" moved to Trash', { name: sec.name }));
 }

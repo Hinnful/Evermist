@@ -8,7 +8,7 @@
 // ⚠ AN ITEM THAT IS MISSING IS SKIPPED, NEVER PRUNED: a restored map, an undone room delete or a sync record ahead of
 // its scene comes back to its old place and group.
 
-const _NO = typeof libMove === 'function' ? { libMove, libHoldGroup, libRenameGroup } : require('../scenes/sceneGroups.js');
+const _NO = typeof libMove === 'function' ? { libMove, libHoldGroup, libNewGroup, libRenameGroup } : require('../scenes/sceneGroups.js');
 
 const NO_V = 1;
 const NOTES_ORDER_KEY = 'evermist.notesOrder';
@@ -122,6 +122,15 @@ function notesOrderHold(list, drag, target, gid, name, at) {
   return _noBack(_NO.libHoldGroup(L, drag, target, gid, noName(name)).L, at);
 }
 
+// `key` alone into the new group `gid`, standing where the key stood, or just after the group that held it.
+function notesOrderNewGroup(list, key, gid, name, at) {
+  if (noIsGroup(key) || _noOwn(list.groups, gid)) return _noCopy(list);
+  const holder = Object.keys(list.groups).find(g => list.groups[g].members.includes(key));
+  const L = _noL(list), i = L.order.indexOf(holder || key);
+  L.order.splice(i < 0 ? L.order.length : i + (holder ? 1 : 0), 0, gid);
+  return _noBack(_NO.libNewGroup(L, [key], gid, noName(name)), at);
+}
+
 // The group goes and its members stand where it stood.
 function notesOrderUngroup(list, gid, at) {
   if (!_noOwn(list.groups, gid)) return _noCopy(list);
@@ -216,6 +225,6 @@ function notesOrderRemap(value, maps, groups) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { NO_V, NOTES_ORDER_KEY, noName, noIsGroup, notesOrderEmpty, noListEmpty, cleanNotesOrder, notesOrderParse,
-    notesOrderList, notesOrderApply, notesOrderFill, notesOrderMove, notesOrderHold, notesOrderUngroup, notesOrderRename,
+    notesOrderList, notesOrderApply, notesOrderFill, notesOrderMove, notesOrderHold, notesOrderNewGroup, notesOrderUngroup, notesOrderRename,
     notesOrderFlat, notesOrderRebuild, notesOrderMerge, notesOrderUndone, notesOrderRemap };
 }

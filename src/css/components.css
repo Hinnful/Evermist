@@ -306,10 +306,10 @@ select.ui-field option::checkmark { width: 14px; text-align: center; font-size: 
 .ui-row:is(.sel, .play) { background: var(--g-field); }
 .ui-row:is(.sel, .play):hover { background: var(--g-hover); }
 .ui-row.play > .nm { font-weight: 600; }
-.ui-row:is(.on, .active, .hot, .lib-join) { background: var(--b-tint); color: var(--b-icon); }
-.ui-row:is(.on, .active):hover { background: var(--b-tint-h); }
-.ui-row:is(.on, .active, .hot) > .ic { color: var(--b-icon); }
-.ui-row:is(.on, .active, .hot) > .mt { color: var(--g-body); }
+.ui-row:is(.on, .active, .hot, .lib-join, .lib-pick) { background: var(--b-tint); color: var(--b-icon); }
+.ui-row:is(.on, .active, .lib-pick):hover { background: var(--b-tint-h); }
+.ui-row:is(.on, .active, .hot, .lib-pick) > .ic { color: var(--b-icon); }
+.ui-row:is(.on, .active, .hot, .lib-pick) > .mt { color: var(--g-body); }
 .ui-row.off { opacity: 0.4; }
 /* The head of an open block lies on the block's plate and lights nothing of its own. */
 .ui-row.open:not(.flush) { background: none; }

@@ -34,7 +34,7 @@ async function _mcpAddSounds(args) {
   await soundboardRefreshOwn();
   const added = ((res && res.added) || []).filter(n => !before.has(n));
   const left = ((res && res.failed) || []).map(f => '"' + f.name + '" ' + (f.tooBig ? 'is over 10 MB; long tracks belong in the music library.' : f.message));
-  if (!added.length) return _mcpNo('No sound was added.' + (left.length ? ' ' + left.join(' ') : ' Give the full path of an audio file.'));
+  if (!added.length) return _mcpNo('No sound was added.' + (left.length ? ' ' + left.join(' ') : ' Give the full path of an audio file or a folder of them.'));
   const shown = added.map(n => '"' + soundLabel(n) + '"').join(', ');
   return mcpDone('added ' + shown + ' to Sounds', async () => {
     for (const n of added) {

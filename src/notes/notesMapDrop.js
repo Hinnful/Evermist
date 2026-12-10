@@ -72,21 +72,42 @@ function nmDrop(a, b, zone) {
 function _nmPair(a, b) {
   _nmReady();
   const mate = allScenes.find(s => s.id === b.id);
-  if (!mate || !wmCleanPos(mate.worldPos)) return;
-  const card = _nmCardWas(a.id), pair = wmPairPlace(mate.worldPos), campaign = _ndFilled(_ndParent(b), 'campaign');
+  if (mate && wmCleanPos(mate.worldPos)) _nmMake(a, mate, _ndParent(b));
+}
+
+// A new group holding the map, from Move to group's "New group…": drawn around its card, taken out of its group first.
+function _nmAlone(a) {
+  _nmReady();
+  _nmMake(a, null, _ntRoot);
+}
+
+// The group a hold or "New group…" makes: around the map and its mate, or the map alone, named in the tree.
+function _nmMake(a, mate, top) {
+  const card = _nmCardWas(a.id), campaign = _ndFilled(top, 'campaign'), from = _ndParent(a);
   worldUndoPush();   // the Campaign's own Ctrl+Z takes the pair back too, as one step
   worldRoadsDetach(a.id);
-  worldSceneSet(a.id, { worldPos: pair.pos });
-  const name = worldPlaceCreate(pair.shape);
+  let shape;
+  if (mate) {
+    const pair = wmPairPlace(mate.worldPos);
+    worldSceneSet(a.id, { worldPos: pair.pos });
+    shape = pair.shape;
+  } else {
+    if (from && from.kind === 'place') _nmLeave(a.id);
+    const at = (allScenes.find(s => s.id === a.id) || {}).worldPos;
+    if (!wmCleanPos(at)) return;
+    const r = wmHullRect([at]);
+    shape = wmRectShape(r.x, r.y, r.x + r.w, r.y + r.h);
+  }
+  const name = worldPlaceCreate(shape);
   worldUndoDropLast();
   worldUndoSeal();
   card.made = worldPlaceByName(name).id;
   if (worldMapOpen) worldMapRefresh();
   const uid = mxGroupUidFor(name), now = Date.now(), inner = 'place:' + uid;
-  const top = notesOrderMove(campaign, uid, null, b.id, now);
+  const top2 = notesOrderMove(campaign, uid, null, mate ? mate.id : from === _ntRoot ? a.id : null, now);
   ntUndoPush({ lists: [{ key: 'campaign', was: notesOrderGet('campaign') }, { key: inner, was: notesOrderGet(inner) }], card });
-  notesOrderPut('campaign', top);
-  notesOrderPut(inner, notesOrderMove(notesOrderFill(null, [b.id, a.id]), a.id, null, null, now));
+  notesOrderPut('campaign', top2);
+  notesOrderPut(inner, notesOrderMove(notesOrderFill(null, mate ? [mate.id, a.id] : [a.id]), a.id, null, null, now));
   ntRefresh();
   ntOpenKey('place:' + name);
   ntRenameStartKey('place:' + name);
@@ -126,5 +147,5 @@ function nmMoveRows(n) {
   walk(_ntRoot);
   const rows = places.map(p => ({ label: p.name, raw: true, run: () => nmDrop(n, p, 'in') }));
   if (here && here.kind === 'place') rows.push({ sep: true }, { label: 'No group', run: () => nmDrop(n, _ntRoot, 'in') });
-  return rows.length ? rows : [{ label: 'No groups yet', off: true, run: () => {} }];
+  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: () => { worldUndoSeal(); notesPanelFlush(); _nmAlone(n); } });
 }

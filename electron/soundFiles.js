@@ -1,5 +1,5 @@
 'use strict';
-// soundFiles.js — the DM's own sounds folder: files copied in under the 10 MB limit, and
+// soundFiles.js — the DM's own sounds folder: files (or a folder's files) copied in under the 10 MB limit, and
 // the read that only a bare file name in that folder passes. Pure Node, no Electron. Tested.
 
 const fs = require('fs');
@@ -36,7 +36,17 @@ function createSoundFiles(dir) {
     const added = [], failed = [];
     await fs.promises.mkdir(dir, { recursive: true });
     const taken = await fs.promises.readdir(dir).catch(() => []);
-    for (const src of Array.isArray(paths) ? paths : []) {
+    // A folder stands for the audio files directly in it, as the music folder's copy reads one.
+    const srcs = [];
+    for (const p of Array.isArray(paths) ? paths : []) {
+      let isDir = false;
+      try { isDir = typeof p === 'string' && (await fs.promises.stat(p)).isDirectory(); } catch (_) { /* a file, or nothing there */ }
+      if (!isDir) { srcs.push(p); continue; }
+      const found = (await fs.promises.readdir(p)).sort().filter(syMuNameOk).map(n => path.join(p, n));
+      if (!found.length) failed.push({ name: path.basename(p), message: 'No audio files in that folder.' });
+      srcs.push(...found);
+    }
+    for (const src of srcs) {
       const base = typeof src === 'string' ? path.basename(src) : '';
       try {
         if (!syMuNameOk(base)) throw new Error('Not an audio file.');

@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { combatBlankBlock } = require('../src/combat/combatPlan.js');
-const { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpCombatUndoImport, mcpCombatChangedSince } = require('../src/mcp/mcpCombatPlan.js');
+const { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpCombatUndoImport, mcpCombatChangedSince } = require('../src/mcp/mcpCombatPlan.js');
 
 const rows = () => [
   { id: 1, init: '', name: 'Goblin', hp: '', ac: '15', conds: [], side: 'enemy', sb: { name: 'Goblin', ac: '15 (leather)' } },
@@ -128,14 +128,6 @@ describe('bestiary monsters', () => {
     assert.notEqual(c.entry.id, 'b3');
     assert.ok(mcpCopiedEntry(bl, bl.b3, 'Owlbear').error);
     assert.ok(mcpCopiedEntry(bl, bl.b3, '').error);
-  });
-  it('restores a deleted entry under its id, or a new one when the id was taken', () => {
-    const bl = blocks(), kept = bl.b3; delete bl.b3;
-    assert.equal(mcpRestoreEntry(bl, kept).id, 'b3');
-    const bl2 = blocks(), k2 = bl2.b3; delete bl2.b3; bl2.b3 = b('b3', 'Other', 'A');
-    const e = mcpRestoreEntry(bl2, k2);
-    assert.notEqual(e.id, 'b3');
-    assert.equal(bl2[e.id].name, 'Owlbear');
   });
 });
 

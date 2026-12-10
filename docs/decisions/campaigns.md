@@ -390,6 +390,12 @@ library is removed" (no map reorder). **Out:** moving a room to another map, a l
 ### A room pick opens the Notes window · `SETTLED` (5.24.0, 2026-11-29; reverses "Notes opening on a room pick")
 The sample adventure needs its room notes to show without a hunt, so a room pick opens Notes when it is shut: small, 300 wide, top-left of the map area, no tree, sized to the note; afterwards the window keeps the place and size it was given. Closing it with × stops the auto-open until Notes is reopened from the rail (`followShut` in `evermist.notesWin`; older releases ignore it). **Rejected:** a note inside the room popup, a card beside the room, one line under the clouds.
 
+### Notes tree: Move to group ends with New group, Delete key, live refresh · `SETTLED` (6.4.2, 2026-12-10)
+A row's Move to group ends with "New group…". The Delete key does what the row's right-click Delete does (the entry goes to the Trash with its children). Synced entries and Campaign changes refresh the tree at once.
+
+### A Campaign group's menu gains Edit points and Export maps · `SETTLED` (6.4.2, 2026-12-10)
+Edit points opens the group outline for editing; Export maps… shows when the group holds a map. A deleted group goes to the Trash with what it held.
+
 ## Search
 
 ### Global search is Ctrl+F, opened from Find on the map toolbar · `SETTLED` (2026-10-30)

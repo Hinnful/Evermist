@@ -14,7 +14,7 @@ const _SP_KINDS = typeof NE_KINDS !== 'undefined' ? NE_KINDS : require('../notes
 const SP_GROUPS = [
   { id: 'map', label: 'Maps' }, { id: 'room', label: 'Rooms' }, { id: 'place', label: 'Groups and roads' },
   { id: 'monster', label: 'Monsters and NPCs' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
-  { id: 'music', label: 'Music' }, { id: 'picture', label: 'Pictures' },
+  { id: 'music', label: 'Music' }, { id: 'sound', label: 'Sounds' }, { id: 'picture', label: 'Pictures' },
 ];
 
 function spGroupOf(kind) { return kind === 'road' || kind === 'campaign' ? 'place' : kind; }

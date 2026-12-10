@@ -142,10 +142,12 @@ async function _gaRename(p, name) {
 
 // No question: the whole picture goes to the Trash first, then leaves Pictures, and keeps its place for a restore. A
 // picture on the TV comes down.
-async function _gaRemove(p) {
+// `quiet`: no toast; it answers what the one toast for several needs (libTrashAll).
+async function _gaRemove(p, quiet) {
   if (_gaLive === p.id) galleryTakeDown();
   const id = await sceneTrash.putPicture(p, Date.now());
   await galleryDrop(p.id);
+  if (quiet) return id && { id, kind: 'picture', label: p.name };
   await showTrackUndo(id, 'picture', p.name);
 }
 
@@ -305,7 +307,7 @@ function _gaEditName(p, label) {
   const finish = keep => {
     if (done) return;
     done = true;
-    if (keep) _gaRename(p, input.value);
+    if (keep && input.value.trim() && input.value.trim() !== p.name) { _gaLp.mark(); _gaRename(p, input.value); }
     input.remove();
     _gaRender();
   };
@@ -428,6 +430,14 @@ const _gaLib = () => libNormalize(_gaL || libEmpty(), _gaPics.map(p => p.id));
 const _gaLp = libraryPane({
   pane: 'gallery', shutKey: GA_SHUT_KEY, root: () => document.getElementById('ga-grid'), lib: () => _gaLib(), nameOf: gk => _gaGroupName(gk),
   get: () => _gaL, put: L => { _gaL = L; }, seed: () => picturesSeed(_gaPics), save: edited => _gaSave(edited), render: () => _gaRender(),
+  // A picture's name lives on the picture, so a step keeps the names beside the layout.
+  snap: () => ({ L: _gaL && JSON.parse(JSON.stringify({ order: _gaL.order, groups: _gaL.groups, groupOrder: _gaL.groupOrder })),
+    names: Object.fromEntries(_gaPics.map(p => [p.id, p.name])) }),
+  restore: s => {
+    if (s.L && _gaL) { Object.assign(_gaL, s.L); _gaSave(true); }
+    for (const p of _gaPics) if (s.names[p.id] && s.names[p.id] !== p.name) _gaRename(p, s.names[p.id]);
+    _gaRender();
+  },
 });
 
 function picturesLayoutAdopt(theirs) { _gaLp.adopt(theirs); }
@@ -443,14 +453,15 @@ function _gaListInit() {
     filtering: () => !!_gaQuery.trim(),
     groups: () => libSections(_gaLib(), _gaPics.map(p => p.id)).filter(s => s.key).map(s => ({ key: s.key, name: s.name })),
     rename: id => { const tile = _gaTiles[id], p = _gaPics.find(x => x.id === id); if (tile && p) _gaEditName(p, tile.querySelector('.ga-name')); },
-    del: id => { const p = _gaPics.find(x => x.id === id); if (p) _gaRemove(p); },
-    moveTo: (id, g) => _gaLp.commit(libMove(_gaLib(), [id], g, null)),
-    move: (id, g, before) => _gaLp.commit(libMove(_gaLib(), [id], g, before)),
+    del: ids => libTrashAll(ids, id => { const p = _gaPics.find(x => x.id === id); return p && _gaRemove(p, true); }),
+    moveTo: (ids, g) => _gaLp.commit(libMove(_gaLib(), ids, g, null)),
+    move: (ids, g, before) => _gaLp.commit(libMove(_gaLib(), ids, g, before)),
     hold: _gaLp.hold,
     newGroup: _gaLp.newGroup,
     groupRename: _gaLp.renameGroup,
     ungroup: g => _gaLp.commit(libUngroup(_gaLib(), g)),
     fold: _gaLp.fold,
+    pane: _gaLp,
   });
 }
 

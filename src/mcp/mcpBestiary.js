@@ -16,7 +16,7 @@ function _mcpDropEntries(ids) {
 // The monsters Claude added, as it left them (id → mcpBlockLeft), for the undo to compare with.
 const _mcpBlocksLeft = ids => Object.fromEntries(ids.filter(id => cbState.blocks[id]).map(id => [id, mcpBlockLeft(cbState.blocks[id])]));
 
-// The undo of an add, refused with its step kept when the DM changed a monster since: the bestiary has no Trash.
+// The undo of an add, refused with its step kept when the DM changed a monster since: undoing an add is no delete.
 function _mcpDropUnchanged(left) {
   const changed = mcpBlocksChanged(cbState.blocks, left);
   if (changed.length) throw Object.assign(new Error('Not undone: the DM has changed ' + changed.map(n => '"' + n + '"').join(', ') + ' in the bestiary since Claude added it, and undoing would erase that too. The DM can delete it by hand.'), { mcpKeep: true });
@@ -67,16 +67,18 @@ function _mcpDuplicateMonster(args) {
   return mcpDone('copied the monster "' + found.entry.name + '"', async () => _mcpDropUnchanged(left), 'Copied "' + found.entry.name + '" as "' + made.entry.name + '" in the bestiary.');
 }
 
-function _mcpDeleteMonster(args) {
+// To the Trash whole, as the DM's delete; the undo restores it from there and its row leaves.
+async function _mcpDeleteMonster(args) {
   const found = mcpFindMonster(cbState.blocks, args.name, args.source);
   if (found.error) return _mcpNo(found.error);
   const kept = found.entry;
   if (args.confirmed !== true) return _mcpOk(mcpWouldDeleteMonster(kept));
-  delete cbState.blocks[kept.id];
+  const [id] = await sceneTrash.putItems([{ kind: 'monster', key: kept.uid || kept.id, name: kept.name, rec: kept }], Date.now());
+  if (cbState.blocks[kept.id] === kept) delete cbState.blocks[kept.id];
   cbSave();
   bestiaryRender();
-  return mcpDone('deleted the monster "' + kept.name + '"', async () => { mcpRestoreEntry(cbState.blocks, kept); cbSave(); bestiaryRender(); },
-    'Deleted the monster "' + kept.name + '" from the bestiary. Fights already built keep their own copies.');
+  return mcpDone('deleted the monster "' + kept.name + '"', () => _mcpFromTrash(id, kept.name),
+    'Deleted the monster "' + kept.name + '" from the bestiary; it is in the Trash for 30 days. Fights already built keep their own copies.');
 }
 
 function _mcpAddMonster(args) {

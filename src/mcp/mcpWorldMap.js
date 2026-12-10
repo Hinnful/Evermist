@@ -87,18 +87,22 @@ function _mcpSetRoadMaps(args) {
     [say(add.scenes, 'Put'), say(off.scenes, 'Took off')].filter(Boolean).join('; ') + ' on the road "' + r.name + '". A map on a road leaves its group; one taken off stays where it is and joins the group holding it.');
 }
 
-function _mcpDeleteRoad(args) {
+// To the Trash first, as the DM's delete; the undo as mcpWorldFromTrash says.
+async function _mcpDeleteRoad(args) {
   const f = _mcpRoadFor(args);
   if (f.error) return _mcpNo(f.error);
   const r = f.road, notes = notesRoadGet(r.uid);
   if (args.confirmed !== true) return _mcpOk(mcpWouldDeleteRoad({ name: r.name, notes: notes.length, maps: r.scenes.length }));
-  const w = worldStepBegin(), name = r.name;
+  const item = worldRoadTrashItem(r.uid), name = r.name;
+  const [id] = await sceneTrash.putItems([item], Date.now());
+  const w = worldStepBegin();
   worldRoadDelete(r.uid);
   notesRoadSet(r.uid, '');
   const step = worldStepEnd(w);
+  worldUndoTrash([item], step);
   _mcpWorldRefresh();
-  return mcpDone('deleted the road "' + name + '"', async () => mcpWorldUndo(step),
-    'Deleted the road "' + name + '"' + (notes ? ' and its notes' : '') + '. ' + (r.scenes.length ? 'Its maps stay where they are.' : 'No maps were on it.'));
+  return mcpDone('deleted the road "' + name + '"', () => mcpWorldFromTrash(step, id),
+    'Deleted the road "' + name + '"' + (notes ? ' and its notes' : '') + '; it is in the Trash for 30 days. ' + (r.scenes.length ? 'Its maps stay where they are.' : 'No maps were on it.'));
 }
 
 // Why a listing or a read is not one image to take as the backdrop, or null when it is.

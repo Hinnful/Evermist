@@ -38,7 +38,7 @@ function initSoundboard() {
   _sbEl('btn-sb-add').addEventListener('click', _sbPickFiles);
   libNewGroupBtn(_sbEl('btn-sb-add'), () => _sbLp.newGroup(null));
   _sbEl('btn-sb-stop').addEventListener('click', soundsStopAll);
-  _sbEl('sb-filter').addEventListener('input', _sbRender);
+  _sbEl('sb-filter').addEventListener('input', () => { _sbSearchPick = null; _sbRender(); });
   _sbEl('sb-filter').addEventListener('keydown', e => e.stopPropagation());
   libDropFiles(_sbEl('dock-pane-sounds'), _sbAddFiles);
   _sbListInit();
@@ -197,7 +197,7 @@ function _sbRender() {
 function _sbRow(key) {
   const file = _sbPlayId(key), name = soundLabel(key);
   const row = document.createElement('div');
-  row.className = 'ui-row edge mu-row sb-row';
+  row.className = 'ui-row edge mu-row sb-row' + (key === _sbSearchPick ? ' on' : '');
   row.dataset.libKey = key;
   row.dataset.file = file;
   row.title = t('{name}: click plays one more', { name });
@@ -219,11 +219,14 @@ function _sbListInit() {
     groups: () => libSections(_sbLib(), _sbPresent()).filter(s => s.key).map(s => ({ key: s.key, name: _sbGroupName(s.key) })),
     rename: key => {
       const row = root.querySelector('[data-lib-key="' + CSS.escape(key) + '"]');
-      if (row) libEditName(row.querySelector('.lib-name'), soundLabel(key), text => { if (text) _sbRename(key, text); });
+      if (row) libEditName(row.querySelector('.lib-name'), soundLabel(key), text => { if (text) { _sbLp.mark(); _sbRename(key, text); } });
     },
-    del: key => _sbDelete(key),
-    moveTo: (key, g) => _sbLp.commit(libMove(_sbLib(), [key], g, null)),
-    move: (key, g, before) => _sbLp.commit(libMove(_sbLib(), [key], g, before)),
+    del: keys => libTrashAll(keys, async key => {
+      const label = soundLabel(key), id = await _sbDelete(key, true);
+      return id && { id, kind: libBuiltinOf(key) ? 'builtin' : 'sounds', label };
+    }),
+    moveTo: (keys, g) => _sbLp.commit(libMove(_sbLib(), keys, g, null)),
+    move: (keys, g, before) => _sbLp.commit(libMove(_sbLib(), keys, g, before)),
     hold: _sbLp.hold,
     newGroup: _sbLp.newGroup,
     playing: key => !!_sbPlaying[_sbPlayId(key)],
@@ -231,6 +234,7 @@ function _sbListInit() {
     groupRename: _sbLp.renameGroup,
     ungroup: g => _sbLp.commit(libUngroup(_sbLib(), g)),
     fold: _sbLp.fold,
+    pane: _sbLp,
   });
 }
 
@@ -280,6 +284,21 @@ function soundsOwnLabel(key) { return (_sbL && _sbL.labels[key]) || ''; }
 function soundsNewGroupKey() { return libGroupKey(Date.now(), Math.random()); }
 function soundsPresent() { return _sbPresent(); }
 function soundsDelete(key) { return _sbDelete(key, true); }
+
+// ─── The search's pick ───────────────────────────────────────────────────────
+// Marked and scrolled to, never played; typing in the filter drops the mark (`_sbRow` reads it).
+let _sbSearchPick = null;
+
+function soundsPickSound(key) {
+  const root = _sbEl('sb-cols');
+  if (!root) return;
+  _sbSearchPick = key;
+  _sbEl('sb-filter').value = '';
+  const sec = libSections(_sbLib(), _sbPresent()).find(s => s.items.includes(key));
+  if (sec && sec.key && _sbLp.shut(sec.key)) _sbLp.fold(sec.key); else _sbRender();
+  const row = root.querySelector('.sb-row[data-lib-key="' + CSS.escape(key) + '"]');
+  if (row) row.scrollIntoView({ block: 'center' });
+}
 
 // ─── Playback ────────────────────────────────────────────────────────────────
 // ⚠ DECODED BUFFERS, NEVER AN <audio> PER COPY. One file open on two elements stalls Chromium's

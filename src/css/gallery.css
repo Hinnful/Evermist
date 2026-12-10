@@ -10,6 +10,8 @@
      picture keeps. */
   .ga-tile.on .ga-th { box-shadow: 0 0 0 2px var(--live); }
   .ga-tile.picked:not(.on) .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }
+  /* Picked to act on with others (Ctrl or Shift): the blue ring a picked Campaign card wears. */
+  .ga-tile.lib-pick:not(.on) .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }
   .ga-tile.on .ga-th::after {
     content: "TV"; position: absolute; left: 5px; top: 5px; height: 20px; display: flex; align-items: center; padding: 0 7px 0 17px;
     border-radius: 4px; color: var(--g-text); font: 500 11px/1 system-ui, sans-serif;

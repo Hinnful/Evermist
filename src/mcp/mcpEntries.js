@@ -187,11 +187,15 @@ async function _mcpeDelete(args) {
     const mentions = _mcpeMentions([e.id, ...belowIds]).map(r => ({ name: r.name, word: r.word }));
     return _mcpOk(mpeWouldDelete(kind, mpePath(entries, e), belowIds.map(id => mpePath(entries, neById(entries, id))), mentions));
   }
-  const gone = entries.filter(x => x.id === e.id || belowIds.includes(x.id));
-  notesEntryDelete(e.id);
+  // To the Trash whole, as the DM's delete; the undo restores it from there and its row leaves.
+  const r = await notesEntryTrash(e.id);
+  if (!r) return _mcpNo('Nothing was deleted: "' + e.name + '" is no longer there.');
   mxBump();
-  return mcpDone('deleted the ' + kind + ' entry "' + e.name + '"', async () => { notesEntriesAdopt(gone); mxBump(); },
-    'Deleted the ' + kind + ' entry "' + e.name + '"' + (belowIds.length ? ' and the ' + belowIds.length + ' inside it' : '') + '. Mentions of it now show as dashed links and keep their words.');
+  if (typeof ntRefresh === 'function') ntRefresh();
+  return mcpDone('deleted the ' + kind + ' entry "' + e.name + '"', async () => {
+    if (!(await sceneTrash.restoreItem(r.ids[0])) && !notesEntryGet(e.id)) throw new Error('Not undone: "' + e.name + '" is no longer in the Trash.');
+    mxBump();
+  }, 'Deleted the ' + kind + ' entry "' + e.name + '"' + (belowIds.length ? ' and the ' + belowIds.length + ' inside it' : '') + '; it is in the Trash for 30 days. Mentions of it now show as dashed links and keep their words.');
 }
 
 async function _mcpeAppearsIn(args) {

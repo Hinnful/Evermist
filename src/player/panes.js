@@ -369,11 +369,15 @@ function initPanes() {
       // ⚠ Or the chrome keeps the torn-down scene's settings and pushes them into this column.
       if (msg.pane === panesSelected) paneAdoptSelectedSettings();
       sendToPane({ type: 'pane-room-labels', on: showRoomLabels }, msg.pane);
+      if (clipboardHeld()) sendToPane({ type: 'pane-clip', clip: clipboardHeld() }, msg.pane);
       galleryTellPane(msg.pane);
       sceneListChanged();
       return;
     }
     if (msg.type === 'pane-gallery-down') { galleryTakeDown(); return; }
+    // One clipboard (shapeClipboard.js): kept here for the single map and handed to the other column.
+    if (msg.type === 'pane-clip') { clipboardTake(msg.clip); for (const id of livePanes()) if (id !== msg.pane) sendToPane(msg, id); return; }
+    if (msg.type === 'pane-paste') { for (const id of livePanes()) if (id !== msg.pane) sendToPane({ type: 'pane-paste' }, id); return; }
     if (msg.type === 'pane-room') { paneRoomReported(msg.pane, msg.room, msg.scene); return; }
     if (msg.type === 'pane-edit-row') { paneEditRowReported(msg.pane, msg.row); return; }
     if (msg.type === 'pane-clicked') { selectPane(msg.pane); notesPanelFollow(); return; }

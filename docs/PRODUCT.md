@@ -411,7 +411,7 @@ case by case. Play is what changes the TV now or acts at the table: opening or s
 picture, playing music or sounds, TV setup, sync, ping, the open fight's HP, conditions and initiative. A doubtful
 case is settled from that logic. Building a fight is prep (placing monsters is prep, taking away is play). Deletes
 wait for a yes in the chat. Maps and music tracks go to the Trash (**amended 2026-11-09**: an animated map too);
-other deletes have no trash (**amended 2026-11-12**: pictures too). Claude gets sound tools (list, add, rename, move, delete to the Trash, groups) and Notes order tools, never a play tool. A saved history of Claude's changes was rejected as overengineering for the MCP server.
+other deletes have no trash (**amended 2026-11-12**: pictures too; **amended 2026-12-10**: every map, track, sound, picture, fight, monster, entry, group and road; only rooms, effects, lights and doors stay on Ctrl+Z). Claude gets sound tools (list, add, rename, move, delete to the Trash, groups) and Notes order tools, never a play tool. A saved history of Claude's changes was rejected as overengineering for the MCP server.
 
 ### Claude's ground rules · `SETTLED` (2026-10-25)
 A delete call deletes nothing until it carries `confirmed: true`; without it the call answers with what would go, so

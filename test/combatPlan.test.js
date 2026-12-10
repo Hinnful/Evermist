@@ -236,3 +236,23 @@ describe('a fight copy and its entry', () => {
     assert.deepEqual([b.a.uid, b.b.uid, b.c.uid], ['x', 'y', 'z']);
   });
 });
+
+describe('combatRestoreEntry', () => {
+  const { combatRestoreEntry } = require('../src/combat/combatPlan.js');
+  it('puts a monster back from the Trash under its id, or the next free one when a new monster took it', () => {
+    const owl = { id: 'b2', uid: 'u-owl', name: 'Owlbear' };
+    const bl = { b1: { id: 'b1', uid: 'u1', name: 'Wolf' } };
+    assert.equal(combatRestoreEntry(bl, owl).id, 'b2');
+    const taken = { b1: { id: 'b1', uid: 'u1', name: 'Wolf' }, b2: { id: 'b2', uid: 'u-new', name: 'Bat' } };
+    const back = combatRestoreEntry(taken, owl);
+    assert.equal(back.id, 'b3');
+    assert.equal(back.uid, 'u-owl');
+    assert.equal(taken.b2.name, 'Bat');
+    assert.equal(taken.b3.name, 'Owlbear');
+  });
+  it('adds nothing when the monster came back another way', () => {
+    const bl = { b5: { id: 'b5', uid: 'u-owl', name: 'Owlbear' } };
+    assert.equal(combatRestoreEntry(bl, { id: 'b2', uid: 'u-owl', name: 'Owlbear' }), null);
+    assert.deepEqual(Object.keys(bl), ['b5']);
+  });
+});

@@ -64,3 +64,25 @@ test('a renamed sound keeps its hash and takes a free name', async () => {
   assert.equal(await h.rename('B.mp3', 'b.mp3'), 'b.mp3', 'a change of case alone is its own name');
   await assert.rejects(() => h.rename('../x.mp3', 'y.mp3'));
 });
+
+test('a folder adds the audio files directly in it, each under the limit; a too-big one is named and the rest land', async () => {
+  const { dir, src, own } = setup();
+  fs.writeFileSync(path.join(src, 'Door.wav'), 'a');
+  fs.writeFileSync(path.join(src, 'Bell.ogg'), 'b');
+  fs.writeFileSync(path.join(src, 'Huge.mp3'), Buffer.alloc(SOUND_MAX_BYTES + 1));
+  fs.writeFileSync(path.join(src, 'readme.txt'), 'x');
+  fs.mkdirSync(path.join(src, 'deeper'));
+  fs.writeFileSync(path.join(src, 'deeper', 'Inner.mp3'), 'c');
+  const res = await own.copy([src]);
+  assert.deepEqual(res.added, ['Bell.ogg', 'Door.wav']);
+  assert.deepEqual(res.failed.map(f => [f.name, !!f.tooBig]), [['Huge.mp3', true]]);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['Bell.ogg', 'Door.wav']);
+});
+
+test('a folder with no audio files answers so and adds nothing', async () => {
+  const { src, own } = setup();
+  fs.writeFileSync(path.join(src, 'readme.txt'), 'x');
+  const res = await own.copy([src]);
+  assert.deepEqual(res.added, []);
+  assert.deepEqual(res.failed, [{ name: 'src', message: 'No audio files in that folder.' }]);
+});

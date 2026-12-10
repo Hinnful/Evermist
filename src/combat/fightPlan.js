@@ -97,6 +97,33 @@ function combatDeleteFight(st, id, newId) {
   return st;
 }
 
+// A fight from the Trash back on the list at its old place, not opened, its id and rows' ids kept and `nextId` moved
+// past them. Null when the fight is already here (it came back by sync).
+function combatRestoreFight(st, rec, place) {
+  if (st.fights.some(f => f.id === rec.id)) return null;
+  const rows = Array.isArray(rec.rows) ? rec.rows : [];
+  for (const r of rows) if (Number.isFinite(r.id) && r.id >= st.nextId) st.nextId = r.id + 1;
+  const f = { id: rec.id, name: rec.name, rows };
+  st.fights.splice(Math.min(Number.isFinite(place) ? place : st.fights.length, st.fights.length), 0, f);
+  return f;
+}
+
+// What a merge took out because another computer deleted it, each with its deletion time, for this computer's Trash;
+// and the fight ids and monster uids it brought in, whose Trash rows leave quietly. A fight that gave way to an
+// import (the lone empty one) carries no deletion record and stays out of the Trash.
+function combatMergeMoves(cur, next) {
+  const e = next.edits || {}, gf = e.goneFights || {}, gb = e.goneBlocks || {};
+  const fightsNext = new Set(next.fights.map(f => f.id)), fightsCur = new Set(cur.fights.map(f => f.id));
+  const uidsOf = st => new Set(Object.values(st.blocks).map(b => b && b.uid).filter(Boolean));
+  const uidsNext = uidsOf(next), uidsCur = uidsOf(cur);
+  return {
+    fights: cur.fights.filter(f => !fightsNext.has(f.id) && gf[f.id])
+      .map(f => ({ rec: { id: f.id, name: f.name, rows: combatFightRows(cur, f) }, place: cur.fights.indexOf(f), at: gf[f.id] })),
+    blocks: Object.values(cur.blocks).filter(b => b && b.uid && !uidsNext.has(b.uid) && gb[b.uid]).map(b => ({ rec: b, at: gb[b.uid] })),
+    back: { fights: [...fightsNext].filter(id => !fightsCur.has(id)), uids: [...uidsNext].filter(u => !uidsCur.has(u)) },
+  };
+}
+
 // ── Edit times ───────────────────────────────────────────────────────────────
 // `edits` is { blocks: { uid: { k, t } }, fights: { id: { k, t } } }: a hash of what was last saved and when it
 // changed. One seen for the first time has t 0, the oldest: it came from before times or is new here, and a new
@@ -296,6 +323,6 @@ function combatBackupData(st) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight,
-    combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatBlockKey, combatFightKey, combatBlocksSeen, combatStampEdits, combatMerge,
+    combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatRestoreFight, combatMergeMoves, combatBlockKey, combatFightKey, combatBlocksSeen, combatStampEdits, combatMerge,
     combatSavedParts, combatSaveTexts, combatEditsFrom, combatBackupData };
 }

@@ -115,6 +115,23 @@ async function _mcpCreateLight(args) {
     'Added a light to the map "' + s.name + '", as light ' + index + '. The map\'s lights are shown.' + _mcpSeenNow(s));
 }
 
+// A light moved or resized: a new outline in one undo step, as edit_effect reshapes an effect.
+async function _mcpEditLight(args) {
+  const found = _mcpScene(args);
+  if (found.error) return _mcpNo(found.error);
+  const s = found.scene;
+  let index = 0;
+  const edit = await mcpEditMap(s, 'changing its lights', ['lights'], d => {
+    const r = mcpLightEdit(d.lightShapes, args.light, args.outline, d.mapWidth, d.mapHeight);
+    if (r.error) return r.error;
+    d.lightShapes[r.i] = r.light;
+    index = r.i + 1;
+  });
+  if (edit.no) return edit.no;
+  return mcpDone('changed the light ' + index + ' on the map "' + s.name + '"', edit.undo,
+    'Changed the light ' + index + ' on the map "' + s.name + '": gave it a new outline.' + _mcpSeenNow(s));
+}
+
 // The map's lights shown or hidden: the Scene control eye, which holds every light at once.
 async function _mcpSetLights(args) {
   const found = _mcpScene(args);
@@ -159,5 +176,5 @@ async function _mcpLightsFromPlan(args) {
 }
 
 const MCP_GRID_TOOLS = { set_grid: _mcpSetGrid, create_effect: _mcpCreateEffect, edit_effect: _mcpEditEffect,
-  delete_effect: args => _mcpDeleteOne(args, 'effects', 'effect'), create_light: _mcpCreateLight, set_lights: _mcpSetLights,
+  delete_effect: args => _mcpDeleteOne(args, 'effects', 'effect'), create_light: _mcpCreateLight, edit_light: _mcpEditLight, set_lights: _mcpSetLights,
   lights_from_floor_plan: _mcpLightsFromPlan, delete_light: args => _mcpDeleteOne(args, 'lights', 'light') };

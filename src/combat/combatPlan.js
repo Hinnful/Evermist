@@ -126,6 +126,15 @@ function combatAddEntry(blocks, b) {
   return e;
 }
 
+// A deleted entry back under its old id, or the next free one when another monster took it since; its uid, which
+// mentions point at, stays. Null when a monster with its uid is already here (it came back by sync).
+function combatRestoreEntry(blocks, entry) {
+  if (entry.uid && Object.values(blocks).some(b => b && b.uid === entry.uid)) return null;
+  const e = blocks[entry.id] ? Object.assign({}, entry, { id: combatNextBlockId(blocks) }) : entry;
+  blocks[e.id] = e;
+  return e;
+}
+
 // The next copy of a creature takes the highest number in the fight plus one, so a number freed
 // by a removed copy is never handed out twice: "Wolf" and "Wolf 3" make the next one "Wolf 4".
 function combatNextName(base, rows) {
@@ -363,7 +372,7 @@ function combatBackfillUids(blocks, mint) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { combatHpSum, combatHpState, combatBaseName, combatSortByInit, combatIsSortedByInit, combatAbilityMod, combatInitMod,
     combatBlankBlock, combatFirstNum, combatSetFirstNum, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid,
-    combatAddEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowHpState, combatSourceName, combatNewBlocks,
+    combatAddEntry, combatRestoreEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowHpState, combatSourceName, combatNewBlocks,
     combatSearchBlocks, combatNextName, combatDuplicateRow, combatIsDown, combatIsDefeated, combatIsCleaned, combatToClean, combatCleanUp,
     combatRenderOrder, combatReviveRows, combatReturnRow, combatPickInto, combatLiveSorted, combatSortLive, combatAddIndex,
     combatHpHits, combatHpTail, combatReadCols, combatEntryOf, combatCopyDiffs, combatBackfillUids, combatSplitBig, combatJoinBig };

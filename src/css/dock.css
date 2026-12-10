@@ -120,10 +120,14 @@
   .dk-int-tx .mt.on::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
                               background: var(--live); vertical-align: 1px; }
   .dk-int > .ui-btn, .dk-trash-row > .ui-btn { flex: none; }
-  /* Recently deleted's pop-out: each map with its date and Restore, then the 30 days and Empty now. */
+  /* Recently deleted's pop-out: each deleted thing with its days left and Restore, by kind, then the 30 days and Empty now. */
   .dk-trash-list { padding: 6px; max-height: 320px; overflow-y: auto; }
   /* A row is a list row (.ui-row.two): the name over the days left, Restore on the right. */
   .dk-trash-row { cursor: var(--cur-arrow); }
+  /* A section title per kind, 16 from the rows above it; the pop-out's own title stands a step above it. */
+  .dk-trash-sec { display: flex; padding: 16px 8px 8px; }
+  .dk-trash-sec:first-child { padding-top: 6px; }
+  .dk-pop.dk-trash .cp-adv-title { font-size: 16px; }
   /* Clipped sideways only: a 1-line-high name cut at its box would lose the tails of р and у. */
   .dk-trash-row .dk-int-tx .nm { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-trash-foot > * { white-space: nowrap; }

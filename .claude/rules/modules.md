@@ -102,7 +102,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `scenes/scenes.js` | Fog persistence + scene fade helpers |
 | `scenes/sceneList.js` | The list of scenes the app holds: loaded at startup, its thumbnails, the open scene's name in the dock |
 | `scenes/trashPlan.js` | Pure Recently deleted kernel: days left, which entries are due, the road ends a map held and which come back on Restore. Tested |
-| `scenes/sceneTrash.js` | `evermist-trash`: a deleted map's whole record kept 30 days, its file moved to `userData/trash`, Restore with its road ends, the purge and the start-up reconcile; a deleted music track's entry (in `evermist-trash-tracks` where an old `evermist-trash` lacks the store), its file in `userData/trash/music`; `evermist-trash-more`: a deleted picture whole and a hidden built-in sound |
+| `scenes/sceneTrash.js` | `evermist-trash`: a deleted map's whole record kept 30 days, its file moved to `userData/trash`, Restore with its road ends, the purge and the start-up reconcile; a deleted music track's entry (in `evermist-trash-tracks` where an old `evermist-trash` lacks the store), its file in `userData/trash/music`; `evermist-trash-more`: a deleted picture whole and a hidden built-in sound; `evermist-trash-kinds`: a deleted fight, monster, faction or lore branch, group or road whole, each kind's Restore registered by its owner |
 | `scenes/sceneDelete.js` | The DM's delete and its undo toast, then the map into `sceneTrash.js` |
 | `scenes/mapImport.js` | Import: accepted kinds, the batch loop, video maps to disk |
 | `scenes/exampleMap.js` | The empty Campaign's Open the example: the shipped Example Map added with its plan's rooms, doors, lights and effects, noted in the interface language, the entrance revealed, opened; its lore entry, SRD creatures, fight, pictures and music loops beside it |
@@ -144,7 +144,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `scenes/syncMusic.js` | The music folder through sync: the tick's music part after every map, record and note, the `music` record, tracks in Recently deleted, a track's hash as it lands; the DM's own sounds the same way as `syncSounds` |
 | `scenes/sync.js` | Sync's outbox and inbox on the page: the triggers, records and map files up, other computers' changes down, the first-sync rules and its hold until the DM answers, the status line's state |
 | `scenes/syncSettings.js` | Settings' Google Drive line: the status line and Connect or Disconnect. The question before a first sync. Shown only with a Google client |
-| `scenes/trashPanel.js` | Campaign's Recently deleted line and its pop-out: this computer's maps, tracks, sounds and pictures plus the Drive's while signed in, days left, Restore and Empty now |
+| `scenes/trashPanel.js` | Campaign's Recently deleted line and its pop-out: this computer's maps, tracks, sounds, pictures, fights, monsters, factions, lore, groups and roads plus the Drive's while signed in, days left, Restore and Empty now |
 | `scenes/dragDrop.js` | What a file dropped on the DM window becomes |
 | `ui/toolbar.js` | DM UI wiring. Calls `initRoomPanel` and `initControlPanel` last |
 | `ui/colorPicker.js` | The grid colour picker: square, hue strip, hex field, HSV maths |
@@ -186,6 +186,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `world/worldMapEdit.js` | What the DM does on the world map: pick, drag, drop, rename, find, add |
 | `world/worldMapShapes.js` | Drawing a place with the toolbar's tools, and Merge, Cut out and Split on places |
 | `world/worldMapRoads.js` | Roads in the world map's layer: the line, its name, the Road tool, delete |
+| `world/worldTrash.js` | A Campaign group or road in the Trash: what it held, read before it goes, Restore, and the ones a sync or an import took out |
 | `search/searchPlan.js` | Pure search kernel: a query's matches ranked, groups by their strongest result, five a group, a note hit's words, the recent list. Tested |
 | `search/searchIndex.js` | What the search finds: entries from app state and cached scene records, and the recent list |
 | `search/searchPick.js` | What a pick does per kind; a map or room opens by the Manual/Auto rule |
@@ -227,7 +228,8 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/musicPlan.js` | Pure music kernel: link parsing, filenames, the fade curve. Tested |
 | `ui/music.js` | The Music pane: the player, track library and playback |
 | `ui/libraryPlan.js` | Pure: what Music, Sounds and Pictures store of their order, names and groups, each key's cleaner, the layouts an upgrade starts from, music's order beside its groups. Tested |
-| `ui/libraryList.js` | The parts Music, Sounds and Pictures share: ⋯ menus, drag with the blue line, hold-to-group, edge scroll, rename in place, Ctrl+R, files dropped on a pane |
+| `ui/libraryList.js` | The parts Music, Sounds and Pictures share: ⋯ menus, drag with the blue line, hold-to-group, edge scroll, rename in place, Ctrl+R, picking several, files dropped on a pane |
+| `ui/libraryPane.js` | The controller each library pane puts over its list: commit, new group, rename and merge, fold, the pane's undo, several trashed under one toast |
 | `ui/musicGroups.js` | The Music pane's library: the DM's order, track names, groups, folding, and the list's calls back |
 | `ui/musicDownload.js` | Add music panel |
 | `ui/soundList.js` | The built-in sounds: groups, files, names. Data only |
@@ -357,8 +359,8 @@ player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → u
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/gpuNotice.js → ui/confirmDialog.js → rooms/floorPlan.js →
 content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
-ui/libraryPlan.js → ui/libraryList.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
-world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
+ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
+world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldTrash.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
 combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/bestiaryPlan.js →

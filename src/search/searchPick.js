@@ -8,7 +8,7 @@ function searchActionWord(row) {
   if (e.kind === 'monster') return t('Stat block');
   if (e.kind === 'campaign' || row.rank === SP_NOTE || neIsEntryKind(e.kind)) return t('Show notes');
   if (e.kind === 'map') return autoSync && !sceneOnTv(e.id) && !(currentScene && currentScene.id === e.id) ? t('Open and send') : t('Open');
-  return t({ room: 'Open map', place: 'Show on Campaign', road: 'Show on Campaign', monster: 'Stat block', fight: 'Fight table', music: 'Pick track', picture: 'Open picture' }[e.kind]);
+  return t({ room: 'Open map', place: 'Show on Campaign', road: 'Show on Campaign', monster: 'Stat block', fight: 'Fight table', music: 'Pick track', sound: 'Pick sound', picture: 'Open picture' }[e.kind]);
 }
 
 function _srSelectRoom(id, notes) {
@@ -101,5 +101,6 @@ function searchPick(row) {
   else if (neIsEntryKind(e.kind)) notesShow({ kind: 'entry', id: e.id });
   else if (e.kind === 'fight') { cbSetOpen(true); _cfSwitch(e.id); }
   else if (e.kind === 'music') { dockOpen('music'); musicPickTrack(e.id); }
+  else if (e.kind === 'sound') { dockOpen('sounds'); soundsPickSound(e.id); }
   else if (e.kind === 'picture') { dockOpen('gallery'); galleryPickPicture(e.id); }
 }

@@ -112,13 +112,6 @@ function mcpCopiedEntry(blocks, old, newName) {
   return { entry: Object.assign(MCC.combatSnapshot(old), { id: MCC.combatNextBlockId(blocks), uid: MCC.combatMintUid(), name }) };
 }
 
-// Puts a deleted entry back under its old id, or a new one when another monster took it since.
-function mcpRestoreEntry(blocks, entry) {
-  const e = blocks[entry.id] ? Object.assign({}, entry, { id: MCC.combatNextBlockId(blocks) }) : entry;
-  blocks[e.id] = e;
-  return e;
-}
-
 function mcpWouldDeleteMonster(b) {
   return 'Would delete the monster "' + b.name + '"' + (b.source ? ' (' + b.source + ')' : '') + ' from the bestiary. Fights already built keep their own copies. Nothing was deleted. Tell the DM and, on their yes, call again with confirmed: true.';
 }
@@ -181,5 +174,5 @@ function mcpAddedRowsRefusal(name, rows, left, onTv) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpRestoreEntry, mcpWouldDeleteMonster };
+  module.exports = { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpWouldDeleteMonster };
 }

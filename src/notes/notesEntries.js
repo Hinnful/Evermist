@@ -1,6 +1,7 @@
 'use strict';
 // notesEntries.js — factions and lore, kept under their own key. The previous release never reads it, so a
-// rollback leaves them waiting. A save that fails keeps the list here and reports once (notesSaveFailed).
+// rollback leaves them waiting. A save that fails keeps the list here and reports once (notesSaveFailed). A deleted
+// entry goes to the Trash with everything inside it as one row (sceneTrash.js), and comes back from there.
 
 const NOTES_ENTRIES_KEY = 'evermist.notesEntries';
 
@@ -62,10 +63,46 @@ function notesEntryDelete(id) {
   return to;
 }
 
-// A backup's entries, joined to the library's. `goneFile` is the file's deletion records (an import); without it
-// (an undo putting entries back) nothing is removed. Answers how many came in.
+// No question: the entry and everything inside it go to the Trash whole first, then leave the list. Answers
+// { to, ids, name } (`to` as notesEntryDelete), or null when it is not here.
+async function notesEntryTrash(id) {
+  const all = notesEntriesAll(), e = neById(all, id);
+  if (!e) return null;
+  const inside = new Set(neDescendants(all, id));
+  const ids = await sceneTrash.putItems([{ kind: 'entry', key: id, name: e.name, rec: { entries: all.filter(x => x.id === id || inside.has(x.id)) } }], Date.now());
+  if (!notesEntryGet(id)) return null;
+  return { to: notesEntryDelete(id), ids, name: e.name };
+}
+
+// ⚠ STAMPED AN EDIT NOW, so the deletion record here and on every other computer gives way to it. The branch keeps its
+// ids, parents and order, so it stands where it stood and the mentions of it link again.
+sceneTrash.itemKind('entry', rec => {
+  const list = Array.isArray(rec.entries) ? rec.entries : [];
+  if (!list.length || notesEntryGet(list[0].id)) return false;
+  const now = Date.now();
+  notesEntriesAdopt(list.map(e => ({ ...e, edited: now })));
+  if (typeof ntRefresh === 'function') ntRefresh();
+  return true;
+});
+
+// A backup's entries, joined to the library's. `goneFile` is the file's deletion records (an import or a sync); without
+// it (an undo putting entries back) nothing is removed. What the file's deletions took out goes to the Trash, each
+// branch one row at its deletion time, and what came back leaves it. Answers how many came in.
 function notesEntriesAdopt(raw, goneFile) {
-  const r = neMerge(notesEntriesAll(), raw, Date.now(), goneFile ? { here: _neGone, file: goneFile } : undefined);
+  const before = notesEntriesAll();
+  const r = neMerge(before, raw, Date.now(), goneFile ? { here: _neGone, file: goneFile } : undefined);
   if (r.added || r.updated || r.removed || JSON.stringify(r.gone) !== JSON.stringify(_neGone)) _neWrite(r.entries, true, r.gone);
+  if (goneFile && (r.added || r.removed)) _neTrashMoves(before, r.entries, r.gone);
   return r.added;
+}
+
+function _neTrashMoves(before, after, gone) {
+  const kept = new Set(after.map(e => e.id)), had = new Set(before.map(e => e.id));
+  const out = before.filter(e => !kept.has(e.id) && gone[e.id]), outIds = new Set(out.map(e => e.id));
+  const items = out.filter(e => !outIds.has(e.parent)).map(e => {
+    const inside = new Set(neDescendants(before, e.id));
+    return { kind: 'entry', key: e.id, name: e.name, at: gone[e.id], rec: { entries: out.filter(x => x.id === e.id || inside.has(x.id)) } };
+  });
+  const back = after.filter(e => !had.has(e.id)).map(e => 'entry:' + e.id);
+  sceneTrash.putItems(items, Date.now()).then(() => sceneTrash.dropItems(back)).catch(err => console.error('[trash]', err));
 }

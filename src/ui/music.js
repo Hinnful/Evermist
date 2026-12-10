@@ -345,9 +345,10 @@ function _muSetVolume(v) {
   if (_muDecks) for (const d of _muDecks) d.el.volume = fadeLevel(d.phase) * _muVolume;
 }
 
-// No question: the track goes to the Trash, and the toast's Undo brings it back where it was.
+// No question: the track goes to the Trash, and the toast's Undo brings it back where it was. `quiet`: no toast; it answers
+// what the one toast for several needs (libTrashAll).
 // ⚠ THE DECK LETS GO OF THE FILE BEFORE IT MOVES, fade or no fade: Windows refuses to move a file a media element has open.
-async function _muDelete(track) {
+async function _muDelete(track, quiet) {
   if (track.name === _muPlaying) {
     _muPlaying = null;
     _muPaused = false;
@@ -371,7 +372,9 @@ async function _muDelete(track) {
   delete _muDurations[track.name];
   _muRefreshTracks();
   // The track keeps its place, group and name, so an Undo or a Restore puts it back there.
-  if (id) await showTrackUndo(id, 'music', musicLabel(track.name), back => { if (group && back !== track.name) setMusicGroup([back], group); });
+  const onBack = back => { if (group && back !== track.name) setMusicGroup([back], group); };
+  if (quiet) return id && { id, kind: 'music', label: musicLabel(track.name), onBack };
+  if (id) await showTrackUndo(id, 'music', musicLabel(track.name), onBack);
 }
 
 // A track a deck still holds, playing, paused or fading out: sync neither removes nor replaces it.
