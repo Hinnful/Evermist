@@ -92,8 +92,10 @@ describe('the gate legs check', () => {
   });
 
   it('lands or goes red on every result, so a stuck run is never silent', () => {
-    assert.equal(flow.jobs.land.if, "always() && needs.decide.result == 'success'",
+    assert.equal(flow.jobs.land.if, 'always()',
       'a skipped land is neither red nor green, and nobody is told the release stopped');
+    assert.ok(flow.jobs.land.steps[0].run.includes('pass decide "$DECIDE" true'),
+      'a cancelled decide skips every job behind it, and only land can turn that red');
   });
 });
 

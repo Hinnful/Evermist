@@ -150,6 +150,8 @@ jobs:
   # THE GATE, in two called workflows that both display as "Gate": the Windows and Linux installers (gate.yml)
   # and the rig (rig.yml). GitHub shows a called job as "<this name> / <its name>", so the rig's legs read
   # "Gate / Windows" and "Gate / Linux". The Mac legs run in calls of their own (`gate-mac` and the like, below).
+  # The run page lists jobs in the order of this file: each Mac call sits right after its Windows and Linux call,
+  # so the page reads three installers, three rig legs, three update proofs.
   gate:
     name: Gate
     needs: decide
@@ -157,23 +159,8 @@ jobs:
     uses: ./.github/workflows/gate.yml
     secrets: inherit
 
-  # The rig's blocker set against the packaged app: Windows the full set, Linux launch only.
-  gate-rig:
-    name: Gate
-    needs: decide
-    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
-    uses: ./.github/workflows/rig.yml
-    secrets: inherit
-
-  # Windows and Linux walk back and forward through their own update path, which the rig never touches.
-  update:
-    name: Prove updates
-    needs: decide
-    if: needs.decide.outputs.release == 'true'
-    uses: ./.github/workflows/update-proofs.yml
-
-  # THE MAC LEGS: the installer, the rig and the update proof, the same workflows with `mac: true`, shown as
-  # "Gate / Build installer (Mac)", "Gate / Mac" and "Prove updates / Mac". Nothing `needs` them, so a leg GitHub
+  # THE MAC LEGS (this one, gate-rig-mac and update-mac): the installer, the rig and the update proof, the same
+  # workflows with `mac: true`, shown as "Gate / Build installer (Mac)", "Gate / Mac" and "Prove updates / Mac". Nothing `needs` them, so a leg GitHub
   # gives no machine holds nothing: land waits for the ones that started (its "Wait for the Mac legs" step), and a red
   # one stops the release like any other leg. The run stays in progress while a skipped leg waits; when it starts late,
   # it sees the release went on and ends green at once.
@@ -186,6 +173,14 @@ jobs:
       mac: true
     secrets: inherit
 
+  # The rig's blocker set against the packaged app: Windows the full set, Linux launch only.
+  gate-rig:
+    name: Gate
+    needs: decide
+    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
+    uses: ./.github/workflows/rig.yml
+    secrets: inherit
+
   gate-rig-mac:
     name: Gate
     needs: decide
@@ -194,6 +189,13 @@ jobs:
     with:
       mac: true
     secrets: inherit
+
+  # Windows and Linux walk back and forward through their own update path, which the rig never touches.
+  update:
+    name: Prove updates
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
+    uses: ./.github/workflows/update-proofs.yml
 
   update-mac:
     name: Prove updates
@@ -216,8 +218,9 @@ jobs:
     needs: [decide, verify, guards, gate, gate-rig, update]
     # ⚠ RUNS ON EVERY RESULT, AND GOES RED WHEN MAIN STAYS PUT. A job that is cancelled or skipped is
     # neither red nor green, and the pull request's watcher wakes only on red: a leg that never got a
-    # runner left a release stuck with nobody told. The two checks below decide, before the push.
-    if: always() && needs.decide.result == 'success'
+    # runner left a release stuck with nobody told, and so did a decide that GitHub cancelled after its steps
+    # passed. The checks below decide, before the push.
+    if: always()
     # One landing at a time, or two runs race to fast-forward main and the loser fails on a non-ancestor.
     # ⚠ ON THE JOB, NEVER THE WORKFLOW: a run-wide queue would hold the next release behind a skipped Mac leg
     # that waits hours for a machine.
@@ -237,6 +240,7 @@ jobs:
       # decide said the gate was not needed. Never "not failure and not cancelled" - see the next step.
       - name: Did every call pass?
         env:
+          DECIDE: ${{ needs.decide.result }}
           VERIFY: ${{ needs.verify.result }}
           GUARDS: ${{ needs.guards.result }}
           GATE: ${{ needs.gate.result }}
@@ -251,6 +255,7 @@ jobs:
             if [ "$2" = skipped ] && [ "$3" != true ]; then return 0; fi
             echo "$1 ended $2."; bad=1
           }
+          pass decide "$DECIDE" true
           pass verify "$VERIFY" true
           pass guards "$GUARDS" true
           GATED=false; if [ "$RELEASE" = true ] || [ "$RIG" = true ]; then GATED=true; fi
@@ -300,32 +305,6 @@ jobs:
           fi
           git push origin "$GITHUB_SHA:refs/heads/main"
           echo "main is now $GITHUB_SHA"
-
-  # The home page goes live from the commit main just landed on, and only then.
-  site:
-    name: Publish the home page
-    needs: [decide, land]
-    # ⚠ !cancelled() FIRST. The implicit success() also needs every job behind land, and the gate jobs
-    # a change skips would skip this one too: the first home page landed and never went live.
-    if: ${{ !cancelled() && needs.land.result == 'success' && needs.decide.outputs.site == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
 
   # Only reachable with the gate green and main already landed. Creates the tag as a side effect
   # of creating the release, which is why no tag exists on a failure.
@@ -445,6 +424,32 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
         run: gh release edit "$TAG" --draft=false
+
+  # The home page goes live from the commit main just landed on, and only then.
+  site:
+    name: Publish the home page
+    needs: [decide, land]
+    # ⚠ !cancelled() FIRST. The implicit success() also needs every job behind land, and the gate jobs
+    # a change skips would skip this one too: the first home page landed and never went live.
+    if: ${{ !cancelled() && needs.land.result == 'success' && needs.decide.outputs.site == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
 
   # The staging branch has done its job once main holds the commit. Deleting it here rather than in
   # land, because publish checks out the branch ref to read the notes off it.
