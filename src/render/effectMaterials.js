@@ -222,6 +222,25 @@ const EFFECT_MATERIALS = {
     rift: { RiftA: 1, RiftCell: 95, RiftDen: 0.8, RiftW: 5, RiftPer: 2.2, RiftReach: 100, RiftJag: 0.7, RiftWaveA: 1, RiftC: [0.62, 0.42, 1],
       RiftKick: 9, RiftShake: 1, RiftFire: 0.5 },
   } },
+  // A soft pink-violet chaos: an ink blot, whirlpools, faces, eyes and mouths surfacing and sinking, a low haze over it;
+  // the flow small and fast in a thin shape (item-294-dmg4, Х2).
+  psychic: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'pool', label: 'Psychic', tab: 'ground', damage: 'psychic', glyph: _fxGlyph('0 0.5', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6.3 6.1c0-0.7 0.9-0.6 0.9 0.1 0 1-1.5 1.4-2.1 0.4-0.8-1.3 0.5-3 2.1-2.7 2 0.3 2.6 2.8 1.4 4.3-1.5 1.9-4.8 1.6-5.8-0.6-1.2-2.6 0.6-5.6 3.6-5.9"/></g>'), edge: '#f07ac8', grid: '#f07ac8', steps: {
+    shape: { Out: 22, Tmul: 1, M: [0.7, -0.7, 0], Flow: 1 },
+    fill: { FillA: 0.6, FillC: [0.42, 0.2, 0.44], FillC2: [0.42, 0.2, 0.44] },
+    pools: { PgM: [0.016, 0, 0, 0.016], PgV: [0.02, 0.01], PgC1: [0.4, 0.12, 0.45], PgE1: [0.5, 0.8], PgA1: 0.35, PgC2: [0.03, 0, 0.05], PgE2: [0.45, 0.25], PgA2: 0.35 },
+    warp: { PsBlur: 2, MwA: 1, MwN: 40, MwSw2: 2.4, MwSwS: 110, MwFit: 1, MwFast: 1 },
+    blot: { BlA: 1, BlS: 0.012, BlTh: 0.64, BlEdge: 30, BlC: [0.03, 0, 0.05], BlC2: [0.3, 0.05, 0.35], BlE: [0.85, 0.5, 0.8] },
+    faces: { FcA: 1, FcS: 24, FcN: 3, FcPer: 7, FcLife: 6, FcStag: 0.5, FcC: [1, 0.8, 0.94] },
+    eyes: { E3A: 0.9, E3Cell: 40, E3Den: 0.45, E3Size: 0.36, E3Life: 9, E3Mood: 5, E3Soft: 0.6, E3Follow: 0.3, E3C: [1, 0.44, 0.78], E3W: [1, 0.85, 0.95] },
+    mouths: { GrA: 1, GrS: 26, GrN: 3, GrPer: 7, GrLife: 6.5, GrLaugh: 1, GrSoft: 0.5, GrC: [1, 0.62, 0.88] },
+    glow: { GlowC: [1, 0.44, 0.78], GlowO: 2, GlowW: 40, GlowA: 0.3 },
+    rim: { RimSe: 1, RimDC: [0.1, 0, 0.08], RimDO: 1.6, RimDW: 2.4, RimDA: 0.7, RimC: [1, 0.8, 0.94], RimO: 1.6, RimW: 0.9, RimA: 0.9 },
+    // The haze: a thin churning cloud with the clouds' rolling edge, faint patches and paler rings.
+    haze: { HzT: 0.8, HzDrift: 1.5, HzSw: 40, HzM: [2, -7], HzE: [22, 0.02, 60, 0.1], HzLit: -3.2, Ce1: [0.3, 0.62], Cs1: [0, 0, 1], Ce2: [0, 0.6, 0.7],
+      Ce3: 0.45, Cc0: [0.22, 0.08, 0.34], Cc1: [0.45, 0.18, 0.58], Cc2: [1, 0.55, 0.85], Cc3: [0.2, 0.05, 0.22], CA: [0.22, 0.32, 0],
+      Patch: 0.6, PhC: [1, 0.44, 0.78], PhA: 0.3, HzA: 0.35, HzC: [1, 0.8, 0.94] },
+    fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
+  } },
   tentacles: { kind: 'template', arm: { shape: 'rect', size: 20 }, base: 'surface', layer: 'tentacles', label: 'Tentacles', tab: 'ground', at: 1, glyph: _fxGlyph('0 1.55', '<ellipse cx="12" cy="17.8" rx="8" ry="2.5"/><path d="M9.2 17c-0.6-3.4-2.6-4.6-2.4-7.6 0.2-2.6 3.4-3.6 4.2-1.4 0.5 1.4-0.6 2.4-1.6 1.8"/><path d="M14.6 17c0.4-2.8 2.6-3.6 2.6-6.4 0-2.2-2.6-3-3.4-1.2-0.5 1.2 0.4 2.2 1.4 1.6"/>'), edge: '#e6669e', grid: '#e6669e', steps: {
     shape: { Out: 16, Tmul: 1, M: [0.6, -0.6, 0] },
     edge: { EdgeAmp: 10, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
@@ -289,6 +308,21 @@ const EFFECT_MATERIALS = {
     rings: { Bloom: 1, BloomSC: [0.064, 0.12, 0.04], BloomRC: [0.672, 0.896, 0.4032], HzA: 0.38, HzC: _fxAir([0.6, 0.8, 0.36], 1.4) },
     glow: { GlowC: [0.56, 0.88, 0.38], GlowO: 3, GlowW: 30, GlowA: 0.18 },
     rim: { RimSe: 1, RimDC: [0.01, 0.04, 0.01], RimDO: 1.5, RimDW: 2.4, RimDA: 0.55, RimC: [0.56, 0.88, 0.38], RimO: 1.5, RimW: 0.9, RimA: 0.95 },
+  } },
+  // A dark green liquid built like Grease: green marbling, a sharp gloss, glints along the rim, the inner edge lit; flat
+  // bubbles swell slowly, sag and burst into a ring (item-294-dmg4, З1). After the cloud, so "Poison" names the cloud.
+  poison: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'pool', label: 'Poison ground', aka: ['Poison ground', 'Ядовитая земля'], tab: 'ground', damage: 'poison', glyph: _fxGlyph('0 0.55', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><circle cx="4" cy="8" r="2.4"/><circle cx="8.4" cy="3.4" r="1.6"/><circle cx="9.6" cy="9" r="1.1"/></g>'), edge: '#8fe060', grid: '#8fe060', steps: {
+    shape: { Out: 30, Tmul: 0.5, SwRef: 30, M: [0.8, -0.8, 0], Flow: 1, RelF: 0.02, NrmS: 14, NrmS2: 1.8, LDir: _fxDir(-0.35, -0.45, 1) },
+    samples: _fxRelief(2),
+    edge: { Tongue: 4.5, EdgeAmp: 6, EdgeFit: [30, 0.12], EdgeF: 0.035, EdgeWob: 1 },
+    fill: { FillA: 0.92, FillC: [0.03, 0.1, 0.02], FillC2: [0.1, 0.26, 0.05], FillE: [0.35, 0.7] },
+    spots: { PgM: [0.018, 0, 0, 0.018], PgV: [0.03, 0.02], PgWa: 3, PgWf: 0.012, PgWv1: [0.05, 0.03], PgWo2: [5, 5], PgWv2: [-0.04, 0.05],
+      PgC1: [0.72, 1, 0.32], PgE1: [0.54, 0.62], PgA1: 0.45, PgC2: [0.02, 0.1, 0.01], PgE2: [0.4, 0.32], PgA2: 0.45 },
+    gloss: { SpC1: [0.85, 1, 0.7], SpP1: 160, SpA1: 0.55, SpC2: [0.2, 0.42, 0.1], SpP2: 18, SpA2: 0.2 },
+    inner: { InA: 0.6, InC: [0.3, 0.6, 0.12], InO: 1, InW: 1 },
+    rim: { RimSe: 1, RimDC: [0, 0.02, 0], RimDO: 0.3, RimDW: 2, RimDA: 0.7, RimC: [0.56, 0.88, 0.38], RimO: 1.8, RimW: 0.8, RimA: 0.85,
+      GlMode: 1, GlC: [0.85, 1, 0.6], GlA: 0.6, Gl1: [0.06, 0.5, -0.35, 0], Gl2: [0.05, 0.2, 0, 0] },
+    bubbles: { GoA: 1, GoS: 68, GoDen: 0.6, GoRate: 0.028, GoFoam: 0.3, GoSag: 1, GoC: [0.72, 1, 0.32], GoC2: [0.22, 0.5, 0.08], GoHC: [0.92, 1, 0.72] },
   } },
   // Near-black smoke with rings of fire swelling in it and small embers rising off the edge (round 5, _smokeP2).
   firecloud: Object.assign(_fxCloud({ Cc0: [0.015, 0.014, 0.013], Cc1: [0.045, 0.042, 0.04], Cc2: [0.13, 0.125, 0.12], Cc3: [0.005, 0.005, 0.005], CA: [0.97, 0.97, 0] }, {

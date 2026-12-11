@@ -1,9 +1,42 @@
 'use strict';
-// effectGround.js — the effect template's ground steps for Thunder and Acid: fissures sending waves that bend the edge,
-// and pits eaten into the floor. Its GLSL is spliced into the template's source (effectTemplate.js) for the surface
-// base only. Data only.
+// effectGround.js — the effect template's steps the surface base alone holds: cell layers and their runes, Thunder's
+// fissures sending waves that bend the edge, and Acid's pits eaten into the floor. Its GLSL is spliced into the
+// template's source (effectTemplate.js) for the surface base only, never the pool's. Data only.
 
 const _FXT_GROUND = `
+uniform float uCkEdge[2], uRuneA, uRuneCellEdge, uRuneW;   // cracks only that deep from the outline; runes in layer 0's cells
+uniform vec3 uRuneC;
+uniform float uCkFl[2], uCkFr[2], uCkFd[2];   // a crack's light striking cell by cell
+uniform float uRiftA, uRiftCell, uRiftDen, uRiftW, uRiftPer, uRiftReach, uRiftJag, uRiftWaveA, uRiftKick, uRiftShake, uRiftFire;   // fissures
+uniform vec3 uRiftC;
+uniform float uPitA, uPitS, uPitR, uPitDen, uPitDark, uPitWob, uPitRate;   // pits eaten into the floor
+uniform vec3 uPitC;
+uniform float uBloomS;                   // the gas bubbles uBloomS times smaller
+// The two nearest of a jittered grid's points, x in cells. Mode 0 sets each point on a circle, 1 jitters it, 2 offsets
+// every other row (a honeycomb). Returns f2 - f1, the nearest point and its hash.
+vec4 vor(vec2 x, int mode){
+  vec2 i = floor(x), f = fract(x), id = vec2(0.); float f1 = 9., f2 = 9., ih = 0.;
+  for (int y = -uL1; y <= uL1; y++) for (int xx = -uL1; xx <= uL1; xx++){
+    vec2 g = vec2(float(xx), float(y)), c = i + g;
+    float h1 = hs(c);
+    vec2 j;
+    if (mode == 0) j = .35 * vec2(sin(6.28 * h1), cos(6.28 * hs(c + 19.7)));
+    else { j = vec2(h1, hs(c + 17.3)) - .5; j = mode == 1 ? .76 * j : .3 * j + vec2(mod(c.y, 2.) * .5 - .25, 0.); }
+    vec2 pt = g + .5 + j; float dd = length(pt - f);
+    if (dd < f1){ f2 = f1; f1 = dd; id = i + pt; ih = h1; } else if (dd < f2) f2 = dd;
+  }
+  return vec4(f2 - f1, id, ih);
+}
+// A rune in a cell, q in cell units: a stem and up to three strokes between points of a 3 x 3 lattice, picked by h.
+float runeD(vec2 q, float h){
+  float hh, d = segD(q, vec2(0., -.3), vec2(0., .3), hh);
+  for (int i = 0; i < uL3; i++){
+    float a = hs(vec2(h * 91. + float(i) * 7.3, 3.1)), b = hs(vec2(h * 37. + float(i) * 3.7, 8.9));
+    vec2 A = vec2(floor(a * 2.999) - 1., floor(fract(a * 7.) * 2.999) - 1.) * vec2(.2, .3), B = vec2(floor(b * 2.999) - 1., floor(fract(b * 7.) * 2.999) - 1.) * vec2(.2, .3);
+    if (length(A - B) > .01) d = min(d, segD(q, A, B, hh));
+  }
+  return d;
+}
 // Fissures: in some cells of a uRiftCell grid one long winding crack runs both ways from a point, forks branching off
 // its bends, all tapering to tips. Each fires on its own clock, on a share (uRiftFire) of its cycles, one ring mostly,
 // now and then two or three. Kept for the pixel: the nearest crack's distance past its ragged half-width (riftD), how

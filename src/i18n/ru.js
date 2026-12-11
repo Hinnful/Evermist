@@ -170,6 +170,7 @@ const RU = {
   'Lightning': 'Электричество',
   'Thunder damage': 'Звук',
   'Poison': 'Яд',
+  'Poison ground': 'Ядовитая земля',
   'Necrotic': 'Некротический',
   'Radiant': 'Излучение',
   'Force': 'Силовой',

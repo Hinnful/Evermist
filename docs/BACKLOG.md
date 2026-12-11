@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 350."
+description: "Open work only. 10 open items; IDs run to 352."
 metadata: 
   node_type: memory
   type: project
@@ -80,14 +80,33 @@ refused. **Needs a design round.**
 **Play · Player**
 
 ### 294. The full set of effects
-Filed 2026-11-14, with 5.14.0. Under the 2026-11-29 damage-type framework (every type on the ground and in the air),
-built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant, Force, Lightning and Thunder (Necrotic and Force in 6.2.0, Lightning in 6.3.0, Thunder and the new Acid in 6.4.0); in the air
-Fire, Poison, Necrotic, Lightning, Cold, Thunder and Acid (Fire and Necrotic in 6.2.0, Lightning and Cold in 6.3.0, Thunder and Acid in 6.4.0). Still coming: **On the ground**: poison, psychic, bludgeoning, piercing,
-slashing. **In the air**: radiant, force, psychic, bludgeoning, piercing, slashing. Plus
-Smoke. Each follows the Edge squares grid rule and one colour per material (a damage type takes the fight table's colour),
-fits thin and small shapes, and stays loud enough for a TV that crushes contrast. **Needs prototype looks for the DM to pick
-from, three effects per board.**
+Filed 2026-11-14, with 5.14.0. Under the 2026-12-11 framework (352): every damage type once as a zone on the ground, and a
+cloud only where the damage has a substance. Built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant, Force,
+Lightning, Thunder, Psychic and Poison (Necrotic and Force in 6.2.0, Lightning in 6.3.0, Thunder and the new Acid in 6.4.0,
+Psychic and Poison in 6.5.0); in the air
+Fire, Poison, Necrotic, Lightning, Cold, Thunder and Acid (Fire and Necrotic in 6.2.0, Lightning and Cold in 6.3.0, Thunder
+and Acid in 6.4.0). Still coming on the ground: bludgeoning, piercing, slashing. In the air: Smoke only;
+no cloud for radiant, force, psychic, bludgeoning, piercing or slashing. Each follows the Edge squares grid rule and one
+colour per material (a damage type takes the fight table's colour), fits thin and small shapes, and stays loud enough for
+a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per board**, each board opening
+with one agreed sentence: what the effect is at the table and which spell it stands for.
 **Play · Player**
+
+### 352. Effect picker tabs: Damage, Clouds, Terrain, Marks
+Filed 2026-12-11, from the DM, who picked option В on the tabs board. The picker's On the ground / In the air tabs give
+every damage type a cloud, and a cloud of damage with no substance (psychic, thunder, force) has no source to draw. New
+tabs: **Damage** lists all 13 damage types once each, as zones on the floor, in the DM's order; **Clouds** holds what fills
+the air and blocks sight: the damage clouds that have a substance (Fire, Cold, Lightning, Acid, Poison, Necrotic), then
+Fog, Darkness and Smoke; **Terrain** holds Tentacles, Thorns, Web, Grease and Difficult terrain; **Marks** keeps Area and
+Light. The Thunder cloud leaves the list: there is no source of sound to draw. A map that already holds a Thunder cloud
+keeps drawing it. Search still spans every tab, and the window keeps one size on every tab.
+**Polish · DM only**
+
+### 351. Every effect checked in very thin shapes
+Filed 2026-12-10, from the DM. Every shipped effect needs a look in very thin shapes: a wall, a line, a ring. A Fire cloud
+drawn as a ring reads as a plain brown circle. Each effect must still read as its material at that width, on a TV that
+crushes contrast.
+**Bug · Player**
 
 ---
 

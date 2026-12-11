@@ -28,25 +28,9 @@ void bloomRings(vec2 q, float t, out float ring, out float shade){
 }
 `;
 
-const _FXT_CLOUD = `
-// Soft round bumps at two sizes, each swelling and sinking on its own timer, summed so neighbours merge.
-float puffH(vec2 q, float t){
-  float hsum = 0.;
-  for (int L = 0; L < uL2; L++){
-    float size = L == 0 ? 88. : 46.;
-    vec2 qq = q + float(L) * 31.;
-    vec2 i = floor(qq / size);
-    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
-      vec2 c = i + vec2(float(x), float(y));
-      float h = hs(c + float(L) * 11.);
-      vec2 ce = (c + .5 + .6 * (h2(c + float(L) * 11. + 3.) - .5)) * size;
-      float r = size * (.42 + .16 * h) * (.85 + .15 * sin(t * .35 + h * 40.));
-      vec2 v = qq - ce;
-      hsum += (L == 0 ? 1. : .55) * exp(-dot(v, v) / (r * r));
-    }
-  }
-  return hsum + (oct(q * .03 + t * .03, 1) - .5) * .06;
-}
+// The body's drift: the churn every point rides and the faint patches over it; spliced for the cloud base and, under
+// its haze, the pool base (effectPool.js).
+const _FXT_CLOUD_BODY = `
 // Each point orbits a small circle out of phase with its neighbours, and eddies twist one way then back.
 vec2 churn(vec2 p, float t){
   float ph = nz(p * .006) * 12.566;
@@ -78,6 +62,27 @@ float cellsT(vec2 pp, float t){
     o = max(o, smoothstep(r, r - 48. * sz, dist));
   }
   return o;
+}
+`;
+
+const _FXT_CLOUD = `
+// Soft round bumps at two sizes, each swelling and sinking on its own timer, summed so neighbours merge.
+float puffH(vec2 q, float t){
+  float hsum = 0.;
+  for (int L = 0; L < uL2; L++){
+    float size = L == 0 ? 88. : 46.;
+    vec2 qq = q + float(L) * 31.;
+    vec2 i = floor(qq / size);
+    for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
+      vec2 c = i + vec2(float(x), float(y));
+      float h = hs(c + float(L) * 11.);
+      vec2 ce = (c + .5 + .6 * (h2(c + float(L) * 11. + 3.) - .5)) * size;
+      float r = size * (.42 + .16 * h) * (.85 + .15 * sin(t * .35 + h * 40.));
+      vec2 v = qq - ce;
+      hsum += (L == 0 ? 1. : .55) * exp(-dot(v, v) / (r * r));
+    }
+  }
+  return hsum + (oct(q * .03 + t * .03, 1) - .5) * .06;
 }
 ` + _FXT_BLOOM + `
 // Booms: uWaveN points inside the shape, each on its own clock, sending one ring over uWaveRun of uWavePer that starts

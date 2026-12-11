@@ -257,16 +257,17 @@ function effectsWarm(kinds) {
   pixiApp.renderer.shader.reset();
 }
 
-// All at once on the driver's threads, then taken up; bounded by `ms`, past which the rest compiles in the taking-up.
+// All at once on the driver's threads, then taken up, a late base (FXT_LATE) only when the opened map draws with it;
+// bounded by `ms`, past which the rest compiles in the taking-up.
 function effectsWarmAll(ms) {
-  const kinds = pixiApp ? _fxAllKinds().filter(k => !_fxWarmed.has(k)) : [], late = new Promise(r => setTimeout(r, ms));
+  const now = new Set(effects.flatMap(e => fxtPrograms(effectMaterial(e.material)))), late = new Promise(r => setTimeout(r, ms));
+  const kinds = pixiApp ? _fxAllKinds().filter(k => !_fxWarmed.has(k) && (!FXT_LATE.includes(k) || now.has(k))) : [];
   return Promise.race([Promise.all(kinds.map(_fxCompileAside)), late]).then(() => effectsWarm(kinds));
 }
 
 // Every program, the longest source first: it takes the longest to compile, so it is ready soonest after the reveal.
 function _fxAllKinds() {
-  return FXT_BASES.map(b => 'template-' + b).concat(Object.keys(_FX_KIND_FRAG))
-    .sort((a, b) => _fxSource(b).length - _fxSource(a).length);
+  return FXT_BASES.map(b => 'template-' + b).concat(Object.keys(_FX_KIND_FRAG)).sort((a, b) => _fxSource(b).length - _fxSource(a).length);
 }
 
 // A kind compiled in this window; in the DM window, in the TV window too (playerWindow.js), which takes it from the
@@ -346,8 +347,7 @@ function fxWhenIdle(step) {
 
 // A new effect's meshes over one shared geometry: one per program, the special layer over the template's base.
 function _makeFxInstance(progs) {
-  const verts = new Float32Array(MAX_FX_VERTS * 2);
-  const breaks = new Float32Array(MAX_FX_VERTS);
+  const verts = new Float32Array(MAX_FX_VERTS * 2), breaks = new Float32Array(MAX_FX_VERTS);
   const geom = new PIXI.Geometry()
     .addAttribute('aVertexPosition', new Float32Array(8), 2)
     .addIndex([0, 1, 2, 0, 2, 3]);

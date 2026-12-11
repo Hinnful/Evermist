@@ -6,6 +6,19 @@
 // How many outline samples the bolts read their ends from (uRimS, fxtRimSamples).
 const FXT_RIM = 32;
 
+// A point inside the shape read off the outline's samples: the bolts' ends, and the pool's figures (effectPool.js).
+const _FXT_RIM_PT = `
+// A point f of the way in from the outline at arc length s: off the edge along its inward normal by f times the shape's
+// inner radius, so a thin wall is crossed and a circle reached to its middle. ⚠ Read off uRimS, never a walk of the
+// outline per pixel, which costs a weak machine every bolt end of every pixel. ⚠ Never pulled toward the hub: a long
+// wall's points then all gather at its middle.
+vec2 inPt(float s, float f){
+  float x = fract(s / uPerim) * ${FXT_RIM}.; int i = int(min(floor(x), ${FXT_RIM - 1}.));
+  vec4 e = mix(uRimS[i], uRimS[i == ${FXT_RIM - 1} ? 0 : i + 1], fract(x));
+  return (e.xy + e.zw / max(length(e.zw), 1e-3) * f * uInR) / K;
+}
+`;
+
 const _FXT_BOLTS = `
 // Lightning: uBoltN bolts, each striking in its own time window. Mode 1 a short arc anywhere inside, 2 a short arc at
 // the edge. x the glow, y the core, z a flash round the bolt's middle.
@@ -16,15 +29,6 @@ vec2 boltP(vec2 A, vec2 B, vec2 nv, float L, vec2 sd, float i, float ns){
   return mix(A, B, f) + nv * ((nz(vec2(f * 3.5, sd.x * .37 + sd.y)) - .5) * .55 + (nz(vec2(f * 11., sd.y * .53 + 7.)) - .5) * .2 + (hs(sd * 7. + i * 2.1) - .5) * .05) * L * env;
 }
 float boltAll = 0.;   // the brightest strike anywhere this frame, for the edge's flash
-// A point f of the way in from the outline at arc length s: off the edge along its inward normal by f times the shape's
-// inner radius, so a thin wall is crossed and a circle reached to its middle. ⚠ Read off uRimS, never a walk of the
-// outline per pixel, which costs a weak machine every bolt end of every pixel. ⚠ Never pulled toward the hub: a long
-// wall's points then all gather at its middle.
-vec2 inPt(float s, float f){
-  float x = fract(s / uPerim) * ${FXT_RIM}.; int i = int(min(floor(x), ${FXT_RIM - 1}.));
-  vec4 e = mix(uRimS[i], uRimS[i == ${FXT_RIM - 1} ? 0 : i + 1], fract(x));
-  return (e.xy + e.zw / max(length(e.zw), 1e-3) * f * uInR) / K;
-}
 vec3 bolts(vec2 p, float t){
   float gl = 0., co = 0., fz = 0., hq;
   for (int j = 0; j < uL5; j++){

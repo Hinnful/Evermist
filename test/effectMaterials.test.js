@@ -16,7 +16,7 @@ const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
 
 test('a material this release does not know, as the previous release reads ice, burns as fire', () => {
   const { effectMaterial } = require('../src/render/effectMaterials');
-  assert.strictEqual(effectMaterial('poison'), EFFECT_MATERIALS.fire);
+  assert.strictEqual(effectMaterial('quicksand'), EFFECT_MATERIALS.fire);
   assert.strictEqual(effectMaterial(undefined), EFFECT_MATERIALS.fire);
 });
 

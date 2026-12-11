@@ -39,7 +39,7 @@ const FXT_ARRAYS = { samples: ['Smp', 'uSmpN', 0], fields: ['Wf', null, 0], cell
 function _fxtRequests(rec, u) {
   const L = [], S = rec.steps || {}, g = (k) => { for (const st of Object.values(S)) if (!Array.isArray(st) && k in st) return st[k]; return 0; };
   const q = (slot, b, m, o, v, set) => L.push([slot, b, typeof m === 'number' ? [m, 0, 0, m] : m, o || [0, 0], v || [0, 0], set]);
-  if (rec.base === 'surface') {
+  if (rec.base === 'surface' || rec.base === 'pool') {
     if (g('OffA')) { q(0, 0, 0.01, [0, 0], [0.12, 0.12], 0); q(1, 0, 0.01, [5, 5], [-0.1, -0.1], 0); }
     if (g('Flow')) q(2, 0, 0.005, [0, 0], [0.025, -0.02], 2);
     if (g('Tongue')) { q(3, 0, 0.07, [0, 0], [0.16, -0.12], 2); q(4, 0, 0.03, [0, 2], [-0.1, 0], 2); }
@@ -52,6 +52,7 @@ function _fxtRequests(rec, u) {
     }
     if (g('GlowFl')) q(9, 0, 0.05, [0, 0], [1.1, 0.7], 2);
     if (g('GlMode')) for (const [slot, G] of [[7, g('Gl1')], [8, g('Gl2')]]) q(slot, 0, G[0], [0, G[3]], [G[1], G[2]], 2);
+    if (g('HzA')) { q(10, 2, 0.009, [5, 5], 0, 1); q(11, 2, 0.022, [9, 9], 0, 1); }
   } else if (rec.base === 'cloud') {
     if (g('Bloom')) q(0, 1, 0.045, [0, 0], [0.05, -0.04], 1);
     if (g('HzA')) { q(1, 2, 0.009, [5, 5], 0, 1); q(2, 2, 0.022, [9, 9], 0, 1); }

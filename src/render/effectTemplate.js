@@ -5,8 +5,8 @@
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
-// step (effectFlame.js) works in map units. The lightning (effectBolts.js), cloud (effectCloud.js) and
-// Thunder's and Acid's ground (effectGround.js) steps are spliced in.
+// step (effectFlame.js) works in map units. The lightning (effectBolts.js), cloud (effectCloud.js),
+// Thunder's and Acid's ground (effectGround.js) and the pool's (effectPool.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -85,20 +85,13 @@ uniform float uClodA, uClodCell, uClodDen, uClodRate, uClodReach;   // clods pus
 uniform vec2 uClodSz;
 uniform vec3 uClodC1, uClodC2;
 #ifndef FXT_FLAME
+uniform vec4 uRimS[${FXT_RIM}];          // the outline sampled by arc length: point and inward normal (effects.js)
+#ifndef FXT_POOL
 uniform float uBoltA, uBoltN, uBoltRate, uBoltLen, uBoltMode, uBoltW, uBoltGlow, uBoltVis, uFlashA, uBoltIn, uBoltEdge;   // lightning
 uniform vec3 uBoltC, uBoltCore, uFlashC;
-uniform vec4 uRimS[${FXT_RIM}];          // the outline sampled by arc length: point and inward normal (effects.js)
 #endif
-#ifdef FXT_SURFACE
-uniform float uCkEdge[2], uRuneA, uRuneCellEdge, uRuneW;   // cracks only that deep from the outline; runes in layer 0's cells
-uniform vec3 uRuneC;
-uniform float uCkFl[2], uCkFr[2], uCkFd[2];   // a crack's light striking cell by cell
-uniform float uRiftA, uRiftCell, uRiftDen, uRiftW, uRiftPer, uRiftReach, uRiftJag, uRiftWaveA, uRiftKick, uRiftShake, uRiftFire;   // fissures
-uniform vec3 uRiftC;
-uniform float uPitA, uPitS, uPitR, uPitDen, uPitDark, uPitWob, uPitRate;   // pits eaten into the floor
-uniform vec3 uPitC;
-uniform float uBloomS;                   // the gas bubbles uBloomS times smaller
-#else
+#endif
+#ifndef FXT_SURFACE
 uniform float uSkullA, uSkullS, uSkullN, uSkullPer, uSkullLife, uSkullStag, uSkullRise;   // skulls surfacing in a cloud
 uniform vec3 uSkullC;
 uniform float uFlakeA, uFlakeS, uFlakeDen, uFlakeStreak, uFlakeGust;   // hail or snow driven through a cloud
@@ -178,52 +171,30 @@ float wf(vec2 x, float tm, int c){
   if (uWfA[c] != 0.) w = vec2(oct(Q * uWfS1[c] + uWfA1[c] + uWfB1[c] * tm, uWfSet1[c]), oct(Q * uWfS1[c] + uWfA2[c] + uWfB2[c] * tm, uWfSet1[c]));
   return oct(Q + w * uWfA[c] + uWfC[c] * tm + uWfO[c], uWfSet2[c]);
 }
-#ifdef FXT_SURFACE
-` + _FXT_BLOOM + `
-#endif
-// The two nearest of a jittered grid's points, x in cells. Mode 0 sets each point on a circle, 1 jitters it, 2 offsets
-// every other row (a honeycomb). Returns f2 - f1, the nearest point and its hash.
-vec4 vor(vec2 x, int mode){
-  vec2 i = floor(x), f = fract(x), id = vec2(0.); float f1 = 9., f2 = 9., ih = 0.;
-  for (int y = -uL1; y <= uL1; y++) for (int xx = -uL1; xx <= uL1; xx++){
-    vec2 g = vec2(float(xx), float(y)), c = i + g;
-    float h1 = hs(c);
-    vec2 j;
-    if (mode == 0) j = .35 * vec2(sin(6.28 * h1), cos(6.28 * hs(c + 19.7)));
-    else { j = vec2(h1, hs(c + 17.3)) - .5; j = mode == 1 ? .76 * j : .3 * j + vec2(mod(c.y, 2.) * .5 - .25, 0.); }
-    vec2 pt = g + .5 + j; float dd = length(pt - f);
-    if (dd < f1){ f2 = f1; f1 = dd; id = i + pt; ih = h1; } else if (dd < f2) f2 = dd;
-  }
-  return vec4(f2 - f1, id, ih);
-}
 float sparkleT(vec2 p, float t, float cell, float rate){
   vec2 c = floor(p / cell); float h = hs(c);
   vec2 sp = (c + .2 + .6 * vec2(hs(c + 1.), hs(c + 2.))) * cell;
   return star(p - sp, 1.) * pow(max(0., sin(t * 1.6 + h * 40.)), 14.) * step(1. - rate, h);
 }
 #ifndef FXT_FLAME
+` + _FXT_RIM_PT + `
+#ifndef FXT_POOL
 ` + _FXT_BOLTS + `
 #endif
+#endif
 #ifdef FXT_CLOUD
-` + _FXT_CLOUD + `
+` + _FXT_CLOUD_BODY + _FXT_CLOUD + `
 #else
 #ifdef FXT_SURFACE
-` + _FXT_GROUND + `
+#ifdef FXT_POOL
+` + _FXT_CLOUD_BODY + _FXT_POOL + `
+#else
+` + _FXT_BLOOM + _FXT_GROUND + `
 #endif
 #endif
-#ifdef FXT_SURFACE
-// A rune in a cell, q in cell units: a stem and up to three strokes between points of a 3 x 3 lattice, picked by h.
-float runeD(vec2 q, float h){
-  float hh, d = segD(q, vec2(0., -.3), vec2(0., .3), hh);
-  for (int i = 0; i < uL3; i++){
-    float a = hs(vec2(h * 91. + float(i) * 7.3, 3.1)), b = hs(vec2(h * 37. + float(i) * 3.7, 8.9));
-    vec2 A = vec2(floor(a * 2.999) - 1., floor(fract(a * 7.) * 2.999) - 1.) * vec2(.2, .3), B = vec2(floor(b * 2.999) - 1., floor(fract(b * 7.) * 2.999) - 1.) * vec2(.2, .3);
-    if (length(A - B) > .01) d = min(d, segD(q, A, B, hh));
-  }
-  return d;
-}
 #endif
 #ifndef FXT_CLOUD
+#ifndef FXT_POOL
 // Motes rising at the edge and drifting out, as an alpha. ⚠ ONLY WHERE ITS REACH TOUCHES THE PIXEL: each cell measures the outline.
 float motes(vec2 p, float d, float t){
   if (d <= uMoteSrc.x - uMoteTravel - uMoteCell || d >= uMoteFade.x) return 0.;
@@ -242,6 +213,7 @@ float motes(vec2 p, float d, float t){
   }
   return min(acc * 1.3, 1.) * smoothstep(uMoteFade.x, uMoteFade.y, max(d, 0.));
 }
+#endif
 #endif
 vec3 airC(vec3 c, float k){ float l = dot(c, vec3(.3, .55, .15)); return mix(c, vec3(l) * vec3(.92, 1.05, .9), .25 * k) * (1. + .15 * k); }
 #ifdef FXT_FLAME
@@ -270,7 +242,12 @@ void main(){
   float P = uPerim / K;
   float ra = per / P * 6.28318;
   // Noise along the outline is read round a circle as long as the outline, so it closes on itself.
+#ifdef FXT_POOL
+  float tH = uTime * uHzT;   // the haze's rings drift on a slower, offset path of their own, as a cloud's do
+  requests(p, vec2(cos(ra), sin(ra)) * (P / 6.28318), p - (drift(tH * .8 + 40.) - drift(40.)) * 3.5, p, p, t);
+#else
   requests(p, vec2(cos(ra), sin(ra)) * (P / 6.28318), p, p, p, t);
+#endif
   if (uFlow > 0.){
     // Each region flows its own way and the directions turn slowly; two layers cross-fade so it never resets.
     float a = nq0.z * 10. + t * .05;
@@ -305,7 +282,9 @@ void main(){
     dd += (oct(ex, uEdgeSet) - .5) * uEdgeAmp * fit(uEdgeFit.x, uEdgeFit.y);
   }
 #ifdef FXT_SURFACE
+#ifndef FXT_POOL
   if (uRiftCell > 0.){ rifts(p, t); float k = min(riftWk, 1.5); dd -= k * uRiftKick + sin(t * 45.) * uRiftShake * min(k, 1.); }
+#endif
 #endif
 #ifdef FXT_CLOUD
   // ⚠ THE SHAKE IS UNIFORM IN TIME ONLY: a phase across the map drew diagonal stripes that aliased on circles.
@@ -338,6 +317,10 @@ void main(){
     over(uPgC2, smoothstep(uPgE2.x, uPgE2.y, g) * uPgA2 * m);
   }
   if (uSpA1 > 0.){ float lh = max(lit, 0.); over(uSpC1, pow(lh, uSpP1) * uSpA1 * m); over(uSpC2, pow(lh, uSpP2) * uSpA2 * m); }
+#ifdef FXT_POOL
+  psyLayer(p, t, m, dep);
+  if (uGoA > 0.) goo(p, t, m, dep);
+#else
   vec4 v0 = vec4(0.), v1 = v0, v2 = v0, v3 = v0;
   for (int k = 0; k < 4; k++){
     if (k >= uVoN) break;
@@ -445,6 +428,7 @@ void main(){
     over(uBloomRC, min(ring * 1.35, 1.) * m);
   }
 #endif
+#endif
   // What rides the patches, and a cloud's depth.
 #ifdef FXT_CLOUD
   if (uDeepA > 0. && uDeepLate < .5) over(uDeepC, smoothstep(uDeepE.x * sw, uDeepE.y * sw, dd) * uDeepA * m * (1. - o));
@@ -487,10 +471,14 @@ void main(){
   if (uSteamA > 0.) steam(p, d, t);
 #endif
 #ifndef FXT_FLAME
+#ifndef FXT_POOL
   if (uBoltA > 0. || uFlashA > 0.) boltLayer(p, t, m, n, dd, d);
 #endif
+#endif
 #ifdef FXT_SURFACE
+#ifndef FXT_POOL
   if (uRiftA > 0. && uRiftCell > 0.) riftLayer(m, dd, se);
+#endif
 #endif
 #ifdef FXT_CLOUD
   // The haze quivers as the booms cross it: brighter on a crest, thinner behind it.
@@ -504,6 +492,7 @@ void main(){
 #ifdef FXT_SURFACE
   if (uRadInA > 0.) over(uRadInC, smoothstep(18., 0., dep) * step(0., dep) * uRadInA);
   if (uInA > 0.) over(uInC, band(dd + uInO * se, uInW * se) * uInA);
+#ifndef FXT_POOL
   if (uIce > 0.){
     // Rime grows past the line in patches, with feathery teeth. ⚠ EVERY TERM PAST THE LINE IS A FIELD OVER THE MAP,
     // NEVER 'per': past each corner of the outline 'per' stands still, and the rime and cracks fanned out in wedges.
@@ -519,7 +508,9 @@ void main(){
     over(vec3(.82, .94, 1.), crk * .9);
   }
 #endif
+#endif
 #ifdef FXT_SURFACE
+#ifndef FXT_POOL
   // What lives on the line: motes, the glow breathing and flickering, pulses round the rim, clods, each only in its reach.
   o = max(d, 0.);
   if (uMoteA > 0.) over(uMoteC, motes(p, d, t) * uMoteA);
@@ -553,6 +544,7 @@ void main(){
     }
   }
 #endif
+#endif
   // The rim, and a glint running along it or a wave lighting it.
   float E = dd - rOut, rs = mix(1., se, uRimSe);
   if (uRimDA > 0.) over(uRimDC, band(E + uRimDO * rs, uRimDW * rs) * uRimDA);
@@ -565,20 +557,26 @@ void main(){
 #endif
   if (uRimA > 0.) over(rc, band(E + uRimO * rs, uRimW * rs) * uRimA);
   if (gl > 0.) over(uGlC, band(E + uRimO * rs, .35) * gl * uGlA);
+#ifdef FXT_POOL
+  if (uHzA > 0.) haze(p, d);
+#else
   for (int i = 0; i < 2; i++){
     if (i >= uSkEndN) break;
     int j = i + 2;
     float msk = uSkM[j] == 2 ? fo : uSkM[j] == 3 ? band(E + 1.2, 2.) : smoothstep(-10. * sw, -30. * sw, d);
     over(uSkCol[j], sparkleT((uSkB[j] == 1 ? W : p) + uSkO[j] + uSkV[j] * t, t * uSkT[j], uSkC[j], uSkR[j]) * uSkA[j] * msk);
   }
+#endif
   if (col.a <= .001) discard;
   gl_FragColor = col;
 #endif
 }`;
 
-// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame. A base keeps only its
-// own steps, since one program holding all three built too slowly on the Windows runner (BACKLOG 324).
-const FXT_BASES = ['surface', 'cloud', 'flame'];
+// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (a surface
+// with Psychic's and Poison ground's steps alone). One program holding them all built too slowly on Windows (BACKLOG 324).
+const FXT_BASES = ['surface', 'cloud', 'flame', 'pool'];
+// The bases the start-up builds only for a map that draws with them; the rest wait for the idle warm-up (effects.js).
+const FXT_LATE = ['template-pool'];
 
 // The programs a material draws with: every template material shares its base's, so their number does not grow with
 // the materials; a special layer (Thorns' bushes, Tentacles' tentacles) or a kind of its own (Web, Area) adds its own.
@@ -588,6 +586,9 @@ function fxtPrograms(rec) {
 }
 
 // A template program's fragment source, by its name.
-function fxtSource(prog) { return '#define FXT_' + prog.slice(9).toUpperCase() + '\n' + _FXT_FRAG; }
+function fxtSource(prog) {
+  const b = prog.slice(9);
+  return (b === 'pool' ? '#define FXT_SURFACE\n' : '') + '#define FXT_' + b.toUpperCase() + '\n' + _FXT_FRAG;
+}
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { fxtPrograms, fxtSource, FXT_BASES };
+if (typeof module !== 'undefined' && module.exports) module.exports = { fxtPrograms, fxtSource, FXT_BASES, FXT_LATE };
