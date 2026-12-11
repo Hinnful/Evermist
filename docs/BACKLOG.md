@@ -139,8 +139,9 @@ on the TV beside the mini, which is a token and crosses the VTT line (PRODUCT.md
 
 ### 335. Judge the unit tests on a month of recorded reds
 Due around 2027-01-06. `npm test` (`tools/test-reds-reporter.js`) logs every unit test that fails during work in
-the main checkout's `.harness/test-reds.jsonl`. Count the real catches per test file (`testEdited` false, the fix in
-app code), then list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
+the main checkout's `.harness/test-reds.jsonl`; from 2026-12-11 the later green run adds a `fixed` line with the files
+changed and `kind` (`app` or `test`), and single-file runs go through `npm test -- test/x.test.js`. Count the real
+catches per test file (`testEdited` false, the fix in app code), then list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
 **Upkeep**
 
 ---

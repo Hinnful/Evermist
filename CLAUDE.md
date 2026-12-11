@@ -103,7 +103,7 @@ separate OS window, and closing one desyncs the page's focus beyond any in-page 
 
 ## Testing
 
-- Node's built-in runner: `npm test` for all, `node --test test/x.test.js` for one, in `test/`.
+- Node's built-in runner: `npm test` for all, `npm test -- test/x.test.js` for one, in `test/`.
 - **`npm test` and `npm run lint` hold the house rules.** A file past a limit, listed in
   `test/houseRules.allow.json` or `eslint-suppressions.json`, may only shrink.
 - **A unit test guards only what breaks silently**: saving, loading, moving, syncing or parsing the DM's

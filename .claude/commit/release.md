@@ -12,7 +12,9 @@ goes out without the Mac files; `ship.js` names the newest release when it still
 The gate is `node .claude/commit/gateStamp.js` (`release.gate`): unit tests, lint, the size guards, the components
 page through `board-check`, and the rig's blocker set at low priority, about four minutes. A clean run stamps the
 app's files in the run folder, and `ship.js` refuses a release whose files changed since. A fault on the components
-page is fixed in its component.
+page is fixed in its component. **The gate runs only what the change can break**: the components page and the blocker
+set run only when the change touches the app, the rig or the components page; a change to tests, docs or other tools
+runs unit tests, lint and the size guards. Never run the full gate for such a change; `--full` is for a doubt.
 
 ## Version
 

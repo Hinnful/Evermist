@@ -5,7 +5,11 @@
 // page through board-check, and the rig's blocker set at low priority. A clean run writes the stamp, and ship.js
 // refuses a release whose app files changed since. CI adds the packaged app and the other platforms.
 //
-//   node .claude/commit/gateStamp.js
+//   node .claude/commit/gateStamp.js [--full]
+//
+// The components page and the blocker set run only when the change touches what they check: the app, the rig,
+// or the components page itself. A change to tests, docs or other tools runs unit tests, lint and size guards
+// alone. `--full` runs all of them anyway.
 //
 // Exit 0 clean and stamped, 1 when a check failed (nothing is stamped).
 
@@ -55,18 +59,32 @@ function appHash(root) {
   return h.digest('hex');
 }
 
+// Every file this change touches against the base branch, committed or not.
+function changedPaths(root) {
+  const run = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  let base = 'HEAD';
+  try { base = run('merge-base', 'HEAD', 'main')[0] || 'HEAD'; } catch { /* no main: fall back to uncommitted */ }
+  return [...new Set([...run('diff', '--name-only', base), ...run('ls-files', '--others', '--exclude-standard')])];
+}
+
+const checkedByBoardOrRig = (p) => isApp(p) || p.startsWith('tools/rig/') || p === 'tools/specimen.html' || p === 'tools/board-check.js';
+
 function main() {
   const root = path.join(__dirname, '..', '..');
   const win = process.platform === 'win32';
   const npm = win ? 'npm.cmd' : 'npm';
   const node = (file, ...args) => [process.execPath, [path.join(root, file), ...args]];
+  const full = process.argv.includes('--full') || changedPaths(root).some(checkedByBoardOrRig);
   const steps = [
     ['unit tests', npm, ['test']],
     ['lint', npm, ['run', 'lint']],
     ['size guards', ...node('tools/check-guards.js')],
-    ['components page', ...node('tools/board-check.js', path.join(root, 'tools', 'specimen.html'))],
-    ['blockers', npm, ['run', 'rig', '--', 'blockers', '--low-priority']],
+    ...(full ? [
+      ['components page', ...node('tools/board-check.js', path.join(root, 'tools', 'specimen.html'))],
+      ['blockers', npm, ['run', 'rig', '--', 'blockers', '--low-priority']],
+    ] : []),
   ];
+  if (!full) console.log('gate: the change touches no app, rig or components file; components page and blockers skipped');
   const times = [];
   try {
     for (const [name, cmd, args] of steps) {

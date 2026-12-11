@@ -36,7 +36,8 @@ through `xvfb-run -a` as `rig.yml` does.
 builds the packaged app and runs `blockers` on Windows (`scenarios/blockers/`: example-map, keeps-work,
 launch, prep, table-session) and on the Mac, and `launch` alone on Linux. Each blocks, the Mac once GitHub gave it a machine: a red means no tag, no
 release and no installers. `/release` runs the same blocker set first, on the working files at low priority, inside
-its local gate (`.claude/commit/gateStamp.js`), so a red costs about four minutes here rather than a whole gate there.
+its local gate (`.claude/commit/gateStamp.js`) when the change touches the app, the rig or the components page, so a red
+costs about four minutes here rather than a whole gate there. A change to tests, docs or other tools skips it.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or
 deleted the same day, never loosened.** No longer timeout, no wider tolerance, no rerun count. A

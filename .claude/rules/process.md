@@ -42,8 +42,9 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
   named exactly and everything around it is checked.
 - **DoD marks read `[rig: <scenario> "<check>"]`**, and `ship.js --accept <spec>` refuses an unmarked line.
 - **`/release` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
-  lint, size guards, the components page, the blocker set at low priority, about four minutes); `ship.js` refuses a
-  release whose app files changed since the last clean run. CI runs the same set but the components page, on the
+  lint, size guards, and, when the change touches the app, the rig or the components page, the components page and the
+  blocker set at low priority, about four minutes); `ship.js` refuses a release whose app files changed since the last
+  clean run. **No check runs that the change cannot break.** CI runs the same set but the components page, on the
   packaged app, on Windows and Linux.
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
   (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
