@@ -30,6 +30,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // Opening the scene the DM already has is how a held TV gets it after the open scene was deleted.
   if (currentScene && currentScene.id === id) { if (tvHeld && !keepTvClear) sendToPlayerNow(); return; }
   const myGen = ++switchGeneration;
+  shapeContextMenuClose();   // the map's right-click menu belongs to the map going away
   // A push queued for the outgoing map would fire mid-switch, carrying half of each map.
   clearTimeout(scenePushTimer); scenePushTimer = 0;
   clearTimeout(autoSyncTimer);

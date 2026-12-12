@@ -459,6 +459,17 @@ Every damage type appears once, as a zone on the ground. A cloud exists only whe
 **Psychic** (pink #f07ac8): soft chaos, a blurred ink blot, slow whirlpools, blurred faces, eyes and mouths drifting in and out, a low pink haze, sized to the shape so thin walls still change visibly. **Poison ground** (green #8fe060, "Poison ground"): a dark green viscous liquid with grease-like streaks, gloss and slow flat bubbles at half speed. Poison cloud kept as shipped. Rejected on product grounds: for Psychic, eyes alone (too lonely), mirror symmetry (reads as a pattern), sharp parts, triangles and straight lines, crisp detail; for Poison, purple (poison is green only), poisoned veins or vessels (they belong to the Blood look), realistic round bubbles.
 The surface base reached the 32000-character per-base compile budget (`TEMPLATE_MAX`, `test/effectTemplate.test.js`), so both took a base of their own, `template-pool` (`effectPool.js`, spliced in `effectTemplate.js`), listed in `FXT_LATE` so it compiles under the splash only when the open map uses it. Cell layers and runes now sit only in the surface base (`effectGround.js`), cloud churn in the cloud body (`effectCloud.js`), and `inPt` in the rim part of `effectBolts.js`. On the DM's GPU a step called behind a condition (a ternary, or `if (uniform > 0.)` around a call) drew nothing: steps are called unconditionally, with identity or zero weight when off.
 
+### A picked effect, light or room is deleted from a right-click menu, with no trash button · `SETTLED` (2026-12-11)
+The map's right-click opens one menu (`shapeContextMenu.js`, the app's menu skin): Copy Ctrl+C, Cut Ctrl+X, Duplicate
+Ctrl+D, a separator, Delete Del, last and red only under the pointer. A right-click picks what a left click picks in the
+current mode (the smallest room under the pointer in fog mode, the topmost effect or light in Effects mode) and never
+switches mode. Delete removes the whole shape, every piece of a room, never a picked corner of an open edit, and goes
+through Ctrl+Z with no undo toast, like Del. Nothing under the pointer opens no menu; Esc, a press elsewhere, the wheel or
+a scene switch closes it. Rejected: a trash icon at the popup's end, a worded Delete button, and a "More" button opening
+the menu (rooms carry no trash on the map, so effects carry none); an effect over a room winning in fog mode and switching
+the bar to Effects (a room under a cloud could never be right-clicked in fog mode).
+
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

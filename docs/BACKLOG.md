@@ -149,12 +149,6 @@ catches per test file (`testEdited` false, the fix in app code), then list the t
 Items 339-350 come from the 2026-12-09 review's sweep of every kind of thing the DM manages against every action
 (create, rename, delete, undo, group, search, two maps, Claude): each is an action one kind has and its neighbours lack.
 
-### 339. A trash button and a right-click Delete for an effect or a light
-Filed 2026-12-09. A picked effect or light shows a popup with only its material and size; it goes only with Del,
-Backspace or Ctrl+X, and right-click on the map does nothing. Rooms have a trash button, and every list in the app has
-Delete in its right-click menu. Effects are taken away mid-fight (a Wall of Fire ends). **Needs a board.**
-**Play · DM only**
-
 ### 345. Ordering and grouping fights
 Filed 2026-12-09. The fight list is one flat menu in creation order, with no drag to reorder, no groups and no filter;
 every other list has both order and groups. A long module holds dozens of fights.

@@ -70,6 +70,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `shapes/cornerGeometry.js` | Pure corner-rounding kernel: the circle's place, the drag's radius. Tested |
 | `shapes/cornerRound.js` | The corner-rounding circles, their drag, label and number field |
 | `shapes/shapeClipboard.js` | Copy, paste, duplicate, across scene switches |
+| `shapes/shapeContextMenu.js` | The right-click menu on a room, an effect or a light on the map: Copy, Cut, Duplicate, Delete |
 | `shapes/shapeMenu.js` | The bar's chevron list: the Shape list, and the one component the Effects shape and size lists use |
 | `ui/fogBar.js` | Reveal all and Hide all, and the fog clouds in the tool's row |
 | `ui/wheelPlan.js` | Pure wheel kernel: mouse, touchpad or pinch, the zoom a delta is worth, the size steps a scroll adds up to. Tested |
@@ -350,7 +351,7 @@ shapes/shapeDetail.js → shapes/shapeCommit.js → shapes/toolPoly.js → shape
 shapes/toolPreset.js → shapes/toolBrush.js → shapes/toolDoor.js → shapes/toolCut.js → shapes/shapeMarkers.js →
 shapes/toolPreview.js →
 shapes/tools.js → shapes/shapeHit.js → shapes/shapeSelect.js → shapes/shapeDelete.js → shapes/shapeEdit.js → shapes/openLine.js → shapes/shapeBox.js → shapes/cornerGeometry.js → shapes/cornerRound.js →
-shapes/shapeClipboard.js → scenes/mapLoader.js → scenes/mapConvert.js → undo.js →
+shapes/shapeClipboard.js → shapes/shapeContextMenu.js → scenes/mapLoader.js → scenes/mapConvert.js → undo.js →
 scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scenes/scenes.js → scenes/sceneList.js →
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/tvSent.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →

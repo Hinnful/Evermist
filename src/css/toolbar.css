@@ -200,6 +200,7 @@
   /* A picked effect's popup: its material and size fields at the row's 8px gap. By hand greys the size, and a
      light's material opens nothing. */
   #fx-pop { gap: 8px; }
+  .shape-menu { position: fixed; z-index: 120; }
   #fxp-size .sz-hand { display: none; white-space: nowrap; }
   #fxp-size .sz-field.off .sz-hand { display: inline; }
   #fxp-size .sz-field.off .sz-in, #fxp-size .sz-field.off .sz-unit { display: none; }

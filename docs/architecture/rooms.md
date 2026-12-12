@@ -52,6 +52,9 @@ which need fog to paint and a wall to sit on. A tool
 the mode cannot use is not on the bar at all, so the bar changes width between the two and stays
 centred. The shapes stand behind one button: a left click picks the shape it is showing, and the
 arrow beside it or a right click lists the rest, with Cone, Line and Ring greyed outside Effects.
+Right-click on the map (`shapeContextMenu.js`) picks what a left click picks in the current mode (smallest room in fog mode,
+topmost effect or light in Effects mode, never a mode switch) and opens Copy, Cut, Duplicate and Delete; nothing under the
+pointer opens nothing. Delete removes the whole shape and goes through Ctrl+Z.
 Merge, Cut out and Split stand behind the operations button the same way, and it wears the last
 one picked. Each mode remembers the shape it last drew with, for the length of the session. The strip
 above the bar shows only what the picked tool uses, and is blank for Select and Split.
