@@ -39,10 +39,11 @@ const FXT_ARRAYS = { samples: ['Smp', 'uSmpN', 0], fields: ['Wf', null, 0], cell
 function _fxtRequests(rec, u) {
   const L = [], S = rec.steps || {}, g = (k) => { for (const st of Object.values(S)) if (!Array.isArray(st) && k in st) return st[k]; return 0; };
   const q = (slot, b, m, o, v, set) => L.push([slot, b, typeof m === 'number' ? [m, 0, 0, m] : m, o || [0, 0], v || [0, 0], set]);
-  if (rec.base === 'surface' || rec.base === 'pool') {
+  if (rec.base === 'surface' || rec.base === 'pool' || rec.base === 'rift') {
     if (g('OffA')) { q(0, 0, 0.01, [0, 0], [0.12, 0.12], 0); q(1, 0, 0.01, [5, 5], [-0.1, -0.1], 0); }
     if (g('Flow')) q(2, 0, 0.005, [0, 0], [0.025, -0.02], 2);
-    if (g('Tongue')) { q(3, 0, 0.07, [0, 0], [0.16, -0.12], 2); q(4, 0, 0.03, [0, 2], [-0.1, 0], 2); }
+    // The tongues take slots 0 and 1 when the heave leaves them free, so the request loop stops two slots in.
+    if (g('Tongue')) { const lo = g('OffA') ? 0 : 1; q(lo ? 0 : 3, 0, 0.07, [0, 0], [0.16, -0.12], 2); q(lo ? 1 : 4, 0, 0.03, [0, 2], [-0.1, 0], 2); u.uTongueLo = lo; }
     if (g('PgWa')) { q(5, 0, g('PgWf'), [0, 0], g('PgWv1'), 0); q(6, 0, g('PgWf'), g('PgWo2'), g('PgWv2'), 0); }
     if (g('Ice')) {
       q(12, 0, 0.015, [0, 0], [0.02, 0.02], 0); q(13, 0, 0.11, 0, 0, 0); q(14, 0, 0.035, 0, 0, 0); q(15, 0, 0.045, 0, 0, 0);

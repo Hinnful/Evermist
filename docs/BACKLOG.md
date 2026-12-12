@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 352."
+description: "Open work only. 7 open items; IDs run to 353."
 metadata: 
   node_type: memory
   type: project
@@ -87,16 +87,10 @@ Psychic and Poison in 6.5.0); in the air
 Fire, Poison, Necrotic, Lightning, Cold and Acid (Fire and Necrotic in 6.2.0, Lightning and Cold in 6.3.0, Acid in 6.4.0;
 the Thunder cloud shipped in 6.4.0 left the picker in 6.5.2 but still draws on a map that holds one). Still coming on the ground: bludgeoning, piercing, slashing. In the air: Smoke only;
 no cloud for radiant, force, psychic, bludgeoning, piercing or slashing. Each follows the Edge squares grid rule and one
-colour per material (a damage type takes the fight table's colour), fits thin and small shapes, and stays loud enough for
+colour per material (a damage type takes the fight table's colour), fits thin and small shapes (the two rules in docs/decisions/map-effects.md), and stays loud enough for
 a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per board**, each board opening
 with one agreed sentence: what the effect is at the table and which spell it stands for.
 **Play · Player**
-
-### 351. Every effect checked in very thin shapes
-Filed 2026-12-10, from the DM. Every shipped effect needs a look in very thin shapes: a wall, a line, a ring. A Fire cloud
-drawn as a ring reads as a plain brown circle. Each effect must still read as its material at that width, on a TV that
-crushes contrast.
-**Bug · Player**
 
 ---
 
@@ -133,6 +127,14 @@ the main checkout's `.harness/test-reds.jsonl`; from 2026-12-11 the later green 
 changed and `kind` (`app` or `test`), and single-file runs go through `npm test -- test/x.test.js`. Count the real
 catches per test file (`testEdited` false, the fix in app code), then list the test files whose code changed in the month while they caught nothing, for the DM to strike before they go.
 **Upkeep**
+
+### 353. Measure Evermist's load on a machine and find what to make cheaper
+Filed 2026-12-12, from the DM. Research, then work. First, real figures for the system requirements on the home page and
+in the README: CPU, GPU and memory with a map, fog, effects, video and two maps on screen, on a weak laptop and a typical
+desktop. Second, a ranked list of what costs the most, to target in the app. The capped measurement (software drawing,
+2 cores) only compares builds; it says nothing about a real machine. Starting point: 351 left Acid, Lightning,
+Tentacles, Psychic and Poison 21-34% dearer per frame than 6.5.2 on that measurement, accepted by the DM.
+**Upkeep · Play**
 
 ---
 

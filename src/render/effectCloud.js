@@ -8,7 +8,7 @@ const _FXT_BLOOM = `
 void bloomRings(vec2 q, float t, out float ring, out float shade){
   ring = 0.; shade = 0.;
   for (int L = 0; L < uL2; L++){
-    float size = L == 0 ? 74. : 52., fl = float(L);
+    float size = (L == 0 ? 74. : 52.) * fit(L == 0 ? 37. : 26., .12), fl = float(L), ks = size / (L == 0 ? 74. : 52.);   // ks: every width shrinks with the ring
     vec2 qq = q + fl * 37.;
     vec2 i = floor(qq / size);
     for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
@@ -16,10 +16,10 @@ void bloomRings(vec2 q, float t, out float ring, out float shade){
       float h = hs(c + fl * 13.), ph = fract(t * (.09 + .04 * h) + h * 7.);
       vec2 ce = (c + .25 + .5 * h2(c + fl * 5.)) * size, v = qq - ce;
       float r = ph * size * .8;
-      float dist = length(v) + (oct(v * .05 + c * 3., 1) - .5) * 22. * ph;
+      float dist = length(v) + (oct(v * .05 / ks + c * 3., 1) - .5) * 22. * ks * ph;
       float fade = smoothstep(0., .15, ph) * (1. - ph) * (1. - ph);
-      float disk = smoothstep(r + 4., r - 8. - 18. * ph, dist);
-      float lip = smoothstep(r - 24. * ph - 4., r - 2., dist) * disk;
+      float disk = smoothstep(r + 4. * ks, r - (8. + 18. * ph) * ks, dist);
+      float lip = smoothstep(r - (24. * ph + 4.) * ks, r - 2. * ks, dist) * disk;
       float side = dot(v / max(length(v), 1.), normalize(vec2(-.6, -.7)));
       ring = max(ring, (disk * .4 + lip * max(side, 0.) * 1.2) * fade);
       shade = max(shade, lip * max(-side, 0.) * 1.3 * fade);
@@ -110,7 +110,11 @@ float booms(vec2 p, float t){
 }
 // Steam off the top; uOut must leave room above the edge.
 void steam(vec2 p, float d, float t){
-  float within = smoothstep(4., -12., d), rise = smoothstep(90., 0., d) * smoothstep(0., -70., p.y - uHub.y / K);
+  // It rises over whichever part of the shape lies below, lower over a thin one, and fades out before the reach (uOut),
+  // so no line shows where it is cut.
+  float reach = min(90. * fit(40., .35), uOut * .85);
+  float above = d > 0. && d < reach ? smoothstep(2., -2., sdLab(p + vec2(0., d + 3.))) : 0.;
+  float within = smoothstep(4., -12., d), rise = smoothstep(reach, 0., d) * above;
   float s1 = oct(p * .03 + vec2(sin(t * .2) * .4, t * .45), 0), s2 = oct(p * .065 + vec2(t * .1, t * .85) + s1 * 1.5, 0);
   over(uSteamC, uSteamA * max(within * .6, rise) * smoothstep(.42, .85, s1 * .55 + s2 * .55) * .55);
 }

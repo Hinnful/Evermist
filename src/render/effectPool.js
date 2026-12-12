@@ -51,7 +51,8 @@ void eyeOne(vec2 q, vec4 md, vec2 lk, float side, float on, float fib){
 // Eyes, one per cell of a jittered grid, each its own life, mood and gaze; uE3Follow of them turn to one wandering point.
 void eyes3(vec2 p, float t, float m){
   e2White = 0.; e2Iris = 0.; e2Pupil = 0.; e2Crease = 0.; e2Halo = 0.;
-  vec2 ci = floor(p / uE3Cell), hb = uHub / K;
+  float E3C = uE3Cell * fit(uE3Cell * .3, .35);   // more, smaller cells along a thin band
+  vec2 ci = floor(p / E3C), hb = uHub / K;
   float gk = floor(t * .22);
   vec2 tgt = hb + (vec2(hs(vec2(gk, 4.)), hs(vec2(gk, 8.))) - .5) * uInR / K * 1.6;
   vec2 tg0 = hb + (vec2(hs(vec2(gk - 1., 4.)), hs(vec2(gk - 1., 8.))) - .5) * uInR / K * 1.6;
@@ -59,11 +60,13 @@ void eyes3(vec2 p, float t, float m){
   for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
     vec2 c = ci + vec2(float(x), float(y)); float h = hs(c + 91.);
     if (h > uE3Den) continue;
-    vec2 ce = (c + .3 + .4 * h2(c + 3.)) * uE3Cell;
-    float room = -sdLab(ce), S = min(uE3Cell * uE3Size * (.7 + .6 * hs(c + 5.)), room * .8);
-    if (S < 3.5) continue;
+    vec2 ce = onBand((c + .3 + .4 * h2(c + 3.)) * E3C, 4.4, E3C, 1e4);   // its eyes sit in the warped space, so no reach bound
     float ph = fract(t / uE3Life * (.8 + .4 * hs(c + 7.)) + h * 9.), on = smoothstep(0., .25, ph) * smoothstep(1., .7, ph);
-    if (on <= 0.) continue;
+    float S0 = E3C * uE3Size * (.7 + .6 * hs(c + 5.));
+    // Shut, or past its halo's last visible step at its full size: the outline is not walked for it.
+    if (on <= 0. || length(p - ce) > S0 * (4.5 + uE3Soft)) continue;
+    float S = min(S0, roomAt(ce, E3C * uE3Size * 1.63) * .8);
+    if (S < min(3.5, uInR / K * .45)) continue;
     float mt = t / uE3Mood * (.8 + .4 * hs(c + 2.)) + h * 13., mk = floor(mt);
     vec4 md = mix(mood(mk - 1. + h * 50.), mood(mk + h * 50.), smoothstep(0., .25, fract(mt)));
     md.x *= on * (1. - smoothstep(.9, 1., pow(max(0., sin(t * (.7 + .5 * hs(c + 6.)) + h * 40.)), 30.)));
@@ -145,8 +148,8 @@ void grins(vec2 p, float t, float m){
 // The space round the hub breathing, and smeared by slow noise; identity when uMwA and uMwN are 0.
 vec2 mwWarp(vec2 p, float t){
   vec2 h = uHub / K;
-  vec2 n = (vec2(oct(p * .012 / gSc + t * .05 * gTs, 1), oct(p * .012 / gSc + 7. - t * .04 * gTs, 1)) - .5) * uMwN * max(gSc, .45);
-  return h + (p - h) * (1. + uMwA * .04 * sin(t * .7)) + n;
+  vec2 n = (vec2(oct(p * .012 / gSc + t * .05 * gTs, 1), oct(p * .012 / gSc + 7. - t * .04 * gTs, 1)) - .5) * uMwN * max(gSc, .06);
+  return h + (p - h) * (1. + uMwA * .04 * fit(30., .05) * sin(t * .7)) + n;
 }
 // Whirlpools over the inside, each twisting the space round its own centre, some each way, their twist breathing.
 vec2 whirls(vec2 p, float t){
@@ -155,7 +158,7 @@ vec2 whirls(vec2 p, float t){
     vec2 c = ci + vec2(float(x), float(y)); float h = hs(c + 77.);
     if (h > .6) continue;
     vec2 ce = (c + .3 + .4 * h2(c + 5.)) * S, v = o - ce; float r = S * .5;
-    float a = uMwSw2 * exp(-dot(v, v) / (r * r)) * (h < .3 ? 1. : -1.) * (1.1 + .6 * sin(t * .5 * gTs + h * 20.));
+    float a = uMwSw2 * fit(20., .15) * exp(-dot(v, v) / (r * r)) * (h < .3 ? 1. : -1.) * (1.1 + .6 * sin(t * .5 * gTs + h * 20.));
     p = ce + rot2(a) * (p - ce);
   }
   return p;
@@ -164,7 +167,8 @@ vec2 whirls(vec2 p, float t){
 void blot(vec2 p, float t, float m, float dep){
   vec2 q = p - uHub / K;
   float n = (oct(q * uBlS / gSc + vec2(0., t * .04 * gTs), 0) + .35 * oct(q * uBlS / gSc * 2.3 + 5. - t * .03 * gTs, 0)) / 1.35;
-  float v = n + (1. - smoothstep(2., min(uBlEdge, uInR / K * .5), dep)) * .35 - .03 * sin(t * .4), th = uBlTh;
+  float eB = min(uBlEdge, uInR / K * .5);   // ⚠ THE FIRST EDGE STAYS BELOW THE SECOND, or smoothstep is undefined
+  float v = n + (1. - smoothstep(min(2., eB * .5), eB, dep)) * .35 - .03 * sin(t * .4), th = uBlTh;
   float ink = smoothstep(th + .025 * gBlur, th - .025 * gBlur, v), edge = exp(-sq((v - th) / (.012 * gBlur))) / gBlur;
   float core = smoothstep(th - .05, th - .1, v);
   float spk = smoothstep(.78, .82, oct(q * uBlS * 6. + 3., 2)) * smoothstep(th + .15, th + .03, v);
@@ -176,7 +180,7 @@ void blot(vec2 p, float t, float m, float dep){
 // behind one drew nothing and the warp behind one hid the eyes. Off, they leave the point alone and draw nothing.
 void psyLayer(vec2 p0, float t, float m, float dep){
   gBlur = 1. + uPsBlur;
-  gSc = mix(1., clamp(uInR / K / 110., .3, 1.), uMwFit); gTs = mix(1., 1. / gSc, uMwFast);
+  gSc = mix(1., clamp(uInR / K / 110., .05, 1.), uMwFit); gTs = mix(1., min(1. / gSc, 3.3), uMwFast);
   vec2 p = whirls(mwWarp(p0, t), t);
   blot(p, t, m, dep);
   if (uFcA > 0.){ float f = faces(p, t); over(uFcC, f * .5 * uFcA * m); over(uFcC * .12, fcHole * .9 * uFcA * m); }
@@ -187,15 +191,18 @@ void psyLayer(vec2 p0, float t, float m, float dep){
 // Flat bubbles: a lighter disc swelling slowly and sagging, a dark outline, a crescent of light; it bursts into a ring.
 float goIn = 0., goPop = 0., goEdge = 0., goHl = 0.;
 void gooCells(vec2 p, float t, float S, float den, float rate, float wt){
+  S *= fit(S * .25, .15);   // smaller bubbles along a thin band
   vec2 ci = floor(p / S);
   for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
     vec2 c = ci + vec2(float(x), float(y)); float h = hs(c + 61. + S);
     if (h > den) continue;
     float ph = fract(t * rate * (.6 + .8 * hs(c + 3.)) + h * 7.);
-    vec2 ce = (c + .25 + .5 * h2(c + 9. + S)) * S;
-    float room = -sdLab(ce); if (room < 3.) continue;
-    float R = min(S * (.26 + .2 * hs(c + 4.)), room * .9);
-    float pop = smoothstep(.74, .78, ph), sw = pow(smoothstep(0., .74, ph), .7);
+    vec2 ce = onBand((c + .25 + .5 * h2(c + 9. + S)) * S, 3., S, S * 1.2 + 28.);
+    float R0 = S * (.26 + .2 * hs(c + 4.)), pop = smoothstep(.74, .78, ph), sw = pow(smoothstep(0., .74, ph), .7);
+    // Past its burst's ring at its full size, sag and all, and the room only shrinks it: the outline is not walked.
+    if (length(p - ce) - R0 * uGoSag * sw * .25 > 1.7 * max(R0 * sw * 1.18, .5) + 5.5) continue;
+    float room = roomAt(ce, max(3., S * .52)); if (room < min(3., uInR / K * .4)) continue;
+    float R = min(R0, room * .9);
     vec2 v = p - ce - vec2(0., R * uGoSag * sw * .25);
     float wob = oct(v / max(R, 1.) * .9 + c * 3. + t * .08, 2) - .5;
     float r = max(R * sw * (1. + wob * .35), .5), L = length(v * vec2(1., 1. + .2 * uGoSag)), d = L / r;
@@ -224,7 +231,7 @@ void haze(vec2 p, float d){
   vec2 W = churn(p, t) - drift(t) * uHzDrift;
   float h = wf(W, t, 0), hx = wf(W + vec2(14., 0.), t, 0), hy = wf(W + vec2(0., 14.), t, 0), lit = ((h - hx) + (h - hy)) * uHzLit;
   float dd = d + (oct(p * uHzE.y + h * 1.5 - drift(t) * .22, 1) - .5) * uHzE.x * fit(uHzE.z, uHzE.w);
-  float m = smoothstep(uHzM.x * sw, uHzM.y * sw, dd), o = cellsT(W, t) * uPatch * smoothstep(-20., -46., dd);
+  float pr = fit(46., .08), m = smoothstep(uHzM.x * sw, uHzM.y * sw, dd), o = cellsT(W, t) * uPatch * smoothstep(-20. * pr, -46. * pr, dd);
   vec3 c = mix(uCc0, uCc1, smoothstep(uCe1.x, uCe1.y, lit * uCs1.x + (h - .5) * uCs1.y + h * uCs1.z));
   c = mix(c, uCc2, smoothstep(uCe2.x, uCe2.y, lit) * uCe2.z);
   c = mix(c, uCc3, smoothstep(0., -.5, lit) * uCe3);

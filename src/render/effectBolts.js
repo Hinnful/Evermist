@@ -25,7 +25,7 @@ const _FXT_BOLTS = `
 // A joint of a bolt: a slow wander, a finer one and a little jitter, pinned at both ends. ⚠ Never a fresh random offset
 // per joint alone: neighbours then swing to opposite sides and the bolt reads as a saw.
 vec2 boltP(vec2 A, vec2 B, vec2 nv, float L, vec2 sd, float i, float ns){
-  float f = i / ns, env = sin(3.14159 * f);
+  float f = i / ns, env = sin(3.14159 * f) * min(1., uInR / K * 2.5 / max(L, 1.));   // the wander kept inside a thin band
   return mix(A, B, f) + nv * ((nz(vec2(f * 3.5, sd.x * .37 + sd.y)) - .5) * .55 + (nz(vec2(f * 11., sd.y * .53 + 7.)) - .5) * .2 + (hs(sd * 7. + i * 2.1) - .5) * .05) * L * env;
 }
 float boltAll = 0.;   // the brightest strike anywhere this frame, for the edge's flash
@@ -38,7 +38,7 @@ vec3 bolts(vec2 p, float t){
     if (hs(sd) < .25) continue;
     // Both ends come off the outline and step inward, so a bolt covers any shape: a thin wall, a cone, a room.
     float P = uPerim, s1 = hs(sd + 2.) * P, f1, s2, f2, sg = hs(sd + 5.) < .5 ? -1. : 1.;
-    if (uBoltMode < 1.5){ f1 = .08 + .8 * hs(sd + 4.); s2 = s1 + sg * uBoltLen * K * (.6 + .8 * hs(sd + 6.)); f2 = clamp(f1 + (hs(sd + 7.) - .5) * .4, .05, .95); }
+    if (uBoltMode < 1.5){ f1 = .08 + .8 * hs(sd + 4.); s2 = s1 + sg * uBoltLen * K * fit(40., .3) * (.6 + .8 * hs(sd + 6.)); f2 = clamp(f1 + (hs(sd + 7.) - .5) * .4, .05, .95); }
     else { f1 = (uBoltIn > 0. ? .08 : .03) + .1 * hs(sd + 4.); s2 = s1 + sg * uBoltLen * K; f2 = uBoltIn > 0. ? f1 + .05 * hs(sd + 7.) : f1 + (hs(sd + 7.) - .6) * .15; }
     vec2 A = inPt(s1, f1), B = inPt(s2, f2);
     float L = length(B - A); vec2 mid = (A + B) * .5, dm2 = p - mid;
@@ -70,7 +70,7 @@ void boltLayer(vec2 p, float t, float m, float n, float dd, float d){
   vec3 bz = bolts(p, t);
   if (uFlashA > 0.) over(uFlashC, bz.z * uFlashA * m * (.35 + .65 * n));   // the body lit from within
   // A bolt fades out past the line before the shape's reach ends, or stays inside the body.
-  float bm = uBoltIn > 0. ? m * smoothstep(0., -14., dd) : smoothstep(uOut, uOut * .3, d);
+  float bm = uBoltIn > 0. ? m * smoothstep(0., -14. * fit(14., .2), dd) : smoothstep(uOut, uOut * .3, d);
   if (uBoltEdge > 0.) over(uBoltC, exp(-(dd + 4.) * (dd + 4.) / 70.) * boltAll * uBoltEdge);   // the edge lights with each strike
   over(uBoltC, min(bz.x, 1.) * .7 * uBoltA * bm);
   over(uBoltCore, min(bz.y, 1.) * uBoltA * bm);

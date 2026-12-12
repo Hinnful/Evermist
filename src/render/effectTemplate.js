@@ -5,8 +5,8 @@
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
-// step (effectFlame.js) works in map units. The lightning (effectBolts.js), cloud (effectCloud.js),
-// Thunder's and Acid's ground (effectGround.js) and the pool's (effectPool.js) steps are spliced in.
+// step (effectFlame.js) works in map units. The fitting to the shape (effectFit.js), the lightning (effectBolts.js),
+// cloud (effectCloud.js), ground (effectGround.js) and the pool's (effectPool.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -31,7 +31,7 @@ uniform vec2 uWfA1[2], uWfB1[2], uWfA2[2], uWfB2[2], uWfC[2], uWfO[2];
 uniform int uWfSet1[2], uWfSet2[2];
 uniform float uNrmS, uNrmS2, uLitLin;    // lighting from the samples
 uniform vec3 uLDir;
-uniform float uTongue, uEdgeAmp, uEdgeF, uEdgeWob, uEdgeCloud;   // the edge
+uniform float uTongue, uTongueIn, uTongueLo, uEdgeAmp, uEdgeF, uEdgeWob, uEdgeCloud;   // the edge
 uniform vec2 uEdgeFit, uEdgeO;
 uniform int uEdgeSet;
 uniform vec3 uM;                         // where the body fades out at the edge
@@ -86,7 +86,7 @@ uniform vec2 uClodSz;
 uniform vec3 uClodC1, uClodC2;
 #ifndef FXT_FLAME
 uniform vec4 uRimS[${FXT_RIM}];          // the outline sampled by arc length: point and inward normal (effects.js)
-#ifndef FXT_POOL
+#ifdef FXT_BOLTS
 uniform float uBoltA, uBoltN, uBoltRate, uBoltLen, uBoltMode, uBoltW, uBoltGlow, uBoltVis, uFlashA, uBoltIn, uBoltEdge;   // lightning
 uniform vec3 uBoltC, uBoltCore, uFlashC;
 #endif
@@ -177,24 +177,26 @@ float sparkleT(vec2 p, float t, float cell, float rate){
   return star(p - sp, 1.) * pow(max(0., sin(t * 1.6 + h * 40.)), 14.) * step(1. - rate, h);
 }
 #ifndef FXT_FLAME
-` + _FXT_RIM_PT + `
-#ifndef FXT_POOL
+` + _FXT_RIM_PT + _FXT_FIT + `
+#ifdef FXT_BOLTS
 ` + _FXT_BOLTS + `
 #endif
 #endif
 #ifdef FXT_CLOUD
 ` + _FXT_CLOUD_BODY + _FXT_CLOUD + `
-#else
-#ifdef FXT_SURFACE
+#endif
 #ifdef FXT_POOL
-` + _FXT_CLOUD_BODY + _FXT_POOL + `
-#else
-` + _FXT_BLOOM + _FXT_GROUND + `
+` + _FXT_CELLS + _FXT_CLOUD_BODY + _FXT_POOL + `
 #endif
+#ifdef FXT_GROUND
+` + _FXT_CELLS + _FXT_BLOOM + _FXT_GROUND + `
 #endif
+#ifdef FXT_RIFT
+` + _FXT_RIFT + `
 #endif
 #ifndef FXT_CLOUD
 #ifndef FXT_POOL
+#ifndef FXT_RIFT
 // Motes rising at the edge and drifting out, as an alpha. ⚠ ONLY WHERE ITS REACH TOUCHES THE PIXEL: each cell measures the outline.
 float motes(vec2 p, float d, float t){
   if (d <= uMoteSrc.x - uMoteTravel - uMoteCell || d >= uMoteFade.x) return 0.;
@@ -215,6 +217,7 @@ float motes(vec2 p, float d, float t){
 }
 #endif
 #endif
+#endif
 vec3 airC(vec3 c, float k){ float l = dot(c, vec3(.3, .55, .15)); return mix(c, vec3(l) * vec3(.92, 1.05, .9), .25 * k) * (1. + .15 * k); }
 #ifdef FXT_FLAME
 ` + _FXT_FLAME + `
@@ -228,6 +231,7 @@ void main(){
   float perM, sdM = sdPolyP(vMap, perM);
   vec2 p = vMap / K;
   float d = sdM / K, per = perM / K, dep = -d;
+  gP = p; gDep = dep;
   if (d > uOut) discard;
   float t = uTime * uTmul;
   float sw = fit(uSwRef, .12), se = fit(8., .4);
@@ -260,7 +264,7 @@ void main(){
   // The body's field and two neighbours for its light; the body alone; pockets.
   for (int i = 0; i < uL5; i++){
     if (i >= uSmpN) break;
-    vec2 x = (uSmpP[i] == 0 ? p + off : W) * uSmpMul[i] + uSmpOff[i];
+    vec2 x = (uSmpP[i] == 0 ? p + off : W) * uSmpMul[i] / fit(40., .3) + uSmpOff[i];   // finer in a thin shape
 #ifdef FXT_CLOUD
     float tm = t * uSmpT[i], v = uSmpF[i] == 1 ? wf(x, tm, uSmpCfg[i]) : puffH(x, tm);
 #else
@@ -273,28 +277,28 @@ void main(){
   vec3 nrm = normalize(vec3((h - hx) * uNrmS, (h - hy) * uNrmS, 1.));
   float lit = uLitLin != 0. ? ((h - hx) + (h - hy)) * uLitLin : dot(uNrmS2 > 0. ? normalize(vec3(nrm.xy * uNrmS2, 1.)) : nrm, uLDir);
 
-  // The edge: tongues past the line, then a wobble or a roll driven by the body.
+  // The edge: tongues past the line, shorter in a thin shape (or, with uTongueIn, reaching only to it), then a wobble or
+  // a roll driven by the body.
 #ifdef FXT_SURFACE
-  if (uTongue > 0.) dd -= uTongue * smoothstep(.45, .82, nq0.w * .7 + nq1.x * .4);
+  if (uTongue > 0.){ float tg = uTongue * smoothstep(.45, .82, uTongueLo > 0. ? nq0.x * .7 + nq0.y * .4 : nq0.w * .7 + nq1.x * .4); dd += mix(-tg * fit(30., .08), (uTongue - tg) * fit(30., .15), uTongueIn); }
 #endif
   if (uEdgeAmp > 0.){
     vec2 ex = p * uEdgeF + uEdgeO + vec2(sin(t * .05), cos(t * .043)) * 1.5 * uEdgeWob + (n * 1.5 - drift(t) * .22) * uEdgeCloud;
     dd += (oct(ex, uEdgeSet) - .5) * uEdgeAmp * fit(uEdgeFit.x, uEdgeFit.y);
   }
-#ifdef FXT_SURFACE
-#ifndef FXT_POOL
-  if (uRiftCell > 0.){ rifts(p, t); float k = min(riftWk, 1.5); dd -= k * uRiftKick + sin(t * 45.) * uRiftShake * min(k, 1.); }
-#endif
+#ifdef FXT_RIFT
+  rifts(p, t); dd -= riftKick();
 #endif
 #ifdef FXT_CLOUD
   // ⚠ THE SHAKE IS UNIFORM IN TIME ONLY: a phase across the map drew diagonal stripes that aliased on circles.
   if (uWaveN > 0.){ float k = booms(p, t); dd -= k * uWaveEdge + sin(t * 45.) * uWaveShake * min(k, 1.); }
 #endif
   float msc = mix(1., sw, uM.z), m = smoothstep(uM.x * msc, uM.y * msc, dd);
+  gOff = m <= 0.;
 
   // The body: a cloud lit by its own field, or a surface with its fill, relief, patterns and cracks.
 #ifdef FXT_CLOUD
-  if (uPatch > 0.) o = cellsT(W - drift(t) * uPDrift, t) * uPatch * smoothstep(-20., -46., dd);
+  if (uPatch > 0.){ float pr = fit(46., .08); o = cellsT(W - drift(t) * uPDrift, t) * uPatch * smoothstep(-20. * pr, -46. * pr, dd); }
   {
     vec3 c = mix(uCc0, uCc1, smoothstep(uCe1.x, uCe1.y, lit * uCs1.x + (n - .5) * uCs1.y + n * uCs1.z));
     c = mix(c, uCc2, smoothstep(uCe2.x, uCe2.y, lit) * uCe2.z);
@@ -309,7 +313,7 @@ void main(){
   if (uPgA1 + uPgA2 > 0.){
     vec2 wp = vec2(0.);
     wp = nq1.yz * uPgWa;
-    mat2 PM = mat2(uPgM.xy, uPgM.zw);
+    mat2 PM = mat2(uPgM.xy, uPgM.zw) / fit(60., .3);
     vec2 pv = uPgO + uPgV * t + wp;
     float g = oct(PM * (p - fd0) + pv, 0);
     if (bl > 0.) g = mix(g, oct(PM * (p - fd1) + pv, 0), bl);
@@ -318,36 +322,14 @@ void main(){
   }
   if (uSpA1 > 0.){ float lh = max(lit, 0.); over(uSpC1, pow(lh, uSpP1) * uSpA1 * m); over(uSpC2, pow(lh, uSpP2) * uSpA2 * m); }
 #ifdef FXT_POOL
+  cellLayers(p, off, m, dd, dep, t);
   psyLayer(p, t, m, dep);
   if (uGoA > 0.) goo(p, t, m, dep);
-#else
-  vec4 v0 = vec4(0.), v1 = v0, v2 = v0, v3 = v0;
-  for (int k = 0; k < 4; k++){
-    if (k >= uVoN) break;
-    vec2 P = uVoP[k] == 1 ? p + off : p, x = P / uVoS[k] + uVoO[k];
-    if (uVoWa[k] > 0.) x += (vec2(oct(P * uVoWf[k], 0), oct(P * uVoWf[k] + uVoWo[k], 0)) - .5) * uVoWa[k];
-    vec4 v = vor(x, uVoMode[k]);
-    if (k == 0) v0 = v; else if (k == 1) v1 = v; else if (k == 2) v2 = v; else v3 = v;
-  }
-  for (int k = 0; k < 2; k++){
-    if (k >= uCkN) break;
-    float cr = (k == 0 ? v0.x : v1.x) * uCkK[k], gate = m;
-    if (uCkHash[k] > 0.) gate *= step(.5, hs(floor(p / 60.)));
-    if (uCkGate[k] > 0.) gate *= smoothstep(.37, .57, oct((p + off) * .02 + 9., 0)) * smoothstep(-2., -8., dd);
-    if (uCkEdge[k] > 0.) gate *= smoothstep(uCkEdge[k], uCkEdge[k] * .45, dep);
-    over(uCkDC[k], band(cr, uCkDW[k]) * uCkDA[k] * gate);
-    float lf = 1.;
-    if (uCkFl[k] > 0.){
-      // The charge strikes one cell at a time: its whole border lights, flickers and fades, with a halo round it.
-      vec2 cid = k == 0 ? v0.yz : v1.yz; float tt = t * uCkFr[k] + hs(cid) * 9., ph = fract(tt);
-      float on = step(1. - uCkFd[k], hs(cid + floor(tt) * 7.13)) * smoothstep(0., .06, ph) * exp(-ph * 5.) * (.85 + .15 * sin(ph * 60.));
-      lf = mix(1., on, uCkFl[k]);
-      over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k] * 5.) * .35 * on * uCkFl[k] * gate);
-    }
-    over(uCkLC[k], band(cr - uCkLO[k], uCkLW[k]) * uCkLA[k] * gate * lf);
-  }
+#endif
+#ifdef FXT_GROUND
+  cellLayers(p, off, m, dd, dep, t);
   if (uRuneA > 0.){   // a rune in each lit cell of layer 0 near the edge, each lighting on its own clock
-    float hc = hs(v0.yz * 1.7), rd = runeD((p / uVoS[0] + uVoO[0] - v0.yz) * 1.15, hc) * uVoS[0];
+    float hc = hs(v0.yz * 1.7), rd = runeD((p / (uVoS[0] * gVf0) + uVoO[0] - v0.yz) * 1.15, hc) * uVoS[0] * gVf0;
     float on = smoothstep(.2, .9, sin(t * .8 + hc * 40.)) * step(.35, hc) * smoothstep(uRuneCellEdge, uRuneCellEdge * .5, dep) * uRuneA;
     over(uRuneC * .6, exp(-rd * rd / (uRuneW * 8.)) * on * .55 * m);
     over(mix(uRuneC, vec3(1.), .5), smoothstep(uRuneW + .7, uRuneW - .7, rd) * on * m);
@@ -379,7 +361,7 @@ void main(){
   for (int i = 0; i < 2; i++){
     if (i >= uSkN) break;
     float msk = uSkM[i] == 1 ? fro : m;
-    over(uSkCol[i], sparkleT((uSkB[i] == 1 ? W : p) + uSkO[i] + uSkV[i] * t, t * uSkT[i], uSkC[i], uSkR[i]) * uSkA[i] * msk);
+    over(uSkCol[i], sparkleT((uSkB[i] == 1 ? W : p) + uSkO[i] + uSkV[i] * t, t * uSkT[i], uSkC[i] * fit(uSkC[i] * .4, .3), uSkR[i]) * uSkA[i] * msk);
   }
   if (uLeaf > 0.){
     vec2 lc = floor(p / 5.); float lh = hs(lc + 12.);
@@ -389,12 +371,16 @@ void main(){
     over(mix(uLeafC1, uLeafC2, hs(lc + 5.)), leaf * .8 * m);
   }
   if (uRipA > 0.){
-    vec2 rc0 = floor(p / 39.); float ring = 0.;
+    float rf = fit(13., .2), rC = 39. * rf;   // smaller and set on the band in a thin shape
+    vec2 rc0 = floor(p / rC); float ring = 0.;
     for (int y = -uL1; y <= uL1; y++) for (int x = -uL1; x <= uL1; x++){
       vec2 ci = rc0 + vec2(float(x), float(y));
-      vec2 oc = (ci + .3 + .4 * h2(ci + 3.)) * 39.;
-      float ph = fract(t * .25 + hs(ci));
-      ring = max(ring, band(length(p - oc) - 6. - ph * 22., .8) * (1. - ph));
+      vec2 oc = (ci + .3 + .4 * h2(ci + 3.)) * rC;
+      float ph = fract(t * .25 + hs(ci)), R = (6. + ph * 22.) * rf;
+      // Missed from its own centre, and too deep for one moved onto the band (3 deep) to reach: no walk of the outline.
+      if (abs(length(p - oc) - R) > 1.5 && gDep > R + 6.) continue;
+      oc = onBand(oc, 2., rC, R + 2.);
+      ring = max(ring, band(length(p - oc) - R, .8) * (1. - ph));
     }
     over(uRipC, ring * uRipA * m);
   }
@@ -447,7 +433,7 @@ void main(){
   }
   if (uSkullA > 0.){
     // Skulls in waves: every uSkullPer seconds each slot shows one for uSkullLife, uSkullStag after the slot before it.
-    vec2 hb = uHub / K; float R = uInR / K * .6, sk = 0., eye = 0., deepM = smoothstep(-18., -48., dd);
+    vec2 hb = uHub / K; float R = uInR / K * .6, sk = 0., eye = 0., skP = fit(48., .07), deepM = smoothstep(-18. * skP, -48. * skP, dd);
     for (int j = 0; j < uL5; j++){
       if (float(j) >= uSkullN) break;
       float fj = float(j), idx = floor(t / uSkullPer), ph = (fract(t / uSkullPer) * uSkullPer - fj * uSkullStag) / uSkullLife;
@@ -456,9 +442,10 @@ void main(){
       // size, width, tilt, jaw and eyes.
       float on = smoothstep(0., .3, ph) * smoothstep(1., .6, ph), ang = hs(vec2(idx, 41.)) * 6.283 + fj * 6.283 / uSkullN + (hs(vec2(idx, fj + 23.)) - .5) * 1.2;
       vec2 c = hb + vec2(cos(ang), sin(ang)) * R * (.4 + .6 * hs(vec2(idx, fj + 17.))) - vec2(0., ph * uSkullRise);
+      if (skP < .9) c = inPt(fract(ang / 6.283) * uPerim, 1.) - vec2(0., ph * uSkullRise * skP);   // on a thin shape's band
       float v1 = hs(vec2(idx, fj + 31.)), v2 = hs(vec2(idx, fj + 37.)), v3 = hs(vec2(idx, fj + 43.)), v4 = hs(vec2(idx, fj + 47.));
       float tl = (v1 - .5) * .7, cs = cos(tl), sn = sin(tl);
-      vec2 q = mat2(cs, sn, -sn, cs) * (p - c) / (uSkullS * .3 * (.8 + .45 * v2)) * vec2(.85 + .3 * v3, 1.)
+      vec2 q = mat2(cs, sn, -sn, cs) * (p - c) / (min(uSkullS * .3, uInR / K * 1.1) * (.8 + .45 * v2)) * vec2(.85 + .3 * v3, 1.)
         + (vec2(oct(W * .06 + t * .15, 1), oct(W * .06 + 9. - t * .12, 1)) - .5) * .35;
       float cr = .46 + .12 * v4, jw = .17 + .12 * v1, jh = .07 + .08 * v3, er = .1 + .07 * v2, ex = .15 + .09 * v4, skull = length(q - vec2(0., -.15)) - cr;
       if (v3 > .25) skull = min(skull, length(max(abs(q - vec2(0., .3 + jh)) - vec2(jw, jh), 0.)) - .06);
@@ -467,18 +454,14 @@ void main(){
     }
     over(uSkullC, sk * .55 * uSkullA * m * deepM); over(vec3(0.), eye * .6 * uSkullA * m * deepM);
   }
-  if (uFlakeA > 0.) over(uFlakeC, flakes(p, t) * uFlakeA * m * smoothstep(0., -10., dd));
+  if (uFlakeA > 0.) over(uFlakeC, flakes(p, t) * uFlakeA * m * smoothstep(0., -10. * fit(12.5, .1), dd));
   if (uSteamA > 0.) steam(p, d, t);
 #endif
-#ifndef FXT_FLAME
-#ifndef FXT_POOL
+#ifdef FXT_BOLTS
   if (uBoltA > 0. || uFlashA > 0.) boltLayer(p, t, m, n, dd, d);
 #endif
-#endif
-#ifdef FXT_SURFACE
-#ifndef FXT_POOL
-  if (uRiftA > 0. && uRiftCell > 0.) riftLayer(m, dd, se);
-#endif
+#ifdef FXT_RIFT
+  riftLayer(m, dd, se);
 #endif
 #ifdef FXT_CLOUD
   // The haze quivers as the booms cross it: brighter on a crest, thinner behind it.
@@ -490,9 +473,9 @@ void main(){
     over(uGlowC, exp(-x * x / (uGlowW * (uGlowOut > 0. ? 1. : se * se))) * uGlowA * (uGlowOut > 0. ? step(0., d) : 1.));
   }
 #ifdef FXT_SURFACE
-  if (uRadInA > 0.) over(uRadInC, smoothstep(18., 0., dep) * step(0., dep) * uRadInA);
+  if (uRadInA > 0.) over(uRadInC, smoothstep(18., 0., -dd) * step(0., -dd) * uRadInA);   // from the living edge
   if (uInA > 0.) over(uInC, band(dd + uInO * se, uInW * se) * uInA);
-#ifndef FXT_POOL
+#ifdef FXT_GROUND
   if (uIce > 0.){
     // Rime grows past the line in patches, with feathery teeth. ⚠ EVERY TERM PAST THE LINE IS A FIELD OVER THE MAP,
     // NEVER 'per': past each corner of the outline 'per' stands still, and the rime and cracks fanned out in wedges.
@@ -509,8 +492,7 @@ void main(){
   }
 #endif
 #endif
-#ifdef FXT_SURFACE
-#ifndef FXT_POOL
+#ifdef FXT_GROUND
   // What lives on the line: motes, the glow breathing and flickering, pulses round the rim, clods, each only in its reach.
   o = max(d, 0.);
   if (uMoteA > 0.) over(uMoteC, motes(p, d, t) * uMoteA);
@@ -544,10 +526,10 @@ void main(){
     }
   }
 #endif
-#endif
   // The rim, and a glint running along it or a wave lighting it.
-  float E = dd - rOut, rs = mix(1., se, uRimSe);
-  if (uRimDA > 0.) over(uRimDC, band(E + uRimDO * rs, uRimDW * rs) * uRimDA);
+  // In a thin shape the dark band under the rim narrows further, so the figures inside keep their room.
+  float E = dd - rOut, rs = mix(1., se, uRimSe), rsD = mix(1., fit(8., .2), uRimSe);
+  if (uRimDA > 0.) over(uRimDC, band(E + uRimDO * rs, uRimDW * rsD) * uRimDA);
   vec3 rc = uRimC; float gl = 0.;
 #ifdef FXT_SURFACE
   if (uGlMode > 0.){
@@ -557,6 +539,7 @@ void main(){
 #endif
   if (uRimA > 0.) over(rc, band(E + uRimO * rs, uRimW * rs) * uRimA);
   if (gl > 0.) over(uGlC, band(E + uRimO * rs, .35) * gl * uGlA);
+  pastLine(p, dd, t);
 #ifdef FXT_POOL
   if (uHzA > 0.) haze(p, d);
 #else
@@ -564,7 +547,7 @@ void main(){
     if (i >= uSkEndN) break;
     int j = i + 2;
     float msk = uSkM[j] == 2 ? fo : uSkM[j] == 3 ? band(E + 1.2, 2.) : smoothstep(-10. * sw, -30. * sw, d);
-    over(uSkCol[j], sparkleT((uSkB[j] == 1 ? W : p) + uSkO[j] + uSkV[j] * t, t * uSkT[j], uSkC[j], uSkR[j]) * uSkA[j] * msk);
+    over(uSkCol[j], sparkleT((uSkB[j] == 1 ? W : p) + uSkO[j] + uSkV[j] * t, t * uSkT[j], uSkC[j] * fit(uSkC[j] * .4, .3), uSkR[j]) * uSkA[j] * msk);
   }
 #endif
   if (col.a <= .001) discard;
@@ -572,11 +555,13 @@ void main(){
 #endif
 }`;
 
-// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (a surface
-// with Psychic's and Poison ground's steps alone). One program holding them all built too slowly on Windows (BACKLOG 324).
-const FXT_BASES = ['surface', 'cloud', 'flame', 'pool'];
+// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (Psychic's
+// and Poison ground's steps), the rift (Thunder's). One program holding them all built too slowly on Windows (BACKLOG 324).
+const FXT_BASES = ['surface', 'cloud', 'flame', 'pool', 'rift'];
 // The bases the start-up builds only for a map that draws with them; the rest wait for the idle warm-up (effects.js).
-const FXT_LATE = ['template-pool'];
+const FXT_LATE = ['template-pool', 'template-rift'];
+// What each base compiles: FXT_SURFACE for every base on the ground, FXT_GROUND for the surface base's own steps.
+const _FXT_DEFS = { surface: ['SURFACE', 'GROUND', 'BOLTS'], cloud: ['CLOUD', 'BOLTS'], flame: ['FLAME'], pool: ['SURFACE', 'POOL'], rift: ['SURFACE', 'RIFT'] };
 
 // The programs a material draws with: every template material shares its base's, so their number does not grow with
 // the materials; a special layer (Thorns' bushes, Tentacles' tentacles) or a kind of its own (Web, Area) adds its own.
@@ -587,8 +572,7 @@ function fxtPrograms(rec) {
 
 // A template program's fragment source, by its name.
 function fxtSource(prog) {
-  const b = prog.slice(9);
-  return (b === 'pool' ? '#define FXT_SURFACE\n' : '') + '#define FXT_' + b.toUpperCase() + '\n' + _FXT_FRAG;
+  return _FXT_DEFS[prog.slice(9)].map(d => '#define FXT_' + d + '\n').join('') + _FXT_FRAG;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { fxtPrograms, fxtSource, FXT_BASES, FXT_LATE };
