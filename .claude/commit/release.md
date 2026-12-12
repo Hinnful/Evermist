@@ -67,6 +67,9 @@ the link. CI writes the in-app What's new list when it builds, so nothing is ame
 - **A run that stops for any reason ends with `land` red**, so the CI monitor wakes the session. A run whose only
   red jobs never got a machine is rerun with `gh run rerun --failed`, at most twice; `land`, red behind them, does
   not count as a job that ran.
+- **A job that ran and failed is diagnosed first.** When the diagnosis shows the app works (a slow runner) and the DM
+  then asks for a rerun, the session reruns it with `gh run rerun --failed`. `guard-ship.js` lets it through only
+  after a message of the DM's, typed after the failure, that asks for a rerun.
 - **Reproduce a geometry or layout failure locally rather than by pushing again.** A runner has a 1024x768 virtual
   display; `npm run rig -- <name> --dm-size 1008x681 --player-size 1024x768` reproduces it here in half a minute.
 - **The fix amends the version commit, never lands on top: one version is one commit.** Evermist uses `--amend` in

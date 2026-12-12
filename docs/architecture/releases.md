@@ -16,8 +16,8 @@ Mac and Linux at once. On each platform one machine builds the installer and che
 pointer, and another builds the packaged app and drives it through the rig: the blocker set on
 Windows and Mac, `launch` alone on Linux, whose runner has no graphics card and draws at five
 frames a second. No sharding. A run whose app never started reruns once; any other failure is red.
-A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red,
-and `land`, which goes red behind such a job, does not count as one that ran.
+A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red
+until the DM, after its diagnosis, asks for a rerun, and `land`, which goes red behind such a job, does not count as one that ran.
 Every scenario runs against the real
 packaged application rather than the loose source files, which catches a file that works during
 development and is simply missing from the installer. Alongside the gate, `update-proofs.yml`
@@ -81,7 +81,7 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
 3. **The gate**, only for a new version or a rig change: Windows, Mac and Linux each build the
    installer, and the rig drives the packaged app, no sharding: `blockers` (launch, prep, a table
    session, work kept) on Windows and Mac, `launch` alone on Linux. A run whose app never started
-   reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red. **Every red leg blocks the release; a Mac leg not started when Windows and Linux are done is skipped.**
+   reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red until the DM asks for a rerun. **Every red leg blocks the release; a Mac leg not started when Windows and Linux are done is skipped.**
 4. **Update proofs**, only for a new version: every platform steps back to an older build and
    forward again through the Restart button.
 5. **Land**, on every result: it goes red unless every call passed, and otherwise fast-forwards `main` to the gated commit.

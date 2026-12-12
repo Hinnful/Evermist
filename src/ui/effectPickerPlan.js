@@ -1,8 +1,9 @@
 'use strict';
-// effectPickerPlan.js — the effect picker's list, as data and pure rules: three tabs, every damage type in the DM's
-// order on the ground and in the air, each tab's other effects after a blank row, built effects placed by their material
-// record's `tab`, `damage` and `at` (effectMaterials.js) and the rest faint, a search across every tab grouped by tab, and
-// the cell of each entry, two columns filled top to bottom per block. No DOM. Tested.
+// effectPickerPlan.js — the effect picker's list, as data and pure rules: four tabs, every damage type once as a zone
+// in the DM's order, the clouds of damage with a substance, terrain and marks, each tab's other effects after a blank row,
+// built effects placed by their material record's `tab`, `damage` and `at` (effectMaterials.js) and the rest faint, a
+// search across every tab grouped by tab, and the cell of each entry, two columns filled top to bottom per block. No DOM.
+// Tested.
 
 const FXP_REC = (typeof module !== 'undefined' && module.exports)
   ? require('../render/effectMaterials.js') : { EFFECT_MATERIALS, EFFECT_LIGHT };
@@ -14,13 +15,17 @@ const FXP_DAMAGE = [
   ['force', 'Force', '#c69cff'], ['psychic', 'Psychic', '#ff70c8'], ['bludgeoning', 'Bludgeoning', '#c9a27a'],
   ['piercing', 'Piercing', '#d9d4c7'], ['slashing', 'Slashing', '#ff6b6b'],
 ];
+// The damage types with a substance to draw as a cloud, in the DM's order; the rest have a zone only.
+const FXP_CLOUDED = ['fire', 'cold', 'lightning', 'acid', 'poison', 'necrotic'];
+// Materials off the list that a saved map still draws: a sound has no source to draw as a cloud.
+const FXP_GONE = ['thundercloud'];
 // The effects not built yet among each tab's others: [id, English name, colour, place among the tab's others].
-const FXP_COMING = { ground: [], air: [['smoke', 'Smoke', '#b9b4ad', 3]], marks: [] };
-const FXP_TABS = [['ground', 'On the ground'], ['air', 'In the air'], ['marks', 'Marks']];
+const FXP_COMING = { damage: [], clouds: [['smoke', 'Smoke', '#b9b4ad', 3]], terrain: [], marks: [] };
+const FXP_TABS = [['damage', 'Damage'], ['clouds', 'Clouds'], ['terrain', 'Terrain'], ['marks', 'Marks']];
 // The dictionary key of a name the dictionary already gives another meaning: the Thunder sound is Гром, the damage Звук.
 const FXP_SAY = { Thunder: 'Thunder damage' };
 
-// The line glyph of an effect not built: a pool and its sign on the ground, the shipped cloud and its sign in the air.
+// The line glyph of an effect not built: the shipped cloud and its sign on Clouds, else a pool and its sign.
 // Signs sit in a 12 x 12 box; each glyph's viewBox is moved so its ink sits on the middle of the box (Chromium's getBBox).
 const FXP_POOL = '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/>';
 const FXP_CLOUD = '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/>';
@@ -40,14 +45,14 @@ const FXP_SIGN = {
   slashing: '<path d="M1.4 8.8L6.6 0.8M4 10.4l5.2-8M6.8 11.6l4.4-6.8"/>',
   smoke: '<path d="M3.4 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M6.6 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M9.8 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8"/>',
 };
-// The ink's offset from the box's middle: per sign on the ground; the cloud alone sets it in the air.
+// The ink's offset from the box's middle: per sign over a pool; the cloud alone sets it on Clouds.
 const FXP_GROUND_SHIFT = { fire: [0, -0.05], cold: [0, -0.05], lightning: [0, -0.1], thunder: [0, -0.2], acid: [0, 0.05],
   poison: [0, 0.55], necrotic: [0, 0.05], radiant: [0, -0.15], force: [0, -0.05], psychic: [0, 0.5], bludgeoning: [0, 0.1],
   piercing: [0, 0.05], slashing: [0, 0.05] };
 const FXP_AIR_SHIFT = [-0.04, 0.42];
 
 function fxPickerGlyph(tab, sign) {
-  const air = tab === 'air';
+  const air = tab === 'clouds';
   const inner = air
     ? FXP_CLOUD + '<g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3">' + FXP_SIGN[sign] + '</g>'
     : FXP_POOL + '<g transform="translate(6 2.6)">' + FXP_SIGN[sign] + '</g>';
@@ -57,6 +62,8 @@ function fxPickerGlyph(tab, sign) {
 
 // Every built mark and material as [key, record]: Light first only because the records follow it.
 function _fxpRecords() { return [['light', FXP_REC.EFFECT_LIGHT], ...Object.entries(FXP_REC.EFFECT_MATERIALS)]; }
+// The tab a record lists on, from where it sits: a damage type on the ground is a zone, anything else there terrain.
+function _fxpTabOfRec(r) { return r.tab === 'air' ? 'clouds' : r.tab === 'marks' ? 'marks' : r.damage ? 'damage' : 'terrain'; }
 
 // One entry: { id, tab, name (English), say (its dictionary key), material (null when not built), and when not built its
 // color and glyph }.
@@ -68,24 +75,25 @@ function _fxpComingEntry(tab, id, name, color, sign) {
   return { id: tab + '-' + id, tab, name, say: FXP_SAY[name] || name, material: null, color, glyph: fxPickerGlyph(tab, sign) };
 }
 
-// A tab's blocks, in order: the damage types (not on Marks), then its other effects by their place.
+// A tab's blocks, in order: its damage types (Damage all 13, Clouds those with a substance), then its other effects by
+// their place.
 function fxPickerBlocks(tab) {
-  const recs = _fxpRecords().filter(([, r]) => r.tab === tab);
+  const recs = _fxpRecords().filter(([k, r]) => _fxpTabOfRec(r) === tab && !FXP_GONE.includes(k));
   const other = recs.filter(([, r]) => !r.damage).map(([k, r]) => [r.at, _fxpMaterialEntry(tab, k, r)])
     .concat(FXP_COMING[tab].map(([id, name, color, at]) => [at, _fxpComingEntry(tab, id, name, color, id)]))
     .sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  if (tab === 'marks') return [other];
-  const dmg = FXP_DAMAGE.map(([type, name, color]) => {
+  if (tab !== 'damage' && tab !== 'clouds') return [other];
+  const dmg = FXP_DAMAGE.filter(([type]) => tab === 'damage' || FXP_CLOUDED.includes(type)).map(([type, name, color]) => {
     const hit = recs.find(([, r]) => r.damage === type);
-    return hit ? _fxpMaterialEntry(tab, hit[0], hit[1], tab === 'air' ? null : name) : _fxpComingEntry(tab, type, name, color, type);
+    return hit ? _fxpMaterialEntry(tab, hit[0], hit[1], tab === 'clouds' ? null : name) : _fxpComingEntry(tab, type, name, color, type);
   });
-  return [dmg, other];
+  return other.length ? [dmg, other] : [dmg];
 }
 
-// The tab a material lives on; an unknown one opens the first tab.
+// The tab a material lives on, one off the list included; an unknown one opens the first tab.
 function fxPickerTabOf(material) {
-  for (const [tab] of FXP_TABS) if (fxPickerBlocks(tab).some(b => b.some(e => e.material === material))) return tab;
-  return FXP_TABS[0][0];
+  const r = material === 'light' ? FXP_REC.EFFECT_LIGHT : FXP_REC.EFFECT_MATERIALS[material];
+  return r ? _fxpTabOfRec(r) : FXP_TABS[0][0];
 }
 
 // Every tab's entries whose name holds the query, in English or as `tr` shows the entry, grouped by tab in tab order.
@@ -120,5 +128,5 @@ function fxPickerCells(tab, q, tr) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { FXP_DAMAGE, FXP_TABS, fxPickerBlocks, fxPickerTabOf, fxPickerSearch, fxPickerCells, fxPickerGlyph };
+  module.exports = { FXP_DAMAGE, FXP_TABS, FXP_GONE, fxPickerBlocks, fxPickerTabOf, fxPickerSearch, fxPickerCells, fxPickerGlyph };
 }

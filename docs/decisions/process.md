@@ -15,6 +15,15 @@ ledgers (`test/houseRules.test.js`).
 
 ---
 
+### A failed job reruns when the DM asks after its diagnosis · `SETTLED` (2026-12-12, 6.5.2; narrows "a red job that ran is never rerun")
+6.5.2's Windows gate was cancelled at its 17-minute limit with every check passing. Run side by side, 6.5.0 and 6.5.2
+passed the same blockers in 11.5 and 10 minutes: the release had landed on a slow runner, as 6.5.1 nearly had. The DM
+asked for a rerun and `guard-ship.js` refused it with no way through. A job that ran and failed is still diagnosed
+first, never rerun unasked; once the DM asks after the failure, the session reruns it. The guard reads the session's
+transcript for a message the DM typed (`origin.kind` "human") after the run's last attempt ended that asks for a
+rerun, not negated; notifications, subagents and Claude's own text never count, and one ask covers the attempt it
+follows. **Rejected:** the DM typing the rerun command (the release is Claude's job); raising the job's limit.
+
 ### The process moved into the harness plugin; Evermist keeps its release path · `SETTLED` (2026-12-07)
 The generic loop (`/brief`, `/spec`, `/commit`, `/redteam`, the builder, filer and scout agents, the mockup and
 research skills and their hooks) now ships as the harness plugin, so other projects run the same process. `/pick`

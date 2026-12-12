@@ -54,8 +54,8 @@ const _FX_TV = [0.655, 0.482, 0.941], _FX_AY = [1, 0.88, 0.1];
 
 // The record is all a new effect needs, with its name in ru.js: `label` is its name wherever the DM reads it, `glyph` its
 // line icon in the picker, the row, its popup and the bar; `say` its name's dictionary key when `label` means something
-// else there; `tab` the picker's tab (ground, air or marks), where it fills its `damage` type's row or, with none, sits at
-// `at` among the tab's other effects (effectPickerPlan.js).
+// else there; `tab` where it sits (ground, air or marks), which with its `damage` type picks its tab in the picker, where it
+// fills its type's row or, with none, sits at `at` among the tab's other effects (effectPickerPlan.js).
 // `arm`: the shape and size in feet a pick arms until the DM places the material otherwise (effectArmPlan.js).
 const EFFECT_MATERIALS = {
   fire: {

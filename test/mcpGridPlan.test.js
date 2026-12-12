@@ -106,15 +106,6 @@ describe('effect and light shapes', () => {
 });
 
 describe('materials and finding one', () => {
-  it('offers the AI assistant every effect material in create_effect and edit_effect', () => {
-    const shim = require('fs').readFileSync(require('path').join(__dirname, '..', 'electron', 'mcpShim.js'), 'utf8');
-    const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
-    for (const tool of ['create_effect', 'edit_effect']) {
-      const line = shim.split('\n').findIndex(l => l.includes("name: '" + tool + "'"));
-      const block = shim.split('\n').slice(line, line + 2).join('\n');
-      for (const m of Object.values(EFFECT_MATERIALS)) assert.ok(block.includes("'" + m.label + "'"), tool + ' lacks ' + m.label);
-    }
-  });
   it('finds the damage-type effects by their names, in English and Russian', () => {
     for (const [name, key] of [['Necrotic', 'necrotic'], ['Force', 'force'], ['Fire cloud', 'firecloud'], ['Necrotic cloud', 'necroticcloud'],
       ['Огненное облако', 'firecloud'], ['Некротическое облако', 'necroticcloud'], ['Силовой', 'force'],

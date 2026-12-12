@@ -279,9 +279,10 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   name and arrow on one grey field, like the size field) and the size field at the row's 8px gap; with Select in hand the size
   field shows the well's shape at the last size, and a size picked there arms it. **No Snap, Straight walls or repair in this
   row**; they are the edit row's. The effect picker opens above the row (`effectPickerPlan.js`): a "Find a material" field, the
-  tabs On the ground, In the air and Marks, opening on the picked effect's tab and keeping one size on every tab, and two
-  columns filled top to bottom per block. Ground and air list the 13 damage types in the DM's order, a blank row, then
-  their other effects; one not built yet is faint, titled "Coming soon", and does nothing. Search runs across every tab,
+  tabs Damage, Clouds, Terrain and Marks, opening on the picked effect's tab and keeping one size on every tab, and two
+  columns filled top to bottom per block. Damage lists the 13 damage types once each as zones, in the DM's order; Clouds
+  the clouds of the types with a substance, a blank row, then Fog, Darkness and Smoke; a material off the list (Thunder
+  cloud) still draws on a map that holds it; one not built yet is faint, titled "Coming soon", and does nothing. Search runs across every tab,
   each hit under its tab's name, no tab picked. The pick wears the blue tint, no check. **An effect glyph is a line in its
   effect's colour only in the picker's rows**; the bar's Effects button, the row's material field and a placed effect's popup show it
   grey, and the armed shape in the row uses the ordinary blue tint. Ink is centred in its box. The size field steps one grid square (5 ft) by drag, typing, scroll or [ ]; it stops at

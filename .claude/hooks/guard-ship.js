@@ -53,26 +53,42 @@ function refusal(seg) {
   return null;
 }
 
-// ⚠ A RERUN HIDES A RED. Only a job GitHub never gave a machine may be rerun, at most twice per run: a job that
-// ran and failed was once called flaky, rerun green, and shipped an autosave bug.
+// ⚠ A RERUN HIDES A RED. A job GitHub never gave a machine may be rerun, at most twice per run. A job that ran and
+// failed is rerun only once the DM asks for it after it failed: one was once called flaky, rerun green unasked, and
+// shipped an autosave bug.
 const rerunOf = (seg) => { const m = seg.match(GH); const r = m && seg.slice(m[0].length).match(/^run\s+rerun\s+(\d+)/); return r ? r[1] : null; };
 const FAILED = ['failure', 'cancelled', 'timed_out'];
 // land runs on every result and goes red with steps when a leg never started, so the jobs after the check never count.
 const { TAIL } = require('../../tools/check-gate-jobs.js');
-function rerunVerdict(jobs, attempt) {
+function rerunVerdict(jobs, attempt, asked) {
   const ran = jobs.filter((j) => !TAIL.includes(j.name) && FAILED.includes(j.conclusion) && ((j.steps && j.steps.length) || j.runner_name));
-  if (ran.length) return 'a rerun of a job that ran and failed (' + ran.map((j) => j.name).join(', ') + '). It is a red: diagnose and fix it';
+  if (ran.length && asked) return null;
+  if (ran.length) return 'a rerun of a job that ran and failed (' + ran.map((j) => j.name).join(', ') + '). It is a red: diagnose it, ' +
+    'and rerun it only when the DM asks after it failed';
   if (attempt >= 3) return 'a third attempt of a run whose jobs never got a machine. Tell the DM GitHub has no runners';
   return null;
 }
-function rerunRefusal(command) {
+// The DM asks for a rerun: a message of theirs, not negated, names it ("перезапусти", "rerun").
+const RERUN_ASK = /(?<!(?:^|[^\p{L}])(?:не|not|never|don['’]?t|do\s+not)\s+)(?:перезапус|перезапуст|rerun|re-run)/iu;
+// Whether the DM's own message, typed after `sinceMs`, asks for a rerun. Only a message the DM typed counts
+// (`origin.kind` "human"); notifications, subagents and Claude's own text never do.
+const textOf = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n') : '');
+function ownerAskedRerun(lines, sinceMs) {
+  return lines.some((o) => o && o.type === 'user' && o.origin && o.origin.kind === 'human' && Date.parse(o.timestamp) > sinceMs &&
+    RERUN_ASK.test(textOf(o.message && o.message.content).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')));
+}
+// The session's transcript, one record a line; unreadable, it holds no ask, so the rerun stays refused.
+function transcriptLines(file) {
+  try { return require('fs').readFileSync(file, 'utf8').split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }); } catch { return []; }
+}
+function rerunRefusal(command, transcript) {
   const ids = commandsIn(command).map((seg) => seg && rerunOf(seg)).filter(Boolean);
   for (const id of ids) {
     const { execFileSync } = require('child_process');
     const api = (route) => JSON.parse(execFileSync('gh', ['api', route], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 }));
     const run = api('repos/{owner}/{repo}/actions/runs/' + id);
     const jobs = api('repos/{owner}/{repo}/actions/runs/' + id + '/attempts/' + run.run_attempt + '/jobs?per_page=100').jobs || [];
-    const why = rerunVerdict(jobs, run.run_attempt);
+    const why = rerunVerdict(jobs, run.run_attempt, ownerAskedRerun(transcriptLines(transcript), Date.parse(run.updated_at)));
     if (why) return why;
   }
   return null;
@@ -90,9 +106,9 @@ function verdict(p) {
 
 function main() {
   const p = readStdin();
-  const rerun = typeof (p.tool_input && p.tool_input.command) === 'string' ? (() => { try { return rerunRefusal(p.tool_input.command); } catch { return null; } })() : null;
+  const rerun = typeof (p.tool_input && p.tool_input.command) === 'string' ? (() => { try { return rerunRefusal(p.tool_input.command, p.transcript_path); } catch { return null; } })() : null;
   if (rerun) {
-    process.stderr.write('SHIP GUARD - refused: ' + rerun + '.\n\nOnly a job GitHub never started (no steps, no runner) is rerun, and at most twice per run\n(the harness process, "Shipping").\n');
+    process.stderr.write('SHIP GUARD - refused: ' + rerun + '.\n\nA job GitHub never started (no steps, no runner) is rerun at most twice per run; a job that ran\nand failed only after the DM asks for a rerun (.claude/commit/release.md, "On red").\n');
     process.exit(2);
   }
   const what = verdict(p);
@@ -115,4 +131,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { verdict, makesTag, rerunOf, rerunVerdict };
+module.exports = { verdict, makesTag, rerunOf, rerunVerdict, ownerAskedRerun };

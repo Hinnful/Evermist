@@ -163,7 +163,7 @@ an app started unseen, longest source first. The shared prefix in `effectShaderK
 outer ring's area centroid moved up 8% of its height), `uInR` (the shape's depth, from `ringsInRadius` in `shapeHit.js`)
 and `fit(ref, lo)`, which scales edge work down on thin shapes. The template carries the cloud parts: `drift`, and faint
 patches riding it, each opening and closing on its own timer, which Darkness, Fog and Poison draw; every
-cloud takes the Rolling edge. The picker's tabs (On the ground, In the air, Marks), their order and the effects not built yet
+cloud takes the Rolling edge. The picker's tabs (Damage, Clouds, Terrain, Marks), their order and the effects not built yet
 come from `effectPickerPlan.js`. Every effect and light relights the grid at its edge: `grid.js` builds a falloff mask per shape and cell size
 (the shape less its blurred copy) and draws the lines in the material's colour, and `lights.js` marks the grid dirty.
 `shapeSelect.js` outlines a held effect in its material's colour. Claude's effect tools take a material by key or by its

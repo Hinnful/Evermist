@@ -100,7 +100,7 @@ function materialPaletteClose() {
   motionHide(pal, 'menu', { done: () => { pal.hidden = true; } });
 }
 
-let _matTab = 'ground';   // the tab shown while the find field is empty
+let _matTab = 'damage';   // the tab shown while the find field is empty
 function toggleMaterialPalette(host, on, noLight) {
   const pal = document.getElementById('mat-pal');
   const to = host || document.getElementById('context-row');

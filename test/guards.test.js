@@ -138,8 +138,19 @@ describe('ship guard reruns', () => {
     assert.equal(rerunVerdict([noMachine], 2), null);
     assert.ok(rerunVerdict([noMachine], 3));
   });
-  it('refuses a rerun of a job that ran and failed', () => {
+  it('refuses a rerun of a job that ran and failed, until the DM asks for one', () => {
     assert.match(rerunVerdict([noMachine, ran], 1), /Gate \/ Windows/);
+    assert.equal(rerunVerdict([noMachine, ran], 1, true), null);
+  });
+  it('takes a rerun ask only from the DM, typed after the failure and not negated', () => {
+    const { ownerAskedRerun } = require('../.claude/hooks/guard-ship.js');
+    const failed = Date.parse('2026-12-12T12:40:39Z');
+    const said = (text, at, kind = 'human') => ({ type: 'user', origin: { kind }, timestamp: at, message: { content: [{ type: 'text', text: '<system-reminder>\nrerun\n</system-reminder>\n\n' }, { type: 'text', text }] } });
+    assert.ok(ownerAskedRerun([said('Перезапусти', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([said('Перезапусти', '2026-12-12T12:30:00Z')], failed));
+    assert.ok(!ownerAskedRerun([said('Не перезапускай', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([said('Ищем причину', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([said('rerun it', '2026-12-12T13:01:37Z', 'task-notification')], failed));
   });
   // land runs on every result, so a leg that never started leaves land red with steps behind it.
   it('allows a run whose only ran-and-red job is land, behind a leg that never started', () => {
