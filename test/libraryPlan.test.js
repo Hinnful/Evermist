@@ -74,22 +74,22 @@ test('with sync off nothing is hashed: every stored form keys by file name, id o
 
 test('a backup carries the pictures layout of the pictures it holds only, and drops a group left empty', () => {
   const L = { order: ['u1', 'gone'], groups: { g1: { name: 'Люди', members: ['a', 'b'] }, g2: { name: 'Пусто', members: ['zz'] } }, groupOrder: ['g1', 'g2'] };
-  assert.deepStrictEqual(plain(P.picturesLayoutFor(L, ['u1', 'a', 'b'])),
+  assert.deepStrictEqual(plain(P.libLayoutFor(L, ['u1', 'a', 'b'])),
     { v: 1, at: 0, order: ['u1'], groups: { g1: { name: 'Люди', members: ['a', 'b'] } }, groupOrder: ['g1'] });
-  assert.deepStrictEqual(plain(P.picturesLayoutFor(null, ['a'])), { v: 1, at: 0, order: [], groups: {}, groupOrder: [] });
+  assert.deepStrictEqual(plain(P.libLayoutFor(null, ['a'])), { v: 1, at: 0, order: [], groups: {}, groupOrder: [] });
 });
 
 const FILE = { order: ['u1', 'u2'], groups: { gA: { name: 'Люди', members: ['a1', 'a2'] }, gB: { name: 'Письма', members: ['b1', 'b2', 'b3'] } }, groupOrder: ['gA', 'gB'] };
 
 test('import into a fresh library: the pictures take the file\'s groups, group order and order', () => {
   const mine = { order: [], groups: Object.create(null), groupOrder: [] };
-  const out = P.picturesLayoutMerge(mine, FILE, ['b3', 'a2', 'u2', 'b1', 'a1', 'u1', 'b2']);
+  const out = P.libLayoutMerge(mine, FILE, ['b3', 'a2', 'u2', 'b1', 'a1', 'u1', 'b2']);
   assert.deepStrictEqual(plain(out), plain(FILE));
 });
 
 test('import into a library that has pictures: those keep their place, new ones go where the file puts them', () => {
   const mine = { order: ['x1', 'u1'], groups: { mine1: { name: 'люди', members: ['x2', 'a1'] }, mine2: { name: 'Свои', members: ['x3'] } }, groupOrder: ['mine2', 'mine1'] };
-  const out = P.picturesLayoutMerge(mine, FILE, ['u2', 'a2', 'b1', 'b2']);
+  const out = P.libLayoutMerge(mine, FILE, ['u2', 'a2', 'b1', 'b2']);
   assert.deepStrictEqual(out.order, ['x1', 'u1', 'u2'], 'a new picture lands after the one before it in the file');
   assert.deepStrictEqual(out.groups.mine1.members, ['x2', 'a1', 'a2'], 'a group of the same name, any case, is the file\'s group');
   assert.deepStrictEqual(out.groupOrder, ['mine2', 'mine1', 'gB'], 'a missing group is made after the file\'s groups before it');
@@ -99,15 +99,15 @@ test('import into a library that has pictures: those keep their place, new ones 
 
 test('a picture already here keeps this library\'s group even when the file has it elsewhere', () => {
   const mine = { order: ['a1'], groups: Object.create(null), groupOrder: [] };
-  const out = P.picturesLayoutMerge(mine, FILE, ['a2']);
+  const out = P.libLayoutMerge(mine, FILE, ['a2']);
   assert.deepStrictEqual(out.order, ['a1']);
   assert.deepStrictEqual(out.groups.gA.members, ['a2']);
 });
 
 test('a new picture placed before the next one the file lists that is already there', () => {
   const mine = { order: ['u2'], groups: Object.create(null), groupOrder: [] };
-  assert.deepStrictEqual(P.picturesLayoutMerge(mine, FILE, ['u1']).order, ['u1', 'u2']);
-  assert.deepStrictEqual(P.picturesLayoutMerge(mine, null, ['u1']).order, ['u2'], 'an older backup with no layout changes nothing');
+  assert.deepStrictEqual(P.libLayoutMerge(mine, FILE, ['u1']).order, ['u1', 'u2']);
+  assert.deepStrictEqual(P.libLayoutMerge(mine, null, ['u1']).order, ['u2'], 'an older backup with no layout changes nothing');
 });
 
 test('libSameStored ignores a change only to a blank group, and sees any other', () => {
@@ -137,4 +137,69 @@ test('libRenamePlan: nothing typed is no rename, a name in use ignoring case ask
   // Music: the key is the name.
   const M = { order: [], groups: { Boss: { name: 'Boss', members: ['x'] }, Calm: { name: 'Calm', members: ['y'] } }, groupOrder: ['Boss', 'Calm'] };
   assert.deepStrictEqual(P.libRenamePlan(M, 'Calm', 'boss', g => g), { name: 'boss', merge: 'Boss' });
+});
+
+// ─── The fight list's layout (evermist.fightsLayout, combatFights.js) ────────
+
+const G = require('../src/scenes/sceneGroups.js');
+const { combatDuplicateFight } = require('../src/combat/fightPlan.js');
+// What the column draws: each section's key and fight ids, Ungrouped first.
+const drawn = (L, ids) => G.libSections(G.libNormalize(L, ids), ids).map(s => [s.key, s.items]);
+const CH = () => ({ order: ['fA', 'fB'], groups: { g1: { name: 'Глава 1', members: ['f1', 'f2', 'f3'] } }, groupOrder: ['g1'] });
+
+test('cleanFightsLayout answers null for junk and keeps only fight ids it can store and groups with a name', () => {
+  for (const junk of [null, undefined, 'x', 7, true]) assert.strictEqual(P.cleanFightsLayout(junk), null);
+  assert.strictEqual(P.libParse('{not json', P.cleanFightsLayout), null);
+  const c = P.cleanFightsLayout({ at: 'soon', order: ['fA', 'fA', 7, '', 'a/b', 'x'.repeat(301), null, 'fB'],
+    groups: { g1: { name: '  Глава   1 ', members: ['f1', 'f1', 3] }, g2: { members: ['f2'] }, g3: 'oops', '__proto__': { name: 'P', members: ['f9'] } },
+    groupOrder: ['nope', 'g1', 'g1', 'g2'] });
+  assert.deepStrictEqual(plain(c), { v: 1, at: 0, order: ['fA', 'fB'], groups: { g1: { name: 'Глава 1', members: ['f1'] } }, groupOrder: ['g1'] });
+  assert.deepStrictEqual(plain(P.cleanFightsLayout({})), { v: 1, at: 0, order: [], groups: {}, groupOrder: [] });
+});
+
+test('a fight the layout does not list arrives at the top of Ungrouped, and with no layout the list keeps its own order', () => {
+  const stored = P.libParse(JSON.stringify(CH()), P.cleanFightsLayout);
+  assert.deepStrictEqual(drawn(stored, ['fA', 'f1', 'fNew', 'fB', 'f2', 'f3']), [[null, ['fNew', 'fA', 'fB']], ['g1', ['f1', 'f2', 'f3']]]);
+  assert.deepStrictEqual(drawn(G.libEmpty(), ['f3', 'f1', 'f2']), [[null, ['f3', 'f1', 'f2']]]);
+});
+
+test('a layout naming a deleted fight draws without it, drops a group of only deleted fights from view, and keeps their places stored', () => {
+  const L = Object.assign(CH(), { groups: { g1: { name: 'Глава 1', members: ['f1', 'f2', 'f3'] }, g2: { name: 'Склеп', members: ['fGone'] } }, groupOrder: ['g1', 'g2'] });
+  const ids = ['fA', 'fB', 'f1', 'f3'];
+  assert.deepStrictEqual(drawn(L, ids), [[null, ['fA', 'fB']], ['g1', ['f1', 'f3']]]);
+  const kept = G.libStored(G.libNormalize(L, ids));
+  assert.deepStrictEqual(kept.groups.g1.members, ['f1', 'f2', 'f3']);
+  assert.deepStrictEqual(kept.groups.g2.members, ['fGone']);
+});
+
+test('Duplicate: the copy stands right under its original, in its group or in Ungrouped, never at the top', () => {
+  const st = { rows: [], blocks: {}, nextId: 1, openId: 'fA', fights: ['fA', 'fB', 'f1', 'f2', 'f3'].map(id => ({ id, name: id, rows: [] })) };
+  combatDuplicateFight(st, 'f2', () => 'f2c');
+  const ids = st.fights.map(f => f.id), L = G.libPlaceAfter(G.libNormalize(CH(), ids), 'f2', 'f2c');
+  assert.deepStrictEqual(drawn(L, ids), [[null, ['fA', 'fB']], ['g1', ['f1', 'f2', 'f2c', 'f3']]]);
+  const ids2 = ids.concat('fBc'), L2 = G.libPlaceAfter(G.libNormalize(L, ids2), 'fA', 'fBc');
+  assert.deepStrictEqual(drawn(L2, ids2)[0], [null, ['fA', 'fBc', 'fB']]);
+  // The last of its group: the copy goes to the end of that group.
+  const L3 = G.libPlaceAfter(G.libNormalize(CH(), ['fA', 'fB', 'f1', 'f2', 'f3', 'f3c']), 'f3', 'f3c');
+  assert.deepStrictEqual(L3.groups.g1.members, ['f1', 'f2', 'f3', 'f3c']);
+});
+
+test('Restore from the Trash: back in its group at its place, by the layout or by the record when the layout lost it', () => {
+  const ids = ['fA', 'fB', 'f1', 'f2', 'f3'];
+  // Deleted here: the layout still lists f2, so it comes back where it stood.
+  const local = G.libPutBack(CH(), 'f2', { group: 'g1', name: 'Глава 1', index: 1 });
+  assert.deepStrictEqual(drawn(local, ids), [[null, ['fA', 'fB']], ['g1', ['f1', 'f2', 'f3']]]);
+  // The layout no longer lists it (taken whole from another computer): the record's group and index put it back.
+  const lost = { order: ['fA', 'fB'], groups: { g1: { name: 'Глава 1', members: ['f1', 'f3'] } }, groupOrder: ['g1'] };
+  assert.deepStrictEqual(drawn(G.libPutBack(lost, 'f2', { group: 'g1', name: 'Глава 1', index: 1 }), ids), [[null, ['fA', 'fB']], ['g1', ['f1', 'f2', 'f3']]]);
+  // Its group went with it: made again under its name.
+  const none = { order: ['fA', 'fB', 'f1', 'f3'], groups: {}, groupOrder: [] };
+  assert.deepStrictEqual(drawn(G.libPutBack(none, 'f2', { group: 'g1', name: 'Глава 1', index: 0 }), ids), [[null, ['fA', 'fB', 'f1', 'f3']], ['g1', ['f2']]]);
+});
+
+test('Restore of a fight another computer deleted: no place in its record, so where the layout lists it, else at the top of Ungrouped', () => {
+  const ids = ['fA', 'fB', 'f1', 'f2', 'f3'];
+  assert.deepStrictEqual(drawn(G.libPutBack(CH(), 'f2', undefined), ids), [[null, ['fA', 'fB']], ['g1', ['f1', 'f2', 'f3']]]);
+  const lost = { order: ['fA', 'fB'], groups: { g1: { name: 'Глава 1', members: ['f1', 'f3'] } }, groupOrder: ['g1'] };
+  assert.deepStrictEqual(drawn(G.libPutBack(lost, 'f2', undefined), ids), [[null, ['f2', 'fA', 'fB']], ['g1', ['f1', 'f3']]]);
 });

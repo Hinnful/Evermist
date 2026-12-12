@@ -229,7 +229,14 @@ async function syncLayoutText(lsKey) {
 // Another computer's record: the whole of it when its edit came later. Answers as syncMerge.apply does.
 async function syncLayoutAdopt(r, ctx) {
   const lsKey = r.key.slice(6);
-  const clean = { 'evermist.musicOrder': cleanMusicOrder, 'evermist.soundsLayout': cleanSoundsLayout, 'evermist.picturesLayout': cleanPicturesLayout }[lsKey];
+  const kind = {
+    [LIB_MUSIC_KEY]: [cleanMusicOrder, theirs => musicOrderAdopt(theirs)],
+    [LIB_SOUNDS_KEY]: [cleanSoundsLayout, (theirs, mine) => soundsLayoutAdopt(theirs, mine)],
+    [LIB_PICTURES_KEY]: [cleanPicturesLayout, theirs => picturesLayoutAdopt(theirs)],
+    [LIB_FIGHTS_KEY]: [cleanFightsLayout, theirs => fightsLayoutAdopt(theirs)],
+  }[lsKey];
+  if (!kind) return { skipped: 'kind' };
+  const clean = kind[0];
   let theirs;
   try { theirs = JSON.parse(r.text); } catch (_) { return { skipped: 'bad' }; }
   if (_SY_LAYOUT_FOLDER[lsKey] && theirs && typeof theirs === 'object') theirs = syLayoutIn(theirs, (await _syLayoutNames(lsKey)).byHash);
@@ -238,8 +245,6 @@ async function syncLayoutAdopt(r, ctx) {
   const mine = libParse(localStorage.getItem(lsKey), clean);
   if (!syLayoutTakes(mine, theirs)) return { applied: false };
   if (ctx.keep) await ctx.keep(r.key, localStorage.getItem(lsKey));
-  if (lsKey === 'evermist.musicOrder') musicOrderAdopt(theirs);
-  else if (lsKey === 'evermist.soundsLayout') await soundsLayoutAdopt(theirs, mine);
-  else picturesLayoutAdopt(theirs);
+  await kind[1](theirs, mine);
   return { applied: true };
 }

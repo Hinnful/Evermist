@@ -1,8 +1,8 @@
 'use strict';
 // libraryList.js — the parts Music, Sounds and Pictures share: the ⋯ menu on the item or heading under the pointer,
 // drag to reorder with a thin blue line, a hold over another item to make a group, a drop on a heading to join it,
-// the list scrolling near its edges, the name edited in place, and Ctrl+R. Each pane draws its own rows; this
-// module only reads the markup below and calls the pane back. The order rules are sceneGroups.js's.
+// the list scrolling near its edges, the name edited in place by a double-click or Ctrl+R. Each pane draws its own
+// rows; this module only reads the markup below and calls the pane back. The order rules are sceneGroups.js's.
 //
 // Markup: an item carries `data-lib-key` and holds `.lib-name` and a `.lib-more`; its section carries
 // `data-lib-group` ('' for Ungrouped) and holds a `.lib-gh` heading. Every name goes in as text, never markup.
@@ -19,9 +19,9 @@ let _llActive = null;    // the library pane in use: the last press landed insid
 // `o`: grid (tiles side by side), filtering(), scroller, redraw(), groups() [{ key, name }], and the pane's calls back:
 // rename(key), del(keys), moveTo(keys, group), move(keys, group, before), hold(keys, target), newGroup(keys), groupRename(gk),
 // ungroup(gk), fold(gk), and pane, its libraryPane, which turns on picking and Ctrl+Z; a player adds playing(key) and
-// stop(key), which put Stop first in a playing item's menu. A tree
-// of rows (the Notes window) passes its own rules instead of sections: menu(key) the ⋯ rows, canDrag(key), aim(drag,
-// over, zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
+// stop(key), which put Stop first in a playing item's menu; duplicate(key) puts Duplicate under Rename. A tree of rows
+// (the Notes window) passes its own rules instead of sections: menu(key) the ⋯ rows, canDrag(key), aim(drag, over,
+// zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
 // drop(drag, { key, zone }) with zone 'before', 'after', 'in' or 'hold'.
 function libraryList(root, o) {
   const list = { root, o, picked: new Set(), anchor: null };
@@ -35,6 +35,17 @@ function libraryList(root, o) {
     const more = e.target.closest('.lib-more');
     if (more) { e.stopPropagation(); _llOpenMenu(list, more); return; }
     const head = e.target.closest('.lib-gh');
+    const name = !o.menu && e.detail >= 2 && !e.target.closest('input') && e.target.closest('.lib-name');
+    // A double-click on a name renames, as Ctrl+R. Its second click plays, shows or folds nothing, and a heading's
+    // first click is folded back.
+    if (name && root.contains(name)) {
+      e.stopPropagation();
+      if (e.detail > 2) return;
+      const el = name.closest('[data-lib-key], .lib-gh');
+      if (head) o.fold(_llGroupOf(head));
+      if (el) _llRename(list, el);
+      return;
+    }
     if (head && !e.target.closest('input')) o.fold(_llGroupOf(head));
   }, true);
   root.addEventListener('mousedown', e => _llDown(list, e));
@@ -207,8 +218,10 @@ function _llSub(row, rows) {
   if (old) old.remove();
   const sub = _llMenuEl(rows, ' lib-sub');
   _llMenu.appendChild(sub);
-  const r = row.getBoundingClientRect();
-  placeSurface(sub, { x: r.left - 2, y: r.top - 5 }, { side: 'left' });
+  // Anchored on the whole menu's width, so a list with no room on its left (the fight column at the window's left
+  // edge) opens on the menu's right instead of over its own rows.
+  const r = row.getBoundingClientRect(), m = _llMenu.getBoundingClientRect();
+  placeSurface(sub, { left: m.left - 2, right: m.right + 2, top: r.top - 5, bottom: r.top - 5 }, { side: 'left' });
   motionShow(sub, 'menu', { from: row });
 }
 
@@ -249,7 +262,8 @@ function _llItemRows(list, item) {
     return rows.concat({ sep: true }, { label: 'New group…', run: () => o.newGroup(keys) });
   };
   const stop = o.playing && o.playing(key) ? [{ label: 'Stop', run: () => o.stop(key) }, { sep: true }] : [];
-  return stop.concat({ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, { label: 'Move to group', sub: move },
+  const dup = o.duplicate ? [{ label: 'Duplicate', run: () => { _llMark(list); o.duplicate(key); } }] : [];
+  return stop.concat({ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, dup, { label: 'Move to group', sub: move },
     { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => { libPickClear(list); o.del(keys); } });
 }
 
@@ -479,16 +493,15 @@ function libNewGroupBtn(add, onClick) {
   add.before(uiButton({ kind: 'icon', icon: 'folderPlus', title: t('New group'), cls: 'lib-newgroup', onClick }));
 }
 
-// A section: the heading (fold arrow, name, count, ⋯ unless it is Ungrouped) and a body the pane fills.
-function libSection(gk, name, count, shut) {
+// A section: the heading (fold arrow, name, ⋯ unless it is Ungrouped; no count) and a body the pane fills.
+function libSection(gk, name, shut) {
   const sec = document.createElement('div');
   sec.className = 'lib-sec' + (shut ? ' shut' : '');
   sec.dataset.libGroup = gk || '';
   const h = document.createElement('div');
   h.className = 'ui-row edge head lib-gh';
-  h.innerHTML = '<span class="car sm-chev"></span><span class="nm lib-name"></span><span class="mt c"></span><span class="sp"></span>';
+  h.innerHTML = '<span class="car sm-chev"></span><span class="nm lib-name"></span><span class="sp"></span>';
   h.querySelector('.lib-name').textContent = name;
-  h.querySelector('.c').textContent = String(count);
   if (gk) h.appendChild(libMoreBtn());
   const body = document.createElement('div');
   body.className = 'lib-body';

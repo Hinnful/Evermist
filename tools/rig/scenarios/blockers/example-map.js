@@ -12,7 +12,8 @@
 //   2. The animated Example Map opens with its 9 rooms, Guard Hall revealed, and the map plays.
 //   5. The floor plan's doors and lights and the example's 6 effects are on the map.
 //  16. The Bestiary lists Giant Spider and Mimic.
-//  24. The fight table opens on "Spider Hall", the only fight, with the party as allies before two Giant Spiders.
+//  24. The fight table opens on "Spider Hall", the only fight, lit in the fight column, with the party as allies before
+//      two Giant Spiders.
 //  18. Pictures holds the group "Example Map" with its 3 pictures.
 //  22. Music holds the group "Example Map" with its 3 loops; a click plays the first.
 //
@@ -86,23 +87,23 @@ function loadingSeen(rig, seen, words) {
   rig.check(!seen.under, '27: the map opened while the loading window was still up');
 }
 
-// The fight table opened from the rail: on the example's fight, its list, then the fight picked from that list: the
-// party as allies, then two spiders. `others` are the names the list holds besides it.
+// The fight table opened from the rail: on the example's fight, lit in the fight column, the column's list, then the
+// fight clicked there: the party as allies, then two spiders. `others` are the names the list holds besides it.
 async function fightRows(rig, dm, words, shot, others) {
   const u = user(dm);
   await u.click('#btn-combat');
   await lib.settle(dm, 'cbIsOpen()', 8000);
   // RED ON: before the party, the example's fight was added unopened beside the empty default
-  const title = await dm.evaluate(`document.querySelector('#cb-fightpick .nm').textContent.trim()`);
+  const title = await dm.evaluate(`document.getElementById('cf-title').textContent.trim()`);
   rig.check(title === words.fight, '24: the fight table opened on "' + title + '", not "' + words.fight + '"');
-  // The picker pressed once the table has come to rest, as the DM's eye waits for it.
+  // The column read once the table has come to rest, as the DM's eye waits for it.
   await lib.settle(dm, `!document.getElementById('cb-fight').getAnimations({ subtree: true }).length`, 3000);
-  await u.click('#cb-fightpick');
-  await lib.settle(dm, `!!document.querySelector('#cf-menu .cf-item')`, 5000);
-  const list = await dm.evaluate(`[...document.querySelectorAll('#cf-menu .cf-item .nm')].map(e => e.textContent.trim())`);
+  const col = await dm.evaluate(`({ list: [...document.querySelectorAll('#cf-list .cf-row .lib-name')].filter(e => e.checkVisibility()).map(e => e.textContent.trim()),
+    lit: [...document.querySelectorAll('#cf-list .cf-row.on .lib-name')].map(e => e.textContent.trim()) })`);
   const want = others.concat(words.fight);
-  rig.check(JSON.stringify(list) === JSON.stringify(want), '24: the fight list is ' + JSON.stringify(list) + ', not ' + JSON.stringify(want));
-  await u.click({ sel: '#cf-menu .nm', text: words.fight });
+  rig.check(JSON.stringify(col.list) === JSON.stringify(want), '24: the fight column lists ' + JSON.stringify(col.list) + ', not ' + JSON.stringify(want));
+  rig.check(JSON.stringify(col.lit) === JSON.stringify([words.fight]), '24: the fight column lights ' + JSON.stringify(col.lit) + ', not "' + words.fight + '"');
+  await u.click({ sel: '#cf-list .cf-row .lib-name', text: words.fight });
   const read = `[...document.querySelectorAll('#cb-list .cb-row')].map(r => ({ id: r.dataset.id, name: r.querySelector('[data-f=name]').value,
     ally: r.classList.contains('side-ally'), ac: r.querySelector('[data-f=ac]').value, max: (r.querySelector('.cb-cell.hp .max') || {}).textContent || '' }))`;
   await lib.settle(dm, `${read}.length === 6`, 8000);

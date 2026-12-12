@@ -82,7 +82,7 @@ stand-in rather than a better option.
 
 ### A combat helper on the DM's screen · `SETTLED` (2026-09-24)
 Everything a DM tracks in a fight, on the DM's screen and never on the Player's. The fight
-table is its first shape: a list of fights prepared ahead and run from one table, a row per
+table is its first shape: a list of fights, in groups, prepared ahead and run from one table, a row per
 creature with initiative, name, HP typed as a running sum, AC, conditions and attacks, and a stat
 block per creature. The table teaches itself: a Sort button, a dim "-12 damage" / "+5 healing" sample in
 the empty HP field of the first two enemy rows, AC editable in the row, and a side switch on hover. A fight belongs to no scene, so the same one opens wherever it happens, and a place can list it. It holds monsters

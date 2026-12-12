@@ -321,9 +321,10 @@ select.ui-field option::checkmark { width: 14px; text-align: center; font-size: 
 .ui-row.edge:is(.lib-join, .lib-merge) { border-radius: 6px; }
 /* Dragged, a row follows the pointer as a plate of its own. */
 .ui-row.lib-ghost { border-radius: 6px; background: var(--g-hover); }
-/* Head: a group's heading, the name bold and the count beside it in the name's size. */
-.ui-row.head { font-weight: 600; }
-.ui-row.head > .mt { font-size: 12px; translate: none; }
+/* Head: a group's heading, a section title's 14 bold over the rows' 12; a count beside it (the fight table's Defeated
+   line) in the name's size. */
+.ui-row.head { font-size: 14px; font-weight: 600; }
+.ui-row.head > .mt { font-size: 14px; font-weight: 400; translate: none; }
 /* Plate: a source in a field (a loaded file, a floor plan); a 24 button at its end stands 4 from the edge. */
 .ui-row.plate { background: var(--g-field); }
 .ui-row.plate:hover:not(:disabled, .still) { background: var(--g-hover); }

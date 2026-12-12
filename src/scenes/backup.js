@@ -166,7 +166,7 @@ async function doExport(selectedIds, opts) {
     // when nothing is loaded, and the zip then looks exactly as it always did.
     const moduleTextJson = typeof mtBackupPayload === 'function' ? mtBackupPayload() : null;
 
-    const combatJson = typeof cbBackupPayload === 'function' ? cbBackupPayload() : null;
+    const combatJson = typeof cbBackupPayload === 'function' ? cbBackupPayload(cbFightsBackupLayout()) : null;
     const sub = opts && opts.partial
       ? wpSubset(selectedIds, allScenes.map(s => ({ id: s.id, group: sanitizeGroupName(s.group) })), worldPlacesExport(), worldRoadsExport(), notesPlacesAll(), notesRoadsAll())
       : null;
@@ -221,16 +221,20 @@ async function adoptCombatFromZip(zipPath, say = messageDialog, remap) {
     return;
   }
   if (!json || typeof cbMergePayload !== 'function') return;
-  // A transfer's monster notes follow the maps and groups they name.
-  if (remap) {
-    try {
-      const d = JSON.parse(json);
+  let layout = null;
+  try {
+    const d = JSON.parse(json);
+    layout = d && d.fightsLayout;
+    // A transfer's monster notes follow the maps and groups they name.
+    if (remap) {
       for (const b of Object.values(d.blocks || {})) if (b && typeof b.notes === 'string') b.notes = remap(b.notes);
       json = JSON.stringify(d);
-    } catch (_) { /* cbMergePayload reports a file that does not parse */ }
-  }
+    }
+  } catch (_) { /* cbMergePayload reports a file that does not parse */ }
   const st = cbMergePayload(json);
   if (!st.ok) say({ title: 'Fight table not imported', message: t('The maps came in, but the fight table did not.') + '\n\n' + st.error });
+  // The merge keeps every fight's id, so the file's layout names the fights it added as they are here.
+  else cbFightsAdoptBackup(layout, st.added);
 }
 
 // Adopt the campaign's module text out of a restored zip. ⚠ Runs only AFTER every scene is saved

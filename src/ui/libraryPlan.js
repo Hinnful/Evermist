@@ -1,12 +1,11 @@
 'use strict';
-// libraryPlan.js — pure: what Music, Sounds and Pictures store of their order, names and groups, each key read back
-// through a cleaner, and the layout a library starts from when nothing is stored yet. The order rules themselves are
-// sceneGroups.js's. No DOM. Tested.
-//
+// libraryPlan.js — pure: what Music, Sounds, Pictures and the fights store of their order, names and groups, each key
+// read back through a cleaner, and where a library starts with nothing stored. The order rules are sceneGroups.js's.
 // evermist.musicOrder     { v, at, order:[file], labels:{file:name} } - the groups stay in evermist.musicGroups
 // evermist.soundsLayout   { v, at, order, groups:{ key:{ name?, members } }, groupOrder, labels, hidden:[file] }
 // evermist.picturesLayout { v, at, order:[id], groups:{ key:{ name, members } }, groupOrder }
-// ⚠ The previous release never reads these keys, so it shows file names, its own order and every built-in sound.
+// evermist.fightsLayout   the same shape over fight ids; the fights themselves stay in evermist.combatFights
+// ⚠ The previous release never reads these keys: it shows file names, every built-in sound, and every fight flat.
 
 const _LP = typeof libEmpty === 'function' ? { libEmpty, libSoundsSeed, libStored, libGroupNamed, sanitizeGroupName } : require('../scenes/sceneGroups.js');
 
@@ -15,6 +14,7 @@ const LIB_LABEL_MAX = 120;
 const LIB_MUSIC_KEY = 'evermist.musicOrder';
 const LIB_SOUNDS_KEY = 'evermist.soundsLayout';
 const LIB_PICTURES_KEY = 'evermist.picturesLayout';
+const LIB_FIGHTS_KEY = 'evermist.fightsLayout';
 const _LIB_BUILTIN_FILE = /^[a-z0-9-]+\.(mp3|ogg|wav)$/;
 
 // A name as the DM typed it: one line, trimmed, capped. Empty means "no name of its own".
@@ -76,6 +76,13 @@ function cleanPicturesLayout(raw) {
   return { v: LIB_V, at: _libNum(raw.at), order: _libKeys(raw.order, _libPicOk), groups: g.groups, groupOrder: g.groupOrder };
 }
 
+// A fight's id as the fight list keeps it; a fight missing from the layout is drawn at the top of Ungrouped.
+function cleanFightsLayout(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const g = _libGroups(raw, libKeyOk, () => true);
+  return { v: LIB_V, at: _libNum(raw.at), order: _libKeys(raw.order, libKeyOk), groups: g.groups, groupOrder: g.groupOrder };
+}
+
 // A stored key's text read back, or null when it is missing or unreadable.
 function libParse(text, clean) {
   if (typeof text !== 'string' || !text) return null;
@@ -106,10 +113,10 @@ function picturesSeed(pics) {
   return { v: LIB_V, at: 0, order: _libKeys(ids, _libPicOk), groups: Object.create(null), groupOrder: [] };
 }
 
-// ─── Pictures in a backup ────────────────────────────────────────────────────
+// ─── Pictures and fights in a backup ─────────────────────────────────────────
 
-// The layout trimmed to `ids`, the pictures a backup holds; a group left with none of them goes.
-function picturesLayoutFor(L, ids) {
+// The layout trimmed to `ids`, the pictures or fights a backup holds; a group left with none of them goes.
+function libLayoutFor(L, ids) {
   const keep = new Set(ids || []), out = { v: LIB_V, at: 0, order: [], groups: Object.create(null), groupOrder: [] };
   if (!L) return out;
   out.order = L.order.filter(k => keep.has(k));
@@ -120,10 +127,10 @@ function picturesLayoutFor(L, ids) {
   return out;
 }
 
-// The pictures `added` (new to this library) placed as the file's layout `theirs` places them; every other picture
-// stays where `mine` has it. A file's group is found here by key, then by name ignoring case, or made after the
-// groups that came before it in the file. A picture goes before the next one the file lists that is already there.
-function picturesLayoutMerge(mine, theirs, added) {
+// The items `added` (new to this library) placed as the file's layout `theirs` places them; every other item stays
+// where `mine` has it. A file's group is found here by key, then by name ignoring case, or made after the groups that
+// came before it in the file. An item goes before the next one the file lists that is already there.
+function libLayoutMerge(mine, theirs, added) {
   const out = { order: mine.order.slice(), groups: Object.create(null), groupOrder: mine.groupOrder.slice() };
   for (const gk of mine.groupOrder) out.groups[gk] = Object.assign({}, mine.groups[gk], { members: mine.groups[gk].members.slice() });
   if (!theirs) return out;
@@ -201,7 +208,7 @@ function musicFromLib(L) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { LIB_V, LIB_LABEL_MAX, LIB_MUSIC_KEY, LIB_SOUNDS_KEY, LIB_PICTURES_KEY, libLabelClean, libKeyOk,
-    cleanMusicOrder, cleanSoundsLayout, cleanPicturesLayout, libParse, musicOrderSeed, musicGroupsUpgrade, soundsSeedLayout,
-    picturesSeed, picturesLayoutFor, picturesLayoutMerge, libSameStored, libGroupKey, libRenamePlan, musicToLib, musicFromLib };
+  module.exports = { LIB_V, LIB_LABEL_MAX, LIB_MUSIC_KEY, LIB_SOUNDS_KEY, LIB_PICTURES_KEY, LIB_FIGHTS_KEY, libLabelClean, libKeyOk,
+    cleanMusicOrder, cleanSoundsLayout, cleanPicturesLayout, cleanFightsLayout, libParse, musicOrderSeed, musicGroupsUpgrade, soundsSeedLayout,
+    picturesSeed, libLayoutFor, libLayoutMerge, libSameStored, libGroupKey, libRenamePlan, musicToLib, musicFromLib };
 }

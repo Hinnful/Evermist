@@ -1,10 +1,10 @@
 'use strict';
-// combatHead.js — the fight table's header: the fight picker's slot, the search that adds a bestiary monster as an
-// enemy, Clean up and close (combatSort.js and initiativeTv.js put their buttons before close); and the bestiary
-// suggestions the search and a row's Name field share.
+// combatHead.js — the fight table's header: the fight column's button and the open fight's name (combatFights.js),
+// the search that adds a bestiary monster as an enemy, Clean up and close (combatSort.js and initiativeTv.js put their
+// buttons before close); and the bestiary suggestions the search and a row's Name field share.
 
 function cbHeadHtml() {
-  return `<div class="ui-whead tools cb-head" data-drag><span id="cb-fightslot"></span>
+  return `<div class="ui-whead tools cb-head" data-drag>${cbFightsHeadHtml()}
       <label class="ui-field sm-field cb-search">${uiIcon('search')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
       <span class="cb-sp"></span>
       <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span data-no-i18n></span></button>

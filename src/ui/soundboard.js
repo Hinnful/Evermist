@@ -185,7 +185,7 @@ function _sbRender() {
     const items = sec.items.filter(k => !q || soundLabel(k).toLocaleLowerCase().includes(q));
     if (q && !items.length) continue;
     if (!groups) { items.forEach(k => list.appendChild(_sbRow(k))); continue; }
-    const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), items.length, !q && _sbLp.shut(sec.key));
+    const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), !q && _sbLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     for (const k of items) el.querySelector('.lib-body').appendChild(_sbRow(k));
@@ -206,7 +206,8 @@ function _sbRow(key) {
   row.querySelector('.lib-name').textContent = name;
   row.append(libMoreBtn());
   row.insertAdjacentHTML('beforeend', '<span class="sb-bar"></span>');
-  row.addEventListener('click', () => _sbPlay({ file, name: soundLabel(key) }));
+  // A double-click's second click is a rename's, never a second copy.
+  row.addEventListener('click', e => { if (e.detail < 2) _sbPlay({ file, name: soundLabel(key) }); });
   return row;
 }
 

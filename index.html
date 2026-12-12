@@ -288,8 +288,16 @@
   <div class="nw-body">
     <div class="nw-tree" id="nw-tree">
       <div class="nw-tedge" id="nw-tedge" title="Drag to resize"></div>
+      <!-- The list's head, as every list's: the title, the group icon (notesTreeDrag.js puts it in) and New; the search under it. -->
+      <div class="nw-thead"><span class="ui-wtitle">Notes</span>
+        <button class="ui-btn dk-addb nw-newb" id="nw-new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button></div>
+      <div class="nw-find">
+        <div class="ui-field cp-field mu-filterfield">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="nw-find" type="text" spellcheck="false" placeholder="Find a note">
+        </div>
+      </div>
       <div class="nw-tl" id="nw-tl" tabindex="0"></div>
-      <button class="ui-btn nw-newb" id="nw-new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
     </div>
     <div class="nw-note np-body" id="np-body">
       <div class="nw-meta"><span class="nw-kind" id="nw-kind"></span></div>
@@ -543,7 +551,7 @@
         <!-- .cp-field's surface, not the inset pill: that one means "pick one of these". -->
         <div class="ui-field cp-field mu-filterfield">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
-          <input id="mu-filter" type="text" spellcheck="false" placeholder="Filter tracks">
+          <input id="mu-filter" type="text" spellcheck="false" placeholder="Find a track">
         </div>
       </div>
       <div class="dk-scroll"><div id="mu-list" class="mu-list" data-no-i18n></div></div>
@@ -575,7 +583,7 @@
       <div class="mu-toprow">
         <div class="ui-field cp-field mu-filterfield">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
-          <input id="sb-filter" type="text" spellcheck="false" placeholder="Filter sounds">
+          <input id="sb-filter" type="text" spellcheck="false" placeholder="Find a sound">
         </div>
       </div>
       <!-- Left click plays one more copy, right click stops the newest. soundboard.js. -->

@@ -188,11 +188,9 @@ function _muRenderList() {
   list.innerHTML = '';
   if (!_muTracks.length) {
     list.appendChild(libEmptyState(t('No music yet'), t('Add files, or add from YouTube.'), () => _muEl('btn-mu-add').click()));
-    _muRenderCount();
     return;
   }
   musicRenderSections(list, shown, !!(filter && filter.value.trim()));
-  _muRenderCount();
 }
 
 function _muRenderRow(list, track) {
@@ -225,15 +223,6 @@ function _muRenderRow(list, track) {
   // landmine that makes the Player buffer its own copy of a video map.
   row.addEventListener('click', () => { if (track.name !== _muPlaying) _muPlay(track); });
   list.appendChild(row);
-}
-
-// The placeholder carries the TOTAL, never the filtered count: it is invisible while the field
-// has text in it, which is exactly when a filtered count would be wanted.
-function _muRenderCount() {
-  const filter = _muEl('mu-filter');
-  if (!filter) return;
-  const total = _muTracks.length;
-  filter.placeholder = t.plural(total, 'Filter {n} track', 'Filter {n} tracks');
 }
 
 // ─── Playback ────────────────────────────────────────────────────────────────

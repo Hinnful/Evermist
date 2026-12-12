@@ -112,14 +112,27 @@ function notesTreePath(root, key) {
 }
 
 // The rows shown: the campaign, then each node with its kids when it is open. A section is always open and
-// takes no step of indent.
-function notesTreeRows(root, open) {
+// takes no step of indent. With a search (`query`), only the rows whose name holds it stay, with every group, map and
+// section above them opened whatever was folded; a section title and the campaign match nothing themselves.
+function notesTreeRows(root, open, query) {
+  const q = typeof query === 'string' ? query.trim().toLocaleLowerCase() : '';
+  const keep = q ? new Set() : null;
+  if (keep) {
+    const mark = n => {
+      let hit = n.kind !== 'section' && n.key !== 'campaign' && String(n.name || '').toLocaleLowerCase().includes(q);
+      for (const c of n.children) if (mark(c)) hit = true;
+      if (hit) keep.add(n);
+      return hit;
+    };
+    mark(root);
+  }
   const rows = [];
   const walk = (n, depth) => {
-    const isSec = n.kind === 'section';
-    const shown = isSec || n.key === 'campaign' || open.has(n.key);
-    rows.push({ node: n, depth, hasKids: n.children.length > 0, open: shown && n.children.length > 0 });
-    if (shown) for (const c of n.children) walk(c, n.key === 'campaign' || isSec ? 1 : depth + 1);
+    if (keep && !keep.has(n)) return;
+    const isSec = n.kind === 'section', kids = keep ? n.children.filter(c => keep.has(c)) : n.children;
+    const shown = !!keep || isSec || n.key === 'campaign' || open.has(n.key);
+    rows.push({ node: n, depth, hasKids: kids.length > 0, open: shown && kids.length > 0 });
+    if (shown) for (const c of kids) walk(c, n.key === 'campaign' || isSec ? 1 : depth + 1);
   };
   walk(root, 0);
   return rows;

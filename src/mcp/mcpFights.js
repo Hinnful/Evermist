@@ -1,6 +1,7 @@
 'use strict';
 // mcpFights.js — Claude's fight tools: create, read, edit and delete a fight. The fight the DM has open is the
-// one at the table, so it is never edited or deleted from here. Each change records how to put it back.
+// one at the table, so it is never edited or deleted from here. Each change records how to put it back. A fight's
+// group is its place in the fight column's layout (combatFights.js).
 
 function _mcpFightsShown() { cbSave(); cbRender(); cbFightsTitle(); }
 
@@ -11,6 +12,22 @@ function _mcpFight(name) {
   if (hits.length === 1) return { fight: hits[0] };
   if (!hits.length) return { error: 'No fight is called "' + (name || '') + '". list_campaign shows the fights.' };
   return { error: 'More than one fight is called "' + name + '". Rename one in Evermist first.' };
+}
+
+// Every fight in the column's order, with its group (null: none).
+function mcpFightsListed() {
+  const L = cbFightsLayout(), byId = new Map(cbState.fights.map(f => [f.id, f]));
+  return libSections(L, cbState.fights.map(f => f.id)).flatMap(s => s.items.map(id => ({ name: byId.get(id).name, group: s.key ? L.groups[s.key].name : null })));
+}
+
+// The fight into the group named `group` (made when missing, "" for none), as one step with the change it rides on.
+// Answers the layout to put back on undo, or an error.
+function _mcpFightGroup(id, group) {
+  if (group === undefined) return { was: null };
+  const was = cbFightsLayout(), r = mcpFightToGroup(was, id, group, cbFightsGroupKey());
+  if (r.error) return r;
+  cbFightsCommit(r.L);
+  return { was };
 }
 
 const _mcpMissing = missing => missing.map(x => x.name + (x.suggest && x.suggest.length ? ' (the bestiary has: ' + x.suggest.join(', ') + ')' : ''));
@@ -35,9 +52,11 @@ function _mcpCreateFight(args) {
   const built = mcpFightRows(cbState.blocks, args.monsters, cbState.nextId);
   const left = built.missing.length ? ' Left out, not in the bestiary: ' + _mcpMissing(built.missing).join('; ') + '.' : '';
   if (!built.rows.length) return _mcpNo('No fight was created: none of the monsters is in the bestiary.' + left);
+  if (args.group !== undefined && typeof args.group !== 'string') return _mcpNo('A group is a name, or "" for no group.');
   const fight = { id: combatFightId(), name, rows: built.rows };
   cbState.nextId = built.nextId;
   cbState.fights.push(fight);
+  _mcpFightGroup(fight.id, args.group);
   _mcpFightsShown();
   const made = mcpFightLeft(fight.name, fight.rows);
   // Row ids only grow on undo, or a row added since would share one with the next.
@@ -46,14 +65,14 @@ function _mcpCreateFight(args) {
     _mcpFightKeep(fight, made);
     cbState.fights = cbState.fights.filter(f => f.id !== fight.id);
     _mcpFightsShown();
-  }, 'Created the fight "' + name + '" with ' + built.rows.length + ' rows.' + left);
+  }, 'Created the fight "' + name + '" with ' + built.rows.length + ' rows' + (args.group ? ' in the group "' + mcpFightGroup(cbFightsLayout(), fight.id) + '"' : '') + '.' + left);
 }
 
 function _mcpReadFight(args) {
   const found = _mcpFight(args.name);
   if (found.error) return _mcpNo(found.error);
   const f = found.fight;
-  return _mcpOk({ name: f.name, openAtTheTable: f.id === cbState.openId,
+  return _mcpOk({ name: f.name, group: mcpFightGroup(cbFightsLayout(), f.id), openAtTheTable: f.id === cbState.openId,
     monsters: combatFightRows(cbState, f).map(mcpFightRowRead) });
 }
 
@@ -69,6 +88,9 @@ function _mcpEditFight(args) {
   }
   const newName = args.newName === undefined ? null : String(args.newName).trim();
   if (newName === '') return _mcpNo('A fight needs a name.');
+  if (args.group !== undefined && typeof args.group !== 'string') return _mcpNo('A group is a name, or "" for no group.');
+  if (_mcpOnlyGroup(args)) return _mcpMoveFight(f, args.group);
+  if (args.group !== undefined) return _mcpEditAndMove(f, args);
   const edit = mcpEditRows(cbState.blocks, open ? cbState.rows : (f.rows || []), args, cbState.nextId);
   if (open) return _mcpEditOpen(f, edit, newName);
   const details = mcpRowEdits(edit.rows, args.rows);
@@ -116,9 +138,7 @@ function _mcpDuplicateFight(args) {
   if (found.error) return _mcpNo(found.error);
   const newName = args.newName === undefined ? null : String(args.newName).trim();
   if (newName === '') return _mcpNo('A fight needs a name.');
-  const before = new Set(cbState.fights.map(f => f.id));
-  combatDuplicateFight(cbState, found.fight.id, combatFightId);
-  const copy = cbState.fights.find(f => !before.has(f.id));
+  const copy = cbDuplicateFight(found.fight.id);
   if (newName) copy.name = newName;
   _mcpFightsShown();
   const left = mcpFightLeft(copy.name, copy.rows);
@@ -159,6 +179,35 @@ async function _mcpFromTrash(id, name) {
 function _mcpBestiary(args) {
   const hits = combatSearchBlocks(cbState.blocks, args.query || '');
   return _mcpOk({ total: hits.length, monsters: hits.slice(0, 60).map(b => ({ name: b.name, cr: b.cr || null, source: b.source || null })) });
+}
+
+// Only a group named: the fight's rows are not touched, so the open fight may move too.
+function _mcpOnlyGroup(args) {
+  return args.group !== undefined && !['newName', 'remove', 'counts', 'sides', 'add', 'rows'].some(k => args[k] !== undefined);
+}
+
+// The rows changed as without a group, then the fight moved, both on that one step: its undo puts the group back first.
+function _mcpEditAndMove(f, args) {
+  const last = _mcpSteps[_mcpSteps.length - 1], res = _mcpEditFight(Object.assign({}, args, { group: undefined }));
+  const step = _mcpSteps[_mcpSteps.length - 1];
+  if (res.isError || step === last) return res;
+  const g = _mcpFightGroup(f.id, args.group), left = JSON.stringify(cbFightsLayout()), rows = step.undo;
+  step.undo = async () => {
+    if (JSON.stringify(cbFightsLayout()) === left) cbFightsCommit(g.was);
+    await rows();
+  };
+  const now = mcpFightGroup(cbFightsLayout(), f.id);
+  return _mcpOk(res.text + (now ? ' It is in the group "' + now + '".' : ' It is in no group.'));
+}
+
+function _mcpMoveFight(f, group) {
+  const g = _mcpFightGroup(f.id, group);
+  if (g.error) return _mcpNo(g.error);
+  const left = JSON.stringify(cbFightsLayout()), now = mcpFightGroup(cbFightsLayout(), f.id);
+  return mcpDone('moved the fight "' + f.name + '"', async () => {
+    if (JSON.stringify(cbFightsLayout()) !== left) throw Object.assign(new Error('Not undone: the fight list\'s order or groups changed since Claude\'s change, and undoing it would erase that too.'), { mcpKeep: true });
+    cbFightsCommit(g.was);
+  }, now ? 'Moved the fight "' + f.name + '" into the group "' + now + '".' : 'Moved the fight "' + f.name + '" out of its group.');
 }
 
 const MCP_FIGHTS_TOOLS = { create_fight: _mcpCreateFight, read_fight: _mcpReadFight, edit_fight: _mcpEditFight,

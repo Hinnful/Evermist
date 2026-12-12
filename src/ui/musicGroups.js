@@ -236,7 +236,7 @@ function musicRenderSections(list, shown, filtering) {
   for (const sec of sections) {
     const items = sec.items.filter(k => want.has(k));
     if (filtering && !items.length) continue;
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !filtering && _mgLp.shut(sec.key));
+    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), !filtering && _mgLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     for (const k of items) _muRenderRow(el.querySelector('.lib-body'), byName.get(k));

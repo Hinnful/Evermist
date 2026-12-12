@@ -50,10 +50,10 @@ clear. The toolbar stays centred on the window whatever either side does.
 
 **Music, Sounds and Pictures share one list pattern.** `libraryList.js` is the DOM (the ⋯ on the item under the pointer, drag
 with a blue line, hold over a middle to group, edge autoscroll, inline rename, Ctrl+R); `libraryPlan.js` is the pure part
-(the stored shapes and their cleaners); the order and group kernel is `sceneGroups.js`. Three local keys hold the result,
+(the stored shapes and their cleaners); the order and group kernel is `sceneGroups.js`. Four local keys hold the result,
 each a `local:` sync record (`syncIndex.js` LOCAL_KEYS, `syncMerge.js` KINDS; the whole record with the newer `at` wins):
 `evermist.musicOrder` (order and labels; the groups stay in `evermist.musicGroups`), `evermist.soundsLayout` (order, groups,
-labels, hidden built-ins) and `evermist.picturesLayout`. Locally they key by file name or picture id, and the synced form
+labels, hidden built-ins) `evermist.picturesLayout` and `evermist.fightsLayout` (the fights' order and groups; `evermist.combatFights` keeps its shape, and the layout rides in the backup as a field of `combat.json`, merged for added fights only; sync takes the later layout whole). Locally they key by file name or picture id, and the synced form
 keys music and own sounds by content hash. A rename is a label, never the file. A saved group holds items; a blank group lives only while the pane is open. Right-click opens the ⋯ menu. The hold to group is 300 ms and survives drift across 15-85% of the row; the empty Ungrouped target sits at the bottom.
 The previous release never reads these keys, so it shows file names and every built-in sound.
 

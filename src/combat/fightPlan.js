@@ -315,10 +315,10 @@ function combatEditsFrom(combatEdits, listEdits) {
 }
 
 // A backup's combat.json: the old shape at the top, so an older build restores the open fight, and
-// every fight beside it.
-function combatBackupData(st) {
+// every fight beside it. `layout`, the fight list's order and groups, rides as a field the previous release ignores.
+function combatBackupData(st, layout) {
   const p = combatSavedParts(st);
-  return Object.assign({}, p.combat, p.fights);
+  return Object.assign({}, p.combat, p.fights, layout ? { fightsLayout: layout } : {});
 }
 
 if (typeof module !== 'undefined' && module.exports) {

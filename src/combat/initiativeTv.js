@@ -41,7 +41,7 @@ function initiativeTvFight() { return _itvFight; }
 // read on a clock while the fight is started and sent only when they change.
 function initiativeTvSet(on) {
   _itvFight = on ? cbState.openId : null;
-  initiativeTvButton();
+  cbFightsTitle();   // the button, and «On TV» in the fight column
   clearInterval(_itvTimer);
   _itvTimer = _itvFight ? setInterval(_itvTick, ITV_POLL_MS) : 0;
   initiativeTvResend();

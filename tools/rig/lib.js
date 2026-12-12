@@ -466,6 +466,34 @@ async function alignSweep(session, rootSel) {
   return session.evaluate('__rigAlignSweep(' + JSON.stringify(rootSel || null) + ', ' + JSON.stringify(BOX_ITEMS) + ')');
 }
 
+// design-system.md, "Each level is a visible step": every visible list group heading (`.ui-row.head`) under `rootSel`
+// stands at least 2px over the rows of its section, by the computed size of its name against each row's name. A
+// section is the heading's `.lib-sec` body (a library's items, a Pictures tile's name included), else the rows that
+// follow the heading up to the next one. Resolves with { measured, faults }.
+async function headingSweep(session, rootSel) {
+  return session.evaluate(`(() => {
+    const roots = ${JSON.stringify(rootSel || null)} ? [...document.querySelectorAll(${JSON.stringify(rootSel || '')})] : [document.body];
+    const heads = [...new Set(roots.flatMap((r) => [...(r.matches('.ui-row.head') ? [r] : []), ...r.querySelectorAll('.ui-row.head')]))]
+      .filter((h) => h.checkVisibility());
+    const size = (el) => parseFloat(getComputedStyle(el.querySelector('.lib-name, .nm') || el).fontSize);
+    const faults = [];
+    let measured = 0;
+    for (const h of heads) {
+      const sec = h.parentElement && h.parentElement.matches('.lib-sec') ? h.parentElement : null;
+      let rows = [];
+      if (sec) rows = [...sec.querySelectorAll('.lib-body [data-lib-key], .lib-body .ui-row:not(.head)')];
+      else for (let e = h.nextElementSibling; e && !e.matches('.ui-row.head'); e = e.nextElementSibling) if (e.matches('.ui-row')) rows.push(e);
+      rows = rows.filter((r) => r.checkVisibility());
+      if (!rows.length) continue;
+      measured++;
+      const hs = size(h), rs = Math.max(...rows.map(size));
+      if (hs - rs < 2) faults.push('group heading "' + (h.textContent || '').trim().slice(0, 40) + '" is ' + hs + 'px over ' + rs +
+        'px rows: a title is at least 2px larger than what sits under it');
+    }
+    return { measured, faults };
+  })()`);
+}
+
 // The eye's own check: each row alignSweep found, shot at 4 device pixels per CSS pixel and measured on its ink
 // (ink.js) with the swept roots moved down by a layout offset at each fraction of OFFSETS, so the judgment is the same
 // wherever the window lands. A row whose mean lies within 1/N of a limit is read again at the fractions in between,
@@ -753,4 +781,4 @@ async function calloutSweep(session) {
   return { measured: boxes.length, faults };
 }
 
-module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };
+module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, headingSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };

@@ -1,4 +1,4 @@
-/* combat.css — the fight table and its fight picker, the bestiary window, and the stat block editor they share. */
+/* combat.css — the fight table and its fight column, the bestiary window, and the stat block editor they share. */
 
   body.player-mode .cb-panel, body.pane-mode .cb-panel { display: none !important; }
 
@@ -13,27 +13,33 @@
   .cb-panel input, .cb-panel [contenteditable] { user-select: text; }
   /* The columns decide the panel's width, so a wider column widens it; the header's own width is its floor, and
      Attacks takes whatever the header leaves over. The rows add nothing to the width themselves. */
-  #cb-fight {
-    width: max-content; outline: none;
-    /* + 2px: the panel's own 1px border, which border-box counts inside min-width. */
-    min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px) + 2px);
-  }
+  /* The fight column on the left, the table on the right; the window is as wide as the two. */
+  #cb-fight { width: max-content; outline: none; flex-direction: row; }
+  .cb-main { position: relative; flex: none; min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px)); }
   #cb-fight .cb-colhdr, #cb-list { contain: inline-size; }
 
   /* One header row (combatHead.js), the window header (.ui-whead.tools): the picker, a fixed search, the actions pushed
      right; moved by a drag. */
   .cb-head { cursor: var(--cur-move); }
 
-  /* ===== The fight picker (combatFights.js) ===== */
-  #cf-menu { position: fixed; z-index: 200; zoom: var(--ui-zoom, 1.2); width: 320px; overflow: hidden; }
-  .cf-list { max-height: 360px; overflow-y: auto; }
-  /* Rename in place: the name plate's edit ring. */
-  #cb-fightpick .nm.editing, .cf-item .nm.editing {
-    overflow: visible; text-overflow: clip; outline: none; border-radius: var(--plate-radius);
-    box-shadow: inset 0 0 0 1.5px var(--plate-edit-ring);
-    padding: 1px 3px; cursor: var(--cur-text); user-select: text; background: var(--plate-edit-bg);
-  }
-  /* The started fight, whichever fight is open: its turn order is the one on the TV. */
+  /* ===== The fight column (combatFights.js): the shared list's head, search and rows, as the Notes tree's =====
+     Its own size never sets the window's height: it takes the table's, and the window is never under 400 tall with
+     it shown, so a short fight still leaves room for the list. */
+  .cf-col { position: relative; flex: none; contain: size; display: flex; flex-direction: column; border-right: 1px solid var(--g-line); }
+  .cf-col[hidden] { display: none; }
+  #cb-fight.cf-on { min-height: 400px; }
+  .cf-head { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 8px 6px 0 12px; }
+  .cf-head .ui-wtitle { flex: 1; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+  .cf-head > .ui-btn { flex: none; }
+  .cf-findrow { flex: none; display: flex; padding: 6px 6px 2px; }
+  .cf-findrow .mu-filterfield { flex: 1; }
+  .cf-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px 8px; position: relative; }
+  .cf-none { padding: 8px 6px; color: var(--g-dim); }
+  .cf-edge { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
+  .cf-edge:hover, .cf-edge.drag { background: var(--b-tint); }
+  .cf-row .cf-tv, .lib-gh .cf-tv { flex: none; margin-left: 6px; }
+  /* The window's title: the open fight's name. */
+  .cb-head .cf-title { flex: 0 1 auto; min-width: 0; max-width: 220px; margin-left: 6px; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
 
   /* ===== The table: a spreadsheet grid, edge to edge inside the panel ===== */
   /* Attacks has no floor of its own here: #cb-fight's min-width holds it, and a floor would push the rows past the
@@ -328,8 +334,6 @@
 
   /* ── Fight table and stat block: chrome ── */
   .cb-panel { border: 1px solid var(--g-line); box-shadow: var(--win-shadow); }
-  #cb-fightslot { flex: none; display: flex; min-width: 0; }
-  #cb-fightpick { max-width: 220px; min-width: 0; }
   .cb-head .sm-field { width: 200px; flex: none; margin-left: 2px; box-sizing: border-box; }
   .cb-head .cb-sp { flex: 1; }
   #cb-clean[hidden] { display: none; }

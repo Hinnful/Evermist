@@ -99,7 +99,7 @@ function searchPick(row) {
   else if (e.kind === 'campaign') _srCampaign();
   else if (e.kind === 'monster') neOpen(e.key, { kind: 'monster', id: e.id });
   else if (neIsEntryKind(e.kind)) notesShow({ kind: 'entry', id: e.id });
-  else if (e.kind === 'fight') { cbSetOpen(true); _cfSwitch(e.id); }
+  else if (e.kind === 'fight') { cbSetOpen(true); cbShowFight(e.id); }
   else if (e.kind === 'music') { dockOpen('music'); musicPickTrack(e.id); }
   else if (e.kind === 'sound') { dockOpen('sounds'); soundsPickSound(e.id); }
   else if (e.kind === 'picture') { dockOpen('gallery'); galleryPickPicture(e.id); }

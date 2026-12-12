@@ -279,7 +279,7 @@ const syncMerge = (() => {
       // Sent for the previous release, which reads it beside the note; this one takes the time with the note.
       { key: NOTES_CAMPAIGN_AT_KEY, text: _stored(NOTES_CAMPAIGN_AT_KEY), adopt: () => ({ applied: false }) },
       { key: MT_KEY, text: _stored(MT_KEY), adopt: _moduleText },
-      layout(LIB_MUSIC_KEY), layout(LIB_SOUNDS_KEY), layout(LIB_PICTURES_KEY),
+      layout(LIB_MUSIC_KEY), layout(LIB_SOUNDS_KEY), layout(LIB_PICTURES_KEY), layout(LIB_FIGHTS_KEY),
       { key: NOTES_ORDER_KEY, text: _stored(NOTES_ORDER_KEY), adopt: _notesOrder },
     ];
     return _rows;

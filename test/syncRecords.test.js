@@ -12,7 +12,7 @@ const O = require('../src/notes/notesOrderPlan.js');
 const KEYS = {
   CB_KEY: 'evermist.combat', CB_FIGHTS_KEY: 'evermist.combatFights', NOTES_ENTRIES_KEY: 'evermist.notesEntries',
   NOTES_CAMPAIGN_KEY: 'evermist.campaignNotes', NOTES_CAMPAIGN_AT_KEY: 'evermist.campaignNotesAt', MT_KEY: 'evermist.moduleText',
-  LIB_MUSIC_KEY: L.LIB_MUSIC_KEY, LIB_SOUNDS_KEY: L.LIB_SOUNDS_KEY, LIB_PICTURES_KEY: L.LIB_PICTURES_KEY, NOTES_ORDER_KEY: O.NOTES_ORDER_KEY,
+  LIB_MUSIC_KEY: L.LIB_MUSIC_KEY, LIB_SOUNDS_KEY: L.LIB_SOUNDS_KEY, LIB_PICTURES_KEY: L.LIB_PICTURES_KEY, LIB_FIGHTS_KEY: L.LIB_FIGHTS_KEY, NOTES_ORDER_KEY: O.NOTES_ORDER_KEY,
   NOTES_PLACES_KEY: 'evermist.placeNotes', NOTES_ROADS_KEY: 'evermist.roadNotes', WM_SHAPES_KEY: 'evermist.placeShapes',
   WR_KEY: 'evermist.worldRoads', WPT_KEY: 'evermist.worldParty', MX_GROUP_UIDS_KEY: 'evermist.groupUids',
   WM_GONE_KEY: 'evermist.gonePlaces', WR_GONE_KEY: 'evermist.goneRoads', GA_GONE_KEY: 'evermist.gonePictures',

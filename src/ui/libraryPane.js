@@ -15,11 +15,11 @@ function libAskMerge(next, old, onYes, text) {
   });
 }
 
-// The blank group goes when the pane shuts, and another computer's layout is taken whole. `c`: pane (its
-// dock name), root() the list, lib() the layout as drawn, nameOf(gk), get() and put(L) the stored layout,
-// save(edited), render(), seed() for a first commit with nothing stored, shutKey for what is folded. Music, whose
-// group keys are their names and whose layout is two stores, adds keyOf(name), commit(L), rename(gk, name),
-// merge(gk, into), dropBlank(), mergeText(next, old), and shut() with shutSave() in place of shutKey.
+// The blank group goes when the pane shuts, and another computer's layout is taken whole. `c`: pane (its dock
+// name; none for a free window's list), root() the list, lib() the layout as drawn, nameOf(gk), get() and put(L) the
+// stored layout, save(edited), render(), seed() for a first commit with nothing stored, shutKey for what is folded.
+// Music, whose group keys are their names and whose layout is two stores, adds keyOf(name), commit(L), rename(gk,
+// name), merge(gk, into), dropBlank(), mergeText(next, old), and shut() with shutSave() in place of shutKey.
 function libraryPane(c) {
   let shut = null;
   const shutNow = () => {
@@ -107,8 +107,9 @@ function libraryPane(c) {
     Object.assign(L, { order: S.order, groups: S.groups, groupOrder: S.groupOrder });
     c.render();
   });
-  // A blank group lives only while its pane is open.
-  document.addEventListener('dockpane', e => { if (e.detail !== c.pane) dropBlank(); });
+  // A blank group lives only while its dock pane is open. A free window's list (no `pane`) calls dropBlank as it shuts.
+  if (c.pane) document.addEventListener('dockpane', e => { if (e.detail !== c.pane) dropBlank(); });
+  p.dropBlank = dropBlank;
   return p;
 }
 

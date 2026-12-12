@@ -368,6 +368,26 @@ const WHY = {
   motion: 'a transition or animation rides the --m-* tokens, is the hover colour at 120ms, plays a Loop keyframe or sits on an Exempt selector (design-system.md, "Motion")',
 };
 
+// A list's group heading stands at least 2px over its rows (design-system.md, "Each level is a visible step"): the size
+// components.css gives `.ui-row.head` and the List group heading's Type cell, each against the rows' own `.ui-row` size.
+function headingStepFaults(css, type = LISTS.atoms.find((a) => a.sel === '.ui-row.head')?.type) {
+  const rules = parseCss(css.replace(/\/\*[\s\S]*?\*\//g, ''), 'components.css');
+  const sizeOf = (sel) => {
+    let n = null;
+    for (const r of rules) if (r.sels.includes(sel)) for (const d of r.decls) {
+      const v = (d.prop === 'font-size' || d.prop === 'font') && fontPx(d.prop, d.value);
+      if (v) n = parseFloat(v);
+    }
+    return n;
+  };
+  const row = sizeOf('.ui-row'), head = sizeOf('.ui-row.head') ?? row;
+  if (row === null) return ['components.css gives .ui-row no type size'];
+  const faults = [];
+  if (head - row < 2) faults.push('.ui-row.head is ' + head + 'px over ' + row + 'px rows');
+  if (type === undefined || type - row < 2) faults.push('the List group heading\'s Type cell is ' + type + ' over ' + row + 'px rows');
+  return faults;
+}
+
 // Counts held against the frozen allowance: no growth, no slack, no stale entry.
 function ratchet(rule, found, where, allowed = ALLOW[rule] || {}) {
   const faults = [];
@@ -466,6 +486,11 @@ describe('design system: stylesheets', () => {
   it('moves script code only through motion.js', () => {
     assert.deepEqual(motionInScripts(path.join(ROOT, 'src')), [],
       'open or close a surface with motionShow / motionHide (motion.js), never .animate() or style.transition / style.animation');
+  });
+
+  it('steps a list group heading at least 2px over its rows', () => {
+    assert.deepEqual(headingStepFaults(fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8')), [],
+      'a title is at least 2px larger than what sits under it, never only bolder: .ui-row.head over .ui-row');
   });
 
   it('meets each contrast pair in .claude/rules/design-system.md', () => {
@@ -585,6 +610,13 @@ describe('design system: the scan bites', () => {
     fs.writeFileSync(path.join(js, 'ui', 'motion.js'), 'el.animate([], 1);');
     fs.writeFileSync(path.join(js, 'ui', 'x.js'), 'el.animate([], 1);\nel.style.transition = "none";\nel.style.opacity = 1;');
     assert.equal(motionInScripts(js).length, 2);
+  });
+  it('fails a group heading under 2px over its rows, in the CSS or the Type cell', () => {
+    const rows = '.ui-row { font: 500 12px/16px system-ui; }';
+    assert.equal(headingStepFaults(rows + ' .ui-row.head { font-weight: 600; }', 14).length, 1);
+    assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 13px; }', 14).length, 1);
+    assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 12).length, 1);
+    assert.deepEqual(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 14), []);
   });
   it('fails a pair under its threshold and an allowance that now passes', () => {
     const map = { '--g-bg': '#1e1e21', '--g-dim': '#8b9099', '--g-text': '#e4e6ea' };

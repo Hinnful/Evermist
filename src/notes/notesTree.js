@@ -26,6 +26,7 @@ let _ntUndoSteps = [];       // the tree's drops, newest last: { lists: [{ key, 
 let _ntReadStarted = false;
 
 const _ntList = () => document.getElementById('nw-tl');
+const _ntQuery = () => document.getElementById('nw-find').value;
 
 function _ntGroupNames() {
   const known = knownGroupNames();
@@ -85,11 +86,12 @@ function ntSync(selKey) {
     const root = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
     for (const n of notesTreePath(root, selKey)) if (n.kind !== 'section') _ntOpen.add(n.key);
   }
-  const sig = _ntStamp() + '|' + [..._ntOpen].join('\u0001') + '|' + _ntSel + '|' + _ntCur + '|' + t('Room {n}', { n: 0 });
+  const sig = _ntStamp() + '|' + [..._ntOpen].join('\u0001') + '|' + _ntSel + '|' + _ntCur + '|' + t('Room {n}', { n: 0 }) + '|' + _ntQuery() + '|' + ntBlankSig();
   // ⚠ NEVER REDRAWN UNDER A DRAG: the dragged row would go; the redraw it skipped runs at the drop.
   if (sig === _ntSig || _ntRenaming || libHold(_ntList())) return;
   _ntSig = sig;
   _ntRoot = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
+  ntBlankInto(_ntRoot);
   _ntDraw();
   _ntNewLabel();
 }
@@ -109,7 +111,8 @@ function _ntIcon(kind) {
 function _ntRow(r) {
   const n = r.node, sec = n.kind === 'section';
   const row = document.createElement('div');
-  row.className = 'ui-row tree nw-row' + (sec ? ' still sec' : '') + (n.key === _ntSel ? ' on' : '') + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : '');
+  // A section's title and a Notes group's name are headings (.head), 14 over the rows' 12.
+  row.className = 'ui-row tree nw-row' + (sec ? ' still sec head' : n.kind === 'ngroup' ? ' head' : '') + (n.key === _ntSel ? ' on' : '') + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : '');
   row.dataset.key = n.key;
   row.dataset.libKey = n.key;
   row.style.setProperty('--depth', sec ? 0 : r.depth);
@@ -142,7 +145,7 @@ function _ntRow(r) {
 
 function _ntDraw() {
   const list = _ntList(), top = list.scrollTop;
-  _ntRows = notesTreeRows(_ntRoot, _ntOpen);
+  _ntRows = notesTreeRows(_ntRoot, _ntOpen, _ntQuery());
   list.textContent = '';
   for (const r of _ntRows) list.appendChild(_ntRow(r));
   list.scrollTop = top;
@@ -153,6 +156,7 @@ function _ntDraw() {
 function _ntNewLabel() {
   const n = _ntNode(_ntSel);
   document.querySelector('#nw-new > span').textContent = n && neIsEntryKind(n.kind) ? t(neKind(n.kind).make) : t('+ New').replace(/^\+\s*/, '');
+  ntGroupBtnSync();
 }
 
 // ─── Where a click goes ──────────────────────────────────────────────────────
@@ -448,6 +452,15 @@ function ntInit() {
     const key = row.dataset.key;
     if (e.target.closest('[data-add]')) { _ntNewFromRow(key); return; }
     if (e.target.closest('[data-tog]')) { if (_ntOpen.has(key)) _ntOpen.delete(key); else _ntOpen.add(key); _ntSig = ''; ntSync(_ntSel); return; }
+    // A double-click on a name renames, as Ctrl+R: the first click has opened the row already, and a group's fold
+    // from it is taken back.
+    if (e.detail >= 2 && e.target.closest('.nw-tn')) {
+      const n = _ntNode(key);
+      if (e.detail > 2 || !n) return;
+      if (n.kind === 'ngroup') { if (_ntOpen.has(key)) _ntOpen.delete(key); else _ntOpen.add(key); }
+      ntRenameStart(n);
+      return;
+    }
     ntGoKey(key);
   });
   list.addEventListener('contextmenu', e => {
@@ -462,6 +475,8 @@ function ntInit() {
     rename: key => ntRenameStartKey(key), canDrag: ntCanDrag, aim: ntDragAim, drop: ntDragDrop,
   });
   document.getElementById('nw-new').addEventListener('click', ntNewHere);
+  libNewGroupBtn(document.getElementById('nw-new'), ntBlankGroupMake);
+  document.getElementById('nw-find').addEventListener('input', () => { _ntSig = ''; ntSync(_ntSel); });
   window.addEventListener('mousedown', e => { if (_ntMenu && !_ntMenu.contains(e.target)) ntCloseMenu(); }, true);
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && _ntMenu) { ntCloseMenu(); e.stopImmediatePropagation(); } }, true);
 }

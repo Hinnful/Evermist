@@ -356,8 +356,8 @@ slider** (`.cp-slider`'s markup, never a styled native range).
 - **Sounds open on their volume slider and a card** naming what plays, with a round stop-all button (grey when
   nothing plays), then the rows. Left click plays one more copy; right click opens its ⋯ menu, whose first row stops it while it plays; ×N and the draining bar stay.
 - **One list pattern for Music, Sounds and Pictures** (`libraryList.js`): a "+ Add" word button in the header (never a bare +);
-  a ⋯ on the item under the pointer holds Rename, Move to group, Delete; Ctrl+R renames, F2 does not; drag reorders with a blue
-  line and a hold over another's middle groups the two; a group's ⋯ holds Rename and Ungroup. A folder-plus button in the header makes an empty group
+  a ⋯ on the item under the pointer holds Rename, Move to group, Delete; Ctrl+R or a double-click renames in every list (a double-click in Sounds plays one copy), F2 does not; drag reorders with a blue
+  line and a hold over another's middle groups the two; a group's ⋯ holds Rename and Ungroup. List anatomy: head = title, a New group icon, a "+ New ..."/"+ Add" word button; under it a "Find a ..." search in every list (Notes too); group headings 14 bold over 12 rows (always at least 2px larger than the rows), no count; ⋯ on hover on every list row with a right-click menu (map shapes, Campaign cards and tables are not lists); the fight list is the same list in a column. A folder-plus button in the header makes an empty group
   at the top with its name open, and Move to group ends with "New group..."; an empty group lives only while the pane is open and is
   never saved. **Right-click on an item or group heading opens its ⋯ menu**; a playing item's menu starts with Stop. Help (`?`) holds the
   version, Licences and What's new in a footer strip; About is not in Settings. A rename changes the shown name, never the file.

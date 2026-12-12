@@ -102,7 +102,9 @@ function _hintNear(rectOf, side) {
     const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2, vert = side === 'above' || side === 'below';
     // On its side of the box, on the other when there is no room, its arrow on the side it took.
     const p = placePlan(a, { width: W, height: H }, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, { side, gap: 12, align: 'center' });
-    const x = p.left, y = p.top;
+    // A box too wide for either side (a Campaign card the camera flies into) gets a capped width the toast cannot
+    // take, so it stays inside the window instead, over the box.
+    const x = Math.max(8, Math.min(innerWidth - 8 - W, p.left)), y = Math.max(8, Math.min(innerHeight - 8 - H, p.top));
     el.classList.remove('hc-above', 'hc-below', 'hc-right', 'hc-left');
     el.classList.add('hintcall-at', 'hc-' + p.side);
     el.style.left = x / z + 'px';

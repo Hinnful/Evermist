@@ -92,16 +92,21 @@ other computers by content hash and Windows cannot refuse it. Pictures keep thei
 kernel is `sceneGroups.js`, the DOM in `libraryList.js`, the stored shapes in `libraryPlan.js`. **Reverses** "The DM adds
 their own sounds" (built-ins fixed, no sound groups, rename by file name) and "A left click adds a copy, a right click stops
 the newest" (no stop-all). **Out:** dragging between panes, sort buttons.
+**Amended 2026-12-12** by "One list for the whole app": no group count, double-click renames, Notes and the fights join.
 
 ### Right-click opens the ⋯ menu in Music, Sounds and Pictures · `SETTLED` (2026-12-03; reverses "In Music and Sounds the right-click stops, so the menu lives in ⋯ only")
 Right-click on an item or a group heading opens the same menu as its ⋯; a playing item's menu starts with Stop, so stopping is
 one click further but the menu is where a DM looks first. The earlier reasoning (no menu competing with stop) is dropped.
 
 ### New groups come from a header button and Move to group · `SETTLED` (2026-12-03; amends "Music, Sounds and Pictures share one list pattern")
+**Amended 2026-12-12** by "One list for the whole app".
 A folder-plus icon button in the pane's header makes an empty group at the top with its name open; ⋯ → Move to group ends with
 "New group...". An empty group stays only while the pane is open and is never saved, so "a group exists only while it holds items"
 still holds for what is stored. **Rejected:** a row in the Add menu (one more click to add files), a "+ New group" row at the end
 of the list (out of reach in a long list), a word button "Group" (truncates the pane title).
+
+### One list for the whole app · `SETTLED` (2026-12-12; amends "Music, Sounds and Pictures share one list pattern" and "New groups come from a header button and Move to group")
+Notes and the fight list join the pattern. Head: the list's title, the New group icon, a "+ New ..."/"+ Add" word button; under it a search in every list, worded "Find a ..." (Notes gains one); group headings 14 bold over 12 rows, and a group count is dropped everywhere; a ⋯ on hover on every list row with a right-click menu (map shapes, Campaign cards and tables are not lists); a double-click renames in every list, even where the first click plays (a double-click in Sounds plays one copy). **Rule, always:** a group heading is at least 2px larger than its rows, held by `designSystem.test.js` and `board-check`; it recurred because the heading was a variant of the row with no Type cell and every board copied the component. Notes: New moves from the tree's foot to its head ("+ Новая", group icon, "Найти заметку"); the tree is never narrower than 240 (at 200 a wider font squeezed the head's buttons); the group icon works only while a map, room or road is shown (a Notes group holds rooms or roads), greyed with a tooltip otherwise. **Bugs fixed on the way:** the Sounds card changed height when a sound started and the list jumped 17px; Move to group's list opened over its own menu (now anchored on the whole menu); the Notes drop line reached past the rows' rounded corners; the faction flag icon sat 0.3-0.47px low.
 
 ### Dragging to group failed because the target moved the rows · `SETTLED` (2026-12-03)
 On drag start the empty Ungrouped drop target appeared at the top and pushed every row down, so the aimed hold landed elsewhere and

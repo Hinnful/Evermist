@@ -24,7 +24,7 @@ function _mcpList() {
     places: _mcpPlaceNames().map(name => ({ name, hasNotes: !!notesPlaceGet(name), bounds: _mcpBounds(name), scenes: allScenes.filter(s => placeOf(s) === name).map(s => s.name) })),
     scenesWithoutPlace: allScenes.filter(s => !placeOf(s)).map(s => s.name),
     roads: worldRoadRecords().map(r => ({ name: r.name, from: _mcpEnd(r.ends[0]), to: _mcpEnd(r.ends[1]), hasNotes: !!notesRoadGet(r.uid), scenes: _mcpRoadMaps(r) })),
-    fights: cbState.fights.map(f => f.name),
+    fights: mcpFightsListed(),
     bestiaryMonsters: Object.keys(cbState.blocks).length,
   });
 }

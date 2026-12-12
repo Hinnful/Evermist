@@ -77,13 +77,13 @@ function _cbLoad() {
   if (read) bpPruneEntrySpent(cbState.blocks);   // never on a save that failed to read
 }
 
-// Null when there is nothing to carry, and the zip then looks exactly as it always did.
-function cbBackupPayload() {
+// Null when there is nothing to carry, and the zip then looks exactly as it always did. Only a backup passes `layout`.
+function cbBackupPayload(layout) {
   const empty = cbState.fights.every(f => !combatFightRows(cbState, f).length);
   // A deletion is something to carry too, or deleting the last fight never leaves this computer.
   const gone = cbState.edits && (cbState.edits.goneFights || cbState.edits.goneBlocks);
   if (empty && cbState.fights.length < 2 && !Object.keys(cbState.blocks).length && !gone) return null;
-  return JSON.stringify(combatBackupData(cbState));
+  return JSON.stringify(combatBackupData(cbState, layout));
 }
 
 function cbMergePayload(json) {
@@ -96,7 +96,7 @@ function cbMergePayload(json) {
   cbSave();
   cbRender();
   cbFightsTitle();
-  return { ok: true };
+  return { ok: true, added: cbState.fights.map(f => f.id).filter(id => !was.fights.some(f => f.id === id)) };
 }
 // ── Row edits ────────────────────────────────────────────────────────────────
 
@@ -248,9 +248,7 @@ function _cbDragPanel(el, e) {
   const move = m => (el.id === 'cb-fight' ? _cbClampFight : cbClampPanel)(el, m.clientX / z - sx, m.clientY / z - sy);
   const up = () => {
     window.removeEventListener('mousemove', move);
-    if (el.id === 'cb-fight') {
-      try { localStorage.setItem(CB_POS_KEY, JSON.stringify({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) })); } catch (_) {}
-    }
+    if (el.id === 'cb-fight') cbSavePos({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) });
   };
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', up, { once: true });
@@ -452,21 +450,30 @@ function _cbClampFight(el, left, top) {
   _cbFitList(el);
 }
 
+// The window's place, and the fight column's width and whether it is hidden (combatFights.js). The previous release
+// reads only left and top.
+function cbPos() {
+  try { const pos = JSON.parse(localStorage.getItem(CB_POS_KEY) || 'null'); return pos && typeof pos === 'object' ? pos : {}; } catch (_) { return {}; }
+}
+
+function cbSavePos(set) {
+  try { localStorage.setItem(CB_POS_KEY, JSON.stringify(Object.assign(cbPos(), set))); } catch (_) {}
+}
+
 function _cbPlaceFight(el) {
-  const z = cbZoom();
-  let pos = null;
-  try { pos = JSON.parse(localStorage.getItem(CB_POS_KEY) || 'null'); } catch (_) {}
+  const z = cbZoom(), pos = cbPos(), n = Number.isFinite;
   _cbApplyCols(el);
   _cbFitWidth(el);
   const w = el.getBoundingClientRect().width / z;
-  _cbClampFight(el, pos ? pos.left : dockFreeRight() / z - w - CB_EDGE / z, pos ? pos.top : 64 / z);
+  _cbClampFight(el, n(pos.left) ? pos.left : dockFreeRight() / z - w - CB_EDGE / z, n(pos.top) ? pos.top : 64 / z);
 }
+
 
 function cbIsOpen() { return motionOpen(document.getElementById('cb-fight')); }
 
 function cbSetOpen(open) {
   const el = document.getElementById('cb-fight'), btn = document.getElementById('btn-combat');
-  if (open) motionShow(el, 'window', { from: btn, reveal: () => { el.style.display = 'block'; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
+  if (open) motionShow(el, 'window', { from: btn, reveal: () => { el.style.display = 'flex'; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
   else motionHide(el, 'window', { from: btn, glow: true, done: () => { el.style.display = 'none'; } });
   btn.classList.toggle('active', open);
   dockRefreshRail();
@@ -485,12 +492,12 @@ function initCombatTracker() {
   fight.id = 'cb-fight';
   fight.className = 'cb-panel';
   fight.tabIndex = -1;
-  fight.innerHTML = `
+  fight.innerHTML = `${cbFightsColHtml()}<div class="cb-main">
     ${cbHeadHtml()}
     <div class="cb-colhdr">${_cbColHead('Init', 'init', ' sort c cb-initsort', ' title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
       _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' c')}<span class="ui-cell head"><span class="lbl">Attacks</span></span></div>
     <div id="cb-list"></div>
-    <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i>`;
+    <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i></div>`;
   document.body.append(fight);
   _cbApplyCols(fight);
   window.addEventListener('resize', () => { if (cbIsOpen()) _cbPlaceFight(fight); });

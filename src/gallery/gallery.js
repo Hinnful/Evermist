@@ -227,7 +227,7 @@ async function galleryBackupPayload() {
     files.push({ name: pictureZipName(m.id, m.type), buffer: await p.blob.arrayBuffer() });
   }
   // The order and groups of these pictures; the previous release never reads gallery-layout.json.
-  const layout = JSON.stringify(picturesLayoutFor(_gaL ? _gaLib() : null, meta.map(m => m.id)));
+  const layout = JSON.stringify(libLayoutFor(_gaL ? _gaLib() : null, meta.map(m => m.id)));
   return meta.length ? { meta: JSON.stringify(meta), files, layout } : null;
 }
 
@@ -258,7 +258,7 @@ function _gaAdoptLayout(text, ids) {
   const theirs = libParse(text, cleanPicturesLayout);
   if (!theirs || !ids.length) return;
   if (!_gaL) _gaL = libParse(localStorage.getItem(LIB_PICTURES_KEY), cleanPicturesLayout) || picturesSeed(_gaPics);
-  const L = picturesLayoutMerge(_gaL, theirs, ids);
+  const L = libLayoutMerge(_gaL, theirs, ids);
   Object.assign(_gaL, { order: L.order, groups: L.groups, groupOrder: L.groupOrder });
   _gaSave(true);
 }
@@ -351,7 +351,7 @@ function _gaRender() {
       return tile;
     }));
     if (sections.length === 1) { grid.appendChild(tiles); continue; }
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), items.length, !words.length && _gaLp.shut(sec.key));
+    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), !words.length && _gaLp.shut(sec.key));
     if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
     else if (!items.length) el.classList.add('lib-empty');
     el.querySelector('.lib-body').appendChild(tiles);
@@ -388,7 +388,6 @@ function _gaTile(p) {
     if (p.id === _gaLive) galleryTakeDown(); else _gaShow(p);
   };
   name.onclick = e => e.stopPropagation();
-  name.ondblclick = () => _gaEditName(p, name);
   return (_gaTiles[p.id] = tile);
 }
 

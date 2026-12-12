@@ -81,10 +81,11 @@ function ntDragAim(dragKey, overKey, zone) {
     if (b.kind !== a.kind || _ndUnder(b, a)) return null;
     return zone === 'middle' ? 'in' : 'line';
   }
-  if (a.kind === 'ngroup') return zone !== 'middle' && _ndParent(b) === _ndParent(a) ? 'line' : null;
+  // The empty group stands first and takes a row only into it: its token is in no stored list to stand beside.
+  if (a.kind === 'ngroup') return zone !== 'middle' && _ndParent(b) === _ndParent(a) && !_ndIsBlank(b) ? 'line' : null;
   if (_ndListed(a)) {
     if (_ndTop(b) !== _ndTop(a) || (b.kind !== a.kind && b.kind !== 'ngroup')) return null;
-    if (b.kind === 'ngroup') return zone === 'middle' ? 'in' : 'line';
+    if (b.kind === 'ngroup') return zone === 'middle' ? 'in' : _ndIsBlank(b) ? null : 'line';
     return zone === 'middle' ? 'hold' : 'line';
   }
   if (a.kind === 'place') return zone !== 'middle' && _ndCampaign(b) && _ndParent(b) === _ndParent(a) ? 'line' : null;
@@ -94,7 +95,7 @@ function ntDragAim(dragKey, overKey, zone) {
 
 function ntCanDrag(key) {
   const n = _ntNode(key);
-  return !!n && n.kind !== 'campaign' && n.kind !== 'section' && (!_ndEntry(n) || !!n.id) && _ntRenaming === null;
+  return !!n && n.kind !== 'campaign' && n.kind !== 'section' && !_ndIsBlank(n) && (!_ndEntry(n) || !!n.id) && _ntRenaming === null;
 }
 
 // ─── What a drop writes ──────────────────────────────────────────────────────
@@ -129,6 +130,16 @@ function _ndDropListed(a, b, zone) {
       ntOpenKey(k);
       if (made) ntRenameStartKey(k);
     });
+    return;
+  }
+  if (zone === 'in' && _ndIsBlank(b)) {
+    // The first row into the empty group makes it a stored one, at the top of its list where it stood.
+    const g = _ndBlank;
+    _ndBlank = null;
+    l = notesOrderNewGroup(l, key, g.gid, g.name, now);
+    l.order = [g.gid].concat(l.order.filter(k => k !== g.gid));
+    ntOpenKey('ng:' + lk + ':' + g.gid);
+    _ndWriteList(lk, l);
     return;
   }
   if (zone === 'in') l = notesOrderMove(l, key, b.id, null, now);
@@ -169,6 +180,7 @@ function _ndMoveRows(n) {
 }
 
 function ntGroupRename(n, name) {
+  if (_ndIsBlank(n)) { _ndBlank.name = noName(name) || _ndBlank.name; ntRefresh(); return; }
   const lk = n.list, list = notesOrderGet(lk);
   if (!list || !noName(name)) return;
   notesOrderPut(lk, notesOrderRename(list, n.id, name, Date.now()));
@@ -176,6 +188,7 @@ function ntGroupRename(n, name) {
 }
 
 function ntGroupUngroup(n) {
+  if (_ndIsBlank(n)) { ntBlankDrop(); ntRefresh(); return; }
   const lk = n.list, list = notesOrderGet(lk);
   if (list) _ndWriteList(lk, notesOrderUngroup(list, n.id, Date.now()));
 }
@@ -189,4 +202,53 @@ function ntMenuRows(n) {
   if (rows[0] && rows[0].label === 'Rename') rows[0].key = 'Ctrl+R';
   if (move) rows.splice(1, 0, { label: 'Move to group', sub: move });
   return rows;
+}
+
+// ─── The head's group icon: an empty Notes group ─────────────────────────────
+// The Move to group > New group… of the list the shown row sits in, with no row in it yet: a map's rooms or the roads.
+// It lives only while the window is open, as a library pane's does, since the key stores a group only with a member: it
+// is drawn from here at the top of its list until a row is dropped or moved into it.
+
+let _ndBlank = null;          // { list, gid, name }
+
+const _ndIsBlank = n => !!_ndBlank && n.kind === 'ngroup' && n.id === _ndBlank.gid;
+
+// The node whose rows the group would hold, and its list; null where groups are the Campaign's outlines or an entry's
+// nesting.
+function _ndBlankHome() {
+  const n = _ntNode(_ntSel);
+  const top = !n ? null : n.kind === 'map' ? n : _ndListed(n) || n.kind === 'ngroup' ? _ndTop(n) : null;
+  return top ? { top, list: _ndListKey(top) } : null;
+}
+
+function ntBlankGroupMake() {
+  const home = _ndBlankHome();
+  if (!home || !home.list) return;
+  notesPanelFlush();
+  const l = notesOrderGet(home.list);
+  _ndBlank = { list: home.list, gid: notesOrderNewGid(), name: uniqueGroupName(t('New group'), l ? Object.values(l.groups).map(g => g.name) : []) };
+  ntOpenKey(home.top.key);
+  ntRefresh();
+  ntRenameStartKey('ng:' + home.list + ':' + _ndBlank.gid);
+}
+
+// The empty group put first among its list's rows in a tree just built; it goes with the map that held it.
+function ntBlankInto(root) {
+  if (!_ndBlank) return;
+  const find = n => (n.kind !== 'ngroup' && n.list === _ndBlank.list ? n : n.children.reduce((f, c) => f || find(c), null));
+  const home = find(root);
+  if (!home) { _ndBlank = null; return; }
+  home.children.unshift({ key: 'ng:' + _ndBlank.list + ':' + _ndBlank.gid, kind: 'ngroup', name: _ndBlank.name, id: _ndBlank.gid, list: _ndBlank.list, children: [] });
+}
+
+function ntBlankDrop() { _ndBlank = null; }
+function ntBlankSig() { return _ndBlank ? _ndBlank.list + '\u0001' + _ndBlank.gid + '\u0001' + _ndBlank.name : ''; }
+
+// The group icon greys, saying why, while the shown row's list takes no Notes group.
+function ntGroupBtnSync() {
+  const b = document.querySelector('#nw-tree .lib-newgroup');
+  if (!b) return;
+  const ok = !!_ndBlankHome();
+  b.setAttribute('aria-disabled', String(!ok));
+  b.title = t(ok ? 'New group' : 'Show a map, a room or a road first: a group holds rooms or roads');
 }

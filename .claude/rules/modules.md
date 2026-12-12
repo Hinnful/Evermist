@@ -109,7 +109,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `scenes/mapImport.js` | Import: accepted kinds, the batch loop, video maps to disk |
 | `scenes/exampleMap.js` | The empty Campaign's Open the example: the shipped Example Map added with its plan's rooms, doors, lights and effects, noted in the interface language, the entrance revealed, opened; its lore entry, SRD creatures, fight, pictures and music loops beside it |
 | `scenes/sceneSwitch.js` | `switchScene` and each of its steps |
-| `scenes/sceneGroups.js` | Group names on scenes; heading order + collapse; the order/group kernel Music, Sounds and Pictures share (move, hold-to-group, merge, ungroup, new arrivals, built-in ids). Tested |
+| `scenes/sceneGroups.js` | Group names on scenes; heading order + collapse; the order/group kernel Music, Sounds, Pictures and the fights share (move, hold-to-group, merge, ungroup, new arrivals, a copy under its original, a Trash restore's place, built-in ids). Tested |
 | `scenes/editStamps.js` | Pure edit-time kernel: the time each part of a scene, room, effect last changed, from a save's diff, and the uids that match rooms across machines. Tested |
 | `scenes/transferPlan.js` | Pure import kernel: per part, which copy of a scene, room, effect, place, road and the backdrop wins. Tested |
 | `scenes/sceneStore.js` | IndexedDB read/write, stamping each save |
@@ -229,8 +229,8 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/updater.js` | Update toast, the update line in Help's footer, restart button |
 | `ui/musicPlan.js` | Pure music kernel: link parsing, filenames, the fade curve. Tested |
 | `ui/music.js` | The Music pane: the player, track library and playback |
-| `ui/libraryPlan.js` | Pure: what Music, Sounds and Pictures store of their order, names and groups, each key's cleaner, the layouts an upgrade starts from, music's order beside its groups. Tested |
-| `ui/libraryList.js` | The parts Music, Sounds and Pictures share: ⋯ menus, drag with the blue line, hold-to-group, edge scroll, rename in place, Ctrl+R, picking several, files dropped on a pane |
+| `ui/libraryPlan.js` | Pure: what Music, Sounds, Pictures and the fights store of their order, names and groups, each key's cleaner, the layouts an upgrade starts from, music's order beside its groups. Tested |
+| `ui/libraryList.js` | The parts Music, Sounds, Pictures, the Notes tree and the fight column share: ⋯ menus, drag with the blue line, hold-to-group, edge scroll, rename in place, Ctrl+R, picking several, files dropped on a pane |
 | `ui/libraryPane.js` | The controller each library pane puts over its list: commit, new group, rename and merge, fold, the pane's undo, several trashed under one toast |
 | `ui/musicGroups.js` | The Music pane's library: the DM's order, track names, groups, folding, and the list's calls back |
 | `ui/musicDownload.js` | Add music panel |
@@ -247,7 +247,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/combatRows.js` | The fight table's rows: the cells, conditions in the Name cell, the hover toolbar, the row's menu, the Defeated line |
 | `combat/combatHead.js` | The fight table's header: search, Clean up, close; the bestiary suggestions the search and a row's Name share |
 | `combat/combatStatBlock.js` | Typing into a stat block in edit mode, on an entry's page and a fight row's copy: values, Enter, add and remove, Add line |
-| `combat/combatFights.js` | The fight picker and its list |
+| `combat/combatFights.js` | The fight column on the shared list: head, Find a fight, groups, ⋯ and right-click, new, rename, duplicate, delete and switch, its button and edge, the window title; the order in `evermist.fightsLayout` |
 | `combat/combatSort.js` | The fight table's Sort button, lit while the rows are out of initiative order |
 | `combat/initiativeTv.js` | The fight table's Start fight / End fight and the slots sent to the TV; only the DM ends a fight |
 | `combat/statBlockParse.js` | Pure stat block parser. Tested |

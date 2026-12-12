@@ -34,6 +34,7 @@ const NAME = { type: 'string', description: 'The name as the DM sees it in Everm
 const ROAD_FROM = { type: 'string', description: 'For a road: one end (a group or map), only when two roads share a name.' };
 const ROAD_TO = { type: 'string', description: 'For a road: the other end, only when two roads share a name.' };
 const NOTES_LIST = { type: 'string', enum: ['campaign', 'group', 'map', 'roads'], description: 'Which list: the Campaign, a group, a map\'s rooms or the roads.' };
+const FIGHT_GROUP = { type: 'string', description: 'A group in the fight list, made if missing; "" for no group. Fight groups are not the Campaign\'s groups.' };
 const PLACE_OF = { type: 'string', description: 'The map\'s group (its place), when two maps share a name.' };
 const OUTLINE = { type: 'array', items: { type: 'array', items: { type: 'number' } }, description: 'At least 3 points [x, y] in percent of the map, as view_scene\'s grid labels read.' };
 const FX_SHAPE = { outline: OUTLINE,
@@ -46,7 +47,7 @@ const ROOM_INDEX = { type: 'integer', minimum: 1, description: 'The room\'s plac
 const PCT_POINT = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in percent of the map (0 to 100), as read_scene gives them.' };
 const PCT_SHAPE = { type: 'array', items: PCT_POINT, minItems: 3, description: 'Corners in order around the shape, each [x, y] in percent of the map (0 to 100), as read_scene gives them.' };
 const TOOLS = [
-  { name: 'list_campaign', annotations: READ, description: 'List what the DM\'s Evermist campaign holds: groups on the Campaign with their maps, maps in no group, fights, and how many bestiary monsters there are. Call this first.',
+  { name: 'list_campaign', annotations: READ, description: 'List what the DM\'s Evermist campaign holds: groups on the Campaign with their maps, maps in no group, fights with their group in the fight list, and how many bestiary monsters there are. Call this first.',
     inputSchema: { type: 'object', properties: {} } },
   { name: 'read_notes', annotations: READ, description: 'Read notes from Evermist: the campaign\'s, a group\'s, or a map\'s (with each room\'s notes).',
     inputSchema: { type: 'object', required: ['level'], properties: {
@@ -93,7 +94,7 @@ const TOOLS = [
       name: { type: 'string' },
       monsters: { type: 'array', items: { type: 'object', required: ['name'], properties: {
         name: { type: 'string', description: 'The bestiary name.' }, count: { type: 'integer', minimum: 1, maximum: 20 },
-        side: { type: 'string', enum: ['enemy', 'ally'] } } } } } } },
+        side: { type: 'string', enum: ['enemy', 'ally'] } } } }, group: FIGHT_GROUP } } },
   { name: 'list_bestiary', annotations: READ, description: 'Search the DM\'s bestiary by name. An empty query lists the first 60 monsters.',
     inputSchema: { type: 'object', properties: { query: { type: 'string' } } } },
   { name: 'find_map_files', annotations: READ, description: 'Search the DM\'s Downloads, Desktop, Documents and Pictures (two folders deep) for images, videos and zips, newest first, at most 50. Use it to find a map file for create_scene (which makes a map).',
@@ -156,11 +157,11 @@ const TOOLS = [
   { name: 'set_backdrop', annotations: EDIT, description: 'Set the picture behind the Campaign from an image file (up to 30 MB). It replaces the current backdrop; undo_last_change brings that back. Without a path, change the current backdrop: scale (percent, 5 to 400), opacity (0.05 to 1), and x, y (Campaign units, the picture\'s centre).',
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'The full path of an image file. Optional when only the numbers change.' },
       scale: { type: 'number', description: 'Size in percent, 5 to 400.' }, opacity: { type: 'number', description: '0.05 to 1.' }, x: { type: 'number' }, y: { type: 'number' } } } },
-  { name: 'read_fight', annotations: READ, description: 'Read a fight: its monsters with side, AC, maxHp (from the row\'s stat block), hp (current HP) damage (the damage and healing line typed so far) and cleanedUp (a defeated monster the DM put away in the Defeated line at the end of the table).',
+  { name: 'read_fight', annotations: READ, description: 'Read a fight: its group in the fight list (null: none), its monsters with side, AC, maxHp (from the row\'s stat block), hp (current HP) damage (the damage and healing line typed so far) and cleanedUp (a defeated monster the DM put away in the Defeated line at the end of the table).',
     inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'The fight\'s name.' } } } },
-  { name: 'edit_fight', annotations: EDIT, description: 'Change a fight: rename it, remove monsters, set a monster\'s count, change a side, or add monsters from the bestiary. On the fight open at the table only adding monsters and raising a count are allowed; the rest is refused. Monsters are named without their number ("Goblin", not "Goblin 2").',
+  { name: 'edit_fight', annotations: EDIT, description: 'Change a fight: rename it, move it to a group, remove monsters, set a monster\'s count, change a side, or add monsters from the bestiary. On the fight open at the table only adding monsters, raising a count and moving it to a group are allowed; the rest is refused. Monsters are named without their number ("Goblin", not "Goblin 2").',
     inputSchema: { type: 'object', required: ['name'], properties: {
-      name: { type: 'string', description: 'The fight\'s name.' }, newName: { type: 'string' },
+      name: { type: 'string', description: 'The fight\'s name.' }, newName: { type: 'string' }, group: FIGHT_GROUP,
       add: { type: 'array', items: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, count: { type: 'integer', minimum: 1, maximum: 20 }, side: { type: 'string', enum: ['enemy', 'ally'] } } } },
       remove: { type: 'array', items: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, count: { type: 'integer', minimum: 1, description: 'How many, from the last. Default: all.' } } } },
       counts: { type: 'array', items: { type: 'object', required: ['name', 'count'], properties: { name: { type: 'string' }, count: { type: 'integer', minimum: 0, maximum: 20, description: 'The number of that monster the fight should hold.' } } } },

@@ -10,7 +10,7 @@
 // search's glyph. The words are whole strings so each one has its Russian entry.
 const NE_KINDS = [
   { id: 'faction', label: 'Faction', section: 'Factions', make: 'New faction',
-    icon: '<path d="M5 21V4h11l-2 4 2 4H5"/>' },
+    icon: '<path d="M5 20.5v-17h11l-2 4 2 4H5"/>' },
   { id: 'lore', label: 'Lore', section: 'Lore', make: 'New lore',
     icon: '<path d="M6 3h10l4 4v14H6z"/><path d="M9 11h8M9 15h8"/>' },
 ];

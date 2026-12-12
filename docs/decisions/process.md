@@ -633,6 +633,9 @@ Without the word nothing changed. Rejected: tying the yes to an unchanged notes 
 after the yes unseen; a set of free phrases, read by Claude rather than a hook; Bypass Permissions, which lifts no
 hook. A `measure/**` branch ships and lands nothing, so `guard-ship.js` lets its push through without a yes.
 
+### Board checks have two blind spots · `SETTLED` (2026-12-12)
+`board-check` misjudges a board when a `data-as-is` mark sits inside a zoomed window, or when a `<template>`/`<script>` stays in the page: it cannot move the page and judges one snapped reading. Keep such marks out of zoomed windows and strip templates and scripts before the check. The publish guard runs the main checkout's tools, not a worktree's, so a fix to a tool reaches it only once it is on main.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

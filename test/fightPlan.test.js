@@ -227,6 +227,21 @@ describe('a backup merged in', () => {
     const again = combatMerge(m, inc, ids());
     assert.equal(again.fights.length, 3);
   });
+  it('carries the fight list\'s groups and order, which place the fights it adds and leave the ones here alone', () => {
+    const L = require('../src/ui/libraryPlan.js');
+    const file = Object.assign(twoFights(), { fights: [{ id: 'fA', name: 'Ambush' }, { id: 'fB', name: 'Strahd', rows: [] }, { id: 'fX', name: 'Here' }, { id: 'fC', name: 'Cave', rows: [] }] });
+    const theirs = { order: ['fC', 'fGone'], groups: { g1: { name: 'Баровия', members: ['fB', 'fX', 'fA'] } }, groupOrder: ['g1'] };
+    const json = JSON.parse(JSON.stringify(combatBackupData(file, L.libLayoutFor(theirs, file.fights.map(f => f.id)))));
+    assert.deepEqual(json.fightsLayout.order, ['fC'], 'a fight the file does not hold leaves the layout');
+    const m = combatMerge(here(), json, ids());
+    const added = m.fights.map(f => f.id).filter(id => id !== 'fX');
+    const mine = { order: ['fX'], groups: Object.create(null), groupOrder: [] };
+    const out = L.libLayoutMerge(mine, L.cleanFightsLayout(json.fightsLayout), added);
+    assert.deepEqual(out.order, ['fX', 'fC'], 'the fight here keeps its place; the file\'s loose fight joins after it');
+    assert.deepEqual(out.groups.g1.members, ['fB', 'fA'], 'the added fights take the file\'s group in its order');
+    assert.deepEqual(L.libLayoutMerge(L.cleanFightsLayout({}), L.cleanFightsLayout(json.fightsLayout), ['fA', 'fB', 'fC']).groups.g1.members,
+      ['fB', 'fA'], 'a library that never ordered its fights takes the file\'s layout');
+  });
   it('matches an incoming entry by uid first and leaves the uid out of the comparison', () => {
     const wolf = Object.assign(combatBlankBlock('b1', 'Wolf'), { uid: 'uw' });
     const cur = { rows: [], blocks: { b1: wolf }, nextId: 1, fights: [{ id: 'fX', name: 'Here' }], openId: 'fX' };

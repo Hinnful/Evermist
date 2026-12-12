@@ -5,12 +5,13 @@
 // A viewing setting, so it is saved under its own key and never touches a scene or a backup.
 
 const NW_KEY = 'evermist.notesWin';
-const NW_TREE_MIN = 140;
+// One width for every list column (the fight column's, the Bestiary list's): at less, the head's buttons squeeze.
+const NW_TREE_MIN = 240;
 
 let _nwOpen = false;
 let _nwHeldForCal = false;   // open before grid calibration put it away
 // followShut: the DM shut the window with its × and a room pick leaves it shut until Notes on the rail opens it.
-let _nwGeo = { treeW: 200, treeHidden: false, appearsShut: false, followShut: false };
+let _nwGeo = { treeW: NW_TREE_MIN, treeHidden: false, appearsShut: false, followShut: false };
 let _nwPlaced = false;       // a place was ever saved; until then a room pick opens it small in the top-left corner
 let _nwHist = [], _nwHi = -1;
 let _nwNav = false;          // a back or forward is moving the window, so it records nothing
@@ -84,6 +85,7 @@ function nwHide() {
   if (!_nwOpen) return;
   notesPanelSettle();
   ntCloseMenu();
+  ntBlankDrop();
   _neHideTip();
   _nwOpen = false;
   const w = _nwEl(), btn = document.getElementById('dock-tab-notes');

@@ -257,7 +257,7 @@ function neOpen(key, target) {
 function neOpenMention(kind, id) {
   const r = mxResolve(kind, id);
   if (!r || !r.target || !r.key) return;
-  if (kind === 'fight') { cbSetOpen(true); _cfSwitch(id); return; }
+  if (kind === 'fight') { cbSetOpen(true); cbShowFight(id); return; }
   neOpen(r.key, r.target);
 }
 

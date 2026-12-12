@@ -219,3 +219,32 @@ describe('the undo of rows Claude added to the open fight', () => {
     }
   });
 });
+
+describe("Claude's fight group (mcpFightGroup, mcpFightToGroup)", () => {
+  const { mcpFightGroup, mcpFightToGroup } = require('../src/mcp/mcpCombatPlan.js');
+  const L = () => ({ order: ['fA'], groups: { g1: { name: 'Глава 1', members: ['f1', 'f2'] } }, groupOrder: ['g1'] });
+  it('reads a fight\'s group by name, null in Ungrouped or when the layout does not list it', () => {
+    assert.equal(mcpFightGroup(L(), 'f2'), 'Глава 1');
+    assert.equal(mcpFightGroup(L(), 'fA'), null);
+    assert.equal(mcpFightGroup(L(), 'fX'), null);
+  });
+  it('moves a fight to the end of a group named in any case, makes a missing one at the top, and "" takes it out', () => {
+    const into = mcpFightToGroup(L(), 'fA', '  глава 1 ', 'gNew');
+    assert.equal(into.made, false);
+    assert.deepEqual(into.L.groups.g1.members, ['f1', 'f2', 'fA']);
+    assert.deepEqual(into.L.order, []);
+    const made = mcpFightToGroup(L(), 'f1', 'Склеп', 'gNew');
+    assert.equal(made.made, true);
+    assert.deepEqual(made.L.groupOrder, ['gNew', 'g1']);
+    assert.deepEqual(made.L.groups.gNew, { name: 'Склеп', members: ['f1'] });
+    assert.equal(mcpFightGroup(made.L, 'f1'), 'Склеп');
+    const out = mcpFightToGroup(L(), 'f2', '', 'gNew');
+    assert.deepEqual(out.L.order, ['fA', 'f2']);
+    assert.deepEqual(out.L.groups.g1.members, ['f1']);
+  });
+  it('leaves the layout alone with no group, and refuses a group that is not a name', () => {
+    const l = L();
+    assert.equal(mcpFightToGroup(l, 'fA', undefined, 'g').L, l);
+    assert.ok(mcpFightToGroup(l, 'fA', 7, 'g').error);
+  });
+});

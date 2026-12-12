@@ -44,6 +44,7 @@ const _NP_SAVE_WORDS = {
   groups: () => [t('The order of the groups is not being saved'), t('Evermist could not write the order of the groups to disk, so it will be gone after a restart.')],
   music: () => [t('Music is not being saved'), t('Evermist could not write the order, names and groups of your music to disk, so your last change will be gone after a restart.')],
   sounds: () => [t('Sounds are not being saved'), t('Evermist could not write the order, names and groups of your sounds to disk, so your last change will be gone after a restart.')],
+  fights: () => [t('The fights\' order is not being saved'), t('Evermist could not write the order and groups of your fights to disk, so your last change will be gone after a restart.')],
   pictures: () => [t('Pictures are not being saved'), t('Evermist could not write the order, names and groups of your pictures to disk, so your last change will be gone after a restart.')],
   backdrop: () => [t('The background picture is not being saved'), t('Evermist could not write the background picture\'s place to disk, so your last change will be gone after a restart.')],
 };

@@ -53,6 +53,8 @@
 </style>
 <script src="../src/ui/icons.js" defer></script>
 <script src="../src/ui/components.js" defer></script>
+<script src="../src/scenes/editStamps.js" defer></script>
+<script src="../src/notes/notesEntriesPlan.js" defer></script>
 <script>
 'use strict';
 // In the head and run once the page is parsed: a script in the body would be a row the alignment check tries to move.
@@ -216,7 +218,7 @@ const ROW_STATES = [['в покое', {}], ['выбрана (.on)', { on: true }
   ['играет (.play)', { play: true }], ['держит наведение (.lit)', { cls: 'lit' }], ['серая (.off)', { cls: 'off' }]];
 add('<h3>32 · иконка, имя, мета; все состояния</h3><div class="row" style="align-items:flex-start"><div class="surface">' +
   ROW_STATES.map(([w, st]) => uiRowHtml(Object.assign({ icon: sv('file'), label: 'Склеп под часовней, ' + w, meta: '3:42' }, st))).join('') + '</div>' +
-  '<div class="surface edge">' + uiRowHtml({ edge: true, head: true, html: '<span class="car sm-chev"></span><span class="nm">Таверна</span><span class="mt">4</span><span class="sp"></span>' + uiButtonHtml({ kind: 'icon', dense: true, icon: 'more' }) }) +
+  '<div class="surface edge">' + uiRowHtml({ edge: true, head: true, html: '<span class="car sm-chev"></span><span class="nm">Таверна</span><span class="sp"></span>' + uiButtonHtml({ kind: 'icon', dense: true, icon: 'more' }) }) +
   uiRowHtml({ edge: true, icon: sv('play'), label: 'Дождь над болотом (.edge)', meta: '2:10' }) +
   uiRowHtml({ edge: true, play: true, icon: sv('play'), label: 'Играет сейчас', meta: '5:02' }) +
   uiRowHtml({ edge: true, on: true, icon: sv('play'), label: 'Найдено поиском', meta: '1:30' }) + '</div></div>');
@@ -237,6 +239,18 @@ const tree = (d, label, extra = {}) => uiRowHtml(Object.assign({ tree: true, att
 add('<h3>дерево Заметок, 28 (.tree), отступ --depth; заголовок раздела (.ui-stitle)</h3><div class="row"><div class="surface">' +
   uiRowHtml({ tree: true, still: true, cls: 'sec', html: '<span class="nw-tw"></span><span class="nm nw-tn ui-stitle">Фракции</span>' }) +
   tree(0, 'Кампания') + tree(1, 'Баровия', { on: true }) + tree(2, 'Деревня', { cls: 'lit' }) + tree(2, 'Замок Равенлофт', { cls: 'off' }) + '</div></div>');
+// The tree's own glyphs, from the app's kinds (notesEntriesPlan.js), drawn as notesTree.js draws them.
+const ntIc = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const ntRow = (d, kind, label, extra = {}) => uiRowHtml(Object.assign({ tree: true, cls: 'nw-row', attrs: { style: '--depth:' + d },
+  html: '<span class="nw-tw"></span><span class="ic nw-ti">' + ntIc(neKind(kind).icon) + '</span><span class="nm nw-tn">' + label + '</span>' }, extra));
+add('<h3>дерево Заметок в масштабе окна Заметок: группа (.head) над комнатами, разделы с фракцией и записью</h3><div class="row"><div class="surface" style="zoom:var(--ui-zoom, 1.2)">' +
+  uiRowHtml({ tree: true, head: true, cls: 'nw-row', attrs: { style: '--depth:1' }, html: '<span class="nw-tw"></span><span class="ic nw-ti">' + ntIc('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') +
+    '</span><span class="nm nw-tn">Подземелье</span>' }) +
+  tree(2, 'Склеп') +
+  uiRowHtml({ tree: true, still: true, head: true, cls: 'nw-row sec', html: '<span class="nw-tw"></span><span class="nm nw-tn ui-stitle">Фракции</span>' }) +
+  ntRow(1, 'faction', 'Кровавые вороны') + ntRow(1, 'faction', 'Вистани', { on: true }) +
+  uiRowHtml({ tree: true, still: true, head: true, cls: 'nw-row sec', html: '<span class="nw-tw"></span><span class="nm nw-tn ui-stitle">Описание</span>' }) +
+  ntRow(1, 'lore', 'Легенда о Страде') + '</div></div>');
 
 // ── Table cells ──
 add('<h2>Ячейка таблицы (.ui-cell)</h2>');

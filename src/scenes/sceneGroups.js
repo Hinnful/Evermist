@@ -178,6 +178,32 @@ function libMoveTo(L, keys, group, index, present) {
   return libMove(L, keys, group, i < list.length ? list[i] : null);
 }
 
+// `key` taken out of wherever it is and put right after `after`, in `after`'s group: a copy under its original. With
+// `after` nowhere in the layout nothing moves, and `key` stays where it was or arrives as a new item.
+function libPlaceAfter(L, after, key) {
+  const at = libWhere(L, after);
+  if (!at || after === key) return libClone(L);
+  const list = _libList(L, at.group), next = list.slice(at.index + 1).find(k => k !== key);
+  return libMove(L, [key], at.group, next === undefined ? null : next);
+}
+
+// A key back from the Trash. Where the layout still lists it, it stands there; else at `at` ({ group, name, index },
+// where it stood when it went), its group made again under that name if it is gone; with no `at` it is a new arrival.
+function libPutBack(L, key, at) {
+  const out = libClone(L);
+  if (libWhere(L, key) || !at || typeof at !== 'object') return out;
+  const g = at.group == null ? null : String(at.group);
+  if (g != null && !out.groups[g]) {
+    const name = sanitizeGroupName(at.name);
+    if (!name) return out;
+    out.groups[g] = { name, members: [] };
+    out.groupOrder.push(g);
+  }
+  const list = _libList(out, g), i = Number.isFinite(at.index) ? Math.max(0, Math.floor(at.index)) : list.length;
+  list.splice(Math.min(i, list.length), 0, key);
+  return out;
+}
+
 // Held over another item and dropped: the two make a new group `gk` named `name`, the target first, both taken out of
 // wherever they were. The group goes where the target's group was, or first after Ungrouped. Answers { L, group, made }.
 function libHoldGroup(L, drag, target, gk, name) {
@@ -258,6 +284,6 @@ function libSoundsSeed(soundGroups, own) {
 
 if (typeof module !== 'undefined') {
   module.exports = { sanitizeGroupName, uniqueGroupName,
-    libBuiltinKey, libIsBuiltin, libBuiltinOf, libEmpty, libClone, libWhere, libNormalize, libSections, libMove, libMoveTo,
+    libBuiltinKey, libIsBuiltin, libBuiltinOf, libEmpty, libClone, libWhere, libNormalize, libSections, libMove, libMoveTo, libPlaceAfter, libPutBack,
     libHoldGroup, libNewGroup, libStored, libRenameGroup, libMergeGroups, libUngroup, libGroupNamed, libSoundsSeed };
 }

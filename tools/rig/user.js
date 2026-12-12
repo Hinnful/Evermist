@@ -143,7 +143,8 @@ function user(page) {
     keyDown: (key, m) => keyEvents(key, m).down(),
     keyUp: (key, m) => keyEvents(key, m).up(),
     // A modifier ({ shift: true }) is held for the whole drag, as the DM holds Shift to merge a drawn shape in.
-    async drag(from, to, { button = 'left', steps = 8, ...m } = {}) {
+    // `during` runs with the button still held at `to`: what the DM sees before letting go, or a hold that waits.
+    async drag(from, to, { button = 'left', steps = 8, during, ...m } = {}) {
       const a = await at(from);
       const b = await at(to);
       const modifiers = mods(m);
@@ -152,6 +153,7 @@ function user(page) {
       for (let i = 1; i <= steps; i++) {
         await mouse('mouseMoved', { x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps }, { button, buttons: BUTTONS[button], modifiers });
       }
+      if (during) await during(b);
       await mouse('mouseReleased', b, { button, buttons: 0, clickCount: 1, modifiers });
       return { from: a, to: b };
     },

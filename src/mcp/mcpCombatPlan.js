@@ -2,8 +2,8 @@
 // mcpCombatPlan.js — pure rules behind Claude's fight-row and bestiary edits: which row details it may set,
 // the open-fight refusal for them, and how a bestiary monster is found, replaced, copied and put back. No DOM. Tested.
 
-const MCC = (typeof module !== 'undefined' && module.exports) ? require('../combat/combatPlan.js')
-  : { combatSetFirstNum, combatBaseName, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid, combatFirstNum, combatRowHpState, combatBlankBlock,
+const MCC = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('../combat/combatPlan.js'), require('../scenes/sceneGroups.js'))
+  : { libWhere, libMove, libNewGroup, libGroupNamed, sanitizeGroupName, combatSetFirstNum, combatBaseName, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid, combatFirstNum, combatRowHpState, combatBlankBlock,
     combatIsCleaned, combatReviveRows };
 
 const MCP_ROW_FIELDS = ['name', 'hp', 'maxHp', 'ac', 'init'];
@@ -173,6 +173,25 @@ function mcpAddedRowsRefusal(name, rows, left, onTv) {
   return changed.length ? 'Not undone: the DM has changed ' + changed.join(', ') + ' in "' + name + '" since Claude added them, and undoing would erase that too. The DM can remove the rows by hand.' : null;
 }
 
+// ── A fight's group, in the fight list's layout (evermist.fightsLayout) ──
+
+// The group a fight stands in, by its name, or null in Ungrouped.
+function mcpFightGroup(L, id) {
+  const at = MCC.libWhere(L, id);
+  return at && at.group != null ? L.groups[at.group].name : null;
+}
+
+// A fight moved to the end of the group named `name` (any case), the group made at the top with key `gk` when no
+// group wears it; an empty name moves it to Ungrouped. Answers { L, made }, or { error }.
+function mcpFightToGroup(L, id, name, gk) {
+  if (name == null) return { L, made: false };
+  if (typeof name !== 'string') return { error: 'A group is a name, or "" for no group.' };
+  const clean = MCC.sanitizeGroupName(name);
+  if (!clean) return { L: MCC.libMove(L, [id], null, null), made: false };
+  const g = MCC.libGroupNamed(L, clean, k => L.groups[k].name);
+  return g ? { L: MCC.libMove(L, [id], g, null), made: false } : { L: MCC.libNewGroup(L, [id], gk, clean), made: true };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpWouldDeleteMonster };
+  module.exports = { mcpFightGroup, mcpFightToGroup, mcpBlockLeft, mcpBlocksChanged, mcpFightLeft, mcpAddedRowsRefusal, mcpCombatUndoImport, mcpCombatChangedSince, MCP_ROW_FIELDS, mcpFightRowRead, mcpRowsRefusal, mcpRowEdits, mcpFindMonster, mcpReplacedEntry, mcpCopiedEntry, mcpWouldDeleteMonster };
 }
