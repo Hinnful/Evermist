@@ -11,7 +11,7 @@ let _itvTimer = 0;
 let _itvTyping = null;  // { id, name }: the row whose Name field has the focus, and its name on focus
 
 function initInitiativeTv() {
-  const b = uiButton({ kind: 'icon', icon: 'play', attrs: { id: 'cb-tv' } });
+  const b = uiButton({ kind: 'primary', icon: 'play', label: '', attrs: { id: 'cb-tv' } });
   document.querySelector('#cb-fight .cb-head').insertBefore(b, document.getElementById('cb-close'));
   b.addEventListener('click', () => initiativeTvSet(!initiativeTvOn()));
   document.getElementById('cb-list').addEventListener('focusin', e => {
@@ -21,16 +21,17 @@ function initInitiativeTv() {
   initiativeTvButton();
 }
 
-// An icon alone; the tooltip carries the words. ⚠ Written through t(): the i18n pass runs once over static text.
-// It speaks for the open fight, so it reads Start on a fight that is open while another one is on the TV.
+// «Start fight» in solid blue at rest, «End fight» in the blue tint while on. ⚠ Written through t(): the i18n pass runs
+// once over static text. It speaks for the open fight, so it reads Start on a fight that is open while another one is
+// on the TV.
 function initiativeTvButton() {
   const b = document.getElementById('cb-tv'), on = initiativeTvOn();
   if (!b) return;
-  b.classList.toggle('on', on);
+  b.className = uiButtonClass({ kind: on ? '' : 'primary', on, label: '' });
   b.setAttribute('aria-pressed', String(on));
   b.title = t(on ? 'End fight: take the turn order off the TV'
     : 'Start fight: show the turn order on the TV. Players and monsters with an initiative roll appear there. Dead monsters leave it.');
-  b.innerHTML = uiIcon(on ? 'stop' : 'play');
+  b.innerHTML = uiIcon(on ? 'stop' : 'play') + '<span>' + _cbEsc(t(on ? 'End fight' : 'Start fight')) + '</span>';
 }
 
 // Whether the open fight is the one on the TV.

@@ -356,6 +356,11 @@ select.ui-field option::checkmark { width: 14px; text-align: center; font-size: 
 .ui-cell.dim { color: var(--g-dim); }
 .ui-cell.head { background: var(--g-bg); color: var(--g-dim); font-size: 11px; font-weight: 500; }
 .ui-cell.head.sort:hover { color: var(--g-text); }
+/* A column title that sorts lights in the blue tint while its rows are out of order (.lit), blinking three times as the
+   order breaks (.blink). */
+.ui-cell.head.lit, .ui-cell.head.lit:hover { background: var(--b-tint); color: var(--b-icon); }
+.ui-cell.head.lit.blink { animation: headBlink 0.7s ease-in-out 3; }
+@keyframes headBlink { 0%, 100% { background: var(--b-tint); } 50% { background: var(--b-tint-h); box-shadow: inset 0 0 0 2px var(--b-icon); } }
 .ui-cell.tick { width: 30px; padding: 0 0 0 14px; line-height: 0; }
 .ui-cell.field { padding: 0; gap: 4px; }
 .ui-cell.field:focus-within, .ui-cell.field.open { background: var(--g-field); box-shadow: inset 0 0 0 2px var(--b-icon); }

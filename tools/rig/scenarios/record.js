@@ -522,7 +522,8 @@ module.exports = async function record(rig) {
     await typeKeys(dm, '-14', 120);
     await pressEnter(dm);
     await lib.hold(900, 'the row turns bloodied');
-    await tap(row + ' [data-b="stat"]');
+    await tap(row + ' .cb-cell.atk');
+    await tap('#cb-foot [data-a="stat"]');
     await lib.settle(dm, 'motionOpen(document.getElementById("bs-panel"))', 5000);
     await lib.hold(600, 'the stat block opens');
     // The wheel runs down the stat block to its actions and whatever follows them.
@@ -557,7 +558,7 @@ module.exports = async function record(rig) {
     await typeKeys(dm, '16', 120);
     await pressEnter(dm);
     await lib.hold(800, 'a new line on the TV');
-    await tap('#cb-sort');
+    await tap('#cb-fight .cb-initsort');
     await lib.hold(1900, 'the mimic second on the TV');
     await glideReal(hp.x, hp.y + 60);
     await lib.hold(400, 'closing beat');

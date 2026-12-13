@@ -116,22 +116,18 @@ function hintsFightOpened(creatures) {
 
 function hintsFightClosed() { hintClose('fight'); hintClose('stat-block'); }
 
-// The row toolbar's stat block button, which shows only under the pointer: its own box, else where it will be, four
-// buttons in from the row's end.
-const _hcRowStat = id => () => {
-  const row = document.querySelector('#cb-list .cb-row[data-id="' + id + '"]'), b = row && row.querySelector('[data-b="stat"]');
-  const r = b && b.getBoundingClientRect();
-  if (r && r.width) return r;
-  const w = row && row.getBoundingClientRect();
-  return w && w.width ? { left: w.right - 150, right: w.right - 124, top: w.top, bottom: w.bottom } : null;
+// The new row, where a click picks it and the bar under the table offers its stat block.
+const _hcRow = id => () => {
+  const row = document.querySelector('#cb-list .cb-row[data-id="' + id + '"]'), r = row && row.getBoundingClientRect();
+  return r && r.width ? r : null;
 };
 
 // A creature was added (_cbAddRow); `before` is how many the fight held.
 function hintsFightRowAdded(before, rowId) {
   hintClose('fight');
   if (!_hcLive() || !hintStatBlockDue({ before, after: before + 1 })) return;
-  _hintShow('stat-block', 'Its stat block is on the row', 'Point at a row and press the book, or right-click the row, to read or edit that creature.',
-    null, _hintNear(_hcRowStat(rowId), 'below'));
+  _hintShow('stat-block', 'Its stat block is a click away', 'Click a row and press Stats under the table, or right-click the row, to read or edit that creature.',
+    null, _hintNear(_hcRow(rowId), 'below'));
 }
 
 // ─── Panes closing under a toast ─────────────────────────────────────────────

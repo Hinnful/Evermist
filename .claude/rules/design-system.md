@@ -210,7 +210,7 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Destructive button | `.ui-btn.danger` | | | | solid (a delete question's last button) |
 | Icon button | `.ui-btn.icon` | | | `.lib-more` `.pane-close` `.tv-ov` `.bp-x` `.bp-sx` `.bsw-ic` `.wm-bar-more` `.undo-x` | over (on a picture), on-field |
 | Link | `.ui-btn.link` | | | `.tv-lnk` | |
-| Well | `.ui-well` | | | `.cp-seg` `.cp-tabs` `.fx-track` `.cb-side-switch` | tint (a mode or tool in hand, in the blue tint), dense (24, a row's action bar, 20 items) |
+| Well | `.ui-well` | | | `.cp-seg` `.cp-tabs` `.fx-track` | tint (a mode or tool in hand, in the blue tint), dense (24, a row's action bar, 20 items) |
 | Well item | `.ui-well-item` | | | `.cp-segtab` `.mode-btn` `.cp-iconbtn` `.fx-dir` | a fog cloud and Enemy / Ally keep their domain colours |
 | Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
 | Field | `.ui-field` | | | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `#mat-pick` `#fxp-mat` `.mt-btn` | pick (a field you pick from), large (36, the search), title (a note's name), off; a `select`; `.ui-unit` is a prefix or unit inside |
@@ -219,7 +219,7 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Menu row | `.ui-menu-row` | | | `.sm-mi` `.dd-it` `.cb-menu div` `.bs-menu .it` `.bs-pop .o` `.rp-mt-opt` `#rp-mt-load` `.mt-tile` | two (a second line under the name) |
 | List row | `.ui-row` | | | `.sm-row` `.mu-row` `.nw-row` `.sr-row` `.lg-row` `.cl-row` `.dk-file` `.dk-src` `.dk-link` `.ap` `.dk-trash-row` `.bs-q` `.tv-row2` | edge (a pane's list edge to edge), head (a group's heading: its own row below), plate (a source in a field), flush (a section's line that opens something), tree (28, the Notes tree, indented by `--depth`), two (a second line), still (no hover), none (nothing loaded), err (a plate that failed); `.nm` `.mt` `.ic` are its name, meta and icon |
 | List group heading | `.ui-row.head` | | `14` | `.lib-gh` `.cb-fold` | a group's heading, bold, at least 2px over its rows (the test and `board-check` hold the step); a library group shows no count |
-| Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | nm, dim, head (a column's title; sort lights it), tick, field (a cell you type in), raised (initiative), wrap (things or a line that runs on), wide |
+| Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | nm, dim, head (a column's title; sort, lit in the blue tint while its rows are out of order), tick, field (a cell you type in), raised (initiative), wrap (things or a line that runs on), wide |
 | Window header | `.ui-whead` | `48` `42` | | `.sm-whead` `.cb-head` `.bsw-head` `.nw-head` `.dk-head` | dock (42), tools (starts with a control) |
 | Window title | `.ui-wtitle` | | `16` | `.sm-wtitle` | two (a question that runs onto more lines in a dialog) |
 | Window footer | `.ui-wfoot` | | | `.sm-wfoot` | dialog (a question's buttons, no line over them) |
@@ -464,6 +464,7 @@ The rules:
 | Music bars | `plBar` | the player's level bars |
 | Search bar | `srSlide` | the search reading maps |
 | Hint blink | `hintcallBlink` | the control a hint points at, three times |
+| Column blink | `headBlink` | a sorting column title as its rows fall out of order, three times |
 | Mode frame | none: a canvas, modeFrame.js | the clouds drifting and the stars twinkling round the row while it wears the mode frame |
 
 | Exempt | Selectors | Why |

@@ -84,8 +84,8 @@ stand-in rather than a better option.
 Everything a DM tracks in a fight, on the DM's screen and never on the Player's. The fight
 table is its first shape: a list of fights, in groups, prepared ahead and run from one table, a row per
 creature with initiative, name, HP typed as a running sum, AC, conditions and attacks, and a stat
-block per creature. The table teaches itself: a Sort button, a dim "-12 damage" / "+5 healing" sample in
-the empty HP field of the first two enemy rows, AC editable in the row, and a side switch on hover. A fight belongs to no scene, so the same one opens wherever it happens, and a place can list it. It holds monsters
+block per creature. The table teaches itself: the Init head lit when rows are out of order, a dim "-12 damage" / "+5 healing" sample in
+the empty HP field of the first two enemy rows, AC editable in the row, and a side switch in the bar under the table. The bar also reads the fight's difficulty from the party (2024 rules, one party for every fight). A fight belongs to no scene, so the same one opens wherever it happens, and a place can list it. It holds monsters
 and names the players only so the turn order can be read out; a player's character sheet is the
 player's own. No dice roll anywhere, because the table has real ones. No turn marker and no
 rounds until something counts turns. The bestiary holds every stat block and is the source the

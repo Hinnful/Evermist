@@ -257,9 +257,9 @@ add('<h2>Ячейка таблицы (.ui-cell)</h2>');
 const tr = (cls, nm) => '<tr class="' + cls + '"><td class="ui-cell tick"><span class="bs-cb' + (cls === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' + nm +
   (cls === 'open' ? '<span class="ui-status on bs-new">Новое</span>' : '') + '</td><td class="ui-cell num">' + uiThingHtml({ label: '1/2', cls: 'bs-crb' }) +
   '</td><td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>';
-add('<h3>таблица: заголовки (.head .sort), имя (.nm), источник (.dim), галочки (.tick); строка в покое, отмечена (.sel), открыта (.open)</h3>' +
+add('<h3>таблица: заголовки (.head .sort, не по порядку .lit), имя (.nm), источник (.dim), галочки (.tick); строка в покое, отмечена (.sel), открыта (.open)</h3>' +
   '<div class="row"><div class="surface flat" style="width:520px"><table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th>' +
-  '<th class="ui-cell head sort num">ПО</th><th class="ui-cell head sort">Размер</th><th class="ui-cell head sort">Источник</th></tr></thead><tbody>' +
+  '<th class="ui-cell head sort num">ПО</th><th class="ui-cell head sort lit">Размер</th><th class="ui-cell head sort">Источник</th></tr></thead><tbody>' +
   tr('', 'Гоблин-шаман') + tr('sel', 'Огр') + tr('open', 'Вампир-отродье') + '</tbody></table></div></div>');
 const pill = '<span class="ui-pill cb-pill"><span class="ui-thing mute pb"><span>Бонус</span></span><span class="ui-thing pn"><span class="px">2×</span><span>Когти</span></span>' +
   '<span class="ui-thing lift ph"><span>+5</span></span><span class="ui-thing pd" style="--c:#d98b5f"><span>2к6+3</span></span></span>';

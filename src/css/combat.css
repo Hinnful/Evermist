@@ -15,7 +15,8 @@
      Attacks takes whatever the header leaves over. The rows add nothing to the width themselves. */
   /* The fight column on the left, the table on the right; the window is as wide as the two. */
   #cb-fight { width: max-content; outline: none; flex-direction: row; }
-  .cb-main { position: relative; flex: none; min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px)); }
+  /* A column: the list takes any height the window has over its rows, so the bar under it stays at the bottom. */
+  .cb-main { position: relative; flex: none; display: flex; flex-direction: column; min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px)); }
   #cb-fight .cb-colhdr, #cb-list { contain: inline-size; }
 
   /* One header row (combatHead.js), the window header (.ui-whead.tools): the picker, a fixed search, the actions pushed
@@ -61,7 +62,8 @@
 
   /* A height the DM set holds whatever the rows need; with none set, the list grows to its rows. Its ceiling is
      the room down to the window's bottom, set live by _cbFitList (combatTracker.js). */
-  #cb-list { height: var(--cb-list-h, auto); overflow-y: auto; }
+  #cb-list { height: var(--cb-list-h, auto); flex: 1 1 auto; overflow-y: auto; }
+  .cb-main > .cb-head, .cb-main > .cb-colhdr { flex: none; }
   .cb-rs { position: absolute; z-index: 4; }
   .cb-rs[data-rs="r"] { top: 0; right: 0; bottom: 8px; width: 6px; cursor: var(--cur-ew); }
   .cb-rs[data-rs="b"] { left: 0; right: 8px; bottom: 0; height: 6px; cursor: var(--cur-ns); }
@@ -103,7 +105,6 @@
   .cb-row .sum > span { text-box: trim-both cap alphabetic; }
   .cb-row.low .cb-cell.hp .sum { color: var(--y-text); }
   .cb-row.dead .cb-cell.hp .sum { color: var(--r-text); }
-  /* The Attacks cell is the one nobody clicks, so the row's actions hang from it on hover. */
   .cb-cell.atk { display: flex; cursor: var(--cur-arrow); }
   .cb-atk { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.4; color: var(--g-dim); }
   .cb-atk.own { color: var(--g-text); }
@@ -121,16 +122,8 @@
   .cb-grp .gor { color: var(--g-dim); font: 500 11px/1.2 system-ui, sans-serif; }
   .cb-grp .cb-grp { border-color: var(--g-line); }
   .cb-grp .gsw { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px 0 2px; color: var(--g-dim); font: 500 11px/1.2 system-ui, sans-serif; white-space: nowrap; }
-  /* A plate over the hovered row's right end, centred on the row and no taller than it, so every click on it is
-     that row's. The cell lets it out; the pills clip themselves instead. */
   .cb-atk { min-width: 0; overflow: hidden; }
-  .cb-acts {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 1; display: none; align-items: center; gap: 2px; padding: 1px;
-    background: var(--panel-bg); border: var(--panel-border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  }
-  .cb-row:hover, .cb-row:has(.cb-acts .open) { z-index: 2; }
-  .cb-row:hover .cb-acts, .cb-row:has(.cb-acts .open) .cb-acts { display: flex; }
-  .cb-row:has(.cb-atk.editing) .cb-acts { display: none; }
+  .cb-row:hover { z-index: 2; }
 
   /* One menu for the table, the fight list and the stat block: right-click, conditions, sections. */
   .cb-menu { position: fixed; z-index: 210; zoom: var(--ui-zoom, 1.2); max-height: calc(100vh / var(--ui-zoom, 1.2) - 16px); overflow-y: auto; }
@@ -305,7 +298,7 @@
      The window parts (sceneManager.css) applied to the fight table, the stat block and the
      Bestiary. Overrides on the rules above, in this order; content colours inside a stat block or
      a page stay. */
-  .bs-f, .cb-save, .cb-acts .ui-btn, .bs-tools .ui-btn { flex: none; }
+  .bs-f, .cb-save, .bs-tools .ui-btn { flex: none; }
 
   .bs-importbar textarea, .bp-notes {
     border: 0; border-radius: 6px; background: var(--g-field); color: var(--g-text); outline: 0;
@@ -334,14 +327,38 @@
 
   /* ── Fight table and stat block: chrome ── */
   .cb-panel { border: 1px solid var(--g-line); box-shadow: var(--win-shadow); }
-  .cb-head .sm-field { width: 200px; flex: none; margin-left: 2px; box-sizing: border-box; }
+  /* «+ Add creature» stands 24 from the fight's title (18 on the header's 6 gap) and stretches from 200 to 340. */
+  .cb-head .sm-field { flex: 1 1 340px; min-width: 200px; max-width: 340px; margin-left: 18px; box-sizing: border-box; }
   .cb-head .cb-sp { flex: 1; }
+  .cb-head > .ui-btn { flex: none; }
   #cb-clean[hidden] { display: none; }
   .cb-colhdr { background: var(--g-bg); border-bottom: 1px solid var(--g-line); }
   .cb-colsize:hover { background: linear-gradient(90deg, transparent 3px, var(--b-icon) 3px, var(--b-icon) 5px, transparent 5px); }
   .cb-row.drop-above { box-shadow: inset 0 2px 0 var(--b-icon); }
   .cb-row.drop-below { box-shadow: inset 0 -2px 0 var(--b-icon); }
-  .cb-acts .cb-side-switch { margin: 0 4px; }
+  /* The picked row (combatFooter.js) wears the table's selected look. */
+  .cb-row.picked { background: var(--g-field); }
+  .cb-row.picked:hover { background: var(--g-hover); }
+  .cb-row.picked .cb-addcond { --under: var(--g-field); }
+  .cb-row.picked:hover .cb-addcond { --under: var(--g-hover); }
+
+  /* The bar under the table: the difficulty and the party at rest, the picked row's name and actions on the right. */
+  .cb-foot { flex: none; height: 44px; padding: 0 12px; box-sizing: border-box; border-top: 1px solid var(--g-line); }
+  .cb-frest, .cb-fpick { display: flex; align-items: center; gap: 8px; height: 100%; min-width: 0; }
+  .cb-foot.picking .cb-frest, .cb-foot:not(.picking) .cb-fpick { display: none; }
+  .cb-fsp { flex: 1; }
+  .cb-xp { display: flex; align-items: center; gap: 6px; font: 500 12px/16px system-ui, -apple-system, sans-serif; white-space: nowrap; }
+  .cb-xp .w { color: var(--g-text); text-box: trim-both cap alphabetic; }
+  .cb-xp .n { color: var(--g-dim); text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; }
+  .cb-party { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cb-party .t { font: 500 12px/16px system-ui, -apple-system, sans-serif; color: var(--g-body); text-box: trim-both cap alphabetic; }
+  .cb-party .t.lb { color: var(--g-dim); margin-right: 2px; }
+  .cb-party .cb-pnum { width: 34px; flex: none; text-align: center; }
+  .cb-fname { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/18px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
+  .cb-fname.side-enemy { color: var(--enemy); }
+  .cb-fname.side-ally { color: var(--ally); }
+  .cb-fpick .ui-well, .cb-fpick .ui-btn { flex: none; }
+  .cb-fpick .ui-well { margin-right: 8px; }
 
   /* ── Bestiary: chrome ── */
   #bs-panel { border: 1px solid var(--g-line); }

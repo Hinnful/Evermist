@@ -244,13 +244,15 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/multiattack.js` | Pure: Multiattack reading. Tested |
 | `combat/attackPills.js` | Attack pills and glyphs |
 | `combat/bestiaryPlan.js` | Pure bestiary kernel. Tested |
+| `combat/difficultyPlan.js` | Pure fight-difficulty kernel: the 2024 XP budgets per character, the enemies' XP, the word against the party, the party's cleaner and `evermist.party`. Tested |
 | `combat/combatTracker.js` | The fight table: saving, row edits, menus, drag, columns, wiring |
-| `combat/combatRows.js` | The fight table's rows: the cells, conditions in the Name cell, the hover toolbar, the row's menu, the Defeated line |
-| `combat/combatHead.js` | The fight table's header: search, Clean up, close; the bestiary suggestions the search and a row's Name share |
+| `combat/combatRows.js` | The fight table's rows: the cells, conditions in the Name cell, the row's menu, the Defeated line |
+| `combat/combatHead.js` | The fight table's header: the Add creature field, Clean up N, close; the bestiary suggestions the field and a row's Name share |
 | `combat/combatStatBlock.js` | Typing into a stat block in edit mode, on an entry's page and a fight row's copy: values, Enter, add and remove, Add line |
 | `combat/combatFights.js` | The fight column on the shared list: head, Find a fight, groups, ⋯ and right-click, new, rename, duplicate, delete and switch, its button and edge, the window title; the order in `evermist.fightsLayout` |
-| `combat/combatSort.js` | The fight table's Sort button, lit while the rows are out of initiative order |
+| `combat/combatSort.js` | The Init column title that sorts, lit while the rows are out of initiative order and blinking as the order breaks |
 | `combat/initiativeTv.js` | The fight table's Start fight / End fight and the slots sent to the TV; only the DM ends a fight |
+| `combat/combatFooter.js` | The bar under the fight table: the difficulty and the party (`evermist.party`) at rest, the picked row's name and actions; picking a row |
 | `combat/statBlockParse.js` | Pure stat block parser. Tested |
 | `combat/statBlockBook.js` | Pure: a book into stat blocks, and the clean-read gate. Tested |
 | `combat/statBlockImport.js` | The link queue and the book import |
@@ -366,9 +368,9 @@ ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galler
 world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldTrash.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
-combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/bestiaryPlan.js →
+combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/bestiaryPlan.js → combat/difficultyPlan.js →
 combat/combatStatBlock.js → combat/statBlockParse.js → combat/statBlockBook.js →
 combat/statBlockImport.js →
-combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js →
+combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
 mcp/mcpPlan.js → mcp/mcpCombatPlan.js → mcp/mcpWorldPlan.js → mcp/mcpEntriesPlan.js → mcp/mcpConnect.js → mcp/mcpGuideText.js → mcp/mcpShared.js → mcp/mcpHistory.js → mcp/mcpMapPlan.js → mcp/mcpMapFilePlan.js → mcp/mcpMapEdit.js → mcp/mcpFogPlan.js → mcp/mcpFog.js → mcp/mcpMeta.js → mcp/mcpScenes.js → mcp/mcpShrink.js → mcp/mcpNotes.js → mcp/mcpEntries.js → mcp/mcpWorld.js → mcp/mcpWorldMap.js → mcp/mcpFights.js → mcp/mcpGallery.js → mcp/mcpBestiary.js → mcp/mcpSeePlan.js → mcp/mcpSee.js → mcp/mcpMusicPlan.js → mcp/mcpMusic.js → mcp/mcpSoundsPlan.js → mcp/mcpSounds.js → mcp/mcpRoomsPlan.js → mcp/mcpRooms.js → mcp/mcpGridPlan.js → mcp/mcpGrid.js → mcp/mcpImportPlan.js → mcp/mcpImport.js → mcp/mcpTools.js → inline <script>
 ```

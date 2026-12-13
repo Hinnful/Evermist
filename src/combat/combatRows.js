@@ -1,8 +1,6 @@
 'use strict';
-// combatRows.js — the fight table's rows: each row's cells, conditions in the Name cell, the hover toolbar, the
-// row's menu and the folded Defeated line. combatTracker.js owns saving and the table's wiring.
-
-const CB_ICON_DUP = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><path d="M8.5 1.5h-6a1 1 0 0 0-1 1v6"/></svg>';
+// combatRows.js — the fight table's rows: each row's cells, conditions in the Name cell, the row's menu and the folded
+// Defeated line. combatTracker.js owns saving and the table's wiring; a picked row's actions are combatFooter.js's.
 
 let _cbFoldOpen = false;   // the Defeated line, folded at every start
 
@@ -33,20 +31,14 @@ function _cbAtkCell(sb) {
 function _cbRowHtml(r, shown, ex) {
   const sb = cbRowBlock(r), max = combatFirstNum(sb.hp), ac = combatFirstNum(sb.ac);
   const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(sb) : '';
-  const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '',
+  const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
       <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
       <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span><button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button></div>
       <div class="ui-cell field cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
       <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
-      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb)}
-        <span class="cb-acts">
-          <button class="ui-btn icon dense" data-b="stat" title="Stat block">${uiIcon('book')}</button>
-          <button class="ui-btn icon dense" data-b="dup" title="Duplicate (Ctrl+D)">${CB_ICON_DUP}</button>
-          <span class="ui-well dense cb-side-switch">${['enemy', 'ally'].map(s => `<button class="ui-well-item cp-segtab${(r.side === 'ally') === (s === 'ally') ? ' active' : ''}" data-b="side" data-side="${s}" title="${s === 'ally' ? 'Ally' : 'Enemy'}">${uiIcon(s === 'ally' ? 'angel' : 'devil', 14)}</button>`).join('')}</span>
-          <button class="ui-btn icon dense danger" data-b="del" title="Delete">${uiIcon('trash')}</button>
-        </span></div>
+      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb)}</div>
     </div>`;
 }
 
@@ -66,7 +58,7 @@ function _cbDraw(list) {
       html: `<span class="sm-chev"></span><span class="nm">${t('Defeated')}</span><span class="mt" data-no-i18n>${gone.length}</span>` }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
-  cbSortRefresh(); cbHeadRefresh();
+  cbSortRefresh(); cbHeadRefresh(); cbFootRefresh();
 }
 
 function cbToggleFold() {
@@ -118,7 +110,7 @@ function cbHpWiden(input) {
   cell.style.marginRight = -over + 'px';
 }
 
-// ── Clicks: the toolbar, a chip or the add-condition +, the Defeated line, the Attacks cell, right-click ──
+// ── Clicks: a chip or the add-condition +, the Defeated line, the Attacks cell, right-click ──
 
 function initCombatRows(fight, list) {
   list.addEventListener('click', e => {
@@ -126,15 +118,6 @@ function initCombatRows(fight, list) {
     if (t.closest('[data-fold]')) { cbToggleFold(); return; }
     const r = _cbRowOf(t);
     if (!r) return;
-    const b = t.closest('[data-b]');
-    if (b) {
-      const a = b.dataset.b;
-      if (a === 'stat') bcOpen(r);
-      if (a === 'dup') _cbDuplicateRow(r);
-      if (a === 'side' && b.dataset.side !== (r.side === 'ally' ? 'ally' : 'enemy')) _cbSwitchSide(r);
-      if (a === 'del') _cbRemoveRow(r);
-      if (a !== 'cond') return;
-    }
     const chip = t.closest('[data-cond], [data-b="cond"]');
     if (!chip) return;
     if (_cbClosedOn === chip) _cbClosedOn = null;
@@ -142,7 +125,7 @@ function initCombatRows(fight, list) {
   });
   list.addEventListener('dblclick', e => {
     const cell = e.target.closest('.cb-cell.atk');
-    if (cell && !e.target.closest('.cb-acts')) _cbEditAttacks(cell, _cbRowOf(cell));
+    if (cell) _cbEditAttacks(cell, _cbRowOf(cell));
   });
   fight.addEventListener('contextmenu', e => {
     if (e.target.closest('.cb-head') || e.target.closest('.cb-atk.editing')) return;

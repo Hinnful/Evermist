@@ -234,6 +234,7 @@ async function syncLayoutAdopt(r, ctx) {
     [LIB_SOUNDS_KEY]: [cleanSoundsLayout, (theirs, mine) => soundsLayoutAdopt(theirs, mine)],
     [LIB_PICTURES_KEY]: [cleanPicturesLayout, theirs => picturesLayoutAdopt(theirs)],
     [LIB_FIGHTS_KEY]: [cleanFightsLayout, theirs => fightsLayoutAdopt(theirs)],
+    [PARTY_KEY]: [cleanParty, theirs => cbPartyAdopt(theirs)],
   }[lsKey];
   if (!kind) return { skipped: 'kind' };
   const clean = kind[0];

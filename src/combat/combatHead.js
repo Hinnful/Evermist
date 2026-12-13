@@ -1,13 +1,13 @@
 'use strict';
 // combatHead.js — the fight table's header: the fight column's button and the open fight's name (combatFights.js),
-// the search that adds a bestiary monster as an enemy, Clean up and close (combatSort.js and initiativeTv.js put their
-// buttons before close); and the bestiary suggestions the search and a row's Name field share.
+// the field that adds a bestiary monster as an enemy, Clean up N and close (initiativeTv.js puts Start fight before
+// close); and the bestiary suggestions the field and a row's Name field share.
 
 function cbHeadHtml() {
   return `<div class="ui-whead tools cb-head" data-drag>${cbFightsHeadHtml()}
-      <label class="ui-field sm-field cb-search">${uiIcon('search')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
+      <label class="ui-field sm-field cb-search">${uiIcon('plus', 12, 2)}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
       <span class="cb-sp"></span>
-      <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span data-no-i18n></span></button>
+      <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span></span></button>
       <button class="ui-btn icon" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
 }
 
@@ -24,13 +24,14 @@ function initCombatHead() {
   cbHeadRefresh();
 }
 
-// Clean up shows, with its count, only while defeated enemies are still in the list.
+// «Clean up N» shows only while defeated enemies are still in the list. ⚠ Written through t(): the i18n pass runs once
+// over static text.
 function cbHeadRefresh() {
   const b = document.getElementById('cb-clean');
   if (!b) return;
   const n = combatToClean(cbState.rows);
   b.hidden = !n;
-  b.querySelector('span').textContent = String(n);
+  b.querySelector('span').textContent = t('Clean up {n}', { n });
 }
 
 function cbCleanUp() {

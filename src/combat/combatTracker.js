@@ -77,13 +77,13 @@ function _cbLoad() {
   if (read) bpPruneEntrySpent(cbState.blocks);   // never on a save that failed to read
 }
 
-// Null when there is nothing to carry, and the zip then looks exactly as it always did. Only a backup passes `layout`.
-function cbBackupPayload(layout) {
+// Null when there is nothing to carry, and the zip then looks as it always did. Only a backup passes `layout`, `party`.
+function cbBackupPayload(layout, party) {
   const empty = cbState.fights.every(f => !combatFightRows(cbState, f).length);
   // A deletion is something to carry too, or deleting the last fight never leaves this computer.
   const gone = cbState.edits && (cbState.edits.goneFights || cbState.edits.goneBlocks);
-  if (empty && cbState.fights.length < 2 && !Object.keys(cbState.blocks).length && !gone) return null;
-  return JSON.stringify(combatBackupData(cbState, layout));
+  if (empty && cbState.fights.length < 2 && !Object.keys(cbState.blocks).length && !gone && !party) return null;
+  return JSON.stringify(combatBackupData(cbState, layout, party));
 }
 
 function cbMergePayload(json) {
@@ -496,7 +496,7 @@ function initCombatTracker() {
     ${cbHeadHtml()}
     <div class="cb-colhdr">${_cbColHead('Init', 'init', ' sort c cb-initsort', ' title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
       _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' c')}<span class="ui-cell head"><span class="lbl">Attacks</span></span></div>
-    <div id="cb-list"></div>
+    <div id="cb-list"></div><div id="cb-foot" class="cb-foot"></div>
     <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i></div>`;
   document.body.append(fight);
   _cbApplyCols(fight);
@@ -585,8 +585,8 @@ function initCombatTracker() {
   });
   list.addEventListener('mousedown', e => {
     const rowEl = e.target.closest('.cb-row:not(.cleaned)');
-    // A focused action button would light the Attacks cell's :focus-within ring as if it were being edited.
-    if (e.target.closest('.cb-acts button, .cb-addcond')) e.preventDefault();
+    // A focused add square would light the Name cell's :focus-within ring as if it were being edited.
+    if (e.target.closest('.cb-addcond')) e.preventDefault();
     if (rowEl && e.button === 0 && !e.target.closest('button, .cb-atk.editing')) _cbPressRow(rowEl, e);
   });
   initCombatRows(fight, list);
@@ -595,5 +595,5 @@ function initCombatTracker() {
   document.getElementById('btn-combat').addEventListener('click', () => cbSetOpen(!cbIsOpen()));
 
   initBestiary();
-  initCombatHead(); initCombatFights(); initCombatSort(); initInitiativeTv();
+  initCombatHead(); initCombatFights(); initCombatSort(); initInitiativeTv(); initCombatFooter();
 }

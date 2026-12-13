@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 353."
+description: "Open work only. 5 open items; IDs run to 353."
 metadata: 
   node_type: memory
   type: project
@@ -94,30 +94,12 @@ with one agreed sentence: what the effect is at the table and which spell it sta
 
 ---
 
-### 329. A fight's difficulty from the party
-Filed 2026-12-03, from the DM. Both rule sets size a fight from the party: the 2024 rules give an XP budget per character
-by level and difficulty, and the 2014 rules add multipliers for the number of monsters and a budget per adventuring day.
-A first step shows a prepared fight's XP total and difficulty from a party size and level set once per campaign, and
-updates as monsters join. A builder that suggests monsters from the Bestiary, or a plan for a session's fights, would
-build on it. Whether session length belongs in it is open. **Needs a pass over both rule books, then the DM's call on the
-shape.**
-**Prep · DM only**
-
 ### 330. An ambience layer under the music
 Filed 2026-12-03, from the DM. A looping background sound (rain, a crowded tavern, a dripping cave) plays under the music
 with its own volume, apart from Sounds' one-shots. Syrinscape layers ambience with random one-shots so it never repeats,
 Michael Ghelfi publishes variants of one place, and Beneos puts ambience inside its animated maps, which Evermist mutes.
 Whether ambience ties to anything, a map, Weather or a music group, is open. **Needs a design round.**
 **Play · DM only**
-
-### 333. Telling a mini on the table from its row in the fight table
-Filed 2026-12-03, from the DM, to discuss; nobody knows the answer yet. Five players fight ten monsters. A player points
-at a mini and says "I attack this one", and the DM, behind a screen that hides the TV, sees rows Monster 1 to 10.
-Neither side knows which row it is, who went invisible, or how many are left. Tables fall back on random picks, minis
-told apart by look ("the one with the axe") or the most beaten one, and the bookkeeping turns into a mess. Shapes to
-weigh: numbered or coloured rings on the minis with the same mark on each row, rows renamed after their mini, or a mark
-on the TV beside the mini, which is a token and crosses the VTT line (PRODUCT.md). **Needs a discussion, then a board.**
-**Play · DM only · Player**
 
 ---
 
