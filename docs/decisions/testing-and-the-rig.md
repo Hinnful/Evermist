@@ -514,6 +514,13 @@ warning annotation and carries on. The job's `timeout-minutes` and each scenario
 and `test/ciTimeLimits.test.js` still holds the nominal chain to 15 minutes. **Rejected:** raising the budget (a loosened
 check), and rerunning the job (a job that ran is never rerun).
 
+### A slow Windows runner never fails a release on time alone · `SETTLED` (2026-12-13, 6.7.0's gate)
+6.5.2's and 6.7.0's Windows rig legs passed every check and were cancelled at the job's 17-minute limit: slow runners
+took 12-17 minutes where a usual one takes 8-10, and 6.6.0 ran as slow as 6.7.0 side by side. The Windows leg's limit is
+now 25 minutes and only stops a hang; each scenario's own limit still abandons one that hangs. The 15-minute run cap
+counts a rig leg as its setup and first-pass budget (`test/ciTimeLimits.test.js`), so it still holds on a usual runner.
+**Relaxes** "A release run is capped at 15 minutes" for slow runners only.
+
 ### A click waits for its target's motion to finish · `SETTLED` (2026-12-01, 5.24.7's gate)
 5.24.7's Mac gate failed `table-session` step 13: the click on TV setup's Manual tab landed 3px under it, with nine
 animations still running. The rig took a target as still once two reads 60 ms apart matched, and a slow runner had laid the

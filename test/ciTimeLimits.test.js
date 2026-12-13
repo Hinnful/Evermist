@@ -1,8 +1,9 @@
 'use strict';
 
-// A release run lasts at most 15 minutes, not counting reruns (the DM's rule). Every job carries a time limit, and
-// the limits along the longest `needs` chain of release.yml add up to 15 or less. The rig's legs count their setup
-// and first pass only: the rest of their limit is the one rerun the rig allows, which falls outside the 15.
+// A release run lasts at most 15 minutes on a runner of usual speed, not counting reruns (the DM's rule). Every job
+// carries a time limit, and the limits along the longest `needs` chain of release.yml add up to 15 or less. A rig
+// leg counts its setup and first-pass budget only: the rest of its limit is room for a slow runner and the one
+// rerun, so a slow runner with every check green never fails a release on time alone.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,6 +12,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 
 const RUN_MINUTES = 15;
+const RIG_SETUP_MINUTES = 1;   // checkout, npm ci and the packaged build before the rig's first pass
 const DIR = path.join(__dirname, '..', '.github', 'workflows');
 const load = f => yaml.load(fs.readFileSync(path.join(DIR, f), 'utf8'));
 const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml'];
@@ -30,7 +32,7 @@ function legs(job) {
   return entries.map(e => {
     const m = /^\$\{\{\s*matrix\.(\w+)\s*\}\}$/.exec(String(raw));
     const limit = m ? e[m[1]] : raw;
-    return { label: e.label || '', limit, spent: limit - (e.budget || 0) - outside };
+    return { label: e.label || '', limit, spent: e.budget ? RIG_SETUP_MINUTES + e.budget : limit - outside };
   });
 }
 
