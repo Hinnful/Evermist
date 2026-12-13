@@ -151,6 +151,13 @@ describe('ship guard reruns', () => {
     assert.ok(!ownerAskedRerun([said('Не перезапускай', '2026-12-12T13:01:37Z')], failed));
     assert.ok(!ownerAskedRerun([said('Ищем причину', '2026-12-12T13:01:37Z')], failed));
     assert.ok(!ownerAskedRerun([said('rerun it', '2026-12-12T13:01:37Z', 'task-notification')], failed));
+    const asked = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+    assert.ok(ownerAskedRerun([asked('Сборка в порядке.\n\nПерезапустить проверку выпуска 6.7.0?'), said('Да', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Да', '2026-12-12T12:30:00Z')], failed));
+    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Нет', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Да, но не перезапускай', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([asked('Перезапуск не нужен. Чиним сборку?'), said('Да', '2026-12-12T13:01:37Z')], failed));
+    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Ищем причину', '2026-12-12T12:50:00Z'), said('Да', '2026-12-12T13:01:37Z')], failed));
   });
   // land runs on every result, so a leg that never started leaves land red with steps behind it.
   it('allows a run whose only ran-and-red job is land, behind a leg that never started', () => {

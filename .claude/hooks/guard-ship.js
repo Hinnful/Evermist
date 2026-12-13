@@ -70,12 +70,28 @@ function rerunVerdict(jobs, attempt, asked) {
 }
 // The DM asks for a rerun: a message of theirs, not negated, names it ("перезапусти", "rerun").
 const RERUN_ASK = /(?<!(?:^|[^\p{L}])(?:не|not|never|don['’]?t|do\s+not)\s+)(?:перезапус|перезапуст|rerun|re-run)/iu;
-// Whether the DM's own message, typed after `sinceMs`, asks for a rerun. Only a message the DM typed counts
-// (`origin.kind` "human"); notifications, subagents and Claude's own text never do.
+// A yes that opens the DM's reply ("Да", "Да, давай", "ok"), not followed by a negation.
+const YES = /^\s*(?:да|ага|давай|ок|окей|yes|yep|ok|okay|sure)(?![\p{L}])(?![\s,.!]*(?:не|not|no)(?![\p{L}]))/iu;
+// A reply that also says not to rerun ("Да, но не перезапускай").
+const NO_RERUN = /(?:^|[^\p{L}])(?:не|not|never|don['’]?t|do\s+not)\s+(?:перезапус|перезапуст|rerun|re-run)/iu;
+// Claude's own question proposing a rerun, as one sentence ending in "?"; a version number's dots stay inside it.
+const proposesRerun = (text) => text.split(/(?<=[.!?])\s+|\n/).some((q) => /\?\s*$/.test(q) && RERUN_ASK.test(q));
+// Whether the DM, after `sinceMs`, asks for a rerun: a message of theirs that names it, or a yes that answers the
+// rerun question Claude asked just before it. Only a message the DM typed counts (`origin.kind` "human");
+// notifications, subagents and Claude's own text never ask on their own.
 const textOf = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b && b.type === 'text').map((b) => b.text).join('\n') : '');
+const ownText = (o) => textOf(o.message && o.message.content).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '');
 function ownerAskedRerun(lines, sinceMs) {
-  return lines.some((o) => o && o.type === 'user' && o.origin && o.origin.kind === 'human' && Date.parse(o.timestamp) > sinceMs &&
-    RERUN_ASK.test(textOf(o.message && o.message.content).replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')));
+  let asked = '';
+  for (const o of lines) {
+    if (!o) continue;
+    if (o.type === 'assistant') asked += '\n' + ownText(o);
+    if (o.type !== 'user' || !o.origin || o.origin.kind !== 'human') continue;
+    const said = ownText(o);
+    if (Date.parse(o.timestamp) > sinceMs && (RERUN_ASK.test(said) || (YES.test(said) && !NO_RERUN.test(said) && proposesRerun(asked)))) return true;
+    asked = '';
+  }
+  return false;
 }
 // The session's transcript, one record a line; unreadable, it holds no ask, so the rerun stays refused.
 function transcriptLines(file) {
