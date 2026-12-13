@@ -31,7 +31,7 @@ a named person. Write "rejected on product grounds: …" instead. The same rule 
 A changed subsystem, or a description there this change made wrong. A bug fix that preserves behaviour needs no edit. A new, moved or renamed module
 fails `npm test` until both module maps and the skill trigger map name it.
 
-**A spent spec → deleted.** If this chunk came from a file in `.claude/private/specs/`, delete it.
+**A spent spec → deleted.** If this chunk came from a spec file in `specsDir` (`.claude/harness.json`), delete it.
 If only half of it shipped, leave the file and say so.
 
 **This step asks nothing.** Report what you filed in a line or two.

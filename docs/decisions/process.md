@@ -15,7 +15,17 @@ ledgers (`test/houseRules.test.js`).
 
 ---
 
-### A failed job reruns when the DM asks after its diagnosis · `SETTLED` (2026-12-12, 6.5.2; narrows "a red job that ran is never rerun")
+### The DM's order outranks the rules · `SETTLED` (2026-12-13)
+The rules in the process files and `CLAUDE.md` bind what Claude does on its own initiative. An order they forbid is carried out, and if it breaks something Claude names the cost in one line. About one DM message in five had been refused by a hook or the auto-mode classifier, often a direct order (a push, a CI rerun, a release, moving work between worktrees), and hooks that guessed the DM's consent from its wording needed a new patch for every new phrasing. **Rejected:** more consent-guessing in hooks.
+
+### No hook guards shipping; branch protection does · `SETTLED` (2026-12-13)
+`.claude/hooks/guard-ship.js` and its tests were deleted. GitHub's branch protection on `main` (required unit tests, admins included, no force push) refuses a push that skipped the tests. The remaining hooks check the form of Claude's own work only: builder brief fields, board alignment, one rig run at a time, the screen, the stash. Unasked, Claude still never reruns a CI job that ran and failed, because a rerun hides a red and one once shipped an autosave bug; that is now a rule in `release.md`, and the DM's order lifts it.
+
+### Run folders live in the session's worktree, specs outside the checkout · `SETTLED` (2026-12-13)
+A session's run folder (`.harness/runs/<id>`: notes, gate stamp, last DM message) sits in the root of the worktree the session works in, not the main checkout, because Claude Desktop refuses a worktree session's write into the main checkout. `shipRules.sessionCheckout` replaced `mainCheckout`. Specs live outside the checkout, in `specsDir` of `.claude/harness.json`, so every worktree reads and writes the same specs and one session can write a spec another builds from.
+
+### A failed job reruns when the DM asks after its diagnosis · `SETTLED` (2026-12-12, 6.5.2; narrows "a red job that ran is never rerun"; the guard hook it describes was deleted, see "The DM's order outranks the rules")
+**Narrowed 2026-12-13** by "A rig leg cancelled at its limit with no failed check reruns once, unasked" (`testing-and-the-rig.md`).
 6.5.2's Windows gate was cancelled at its 17-minute limit with every check passing. Run side by side, 6.5.0 and 6.5.2
 passed the same blockers in 11.5 and 10 minutes: the release had landed on a slow runner, as 6.5.1 nearly had. The DM
 asked for a rerun and `guard-ship.js` refused it with no way through. A job that ran and failed is still diagnosed

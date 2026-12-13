@@ -28,14 +28,13 @@ function bump(version, kind) {
   return kind === 'major' ? `${M + 1}.0.0` : kind === 'minor' ? `${M}.${m + 1}.0` : `${M}.${m}.${p + 1}`;
 }
 
-// The checkout that holds every session's run folder: always the MAIN checkout, whichever worktree a session works
-// in, so a yes the plugin's hook recorded and one this folder's scripts read land in the same place.
-function mainCheckout(cwd) {
+// The checkout a session works in: its worktree, or the main checkout. Run folders live there, because Claude
+// Desktop refuses a worktree session's write into the main checkout.
+function sessionCheckout(cwd) {
   try {
-    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd: cwd || process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-    return path.dirname(common);
   } catch {
     return null;
   }
@@ -159,4 +158,4 @@ function macReport({ release, runs, jobsOf }) {
   return tag + ' has no Mac installer (no latest-mac.yml); ' + how;
 }
 
-module.exports = { macReport, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, mainCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };
+module.exports = { macReport, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, sessionCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };

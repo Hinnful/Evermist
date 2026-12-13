@@ -38,13 +38,26 @@ app.stderr.on('data', d => { out += d; });
 let exited = null;
 app.on('exit', code => { exited = code; });
 
+// ⚠ EVERY ASK HAS ITS OWN LIMIT. An app that took the connection and never answered held one ask until the job was
+// cancelled, and the 90 s below never came round.
 const pages = () => new Promise(resolve => {
-  http.get({ host: '127.0.0.1', port: PORT, path: '/json' }, res => {
+  const req = http.get({ host: '127.0.0.1', port: PORT, path: '/json', timeout: 3000 }, res => {
     let body = '';
     res.on('data', c => { body += c; });
     res.on('end', () => { try { resolve(JSON.parse(body)); } catch (_) { resolve([]); } });
-  }).on('error', () => resolve([]));
+  });
+  req.on('timeout', () => req.destroy());
+  req.on('error', () => resolve([]));
 });
+
+function fail() {
+  app.kill('SIGKILL');
+  console.log('::error::The AppImage did not open its DM window on a stock Ubuntu' +
+              (exited !== null ? ' (it exited with code ' + exited + ')' : ' within 90 s') + '.');
+  console.log(out.slice(-4000));
+  process.exit(1);
+}
+setTimeout(fail, 95000);
 
 (async () => {
   const deadline = Date.now() + 90000;
@@ -57,9 +70,5 @@ const pages = () => new Promise(resolve => {
     }
     await new Promise(r => setTimeout(r, 1000));
   }
-  app.kill('SIGKILL');
-  console.log('::error::The AppImage did not open its DM window on a stock Ubuntu' +
-              (exited !== null ? ' (it exited with code ' + exited + ')' : ' within 90 s') + '.');
-  console.log(out.slice(-4000));
-  process.exit(1);
+  fail();
 })();

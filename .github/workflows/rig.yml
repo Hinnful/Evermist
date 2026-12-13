@@ -1,9 +1,9 @@
 name: Rig
 
-# The rig's blocker set against the packaged app, one job per platform, no sharding. Windows and Mac
-# run `blockers` (launch, prep, a table session, work kept); Linux runs `launch` only. Windows and Linux
-# always block a release, the Mac when it got a machine (release.yml). release.yml and platformrig.yml call
-# it, so the legs live here once.
+# The rig's blocker set against the packaged app. The Mac runs `blockers` (launch, prep, the example, a table session,
+# work kept) on one machine; Windows runs it on two, so a slow runner keeps its room under the limit; Linux runs `launch`
+# only. Windows and Linux always block a release, the Mac when it got a machine (release.yml). release.yml and
+# platformrig.yml call it, so the legs live here once.
 on:
   workflow_call:
     inputs:
@@ -18,21 +18,23 @@ permissions:
   actions: read   # a Mac leg reads the run's job list ("Is the release still waiting for the Mac?")
 
 jobs:
-  # The title is the platform; the caller's name makes it "Gate / Windows".
+  # The title is the platform, and the part on Windows; the caller's name makes it "Gate / Windows · 1 of 2".
   rig:
     name: ${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
         # NEVER dist/Evermist.exe - see the rig skill.
-        # `budget` is the rig's first pass in minutes, from the last ten green runs plus a margin, and only warns; the release
-        # run's 15 minutes count the setup and that pass (test/ciTimeLimits.test.js holds the sum). The job's `limit` only
-        # stops a hang: a slow Windows runner takes up to 17 minutes with every check green, and the rerun needs room too.
+        # `budget` is the rig's first pass in minutes on a runner of usual speed, and only warns; the release run's 15
+        # minutes count the setup and that pass (test/ciTimeLimits.test.js holds the sum). The job's `limit` only stops a
+        # hang and stays 2.5 times the setup and budget, since runners differ 2-4x: a SLOW warning on usual runners means
+        # a leg has outgrown its room, and its scenarios move to another leg. Windows splits the set by time: the table
+        # session alone takes as long as the other four.
         # Linux runs under xvfb at the Windows runner's screen size, so every geometry check reads the same. The runner
         # has no GPU, so the app draws at 5fps under software GL: launch is all Linux can answer.
         include: >-
-          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "build": "--mac dir --universal", "exe": "dist/mac-universal/Evermist.app/Contents/MacOS/Evermist", "run": "", "set": "blockers", "budget": 5, "limit": 13}]'
-          || '[{"label": "Windows", "os": "windows-latest", "build": "--win dir", "exe": "dist/win-unpacked/Evermist.exe", "run": "", "set": "blockers", "budget": 8, "limit": 25}, {"label": "Linux", "os": "ubuntu-latest", "build": "--linux dir", "exe": "dist/linux-unpacked/evermist", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\"", "set": "launch", "budget": 2, "limit": 6}]') }}
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "build": "--mac dir --universal", "exe": "dist/mac-universal/Evermist.app/Contents/MacOS/Evermist", "run": "", "set": "blockers", "what": "the blocker set", "budget": 5, "limit": 15}]'
+          || '[{"label": "Windows · 1 of 2", "os": "windows-latest", "build": "--win dir", "exe": "dist/win-unpacked/Evermist.exe", "run": "", "set": "launch prep example-map keeps-work", "what": "launch, prep, the example and work kept", "budget": 4, "limit": 25}, {"label": "Windows · 2 of 2", "os": "windows-latest", "build": "--win dir", "exe": "dist/win-unpacked/Evermist.exe", "run": "", "set": "table-session", "what": "a table session", "budget": 6, "limit": 25}, {"label": "Linux", "os": "ubuntu-latest", "build": "--linux dir", "exe": "dist/linux-unpacked/evermist", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\"", "set": "launch", "what": "launch", "budget": 2, "limit": 8}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: ${{ matrix.limit }}
     defaults:
@@ -94,7 +96,7 @@ jobs:
 
       # ⚠ ONE RERUN, ONLY FOR A MACHINE FAULT. A run whose app never started says nothing about the
       # app, so it goes once more on a fresh profile. Any other failure is red.
-      - name: Drive the packaged app through the ${{ matrix.set }} set
+      - name: Drive the packaged app through ${{ matrix.what }}
         if: steps.late.outputs.late != 'true'
         run: |
           set -o pipefail
@@ -124,7 +126,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: rig-evidence-${{ runner.os }}-attempt-${{ github.run_attempt }}
+          name: rig-evidence-${{ runner.os }}-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
           path: rig-evidence/
           retention-days: 14
           if-no-files-found: warn

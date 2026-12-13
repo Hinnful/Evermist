@@ -8,6 +8,9 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 
 ## Who decides
 
+- **The DM's direct order outranks every rule in this file and in `CLAUDE.md`.** The rules bind what Claude
+  does on its own initiative. An order they forbid is carried out; if it breaks something, Claude names the cost
+  in one line and does it anyway.
 - **The owner is the DM.** The DM answers only questions about what the app looks like and does at the table.
 - **Claude owns the rig, CI and the release pipeline**, like every other technical question.
 - **A rename of anything the DM sees, CI job names included, waits for the DM's yes.**
@@ -23,7 +26,8 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 | A pick about the workflow itself | `docs/decisions/process.md` | What was settled about the process |
 
 - **Everything tracked is public and names nobody.** The DM is "the DM": no name, chat quote, map or campaign
-  detail. Specs (`.claude/private/specs/`), the `/voice` samples and Claude's memory stay on this machine.
+  detail. Specs (`specsDir` in `.claude/harness.json`, outside the checkout so every
+  worktree shares them), the `/voice` samples and Claude's memory stay on this machine.
 
 ## The loop
 
@@ -46,6 +50,8 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
   blocker set at low priority, about four minutes); `ship.js` refuses a release whose app files changed since the last
   clean run. **No check runs that the change cannot break.** CI runs the same set but the components page, on the
   packaged app, on Windows and Linux.
+- **A new blocker check joins the set only after three green runs in a row on `platformrig/<slug>`**, each on fresh
+  runners. A check that fails while the app works is rewritten before it blocks a release.
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
   (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
   `board-check`, locally only. Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
@@ -77,11 +83,11 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **Push to `release/<version>` or `change/<slug>`, never to `main`.** A version bump means "release this":
   only when a change touches `build.files`. Patch for normal changes, minor for a notable feature, major for
   a breaking overhaul. Docs, tests, tooling and the rig take `change/**` and no bump.
-- **A measurement or test that ships nothing pushes to `measure/<slug>` without a yes**; `guard-ship.js` lets
-  that one prefix through.
+- **A push that ships nothing (a measurement, a probe) goes to any other branch without a yes**: no release
+  workflow fires on it.
 - **«Джеронимо» in a DM message lifts the yes for every release of that session**, red-gate fixes included.
 - **Never merge the pull request, and never tag or publish by hand.** The `land` job fast-forwards `main` to
-  the gated commit; the workflow tags and publishes (`guard-ship.js`).
+  the gated commit; the workflow tags and publishes. GitHub refuses a push to `main` that skipped the tests.
 - **While another release or change is in CI, `ship.js` waits**, then catches up with main and renumbers.
 - **A red gate keeps its version number**: the fix amends the version commit (`release.md`, "On red").
 - **To pull a bad release: `/rollback`.** A `git revert` does not undo one.

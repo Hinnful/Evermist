@@ -14,10 +14,12 @@ straight to the landing step and builds nothing.
 What happens then, in order. The gate (`gate.yml` builds the installers, `rig.yml` drives the app) runs on Windows,
 Mac and Linux at once. On each platform one machine builds the installer and checks its update
 pointer, and another builds the packaged app and drives it through the rig: the blocker set on
-Windows and Mac, `launch` alone on Linux, whose runner has no graphics card and draws at five
-frames a second. No sharding. A run whose app never started reruns once; any other failure is red.
-A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red
-until the DM, after its diagnosis, asks for a rerun, and `land`, which goes red behind such a job, does not count as one that ran.
+the Mac, the same set split across two machines on Windows (the table session alone on the second), and `launch`
+alone on Linux, whose runner has no graphics card and draws at five frames a second. A run whose app never started
+reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching
+CI, at most twice. A rig leg cancelled at its time limit with no failed check is rerun once by the same session,
+unasked: the runner was slow, the app was not. Any other job that ran and failed stays red until the DM, after its
+diagnosis, asks for a rerun, and `land`, which goes red behind such a job, does not count as one that ran.
 Every scenario runs against the real
 packaged application rather than the loose source files, which catches a file that works during
 development and is simply missing from the installer. Alongside the gate, `update-proofs.yml`
@@ -79,9 +81,13 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    the files agree?
 2. **Unit tests, lint and the size guards** (`verify`), side by side with the gate, the rig and the update proofs, which start after `decide`; a red unit test still blocks land.
 3. **The gate**, only for a new version or a rig change: Windows, Mac and Linux each build the
-   installer, and the rig drives the packaged app, no sharding: `blockers` (launch, prep, a table
-   session, work kept) on Windows and Mac, `launch` alone on Linux. A run whose app never started
-   reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session watching CI, at most twice; a job that ran and failed stays red until the DM asks for a rerun. **Every red leg blocks the release; a Mac leg not started when Windows and Linux are done is skipped.**
+   installer, and the rig drives the packaged app: `blockers` (launch, prep, the example, a table
+   session, work kept) on the Mac, the same set on two Windows machines, `launch` alone on Linux. A run whose app never
+   started reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session
+   watching CI, at most twice, and a rig leg cancelled at its limit with no failed check once; any other job that ran
+   and failed stays red until the DM asks for a rerun. **Every red leg blocks the release; a Mac leg not started when
+   Windows and Linux are done is skipped**. GitHub cancels such a leg 15 minutes after it asked for a machine, and that
+   cancel colours the run though the release went out; `continue-on-error` does not change it (tried 2026-12-13).
 4. **Update proofs**, only for a new version: every platform steps back to an older build and
    forward again through the Restart button.
 5. **Land**, on every result: it goes red unless every call passed, and otherwise fast-forwards `main` to the gated commit.
@@ -93,7 +99,7 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
 
-**A run is capped at 15 minutes on a runner of usual speed, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 8, Linux 2), past which it prints `SLOW` and a warning without stopping the run. `test/ciTimeLimits.test.js` counts a rig leg as its setup and budget and fails when the longest `needs` chain passes 15. A rig leg's own limit (Windows 25) only stops a hang, so a slow runner with every check green still lands. `land`'s wait for a Mac leg that started late sits outside the 15.
+**A run is capped at 15 minutes on a runner of usual speed, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 4 and 6, Mac 5, Linux 2), past which it prints `SLOW` and a warning without stopping the run. `test/ciTimeLimits.test.js` counts a rig leg as its setup and budget and fails when the longest `needs` chain passes 15, and fails a leg whose limit is under 2.5 times its setup and budget: runners differ 2-4x in speed. An installer or update-proof leg carries its `usual` minutes, counted in the chain, and a limit of 2.5 times them. A rig leg's own limit (Windows 25) only stops a hang, so a slow runner with every check green still lands. A `SLOW` warning on usual runners means a leg outgrew its room: a scenario moves to another leg, and the limit never rises. `land`'s wait for a Mac leg that started late sits outside the 15.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
 workflow runs on a release or change push. `site-check.yml` ("Home page on a weak machine") is manual only: it
@@ -124,8 +130,8 @@ turn after a push until the CI monitor is armed and the chat carries the Summary
   It updates Electron with `npm update electron --package-lock-only`, so only `package-lock.json` changes and the
   release still takes the newest Electron the `package.json` range allows; CI installs from the lock. In a worktree
   `node_modules` links to the main checkout's, which a full update would replace with a tree lacking the Electron binary.
-- `guard-ship.js` refuses a hand-typed `git push`, `gh pr merge`, tag creation and
-  `gh release create/edit/upload`. `/rollback` runs through `tools/rollback.js`.
+- No hook guards shipping. GitHub's branch protection refuses a push to `main` without the unit tests, and the
+  DM's direct order outranks the shipping rules. `/rollback` runs through `tools/rollback.js`.
 - Still prose: the bump size, what to file, `/voice`, and sending
   `notes.txt` as a file.
 

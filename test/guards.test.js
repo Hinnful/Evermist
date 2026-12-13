@@ -1,13 +1,12 @@
 'use strict';
 
-// The command guards: screen, rig, ship and board. Each refusal is asserted both ways, the spellings
+// The command guards: screen, rig and board. Each refusal is asserted both ways, the spellings
 // that must be refused and the nearest commands that must pass.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const screen = require('../.claude/hooks/guard-screen.js');
 const rig = require('../.claude/hooks/guard-rig.js');
-const ship = require('../.claude/hooks/guard-ship.js');
 
 const run = (guard, command) => guard.verdict({ tool_input: { command } });
 const ABS_EXE = '"C:\\Users\\hinnf\\OneDrive\\Рабочий стол\\Evermist\\dist\\win-unpacked\\Evermist.exe"';
@@ -85,26 +84,6 @@ describe('rig guard', () => {
   });
 });
 
-describe('ship guard', () => {
-  const refused = [
-    'git push', 'cd x && git push', 'echo a; git push', 'true | git push', 'echo a & git push',
-    'git -C dir push', 'git -c k=v push', 'gh pr merge 1', 'gh -R a/b release create v1', 'git tag v1',
-    'bash -c "git push"', "bash -c 'git push'", 'bash -c "echo a; git push"', 'sh -c "FOO=1 echo a && git push origin x"',
-    'echo "x" && git push', 'echo a\\\\; git push',
-  ];
-  for (const cmd of refused) {
-    it('refuses ' + cmd, () => assert.ok(run(ship, cmd), cmd));
-  }
-  const fine = [
-    'grep -n -E "permissions|git push|uses:" file', "grep -E 'a;git push' f", 'git commit -m "x; git push"',
-    'git commit -m "x\ngit push"', 'echo "a \\"; git push"', 'echo a\\;git push', 'git tag -l', 'gh pr view 1',
-    'cat <<EOF\ngit push\nEOF',
-  ];
-  for (const cmd of fine) {
-    it('allows ' + cmd.split('\n')[0], () => assert.equal(run(ship, cmd), null, cmd));
-  }
-});
-
 describe('board guard', () => {
   const fs = require('fs');
   const os = require('os');
@@ -124,45 +103,3 @@ describe('board guard', () => {
   it('passes a missing file', () => assert.equal(call({ file_path: path.join(dir, 'gone.html') }), null));
 });
 
-describe('ship guard reruns', () => {
-  const { rerunOf, rerunVerdict } = require('../.claude/hooks/guard-ship.js');
-  it('spots a rerun', () => {
-    assert.equal(rerunOf('gh run rerun 123 --failed'), '123');
-    assert.equal(rerunOf('gh -R a/b run rerun 9'), '9');
-    assert.equal(rerunOf('gh run view 123 --log'), null);
-  });
-  const noMachine = { name: 'Gate / Linux', conclusion: 'failure', steps: [], runner_name: null };
-  const ran = { name: 'Gate / Windows', conclusion: 'failure', steps: [{ name: 'x' }], runner_name: 'GitHub Actions 3' };
-  it('allows a run whose red jobs never got a machine, twice', () => {
-    assert.equal(rerunVerdict([noMachine, { name: 'ok', conclusion: 'success', steps: [{}] }], 1), null);
-    assert.equal(rerunVerdict([noMachine], 2), null);
-    assert.ok(rerunVerdict([noMachine], 3));
-  });
-  it('refuses a rerun of a job that ran and failed, until the DM asks for one', () => {
-    assert.match(rerunVerdict([noMachine, ran], 1), /Gate \/ Windows/);
-    assert.equal(rerunVerdict([noMachine, ran], 1, true), null);
-  });
-  it('takes a rerun ask only from the DM, typed after the failure and not negated', () => {
-    const { ownerAskedRerun } = require('../.claude/hooks/guard-ship.js');
-    const failed = Date.parse('2026-12-12T12:40:39Z');
-    const said = (text, at, kind = 'human') => ({ type: 'user', origin: { kind }, timestamp: at, message: { content: [{ type: 'text', text: '<system-reminder>\nrerun\n</system-reminder>\n\n' }, { type: 'text', text }] } });
-    assert.ok(ownerAskedRerun([said('Перезапусти', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([said('Перезапусти', '2026-12-12T12:30:00Z')], failed));
-    assert.ok(!ownerAskedRerun([said('Не перезапускай', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([said('Ищем причину', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([said('rerun it', '2026-12-12T13:01:37Z', 'task-notification')], failed));
-    const asked = (text) => ({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
-    assert.ok(ownerAskedRerun([asked('Сборка в порядке.\n\nПерезапустить проверку выпуска 6.7.0?'), said('Да', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Да', '2026-12-12T12:30:00Z')], failed));
-    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Нет', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Да, но не перезапускай', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([asked('Перезапуск не нужен. Чиним сборку?'), said('Да', '2026-12-12T13:01:37Z')], failed));
-    assert.ok(!ownerAskedRerun([asked('Перезапустить проверку?'), said('Ищем причину', '2026-12-12T12:50:00Z'), said('Да', '2026-12-12T13:01:37Z')], failed));
-  });
-  // land runs on every result, so a leg that never started leaves land red with steps behind it.
-  it('allows a run whose only ran-and-red job is land, behind a leg that never started', () => {
-    const land = { name: 'Move main to this commit', conclusion: 'failure', steps: [{ name: 'Did every call pass?' }], runner_name: 'GitHub Actions 7' };
-    assert.equal(rerunVerdict([noMachine, land], 1), null);
-    assert.match(rerunVerdict([noMachine, ran, land], 1), /Gate \/ Windows/);
-  });
-});

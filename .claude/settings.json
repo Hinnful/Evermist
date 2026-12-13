@@ -15,15 +15,6 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-ship.js\""
-          }
-        ]
-      },
-      {
         "matcher": "Artifact",
         "hooks": [
           {

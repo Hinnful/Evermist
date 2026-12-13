@@ -2,8 +2,9 @@
 
 // A release run lasts at most 15 minutes on a runner of usual speed, not counting reruns (the DM's rule). Every job
 // carries a time limit, and the limits along the longest `needs` chain of release.yml add up to 15 or less. A rig
-// leg counts its setup and first-pass budget only: the rest of its limit is room for a slow runner and the one
-// rerun, so a slow runner with every check green never fails a release on time alone.
+// leg counts its setup and first-pass budget only, and an installer or update-proof leg its `usual` minutes: the rest
+// of a limit is room for a slow runner (2-4x) and a rerun, so a slow runner with every check green never fails a
+// release on time alone.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,7 +33,8 @@ function legs(job) {
   return entries.map(e => {
     const m = /^\$\{\{\s*matrix\.(\w+)\s*\}\}$/.exec(String(raw));
     const limit = m ? e[m[1]] : raw;
-    return { label: e.label || '', limit, spent: e.budget ? RIG_SETUP_MINUTES + e.budget : limit - outside };
+    const spent = e.budget ? RIG_SETUP_MINUTES + e.budget : e.usual || limit - outside;
+    return { label: e.label || '', limit, spent };
   });
 }
 
@@ -75,11 +77,25 @@ describe('a release run in 15 minutes', () => {
       RUN_MINUTES + ': ' + chain.path.join(' -> '));
   });
 
-  it('holds every rig leg to its first-pass budget, with one more pass for the rerun', () => {
+  it('gives every installer and update-proof leg 2.5 times its usual minutes', () => {
+    for (const [f, job] of [['gate.yml', 'package'], ['update-proofs.yml', 'prove']]) {
+      for (const e of include(load(f).jobs[job])) {
+        assert.ok(e.usual > 0, f + ' ' + e.label + ' has no usual minutes');
+        assert.ok(e.limit >= 2.5 * e.usual, f + ' ' + e.label + ' (' + e.limit + ' min) has less than 2.5 times its usual ' +
+          e.usual + ' min');
+      }
+    }
+  });
+
+  it('holds every rig leg to its first-pass budget, with room for the rerun and a slow runner', () => {
     const rig = load('rig.yml').jobs.rig;
     for (const e of include(rig)) {
       assert.ok(e.budget > 0, 'the rig leg ' + e.label + ' has no first-pass budget');
       assert.ok(e.limit >= 2 * e.budget + 1, 'the rig leg ' + e.label + '\'s limit leaves no room for its setup and one rerun');
+      // Runners differ 2-4x in speed, so a leg's usual time stays well under its limit. Past this, move a scenario to
+      // another leg; a higher limit only hides the leg's growth.
+      assert.ok(e.limit >= 2.5 * (RIG_SETUP_MINUTES + e.budget), 'the rig leg ' + e.label + ' (' + e.limit +
+        ' min) has less than 2.5 times its setup and budget (' + (RIG_SETUP_MINUTES + e.budget) + ' min): split it');
     }
     const drive = rig.steps.find(s => /npm run rig/.test(s.run || '')).run;
     assert.equal(drive.match(/npm run rig[^\n]*--budget \$\{\{ matrix\.budget \}\}/g).length, 2,

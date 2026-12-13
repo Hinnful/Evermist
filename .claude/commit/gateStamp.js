@@ -17,7 +17,7 @@ const { execFileSync, spawnSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { mainCheckout, runDir } = require('./shipRules.js');
+const { sessionCheckout, runDir } = require('./shipRules.js');
 
 // Rewritten by every npm test and rig run, and changes no screen.
 const SKIP = new Set(['src/ui/changelogData.js']);
@@ -98,7 +98,7 @@ function main() {
     // npm test and the rig regenerate the What's new list, which is never committed.
     spawnSync('git', ['checkout', '--', 'src/ui/changelogData.js'], { cwd: root, stdio: 'ignore' });
   }
-  const run = runDir(mainCheckout(root) || root, process.env.CLAUDE_CODE_SESSION_ID);
+  const run = runDir(sessionCheckout(root) || root, process.env.CLAUDE_CODE_SESSION_ID);
   fs.mkdirSync(run, { recursive: true });
   fs.writeFileSync(path.join(run, STAMP), JSON.stringify({ time: new Date().toISOString(), hash: appHash(root), times }) + '\n');
   console.log('gate: clean (' + times.join(', ') + '), stamped for ship.js');

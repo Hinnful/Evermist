@@ -49,7 +49,7 @@ map, road and fight names in it. CI runs the same checker on the commit before a
   the baselines) the commit would not carry.
 - **When another session opened the branch's pull request**, the line `ship.js` prints closes that one first: the
   app arms the CI monitor only for a pull request it watched this session open.
-- **Never merge the pull request, and never tag or publish by hand** (`guard-ship.js`). The `land` job
+- **Never merge the pull request, and never tag or publish by hand.** The `land` job
   fast-forwards `main` once the gate is green and the pull request closes as merged; `cleanup` then deletes the
   branch. A merge, rebase or squash would put a tree on `main` that no gate drove.
 
@@ -67,9 +67,11 @@ the link. CI writes the in-app What's new list when it builds, so nothing is ame
 - **A run that stops for any reason ends with `land` red**, so the CI monitor wakes the session. A run whose only
   red jobs never got a machine is rerun with `gh run rerun --failed`, at most twice; `land`, red behind them, does
   not count as a job that ran.
-- **A job that ran and failed is diagnosed first.** When the diagnosis shows the app works (a slow runner) and the DM
-  then asks for a rerun, the session reruns it with `gh run rerun --failed`. `guard-ship.js` lets it through only
-  after a message of the DM's, typed after the failure, that asks for a rerun.
+- **A rig leg cancelled at its time limit with no `FAILED` line in its log is rerun once, unasked**, with
+  `gh run rerun --failed`: every check that ran passed and the runner was slow. A second such cancel is a red like any other.
+- **Any other job that ran and failed is diagnosed first.** When the diagnosis shows the app works and the DM then
+  asks for a rerun, the session reruns it with `gh run rerun --failed`. Unasked, Claude never reruns such a job: a
+  rerun hides a red, and one called flaky once shipped an autosave bug.
 - **Reproduce a geometry or layout failure locally rather than by pushing again.** A runner has a 1024x768 virtual
   display; `npm run rig -- <name> --dm-size 1008x681 --player-size 1024x768` reproduces it here in half a minute.
 - **The fix amends the version commit, never lands on top: one version is one commit.** Evermist uses `--amend` in

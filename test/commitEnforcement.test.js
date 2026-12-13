@@ -7,7 +7,6 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const rules = require('../.claude/commit/shipRules.js');
 const { notesFaults, namesFromCampaign } = require('../.claude/commit/check-notes.js');
-const { verdict, makesTag } = require('../.claude/hooks/guard-ship.js');
 
 describe('ship.js backlog and disclosure checks', () => {
   it('refuses a new release without the backlog, and passes with it or the flag', () => {
@@ -122,39 +121,6 @@ describe('check-notes sentence shape', () => {
   });
   it('passes a plain subject-first line', () => {
     assert.deepEqual(notesFaults('1.0.0 - A\nIntro\n* Show on TV now opens a window on Linux\n* Half shroud and Feather now use their defaults\n', w), []);
-  });
-});
-
-describe('guard-ship', () => {
-  const run = (command) => verdict({ tool_input: { command } });
-
-  it('refuses any push, merge, new tag and release edit', () => {
-    for (const c of ['git push', 'git push origin HEAD:refs/heads/main', 'git push --tags', 'git -C . push origin x', 'cd x && git push -f',
-      'gh pr merge 12 --squash', 'git tag v1.2.3', 'git tag -a v1.2.3 -m x', 'git tag -f v1', 'gh release create v1', 'gh release edit v1 --draft=false', 'gh release upload v1 a.exe']) {
-      assert.ok(run(c), c + ' should be refused');
-    }
-  });
-  it('allows reading, listing and deleting', () => {
-    for (const c of ['git status', 'git tag', 'git tag -l', 'git tag --list "v4.*"', 'git tag -d v1.2.3', 'git tag --contains HEAD', 'gh release list', 'gh release view v1', 'gh release delete v1 --yes',
-      'gh pr list', 'gh pr view 3', 'git commit -m "no push here"', 'node .claude/commit/ship.js -- a', 'node tools/rollback.js v1.2.3', 'git fetch --tags']) {
-      assert.equal(run(c), null, c + ' should pass');
-    }
-  });
-  it('lets a push through only when every branch it names is a measure/** branch', () => {
-    for (const c of ['git push -u origin measure/fog-325', 'git push origin HEAD:measure/a', 'git push -f origin +x:refs/heads/measure/b']) assert.equal(run(c), null, c + ' should pass');
-    for (const c of ['git push origin measure/a release/6.3.0', 'git push origin measure', 'git push --all origin', 'git push origin measure/a --tags', 'git push origin measure/a:change/x']) {
-      assert.ok(run(c), c + ' should be refused');
-    }
-  });
-  it('does not read text about a push as a push', () => {
-    assert.equal(run('cat <<EOF\ngit push origin main\nEOF'), null);
-    assert.equal(run('echo git push'), null);
-  });
-  it('tells a tag from a listing', () => {
-    assert.equal(makesTag([]), false);
-    assert.equal(makesTag(['-l', 'v*']), false);
-    assert.equal(makesTag(['v1']), true);
-    assert.equal(makesTag(['-a', 'v1']), true);
   });
 });
 

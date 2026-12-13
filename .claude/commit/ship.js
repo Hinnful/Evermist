@@ -19,7 +19,7 @@ const { isPackaged } = require('../../tools/build-files.js');
 const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 // Each session keeps its own run folder, in the main checkout whatever worktree this runs in: one shared
 // notes.txt let a second session overwrite or resume the first's release.
-const RUN = rules.runDir(rules.mainCheckout(ROOT) || ROOT, process.env.CLAUDE_CODE_SESSION_ID);
+const RUN = rules.runDir(rules.sessionCheckout(ROOT) || ROOT, process.env.CLAUDE_CODE_SESSION_ID);
 const STAMP = path.join(RUN, 'notes-passed.json');
 const PUSHED = path.join(RUN, 'pushed.json');
 const NOTES = path.join(RUN, 'notes.txt');

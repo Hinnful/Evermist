@@ -8,7 +8,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { notesHash, mainCheckout, runDir } = require('./shipRules.js');
+const { notesHash, sessionCheckout, runDir } = require('./shipRules.js');
 
 const RULES = path.join(__dirname, 'notes.md');
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -114,7 +114,7 @@ function notesFaults(text, { filler, privateWords = [], names = [], allowed = []
 async function main() {
   const session = !process.argv[2];
   const id = process.env.CLAUDE_CODE_SESSION_ID || 'local';
-  const file = process.argv[2] || path.join(runDir(mainCheckout() || path.join(__dirname, '..', '..'), id), 'notes.txt');
+  const file = process.argv[2] || path.join(runDir(sessionCheckout() || path.join(__dirname, '..', '..'), id), 'notes.txt');
   const rulesText = fs.readFileSync(RULES, 'utf8');
   const filler = wordList(rulesText, 'filler-words');
   const privateWords = wordList(rulesText, 'private-words');

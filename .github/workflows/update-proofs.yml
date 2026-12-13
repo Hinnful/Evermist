@@ -25,11 +25,13 @@ jobs:
       matrix:
         # The Mac updates outside electron-updater (electron/macUpdate.js). The zip users receive is universal; the
         # older build is only something to walk back to, so the runner's own arch is enough.
+        # `usual` is a leg's minutes on a runner of usual speed, and `limit` stays 2.5 times it (test/ciTimeLimits.test.js):
+        # Windows passed every step in 8 minutes and was cancelled at an 8-minute limit.
         include: >-
-          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "new": "--mac zip --universal", "old": "--mac zip --arm64", "script": "tools/mac-update-proof.js", "run": ""}]'
-          || '[{"label": "Windows", "os": "windows-latest", "new": "--win nsis", "old": "--win nsis", "script": "tools/win-update-proof.js", "run": ""}, {"label": "Linux", "os": "ubuntu-latest", "new": "--linux AppImage", "old": "--linux AppImage", "script": "tools/linux-update-proof.js", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\""}]') }}
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "new": "--mac zip --universal", "old": "--mac zip --arm64", "script": "tools/mac-update-proof.js", "run": "", "usual": 6, "limit": 15}]'
+          || '[{"label": "Windows", "os": "windows-latest", "new": "--win nsis", "old": "--win nsis", "script": "tools/win-update-proof.js", "run": "", "usual": 8, "limit": 20}, {"label": "Linux", "os": "ubuntu-latest", "new": "--linux AppImage", "old": "--linux AppImage", "script": "tools/linux-update-proof.js", "run": "xvfb-run -a -s \"-screen 0 1024x768x24\"", "usual": 3, "limit": 8}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 8
+    timeout-minutes: ${{ matrix.limit }}
     defaults:
       run:
         shell: bash

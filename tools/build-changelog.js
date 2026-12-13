@@ -48,8 +48,8 @@ for (const record of git(['log', '--pretty=format:%ad' + UNIT + '%s' + UNIT + '%
 // A bump has no release commit until `/release` makes one, so a local run lists the bumped version
 // from the pending notes. CI skips this: there the commit exists, and a missing one is a fault.
 if (!process.env.CI && !entries.some(e => e.version === version)) {
-  // Any session's run folder may hold the pending notes; run folders live in the main checkout.
-  const runsDir = path.join(require('../.claude/commit/shipRules').mainCheckout(ROOT) || ROOT, '.harness', 'runs');
+  // The pending notes sit in this checkout's run folders.
+  const runsDir = path.join(require('../.claude/commit/shipRules').sessionCheckout(ROOT) || ROOT, '.harness', 'runs');
   const runs = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).map(r => path.join(runsDir, r, 'notes.txt')) : [];
   const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace(/\r/g, '').trim().split('\n') : [];
   const lines = runs.map(read)

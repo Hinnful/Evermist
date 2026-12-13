@@ -28,11 +28,12 @@ jobs:
       fail-fast: false
       matrix:
         # The Mac's artifact is mac-dist, outside publish's dist-*: it ships only when every Mac leg ran and passed.
+        # `usual` is a leg's minutes on a runner of usual speed, and `limit` stays 2.5 times it (test/ciTimeLimits.test.js).
         include: >-
-          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "flag": "--mac", "meta": "dist/latest-mac.yml", "name": "mac-dist"}]'
-          || '[{"label": "Windows", "os": "windows-latest", "flag": "--win", "meta": "dist/latest.yml", "name": "dist-windows"}, {"label": "Linux", "os": "ubuntu-latest", "flag": "--linux", "meta": "dist/latest-linux.yml", "name": "dist-linux"}]') }}
+          ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "flag": "--mac", "meta": "dist/latest-mac.yml", "name": "mac-dist", "usual": 4, "limit": 10}]'
+          || '[{"label": "Windows", "os": "windows-latest", "flag": "--win", "meta": "dist/latest.yml", "name": "dist-windows", "usual": 3, "limit": 8}, {"label": "Linux", "os": "ubuntu-latest", "flag": "--linux", "meta": "dist/latest-linux.yml", "name": "dist-linux", "usual": 2, "limit": 5}]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 6
+    timeout-minutes: ${{ matrix.limit }}
     defaults:
       run:
         shell: bash

@@ -3,8 +3,7 @@
 
 /*
  * /rollback's three deletions, in the order that cannot strand anyone: the release, its remote tag,
- * then the local tag. It runs here and not in the shell so guard-ship.js can refuse every hand-typed
- * push and tag while this one path stays open.
+ * then the local tag. One script keeps that order fixed.
  *
  *   node tools/rollback.js v<X.Y.Z>
  */

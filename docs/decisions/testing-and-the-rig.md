@@ -521,6 +521,33 @@ now 25 minutes and only stops a hang; each scenario's own limit still abandons o
 counts a rig leg as its setup and first-pass budget (`test/ciTimeLimits.test.js`), so it still holds on a usual runner.
 **Relaxes** "A release run is capped at 15 minutes" for slow runners only.
 
+### The Windows rig runs on two machines, each with 2.5 times its room · `SETTLED` (2026-12-13)
+A review of every release run from 2026-11-05 to 2026-12-13 found 46 stops, 8 of them real bugs. A slow Windows runner
+caused 12 (10 releases, about 5.4 hours) and came back after each of eight fixes: the leg grew from 4-6 to 7-11 minutes
+while its limit stayed, green runs passed the 8-minute budget, and runners of one image differ 2-4x step by step. The
+set now runs on "Windows · 1 of 2" (launch, prep, the example, work kept) and "Windows · 2 of 2" (the table session,
+about as long as the other four). `test/ciTimeLimits.test.js` fails a rig leg whose limit is under 2.5 times its setup
+and budget; a leg that outgrows it gives a scenario to another leg. The installers and update proofs follow the same
+rule with their `usual` minutes: the trial of this split saw Windows prove its update in 8 minutes and get cancelled
+at its 8-minute limit, every step green. **Reverses** "No sharding" (2026-11-05) for
+Windows. **Rejected:** the three Mac legs on one machine. It halves the releases that ship without Mac files (one in
+6 now, one in 10-30 then), but runs the Mac steps in a row and the release takes about 15 minutes instead of 11. The DM
+picked the 11. **Rejected:** a paid runner with a graphics card (the DM's call: no spend).
+
+### A rig leg cancelled at its limit with no failed check reruns once, unasked · `SETTLED` (2026-12-13)
+The DM's yes. 6.7.0 waited overnight for a rerun its runner's speed alone had stopped. `release.md`, "On red", carries
+the rule; a second such cancel is a red like any other.
+
+### A new blocker check proves itself three times before it blocks · `SETTLED` (2026-12-13)
+The blocker-review and rules-review changes of 2026-11-27 each went red on a new step's first CI run, with the app
+working. A new check now runs green three times in a row on `platformrig/<slug>` first (`process.md`).
+
+### A Mac leg GitHub gives no machine colours the run, and `continue-on-error` does not change it · `SETTLED` (2026-12-13)
+GitHub's own annotation on such a leg: "The job was not acquired by Runner of type hosted even after multiple attempts",
+with "capacity constraints" on macOS arm64; it cancels the leg 15 minutes after it asked. A probe run with a leg marked
+`continue-on-error` and cancelled at its limit still ended `cancelled`, so the mark was not kept. The release itself goes
+out without the Mac files, as before.
+
 ### A click waits for its target's motion to finish · `SETTLED` (2026-12-01, 5.24.7's gate)
 5.24.7's Mac gate failed `table-session` step 13: the click on TV setup's Manual tab landed 3px under it, with nine
 animations still running. The rig took a target as still once two reads 60 ms apart matched, and a slow runner had laid the
