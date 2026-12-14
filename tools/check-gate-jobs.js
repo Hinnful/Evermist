@@ -19,6 +19,10 @@
  * when Windows and Linux are done is skipped, one that started is waited for. The Mac rig and update proof report
  * on their own and never hold land. Prints mac=passed|skipped|failed|none to $GITHUB_OUTPUT; publish ships the Mac
  * files on passed, and otherwise starts the "Mac files" workflow (mac-files.yml). Never fails land.
+ *
+ *   node tools/check-gate-jobs.js --no-machine <jobs api path>
+ *
+ * mac-files.yml's retry. Prints yes when GitHub gave the run's Mac installer no machine, and no otherwise.
  */
 
 const { execFileSync } = require('child_process');
@@ -102,6 +106,9 @@ function waitMac(api) {
 
 function main() {
   if (process.argv[2] === '--wait-mac') return waitMac(process.argv[3]);
+  if (process.argv[2] === '--no-machine') {
+    return console.log(unstartedMac(fetchJobs(process.argv[3])).includes(INSTALLER) ? 'yes' : 'no');
+  }
   const need = [];
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) if (argv[i] === '--need') need.push(argv[++i]);

@@ -1,11 +1,12 @@
 name: Mac files
-run-name: Mac files for ${{ inputs.version }}
+run-name: Mac files for ${{ inputs.version }}${{ inputs.attempt > 1 && format(' (try {0})', inputs.attempt) || '' }}
 
 # Adds the Mac files to a release that went out without them. release.yml's publish starts it when the Mac installer
 # got no machine or went red; anyone can start it from Actions with the version. It builds the Mac installer at the
 # release's tag through the same gate job ("Gate / Build installer (Mac)"), uploads the Mac files to the published
 # release and checks the release's update metadata.
 # ⚠ IT NEVER TOUCHES WINDOWS OR LINUX FILES: an upload with --clobber over one would break their updates.
+# An installer GitHub gave no machine starts this workflow again, up to six runs in all; a red build is not retried.
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +14,10 @@ on:
         description: The released version, for example 6.9.1
         required: true
         type: string
+      attempt:
+        description: Which try this is; leave it at 1
+        type: number
+        default: 1
 
 permissions:
   contents: read
@@ -89,3 +94,33 @@ jobs:
           gh release download "$TAG" --dir published
           ls published/latest*.yml
           for Y in published/latest*.yml; do node tag/tools/check-update-metadata.js "$PWD/$Y"; done
+
+  # GitHub cancels a Mac job that waited 15 minutes for a machine, and it never re-runs one by itself.
+  again:
+    name: Try again when GitHub gave no machine
+    needs: [gate, upload]
+    if: ${{ always() && needs.upload.result != 'success' && inputs.attempt < 6 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: write   # reads this run's job list and starts the next try
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Start the next try
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          V: ${{ inputs.version }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: |
+          NO_MACHINE=$(node tools/check-gate-jobs.js --no-machine "$JOBS")
+          echo "GitHub gave the Mac installer no machine: $NO_MACHINE"
+          if [ "$NO_MACHINE" = yes ]; then
+            NEXT=$((ATTEMPT + 1))
+            gh workflow run mac-files.yml --ref "$GITHUB_REF_NAME" -f version="$V" -f attempt="$NEXT"
+            echo "::notice::GitHub gave the Mac installer no machine; try $NEXT of 6 is started."
+          fi

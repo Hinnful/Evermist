@@ -37,8 +37,9 @@ release's tag through the same gate job ("Gate / Build installer (Mac)"), upload
 blockmap, `latest-mac.yml`) to the published release with the same one-at-a-time upload and size check
 (`tools/upload-release.js`), and checks every `latest*.yml` on the release with `tools/check-update-metadata.js`.
 Actions → "Mac files" → Run workflow with a version does the same by hand, for example
-`gh workflow run mac-files.yml --ref main -f version=6.9.1`. A "Mac files" run whose job got no machine is rerun by the
-session watching CI, at most twice. A skipped leg keeps the release run in progress until GitHub starts it; it then
+`gh workflow run mac-files.yml --ref main -f version=6.9.1`. A "Mac files" run whose installer got no machine starts
+the next try itself (its `again` job, `tools/check-gate-jobs.js --no-machine`), up to six runs in all, each named
+"(try N)"; an installer that ran and went red is not retried. A skipped leg keeps the release run in progress until GitHub starts it; it then
 sees `land`'s wait step has begun and ends green at once. The queue that keeps landings in order sits on `land` and
 `publish`, so the next release runs beside such a leg. The next `/release` names a newest release with no
 `latest-mac.yml`.
