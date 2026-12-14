@@ -79,4 +79,35 @@ function confine() {
   return true;
 }
 
-module.exports = { onLinuxDesktop, takeTurn, confine };
+// ─── A screen of its own on a Linux desktop ──────────────────────────────────
+// A virtual KWin that every app of the run opens on (run.js, and tools/loadprobe on the DM's PC). The socket's
+// folder is short on purpose: a Wayland socket path is capped at 108 bytes. KWin exits on its own after `seconds`,
+// so a killed run cannot leave it behind. Resolves to the socket, for WAYLAND_DISPLAY.
+async function hiddenDisplay({ width, height, outputs, seconds }) {
+  if (spawnSync('which', ['kwin_wayland']).status !== 0) {
+    throw new Error('this Linux desktop has no kwin_wayland, so there is no hidden screen to ' +
+      'open the app on, and the run stops rather than put every window on yours.');
+  }
+  const runtimeDir = fs.mkdtempSync('/tmp/evm-');
+  const env = Object.assign({}, process.env, { XDG_RUNTIME_DIR: runtimeDir });
+  delete env.WAYLAND_DISPLAY;
+  delete env.DISPLAY;
+  const kwin = spawn('kwin_wayland', ['--virtual', '--no-lockscreen', '--no-global-shortcuts',
+    '--socket', 'w', '--width', String(width), '--height', String(height), '--output-count', String(outputs || 1),
+    '--exit-with-session', 'sleep ' + seconds], { env, stdio: 'ignore' });
+  kwin.on('error', () => {});
+  process.once('exit', () => {
+    try { kwin.kill('SIGKILL'); } catch (_) {}
+    try { fs.rmSync(runtimeDir, { recursive: true, force: true }); } catch (_) {}
+  });
+  const socket = path.join(runtimeDir, 'w');
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(socket)) return socket;
+    if (kwin.exitCode !== null) break;
+    await new Promise(r => setTimeout(r, 50));
+  }
+  throw new Error('the hidden KWin screen never came up, so the run stopped before any window opened');
+}
+
+module.exports = { onLinuxDesktop, takeTurn, confine, hiddenDisplay };

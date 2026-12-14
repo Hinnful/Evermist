@@ -27,6 +27,11 @@ describe('the gate legs check', () => {
     assert.deepEqual(gateProblems(fixture('change-no-gate')), []);
   });
 
+  // A tooling change that touches the rig runs the rig's legs; the release-only call of the same name is skipped.
+  it('lands a rig change whose release-only gate call was skipped', () => {
+    assert.deepEqual(gateProblems(fixture('change-rig-gate'), ['Gate']), []);
+  });
+
   it('refuses a gate that had to run and was skipped', () => {
     const out = gateProblems(fixture('change-no-gate'), RELEASE);
     assert.ok(out.includes('Gate ended skipped.'), out.join('\n'));

@@ -1,0 +1,82 @@
+[
+ {
+  "conclusion": "success",
+  "name": "Check version, branch and notes",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Unit tests and lint",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Size guards",
+  "status": "completed"
+ },
+ {
+  "conclusion": "cancelled",
+  "name": "Gate / Mac",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Gate / Build installer (Linux)",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Gate / Build installer (Windows)",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Gate / Windows · 2 of 2",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Gate / Linux",
+  "status": "completed"
+ },
+ {
+  "conclusion": "success",
+  "name": "Gate / Windows · 1 of 2",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Gate",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Prove updates",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Prove updates",
+  "status": "completed"
+ },
+ {
+  "conclusion": "failure",
+  "name": "Move main to this commit",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Publish the home page",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Publish the release",
+  "status": "completed"
+ },
+ {
+  "conclusion": "skipped",
+  "name": "Delete the release branch",
+  "status": "completed"
+ }
+]

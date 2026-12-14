@@ -111,11 +111,11 @@ catches per test file (`testEdited` false, the fix in app code), then list the t
 **Upkeep**
 
 ### 353. Measure Evermist's load on a machine and find what to make cheaper
-Filed 2026-12-12, from the DM. Research, then work. First, real figures for the system requirements on the home page and
-in the README: CPU, GPU and memory with a map, fog, effects, video and two maps on screen, on a weak laptop and a typical
-desktop. Second, a ranked list of what costs the most, to target in the app. The capped measurement (software drawing,
-2 cores) only compares builds; it says nothing about a real machine. Starting point: 351 left Acid, Lightning,
-Tentacles, Psychic and Poison 21-34% dearer per frame than 6.5.2 on that measurement, accepted by the DM.
+Filed 2026-12-12, from the DM. The measuring tool is built (2026-12-14): `tools/loadprobe/`, a zip the DM sends to
+people with weak machines (`node tools/loadprobe/pack.js <out.zip>`). Next step waits for their reports. From them:
+real figures for the system requirements on the home page and in the README, then a ranked list of what costs the most,
+to target in the app. Starting point: 351 left Acid, Lightning, Tentacles, Psychic and Poison 21-34% dearer per frame
+than 6.5.2 on the capped measurement, accepted by the DM.
 **Upkeep · Play**
 
 ---

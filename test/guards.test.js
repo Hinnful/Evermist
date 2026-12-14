@@ -42,6 +42,7 @@ describe('screen guard', () => {
     'npm run rig -- fog', 'npm run rig -- fog --exe "dist/win-unpacked/Evermist.exe"',
     'node ./tools/rig/run.js fog', 'ls dist/win-unpacked/Evermist.exe', 'Get-FileHash ' + ABS_EXE,
     'npm run rig -- fog 2>&1', 'cat <<EOF\nnpm start\nEOF',
+    'node tools/loadprobe/dmpc.js --software',
   ];
   for (const cmd of fine) {
     it('allows ' + cmd.split('\n')[0], () => assert.equal(run(screen, cmd), null, cmd));

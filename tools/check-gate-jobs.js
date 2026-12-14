@@ -51,6 +51,8 @@ function macVerdict(jobs, skipped) {
   return { waiting, problems, mac };
 }
 
+const hasLegs = (jobs, name) => jobs.some((j) => j.name.startsWith(name + ' / '));
+
 function gateProblems(jobs, need = []) {
   const problems = [];
   for (const job of jobs) {
@@ -58,14 +60,15 @@ function gateProblems(jobs, need = []) {
     const leg = job.name.includes(' / ');
     if (job.status !== 'completed') {
       problems.push(job.name + ' is ' + job.status + ', not finished.');
-    } else if (job.conclusion === 'skipped' && !leg && !need.includes(job.name)) {
+    } else if (job.conclusion === 'skipped' && !leg && (!need.includes(job.name) || hasLegs(jobs, job.name))) {
+      // ⚠ Several calls share one name: a rig change runs the rig's Gate legs while the release-only Gate is skipped.
       continue;
     } else if (job.conclusion !== 'success') {
       problems.push(job.name + ' ended ' + (job.conclusion || 'with no conclusion') + '.');
     }
   }
   for (const name of need) {
-    if (!jobs.some((j) => j.name.startsWith(name + ' / '))) problems.push(name + ' had to run and has no legs.');
+    if (!hasLegs(jobs, name)) problems.push(name + ' had to run and has no legs.');
   }
   if (!jobs.length) problems.push('the run lists no jobs at all.');
   return problems;

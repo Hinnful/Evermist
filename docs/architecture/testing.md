@@ -18,6 +18,8 @@ reveal an area. Then it reads back what actually happened. Each scenario reports
 so a long run shows where it is, and the last line is the verdict: PASS or FAIL.
 On a Linux desktop session the rig runs every app on one virtual KWin screen of its own, and stops if there is none; elsewhere it uses the screen it is given. There it also runs inside a `systemd-run --user` scope that limits its CPU, memory and disk weight (`tools/rig/host.js`). On every machine one run goes at a time: a second waits on a lock file in the temp folder.
 
+**The load probe** (`tools/loadprobe/`, outside the build) measures load on a weak machine and is not part of the gate. Run by the installed app's binary as Node, it starts a second Evermist on a temporary `--user-data-dir` with a debugging port and its update download blocked, builds a generated test library, then runs 12 layered steps (empty, 4K, 8K, TV, fog, weather, five effects including Thorns, animated map, two maps, Campaign of 200 maps with backdrop, pictures, a fight with the turn order on the TV). Each step reports memory, CPU and frames drawn per window, beside the hardware and other programs' load, in one text report. It closes only the process it started; setup per step is capped at 2 minutes and the run at 25. `dmpc.js` runs it on the DM's PC inside the rig's hidden screen (`hiddenDisplay()` in `tools/rig/host.js`, shared with `run.js`) and lock, in an office-laptop sandbox; `guard-screen.js` allows that one command.
+
 The whole suite also runs on every release, against the installed application rather than the
 source - see "How a version reaches you" below.
 

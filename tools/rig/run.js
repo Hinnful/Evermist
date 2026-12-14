@@ -372,39 +372,11 @@ async function startParker(args, outDir, budgetMs) {
 // DISPLAY and no session type, and nobody watches that screen.
 //
 // ⚠ NO KWIN, NO RUN. Falling back to the real screen is the one thing this must never do.
-//
-// The socket's folder is short on purpose: a Wayland socket path is capped at 108 bytes. KWin
-// exits on its own once the run's budget has passed, so a killed rig cannot leave it behind.
-const HIDDEN_DISPLAY_READY_MS = 15000;
 let hiddenDisplay = null;
 
 async function startHiddenDisplay(args, budgetMs) {
   if (args.visible || !host.onLinuxDesktop()) return null;
-  if (spawnSync('which', ['kwin_wayland']).status !== 0) {
-    throw new Error('this Linux desktop has no kwin_wayland, so the rig has no hidden screen to ' +
-      'open the app on, and it stops rather than put every window on yours.');
-  }
-  const runtimeDir = fs.mkdtempSync('/tmp/evm-');
-  const env = Object.assign({}, process.env, { XDG_RUNTIME_DIR: runtimeDir });
-  delete env.WAYLAND_DISPLAY;
-  delete env.DISPLAY;
-  const kwin = spawn('kwin_wayland', ['--virtual', '--no-lockscreen', '--no-global-shortcuts',
-    '--socket', 'w', '--width', '1024', '--height', '768', '--output-count', String(args.screens),
-    '--exit-with-session', 'sleep ' + Math.ceil(budgetMs / 1000)], { env, stdio: 'ignore' });
-  kwin.on('error', () => {});
-  process.once('exit', () => {
-    try { kwin.kill('SIGKILL'); } catch (_) {}
-    try { fs.rmSync(runtimeDir, { recursive: true, force: true }); } catch (_) {}
-  });
-
-  const socket = path.join(runtimeDir, 'w');
-  const deadline = Date.now() + HIDDEN_DISPLAY_READY_MS;
-  while (Date.now() < deadline) {
-    if (fs.existsSync(socket)) return socket;
-    if (kwin.exitCode !== null) break;
-    await new Promise(r => setTimeout(r, 50));
-  }
-  throw new Error('the hidden KWin screen never came up, so the run stopped before any window opened');
+  return host.hiddenDisplay({ width: 1024, height: 768, outputs: args.screens, seconds: Math.ceil(budgetMs / 1000) });
 }
 
 // ⚠ NO GOOGLE CLIENT FROM THE SHELL. A dev run reads GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, so an app the

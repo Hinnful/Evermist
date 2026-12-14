@@ -72,6 +72,9 @@ const RIG_VISIBLE = /^(?:(?:npm|yarn|pnpm)\s+run\s+rig|node\s+tools[\\/]rig[\\/]
 // built app, and the .exe rule above would otherwise refuse the one safe way to drive it.
 const RIG_RUN = /^(?:(?:npm|yarn|pnpm)\s+run\s+rig|node\s+tools[\\/]rig[\\/]run\.js)\b/;
 
+// The load probe's DM-PC mode is sanctioned the same way: it opens the app only on the rig's hidden screen.
+const PROBE_RUN = /^node\s+tools[\\/]loadprobe[\\/]dmpc\.js\b/;
+
 const { readStdin, commandsIn, launchForm } = require('./guard-lib');
 
 function verdict(payload) {
@@ -86,7 +89,7 @@ function verdict(payload) {
         why: 'that flag turns the off-screen parking off, which is the whole protection',
       };
     }
-    if (RIG_RUN.test(seg)) continue; // the sanctioned launch; it parks itself
+    if (RIG_RUN.test(seg) || PROBE_RUN.test(seg)) continue; // the sanctioned launches; each hides itself
     const m = REFUSE.find((r) => r.re.test(seg));
     if (m) return m;
   }
