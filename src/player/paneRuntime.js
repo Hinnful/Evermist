@@ -50,6 +50,7 @@ const PANE_CONTROLS = {
   'pane-scene-place': m => paneApplyScenePlace(m),
   'pane-reveal-all':  () => revealAllRooms(),
   'pane-shroud-all':  () => shroudAllRooms(),
+  'pane-reveal-outside': () => revealOutsideRooms(),
   'pane-floorplan':   () => drawStoredFloorPlan(),
   // ⚠ The push to the TV goes with them: the picker's own handler runs in the DM window, which
   // has no Player of its own while two maps are up.

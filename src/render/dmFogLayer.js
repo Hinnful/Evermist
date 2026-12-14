@@ -59,7 +59,8 @@ const DM_SHADE_GREY = '#808080';
 let _dmShade = null;
 let _dmShadeEl = null, _dmShadeCvs = null, _dmShadeCtx = null;
 let _dmShadeT = 1;
-let _dmPreview = null;   // fogPreview.js: 'reveal', 'hide' or null
+let _dmPreview = null;   // fogPreview.js: 'reveal', 'hide', 'outside' or null
+let _dmOutCvs = null, _dmOutTex = null;   // the 'outside' preview's mask (fogOutsideMask), while it shows
 let _dmBrushing = false;
 
 // fogBlurCvs    — fogBlurCanvas (fog-scale, updated on mouseup)
@@ -188,6 +189,7 @@ function _dmShadeInit(fogBlurCvs, mapW, mapH) {
 function _dmShadeMasks() {
   if (!_dmShade) return;
   const u = _dmShade.uniforms;
+  if (_dmOutTex) { u.uMask = u.uPrev = _dmOutTex; u.uT = 1; _dmShadeDraw(); return; }
   const cur = (_dmBrushing ? pixiFogDataTex : pixiFogBlurTex) || PIXI.Texture.EMPTY;
   const fading = !_dmBrushing && !!pixiFogTransTex;
   u.uMask = cur;
@@ -204,10 +206,10 @@ function _dmShadeDraw() {
   c.globalCompositeOperation = 'copy';
   c.globalAlpha = 1;
   if (_dmPreview === 'hide') { c.fillStyle = DM_SHADE_GREY; c.fillRect(0, 0, w, h); return; }
-  const cur = _dmBrushing ? pixiFogDataSrcCvs : pixiFogBlurSrcCvs;
+  const cur = _dmOutCvs || (_dmBrushing ? pixiFogDataSrcCvs : pixiFogBlurSrcCvs);
   if (!cur) { c.clearRect(0, 0, w, h); return; }
   // 'lighter' adds alpha, so the two draws land on (1 - t) x old + t x new, the shader's own mix.
-  if (!_dmBrushing && pixiFogTransCvs) {
+  if (!_dmOutCvs && !_dmBrushing && pixiFogTransCvs) {
     c.globalAlpha = 1 - _dmShadeT;
     c.drawImage(pixiFogTransCvs, 0, 0, w, h);
     c.globalCompositeOperation = 'lighter';
@@ -227,7 +229,7 @@ function dmShadePlace() {
 
 // Which fog the DM sees: the players' view shows the cloud sprites, a Reveal all preview nothing, else the shade.
 function dmFogView(preview) {
-  if (preview !== undefined) _dmPreview = preview;
+  if (preview !== undefined) { _dmPreview = preview; _dmOutMask(preview === 'outside' ? fogOutsideMask() : null); }
   const tv = playersViewOn && _dmPreview !== 'reveal';
   const on = !!_dmShade && !!pixiGroundLayer && pixiGroundLayer.filters !== null && !playersViewOn && _dmPreview !== 'reveal';
   if (pixiFogLayer) pixiFogLayer.visible = tv;
@@ -240,6 +242,14 @@ function dmFogView(preview) {
     _dmShadeDraw();
   }
   if (typeof scheduleRender === 'function') scheduleRender();
+}
+
+// Reveal outside rooms' preview: the shade reads this mask in place of the fog's own.
+function _dmOutMask(cvs) {
+  if (_dmOutTex) { _dmOutTex.destroy(true); _dmOutTex = null; }
+  _dmOutCvs = cvs;
+  if (cvs) _dmOutTex = new PIXI.Texture(new PIXI.BaseTexture(pixiClampCanvas(cvs) || cvs, { scaleMode: PIXI.SCALE_MODES.LINEAR }));
+  _dmShadeMasks();
 }
 
 // Called on mouseup / polygon rebuild — uploads new fogBlurCanvas to GPU.

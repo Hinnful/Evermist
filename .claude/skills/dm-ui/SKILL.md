@@ -134,7 +134,7 @@ The room card's module renders into the Notes window's room level; there is no f
 ## The world map (`worldMap.js`, `worldMapEdit.js`, `worldMap.css`)
 
 A dark layer over the map, opened from `#btn-world` on the rail or M. Its toolbar is the scene's own, with words only on Map, Group, Road and Marker: Select (always leftmost), Map, Group, Road, Marker, a divider, Find. Map is a grey labelled button (plus icon, word), never solid blue, and adds into the picked group or the picked map's group. Group's list holds Rectangle (R), Circle (O), Polygon (P) and its button wears the last pick; Road (L) is its own labelled button, and L takes it on the world map only. Marker (`Party marker - where the party is now`) places or moves the party marker with one click, then returns to Select. Places take no Merge, Cut out or Split and no Straight walls: there is no options row over a place tool. Right-click menus: every row starts with a verb, one action one wording, "..." only before a file window, a key shown on the right; "Ungroup" (Ctrl+Shift+G) removes the outline and keeps the maps. The Brush, the fog
-clouds, Reveal all and Hide all, the Effects tool and Snap are hidden, and the
+clouds, Reveal all, Reveal outside rooms and Hide all, the Effects tool and Snap are hidden, and the
 tool, mode and repair the scene held are put away on opening and given back on closing. The context row hides with
 `visibility` so the bar does not move. Find (or Ctrl+F) opens the search (`search.js`, below), which things that do not match dim behind while typing.
 One level of name shows at a time: zoomed out only the place plates, zoomed in only the scene names (the split is `WM_SPLIT`, 0.75). A scene is a 110x77 framed print shown only zoomed in, its name a plate inside it at the top left; zoomed out no scene in a place is shown (a grid was built and removed, see the ledger), and a scene with no place is a black diamond with a white rim and its name beside it. Under the prints sits the mist (`worldMist.js`): a drifting veil that clears 90% inside a place, over a backdrop greyed outside the places and 70% in colour inside them, a 20 soft edge. A place's outline is white, 2px (`POLY_LOOK.place`). A place's name is a small black plate inside its top left (`_wmLayoutLabels`, via the room's `fitLabelBox`), blue when picked, boxed in edit colours while edited. Rename is off while its name is hidden, and the backdrop image is set in Settings
@@ -207,11 +207,13 @@ partial erase can't re-fog ground already clear, i.e. the room the party just le
 
 Three controls, one meaning each (`fogBar.js`, `roomSwitcher.js`). The fog is a cloud, in three
 states: struck out is Reveal (green), striped is Half (teal), solid is Hide (purple); the lit one
-wears the colour of the room outline it will draw. Reveal all and Hide all wear the struck-out and solid clouds and act now.
+wears the colour of the room outline it will draw. Reveal all and Hide all wear the struck-out and solid clouds and act now; Reveal outside rooms wears a cloud dashed on
+the left and solid behind a wall on the right.
 
-- **Reveal all and Hide all are two bare clouds on the bar** (struck out, solid), after a divider, right after Select,
-  Brush and Shape. One click acts on the whole map, every room included (`revealAllMap`,
-  `hideAllMap`), and undo restores it. They stay in Effects mode. Hovering either previews its result on the DM's map alone (`fogPreview.js`). `#btn-clear-fog` and
+- **Reveal all, Reveal outside rooms and Hide all are three bare clouds on the bar**, after a divider, right after
+  Select, Brush and Shape. One click acts on the whole map (`revealAllMap`, `revealOutsideMap`, `hideAllMap`), and undo
+  restores it: Reveal all and Hide all set every room too, Reveal outside rooms clears only the ground no room covers and
+  leaves each room's fog as it is, and greys on a map with no rooms. They stay in Effects mode. Hovering either previews its result on the DM's map alone (`fogPreview.js`). `#btn-clear-fog` and
   `#btn-fill-fog` stay in Scene control as the hidden back end, not shown.
 - **The fog mode is the first thing in the picked tool's row**: the three clouds in a well. It is
   the paint direction and nothing else: a click calls `setPaintDirection`, never changes the tool
@@ -260,7 +262,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
 
 ## The bottom toolbar
 
-- **Order**: Select, Brush, Room ▾, Effects, a divider, Reveal all, Hide all, a divider, Find. There is no Fog / Effects switch on the
+- **Order**: Select, Brush, Room ▾, Effects, a divider, Reveal all, Reveal outside rooms, Hide all, a divider, Find. There is no Fog / Effects switch on the
   screen: Effects is a tool beside Room (below). Every old button id stays, as the hidden back end the new controls drive
   (Merge, Cut out, Split, Door, the fog trio, and `#btn-place-rooms` / `#btn-place-effects` in the hidden `.tb-seg`).
 - **Sizes**: a 28px box (34px on screen) around an 18.5px icon. A button and its chevron form one group,

@@ -1,11 +1,11 @@
 'use strict';
-// fogPreview.js — hovering Reveal all or Hide all shows its result on the DM's map, inside a green
-// or purple frame, and changes nothing else: no fog state, no undo, no save, nothing to the Player.
+// fogPreview.js — hovering Reveal all, Reveal outside rooms or Hide all shows its result on the DM's map, inside a
+// green or purple frame, and changes nothing else: no fog state, no undo, no save, nothing to the Player.
 
 let _fpFrame = null, _fpKind = null;
 
-function fogPreviewInit(reveal, hide) {
-  [[reveal, 'reveal'], [hide, 'hide']].forEach(([btn, kind]) => {
+function fogPreviewInit(reveal, outside, hide) {
+  [[reveal, 'reveal'], [outside, 'outside'], [hide, 'hide']].forEach(([btn, kind]) => {
     btn.addEventListener('mouseenter', () => { if (!btn.disabled) fogPreviewSet(kind); });
     ['mouseleave', 'mousedown', 'click'].forEach(ev => btn.addEventListener(ev, fogPreviewEnd));
   });
@@ -25,7 +25,7 @@ function fogPreviewSet(kind) {
     document.body.appendChild(_fpFrame);
   }
   _fpFrame.style.right = dockMapInset() + 'px';
-  _fpFrame.dataset.kind = kind;
+  _fpFrame.dataset.kind = kind === 'hide' ? 'hide' : 'reveal';
   _fpFrame.classList.add('on');
   scheduleRender();
 }

@@ -1,6 +1,6 @@
 'use strict';
-// fogBar.js — the fog on the bar: Reveal all and Hide all as two bare eyes, the fog mode as three
-// clouds that open the picked tool's row. Every row sits centred over the bar (#tools-wrapper) and
+// fogBar.js — the fog on the bar: Reveal all, Reveal outside rooms and Hide all as three bare clouds, the
+// fog mode as three clouds that open the picked tool's row. Every row sits centred over the bar (#tools-wrapper) and
 // points at no tool. The clouds set what the Brush and the next shape do to the fog and nothing else:
 // a click with Select in hand never changes the tool and never touches a room (a room's own clouds
 // are roomSwitcher.js's). The old fog trio and its ids stay in the page as the back end.
@@ -26,10 +26,13 @@ function initFogBar() {
     b.onclick = () => { if (!b.disabled) setPaintDirection(b.dataset.dir); };
   });
   const reveal = document.getElementById('tb-reveal-all'), hide = document.getElementById('tb-hide-all');
+  const outside = document.getElementById('tb-reveal-outside');
   reveal.innerHTML = uiIcon('cloudOff', 18, 1.6);
+  outside.innerHTML = uiIcon('cloudOutside', 18, 1.6);
   hide.innerHTML = uiIcon('cloudSolid', 18, 1.6);
-  fogPreviewInit(reveal, hide);
+  fogPreviewInit(reveal, outside, hide);
   reveal.onclick = revealAllMap;
+  outside.onclick = revealOutsideMap;
   hide.onclick = hideAllMap;
   refreshFogBar();
 }
@@ -37,7 +40,10 @@ function initFogBar() {
 // Lit is the paint direction. Half is absent under the Brush, which paints into a cleared-or-opaque
 // fog with no third value, and the clouds grey while a repair is lit (a held key, or one armed), which
 // takes its fog from the rooms it hits.
+// Reveal outside rooms greys on a map with no rooms. Two maps leave it to the column, whose rooms the bar cannot see.
 function refreshFogBar() {
+  const outside = document.getElementById('tb-reveal-outside');
+  if (outside) outside.disabled = !panesActive && !polygons.length;
   const repair = !!repairShown();
   document.querySelectorAll('#fx-switch .fx-dir').forEach(b => {
     const d = b.dataset.dir;

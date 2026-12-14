@@ -178,6 +178,17 @@ function revealAllMap() {
     onCancel: hintsRoomsAsk,   // either answer shows the hint
   });
 }
+// Reveal outside rooms: the ground no room covers, every room as it is. Asks in Auto as Reveal all does.
+function revealOutsideMap() {
+  const go = () => { if (!paneForward('reveal-outside')) revealOutsideRooms(); };
+  if (!autoSync) { go(); return; }
+  confirmDialog({
+    title: 'Reveal the map around the rooms?',
+    message: 'Updates are Auto, so the players see the map around the rooms at once. Every room stays as it is.',
+    confirmLabel: 'Reveal outside rooms',
+    onConfirm: go,
+  });
+}
 function hideAllMap() {
   if (paneForward('shroud-all')) return;
   shroudAllRooms();

@@ -142,6 +142,10 @@ the TV. So Reveal all asks through `confirmDialog`. In Manual sync the TV does n
 pushes, so there is no dialog. Hide all gets no guard: it only hides, and Undo restores it. A hold-to-confirm
 and an undo toast were set aside, since neither stops the first frame reaching the TV.
 
+### Reveal outside rooms asks first, in Auto sync only · `SETTLED` (2026-12-14)
+It follows Reveal all for the same reason: what reaches the TV cannot be taken back from it. In Auto sync it asks through
+`confirmDialog`; in Manual it acts at once.
+
 ### Deleting the open scene leaves the TV on its waiting screen · `SETTLED` (2026-10-16)
 The world map's Delete works on the open scene. The DM's window opens the first scene in the list, or the
 world map when none is left. The TV gets `scene-clear`: its fog closes over the old map and the drifting

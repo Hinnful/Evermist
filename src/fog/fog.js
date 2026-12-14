@@ -82,8 +82,8 @@ function shroudCircle(mx, my, r) {
 // Scratch canvas reused across calls — resize-on-demand instead of allocating per polygon.
 let _fogScratch = null, _fogScratchCtx = null;
 
-function applyPolygonToFog(poly) {
-  if (!fogDataCtx || poly.vertices.length < 3) return;
+function applyPolygonToFog(poly, out = fogDataCtx) {
+  if (!out || poly.vertices.length < 3) return;
   const verts = poly.vertices;
 
   const crFog = (poly.cornerRadius || 0) / FOG_SCALE;
@@ -96,17 +96,17 @@ function applyPolygonToFog(poly) {
   const fogHoles = polyHoleRings(poly).map(scale);
 
   if (poly.mode === 'shroud') {
-    fogDataCtx.save();
-    fogDataCtx.beginPath();
-    buildRoundedPolyPath(fogDataCtx, fogScaledVerts, crFog, pvRFog, fogHoles, fogH);
-    fogDataCtx.fillStyle = '#1a1a2e';
-    fogDataCtx.fill();
+    out.save();
+    out.beginPath();
+    buildRoundedPolyPath(out, fogScaledVerts, crFog, pvRFog, fogHoles, fogH);
+    out.fillStyle = '#1a1a2e';
+    out.fill();
     // Grown a pixel, so two hidden rooms that share a wall leave no hairline of the map between them.
-    fogDataCtx.lineWidth = 2;
-    fogDataCtx.lineJoin = 'round';
-    fogDataCtx.strokeStyle = '#1a1a2e';
-    fogDataCtx.stroke();
-    fogDataCtx.restore();
+    out.lineWidth = 2;
+    out.lineJoin = 'round';
+    out.strokeStyle = '#1a1a2e';
+    out.stroke();
+    out.restore();
   } else {
     // Feathered reveal: draw polygon blurred on scratch, then destination-out onto fog.
     // 'half' rides this same mask and differs in ONE way — the erase runs to completion like a
@@ -176,11 +176,11 @@ function applyPolygonToFog(poly) {
 
     flattenSharedWalls(sCtx, poly, fogScaledVerts, fogHoles, feather, bx, by);
 
-    fogDataCtx.save();
-    fogDataCtx.globalCompositeOperation = 'destination-out';
-    fogDataCtx.globalAlpha = 1;
-    fogDataCtx.drawImage(scratch, bx, by);
-    fogDataCtx.restore();
+    out.save();
+    out.globalCompositeOperation = 'destination-out';
+    out.globalAlpha = 1;
+    out.drawImage(scratch, bx, by);
+    out.restore();
 
     // Half: paint fog back through the same mask at fogHalfAlpha. Erase-then-repaint, never a
     // partial erase — destination-out only multiplies, so it could not touch ground already
@@ -191,21 +191,21 @@ function applyPolygonToFog(poly) {
       sCtx.fillStyle = '#1a1a2e';
       sCtx.fillRect(0, 0, scratch.width, scratch.height);
       sCtx.restore();
-      fogDataCtx.save();
-      fogDataCtx.globalAlpha = halfAlpha;
-      fogDataCtx.drawImage(scratch, bx, by);
-      fogDataCtx.restore();
+      out.save();
+      out.globalAlpha = halfAlpha;
+      out.drawImage(scratch, bx, by);
+      out.restore();
     }
 
     // Clip to the inset polygon so the feathered edge band survives and only the interior clears.
     if (!isHalf && insetVerts.length >= 3) {
-      fogDataCtx.save();
+      out.save();
       // The clearRect below keeps its OUTER box: the clip path now excludes each hole.
-      insetPath(fogDataCtx, r => r);
-      fogDataCtx.clip();
-      fogDataCtx.clearRect(bb.minX / FOG_SCALE - 1, bb.minY / FOG_SCALE - 1,
+      insetPath(out, r => r);
+      out.clip();
+      out.clearRect(bb.minX / FOG_SCALE - 1, bb.minY / FOG_SCALE - 1,
                            (bb.maxX - bb.minX) / FOG_SCALE + 2, (bb.maxY - bb.minY) / FOG_SCALE + 2);
-      fogDataCtx.restore();
+      out.restore();
     }
   }
 }
@@ -215,8 +215,8 @@ const DOOR_SHARED_WALL_TOL = 0.35;
 
 // Carves a room's doors that doorCarves passes, all as a reveal. No cloud erosion: it is a texture
 // for a long boundary and only makes a tab this small look patchy.
-function applyDoorsToFog(poly) {
-  if (!fogDataCtx) return;
+function applyDoorsToFog(poly, out = fogDataCtx) {
+  if (!out) return;
   const doors = poly.doors;
   if (!doors || !doors.length || poly.vertices.length < 3) return;
   const size = doorSizeForCell(doorCellForGrid(gridSize, gridMode) / FOG_SCALE, doorWidthPct, doorDepthPct);
@@ -241,10 +241,10 @@ function applyDoorsToFog(poly) {
   // shrouded room of a shared wall — and which room owns a door is not something the DM aims at.
   const inward = poly.mode !== 'shroud' ? Math.max(size.depth, getScaledFeatherRadius() * 1.5 + 3)
                                          : size.depth;
-  carveDoorNotches(fogVerts, open, size, inward, feather);
+  carveDoorNotches(out, fogVerts, open, size, inward, feather);
 }
 
-function carveDoorNotches(fogVerts, doors, size, inward, feather) {
+function carveDoorNotches(out, fogVerts, doors, size, inward, feather) {
   const shapes = [];
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const d of doors) {
@@ -280,11 +280,11 @@ function carveDoorNotches(fogVerts, doors, size, inward, feather) {
   }
   sCtx.filter = 'none';
 
-  fogDataCtx.save();
-  fogDataCtx.globalCompositeOperation = 'destination-out';
-  fogDataCtx.globalAlpha = 1;
-  fogDataCtx.drawImage(scratch, bx, by);
-  fogDataCtx.restore();
+  out.save();
+  out.globalCompositeOperation = 'destination-out';
+  out.globalAlpha = 1;
+  out.drawImage(scratch, bx, by);
+  out.restore();
 }
 
 // How close another room's outline runs to count as the same wall, as a fraction of the feather.
@@ -438,7 +438,7 @@ function rebuildFogChanged() {
 // ─── Fog effect pipeline ──────────────────────────────────────────────────────
 
 
-// Padded blur source, reused across calls — see the sizing note inside rebuildFogBlur.
+// Padded blur source, reused across calls — see the sizing note inside _blurFogInto.
 let _fogPadded = null, _fogPaddedCtx = null;
 
 function rebuildFogBlur() {
@@ -450,7 +450,12 @@ function rebuildFogBlur() {
     fogBlurCanvas.width = w; fogBlurCanvas.height = h;
     fogBlurCtx = fogBlurCanvas.getContext('2d');
   }
+  _blurFogInto(fogDataCanvas, fogBlurCtx);
+}
 
+// The display mask from a fog canvas, into a canvas of its size.
+function _blurFogInto(src, dst) {
+  const w = src.width, h = src.height;
   // Blur on a fog-padded canvas so the map edge samples solid fog, not transparency. pad = 3×
   // blur radius, the full Gaussian tail.
   const blur = getScaledBlurRadius();
@@ -467,7 +472,7 @@ function rebuildFogBlur() {
     _fogPaddedCtx.clearRect(0, 0, pw, ph);
   }
   const padded = _fogPadded, pCtx = _fogPaddedCtx;
-  pCtx.drawImage(fogDataCanvas, pad, pad);                                     // fog data (center)
+  pCtx.drawImage(src, pad, pad);                                               // fog data (center)
 
   // Always-shrouded edge margin: an opaque navy frame over the pad border plus the outer
   // FOG_EDGE_MARGIN px. The blur feathers its inner edge inward, so a reveal reaching the map
@@ -480,10 +485,10 @@ function rebuildFogBlur() {
   pCtx.fillRect(0,            0,            pad + m,      ph);       // left
   pCtx.fillRect(pw - pad - m, 0,            pad + m,      ph);       // right
 
-  fogBlurCtx.clearRect(0, 0, w, h);
-  fogBlurCtx.filter = `blur(${blur}px)`;
-  fogBlurCtx.drawImage(padded, -pad, -pad);
-  fogBlurCtx.filter = 'none';
+  dst.clearRect(0, 0, w, h);
+  dst.filter = `blur(${blur}px)`;
+  dst.drawImage(padded, -pad, -pad);
+  dst.filter = 'none';
 }
 
 function rebuildFogEffect() {
@@ -647,43 +652,6 @@ function renderFog(vp) {
     coverDir: fogCoverTo >= 1 ? 1 : 0,
     hasPrev,
   });
-}
-
-// ─── Reveal All / Shroud All ──────────────────────────────────────────────────
-// Resets only the hand-painted brush layer; polygons are preserved and re-applied.
-
-function revealAllFog() {
-  if (!baseFogCtx) return;
-  baseFogCtx.clearRect(0, 0, baseFogCanvas.width, baseFogCanvas.height);
-  if (typeof polygons !== 'undefined') polygons.forEach(p => { p.mode = 'reveal'; });
-  rebuildFogFromPolygons();
-  // Otherwise the room card's fog pill lies about the fog until the next repaint.
-  if (typeof refreshRoomPanel === 'function') refreshRoomPanel();
-}
-
-function shroudAllFog() {
-  if (!baseFogCtx) return;
-  baseFogCtx.fillStyle = '#1a1a2e';
-  baseFogCtx.fillRect(0, 0, baseFogCanvas.width, baseFogCanvas.height);
-  if (typeof polygons !== 'undefined') polygons.forEach(p => { p.mode = 'shroud'; });
-  rebuildFogFromPolygons();
-  if (typeof refreshRoomPanel === 'function') refreshRoomPanel();
-}
-
-// Reveal All and Shroud All as the DM presses them: the whole edit, not just the canvas fill.
-function revealAllRooms() { _wholeMapFog(revealAllFog); }
-function shroudAllRooms() { _wholeMapFog(shroudAllFog); }
-
-function _wholeMapFog(fill) {
-  if (!fogDataCtx) return;
-  pushUndo();
-  activePolygon = null; clearShapeSelection();
-  fill();
-  startFogTransition();
-  rebuildFogEffect();
-  fogDirty = true;
-  scheduleRender();
-  scheduleAutoSync(true);
 }
 
 // ─── Live fog color ───────────────────────────────────────────────────────────

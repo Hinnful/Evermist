@@ -170,6 +170,16 @@ cloud, as a room's Reveal and Hide in its popup; the bar's place and the hover p
 labels, since the bar's one word should be Room and every extra word dilutes it; a map-frame-with-cloud glyph (prototype);
 icons alone without a preview, not enough to explain a whole-map action.
 
+### Reveal outside rooms is a third bare cloud between Reveal all and Hide all · `SETTLED` (2026-12-14)
+One click clears the fog where no room covers (the brush layer) and leaves every room as it is; one undo step. Icon
+`cloudOutside`: one cloud, its left part a dashed outline of five whole dashes (cleared), its right part solid behind a
+straight wall that ends on the outline (the room keeps its fog), the silhouette and height of its neighbours. Greyed on a map
+with no rooms; in two-maps mode never greyed, since the bar cannot see a column's rooms, and a click on a roomless column does
+nothing. Rejected: Reveal all opening a "whole map / except rooms" row, which adds a click to every Reveal all; a third
+answer in Reveal all's question, which would show that dialog in Manual too; a right-click menu on Reveal all, hidden unless
+it wears a visible chevron; a small solid square or a house beside or in front of a struck cloud, too tall or too small to
+read at real size, and rooms are not houses.
+
 ### The shape button is labelled, and rooms and groups start on Rectangle · `SETTLED` (2026-10-22)
 A square icon means "a square" only to someone who knows they are in a vector editor. The bottom
 toolbar's shape button carries a word for what it draws, "Room" on a map and "Group" on the Campaign,

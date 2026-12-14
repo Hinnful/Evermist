@@ -120,12 +120,6 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 354. Reveal everything outside the rooms
-Filed 2026-12-14, from GitHub issue 238. A map of a building outdoors: one action clears the fog everywhere no room
-covers and leaves every room as it is, so the players see the yard and not the rooms inside. Reveal all today opens
-every room too. **Needs a board**: where the action sits beside Reveal all and Hide all.
-**Play · Player**
-
 ### 357. Weather in a room under the open sky
 Filed 2026-12-14, from the DM. Weather never falls inside a room, so a garden, a yard or a street drawn as a room stays
 dry under snow. A room gets a switch that lets the weather fall in it. **Reverses** "Weather is six presets and a shader,

@@ -240,6 +240,8 @@ press, click, blur, any key and a fog rebuild, and does nothing in two-maps mode
 area takes the action's colour, green for Reveal and purple for Hide (the colours the lit clouds wear), so it never reads as
 the players' view frame, and fades over 180 ms. Both frames end at the dock's left edge (`dockMapInset`); the players' view
 frame had run under the dock rail.
+Extended 2026-12-14: Reveal outside rooms previews on hover too, in Reveal all's green frame, from a scratch mask of the
+ground outside the rooms cleared; still no fog state, undo or Player change.
 
 ### Fog in every map is gone: Half shroud and Feather are constants · `SETTLED` (2026-11-08)
 Settings had a "Fog in every map" group with Half shroud (`fogHalfAlpha`) and Feather. Rejected on product grounds: the fog's look

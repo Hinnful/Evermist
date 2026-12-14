@@ -27,6 +27,7 @@ const UI_ICON_PATHS = {
   cloudOff: '<path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M3.5 3.5l17 17"/>',
   cloudHalf: '<defs><clipPath id="@ID@"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/></clipPath></defs><g clip-path="url(#@ID@)" stroke-width="1.3"><path d="M4 16l8-8M7.5 19l10-10M12 20l8-8M2 12l6-6"/></g><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/>',
   cloudSolid: '<path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z" fill="currentColor" fill-opacity=".65"/>',
+  cloudOutside: '<defs><clipPath id="@ID@b"><rect x="11.8" width="13" height="24"/></clipPath><clipPath id="@ID@c"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/></clipPath></defs><path d="M9.6 5.852A6 6 0 0 0 6.3 9.6A4.2 4.2 0 0 0 7 18H9.6" pathLength="100" stroke-dasharray="8.5714 14.2857"/><g clip-path="url(#@ID@b)"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z" fill="currentColor" fill-opacity=".65"/></g><g clip-path="url(#@ID@c)"><path d="M12.6 2V20"/></g>',
   // The edit row's own: Pen and Bend in its well, Intersect and Exclude beside Merge and Cut out.
   pen: '<path d="M12 3.2l5.4 8.4-3.2 5.6H9.8l-3.2-5.6z"/><circle cx="12" cy="11.4" r="1.3" fill="currentColor" stroke="none"/><path d="M12 3.2v6.6M9.6 20.6h4.8"/>',
   bend: '<path d="M4 18.5c2-8.5 14-8.5 16 0"/><circle cx="12" cy="12.1" r="1.5" fill="currentColor" stroke="none"/><path d="M6 8h12" opacity=".45"/>',
