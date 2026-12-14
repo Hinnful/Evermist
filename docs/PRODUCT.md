@@ -479,8 +479,8 @@ update and shows nothing. A missing Mac pointer is not a release failure: `/roll
 held for hours by a Mac job that never started cost more than a late Mac installer. Option A of the release-stall
 review; signing the Mac build stays ruled out.
 
-### The Mac installer rides the release, or waits for the next · `SETTLED` (2026-12-08)
-The Mac installer and `latest-mac.yml` go on a release only when every Mac check ran and passed. When GitHub gives no Mac machine, the release goes out for Windows and Linux without them, and Mac copies find no update until a release that carries them. A release never ships a Mac build that was not checked. Signing the Mac build stays ruled out.
+### The Mac build is never lost · `SETTLED` (2026-12-14, replaces "The Mac installer rides the release, or waits for the next" of 2026-12-08)
+The Mac installer and `latest-mac.yml` go on a release whenever the Mac installer built, whatever the Mac tests and the Mac update check did. When the installer got no machine or failed, a separate "Mac files" run builds it at the release's tag and adds the files to that release. A Mac build that was not fully checked beats a Mac left on an old version. A Mac leg never holds back the Windows and Linux release. Signing the Mac build stays ruled out.
 
 ### An update never installs itself · `SETTLED` (2026-09-07)
 A new version downloads in the background, and it applies only when the Restart to update button

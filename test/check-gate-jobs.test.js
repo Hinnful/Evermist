@@ -108,31 +108,51 @@ describe('the Mac wait', () => {
   const leg = (name, status, conclusion, extra = {}) => ({ name, status, conclusion, runner_name: status === 'queued' ? null : 'r', steps: [{ name: 'x' }], ...extra });
   const NAMES = ['Gate / Build installer (Mac)', 'Gate / Mac', 'Prove updates / Mac'];
   const all = (status, conclusion) => NAMES.map((n) => leg(n, status, conclusion));
+  const withInstaller = (status, conclusion, extra) => [leg(NAMES[0], status, conclusion, extra), ...all('completed', 'success').slice(1)];
 
-  it('skips a leg GitHub has not started, or ended without a machine, and ships without the Mac', () => {
-    const start = [leg(NAMES[0], 'in_progress', null), leg(NAMES[1], 'queued', null, { steps: [] }),
-      leg(NAMES[2], 'completed', 'cancelled', { runner_name: null, steps: [] }), leg('Gate / Windows', 'queued', null)];
-    const skipped = unstartedMac(start);
-    assert.deepEqual(skipped, [NAMES[1], NAMES[2]]);
-    assert.deepEqual(macVerdict(start, skipped), { waiting: [NAMES[0]], problems: [], mac: 'skipped' });
-    const done = start.map((j) => (j.name === NAMES[0] ? leg(NAMES[0], 'completed', 'success') : j));
-    assert.deepEqual(macVerdict(done, skipped), { waiting: [], problems: [], mac: 'skipped' });
+  it('ships the Mac files when the installer passed, whatever the Mac rig and update proof did', () => {
+    const jobs = [leg(NAMES[0], 'completed', 'success'), leg(NAMES[1], 'completed', 'failure'),
+      leg(NAMES[2], 'completed', 'cancelled', { runner_name: null, steps: [] })];
+    const skipped = unstartedMac(jobs);
+    assert.deepEqual(skipped, [NAMES[2]]);
+    const v = macVerdict(jobs, skipped);
+    assert.equal(v.mac, 'passed');
+    assert.deepEqual(v.waiting, []);
+    assert.equal(macVerdict([leg(NAMES[0], 'completed', 'success'), leg(NAMES[1], 'in_progress', null), leg(NAMES[2], 'queued', null)], [NAMES[2]]).mac,
+      'passed', 'a Mac rig still running holds nothing');
   });
 
-  it('stops the release on a Mac leg that started and did not pass', () => {
-    const jobs = all('completed', 'success').map((j, i) => (i === 1 ? { ...j, conclusion: 'failure' } : j));
-    assert.deepEqual(macVerdict(jobs, []).problems, ['Gate / Mac ended failure.']);
+  it('ships no Mac files here when the installer went red, was cancelled or got no machine, and holds nothing', () => {
+    for (const c of ['failure', 'cancelled', 'timed_out']) {
+      assert.deepEqual(macVerdict(withInstaller('completed', c), []), { waiting: [], notes: [NAMES[0] + ' ended ' + c + '.'], mac: 'failed' }, c);
+    }
+    const none = withInstaller('completed', 'cancelled', { runner_name: null, steps: [] });
+    assert.equal(macVerdict(none, unstartedMac(none)).mac, 'skipped');
+    const queued = withInstaller('queued', null);
+    assert.deepEqual(macVerdict(queued, unstartedMac(queued)), { waiting: [], notes: [], mac: 'skipped' });
   });
 
-  it('ships the Mac files only when every Mac leg ran and passed', () => {
-    assert.equal(macVerdict(all('completed', 'success'), []).mac, 'passed');
-    assert.equal(macVerdict(all('completed', 'success').slice(1), []).mac, 'skipped', 'no installer, nothing to ship');
+  it('waits for an installer that started, and for nothing else', () => {
+    const jobs = [leg(NAMES[0], 'in_progress', null), leg(NAMES[1], 'in_progress', null), leg(NAMES[2], 'queued', null)];
+    assert.deepEqual(macVerdict(jobs, unstartedMac(jobs)).waiting, [NAMES[0]]);
+  });
+
+  it('says none when the run has no Mac legs, and skipped when it has no installer', () => {
     assert.equal(macVerdict([leg('Gate / Windows', 'completed', 'success')], []).mac, 'none');
+    assert.equal(macVerdict(all('completed', 'success').slice(1), []).mac, 'skipped');
   });
 
-  it('counts a leg that started after the wait began and stepped aside as skipped, never as passed', () => {
-    const jobs = all('completed', 'success');
-    jobs[1] = { ...jobs[1], steps: [{ name: 'Is the release still waiting for the Mac?', conclusion: 'success' }, { name: LATE, conclusion: 'success' }] };
-    assert.deepEqual(macVerdict(jobs, []), { waiting: [], problems: [], mac: 'skipped' });
+  it('counts an installer that started after the wait began and stepped aside as skipped, never as passed', () => {
+    const jobs = withInstaller('completed', 'success', { steps: [{ name: 'Is the release still waiting for the Mac?', conclusion: 'success' }, { name: LATE, conclusion: 'success' }] });
+    assert.equal(macVerdict(jobs, []).mac, 'skipped');
+  });
+
+  // publish finds the workflow by file name and passes the version by input name: a rename on one side breaks silently.
+  it('starts the Mac files run from publish whenever the Mac files did not ship there', () => {
+    const step = flow.jobs.publish.steps.find((st) => /gh workflow run/.test(st.run || ''));
+    assert.equal(step.if, "needs.land.outputs.mac != 'passed'");
+    const [, file, input] = /gh workflow run (\S+) .*-f (\w+)=/.exec(step.run);
+    const mac = yaml.load(fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', file), 'utf8'));
+    assert.ok(mac.on.workflow_dispatch.inputs[input].required, file + ' takes no required ' + input);
   });
 });

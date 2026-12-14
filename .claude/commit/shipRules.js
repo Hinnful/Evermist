@@ -140,8 +140,8 @@ function prStep({ open, ownBranch, branch, title, bodyFile }) {
   return { run: 'gh pr close ' + open.number + ' --comment ' + shq('Superseded by a pull request this session opens, so its CI monitor can be armed.') + ' && ' + create };
 }
 
-// A release ships its Mac files only when GitHub gave every Mac leg a machine and each passed (release.yml), so a release
-// can be public without them. Report only: the line naming the newest release with no latest-mac.yml and why, or null.
+// A release ships its Mac files when its Mac installer passed; otherwise "Mac files" (mac-files.yml) adds them later, so
+// a release can be public without them for a while, or for good if that run failed. Report only: the line naming the newest release with no latest-mac.yml and why, or null.
 // `runs` is release.yml's run list, newest first; the run is matched by its title, the release commit's
 // "<version> - " subject, never by being newest. `jobsOf(run)` lists that run's jobs.
 function macReport({ release, runs, jobsOf }) {
@@ -153,8 +153,8 @@ function macReport({ release, runs, jobsOf }) {
   const v = macVerdict(jobs, unstartedMac(jobs));
   const how = !run ? 'no release run was found for it'
     : v.mac === 'none' ? 'its release run has no Mac leg: ' + run.url
-      : v.problems.length ? v.problems.join(' ') + ' ' + run.url
-        : 'GitHub gave its Mac legs no machine in time: ' + run.url;
+      : v.mac === 'failed' ? v.notes.filter((n) => n.startsWith('Gate / Build installer (Mac) ')).join(' ') + ' ' + run.url
+        : 'GitHub gave its Mac installer no machine in time: ' + run.url;
   return tag + ' has no Mac installer (no latest-mac.yml); ' + how;
 }
 

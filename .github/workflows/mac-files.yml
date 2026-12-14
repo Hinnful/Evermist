@@ -1,0 +1,91 @@
+name: Mac files
+run-name: Mac files for ${{ inputs.version }}
+
+# Adds the Mac files to a release that went out without them. release.yml's publish starts it when the Mac installer
+# got no machine or went red; anyone can start it from Actions with the version. It builds the Mac installer at the
+# release's tag through the same gate job ("Gate / Build installer (Mac)"), uploads the Mac files to the published
+# release and checks the release's update metadata.
+# ⚠ IT NEVER TOUCHES WINDOWS OR LINUX FILES: an upload with --clobber over one would break their updates.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, for example 6.9.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read   # the gate's Mac leg reads the run's job list
+
+# Two runs for one version would race their uploads.
+concurrency:
+  group: mac-files-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Gate
+    uses: ./.github/workflows/gate.yml
+    with:
+      mac: true
+      ref: v${{ inputs.version }}
+    secrets: inherit
+
+  upload:
+    name: Upload the Mac files
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # This workflow's own commit carries the upload tool, which an older tag may lack.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # The tag's metadata check compares against the tag's own package.json version.
+      - uses: actions/checkout@v5
+        with:
+          ref: v${{ inputs.version }}
+          path: tag
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: mac-dist
+          path: incoming
+
+      - name: What is going up
+        run: |
+          ls -la incoming
+          BAD=$(find incoming -mindepth 1 ! \( -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest-mac.yml' \) \))
+          if [ -n "$BAD" ]; then
+            echo "::error::not a Mac file: $BAD"
+            exit 1
+          fi
+
+      - name: Upload the files one at a time
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ inputs.version }}
+        run: node tools/upload-release.js "$TAG" incoming
+
+      - name: Every file made it up whole
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ inputs.version }}
+        run: node tools/upload-release.js --verify "$TAG" incoming
+
+      # Reads what installed copies read: every latest*.yml on the release, beside the files it names.
+      - name: The release's update metadata is intact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ inputs.version }}
+        run: |
+          gh release download "$TAG" --dir published
+          ls published/latest*.yml
+          for Y in published/latest*.yml; do node tag/tools/check-update-metadata.js "$PWD/$Y"; done

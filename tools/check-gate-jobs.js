@@ -15,9 +15,10 @@
  *
  *   node tools/check-gate-jobs.js --wait-mac <jobs api path>
  *
- * land's Mac wait. The Mac legs block only once GitHub gave them a machine: a leg not started when Windows and
- * Linux are done is skipped, one that started is waited for and must pass. Prints mac=passed|skipped|none to
- * $GITHUB_OUTPUT; passed only when every Mac leg ran and passed, so the Mac files ship whole or not at all.
+ * land's Mac wait. Only the Mac installer counts, and only once GitHub gave it a machine: an installer not started
+ * when Windows and Linux are done is skipped, one that started is waited for. The Mac rig and update proof report
+ * on their own and never hold land. Prints mac=passed|skipped|failed|none to $GITHUB_OUTPUT; publish ships the Mac
+ * files on passed, and otherwise starts the "Mac files" workflow (mac-files.yml). Never fails land.
  */
 
 const { execFileSync } = require('child_process');
@@ -36,19 +37,24 @@ function unstartedMac(jobs) {
     j.status === 'completed' && !j.runner_name && !(j.steps && j.steps.length))).map((j) => j.name);
 }
 
+const INSTALLER = 'Gate / Build installer (Mac)';
+
 function macVerdict(jobs, skipped) {
-  const waiting = [], problems = [];
-  let ran = 0, missed = 0, legs = 0, installer = false;
+  const waiting = [], notes = [];
+  let mac = 'none';
   for (const j of jobs.filter((x) => MAC.test(x.name))) {
-    legs++;
-    installer = installer || j.name === 'Gate / Build installer (Mac)';
-    if (skipped.includes(j.name) || (j.steps || []).some((s) => s.name === LATE && s.conclusion === 'success')) missed++;
-    else if (j.status !== 'completed') waiting.push(j.name);
-    else if (j.conclusion === 'success') ran++;
-    else problems.push(j.name + ' ended ' + (j.conclusion || 'with no conclusion') + '.');
+    const late = skipped.includes(j.name) || (j.steps || []).some((s) => s.name === LATE && s.conclusion === 'success');
+    if (j.name !== INSTALLER) {
+      if (j.status === 'completed' && !late && j.conclusion !== 'success') {
+        notes.push(j.name + ' ended ' + (j.conclusion || 'with no conclusion') + '; it holds nothing.');
+      }
+      if (mac === 'none') mac = 'skipped';
+    } else if (late) mac = 'skipped';
+    else if (j.status !== 'completed') { waiting.push(j.name); mac = 'skipped'; }
+    else if (j.conclusion === 'success') mac = 'passed';
+    else { mac = 'failed'; notes.push(j.name + ' ended ' + (j.conclusion || 'with no conclusion') + '.'); }
   }
-  const mac = !legs ? 'none' : !missed && ran === legs && installer ? 'passed' : 'skipped';
-  return { waiting, problems, mac };
+  return { waiting, notes, mac };
 }
 
 const hasLegs = (jobs, name) => jobs.some((j) => j.name.startsWith(name + ' / '));
@@ -84,10 +90,7 @@ function waitMac(api) {
   for (let v = macVerdict(jobs, skipped); ; v = macVerdict(jobs, skipped)) {
     if (!v.waiting.length) {
       if (process.env.GITHUB_OUTPUT) require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'mac=' + v.mac + '\n');
-      if (v.problems.length) {
-        console.error('\nmain stays where it is:\n  ' + v.problems.join('\n  '));
-        process.exit(1);
-      }
+      for (const n of v.notes) console.log(n);
       console.log('\nThe Mac: ' + v.mac + '.');
       return;
     }

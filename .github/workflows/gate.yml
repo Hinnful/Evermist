@@ -16,6 +16,10 @@ on:
       mac:
         type: boolean
         default: false
+      # The commit to build, when it is not the caller's: mac-files.yml builds a published release's tag.
+      ref:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The Mac's artifact is mac-dist, outside publish's dist-*: it ships only when every Mac leg ran and passed.
+        # The Mac's artifact is mac-dist, outside publish's dist-*: it ships only when this leg passed.
         # `usual` is a leg's minutes on a runner of usual speed, and `limit` stays 2.5 times it (test/ciTimeLimits.test.js).
         include: >-
           ${{ fromJSON(inputs.mac && '[{"label": "Mac", "os": "macos-15", "flag": "--mac", "meta": "dist/latest-mac.yml", "name": "mac-dist", "usual": 4, "limit": 10}]'
@@ -54,6 +58,7 @@ jobs:
       - uses: actions/checkout@v5
         if: steps.late.outputs.late != 'true'
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
           fetch-depth: 0   # the What's new list is read off the release commits and tags
       - uses: actions/setup-node@v5

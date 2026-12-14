@@ -16,7 +16,7 @@ const RUN_MINUTES = 15;
 const RIG_SETUP_MINUTES = 1;   // checkout, npm ci and the packaged build before the rig's first pass
 const DIR = path.join(__dirname, '..', '.github', 'workflows');
 const load = f => yaml.load(fs.readFileSync(path.join(DIR, f), 'utf8'));
-const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml'];
+const FILES = ['release.yml', 'gate.yml', 'rig.yml', 'update-proofs.yml', 'mac-files.yml'];
 
 // A matrix written as fromJSON(inputs.mac && '<the Mac leg>' || '<Windows and Linux>') holds both tables.
 function include(job) {

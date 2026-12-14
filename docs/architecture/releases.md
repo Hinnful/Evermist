@@ -26,15 +26,22 @@ development and is simply missing from the installer. Alongside the gate, `updat
 proves each platform's update: it installs the new build, lets it walk back to an older one and
 forward again through the Restart button, and checks that each swapped copy opens.
 
-**Every red leg stops the release; a Mac leg GitHub gives no machine is skipped.** One release is one run, named
+**Every red Windows or Linux leg stops the release; no Mac leg ever does.** One release is one run, named
 after the release. Windows and Linux block through `needs`. The three Mac legs (installer, rig, update proof) run
 from calls of their own that nothing `needs`, so a leg that waits for a machine holds nothing. When Windows and Linux
-are done, `land` waits for the Mac legs that started; one not started by then is skipped, and one that started must
-pass. The Mac files ship only when every Mac leg ran and passed; otherwise the release goes out without them, and a
-Mac copy finds no update until a release that carries them. A skipped leg keeps the run in progress until GitHub
-starts it; it then sees `land`'s wait step has begun and ends green at once. The queue that keeps landings in
-order sits on `land` and `publish`, so the next release runs beside such a leg. The next `/release` names a newest
-release with no `latest-mac.yml`.
+are done, `land` waits for the Mac installer if it started (`tools/check-gate-jobs.js --wait-mac`); the Mac rig and
+update proof report on their own, red or not, and hold nothing. The Mac files ship with the release whenever the
+Mac installer passed. When it got no machine or went red, `publish` starts the **"Mac files"** workflow
+(`mac-files.yml`, with its token's `actions: write`) once the release is public: it builds the Mac installer at the
+release's tag through the same gate job ("Gate / Build installer (Mac)"), uploads only the Mac files (installer, zip,
+blockmap, `latest-mac.yml`) to the published release with the same one-at-a-time upload and size check
+(`tools/upload-release.js`), and checks every `latest*.yml` on the release with `tools/check-update-metadata.js`.
+Actions → "Mac files" → Run workflow with a version does the same by hand, for example
+`gh workflow run mac-files.yml --ref main -f version=6.9.1`. A "Mac files" run whose job got no machine is rerun by the
+session watching CI, at most twice. A skipped leg keeps the release run in progress until GitHub starts it; it then
+sees `land`'s wait step has begun and ends green at once. The queue that keeps landings in order sits on `land` and
+`publish`, so the next release runs beside such a leg. The next `/release` names a newest release with no
+`latest-mac.yml`.
 
 Only if all of that passes does `main` move. The pipeline fast-forwards it onto the exact commit
 the gate drove, which is why the merge is never a squash or a rebase: those mint a new commit, and
@@ -85,21 +92,21 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    session, work kept) on the Mac, the same set on two Windows machines, `launch` alone on Linux. A run whose app never
    started reruns once; any other failure is red. A run whose only red jobs never got a machine is rerun by the session
    watching CI, at most twice, and a rig leg cancelled at its limit with no failed check once; any other job that ran
-   and failed stays red until the DM asks for a rerun. **Every red leg blocks the release; a Mac leg not started when
-   Windows and Linux are done is skipped**. GitHub cancels such a leg 15 minutes after it asked for a machine, and that
+   and failed stays red until the DM asks for a rerun. **Every red Windows or Linux leg blocks the release; no Mac leg
+   does**. GitHub cancels such a leg 15 minutes after it asked for a machine, and that
    cancel colours the run though the release went out; `continue-on-error` does not change it (tried 2026-12-13).
 4. **Update proofs**, only for a new version: every platform steps back to an older build and
    forward again through the Restart button.
 5. **Land**, on every result: it goes red unless every call passed, and otherwise fast-forwards `main` to the gated commit.
 6. **Publish**, only for a new version: a draft release takes each file with retries, every size
-   is checked, and only then does the release go public and the tag appear. The Mac files are among them only
-   when every Mac leg ran and passed.
+   is checked, and only then does the release go public and the tag appear. The Mac files are among them when
+   the Mac installer passed; otherwise publish starts "Mac files", which adds them to the public release.
    **Home page**, only when the change touched `site/`: after the land, the Pages job publishes `site/`
    from the landed commit to GitHub Pages. `site/` is outside `build.files`, ships in no installer and
    takes `change/**` with no bump.
 7. **Clean up.** The staging branch is deleted.
 
-**A run is capped at 15 minutes on a runner of usual speed, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 4 and 6, Mac 5, Linux 2), past which it prints `SLOW` and a warning without stopping the run. `test/ciTimeLimits.test.js` counts a rig leg as its setup and budget and fails when the longest `needs` chain passes 15, and fails a leg whose limit is under 2.5 times its setup and budget: runners differ 2-4x in speed. An installer or update-proof leg carries its `usual` minutes, counted in the chain, and a limit of 2.5 times them. A rig leg's own limit (Windows 25) only stops a hang, so a slow runner with every check green still lands. A `SLOW` warning on usual runners means a leg outgrew its room: a scenario moves to another leg, and the limit never rises. `land`'s wait for a Mac leg that started late sits outside the 15.
+**A run is capped at 15 minutes on a runner of usual speed, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 4 and 6, Mac 5, Linux 2), past which it prints `SLOW` and a warning without stopping the run. `test/ciTimeLimits.test.js` counts a rig leg as its setup and budget and fails when the longest `needs` chain passes 15, and fails a leg whose limit is under 2.5 times its setup and budget: runners differ 2-4x in speed. An installer or update-proof leg carries its `usual` minutes, counted in the chain, and a limit of 2.5 times them. A rig leg's own limit (Windows 25) only stops a hang, so a slow runner with every check green still lands. A `SLOW` warning on usual runners means a leg outgrew its room: a scenario moves to another leg, and the limit never rises. `land`'s wait for a Mac installer that started late sits outside the 15, and so does a "Mac files" run.
 
 A red step stops everything after it, so nothing public exists for a change that failed. No other
 workflow runs on a release or change push. `site-check.yml` ("Home page on a weak machine") is manual only: it

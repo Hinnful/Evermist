@@ -161,8 +161,9 @@ jobs:
 
   # THE MAC LEGS (this one, gate-rig-mac and update-mac): the installer, the rig and the update proof, the same
   # workflows with `mac: true`, shown as "Gate / Build installer (Mac)", "Gate / Mac" and "Prove updates / Mac". Nothing `needs` them, so a leg GitHub
-  # gives no machine holds nothing: land waits for the ones that started (its "Wait for the Mac legs" step), and a red
-  # one stops the release like any other leg. The run stays in progress while a skipped leg waits; when it starts late,
+  # gives no machine holds nothing, and no Mac leg ever stops the release: land waits only for an installer that
+  # started (its "Wait for the Mac legs" step), and the Mac files ship when it passed. Otherwise publish starts the
+  # "Mac files" workflow (mac-files.yml). The run stays in progress while a skipped leg waits; when it starts late,
   # it sees the release went on and ends green at once.
   gate-mac:
     name: Gate
@@ -211,8 +212,7 @@ jobs:
   # then carry a tree no gate ever drove. The commit main gets is the commit the gate proved.
   #
   # ⚠ WINDOWS AND LINUX ALWAYS BLOCK. `gate-rig` holds the rig on both and `gate` both installer builds; a leg
-  # that did not pass, for any reason, stops everything below. A Mac leg blocks once GitHub gave it a machine: one
-  # not started when Windows and Linux are done is skipped, and the release ships without the Mac files.
+  # that did not pass, for any reason, stops everything below. A Mac leg never blocks, red or never started.
   land:
     name: Move main to this commit
     needs: [decide, verify, guards, gate, gate-rig, update]
@@ -269,8 +269,8 @@ jobs:
           fetch-depth: 0
 
       # ⚠ THIS STEP'S NAME IS READ BY EVERY MAC LEG: once it starts, a Mac leg that starts is late and ends green.
-      # Windows and Linux are done here. A Mac leg not started by now got no machine and is skipped; one that started
-      # is waited for and must pass. `mac` says whether the Mac files ship: passed, skipped or none.
+      # Windows and Linux are done here. Only the Mac installer is waited for, and only if it started; it never fails
+      # land. `mac` says whether the Mac files ship here: passed, or skipped, failed or none.
       - name: Wait for the Mac legs that got a machine
         id: mac
         timeout-minutes: 15
@@ -319,6 +319,7 @@ jobs:
     timeout-minutes: 3
     permissions:
       contents: write
+      actions: write   # starts the "Mac files" workflow when the Mac installer did not pass here
     steps:
       - uses: actions/checkout@v5
         with:
@@ -350,7 +351,7 @@ jobs:
           pattern: dist-*
           merge-multiple: true
 
-      # The Mac files go up only when every Mac leg ran and passed; a release whose Mac got no machine ships without them.
+      # The Mac files go up whenever the Mac installer passed, whatever the Mac rig and update proof did.
       - uses: actions/download-artifact@v7
         if: needs.land.outputs.mac == 'passed'
         with:
@@ -378,45 +379,20 @@ jobs:
           draft: true
           prerelease: false
 
-      # ⚠ ONE FILE AT A TIME, WITH RETRIES. uploads.github.com returns a 500 ("Error saving
-      # asset") on the 100MB+ installers often enough to cost a release, and a parallel upload
-      # loses every file in flight to the first one that fails.
+      # ⚠ ONE FILE AT A TIME, WITH RETRIES; tools/upload-release.js says why. mac-files.yml uploads through it too.
       - name: Upload the files one at a time
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
-        run: |
-          for F in incoming/*; do
-            for A in 1 2 3 4 5; do
-              if gh release upload "$TAG" "$F" --clobber; then
-                continue 2
-              fi
-              echo "attempt $A failed for $F, waiting $((A * 20))s"
-              sleep $((A * 20))
-            done
-            echo "::error::gave up on $F after 5 attempts"
-            exit 1
-          done
+        run: node tools/upload-release.js "$TAG" incoming
 
       # ⚠ latest*.yml and the blockmaps are what electron-updater reads. Drop one and every
       # installed copy silently stops finding new versions, rollback included.
-      # A short upload GitHub accepted still counts as a failure here, so sizes are compared.
       - name: Every file made it up whole
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
-        run: |
-          gh release view "$TAG" --json assets --jq '.assets[] | .name + " " + (.size|tostring)' | sort > up.txt
-          cat up.txt
-          BAD=0
-          for F in incoming/*; do
-            WANT="$(basename "$F") $(stat -c%s "$F")"
-            if ! grep -qxF "$WANT" up.txt; then
-              echo "::error::$WANT is missing or truncated on the release"
-              BAD=1
-            fi
-          done
-          exit $BAD
+        run: node tools/upload-release.js --verify "$TAG" incoming
 
       # The tag is born here, and nothing public existed before this line.
       - name: Make the release public
@@ -424,6 +400,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.decide.outputs.version }}
         run: gh release edit "$TAG" --draft=false
+
+      # ⚠ A RELEASE IS NEVER LEFT WITHOUT ITS MAC FILES. An installer that got no machine or went red here is built
+      # again at the tag by its own run, which adds the Mac files to this release. GITHUB_TOKEN may start a
+      # workflow_dispatch run, and mac-files.yml must already be on main, where land just put this commit.
+      - name: Start the Mac files run
+        if: needs.land.outputs.mac != 'passed'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          V: ${{ needs.decide.outputs.version }}
+        run: gh workflow run mac-files.yml --ref main -f version="$V"
 
   # The home page goes live from the commit main just landed on, and only then.
   site:
