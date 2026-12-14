@@ -426,7 +426,7 @@
   .cb-grp { align-items: center; border: 1px solid var(--g-pick); border-radius: 8px; }
   /* Every text in a pill trims to its capitals, so the words, numbers and glyphs of one pill share its centre. */
   .cb-grp .gx, .cb-grp .gor { text-box: trim-both cap alphabetic; }
-  .cb-grp .gx { font: 500 12px/1 system-ui, sans-serif; }
+  .cb-grp .gx { font: 500 14px/1 system-ui, sans-serif; }
   .cb-empty { color: var(--g-dim); border-bottom: 1px solid var(--g-line); }
 
 

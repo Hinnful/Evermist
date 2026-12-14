@@ -6,7 +6,7 @@
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
 // step (effectFlame.js) works in map units. The fitting to the shape (effectFit.js), the lightning (effectBolts.js),
-// cloud (effectCloud.js), ground (effectGround.js) and the pool's (effectPool.js) steps are spliced in.
+// cloud (effectCloud.js), ground (effectGround.js), pool (effectPool.js) and weapon (effectWeapon.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -194,6 +194,9 @@ float sparkleT(vec2 p, float t, float cell, float rate){
 #ifdef FXT_RIFT
 ` + _FXT_RIFT + `
 #endif
+#ifdef FXT_WEAPON
+` + _FXT_WEAPON + `
+#endif
 #ifndef FXT_CLOUD
 #ifndef FXT_POOL
 #ifndef FXT_RIFT
@@ -228,8 +231,13 @@ void main(){
   float perM; vec2 nearM;
   flame(vMap, tplPoly(vMap, perM, nearM), nearM);
 #else
+#ifdef FXT_BLADES
+  float wGap; vec2 vCut = wpCutWarp(vMap / K, uTime * uTmul, wGap) * K;   // a slash parts rim and ground before the outline
+  float perM, sdM = sdPolyP(vCut, perM); vec2 p = vCut / K;
+#else
   float perM, sdM = sdPolyP(vMap, perM);
   vec2 p = vMap / K;
+#endif
   float d = sdM / K, per = perM / K, dep = -d;
   gP = p; gDep = dep;
   if (d > uOut) discard;
@@ -526,6 +534,9 @@ void main(){
     }
   }
 #endif
+#ifdef FXT_WEAPON
+  wpPer = per; wpLayer(p, t, m);
+#endif
   // The rim, and a glint running along it or a wave lighting it.
   // In a thin shape the dark band under the rim narrows further, so the figures inside keep their room.
   float E = dd - rOut, rs = mix(1., se, uRimSe), rsD = mix(1., fit(8., .2), uRimSe);
@@ -539,6 +550,11 @@ void main(){
 #endif
   if (uRimA > 0.) over(rc, band(E + uRimO * rs, uRimW * rs) * uRimA);
   if (gl > 0.) over(uGlC, band(E + uRimO * rs, .35) * gl * uGlA);
+#ifdef FXT_WEAPON
+#ifndef FXT_BLADES
+  wpTop(p, t);
+#endif
+#endif
   pastLine(p, dd, t);
 #ifdef FXT_POOL
   if (uHzA > 0.) haze(p, d);
@@ -550,18 +566,23 @@ void main(){
     over(uSkCol[j], sparkleT((uSkB[j] == 1 ? W : p) + uSkO[j] + uSkV[j] * t, t * uSkT[j], uSkC[j] * fit(uSkC[j] * .4, .3), uSkR[j]) * uSkA[j] * msk);
   }
 #endif
+#ifdef FXT_BLADES
+  wpFaces(wGap);
+#endif
   if (col.a <= .001) discard;
   gl_FragColor = col;
 #endif
 }`;
 
-// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (Psychic's
-// and Poison ground's steps), the rift (Thunder's). One program holding them all built too slowly on Windows (BACKLOG 324).
-const FXT_BASES = ['surface', 'cloud', 'flame', 'pool', 'rift'];
+// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (Psychic,
+// Poison ground), the rift (Thunder), stones, spears, blades (Bludgeoning, Piercing, Slashing). One program holding them
+// all built too slowly on Windows (BACKLOG 324).
+const FXT_BASES = ['surface', 'cloud', 'flame', 'pool', 'rift', 'stones', 'spears', 'blades'];
 // The bases the start-up builds only for a map that draws with them; the rest wait for the idle warm-up (effects.js).
-const FXT_LATE = ['template-pool', 'template-rift'];
+const FXT_LATE = ['template-pool', 'template-rift', 'template-stones', 'template-spears', 'template-blades'];
 // What each base compiles: FXT_SURFACE for every base on the ground, FXT_GROUND for the surface base's own steps.
-const _FXT_DEFS = { surface: ['SURFACE', 'GROUND', 'BOLTS'], cloud: ['CLOUD', 'BOLTS'], flame: ['FLAME'], pool: ['SURFACE', 'POOL'], rift: ['SURFACE', 'RIFT'] };
+const _FXT_DEFS = { surface: ['SURFACE', 'GROUND', 'BOLTS'], cloud: ['CLOUD', 'BOLTS'], flame: ['FLAME'], pool: ['SURFACE', 'POOL'], rift: ['SURFACE', 'RIFT'],
+  stones: ['SURFACE', 'WEAPON', 'STONES'], spears: ['SURFACE', 'WEAPON', 'SPEARS'], blades: ['SURFACE', 'WEAPON', 'BLADES'] };
 
 // The programs a material draws with: every template material shares its base's, so their number does not grow with
 // the materials; a special layer (Thorns' bushes, Tentacles' tentacles) or a kind of its own (Web, Area) adds its own.

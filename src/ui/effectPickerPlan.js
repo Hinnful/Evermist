@@ -10,7 +10,7 @@ const FXP_REC = (typeof module !== 'undefined' && module.exports)
 
 // The DM's damage order: [type, English name, provisional colour]. A built type takes its material's own colour.
 const FXP_DAMAGE = [
-  ['fire', 'Fire', '#ff8a3d'], ['cold', 'Cold', '#4d9ef5'], ['lightning', 'Lightning', '#7fe3ff'], ['thunder', 'Thunder', '#a77bf0'],
+  ['fire', 'Fire', '#ff8a3d'], ['cold', 'Cold', '#4d9ef5'], ['lightning', 'Lightning', '#7fe3ff'], ['thunder', 'Thunder', '#b089f2'],
   ['acid', 'Acid', '#ffe01a'], ['poison', 'Poison', '#8fe060'], ['necrotic', 'Necrotic', '#74d8b0'], ['radiant', 'Radiant', '#fff2c6'],
   ['force', 'Force', '#c69cff'], ['psychic', 'Psychic', '#ff70c8'], ['bludgeoning', 'Bludgeoning', '#c9a27a'],
   ['piercing', 'Piercing', '#d9d4c7'], ['slashing', 'Slashing', '#ff6b6b'],

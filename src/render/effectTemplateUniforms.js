@@ -39,7 +39,7 @@ const FXT_ARRAYS = { samples: ['Smp', 'uSmpN', 0], fields: ['Wf', null, 0], cell
 function _fxtRequests(rec, u) {
   const L = [], S = rec.steps || {}, g = (k) => { for (const st of Object.values(S)) if (!Array.isArray(st) && k in st) return st[k]; return 0; };
   const q = (slot, b, m, o, v, set) => L.push([slot, b, typeof m === 'number' ? [m, 0, 0, m] : m, o || [0, 0], v || [0, 0], set]);
-  if (rec.base === 'surface' || rec.base === 'pool' || rec.base === 'rift') {
+  if (['surface', 'pool', 'rift', 'stones', 'spears', 'blades'].includes(rec.base)) {
     if (g('OffA')) { q(0, 0, 0.01, [0, 0], [0.12, 0.12], 0); q(1, 0, 0.01, [5, 5], [-0.1, -0.1], 0); }
     if (g('Flow')) q(2, 0, 0.005, [0, 0], [0.025, -0.02], 2);
     // The tongues take slots 0 and 1 when the heave leaves them free, so the request loop stops two slots in.

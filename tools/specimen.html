@@ -276,7 +276,10 @@ add('<h2>Вещь, пилюля (.ui-thing)</h2><h3>20: в покое, сост�
   uiThingHtml({ label: '1/4' }) + uiThingHtml({ kind: 'warn', label: 'Ослеплён' }) + uiThingHtml({ kind: 'lift', label: '+7' }) + uiThingHtml({ kind: 'mute', label: 'Бонус' }) +
   uiThingHtml({ kind: 'text', label: 'Огненный шар' }) + uiThingHtml({ kind: 'text', done: true, label: 'Щит' }) +
   '<button class="ui-thing add">' + uiIcon('plus', 12, 2) + '</button><button class="ui-thing add open">' + uiIcon('plus', 12, 2) + '</button></div>');
-add('<h3>атака из вещей (.ui-pill); не разобранная (.fb)</h3><div class="row">' + pill +
+const glyphPill = '<span class="ui-pill cb-pill"><span class="ui-thing pn"><span class="px">2×</span><span>Палица</span></span><span class="ui-thing lift ph"><span>+6</span></span>' +
+  '<span class="ui-thing pd w" style="--c:#e3dfd7"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14 0"/><path d="M15 16l4 -4"/><path d="M15 8l4 4"/></svg><span>13</span></span></span>';
+add('<h3>атака из вещей (.ui-pill), со значком урона, в рамке мультиатаки (.cb-grp); не разобранная (.fb)</h3><div class="row">' + pill + glyphPill +
+  '<span class="cb-grp"><span class="gx">2×</span>' + glyphPill + '</span>' +
   '<span class="ui-pill fb cb-pill"><span class="ui-thing pn"><span>Дыхание</span></span></span></div>');
 add('<h2>Управление вещью (.ui-thing-ctl), слово статуса (.ui-status), клавиша (.ui-key)</h2><h3>уровень заклинаний; слово в покое, синее (.on), зелёное (.live); клавиши со словом и со стрелкой</h3><div class="row">' +
   '<span class="ui-thing-ctl"><span>3 уровень</span></span>' + uiThingHtml({ kind: 'text', label: 'Контрзаклинание' }) +

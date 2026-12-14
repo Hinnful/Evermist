@@ -287,10 +287,10 @@ function effectsWarmedKinds() { return [..._fxWarmed]; }   // for a TV window to
 
 function _fxPasses(kind) { return _fxPreOn(kind) ? ['', '-pre'] : ['']; }
 
-// The next kind not yet compiled, compiled in the background and then taken up; false when none is left.
-// playerWindow.js runs it while the DM is idle.
+// The next kind not yet compiled, in the background while the DM is idle (playerWindow.js); false when none is left.
+// ⚠ Without a graphics card a late base (FXT_LATE) waits for a placement: compiled on the processor, it held every window.
 function effectsWarmNext() {
-  const kind = pixiApp && _fxAllKinds().find(k => !_fxWarmed.has(k));
+  const kind = pixiApp && _fxAllKinds().find(k => !_fxWarmed.has(k) && !(FXT_LATE.includes(k) && pixiRendererIsSoftware()));
   if (!kind) return false;
   return _fxCompileAside(kind).then(() => {
     if (!pixiApp || _fxWarmed.has(kind)) return;

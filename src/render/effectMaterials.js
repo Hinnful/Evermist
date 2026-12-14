@@ -52,8 +52,24 @@ const _FX_STORM_SHAPE = { Out: 30, Tmul: 1.9, SwRef: 40, M: [2, -7, 1], LitLin: 
 const _FX_STORM_FIELDS = [{ F: 0.0102, Dq: 0.05, S1: 1.3, B1: [0, 0.04], A2: [5.2, 0], B2: [0, -0.04], A: 1.5, Set1: 1, Set2: 1 }];
 const _FX_STORM = { Cc0: [0.05, 0.07, 0.13], Cc1: [0.17, 0.22, 0.34], Cc2: [0.5, 0.58, 0.75], Cc3: [0.03, 0.04, 0.08], CA: [0.9, 0.9, 0] };
 
-// Thunder's violet and Acid's yellow, #a77bf0 and #ffe01a (item-294-dmg3).
+// Thunder's violet and Acid's yellow, #b089f2 and #ffe01a (item-294-dmg3).
 const _FX_TV = [0.655, 0.482, 0.941], _FX_AY = [1, 0.88, 0.1];
+
+// A weapon effect's floor (item-294-dmg5): a faint relief over the map, a crisp rim in the effect's colour `edge` over a
+// dark band, a soft stain past the line; its figures are its base's own `weapon` step (effectWeapon.js, effectBlades.js).
+function _fxWeapon(base, edge, fill, fill2, fa, past, out, weapon) {
+  const rim = [1, 3, 5].map(i => parseInt(edge.slice(i, i + 2), 16) / 255);
+  return { kind: 'template', arm: { shape: 'circle', size: 20 }, base, tab: 'ground', edge, grid: edge, steps: {
+    shape: { Out: out, Tmul: 1, M: [0.6, -0.6, 0], OffA: 8, RelF: 0.035, NrmS: 26, LDir: _FX_L1 },
+    samples: _fxRelief(1),
+    edge: { EdgeAmp: 5, EdgeFit: [30, 0.15], EdgeF: 0.05, EdgeO: [7, 7] },
+    fill: { FillA: fa, FillC: fill, FillC2: fill2, FillE: [0.3, 0.7] },
+    light: { ShC: [0.02, 0.02, 0.02], ShA0: 0.05, ShA1: 0.3, ShE: [0.93, 0.7], HiC: [0.9, 0.88, 0.84], HiE: [0.95, 1], HiA: 0.25 },
+    past: _fxPast(past, 0.28, { PastN: 0.5, PastR: 0.55, PastFl: 0.2 }),
+    rim: { RimSe: 1, RimDC: [0.02, 0.02, 0.025], RimDO: 1.6, RimDW: 1.8, RimDA: 0.85, RimC: rim, RimO: 0, RimW: 0.8, RimA: 1 },
+    weapon,
+  } };
+}
 
 // The record is all a new effect needs, with its name in ru.js: `label` is its name wherever the DM reads it, `glyph` its
 // line icon in the picker, the row, its popup and the bar; `say` its name's dictionary key when `label` means something
@@ -184,7 +200,7 @@ const EFFECT_MATERIALS = {
       MoteRate: [0.1, 0.06], MoteTravel: 10, MoteFade: [12, 4], MoteStar: 0 },
   } },
   // A red edge with a pale honeycomb near it, a rune lighting in one cell at a time; the middle clear (round 6, Л2).
-  force: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Force', aka: ['Силовое поле'], tab: 'ground', damage: 'force', glyph: _fxGlyph('0 -0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6 0.6l4.7 2.7v5.4L6 11.4 1.3 8.7V3.3z"/><path d="M6 3.6l2.1 1.2v2.4L6 8.4 3.9 7.2V4.8z"/></g>'), edge: '#e8595f', grid: '#e8595f', steps: {
+  force: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'surface', label: 'Force', aka: ['Силовое поле'], tab: 'ground', damage: 'force', glyph: _fxGlyph('0 -0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6 0.6l4.7 2.7v5.4L6 11.4 1.3 8.7V3.3z"/><path d="M6 3.6l2.1 1.2v2.4L6 8.4 3.9 7.2V4.8z"/></g>'), edge: '#ec787d', grid: '#ec787d', steps: {
     shape: { Out: 30, Tmul: 1, M: [0.7, -0.7, 0] },
     fill: { FillA: 0.12, FillC: [0.75, 0.2, 0.22], FillC2: [0.75, 0.2, 0.22] },
     past: _fxPast([0.9, 0.35, 0.5], 0.02),
@@ -220,7 +236,7 @@ const EFFECT_MATERIALS = {
   // A violet floor torn by long branching fissures: at random moments one trembles and glows while the edge draws in,
   // then a blow sends a hard front out that punches the edge; it grows with its shape (item-294-dmg3 board 3, "15";
   // BACKLOG 351, Б). The rift base is its own (effectGround.js).
-  thunder: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'rift', label: 'Thunder', say: 'Thunder damage', aka: ['Звук'], tab: 'ground', damage: 'thunder', glyph: _fxGlyph('0 -0.2', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#a77bf0', grid: '#a77bf0', steps: {
+  thunder: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'rift', label: 'Thunder', say: 'Thunder damage', aka: ['Звук'], tab: 'ground', damage: 'thunder', glyph: _fxGlyph('0 -0.2', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#b089f2', grid: '#b089f2', steps: {
     shape: { Out: 40, Tmul: 1, M: [0.7, -0.7, 0], RelF: 0.04, NrmS: 26, LDir: _FX_L1 },
     samples: _fxRelief(1),
     fill: { FillA: 0.45, FillC: [0.16, 0.11, 0.28], FillC2: [0.32, 0.24, 0.5], FillE: [0.3, 0.8] },
@@ -337,6 +353,24 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [0.56, 0.88, 0.38], GlowO: 2, GlowW: 30, GlowA: 0.3 },
     rim: { RimSe: 1, RimDC: [0, 0, 0], RimDO: 1.6, RimDW: 2.4, RimDA: 0.9, RimC: [0.56, 0.88, 0.38], RimO: 1.6, RimW: 0.9, RimA: 0.85 },
   } },
+  // A dust storm spinning tumbling stones, its dust edge rolling round the line; on a wall or a ring stones hop along the
+  // band, each at its own speed (item-294-dmg5 А, round 8).
+  bludgeoning: Object.assign(_fxWeapon('stones', '#e3dfd7', [0.36, 0.3, 0.24], [0.52, 0.44, 0.35], 0.12, [0.06, 0.05, 0.04], 30, {
+    WpShare: 0.9, WpSpeed: 1.4, WpSize: 1.05, WpShadow: 0.35, WpChaos: 1.2, WpDust: 0.9,
+    WpLt: [0.74, 0.68, 0.6], WpDk: [0.15, 0.13, 0.11], WpGl: [1, 0.96, 0.9], WpAir: [0.68, 0.62, 0.54], WpSh: [0.03, 0.025, 0.02], WpGap: [0.07, 0.06, 0.05] }),
+  { label: 'Bludgeoning', damage: 'bludgeoning', glyph: _fxGlyph('0 0.1', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M0.9 4.6l3.7-3.7 3.4 3.4-3.7 3.7zM6.3 6l5 5"/></g>') }),
+  // Holes in the ground, spears striking at random and all leaning one way; spears on the line splash blood past it as
+  // drops that land and dry each on its own clock (item-294-dmg5 А, round 9).
+  piercing: Object.assign(_fxWeapon('spears', '#a8dccf', [0.16, 0.17, 0.18], [0.26, 0.27, 0.28], 0.15, [0.03, 0.03, 0.035], 44, {
+    WpShare: 0.6, WpSpeed: 1, WpSize: 1, WpShadow: 0.7, WpGlint: 1,
+    WpLt: [0.9, 0.92, 0.95], WpDk: [0.16, 0.18, 0.21], WpGl: [1, 1, 1], WpSh: [0.012, 0.012, 0.016] }),
+  { label: 'Piercing', damage: 'piercing', glyph: _fxGlyph('0 0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M6 0.8v10.4M2.9 7.9L6 11l3.1-3.1M4.3 0.8L6 2.4l1.7-1.6"/></g>') }),
+  // Thin straight cuts pointed at both ends over the whole area, flurries of strikes, now and then a giant cut slicing
+  // the edge with both rim ends bent outward; on a wall or a ring strikes burst out of the band (item-294-dmg5 А, round 15).
+  slashing: Object.assign(_fxWeapon('blades', '#8faac8', [0.2, 0.26, 0.34], [0.3, 0.37, 0.47], 0.34, [0.03, 0.04, 0.06], 30, {
+    WpCell: 48, WpShare: 0.85, WpSpeed: 1, WpSize: 1, WpGlint: 0.8,
+    WpLt: [0.76, 0.84, 0.93], WpDk: [0.17, 0.22, 0.3], WpGl: [0.94, 0.98, 1], WpSh: [0.012, 0.018, 0.03], WpGap: [0.04, 0.045, 0.06] }),
+  { label: 'Slashing', damage: 'slashing', glyph: _fxGlyph('0 0.05', '<ellipse cx="12" cy="18.2" rx="8" ry="2.5"/><g transform="translate(6 2.6)"><path d="M1.4 8.8L6.6 0.8M4 10.4l5.2-8M6.8 11.6l4.4-6.8"/></g>') }),
   // Smoke lit from inside: the lit sides of its billows burn orange, fire in the gaps, rings of fire swelling in it and
   // embers rising off the edge (round 5, _smokeP2; BACKLOG 351, А).
   firecloud: Object.assign(_fxCloud({ Cc0: [0.12, 0.025, 0.005], Cc1: [0.42, 0.11, 0.02], Cc2: [1, 0.55, 0.14], Cc3: [0.03, 0.005, 0], CA: [0.96, 0.96, 0], Ce2: [0, 0.55, 0.9] }, {
@@ -384,7 +418,7 @@ const EFFECT_MATERIALS = {
     rim: { RimSe: 1, RimDC: [0.03, 0.01, 0.06], RimDO: 1.5, RimDW: 2.2, RimDA: 0.55, RimC: [0.9, 0.85, 1], RimO: 1.5, RimW: 0.85, RimA: 0.85 },
     sparklesEnd: [{ B: 1, V: [3, -2], T: 0.08, C: 19, R: 0.3, A: 0.35, Col: [0.92, 0.9, 1], M: 1 }],
     wave: { WavePer: 2.6, WaveW: 2.4, WaveN: 2, WaveRun: 0.35, WaveReach: 110, WaveRip: 0.7, WaveEdge: 9, WaveShake: 1, WaveEdgeW: 1, WaveHold: 0.35 },
-  }), { label: 'Thunder cloud', damage: 'thunder', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#a77bf0', grid: '#a77bf0' }),
+  }), { label: 'Thunder cloud', damage: 'thunder', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M1.6 6h0.01M4 4a3 3 0 0 1 0 4M6.2 2a5.9 5.9 0 0 1 0 8M8.5 0.3a8.6 8.6 0 0 1 0 11.4"/></g>'), edge: '#b089f2', grid: '#b089f2' }),
   // A pale yellow vapour with gas bubbles swelling and bursting, steam rising above it (item-294-dmg3 board 3, Л3).
   acidcloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Acid cloud', tab: 'air', damage: 'acid', glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M6 0.8c2 2.7 3.2 4.5 3.2 6a3.2 3.2 0 0 1-6.4 0c0-1.5 1.2-3.3 3.2-6z"/></g>'), edge: '#ffe01a', grid: '#ffe01a', steps: {
     shape: { Out: 70, Tmul: 1.3, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },
