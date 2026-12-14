@@ -56,7 +56,7 @@ actions that change what the table sees. Those are in scope.
 ### Never automate a D&D session · `SETTLED` (2026-10-30)
 Players are unpredictable and DMs improvise, so no feature tracks the session or binds play to a
 fixed map or room: no boss music tied to a room, no fight stuck to one map. An automatic session
-log was rejected on this ground.
+log was rejected on this ground, and triggers that fire on a room, a door or a turn were refused on it again on 2026-12-14.
 
 ### A map presenter, running assistant and prep pipeline, never a worldbuilding tool · `SETTLED` (2026-10-30)
 Evermist serves offline DMs. No timelines, calendars or family trees; the relationship graph was
@@ -67,7 +67,7 @@ already rejected (2026-10-04, DECISIONS.md).
 fog, grid, effects, the DM's ping, a room's picture, the crystal companion and the turn order go to the TV. Rooms, notes, controls and
 anything else the DM reads stay on the DM's side. The picture passed the test below on
 2026-09-30: one TV beats a phone handed round six players.
-No tokens and no dice, on either screen.
+No tokens and no dice, on either screen. Tokens were weighed again on 2026-12-14 and refused ("Tokens on the TV").
 
 **The test that decides what the TABLE sees: could a physical object at the table do this job
 better?** If yes, it doesn't ship. Minis and dice lose to their physical counterparts, and
@@ -105,7 +105,7 @@ Start fight on the fight table puts the open fight's initiative order on the TV 
 separated by small diamonds, repeated at the three TV edges the DM does not sit at, each copy facing its edge,
 on mist drawn in the map's fog theme (6.1.0, replacing two sheets). Only the DM ends a fight: End fight takes it off, and nothing ends it by itself, as initiative
 without monsters is real (an avalanche, closing walls). Nothing about it is saved, so every start begins with no fight. The order is static: no current-turn marker and no Next turn button, so the DM has
-nothing more to keep up during a fight. Players are named. A monster reads "Monster", in red in every
+nothing more to keep up during a fight (weighed again on 2026-12-14 and kept: a marker costs a click every turn for no gain the table feels). Players are named. A monster reads "Monster", in red in every
 fog theme, and monsters that act back to back share one slot with a count ("Monster ×3"). The mist
 takes the map's fog theme. A monster added to or deleted from the fight shows on the TV at
 once. Allies always show; an enemy shows once it has an initiative typed and while above 0 HP, so unmet
@@ -142,6 +142,16 @@ A DM-triggered celebration on the TV after a real nat 20 or nat 1 was evaluated 
 crit effect found in rival products fires on a digital roll, none celebrates a physical roll on a
 shared screen, and no demand was found. In an EN World poll 79% called physical dice fundamental in
 person, and the table's own reaction around the dice already does the job.
+
+### Tokens on the TV · `REJECTED` (2026-12-14)
+Studied across eleven rival tools and drawn as monster chips on real TV frames, then refused. Chips for monsters
+alone fail: the DM's screen cannot see where the players' minis stand, so placing an enemy beside one means
+standing up to look at the TV, then dragging every enemy after every move, no faster than an eraser on the glass.
+Full tokens fail too: someone moves the players' tokens, the DM on every player turn or the players by touch or
+phone, and either way the minis leave the table, the reason to play at a TV. Fog that follows a creature's line of
+sight falls with them, as it needs to know where a creature stands. Telling identical monsters apart stays
+physical: the fight table already numbers copies ("Giant Spider 2"), and a number on a mini's base carries it to
+the table. See also the mark tied to a mini (BACKLOG 333, `docs/decisions/combat.md`).
 
 ### Blanking the Player screen · `REJECTED` (2026-09-07)
 Proposed as one toggle covering the Player view in black. The app already answers it twice: the

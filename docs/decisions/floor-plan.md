@@ -8,9 +8,17 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ### A floor plan beside a map is `.dd2vtt`, `.uvtt` or `.df2vtt` · `SETTLED` (2026-11-09, BACKLOG 285)
 Tried in that order, first that reads wins; drag-and-drop and the plan picker take all three. The parser needed no change.
-Only the file beside the map is read, as before. Fixtures are built from the published format, since no real DungeonFog or
+Only the file beside the map is read; a plan with its own picture is a map since 6.9.1 (see "A floor plan with an embedded picture is a map" below). Fixtures are built from the published format, since no real DungeonFog or
 Dungeon Scrawl export could be found. Texts the DM sees say "floor plan" with no file format (BACKLOG 291); the AI
 assistant's texts name all three.
+
+### A floor plan with an embedded picture is a map · `SETTLED` (6.9.1, BACKLOG 355 + 356)
+Import accepts a `.dd2vtt`, `.uvtt` or `.df2vtt` on its own. When its `image` field holds a PNG, WebP or JPEG (judged by the
+decoded first bytes), the picture becomes an ordinary picture map named after the file, and the plan is stored compact beside
+it, so the first open sets the grid and offers rooms as for a picture with its plan beside it. A plan with no picture is refused
+with its own reason: import the map's picture from the same folder. Dropping a plan on the DM window still attaches it to the
+open map; only Import makes a map from it. The embedded picture lives only as the map's picture. Not done: the AI assistant's
+import tools reading a plan path; Dungeondraft wall layouts (changed only on a real broken file).
 
 ### Auto-polygons read the map's own floor plan, not pixels · `SETTLED` (design)
 Dungeon Alchemist exports Universal VTT (`.dd2vtt`) beside the map: wall segments, doors and

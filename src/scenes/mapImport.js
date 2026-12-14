@@ -12,6 +12,26 @@ function isImportableMapFile(f) {
                  !!(f.type && (f.type.startsWith('image/') || f.type.startsWith('video/'))));
 }
 
+// A Universal VTT floor plan: a map when it embeds its picture, a refusal naming it a floor plan when it does not.
+const PLAN_FILE_RE = /\.(dd2vtt|uvtt|df2vtt)$/i;
+const _planOfPicture = new WeakMap();
+
+// The plan's embedded picture as a File that carries the plan, which _importFront takes in place of a sibling lookup.
+async function _mapFromPlan(f) {
+  showMapProgress('Reading the map…');
+  const text = await f.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (_) { parsed = undefined; }
+  const pic = vttPlanPicture(text, parsed);
+  if (!pic) return { ok: false, reason: t('is a floor plan with no map picture inside. Import the map\'s picture from the same folder, and its rooms come with it.') };
+  // ⚠ fetch decodes the base64 off the main thread; a charCodeAt loop over a 30MB picture holds the window.
+  const blob = await (await fetch('data:' + pic.mime + ';base64,' + pic.base64)).blob();
+  const ext = { 'image/png': 'png', 'image/webp': 'webp', 'image/jpeg': 'jpg' }[pic.mime];
+  const file = new File([blob], f.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: pic.mime });
+  _planOfPicture.set(file, { name: f.name, text: vttCompactPlanText(text, parsed) });
+  return { ok: true, file };
+}
+
 function isZipFile(f) {
   return !!f && (/\.zip$/i.test(f.name) || f.type === 'application/zip' ||
                  f.type === 'application/x-zip-compressed');
@@ -52,7 +72,7 @@ async function _importMapFiles(files) {
   const failures = [];
   const queue = [];
   for (const f of list) {
-    if (isImportableMapFile(f)) queue.push(f);
+    if (isImportableMapFile(f) || PLAN_FILE_RE.test(f.name)) queue.push(f);
     else failures.push(t('“{name}” {reason}', { name: f.name, reason: t('is not an image or an animated map.') }));
   }
 
@@ -69,8 +89,11 @@ async function _importMapFiles(files) {
       // ⚠ THE ORIGINALLY PICKED File, STRAIGHT THROUGH: findPlanForFile needs its path on disk, so
       // a rebuilt File arrives with no floor plan. Caught per file, so one bad map costs one map.
       let r = null;
-      try { r = await createNewScene(f, { quiet: batch }); }
-      catch (err) { console.error('[importMapFiles] import threw', err); }
+      try {
+        const m = PLAN_FILE_RE.test(f.name) ? await _mapFromPlan(f) : { ok: true, file: f };
+        if (!m.ok && !batch) { hideMapProgress(); messageDialog({ title: 'Map would not open', message: t('“{name}” {reason}', { name: f.name, reason: m.reason }) }); }
+        r = m.ok ? await createNewScene(m.file, { quiet: batch }) : m;
+      } catch (err) { console.error('[importMapFiles] import threw', err); }
       if (r && r.ok) ids.push(r.id);
       else if (!(r && r.stopped)) failures.push(t('“{name}” {reason}', { name: f.name, reason: (r && r.reason) || t('would not open.') }));
     }
@@ -109,7 +132,7 @@ function sceneNameForFile(file) {
 // on exactly the oversized exports that ship a .dd2vtt.
 async function _importFront(file, quiet) {
   const isVid = isVideoFile(file);
-  const plan = typeof findPlanForFile === 'function' ? await findPlanForFile(file) : null;
+  const plan = _planOfPicture.get(file) || (typeof findPlanForFile === 'function' ? await findPlanForFile(file) : null);
 
   // Then shrink it, if the library's Compression setting names a size. No confirmation — it is a setting.
   // The overlay is raised from onStart, so a map that already fits never flashes a progress bar.
@@ -293,7 +316,7 @@ function addMapsToLibrary(files, at, quiet) {
 }
 
 async function _addMaps(list, at, quiet) {
-  const queue = list.filter(f => isImportableMapFile(f) && !isZipFile(f));
+  const queue = list.filter(f => (isImportableMapFile(f) || PLAN_FILE_RE.test(f.name)) && !isZipFile(f));
   const failures = list.filter(f => !queue.includes(f))
     .map(f => t('“{name}” {reason}', { name: f.name, reason: t('is not an image or an animated map.') }));
   const spots = wmSideBySide(at.x, at.y, queue.length);
@@ -305,8 +328,10 @@ async function _addMaps(list, at, quiet) {
       if (job && job.stopped) break;
       if (batch && !quiet) { setMapProgressRun(t('{i} of {n}', { i: i + 1, n: queue.length }), queue[i].name); showMapProgress('Reading the map…'); }
       let r = null;
-      try { r = await _addOneMap(queue[i], spots[i], batch); }
-      catch (err) { console.error('[addMapsToLibrary] failed', err); }
+      try {
+        const m = PLAN_FILE_RE.test(queue[i].name) ? await _mapFromPlan(queue[i]) : { ok: true, file: queue[i] };
+        r = m.ok ? await _addOneMap(m.file, spots[i], batch) : m;
+      } catch (err) { console.error('[addMapsToLibrary] failed', err); }
       if (r && r.ok) ids.push(r.id);
       if (!(r && (r.ok || r.stopped))) failures.push(t('“{name}” {reason}', { name: queue[i].name, reason: (r && r.reason) || t('would not open.') }));
     }

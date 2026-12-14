@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 357."
+description: "Open work only. 9 open items; IDs run to 359."
 metadata: 
   node_type: memory
   type: project
@@ -126,20 +126,6 @@ covers and leaves every room as it is, so the players see the yard and not the r
 every room too. **Needs a board**: where the action sits beside Reveal all and Hide all.
 **Play · Player**
 
-### 355. Open a floor plan file on its own as a map
-Filed 2026-12-14, from GitHub issue 239. A `.dd2vtt` (and `.uvtt`, `.df2vtt`) carries its map's picture inside, and some
-map makers ship only that file. Importing one alone makes a map from the picture inside and draws its rooms; today the
-import refuses it as "not an image or an animated map". Every floor plan in the repo has its picture stripped, so the
-build needs a real export with the picture in it; one was asked for on the issue, and Dungeondraft's export may lay out
-walls differently from Dungeon Alchemist's.
-**Prep**
-
-### 356. A floor plan picked in Import says what to do with it
-Filed 2026-12-14, from GitHub issue 239. Picking a `.dd2vtt`, `.uvtt` or `.df2vtt` in Import shows "is not an image or
-an animated map", and nothing says it is a floor plan. The message names it as one and says to import the map's
-picture from the same folder, which brings the rooms with it. Moot for whichever kinds 355 makes importable.
-**Polish · First use**
-
 ### 357. Weather in a room under the open sky
 Filed 2026-12-14, from the DM. Weather never falls inside a room, so a garden, a yard or a street drawn as a room stays
 dry under snow. A room gets a switch that lets the weather fall in it. **Reverses** "Weather is six presets and a shader,
@@ -147,6 +133,22 @@ under the fog, never in a room" (2026-11-04, docs/decisions/rendering-and-fog.md
 Player's room mask carries geometry only today, so it needs the flag too. **Needs a board**: where the switch sits on
 the room.
 **Play · Player**
+
+### 358. Pathfinder 2e beside D&D 5e
+Filed 2026-12-14, from the DM. Everything that reads rules knows only D&D 5e today: the bestiary and its stat block
+import, the fight table's attacks and stat blocks, a fight's difficulty and module import. Pathfinder 2e Remastered
+gets the same: its monsters imported and shown, its attacks in the fight table, its own encounter budget for
+difficulty. Maps, fog, effects and music need nothing. **Needs research first**: what each part changes per system,
+and whether a campaign or a fight picks the system.
+**Prep · Play**
+
+### 359. A record of what happened at the table
+Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was
+said, decided and found. A log of Evermist's own actions (maps opened, rooms revealed, music changed) is worthless,
+so the record starts from the table's voice, and turning a session's audio into text is a very large job by itself.
+A campaign timeline is discussed only together with this. Touches "Never automate a D&D session" and the rejected
+automatic session log (docs/PRODUCT.md).
+**Campaign**
 
 ---
 

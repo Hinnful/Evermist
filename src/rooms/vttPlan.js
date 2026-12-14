@@ -1,18 +1,13 @@
 // vttPlan.js — pure geometry kernel: a Universal VTT floor plan → room polygons.
-//
 // Dungeon Alchemist writes a `.dd2vtt` beside the map it exports, holding the walls as vector
 // data. Argument-in / value-out, no DOM and no globals. See the `floor-plan` skill for the rules,
 // docs/DECISIONS.md for why the shape is this shape.
-//
-// ⚠ EVERYTHING HERE WORKS IN GRID SQUARES, the file's own unit (1 square = 5 ft). Every
-// tolerance is therefore resolution-independent; applied in pixels they would need
-// re-tuning per map. Pixels appear once, in the final conversion.
-
+// ⚠ EVERYTHING HERE WORKS IN GRID SQUARES, the file's own unit (1 square = 5 ft). Every tolerance is therefore
+// resolution-independent; applied in pixels they would need re-tuning per map. Pixels appear once, in the final conversion.
 'use strict';
 
-// Two endpoints this far apart are ONE node, and a node this close to an edge's interior sits ON
-// it. Coincident endpoints are near-identical rather than bit-identical. Well under the thinnest
-// DA wall, well over float noise.
+// Two endpoints this far apart are ONE node, and a node this close to an edge's interior sits ON it. Coincident
+// endpoints are near-identical rather than bit-identical. Well under the thinnest DA wall, well over float noise.
 const VTT_NODE_SNAP = 0.02;
 
 // A face vertex whose perpendicular distance from its neighbours' chord is under this is a
@@ -21,7 +16,6 @@ const VTT_COLLINEAR_EPS = 0.002;
 
 // Faces smaller than this are not rooms, in square grid squares. Just under one 5ft square, and a
 // real 5ft closet measures slightly over one, because the polygon follows wall centrelines.
-//
 // This guard is what makes generous gap-closing safe: bridging at a corner can chop a triangle
 // off it. Sliver in, sliver refused, whatever produced it.
 const VTT_MIN_FACE_AREA = 0.9;
@@ -30,14 +24,13 @@ const VTT_MIN_FACE_AREA = 0.9;
 // and an undoored archway both bridge. Beyond it, the ends were probably never meant to meet.
 const VTT_CLOSE_GAP_MAX = 2.5;
 
-// The same reach for a MUTUAL PAIR of loose ends, which is far better evidence: two ends that
-// each pick the other were almost certainly one wall. A stub projecting onto a mid-span is a guess
-// and keeps the tighter ceiling above. This width covers a room fronting onto a cave.
+// The same reach for a MUTUAL PAIR of loose ends, which is far better evidence: two ends that each pick the other
+// were almost certainly one wall. A stub projecting onto a mid-span is a guess and keeps the tighter ceiling above.
+// This width covers a room fronting onto a cave.
 const VTT_CLOSE_PAIR_MAX = 5;
 
-// Reporting ceiling for the gaps closing could NOT bridge. ⚠ Must stay above VTT_CLOSE_PAIR_MAX,
-// or there is nothing left to describe. Low enough that a decorative wall in open ground is not
-// reported as a broken room.
+// Reporting ceiling for the gaps closing could NOT bridge. ⚠ Must stay above VTT_CLOSE_PAIR_MAX, or there is nothing
+// left to describe. Low enough that a decorative wall in open ground is not reported as a broken room.
 const VTT_OPEN_WALL_MAX_GAP = 6;
 
 // Room centroids within this vertical distance are one row, for the left-to-right
@@ -47,7 +40,6 @@ const VTT_ROW_BUCKET = 2;
 // ─── Edge collection ──────────────────────────────────────────────────────────
 // Walls alone have a gap at every opening; the portals fill those gaps and share endpoints, so
 // walls UNIONED WITH PORTALS is a closed plan and walls alone are not.
-//
 // ⚠ `objects_line_of_sight` is never read. It is vision-blocking props, so unioning it turns every
 // pillar into a fake room.
 function vttCollectEdges(plan) {
@@ -256,11 +248,9 @@ function vttCentroid(ring) {
 // ─── Loose wall ends ──────────────────────────────────────────────────────────
 // A missing wall does not distort a room, it DELETES it: the gap joins the interior to the outside
 // and the two merge into one face, so a broken room raises no error.
-//
 // Every degree-1 node pairs with the nearest thing that is NOT its own wall. ⚠ That exclusion is
 // not optional: a freestanding wall's two ends are each other's nearest node, so it would measure
 // itself and report a gap of its own length.
-//
 // ⚠ `avoid` IS WHY A ROOM FRONTING ONTO A CAVE CAN CLOSE AT ALL. Pass the doorless walls and
 // nothing solid can be a target. Without it both ends bridge sideways into the rock, which
 // consumes them so the real partner is never found and the room merges into the cavern.
@@ -399,10 +389,8 @@ function vttFindOpenWalls(nodes, pairs, maxGap, avoid) {
 // A run of walls that closes on itself and carries NO portal anywhere is solid, not a room: a rock
 // formation in a cave, or the cave's outer shell. Every real room reaches its neighbours through a
 // doorway, so its walls are an OPEN chain until the portals are unioned in.
-//
 // The test is "any at all", with no threshold to tune: a false room is doorless along most of its
 // outline and a real one along none of it.
-//
 // ⚠ IT IS A PROPERTY OF THE WHOLE CONNECTED RUN, NOT OF ONE ROOM, which is what makes it safe. A
 // sealed vault inside a house joins the house's walls at the corners, shares their doors, and is
 // kept. A whole floor that is one sealed room comes back empty — the accepted cost.
@@ -608,12 +596,24 @@ function vttCompactPlanText(text, parsed) {
   return JSON.stringify(Object.fromEntries(VTT_PLAN_KEYS.filter(k => p[k] !== undefined).map(k => [k, p[k]])));
 }
 
+// The map picture a Universal VTT file embeds, as { base64, mime } by its decoded first bytes; null, never a throw.
+const VTT_PICTURE_TYPES = [['image/png', /^\x89PNG/], ['image/webp', /^RIFF[\s\S]{4}WEBP/], ['image/jpeg', /^\xff\xd8\xff/]];
+function vttPlanPicture(text, parsed) {
+  let p = parsed;
+  if (p === undefined) { try { p = JSON.parse(text); } catch (_) { return null; } }
+  const b64 = p && typeof p.image === 'string' ? p.image.replace(/^data:[^,]*,/, '') : '';
+  let head = '';
+  try { head = atob(b64.slice(0, 64).replace(/\s/g, '').slice(0, 16)); } catch (_) { return null; }
+  const type = VTT_PICTURE_TYPES.find(([, re]) => re.test(head));
+  return type ? { base64: b64, mime: type[0] } : null;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     vttCollectEdges, vttPortalMidpoints, vttBuildNodes, vttSplitAtJunctions, vttWalkFaces,
     vttCleanRing, vttSignedArea, vttProjectToSegment,
     vttLooseEnds, vttCloseGaps, vttFindOpenWalls,
-    vttDoorlessWalls, vttRingOnDoorlessWall, vttDerivePlan, vttScaleRooms, vttCompactPlanText,
+    vttDoorlessWalls, vttRingOnDoorlessWall, vttDerivePlan, vttScaleRooms, vttCompactPlanText, vttPlanPicture,
     VTT_NODE_SNAP, VTT_COLLINEAR_EPS, VTT_MIN_FACE_AREA,
     VTT_CLOSE_GAP_MAX, VTT_CLOSE_PAIR_MAX, VTT_OPEN_WALL_MAX_GAP, VTT_ROW_BUCKET,
   };

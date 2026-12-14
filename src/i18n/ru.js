@@ -510,6 +510,7 @@ const RU = {
   '“{name}” {reason}': '«{name}»: {reason}',
   'is not a file Evermist can read.': 'это не файл, который Evermist может прочитать.',
   'is not an image or an animated map.': 'это не изображение и не анимированная карта.',
+  'is a floor plan with no map picture inside. Import the map\'s picture from the same folder, and its rooms come with it.': 'это план этажа без картинки карты внутри. Импортируйте картинку карты из той же папки, и комнаты придут вместе с ней.',
   'could not be read. It may be damaged, or saved in a format the app does not handle.': 'не читается. Возможно, файл повреждён или сохранён в формате, который приложение не поддерживает.',
   'could not be played. WebM and MP4 are the safe choices.': 'не воспроизводится. Надёжнее всего WebM и MP4.',
   'could not be saved.': 'не удалось сохранить.',

@@ -12,6 +12,7 @@ const {
   vttDerivePlan,
   vttScaleRooms,
   vttCompactPlanText,
+  vttPlanPicture,
   VTT_NODE_SNAP,
   VTT_CLOSE_GAP_MAX,
   VTT_ROW_BUCKET,
@@ -759,5 +760,30 @@ describe('vttCompactPlanText', () => {
     const once = vttCompactPlanText(JSON.stringify(full()));
     assert.equal(vttCompactPlanText(once), once);
     assert.equal(vttCompactPlanText('{"resolution": {'), '{"resolution": {');
+  });
+});
+
+// A floor plan file is imported as a map when it embeds its picture: the type comes from the bytes, since the file
+// names none, and a plan with nothing usable inside is refused without a throw that would strand the import overlay.
+describe('vttPlanPicture', () => {
+  const withImage = (bytes) => JSON.stringify({ ...plan(), image: Buffer.from(bytes).toString('base64') });
+  const tail = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  it('reads PNG, WebP and JPEG by their leading bytes', () => {
+    const png = withImage([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...tail]);
+    assert.deepEqual(vttPlanPicture(png), { base64: JSON.parse(png).image, mime: 'image/png' });
+    assert.equal(vttPlanPicture(withImage([...Buffer.from('RIFF'), 0x24, 0x0a, 0, 0, ...Buffer.from('WEBPVP8 '), ...tail])).mime, 'image/webp');
+    assert.equal(vttPlanPicture(withImage([0xff, 0xd8, 0xff, 0xe0, ...tail])).mime, 'image/jpeg');
+  });
+  it('reads the picture from the plan it was handed already parsed', () => {
+    const text = withImage([0xff, 0xd8, 0xff, 0xdb, ...tail]);
+    assert.equal(vttPlanPicture('not parsed again', JSON.parse(text)).mime, 'image/jpeg');
+  });
+  it('gives none for no picture, an empty one, another type, bad base64 or a broken file', () => {
+    assert.equal(vttPlanPicture(raw), null);
+    assert.equal(vttPlanPicture(JSON.stringify({ ...plan(), image: '' })), null);
+    assert.equal(vttPlanPicture(withImage([...Buffer.from('GIF89a'), ...tail])), null);
+    assert.equal(vttPlanPicture(JSON.stringify({ image: '%%%%not base64%%%%' })), null);
+    assert.equal(vttPlanPicture('{"image": "iVBORw0K'), null);
+    assert.equal(vttPlanPicture('null'), null);
   });
 });

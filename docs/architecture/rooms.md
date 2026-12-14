@@ -232,6 +232,11 @@ Dungeon Alchemist writes a `.dd2vtt` floor plan beside every map it exports: wal
 doors and windows, light sources, and the grid calibration, all as vector data. So the rooms
 don't have to be traced by hand or guessed at from pixels - they're already in a file.
 
+A floor plan can also arrive alone through Import. `vttPlanPicture` (`src/rooms/vttPlan.js`) reads the picture embedded in its
+`image` field (PNG, WebP or JPEG by the decoded first bytes, null on anything else), `_mapFromPlan` (`src/scenes/mapImport.js`)
+decodes it with `fetch` on a `data:` URL and makes an ordinary picture map named after the file, with the plan stored compact.
+A plan with no picture is refused with its own message. A plan dropped on the DM window still attaches to the open map.
+
 Importing a map asks the Electron shell whether a plan sits beside it. That question is asked
 **first, before anything else touches the file**, for two reasons: the map is about to be copied
 into the app's own folder and will no longer have a sibling to find, and if the map gets
