@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Evermist doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did and what you saw. An error message, copied word for word, helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Evermist version
+      description: Press Help on the left; the version is at the bottom of that window, for example 6.8.0
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or files
+      description: >-
+        Drag a screenshot here. If the bug happens with one map or floor plan, attach that file too
+        (GitHub takes files up to 25 MB; for a bigger one, a link works).

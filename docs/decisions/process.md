@@ -15,6 +15,9 @@ ledgers (`test/houseRules.test.js`).
 
 ---
 
+### Outside feedback comes through issue forms, and outside code starts with an issue · `SETTLED` (2026-12-14)
+Two issue forms (`.github/ISSUE_TEMPLATE/`) take feedback: a bug report (what happened, what was expected, system, version, screenshots or the map file) and an idea (what to do at the table, what gets in the way). Blank issues stay allowed so feedback in any form still arrives. Code from outside starts with an issue and an agreement; CI does not run on fork pull requests, so an agreed change is moved onto a branch of this repository, goes through the usual gate and release, and keeps the contributor's name on the commits. `CONTRIBUTING.md` says openly that most code is written by Claude under `CLAUDE.md`. **Rejected:** GitHub Discussions while outside people are few; questions live in issues.
+
 ### The DM's order outranks the rules · `SETTLED` (2026-12-13)
 The rules in the process files and `CLAUDE.md` bind what Claude does on its own initiative. An order they forbid is carried out, and if it breaks something Claude names the cost in one line. About one DM message in five had been refused by a hook or the auto-mode classifier, often a direct order (a push, a CI rerun, a release, moving work between worktrees), and hooks that guessed the DM's consent from its wording needed a new patch for every new phrasing. **Rejected:** more consent-guessing in hooks.
 

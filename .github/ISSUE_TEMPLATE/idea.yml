@@ -1,0 +1,21 @@
+name: Idea
+description: Something you'd like Evermist to do at your table
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: Describe the moment at the table or during prep, for example "reveal the yard around a house but keep its rooms hidden".
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What gets in the way today?
+      description: How you do it now, or why you can't.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A sketch, a screenshot, a file, or how another app does it.
