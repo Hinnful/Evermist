@@ -3,7 +3,8 @@
     "src/fog/fogGeometry.js": 1
   },
   "commentBlocks": {
-    "src/content/moduleText.js": 17,
+    "src/content/moduleHeadings.js": 17,
+    "src/content/moduleText.js": 13,
     "src/content/pdfLayout.js": 11,
     "src/dev/memProbe.js": 14,
     "src/dev/stress.js": 11,

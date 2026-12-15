@@ -1,6 +1,6 @@
 ---
 name: module-text
-description: Load BEFORE editing src/content/moduleText.js, src/content/moduleTextPanel.js, src/content/pdfLayout.js, src/content/pdfExtract.js, or the pdfjs handling in electron/pdfText.js. Also load when the task mentions module text import, the room name-field dropdown, heading or sub-location parsing, PDF text extraction, reading order, or the import panel. Carries binding rules whose violation silently corrupts parsed module entries or breaks the packaged .exe only.
+description: Load BEFORE editing src/content/moduleText.js, src/content/moduleHeadings.js, src/content/moduleTextPanel.js, src/content/pdfLayout.js, src/content/pdfExtract.js, or the pdfjs handling in electron/pdfText.js. Also load when the task mentions module text import, the room name-field dropdown, heading or sub-location parsing, PDF text extraction, reading order, or the import panel. Carries binding rules whose violation silently corrupts parsed module entries or breaks the packaged .exe only.
 ---
 
 # Module text import
@@ -46,8 +46,8 @@ real book or a real build broke the previous version. They are constraints, not 
   list test below it reads that flag, so skipping breaks the chain and the short items that follow
   a column-filling one read as headings.
 - A **prefixed** heading may have a lowercase name; a bare-numbered one needs a capital
-  **somewhere** in the name, because small caps extract lower-case. Same licence for a
-  lowercase sub-letter (`N6e.`).
+  **somewhere** in the name, because small caps extract lower-case. A sub-letter may be lowercase
+  on either (`N6e.`, a Russian book's `5а.`).
 - A heading number may carry **one trailing letter**, a sub-location (`N6А.`), part of the
   key and displayed as written. Without it a whole building arrives as one entry.
 - **Sub-locations sequence on UNIQUENESS of the letter under the parent number, never on
@@ -78,7 +78,22 @@ real book or a real build broke the previous version. They are constraints, not 
   stop. Its threshold hangs off `mtWrapWidth`, the **p90** of line lengths, because the wrap
   margin lives at the top of the distribution.
 - **Tune thresholds against real text, never a synthetic fixture.**
-- Two unprefixed chapters in one file collide. Guidance is one chapter at a time.
+- Two unprefixed chapters in one `.txt` collide. In a PDF a chapter title (type 2.5x the body's)
+  starts the bare-number run again, or an early numbered list costs an appendix its rooms.
+- **An encounter's threat (`Moderate 6`) is cut from the name and dropped: it belongs to a fight,
+  never a room.** A threat line with a level and no key is a scene of its own. Only Title case or
+  capitals count, so "Below 3" keeps its name.
+- **A letter alone keys a place** (`E. The Old Fort`) in a run of three from A, or with a threat.
+- A bare number inside a wrapped sentence (the line above ends in a lowercase letter or a hyphen,
+  the line below starts lowercase) is a list item, and so is a name ending in a hyphen.
+- **A PDF's type sizes bound a room**: it ends at the first line set larger than its heading. A
+  candidate set smaller than the body is a footnote or a licence. A key with no period ("1 Storage
+  Closet") counts only in heading type, and only once by name: "6 Introduction" is a running head.
+- **A room longer than a room's notes hold (20000) is split at its own numbered parts**: a word and a number
+  alone in heading type ("Crypt 1"), the longest run from 1, each keyed like the room. Only past the cap,
+  because "Round 1" in a fight's text has the same shape.
+- **Run `node tools/module-quality.js` before and after any parser change**, and `--save` once the
+  DM accepts the result. It reads the books on this machine, which never leave it.
 - **`parseModuleText` does not detect sidebars.** Don't add a classifier. A test pins the
   behaviour rather than endorsing it.
 
@@ -105,6 +120,8 @@ decode.
   so grouping by `y` first interleaves the columns sentence by sentence. Spanning lines cut
   the page into bands, which keeps a mid-page heading with its rooms.
 - Leave page furniture in for `moduleText.js`; it identifies it better than coordinates can.
+- **Words in the outer margin are dropped** (`_plDropEdge`): an Adventure Path's chapter tab sits
+  level with the body and fused onto its lines. A page number and a lone hyphen stay.
 
 ### Packaging traps - only a BUILT `.exe` shows these
 

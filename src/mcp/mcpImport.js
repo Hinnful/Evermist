@@ -63,7 +63,7 @@ async function _mcpModuleFileText(path) {
   if (read.pdf || _mtIsPdf(buf)) {
     const res = read.pdf ? await window.electronAPI.extractPdfTextPath(path) : await window.electronAPI.extractPdfText(buf);
     if (!res || !res.ok) return { error: 'Could not read that PDF' + (res && res.error ? ': ' + res.error : '.') };
-    return { text: res.text, blockText: res.blockText };
+    return { text: res.text, blockText: res.blockText, sizes: res.sizes };
   }
   return mtBytesToText(buf);
 }
@@ -75,7 +75,7 @@ async function _mcpLoadModuleText(args) {
   if (read.error) return _mcpNo('Nothing was loaded. ' + read.error);
   const name = _mcpFileName(path);
   const prev = { entries: mtEntries, src: mtSourceName };
-  const r = mtImportText(read.text, name, read.blockText);
+  const r = mtImportText(read.text, name, read.blockText, read.sizes);
   const ids = r.mon.added.map(e => e.id);
   const stored = r.n > 0 && !r.error;
   if (!stored && !ids.length) {

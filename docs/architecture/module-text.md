@@ -34,3 +34,14 @@ The parser itself is full of rules that look arbitrary and aren't. Every one of 
 because a real 255-page book broke the previous version. Read them in the `module-text` skill
 (`.claude/skills/module-text/SKILL.md`) before touching the parser, and read the method warning in DECISIONS.md before trusting a green
 test suite: synthetic fixtures validated the wrong parser twice.
+
+**How the PDF becomes lines.** `pdfLayout` joins runs into lines and drops words wholly outside the body's edges on
+a page of 100+ runs (chapter tabs, margin captions); page numbers and lone hyphens stay. `pdfExtract` sends each
+line's type size as `sizes` beside `text`. A `.txt` has no sizes. Heading recognition lives in `moduleHeadings.js`,
+loaded before `moduleText.js`.
+
+**How a room's text ends.** A room ends at the next key, or at the first line set larger than its own heading, so the
+last room of a chapter stops at the chapter's end. Without sizes (`.txt`) it runs to the end of the text. A room's
+notes hold 20000 characters; a longer room is split at its own numbered parts (`mtRoomParts`), each keyed like the
+room. An encounter's threat is read to clean names and find unkeyed scenes, then
+dropped. `tools/module-quality.js` checks the parser against local books.

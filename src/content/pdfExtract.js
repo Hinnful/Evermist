@@ -10,7 +10,7 @@
 
 const path = require('path');
 const url = require('url');
-const { plDocumentText, plDocumentBlockText } = require('./pdfLayout.js');
+const { plDocumentLines, plDocumentBlockText } = require('./pdfLayout.js');
 const { statBlockHeadAt } = require('../combat/statBlockBook.js');
 const { _sbSection } = require('../combat/statBlockParse.js');
 
@@ -53,11 +53,12 @@ async function extractPdfText(bytes, buildDir) {
         const content = await page.getTextContent();
         pages.push({
           width: page.getViewport({ scale: 1 }).width,
-          // Only these five fields cross into the pure layer, which is what keeps
-          // pdfLayout.js free of any pdf.js shape. transform[4]/[5] are the run's x/y.
+          // Only these six fields cross into the pure layer, which is what keeps pdfLayout.js free of
+          // any pdf.js shape. transform[4]/[5] are the run's x/y; its type size is the height of [2]/[3].
           items: content.items
             .filter(it => it && typeof it.str === 'string')
-            .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, f: it.fontName })),
+            .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, f: it.fontName,
+              s: Math.round(Math.hypot(it.transform[2], it.transform[3]) * 10) / 10 })),
         });
       } finally {
         // Without this, every page's operator list is held until the document is
@@ -65,7 +66,8 @@ async function extractPdfText(bytes, buildDir) {
         page.cleanup();
       }
     }
-    return { ok: true, text: plDocumentText(pages), blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection), pages: doc.numPages };
+    const { text, sizes } = plDocumentLines(pages);
+    return { ok: true, text, sizes, blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection), pages: doc.numPages };
   } finally {
     await doc.destroy();
   }

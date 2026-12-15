@@ -238,11 +238,11 @@ describe('mtHeadingCandidate', () => {
                      { prefix: 'N', num: 6, letter: 'D', name: 'Кухня' });
   });
 
-  test('a PREFIXED sub-letter may be lowercase — the English original keys "N6e."', () => {
+  test('a sub-letter may be lowercase — the English original keys "N6e.", a Russian book "5а."', () => {
     assert.deepEqual(mtHeadingCandidate("N6e. Henrik's Bedroom"),
                      { prefix: 'N', num: 6, letter: 'e', name: "Henrik's Bedroom" });
-    // A bare number gets no such licence: it is weak evidence to begin with.
-    assert.equal(mtHeadingCandidate('6e. Henrik\'s Bedroom'), null);
+    assert.deepEqual(mtHeadingCandidate('5а. Нижний ярус'),
+                     { prefix: '', num: 5, letter: 'а', name: 'Нижний ярус' });
   });
 
   test('rejects a name longer than MT_HEADING_MAX_NAME', () => {

@@ -6,8 +6,13 @@
 
 // ─── Pure kernel: everything above "Storage" is argument-in / value-out, DOM-free ──
 
-// A heading's NAME, not the line: the bound stops wrapped prose passing the shape test.
-const MT_HEADING_MAX_NAME = 48;
+// Which lines are headings is moduleHeadings.js, loaded first in the browser and required here.
+var mtHeadingCandidate, mtHeadingCandidates, mtPickHeadings, mtCanonPrefix, mtCanonLetter,
+  mtJoinWrappedHeadings, mtSpacedCandidates, mtRoomParts;
+if (typeof module !== 'undefined' && module.exports) {
+  ({ mtHeadingCandidate, mtHeadingCandidates, mtPickHeadings, mtCanonPrefix, mtCanonLetter,
+    mtJoinWrappedHeadings, mtSpacedCandidates, mtRoomParts } = require('./moduleHeadings.js'));
+}
 
 // A running header is SHORT — without this bound a repeated paragraph is dropped, losing data.
 const MT_FURNITURE_MAX_LEN = 90;
@@ -30,191 +35,6 @@ function mtSplitLines(raw) {
     .map(l => l.replace(/[\t ]+/g, ' ').replace(/ {2,}/g, ' ').trim());
 }
 
-// Does this line have the SHAPE of a heading? mtPickHeadings() decides whether it really is one.
-//
-// ⚠ \p{Lu}, never [A-Z]: one shop's six rooms come out of the book as Cyrillic А, В, С, Е mixed
-// with Latin D and F.
-//
-// The number may carry ONE CAPITAL PREFIX ("К12.") and ONE TRAILING LETTER, a SUB-LOCATION ("N6А"
-// is a room inside "N6"). Both reach the room's name, because that is what the DM says out loud.
-//
-// TWO patterns, because a prefixed key is itself evidence of a heading, so it is allowed a
-// lowercase name where a bare-numbered one is not.
-// ⚠ A DASH separator only where a PREFIX vouches for the key. Allowing "1 - Clockwork Rats" hands
-// the sequence to the first random-encounter table in the book and costs every room after it.
-const MT_HEADING_RE      = /^(\p{Lu})(\d{1,3})(\p{L})?(?:[.:]|[ ]?[–—-])[ ](\p{L}.*)$/u;
-const MT_HEADING_RE_BARE = /^()(\d{1,3})(\p{Lu})?[.:][ ](\p{L}.*)$/u;
-
-// ⚠ KEEP THIS LIST CLOSED. "Глава 1:" and "Карта 1:" carry the identical shape, so a rule open
-// enough to admit one more place word admits a book's whole contents page as rooms.
-const MT_AREA_WORDS = /^(area|room|location|область|помещение|комната|локация|зона)$/i;
-const MT_HEADING_RE_WORD = /^(\p{Lu}\p{L}+)[ ](\d{1,3})(\p{L})?(?:[.:]|[ ]?[–—-])[ ](\p{L}.*)$/u;
-
-function mtHeadingCandidate(line) {
-  const s = String(line == null ? '' : line);
-  let m = MT_HEADING_RE.exec(s) || MT_HEADING_RE_BARE.exec(s);
-  if (!m) {
-    m = MT_HEADING_RE_WORD.exec(s);
-    // The space rides in the prefix so the key reads "Area 1" the way the book writes it.
-    if (m) m = MT_AREA_WORDS.test(m[1]) ? [m[0], m[1] + ' ', m[2], m[3], m[4]] : null;
-  }
-  if (!m) return null;
-  // A single TRAILING PERIOD is allowed and stripped — the book has headings like "К43. Ванная
-  // комната." and rejecting them lost real rooms. Mid-clause endings still disqualify a line.
-  const name = m[4].trim().replace(/\.$/, '').trim();
-  if (!name || name.length > MT_HEADING_MAX_NAME) return null;
-  // A bare number is no evidence, so its name must carry a capital somewhere - prose that opens
-  // lower-case does not. Small caps extract lower: "14. theChronometer of Harmony" is a room.
-  if (!m[1] && !/\p{Lu}/u.test(name)) return null;
-  if (/[,;:!?]$/.test(name)) return null;    // ends mid-clause, so it is prose
-  // Two sentences sharing a line. A period after THREE letters or fewer is an abbreviation
-  // instead - "Mrs. Peal's Bakery" is one room and rejecting it lost one.
-  if (/\p{L}{4,}\.[ ]/u.test(name)) return null;
-  return { prefix: m[1], num: parseInt(m[2], 10), letter: m[3] || '', name };
-}
-
-// Every shape-matching line, MINUS the ones local context exposes as list items.
-//
-// A numbered list in prose is shaped exactly like a heading. Two language-neutral signals separate
-// them: the previous non-blank line ends with a COLON, and the line above is itself a flagged list
-// item numbered one lower. ⚠ Rooted in the colon, never in any adjacent pair, which would eat an
-// ordinary run of headings.
-//
-// KNOWN LIMITATION: a numbered list before the first real heading, not introduced by a colon, is
-// indistinguishable from the room sequence. The import panel's list shows the DM that.
-//
-// A third signal, and the strongest: a heading is typeset on its own line and stops short, while
-// wrapped prose FILLS THE COLUMN. A candidate reaching the wrap margin is a numbered sentence,
-// and one of those costs every room after it by pushing the sequence past them.
-//
-// ⚠ wrapWidth is the CALLER'S, like mtEndsParagraph's, and the rule is OFF below MT_WRAP_MIN:
-// a document of nothing but headings measures its margin off the longest of them, and would then
-// reject it. Real books here wrap between 49 and 66 characters; narrower is not a typeset column.
-const MT_HEADING_LINE_FRACTION = 0.85;
-const MT_WRAP_MIN = 40;
-
-function mtHeadingCandidates(lines, wrapWidth) {
-  const out = [];
-  const isList = new Array(lines.length).fill(false);
-  const full = wrapWidth >= MT_WRAP_MIN ? wrapWidth * MT_HEADING_LINE_FRACTION : Infinity;
-  for (let i = 0; i < lines.length; i++) {
-    const c = mtHeadingCandidate(lines[i]);
-    if (!c) continue;
-    // ⚠ FLAG it, never merely skip it: a numbered sentence IS a list item, and dropping it
-    // silently breaks the chain below, so the short items after it read as headings.
-    if (lines[i].length >= full) { isList[i] = true; continue; }
-
-    let prev = i - 1;
-    while (prev >= 0 && !lines[prev]) prev--;      // skip blanks to the last line with text
-    const introduced = prev >= 0 && /:$/.test(lines[prev]);
-    const above = prev >= 0 ? mtHeadingCandidate(lines[prev]) : null;
-    const continues = !!(above && isList[prev] && above.prefix === c.prefix &&
-                         above.letter === c.letter && above.num === c.num - 1);
-
-    if (introduced || continues) { isList[i] = true; continue; }
-    out.push({ prefix: c.prefix, num: c.num, letter: c.letter, name: c.name, i });
-  }
-  return out;
-}
-
-// Which candidates are ACTUALLY headings: each one continuing the sequence FOR ITS OWN PREFIX.
-//
-// ⚠ Greedy continuation, never longest-increasing-subsequence: a list restarting at 1 between rooms
-// 12 and 13 forms a longer chain than the rooms, so LIS picks the list. A number that does not
-// exceed the last heading is a restart, and a restart is never a heading.
-//
-// Per-prefix, because a module keys each area separately and one shared counter would reject К1 and
-// lose the chapter. Two UNPREFIXED chapters still collide — import one chapter at a time.
-//
-// The prefix is CANONICALISED for sequencing, never for display, or the same chapter keyed with
-// both Cyrillic К and Latin K becomes two sequences that reject each other's numbers.
-
-// Lookahead for the sequence's successor. Small: the false heading sits in the current room.
-const MT_SUCCESSOR_LOOKAHEAD = 5;
-
-function mtSuccessorAhead(list, i, p, want) {
-  for (let j = i + 1, seen = 0; j < list.length && seen < MT_SUCCESSOR_LOOKAHEAD; j++) {
-    if (mtCanonPrefix(list[j].prefix) !== p) continue;
-    seen++;
-    if (list[j].num === want) return true;
-  }
-  return false;
-}
-
-function mtPickHeadings(cands) {
-  const list = Array.isArray(cands) ? cands : [];
-  const out = [];
-  const last = new Map();
-  const subs = new Map();                            // "prefix#number" → the letters already taken
-  list.forEach((c, i) => {
-    const p = mtCanonPrefix(c.prefix);
-    const prev = last.has(p) ? last.get(p) : 0;
-
-    // ⚠ A SUB-LOCATION sequences on UNIQUENESS of its letter under its parent number, never on
-    // letter order, which cannot work across mixed alphabets: folding Cyrillic А/Б/В onto the Latin
-    // scale lands В below Б and the room vanishes.
-    //
-    // The parent bounds it instead: a sub may sit on the number the sequence has reached, or open
-    // the next one. A sub numbered BELOW the current room is a body-text cross-reference.
-    if (c.letter) {
-      if (c.num < prev) return;
-      if (c.num > prev) {
-        if (prev > 0 && c.num > prev + 1 && mtSuccessorAhead(list, i, p, prev + 1)) return;
-        last.set(p, c.num);
-      }
-      const key = p + '#' + c.num;
-      let taken = subs.get(key);
-      if (!taken) { taken = new Set(); subs.set(key, taken); }
-      const L = mtCanonLetter(c.letter);
-      if (taken.has(L)) return;
-      taken.add(L);
-      out.push(c);
-      return;
-    }
-
-    if (c.num <= prev) return;                       // a restart is never a heading
-
-    // PREFER THE IMMEDIATE SUCCESSOR, but only once the sequence has STARTED. A cross-reference
-    // inside a room's text is shaped exactly like a heading, and a stray "К7." inside К1 pushes
-    // the sequence to 7 and costs six rooms. So a forward JUMP is only taken when nothing just
-    // ahead continues properly; plain gaps still work, since "1, 4, 9" has no 2 to prefer.
-    //
-    // ⚠ Keep the prev > 0 guard. Without it the FIRST candidate means "prefer whatever starts at
-    // 1", so a numbered list beats rooms keyed from 11 and the chapter is lost.
-    if (prev > 0 && c.num > prev + 1 && mtSuccessorAhead(list, i, p, prev + 1)) return;
-    last.set(p, c.num);
-    out.push(c);
-  });
-
-  // ⚠ "proceed to Area 6: Storeroom." is a sentence, and it opens a sequence of its own where
-  // nothing can contradict it. A keyed chapter RUNS and it is KEYED FROM 1; two references to the
-  // same book make a run on their own, so the count alone lets both in. Letter prefixes need
-  // neither check - prose does not write "K12." at the start of a line.
-  const runs = new Map();
-  out.forEach(c => {
-    const p = mtCanonPrefix(c.prefix);
-    const r = runs.get(p) || { n: 0, first: Infinity };
-    runs.set(p, { n: r.n + 1, first: Math.min(r.first, c.num) });
-  });
-  return out.filter(c => {
-    if (!MT_AREA_WORDS.test(String(c.prefix).trim())) return true;
-    const r = runs.get(mtCanonPrefix(c.prefix));
-    return r.n > 1 && r.first === 1;
-  });
-}
-
-// Cyrillic capitals a reader cannot tell from a Latin one, folded onto the Latin. Only these.
-const MT_HOMOGLYPHS = { 'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','У':'Y','Х':'X' };
-
-function mtCanonPrefix(prefix) {
-  const p = String(prefix == null ? '' : prefix);
-  return MT_HOMOGLYPHS[p] || p;
-}
-
-// Same fold plus a case fold: a sub-letter may be written either way, so "N6e" is "N6Е".
-function mtCanonLetter(letter) {
-  return mtCanonPrefix(String(letter == null ? '' : letter).toUpperCase());
-}
 
 // Split a line into the page number a PDF extractor stuck on it and the text that remains, at
 // either end. A line with no number can never be page furniture, which is most of the protection
@@ -265,6 +85,12 @@ function mtClimbs(nums) {
 // KNOWN GAP: a ONE-WORD running header separated from its page number by a space survives as
 // visible noise, and a lower bar starts eating real one-word sub-headings.
 function mtDropFurniture(lines) {
+  const keep = mtFurnitureKeep(lines);
+  return lines.filter((_, i) => keep[i]);
+}
+
+// Which lines survive, by index, so the type sizes stay in step.
+function mtFurnitureKeep(lines) {
   const seen = new Map();   // key → { nums: [page numbers in order], fused: boolean, spaced: boolean }
   const parts = lines.map(l => {
     if (!l || l.length > MT_FURNITURE_MAX_LEN || mtHeadingCandidate(l)) return null;
@@ -278,7 +104,7 @@ function mtDropFurniture(lines) {
     if (/^\d/.test(l) || /[^\s\d]\d+$/.test(l)) e.spaced = false;
     return p;
   });
-  return lines.filter((l, i) => {
+  return lines.map((l, i) => {
     if (/^\d{1,4}$/.test(l)) return false;               // a page number alone on its line
     const p = parts[i];
     if (!p || !p.key || p.num == null) return true;
@@ -358,22 +184,52 @@ function mtReflow(lines, wrapWidth) {
 //
 // KNOWN AND ACCEPTED: a sidebar between two headings is absorbed into the preceding room, and there
 // is deliberately no sidebar classifier — see DECISIONS.
-function parseModuleText(raw) {
-  const lines = mtDropFurniture(mtSplitLines(raw));
+//
+// `sizes` is a PDF's type size per line. A room ends at the first line set larger than its own
+// heading, or the last room of a chapter takes the appendix with it. A .txt has none.
+const MT_SIZE_STEP = 0.5;
+const MT_CHAPTER_SIZE = 2.5;
+// A room's notes hold this much (ROOM_DESC_MAX, roomPanel.js); a longer room is split at its own numbered parts.
+const MT_ROOM_CAP = 20000;
+
+function parseModuleText(raw, sizes) {
+  const all = mtSplitLines(raw);
+  const keep = mtFurnitureKeep(all);
+  const lines = all.filter((_, i) => keep[i]);
+  const size = Array.isArray(sizes) && sizes.length === all.length ? sizes.filter((_, i) => keep[i]) : [];
+  mtJoinWrappedHeadings(lines, size);
   // Measured over the WHOLE document: a short room would take its width from three lines.
   const wrap = mtWrapWidth(lines);
-  const cands = mtHeadingCandidates(lines, wrap);
-  const heads = mtPickHeadings(cands);
-  const entries = heads.map((h, k) => ({
+  // Type smaller than the body's is a footnote or a licence, never a heading ("15. COPYRIGHT NOTICE").
+  const chars = new Map();
+  size.forEach((z, i) => chars.set(z, (chars.get(z) || 0) + lines[i].length));
+  const body = [...chars].sort((a, b) => b[1] - a[1]).map(e => e[0])[0];
+  const cands = mtHeadingCandidates(lines, wrap).filter(c => !(size[c.i] < body)).concat(mtSpacedCandidates(lines, size, body));
+  // A chapter title, set far larger than the text, starts a new part: a fortune-telling list "1-5" early in
+  // the book no longer costs an appendix its rooms 1-5.
+  let part = 0;
+  const parts = lines.map((l, i) => (size[i] >= body * MT_CHAPTER_SIZE && /\p{L}{3}/u.test(l) ? ++part : part));
+  cands.forEach(c => { c.part = parts[c.i]; });
+  const heads = mtPickHeadings(cands.sort((a, b) => a.i - b.i));
+  const entries = [];
+  heads.forEach((h, k) => {
+    let end = k + 1 < heads.length ? heads[k + 1].i : lines.length;
+    for (let j = h.i + 1; size[h.i] && j < end; j++) {
+      if (size[j] > size[h.i] + MT_SIZE_STEP && /\p{L}{3}/u.test(lines[j])) end = j;
+    }
     // `num` is EXACTLY as the book writes it: the homoglyph fold is for sequencing only.
-    num:   (h.prefix || '') + h.num + (h.letter || ''),
-    name:  h.name,
-    title: (h.prefix || '') + h.num + (h.letter || '') + '. ' + h.name,
-    body:  mtReflow(lines.slice(h.i + 1, k + 1 < heads.length ? heads[k + 1].i : lines.length), wrap),
-  }));
+    const num = h.scene != null ? h.scene : (h.prefix || '') + (h.alpha ? '' : h.num + (h.letter || ''));
+    const long = lines.slice(h.i + 1, end).join(' ').length > MT_ROOM_CAP;
+    const pieces = [{ name: h.name, i: h.i }].concat(long ? mtRoomParts(lines, size, body, h.i + 1, end) : []);
+    pieces.forEach((p, n) => entries.push({ num, name: p.name, title: mtTitle(num, p.name),
+      body: mtReflow(lines.slice(p.i + 1, n + 1 < pieces.length ? pieces[n + 1].i : end), wrap) }));
+  });
   // { entries } rather than a bare array, so a future field has somewhere to go.
   return { entries };
 }
+
+// An unkeyed scene has no key, so no ". " before its name.
+const mtTitle = (num, name) => (num ? num + '. ' : '') + name;
 
 // Case- and diacritic-insensitive fold for matching.
 //
@@ -457,7 +313,7 @@ function mtDeserialize(json) {
   const entries = o.e
     .filter(a => Array.isArray(a) && a.length >= 3)
     .map(a => ({
-      num: String(a[0]), name: String(a[1]), title: a[0] + '. ' + a[1], body: String(a[2]),
+      num: String(a[0]), name: String(a[1]), title: mtTitle(a[0], a[1]), body: String(a[2]),
     }));
   return { entries, sourceName: String(o.src || ''), savedAt: Number(o.at) || 0 };
 }
@@ -532,20 +388,6 @@ function mtRestorePayload(json) {
   return { ok: true };
 }
 
-// The room the name field edits and every room name on ITS map: a room of a map that is not open shown in the Notes
-// window, a column's selected room, else the open map's selection. Reads app state, so it is the kernel's boundary.
-function mtCardRoom() {
-  const foreign = typeof notesForeignRoom === 'function' ? notesForeignRoom() : null;
-  const col = !foreign && typeof paneSelectedRoom === 'function' ? paneSelectedRoom() : null;
-  const sceneId = foreign ? foreign.scene : col && paneSelectedScene() ? paneSelectedScene().key : null;
-  if (sceneId != null) {
-    const rooms = searchRoomsOf(sceneId) || [];
-    return { room: foreign ? rooms.find(r => r.id === foreign.id) || null : col, names: rooms.map(r => r.name) };
-  }
-  if (typeof polygons === 'undefined' || !Array.isArray(polygons)) return { room: null, names: [] };
-  return { room: roomHeadById(polygons, selectedPolygonId), names: roomHeads(polygons).map(p => (p.name != null ? p.name : '')) };
-}
-
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     mtSplitLines, mtHeadingCandidate, mtHeadingCandidates, mtCanonPrefix, mtCanonLetter,
@@ -554,7 +396,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mtWrapWidth, mtEndsParagraph, mtReflow,
     parseModuleText, mtFold, mtFilterEntries, mtPlacedTitles, mtProgress,
     mtSerialize, mtDeserialize,
-    MT_HEADING_MAX_NAME, MT_FURNITURE_MIN_WORDS, MT_FURNITURE_MAX_LEN, MT_MAX_CHARS,
+    MT_HEADING_MAX_NAME: require('./moduleHeadings.js').MT_HEADING_MAX_NAME, MT_FURNITURE_MIN_WORDS, MT_FURNITURE_MAX_LEN, MT_MAX_CHARS,
     MT_PARA_LINE_FRACTION, MT_WRAP_PERCENTILE,
   };
 }

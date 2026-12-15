@@ -217,6 +217,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `gallery/gallery.js` | The Gallery pane: the tiles in groups and the DM's order, adding, renaming, removing to the Trash, the backup payload, and the picture on the TV |
 | `player/tvPicture.js` | A gallery picture drawn on the TV as two copies side by side, the right turned 180°, Player and two-map shell |
 | `player/initiativePanel.js` | The turn order on the TV: a chain at every edge but the DM's, its mist in the map's fog theme, the wave in and out, on a canvas of its own |
+| `content/moduleHeadings.js` | Pure: which lines of a module's text are its places' headings, an encounter's threat cut off. Tested |
 | `content/moduleText.js` | Module parsing, storage, name-field dropdown |
 | `content/moduleTextPanel.js` | The import panel and the name-field dropdown. Parses nothing |
 | `content/pdfLayout.js` | Pure PDF reading-order kernel. Tested, dependency-free |
@@ -367,7 +368,7 @@ render/effects.js → render/weatherShader.js → render/timeOfDay.js → render
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/gpuNotice.js → ui/confirmDialog.js → rooms/floorPlan.js →
-content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
+content/moduleHeadings.js → content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
 ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
 world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldTrash.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →

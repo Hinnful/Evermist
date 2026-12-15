@@ -64,6 +64,7 @@
     "**/notesmapdrop.js": "dm-ui",
     "**/librarylist.js": "dm-ui",
     "**/moduletext.js": "module-text",
+    "**/moduleheadings.js": "module-text",
     "**/moduletextpanel.js": "module-text",
     "**/pdflayout.js": "module-text",
     "**/pdfextract.js": "module-text",

@@ -116,9 +116,10 @@ function _mtBinaryKind(text) {
 }
 
 // Parse and STORE in one step. ⚠ An empty parse writes nothing: that loss is unrecoverable.
-// The module's stat blocks go to the bestiary too; `blockText` is a PDF's copy laid out for them.
-function _mtImport(text, sourceName, blockText) {
-  const { n, mon, error } = mtImportText(text, sourceName, blockText);
+// The module's stat blocks go to the bestiary too; `blockText` is a PDF's copy laid out for them, and
+// `sizes` its type size per line of `text`.
+function _mtImport(text, sourceName, blockText, sizes) {
+  const { n, mon, error } = mtImportText(text, sourceName, blockText, sizes);
   const monLine = mon.added.length ? ' ' + t.plural(mon.added.length, '{n} monster added to the bestiary.', '{n} monsters added to the bestiary.') : '';
   cbReportImport(mon);
   if (!n) {
@@ -132,8 +133,8 @@ function _mtImport(text, sourceName, blockText) {
 }
 
 // The import without the panel: { n, mon, error }, where `mon` is the bestiary's answer for the stat blocks.
-function mtImportText(text, sourceName, blockText) {
-  const res = parseModuleText(text);
+function mtImportText(text, sourceName, blockText, sizes) {
+  const res = parseModuleText(text, sizes);
   const n = res.entries.length;
   const mon = cbImportBookText(blockText || text, sourceName || 'Module text');
   if (!n) return { n, mon, error: null };
@@ -198,7 +199,7 @@ function _mtInitModal() {
           _mtRenderModal(t('Could not read that PDF') + (res && res.error ? ': ' + t(res.error) : '.'), true);
           return;
         }
-        _mtImport(res.text, f.name, res.blockText);
+        _mtImport(res.text, f.name, res.blockText, res.sizes);
         return;
       }
 
@@ -284,6 +285,20 @@ function _mtPick(i) {
   if (_mtNameEl) _mtNameEl.blur();
 }
 
+// The room the name field edits and every room name on ITS map: a room of a map that is not open shown in the Notes
+// window, a column's selected room, else the open map's selection. Reads app state, so it stays out of the kernel.
+function mtCardRoom() {
+  const foreign = typeof notesForeignRoom === 'function' ? notesForeignRoom() : null;
+  const col = !foreign && typeof paneSelectedRoom === 'function' ? paneSelectedRoom() : null;
+  const sceneId = foreign ? foreign.scene : col && paneSelectedScene() ? paneSelectedScene().key : null;
+  if (sceneId != null) {
+    const rooms = searchRoomsOf(sceneId) || [];
+    return { room: foreign ? rooms.find(r => r.id === foreign.id) || null : col, names: rooms.map(r => r.name) };
+  }
+  if (typeof polygons === 'undefined' || !Array.isArray(polygons)) return { room: null, names: [] };
+  return { room: roomHeadById(polygons, selectedPolygonId), names: roomHeads(polygons).map(p => (p.name != null ? p.name : '')) };
+}
+
 function _mtRender() {
   if (!_mtDD) return;
   const q = _mtNameEl ? _mtNameEl.value : '';
@@ -307,7 +322,7 @@ function _mtRender() {
       cls: 'rp-mt-opt' + (i === _mtActive ? ' hot' : '') + (placed.has(e.title) ? ' placed' : '') });
     const num = document.createElement('span');
     num.className = 'rp-mt-num';
-    num.textContent = e.num + '.';
+    num.textContent = e.num ? e.num + '.' : '';
     const nm = b.querySelector('.nm');
     nm.classList.add('rp-mt-name');
     b.insertBefore(num, nm);

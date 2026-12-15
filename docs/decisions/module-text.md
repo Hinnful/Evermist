@@ -110,14 +110,12 @@ the eight false ones were 46 to 50. Rejecting them recovered 26 real rooms, beca
 sentence claims a number and drops every room after it. A threshold anywhere from 75% to 90% of
 the column gave the identical result on seventeen books, so the rule is not balanced on an edge.
 
-### The parser regression guard · `PARKED`
-All test fixtures are synthetic, so nothing checks the thresholds that were tuned against a
-real book. Change any one and every test still passes while every room silently arrives as a
-wall of text. Deferred on the grounds that a gap with no risk attached can wait, which holds
-while the parser sits still. **The trigger that changes that: if anyone retunes a threshold,
-this guard lands in the same session**, because without it the retune is unverifiable. The
-cheap fix carries no copyright risk: commit the **fingerprint** (line-length array, ordered
-heading keys, per-entry body lengths), which is a statistics table rather than the work.
+### The parser regression guard · `SETTLED` (2026-12-15)
+The trigger fired: the size rules retuned the thresholds. Resolved as a LOCAL tool, `tools/module-quality.js`.
+It reads a books list and snapshots kept outside the repo (`~/.local/share/evermist-module-books`) and reports,
+per book, the headings against the PDF's own bookmarks where it has them, heading-type lines left out, key gaps,
+texts over the 20000-character room cap, and the change since the snapshot. Fingerprints are not committed: the
+books are paid and lent for local testing only, so even a statistics table stays on the machine.
 
 ---
 
@@ -192,3 +190,33 @@ down plus the bonus. Without it the reader took the next number in the text, a d
 ### Module text furniture filter reads climbing page numbers · `SETTLED` (2026-11-05)
 A line is a running header only when its page numbers climb, the stat-block finder's rule; a one-column line split by a
 bold or italic run stays whole. Tuned against six published books.
+
+---
+
+### A threat belongs to a fight, never a room · `SETTLED` (2026-12-15)
+Pathfinder encounters end in a threat (`Moderate 6`, `Low to Severe 13`, or a level-less `Moderate` in a Society
+scenario). The parser uses it to clean place names and to find unkeyed scenes, then drops it; nothing new is stored.
+Rejected on product grounds: showing it in the name-field list, and writing it as the first line of a room's notes.
+A line ending in a threat with a level and no key is a place of its own (event, incident, hazard, a one-shot's scene),
+and a leading number on it is its key. A letter alone keys a place (`E. Name`) in a run of three or more from A, or
+alone when it carries a threat.
+
+### Type size reaches the parser · `SETTLED` (2026-12-15)
+`pdfExtract` sends per-line `sizes` beside `text`; `.txt` has none. A room ends at the first line set larger than
+its heading, so a chapter's last room no longer swallows the book. A candidate smaller than body text is never a
+heading (licence text). A chapter title at 2.5x body starts the bare-number run again. A key with no period
+(`1 Store Room`) counts only in heading type (1.25x body) and once by name, since a running head repeats.
+`pdfLayout` drops words wholly outside the body's edges on a page of 100+ runs (a chapter tab, margin captions);
+the stat block finder's output was unchanged on nine books. A bare number inside a wrapped sentence is a list item,
+and a name ending in a hyphen is prose. Heading recognition moved to `moduleHeadings.js` when `moduleText.js`
+passed 600 lines.
+
+### A lowercase sub-letter on a bare number · `SETTLED` (2026-12-15)
+`5а.` keys a room in a Russian book. This reverses the earlier "a bare number gets no such licence"; the unit test
+that pinned the old rule was updated.
+
+### Known limits of the module reader · `SETTLED` (2026-12-15)
+A room whose length comes from the stat blocks printed inside it still runs past the 20000 cap; a room over the cap
+is split only at its own numbered parts ("Crypt 1", "Crypt 2"), since "Round 1" in a fight's text has the same shape
+and belongs to its room. A scanned PDF with no text gives nothing. `.txt` keeps no sizes, so its last
+room still runs to the end.

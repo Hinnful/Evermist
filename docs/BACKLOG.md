@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 6 open items; IDs run to 359."
+description: "Open work only. 10 open items; IDs run to 364."
 metadata: 
   node_type: memory
   type: project
@@ -105,12 +105,46 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 358. Pathfinder 2e beside D&D 5e
-Filed 2026-12-14, from the DM. Everything that reads rules knows only D&D 5e today: the bestiary and its stat block
-import, the fight table's attacks and stat blocks, a fight's difficulty and module import. Pathfinder 2e Remastered
-gets the same: its monsters imported and shown, its attacks in the fight table, its own encounter budget for
-difficulty. Maps, fog, effects and music need nothing. **Needs research first**: what each part changes per system,
-and whether a campaign or a fight picks the system.
+### 358. Pathfinder 2e: the system on each creature and fight
+Filed 2026-12-14, from the DM; scoped 2026-12-15 after research. The base the other Pathfinder items stand on. A
+creature and a fight carry their game system (D&D 5e or Pathfinder 2e) and edition (2014 or 2024; legacy or
+Remaster); data saved before loads as D&D. The DM picks a system once: the Bestiary lists that system's creatures, a new
+fight takes it, and a creature of the other system cannot join a fight. Effect names in the picker follow the system
+(Lightning shows as Electricity, Thunder as Sonic, Radiant as Vitality, Necrotic as Void, Psychic as Mental) and
+search finds both; no new effects. Claude's fight and bestiary tools take the system. Maps, fog, weather, time of day,
+music and pictures are never split by system. PF2 legacy and Remaster are one system: a creature's level, HP, saves,
+Perception and damage match across them, so both join one fight. Changes the line in `docs/PRODUCT.md` that the
+module import and the bestiary read D&D alone. **Needs a design round**: where the DM picks the system.
+**Prep · Play**
+
+### 360. Pathfinder 2e creatures in the Bestiary
+Filed 2026-12-15, from the DM. A PF2 stat block read from a link (Archives of Nethys, pf2.ru), from pasted text and
+from a PDF book, both editions, into a creature: level, traits, Perception, AC, saves, HP, immunities, weaknesses,
+resistances, speeds, strikes with their traits, actions with their action cost, reactions, spells by rank. In a book a
+block starts at its "NAME CREATURE 6" line; today's book import finds PF2 blocks by AC and HP and rightly refuses every
+one. A block not read cleanly is skipped. The creature's page and the Bestiary's filters for PF2: level in place of
+challenge rating, traits, rarity, size. Russian blocks are read with the official translation's terms once Russian
+samples arrive. Paid books used as samples stay outside the repo; tests use free samples. **Needs a design round** for
+the page. After 358.
+**Prep**
+
+### 361. A Pathfinder 2e fight
+Filed 2026-12-15, from the DM. The fight table runs a PF2 fight: initiative from Perception, PF2 conditions with a
+value ("frightened 2"), attack pills with the multiple attack penalty (-5/-10, agile -4/-8), three actions a turn, a
+creature's elite and weak versions. The fight's difficulty uses PF2's encounter budget: a creature's XP from its level
+against the party's, Trivial to Extreme, adjusted for party size. **Needs a design round.** After 358 and 360.
+**Play**
+
+### 362. Pathfinder 2e spells
+Filed 2026-12-15, from the DM. A spell with its rank, traditions, action cost, defense and heightened entries; a
+caster's spells grouped by rank, with focus points. Spell text comes from a rules PDF and from Archives of Nethys.
+**Needs a design round.** After 360.
+**Prep · Play**
+
+### 364. Pathfinder 2e hazards
+Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environmental hazard) has a stat block of its
+own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight. After
+360 and 361.
 **Prep · Play**
 
 ### 359. A record of what happened at the table

@@ -40,11 +40,17 @@ function plGroupLines(items, tol) {
     // change, so inserting spaces would break words apart. The runs carry their own spaces,
     // ⚠ INCLUDING RUNS THAT ARE ONLY A SPACE - some books put every space in one.
     const text = l.items.map(i => String(i.str)).join('').replace(/\s+/g, ' ').trim();
-    const chars = new Map();
-    for (const i of l.items) if (i.f) chars.set(i.f, (chars.get(i.f) || 0) + String(i.str).trim().length);
+    const chars = new Map(), sizes = new Map();
+    for (const i of l.items) {
+      const n = String(i.str).trim().length;
+      if (i.f) chars.set(i.f, (chars.get(i.f) || 0) + n);
+      if (i.s) sizes.set(i.s, (sizes.get(i.s) || 0) + n);
+    }
     return {
       text,
       font: [...chars].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || '',
+      // The size most of the line is set in, so a drop cap does not make a paragraph a heading.
+      size: [...sizes].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || 0,
       lead: (l.items.find(i => i.f && String(i.str).trim()) || {}).f || '',
       y: l.y,
       x0: Math.min(...l.items.map(i => i.x)),
@@ -133,10 +139,30 @@ function _plThreeColumns(items, width, cutAbove) {
   return heads >= 2 ? lines : null;
 }
 
+// Words in the outer margin (an Adventure Path's chapter tab, a margin caption) sit level with the body,
+// so they fuse onto body lines and land in every room. Words wholly outside the body's edges are
+// dropped. A page number stays for the furniture pass, a lone hyphen or dice cell stays in the text,
+// and a sparse page (a map, a cover) has no body to measure.
+const PL_EDGE_MIN_RUNS = 100;
+const PL_EDGE_GAP = 10;
+function _plDropEdge(items) {
+  const runs = items.filter(it => String(it.str).trim());
+  if (runs.length < PL_EDGE_MIN_RUNS) return items;
+  // Weighted by characters: a page of short runs (stat blocks) has as many tab runs as body ones at its edge.
+  const at = (edge, q) => {
+    const v = runs.map(it => [edge(it), String(it.str).length]).sort((a, b) => a[0] - b[0]);
+    let n = v.reduce((t, e) => t + e[1], 0) * q;
+    return (v.find(e => (n -= e[1]) <= 0) || v[v.length - 1])[0];
+  };
+  const right = at(it => it.x + (it.w || 0), 0.9), left = at(it => it.x, 0.1);
+  const out = it => it.x > right + PL_EDGE_GAP || it.x + (it.w || 0) < left - PL_EDGE_GAP;
+  return items.filter(it => !(out(it) && /\p{L}{2}/u.test(it.str)));
+}
+
 function _plPageLineObjs(page, opts) {
   const o = opts || {};
   const width = (page && page.width) || 0;
-  const items = (page && page.items) || [];
+  const items = _plDropEdge((page && page.items) || []);
   if (!width || !items.length) return [];
   const three = o.cutAbove && _plThreeColumns(items, width, o.cutAbove);
   if (three) return three.flat();
@@ -204,9 +230,16 @@ function _plPageLineObjs(page, opts) {
 // in: moduleText.js identifies it better than coordinates can, because a running header is not
 // reliably positioned but IS reliably the same text with a different number.
 function plDocumentText(pages, opts) {
-  return (Array.isArray(pages) ? pages : [])
-    .map(p => plPageLines(p, opts).join('\n'))
-    .join('\n');
+  return plDocumentLines(pages, opts).text;
+}
+
+// The same text with each line's type size, one per line: a room ends where larger type starts.
+function plDocumentLines(pages, opts) {
+  const per = (Array.isArray(pages) ? pages : []).map(p => _plPageLineObjs(p, opts));
+  return {
+    text: per.map(ls => ls.map(l => l.text).join('\n')).join('\n'),
+    sizes: per.flatMap(ls => ls.length ? ls.map(l => l.size) : [0]),
+  };
 }
 
 // The same pages for the stat block finder: each line as "font\u0001first run's font\u0001text", with
@@ -220,7 +253,7 @@ function plDocumentBlockText(pages, cutAbove, sectionAt) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentBlockText,
+    plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentLines, plDocumentBlockText,
     PL_LINE_TOL, PL_SPAN_MARGIN,
   };
 }

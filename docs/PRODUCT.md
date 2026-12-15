@@ -30,8 +30,8 @@ places, scenes, rooms - with fights and notes at any level, so opening a place s
 that happens there. **The only thing it asks for is a map**, from a photographed sketch to a
 90-room Dungeon Alchemist export; a floor plan, a module or a monster book is optional and fills
 more in. **A feature is judged by whether it takes work off the DM, never by whether another tool
-does the job better.** It is built for D&D 5e, 2014 and 2024: any map shows on the TV, but the
-module import and the bestiary read D&D alone.
+does the job better.** It is built for D&D 5e, 2014 and 2024: any map shows on the TV, the module
+import reads D&D and Pathfinder 2e adventures, and the bestiary reads D&D alone.
 
 ### Evermist covers the DM's session, prep first and play next · `SETTLED` (2026-09-24, positioning)
 The framing is **prep efficiently, run beautifully**. With a map, its floor plan and the
