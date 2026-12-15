@@ -112,7 +112,7 @@ describe('materials and finding one', () => {
       ['Lightning', 'lightning'], ['Lightning cloud', 'lightningcloud'], ['Cold cloud', 'coldcloud'], ['Storm cloud', 'lightningcloud'],
       ['Электричество', 'lightning'], ['Грозовое облако', 'lightningcloud'], ['Морозное облако', 'coldcloud'], ['Буран', 'coldcloud'],
       ['Thunder', 'thunder'], ['Thunder cloud', 'thundercloud'], ['Acid', 'acid'], ['Acid cloud', 'acidcloud'],
-      ['Звук', 'thunder'], ['Звуковое облако', 'thundercloud'], ['Кислота', 'acid'], ['Кислотное облако', 'acidcloud']]) {
+      ['Звук', 'thunder'], ['Звуковое облако', 'thundercloud'], ['Кислота', 'acid'], ['Кислотное облако', 'acidcloud'], ['Smoke', 'smoke'], ['Дым', 'smoke']]) {
       assert.deepEqual(mcpFxMaterial(name), { material: key }, name);
     }
   });

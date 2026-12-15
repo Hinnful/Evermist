@@ -20,7 +20,7 @@ const FXP_CLOUDED = ['fire', 'cold', 'lightning', 'acid', 'poison', 'necrotic'];
 // Materials off the list that a saved map still draws: a sound has no source to draw as a cloud.
 const FXP_GONE = ['thundercloud'];
 // The effects not built yet among each tab's others: [id, English name, colour, place among the tab's others].
-const FXP_COMING = { damage: [], clouds: [['smoke', 'Smoke', '#b9b4ad', 3]], terrain: [], marks: [] };
+const FXP_COMING = { damage: [], clouds: [], terrain: [], marks: [] };
 const FXP_TABS = [['damage', 'Damage'], ['clouds', 'Clouds'], ['terrain', 'Terrain'], ['marks', 'Marks']];
 // The dictionary key of a name the dictionary already gives another meaning: the Thunder sound is Гром, the damage Звук.
 const FXP_SAY = { Thunder: 'Thunder damage' };
@@ -43,7 +43,6 @@ const FXP_SIGN = {
   bludgeoning: '<path d="M0.9 4.6l3.7-3.7 3.4 3.4-3.7 3.7zM6.3 6l5 5"/>',
   piercing: '<path d="M6 0.8v10.4M2.9 7.9L6 11l3.1-3.1M4.3 0.8L6 2.4l1.7-1.6"/>',
   slashing: '<path d="M1.4 8.8L6.6 0.8M4 10.4l5.2-8M6.8 11.6l4.4-6.8"/>',
-  smoke: '<path d="M3.4 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M6.6 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M9.8 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8"/>',
 };
 // The ink's offset from the box's middle: per sign over a pool; the cloud alone sets it on Clouds.
 const FXP_GROUND_SHIFT = { fire: [0, -0.05], cold: [0, -0.05], lightning: [0, -0.1], thunder: [0, -0.2], acid: [0, 0.05],

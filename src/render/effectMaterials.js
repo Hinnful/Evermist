@@ -321,6 +321,22 @@ const EFFECT_MATERIALS = {
     glow: { GlowC: [0.93, 0.96, 1], GlowO: 3, GlowW: 30, GlowA: 0.25 },
     rim: { RimSe: 1, RimDC: [0.04, 0.06, 0.11], RimDO: 1.5, RimDW: 2.2, RimDA: 0.5, RimC: [0.86, 0.92, 1], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
   } },
+  // Picked on `.claude/private/design/item-294-smoke/` round 3, Ч1: round 2's black chad slowed to 55%, a smoky halo round
+  // the line. Its own base draws it (effectSmoke.js); the one sample feeds only the rolling edge.
+  smoke: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'smoke', label: 'Smoke', tab: 'air', at: 3, glyph: _fxGlyph('-0.04 0.42', '<path d="M6.5 18.2h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 18.2z"/><g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3"><path d="M3.4 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M6.6 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8M9.8 11c-1.2-1.4 1.2-2.4 0-3.8s1.2-2.4 0-3.8"/></g>'), edge: '#b9b4ad', grid: '#b9b4ad', steps: {
+    shape: { Out: 30, Tmul: 0.55, SwRef: 40, M: [2, -7, 1] },
+    samples: [{ P: 1, F: 1, Mul: 1, T: 1 }],
+    fields: [{ F: 0.0075, Dq: 0.03, S1: 1.2, B1: [0, 0.025], A2: [5.2, 0], B2: [0, -0.025], A: 1.3, Set1: 1, Set2: 1 }],
+    edge: _fxRoll(),
+    smoke: { SmkBoil: 1.3, SmkSize: 62, SmkRelief: 0.9, SmkRise: 5, SmkStretch: 1.8, SmkRidge: 0.25, SmkWarp: 0.7,
+      SmkFloor: 0.5, SmkLo: 0.3, SmkHi: 0.92, SmkDir: [0.94, -0.34],
+      SmkUnder: 0.75, SmkUnderSpd: 0.5, SmkVeil: 0.5, SmkVeilSpd: 1.4, SmkTop: 0.35, SmkTopSpd: 2.2, SmkHalo: 0.75, SmkHaloOut: 16, SmkFray: 0.3,
+      SmkLit: [0.56, 0.54, 0.5], SmkMid: [0.26, 0.25, 0.235], SmkShade: [0.08, 0.075, 0.07], SmkUnderC: [0.012, 0.01, 0.009],
+      SmkVeilC: [0.11, 0.1, 0.095], SmkTopC: [0.6, 0.58, 0.55], SmkHaloC: [0.42, 0.4, 0.37] },
+    flakes: { FlakeA: 0.5, FlakeC: [0.5, 0.48, 0.45], FlakeS: 24, FlakeDen: 0.14, FlakeStreak: 1.4, FlakeV: [11, -4.5], FlakeGust: 0.8 },
+    past: _fxPast([0.04, 0.04, 0.04], 0.3, { PastN: 0.6, PastFl: 0.2 }),
+    rim: { RimSe: 1, RimDC: [0.02, 0.02, 0.02], RimDO: 1.5, RimDW: 2.2, RimDA: 0.6, RimC: [185 / 255, 180 / 255, 173 / 255], RimO: 1.5, RimW: 0.85, RimA: 0.9 },
+  } },
   // Picked on `.claude/private/design/item-294-poison/` round 6.
   poisoncloud: { kind: 'template', arm: { shape: 'circle', size: 20 }, base: 'cloud', label: 'Poison', aka: ['Poison cloud', 'Ядовитое облако'], tab: 'air', damage: 'poison', glyph: _fxGlyph('-0.04 0', '<path d="M6.5 17.78h10.5a3.6 3.6 0 0 0 0.6-7.15 5.2 5.2 0 0 0-9.9-1.3A4.3 4.3 0 0 0 6.5 17.78z"/><circle cx="10.4" cy="14.58" r="1.5"/><circle cx="13.6" cy="10.68" r="1"/>'), edge: '#8fe060', grid: '#8fe060', steps: {
     shape: { Out: 34, Tmul: 1, SwRef: 40, WDrift: 2, M: [1.5, -2.5, 1], NrmS: 5, LDir: _fxDir(-0.55, -0.65, 0.55) },

@@ -9,7 +9,7 @@ const vm = require('vm');
 
 const R = path.join(__dirname, '..', 'src', 'render');
 const FILES = ['effectMaterials.js', 'effectShaderKinds.js', 'effectKinds/web.js', 'effectKinds/tentacles.js',
-  'effectKinds/thorns.js', 'effectFlame.js', 'effectFit.js', 'effectBolts.js', 'effectCloud.js', 'effectGround.js', 'effectPool.js', 'effectBlades.js', 'effectWeapon.js', 'effectTemplate.js', 'effectTemplateUniforms.js'];
+  'effectKinds/thorns.js', 'effectFlame.js', 'effectFit.js', 'effectBolts.js', 'effectCloud.js', 'effectSmoke.js', 'effectGround.js', 'effectPool.js', 'effectBlades.js', 'effectWeapon.js', 'effectTemplate.js', 'effectTemplateUniforms.js'];
 // The browser files share one global scope, as their <script> tags do.
 function load() {
   const ctx = vm.createContext({ Math, Float32Array, Int32Array, Number, Object, Array, Error, Set, Map });

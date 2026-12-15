@@ -1,12 +1,11 @@
 'use strict';
-// effectTemplate.js — the effect template: one fragment source of steps, each written once, its look set by uniforms
-// from a material's record (effectMaterials.js); a step a record does not list stays 0, which skips it. A new material
-// made of existing steps adds no program, so the build at start-up stops growing (BACKLOG 324).
+// effectTemplate.js — the effect template: one fragment source of steps, each written once and set by uniforms from a
+// material's record (effectMaterials.js), an unlisted step 0; a material of existing steps adds no program (BACKLOG 324).
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
 // against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
-// step (effectFlame.js) works in map units. The fitting to the shape (effectFit.js), the lightning (effectBolts.js),
-// cloud (effectCloud.js), ground (effectGround.js), pool (effectPool.js) and weapon (effectWeapon.js) steps are spliced in.
+// step (effectFlame.js) works in map units. The fitting (effectFit.js), lightning (effectBolts.js), cloud (effectCloud.js),
+// smoke (effectSmoke.js), ground (effectGround.js), pool (effectPool.js) and weapon (effectWeapon.js) steps are spliced in.
 
 // How many noise requests a base may make (requests()).
 const FXT_NQ = 24;
@@ -183,7 +182,7 @@ float sparkleT(vec2 p, float t, float cell, float rate){
 #endif
 #endif
 #ifdef FXT_CLOUD
-` + _FXT_CLOUD_BODY + _FXT_CLOUD + `
+` + _FXT_CLOUD_BODY + _FXT_CLOUD + _FXT_SMOKE + `
 #endif
 #ifdef FXT_POOL
 ` + _FXT_CELLS + _FXT_CLOUD_BODY + _FXT_POOL + `
@@ -307,6 +306,9 @@ void main(){
   // The body: a cloud lit by its own field, or a surface with its fill, relief, patterns and cracks.
 #ifdef FXT_CLOUD
   if (uPatch > 0.){ float pr = fit(46., .08); o = cellsT(W - drift(t) * uPDrift, t) * uPatch * smoothstep(-20. * pr, -46. * pr, dd); }
+#ifdef FXT_SMOKE
+  smokeLayer(p, t, m, dd, d);
+#else
   {
     vec3 c = mix(uCc0, uCc1, smoothstep(uCe1.x, uCe1.y, lit * uCs1.x + (n - .5) * uCs1.y + n * uCs1.z));
     c = mix(c, uCc2, smoothstep(uCe2.x, uCe2.y, lit) * uCe2.z);
@@ -314,6 +316,7 @@ void main(){
     c = airC(c, uAir);
     over(c, m * mix(uCA.x, uCA.y, smoothstep(-4. * sw, -34. * sw, dd)) * mix(1., .9 + .1 * smoothstep(.25, 1.2, h), uCA.z) * (1. - o * .82));
   }
+#endif
 #else
   if (uFillA + uFillB > 0.) over(mix(uFillC, uFillC2, smoothstep(uFillE.x, uFillE.y, h)), m * (uFillA + uFillB * smoothstep(0., 80., dep)));
   if (uShA0 + uShA1 > 0.) over(uShC, (uShA0 + smoothstep(uShE.x, uShE.y, lit) * uShA1) * m);
@@ -574,24 +577,21 @@ void main(){
 #endif
 }`;
 
-// The bases the template compiles as, one program each: a surface on the ground, a cloud, a flame, the pool (Psychic,
-// Poison ground), the rift (Thunder), stones, spears, blades (Bludgeoning, Piercing, Slashing). One program holding them
-// all built too slowly on Windows (BACKLOG 324).
-const FXT_BASES = ['surface', 'cloud', 'flame', 'pool', 'rift', 'stones', 'spears', 'blades'];
+// The bases, one program each (all in one built too slowly on Windows, BACKLOG 324): a surface on the ground, a cloud, a
+// flame, the pool (Psychic, Poison ground), the rift (Thunder), stones, spears, blades (Bludgeoning, Piercing, Slashing), smoke.
+const FXT_BASES = ['surface', 'cloud', 'flame', 'pool', 'rift', 'stones', 'spears', 'blades', 'smoke'];
 // The bases the start-up builds only for a map that draws with them; the rest wait for the idle warm-up (effects.js).
-const FXT_LATE = ['template-pool', 'template-rift', 'template-stones', 'template-spears', 'template-blades'];
+const FXT_LATE = ['template-pool', 'template-rift', 'template-stones', 'template-spears', 'template-blades', 'template-smoke'];
 // What each base compiles: FXT_SURFACE for every base on the ground, FXT_GROUND for the surface base's own steps.
 const _FXT_DEFS = { surface: ['SURFACE', 'GROUND', 'BOLTS'], cloud: ['CLOUD', 'BOLTS'], flame: ['FLAME'], pool: ['SURFACE', 'POOL'], rift: ['SURFACE', 'RIFT'],
-  stones: ['SURFACE', 'WEAPON', 'STONES'], spears: ['SURFACE', 'WEAPON', 'SPEARS'], blades: ['SURFACE', 'WEAPON', 'BLADES'] };
+  stones: ['SURFACE', 'WEAPON', 'STONES'], spears: ['SURFACE', 'WEAPON', 'SPEARS'], blades: ['SURFACE', 'WEAPON', 'BLADES'], smoke: ['CLOUD', 'SMOKE'] };
 
-// The programs a material draws with: every template material shares its base's, so their number does not grow with
-// the materials; a special layer (Thorns' bushes, Tentacles' tentacles) or a kind of its own (Web, Area) adds its own.
+// The programs a material draws with: its base's, shared, and a special layer's (Thorns, Tentacles) or its own kind's (Web, Area).
 function fxtPrograms(rec) {
   if (rec.kind !== 'template') return [rec.kind];
   return rec.layer ? ['template-' + rec.base, rec.layer] : ['template-' + rec.base];
 }
 
-// A template program's fragment source, by its name.
 function fxtSource(prog) {
   return _FXT_DEFS[prog.slice(9)].map(d => '#define FXT_' + d + '\n').join('') + _FXT_FRAG;
 }

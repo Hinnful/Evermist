@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 359."
+description: "Open work only. 8 open items; IDs run to 359."
 metadata: 
   node_type: memory
   type: project
@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.9.0**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.11.0**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -78,21 +78,6 @@ added Blizzard, Dust Storm, Embers and Fireflies in June 2026; TableLair has mis
 weather shapes already refused. They must be shader work like the current presets, since a second video layer stays
 refused. **Needs a design round.**
 **Play · Player**
-
-### 294. The full set of effects
-Filed 2026-11-14, with 5.14.0. Under the 2026-12-11 framework (352): every damage type once as a zone on the ground, and a
-cloud only where the damage has a substance. Built so far: on the ground Fire, Cold, Acid, Necrotic, Radiant, Force,
-Lightning, Thunder, Psychic, Poison, Bludgeoning, Piercing and Slashing (Necrotic and Force in 6.2.0, Lightning in 6.3.0, Thunder and the new Acid in 6.4.0,
-Psychic and Poison in 6.5.0, Bludgeoning, Piercing and Slashing in 6.9.0: every damage type is built on the ground); in the air
-Fire, Poison, Necrotic, Lightning, Cold and Acid (Fire and Necrotic in 6.2.0, Lightning and Cold in 6.3.0, Acid in 6.4.0;
-the Thunder cloud shipped in 6.4.0 left the picker in 6.5.2 but still draws on a map that holds one). Still coming: Smoke only, in the air;
-no cloud for radiant, force, psychic, bludgeoning, piercing or slashing. Each follows the Edge squares grid rule and one
-colour per material (a damage type takes the fight table's colour), fits thin and small shapes (the two rules in docs/decisions/map-effects.md), and stays loud enough for
-a TV that crushes contrast. **Needs prototype looks for the DM to pick from, three effects per board**, each board opening
-with one agreed sentence: what the effect is at the table and which spell it stands for.
-**Play · Player**
-
----
 
 ### 330. An ambience layer under the music
 Filed 2026-12-03, from the DM. A looping background sound (rain, a crowded tavern, a dripping cave) plays under the music
