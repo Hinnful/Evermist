@@ -5,7 +5,7 @@
 
 const MR = (typeof module !== 'undefined' && module.exports)
   ? Object.assign({}, require('../shapes/shapeDetail.js'), require('../rooms/roomPanel.js'), require('./mcpFogPlan.js'), require('../shapes/roomOps.js'), require('../rooms/vttPlan.js'), require('../shapes/roomPieces.js'))
-  : { roomHeads, restoreShapeDetail, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX, mcpFogRoomMode, layerInsertIndex, pointInRing, vttDerivePlan, vttProjectToSegment, vttSignedArea };
+  : { roomHeads, piecesOf, setRoomSky, restoreShapeDetail, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX, mcpFogRoomMode, layerInsertIndex, pointInRing, vttDerivePlan, vttProjectToSegment, vttSignedArea };
 
 // read_scene rounds a point to 0.1%, so a wall read back and sent again sits within half of that.
 const MCP_ROOM_MATCH_PCT = 0.06;
@@ -105,6 +105,11 @@ function mcpRoomNew(id, verts, name, notes, mode, fallback) {
   const desc = MR.sanitizeRoomDesc(notes);
   if (desc) room.desc = desc;
   return room;
+}
+
+// A room's open sky written on every record of it, the key gone for false, as the DM's switch does.
+function mcpRoomSky(polys, room, on) {
+  for (const p of MR.piecesOf(polys, room)) MR.setRoomSky(p, on);
 }
 
 // A new room put in the map's rooms where a drawn one would go (layerInsertIndex), edited in place. Answers its
@@ -208,5 +213,5 @@ function mcpRoomFromPoint(planText, at, close, mapW, mapH) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { MCP_ROOM_MATCH_PCT, mcpRoomPoint, mcpRoomOutline, mcpRoomLine, mcpRoomFog, mcpRoomFind,
-    mcpRoomNotesOver, mcpRoomNew, mcpRoomInsert, mcpRoomReshape, mcpRoomWouldDelete, mcpRoomDoorMiss, mcpRoomFromPoint, MCP_CLOSE_SNAP };
+    mcpRoomNotesOver, mcpRoomNew, mcpRoomSky, mcpRoomInsert, mcpRoomReshape, mcpRoomWouldDelete, mcpRoomDoorMiss, mcpRoomFromPoint, MCP_CLOSE_SNAP };
 }

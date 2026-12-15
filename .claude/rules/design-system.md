@@ -212,7 +212,7 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Link | `.ui-btn.link` | | | `.tv-lnk` | |
 | Well | `.ui-well` | | | `.cp-seg` `.cp-tabs` `.fx-track` | tint (a mode or tool in hand, in the blue tint), dense (24, a row's action bar, 20 items) |
 | Well item | `.ui-well-item` | | | `.cp-segtab` `.mode-btn` `.cp-iconbtn` `.fx-dir` | a fog cloud and Enemy / Ally keep their domain colours |
-| Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
+| Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.rf-sky` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
 | Field | `.ui-field` | | | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `#mat-pick` `#fxp-mat` `.mt-btn` | pick (a field you pick from), large (36, the search), title (a note's name), off; a `select`; `.ui-unit` is a prefix or unit inside |
 | Number stepper | `.ui-stepper` | | | `.cp-stepper` `.dk-stepper` | |
 | Menu | `.ui-menu` | | | `.sm-menu` `#tb-dd` `.cb-menu` `.bs-pop` `#mat-pal` `.rp-mt-dd` `.ne-pop` | flush (a head and foot edge to edge), tint (the pick in the blue tint with a blue name, no check column) |

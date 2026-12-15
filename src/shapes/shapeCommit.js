@@ -213,7 +213,12 @@ function _planRooms(list, out, rooms, mode) {
     r.base.pieceOf = uid;
     if (to.mode !== undefined) r.base.mode = to.mode;
     if (to.material !== undefined) r.base.material = to.material;   // an effect is one material
-    for (const m of r.mine) { m.mode = r.base.mode; if (r.base.material !== undefined) m.material = r.base.material; }
+    if (to.mode !== undefined) setRoomSky(r.base, to.sky);           // a room is under one sky
+    for (const m of r.mine) {
+      m.mode = r.base.mode;
+      if (r.base.material !== undefined) m.material = r.base.material;
+      if (r.base.mode !== undefined) setRoomSky(m, r.base.sky);
+    }
     if (was) for (const x of out) if (x.pieceOf === was) x.pieceOf = uid;
   }
   const kept = new Set(out);

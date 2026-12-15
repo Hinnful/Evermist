@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 359."
+description: "Open work only. 6 open items; IDs run to 359."
 metadata: 
   node_type: memory
   type: project
@@ -104,14 +104,6 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 **Upkeep · Play**
 
 ---
-
-### 357. Weather in a room under the open sky
-Filed 2026-12-14, from the DM. Weather never falls inside a room, so a garden, a yard or a street drawn as a room stays
-dry under snow. A room gets a switch that lets the weather fall in it. **Reverses** "Weather is six presets and a shader,
-under the fog, never in a room" (2026-11-04, docs/decisions/rendering-and-fog.md), which refused an Indoors switch; the
-Player's room mask carries geometry only today, so it needs the flag too. **Needs a board**: where the switch sits on
-the room.
-**Play · Player**
 
 ### 358. Pathfinder 2e beside D&D 5e
 Filed 2026-12-14, from the DM. Everything that reads rules knows only D&D 5e today: the bestiary and its stat block

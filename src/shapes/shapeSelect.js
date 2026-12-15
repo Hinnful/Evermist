@@ -553,6 +553,21 @@ function setPolygonsMode(ids, mode) {
   scheduleAutoSync(true);
 }
 
+// Several picked rooms go under the open sky, or out of it, in one undo step, every piece of each. The weather
+// mask follows on its own (weatherRoomsKey reads `sky`).
+function setPolygonsSky(ids, on) {
+  if (placeMode !== 'rooms') return;
+  const all = roomRecordIds(polygons, ids);
+  const change = polygons.filter(p => all.indexOf(p.id) >= 0 && !!p.sky !== !!on);
+  if (!change.length) return;
+  pushUndo();
+  for (const p of change) setRoomSky(p, on);
+  drawCursor(null, null);
+  scheduleRender();
+  scheduleAutoSave();
+  scheduleAutoSync(true);
+}
+
 // Every picked room takes the main's next fog, in one undo step.
 function toggleSelectedPolygon() {
   if (placeMode !== 'rooms') return;

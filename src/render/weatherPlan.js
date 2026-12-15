@@ -84,7 +84,7 @@ function weatherGustAt(g, k) {
   return { a: Math.sin(Math.PI * k), x: g.x + WEATHER_WIND_DIR[0] * k * 0.9, y: g.y + WEATHER_WIND_DIR[1] * k * 0.9 };
 }
 
-// A cheap stand-in for "the rooms changed": the count and a rolling hash of every outline number.
+// A cheap stand-in for "the rooms changed": the count and a rolling hash of every outline number and open-sky flag.
 // The mask is rebuilt only when this differs.
 function weatherRoomsKey(polygons) {
   let h = 0, n = 0;
@@ -97,6 +97,7 @@ function weatherRoomsKey(polygons) {
     mix(p.cornerRadius);
     for (const r of p.cornerRadii || []) mix(r == null ? -2 : r);
     for (const hd of p.handles || []) if (hd) { mix(hd.ix); mix(hd.iy); mix(hd.ox); mix(hd.oy); }
+    mix(p.sky ? 1 : 0);
   }
   return n + ':' + h;
 }

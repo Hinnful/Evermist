@@ -148,6 +148,7 @@ function mcpSeeRead(i) {
   const polys = i.polygons || [];
   const rooms = _MSP.roomHeads(polys).map((p, k) => {
     const room = { index: k + 1, name: p.name || null, notes: p.desc || '', fog: mcpSeeFog(p.mode), ...shape(p) };
+    if (p.sky) room.sky = true;   // open sky: weather falls in it
     const more = pieces(polys, p);
     if (more.length) room.pieces = more.map(shape);
     return room;

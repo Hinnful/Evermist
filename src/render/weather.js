@@ -82,7 +82,7 @@ function _wxEmptyMask() {
   return c;
 }
 
-// DM only. Every polygon of the scene, whatever its fog mode, at the fog stencil's scale, drawn
+// DM only. Every polygon of the scene but the open-sky ones, whatever its fog mode, at the fog stencil's scale, drawn
 // through the same rounded path the fog uses so a rounded or holed room matches.
 function _wxRefreshMask(now) {
   if (now < _wxMaskCheckAt) return;
@@ -104,14 +104,18 @@ function _wxPaintRooms(cvs, rooms) {
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.fillStyle = '#fff';
   const scale = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
-  for (const p of rooms) {
+  // In fog order, index 0 last, so the front room wins: an open-sky room erases what lies under it.
+  for (let i = rooms.length - 1; i >= 0; i--) {
+    const p = rooms[i];
     if (!p.vertices || p.vertices.length < 3) continue;
+    ctx.globalCompositeOperation = p.sky ? 'destination-out' : 'source-over';
     const cr = (p.cornerRadius || 0) / FOG_SCALE;
     const pv = p.cornerRadii ? p.cornerRadii.map(r => (r != null ? r : (p.cornerRadius || 0)) / FOG_SCALE) : null;
     ctx.beginPath();
     buildRoundedPolyPath(ctx, scale(p.vertices), cr, pv, polyHoleRings(p).map(scale), scaleHandles(p.handles, 1 / FOG_SCALE));
     ctx.fill();
   }
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 // The rooms as the TV last got them (a delivery or Send). A cloned copy: a drag edits the live outlines in place.

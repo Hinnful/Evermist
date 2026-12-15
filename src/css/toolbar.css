@@ -196,6 +196,7 @@
     border-radius: var(--panel-radius); background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow);
   }
   #room-fog .tb-mdiv { display: block; margin: -6px 8px; }
+  #room-fog .rf-door { margin-right: 2px; }   /* the door and the open sky: two bare buttons, as the bar's whole-map clouds */
   body.player-mode #room-fog, body.world #room-fog, body.players-view #room-fog { display: none !important; }
   /* A picked effect's popup: its material and size fields at the row's 8px gap. By hand greys the size, and a
      light's material opens nothing. */

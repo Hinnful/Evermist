@@ -121,12 +121,15 @@ function toggleRoomPick(list, mainId, extraIds, id) {
   return hit !== undefined ? extraIds.filter(x => x !== hit) : extraIds.concat(id);
 }
 
+// A room's open sky: `sky: true` when on, ABSENT when off, so an untouched room saves as before.
+function setRoomSky(rec, on) { if (on) rec.sky = true; else delete rec.sky; }
+
 // True when `s` belongs to a room one of `ids` picks.
 function roomInPick(list, ids, s) { return ids.some(id => sameRoom(list, s, list.find(x => x.id === id))); }
 
 // A map's rooms as they load, edited in place. One pass, read by the open map's load and by Claude's read of a stored
 // map alike: a link to a missing room, a piece or itself is dropped; a room's pieces take the most hidden fog among them
-// and an effect's pieces its head's material;
+// and the head's open sky, and an effect's pieces its head's material;
 // a piece's own non-empty notes move below the room's.
 function reconcileRoomPieces(list) {
   if (!Array.isArray(list)) return list;
@@ -142,6 +145,7 @@ function reconcileRoomPieces(list) {
     if (typeof h.mode === 'string') {
       const mode = _RP.mostHiddenMode([h, ...pieces].map(p => p.mode));
       for (const p of [h, ...pieces]) p.mode = mode;
+      for (const p of pieces) setRoomSky(p, h.sky);   // a room is under one sky: the head's
     }
     if (typeof h.material === 'string') for (const p of pieces) p.material = h.material;   // an effect is one material
     for (const p of pieces) {
@@ -236,6 +240,6 @@ function pickedRoomIds() {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     isPiece, isLivePiece, roomGroups, roomHeadOf, roomHeadById, piecesOf, roomHeads, largestPiece, roomPickRecords, roomRecordIds,
-    sameRoom, onePickPerRoom, toggleRoomPick, roomInPick, ensureRoomUid, renewRoomUids, reconcileRoomPieces, succeedRoomHead, dissolveRoom, pickedBooleanPlan,
+    sameRoom, onePickPerRoom, toggleRoomPick, roomInPick, ensureRoomUid, renewRoomUids, reconcileRoomPieces, setRoomSky, succeedRoomHead, dissolveRoom, pickedBooleanPlan,
   };
 }

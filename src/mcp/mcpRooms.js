@@ -64,19 +64,20 @@ async function _mcpCreateRoom(args0) {
     const id = d.nextPolygonId++;
     const room = mcpRoomNew(id, out.verts, args.room, args.notes, mode, t('Room {n}', { n: id }));
     if (out.holes && out.holes.length) room.holes = out.holes;
+    if (args.sky === true) room.sky = true;
     const at = mcpRoomInsert(d.polygons, room, (await _mcpRoomsGrid(s)).cellSize);
     const shifted = at < roomHeads(d.polygons).length ? ' Every room after it now has an index one higher.' : '';
     const plan = fromPlan ? ' It follows the floor plan\'s walls: ' + out.verts.length + ' corners' + (out.holes.length ? ', ' + out.holes.length + ' hole' + (out.holes.length === 1 ? '' : 's') : '') + '.'
       + (out.closed ? ' The ' + out.closed + ' closing line' + (out.closed === 1 ? ' stays' : 's stay') + ' on the map\'s floor plan, so the next room from a point needs only its own.' : '') : '';
     return { label: 'drew the room "' + room.name + '"',
-      text: 'Drew the room "' + room.name + '" (' + mcpSeeFog(mode) + ', index ' + at + ').' + plan + shifted };
+      text: 'Drew the room "' + room.name + '" (' + mcpSeeFog(mode) + (room.sky ? ', open sky' : '') + ', index ' + at + ').' + plan + shifted };
   }, fromPlan ? ['rooms', 'plan'] : ['rooms']);
   if (nt.say && !r.isError) r.text += nt.say;
   return r;
 }
 
 async function _mcpEditRoom(args0) {
-  if (args0.newName === undefined && args0.notes === undefined && args0.outline === undefined) return _mcpNo('Nothing to change: give newName, notes or outline.');
+  if (args0.newName === undefined && args0.notes === undefined && args0.outline === undefined && args0.sky === undefined) return _mcpNo('Nothing to change: give newName, notes, outline or sky.');
   const nt = await _mcpRoomNotes(args0);
   if (nt.no) return nt.no;
   const args = nt.args;
@@ -95,6 +96,7 @@ async function _mcpEditRoom(args0) {
     }
     if (args.notes !== undefined) { room.desc = sanitizeRoomDesc(args.notes); done.push('notes'); }
     if (args.newName !== undefined) { room.name = sanitizeRoomName(args.newName, room.name); done.push('name'); }
+    if (args.sky !== undefined) { mcpRoomSky(d.polygons, room, args.sky === true); done.push('open sky (' + (args.sky === true ? 'on' : 'off') + ')'); }
     const now = room.name !== old ? ' It is now called "' + room.name + '".' : '';
     return { label: 'changed the room "' + old + '"',
       text: 'Changed the ' + done.join(', ') + ' of the room "' + old + '".' + now + _mcpDoorsGone(lost) };
