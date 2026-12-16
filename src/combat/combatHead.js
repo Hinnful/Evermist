@@ -42,14 +42,19 @@ function cbCleanUp() {
 
 // ── The search: a bestiary monster, or a new creature by the typed name, added as an enemy above the Defeated line ──
 
+// The open fight's own system's monsters only: a creature of the other system never joins it.
+function _cbSearchHits(q) {
+  return combatSearchBlocks(gsBlocksOf(cbState.blocks, gameSystemOfOpenFight()), q).slice(0, 8).map(b => ({ label: b.name, src: b.source || '', entry: b }));
+}
+
 function _cbSearch(input, addFirst) {
   const q = input.value.trim();
   if (!q) { _cbSuggestClose(); return; }
-  const items = combatSearchBlocks(cbState.blocks, q).slice(0, 8).map(b => ({ label: b.name, src: b.source || '', entry: b }));
+  const items = _cbSearchHits(q);
   items.push({ label: t('New creature'), src: q, isNew: true });
   const pick = i => {
     const it = items[i], r = { id: cbState.nextId++, init: '', name: '', hp: '', ac: '', conds: [], side: 'enemy', sbChanged: false };
-    if (it.isNew) r.name = q; else combatPickInto(r, it.entry, cbState.rows);
+    if (it.isNew) { r.name = q; cbRowBlock(r); } else combatPickInto(r, it.entry, cbState.rows);
     const before = cbState.rows.length;
     cbState.rows.splice(combatAddIndex(cbState.rows), 0, r);
     input.value = '';
@@ -95,7 +100,7 @@ function _cbSuggestOpen(input, items, at, pick) {
 // A row's Name field: a pick replaces the row with a fresh copy of the entry, dropping whatever the row held.
 function _cbSuggest(input, row) {
   const q = input.value.trim();
-  const items = q ? combatSearchBlocks(cbState.blocks, q).slice(0, 8).map(b => ({ label: b.name, src: b.source || '', entry: b })) : [];
+  const items = q ? _cbSearchHits(q) : [];
   if (!items.length) { _cbSuggestClose(); return; }
   // Enter picks only once the DM moves onto one, unless a pick wipes nothing.
   _cbSuggestOpen(input, items, combatRowIsFresh(row) ? 0 : -1, i => {

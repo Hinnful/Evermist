@@ -70,8 +70,9 @@ function cbFootRefresh() {
   if (!r) _cbPick = null;
   foot.classList.toggle('picking', !!r);
   document.getElementById('cb-fpick').innerHTML = r ? _cbFootPickHtml(r) : '';
-  const xp = diffFightXp(cbState.rows), word = diffWord(xp, _cbParty);
-  document.getElementById('cb-fxp').innerHTML = (word ? `<span class="w">${_cbEsc(t(word))}</span>` : '') +
+  // D&D's difficulty only: a Pathfinder fight shows none until it has its own.
+  const xp = diffFightXp(cbState.rows), word = diffWord(xp, _cbParty), dnd = gameSystemOfOpenFight() === GS_DND;
+  document.getElementById('cb-fxp').innerHTML = !dnd ? '' : (word ? `<span class="w">${_cbEsc(t(word))}</span>` : '') +
     `<span class="n">${_cbEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
 }
 

@@ -7,6 +7,7 @@ const MG = (typeof module !== 'undefined' && module.exports)
   ? Object.assign({}, require('../fog/fogGeometry.js'), require('../shapes/presetGeometry.js'), require('./mcpPlan.js'),
     require('../render/effectMaterials.js'))
   : { circleVertices, presetRings, presetWidth, presetSizeOk, presetMaxFt, PRESET_MIN, GRID_FT, mcpCleanHex, EFFECT_MATERIALS };
+const MG_SYS = (typeof module !== 'undefined' && module.exports) ? require('../ui/effectPickerPlan.js') : { FXP_SYSTEM_NAMES };
 // The Russian dictionary, so a material named in Russian is found too.
 const MG_RU = (typeof module !== 'undefined' && module.exports) ? require('../i18n/ru.js').RU : RU;
 
@@ -142,8 +143,10 @@ function mcpFxMaterial(raw) {
   if (m === 'light') return { error: 'Light is a light, not an effect: use create_light.' };
   // The DM's name for a material (its label, in English or Russian, or a name it had before) names it as much as its key.
   const named = l => l.toLowerCase() === m || String(MG_RU[l] || '').toLowerCase() === m;
+  // Every game system's name for it too: Pathfinder's Void is Necrotic.
+  const systems = Object.values(MG_SYS.FXP_SYSTEM_NAMES);
   const key = Object.keys(MG.EFFECT_MATERIALS).find(k => k === m || named(MG.EFFECT_MATERIALS[k].label) ||
-    (MG.EFFECT_MATERIALS[k].aka || []).some(named));
+    (MG.EFFECT_MATERIALS[k].aka || []).some(named) || systems.some(names => !!names[k] && named(names[k])));
   if (key) return { material: key };
   return { error: 'material must be one of ' + Object.keys(MG.EFFECT_MATERIALS).map(mcpFxName).join(', ') + '.' };
 }

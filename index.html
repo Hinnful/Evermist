@@ -621,6 +621,13 @@
         <!-- The campaign's own storage: the backdrop (worldBackground.js), the backup (worldBackup.js), the Trash (trashPanel.js). -->
         <div class="cp-group" id="wm-bg-group">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Campaign</span></div>
+          <!-- The rules the Bestiary, a new fight and the effect names follow (gameSystem.js). -->
+          <div class="dk-blk"><span class="ui-sub dk-sub">Game system</span>
+            <div id="sm-system" class="ui-well cp-tabs" data-no-i18n>
+              <button class="ui-well-item cp-segtab" data-system="dnd"><span>D&amp;D 5e</span></button>
+              <button class="ui-well-item cp-segtab" data-system="pf2"><span>Pathfinder 2e</span></button>
+            </div>
+          </div>
           <div class="dk-blk"><span class="ui-sub dk-sub">Shrink big maps</span>
             <div id="sm-compress" class="ui-well cp-tabs" title="Animated maps bigger than the size picked here are re-encoded to fit it on import, and your pictures are shrunk to it. Improves performance on low-end machines.">
               <button class="ui-well-item cp-segtab" data-size="0"><span>Off</span></button>
@@ -1203,6 +1210,7 @@
 <script src="src/ui/soundList.js"></script>
 <script src="src/ui/soundboard.js"></script>
 <script src="src/combat/combatPlan.js"></script>
+<script src="src/combat/gameSystemPlan.js"></script>
 <script src="src/combat/initiativePlan.js"></script>
 <script src="src/combat/fightPlan.js"></script>
 <script src="src/combat/multiattack.js"></script>
@@ -1220,6 +1228,7 @@
 <script src="src/combat/bestiaryCopy.js"></script>
 <script src="src/combat/bestiaryWindow.js"></script>
 <script src="src/combat/bestiaryWidths.js"></script>
+<script src="src/combat/gameSystem.js"></script>
 <script src="src/combat/bestiary.js"></script>
 <script src="src/combat/combatTracker.js"></script>
 <script src="src/combat/combatRows.js"></script>

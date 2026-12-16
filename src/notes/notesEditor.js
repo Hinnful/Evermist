@@ -199,7 +199,7 @@ function _nePickPaint() {
 function _neCreate(kind, name) {
   let made = null;
   if (kind === 'monster') {
-    const b = cbNewBlock(combatUniqueName(cbState.blocks, name, ''));
+    const b = cbNewBlock(combatUniqueName(cbState.blocks, name, '', gameSystemNow()));
     b.listed = true;
     cbSave();
     made = { name: b.name, kind: 'monster', id: mxMonsterUid(b) };

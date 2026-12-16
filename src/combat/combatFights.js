@@ -75,6 +75,13 @@ function _cfRow(f, tv) {
   row.innerHTML = '<span class="nm lib-name"></span>';
   row.firstChild.textContent = _cfName(f);
   if (f.id === tv) row.appendChild(_cfTvMark());
+  // A fight of the system not picked in Settings names its own, as the row's meta.
+  if (gsOf(f) !== gameSystemNow()) {
+    const mt = document.createElement('span');
+    mt.className = 'mt cf-sys';
+    mt.textContent = gsLabel(gsOf(f));
+    row.appendChild(mt);
+  }
   row.append(libMoreBtn());
   return row;
 }
@@ -176,7 +183,7 @@ function _cfNew() {
   const was = cbState.openId;
   bcClose();
   _cfSetQuery('');
-  combatAddFight(cbState, combatFightId);
+  combatAddFight(cbState, combatFightId, gameSystemNow());
   _cfPut(libPlaceAfter(_cfLib(), was, cbState.openId));
   cbSave();
   cbRender();
@@ -201,7 +208,7 @@ async function _cfDelete(ids) {
   const L = _cfLib(), fights = ids.map(id => cbState.fights.find(f => f.id === id)).filter(Boolean);
   const items = fights.map(f => {
     const at = libWhere(L, f.id), layout = at && { group: at.group, name: at.group != null ? L.groups[at.group].name : null, index: at.index };
-    return { kind: 'fight', key: f.id, name: _cfName(f), rec: Object.assign({ id: f.id, name: f.name, rows: combatFightRows(cbState, f) }, layout ? { layout } : {}),
+    return { kind: 'fight', key: f.id, name: _cfName(f), rec: Object.assign({ id: f.id, name: f.name, rows: combatFightRows(cbState, f) }, gsOf(f) === GS_PF2 ? { system: GS_PF2 } : {}, layout ? { layout } : {}),
       place: cbState.fights.indexOf(f) };
   });
   if (!items.length) return;
@@ -211,7 +218,7 @@ async function _cfDelete(ids) {
   for (const f of fights) {
     if (!cbState.fights.some(x => x.id === f.id)) continue;
     if (f.id === cbState.openId) bcClose();
-    combatDeleteFight(cbState, f.id, combatFightId);
+    combatDeleteFight(cbState, f.id, combatFightId, gameSystemNow());
   }
   cbSave();
   cbRender();

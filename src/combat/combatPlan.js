@@ -89,9 +89,11 @@ function combatJoinBig(n, note) {
   return b[0] === '(' ? `${a} ${b}` : `${a} (${b})`;
 }
 
-// Two entries may share a name when their sources differ; a third with the same pair is "Goblin (1)".
-function combatUniqueName(blocks, name, source) {
-  const taken = new Set(Object.values(blocks).filter(b => (b.source || '') === (source || '')).map(b => b.name));
+// Two entries may share a name when their sources or game systems differ; a third with the same pair is "Goblin (1)".
+// `system` is 'pf2' or anything else for D&D, as a record's own `system` key reads.
+function combatUniqueName(blocks, name, source, system) {
+  const sys = s => (s === 'pf2' ? 'pf2' : 'dnd');
+  const taken = new Set(Object.values(blocks).filter(b => (b.source || '') === (source || '') && sys(b.system) === sys(system)).map(b => b.name));
   if (!taken.has(name)) return name;
   let n = 1;
   while (taken.has(`${name} (${n})`)) n++;
@@ -121,7 +123,7 @@ function combatMintUid() {
 function combatAddEntry(blocks, b) {
   const id = combatNextBlockId(blocks);
   const e = Object.assign(combatSnapshot(b), { id, uid: combatMintUid() });
-  e.name = combatUniqueName(blocks, e.name, e.source);
+  e.name = combatUniqueName(blocks, e.name, e.source, e.system);
   blocks[id] = e;
   return e;
 }
@@ -161,6 +163,7 @@ function combatRowIsFresh(row) {
   if (!row.sbChanged) return true;
   if (!row.sb) return false;
   const blank = combatSnapshot(combatBlankBlock('', row.sb.name));
+  if (row.sb.system !== undefined) blank.system = row.sb.system;   // a Pathfinder fight's own blank copy
   const keys = new Set([...Object.keys(blank), ...Object.keys(row.sb)]);
   return [...keys].every(k => JSON.stringify(row.sb[k]) === JSON.stringify(blank[k]));
 }

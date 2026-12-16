@@ -30,6 +30,13 @@ function _mcpFightGroup(id, group) {
   return { was };
 }
 
+// A tool's `system`: 'dnd' or 'pf2', else the one the DM picked in Settings. Null for a word that is neither.
+function _mcpSystem(raw) {
+  if (raw === undefined || raw === null || raw === '') return gameSystemNow();
+  return raw === GS_DND || raw === GS_PF2 ? raw : null;
+}
+const _MCP_SYSTEM_BAD = 'system is "dnd" (D&D 5e) or "pf2" (Pathfinder 2e).';
+
 const _mcpMissing = missing => missing.map(x => x.name + (x.suggest && x.suggest.length ? ' (the bestiary has: ' + x.suggest.join(', ') + ')' : ''));
 
 function _mcpOpenRefuse(fight, what) {
@@ -49,11 +56,14 @@ function _mcpFightKeep(fight, left) {
 
 function _mcpCreateFight(args) {
   const name = String(args.name || '').trim() || 'New fight';
-  const built = mcpFightRows(cbState.blocks, args.monsters, cbState.nextId);
-  const left = built.missing.length ? ' Left out, not in the bestiary: ' + _mcpMissing(built.missing).join('; ') + '.' : '';
-  if (!built.rows.length) return _mcpNo('No fight was created: none of the monsters is in the bestiary.' + left);
+  const system = _mcpSystem(args.system);
+  if (!system) return _mcpNo(_MCP_SYSTEM_BAD);
+  const built = mcpFightRows(cbState.blocks, args.monsters, cbState.nextId, null, system);
+  const left = (built.missing.length ? ' Left out, not in the bestiary: ' + _mcpMissing(built.missing).join('; ') + '.' : '') +
+    (built.refused.length ? ' Left out: ' + built.refused.join(' ') : '');
+  if (!built.rows.length) return _mcpNo('No fight was created: none of the monsters is a ' + gsLabel(system) + ' creature in the bestiary.' + left);
   if (args.group !== undefined && typeof args.group !== 'string') return _mcpNo('A group is a name, or "" for no group.');
-  const fight = { id: combatFightId(), name, rows: built.rows };
+  const fight = gsStamp({ id: combatFightId(), name, rows: built.rows }, system);
   cbState.nextId = built.nextId;
   cbState.fights.push(fight);
   _mcpFightGroup(fight.id, args.group);
@@ -65,14 +75,14 @@ function _mcpCreateFight(args) {
     _mcpFightKeep(fight, made);
     cbState.fights = cbState.fights.filter(f => f.id !== fight.id);
     _mcpFightsShown();
-  }, 'Created the fight "' + name + '" with ' + built.rows.length + ' rows' + (args.group ? ' in the group "' + mcpFightGroup(cbFightsLayout(), fight.id) + '"' : '') + '.' + left);
+  }, 'Created the ' + gsLabel(system) + ' fight "' + name + '" with ' + built.rows.length + ' rows' + (args.group ? ' in the group "' + mcpFightGroup(cbFightsLayout(), fight.id) + '"' : '') + '.' + left);
 }
 
 function _mcpReadFight(args) {
   const found = _mcpFight(args.name);
   if (found.error) return _mcpNo(found.error);
   const f = found.fight;
-  return _mcpOk({ name: f.name, group: mcpFightGroup(cbFightsLayout(), f.id), openAtTheTable: f.id === cbState.openId,
+  return _mcpOk({ name: f.name, system: gsOf(f), group: mcpFightGroup(cbFightsLayout(), f.id), openAtTheTable: f.id === cbState.openId,
     monsters: combatFightRows(cbState, f).map(mcpFightRowRead) });
 }
 
@@ -91,7 +101,7 @@ function _mcpEditFight(args) {
   if (args.group !== undefined && typeof args.group !== 'string') return _mcpNo('A group is a name, or "" for no group.');
   if (_mcpOnlyGroup(args)) return _mcpMoveFight(f, args.group);
   if (args.group !== undefined) return _mcpEditAndMove(f, args);
-  const edit = mcpEditRows(cbState.blocks, open ? cbState.rows : (f.rows || []), args, cbState.nextId);
+  const edit = mcpEditRows(cbState.blocks, open ? cbState.rows : (f.rows || []), args, cbState.nextId, gsOf(f));
   if (open) return _mcpEditOpen(f, edit, newName);
   const details = mcpRowEdits(edit.rows, args.rows);
   edit.rows = details.rows;
@@ -160,9 +170,9 @@ async function _mcpDeleteFight(args) {
   if (f.id === initiativeTvFight()) return _mcpNo('Not done: "' + f.name + '" is the fight running on the TV, and only the DM ends it. Ask the DM to end the fight first.');
   if (args.confirmed !== true) return _mcpOk(mcpWouldDelete('fight', { name: f.name, rows: (f.rows || []).length }));
   const rows = f.rows || [];
-  const [id] = await sceneTrash.putItems([{ kind: 'fight', key: f.id, name: combatFightLabel(f.name, t), rec: { id: f.id, name: f.name, rows },
+  const [id] = await sceneTrash.putItems([{ kind: 'fight', key: f.id, name: combatFightLabel(f.name, t), rec: gsStamp({ id: f.id, name: f.name, rows }, gsOf(f)),
     place: cbState.fights.indexOf(f) }], Date.now());
-  combatDeleteFight(cbState, f.id, combatFightId);
+  combatDeleteFight(cbState, f.id, combatFightId, gameSystemNow());
   _mcpFightsShown();
   return mcpDone('deleted the fight "' + f.name + '"', () => _mcpFromTrash(id, f.name),
     'Deleted the fight "' + f.name + '" with its ' + rows.length + ' rows. It is in the Trash for 30 days.');
@@ -176,9 +186,12 @@ async function _mcpFromTrash(id, name) {
   if (!here) throw new Error('Not undone: "' + name + '" is no longer in the Trash.');
 }
 
+// The picked game system's monsters, unless Claude asks for the other's.
 function _mcpBestiary(args) {
-  const hits = combatSearchBlocks(cbState.blocks, args.query || '');
-  return _mcpOk({ total: hits.length, monsters: hits.slice(0, 60).map(b => ({ name: b.name, cr: b.cr || null, source: b.source || null })) });
+  const system = _mcpSystem(args.system);
+  if (!system) return _mcpNo(_MCP_SYSTEM_BAD);
+  const hits = combatSearchBlocks(gsBlocksOf(cbState.blocks, system), args.query || '');
+  return _mcpOk({ system, total: hits.length, monsters: hits.slice(0, 60).map(b => ({ name: b.name, system: gsOf(b), cr: b.cr || null, source: b.source || null })) });
 }
 
 // Only a group named: the fight's rows are not touched, so the open fight may move too.

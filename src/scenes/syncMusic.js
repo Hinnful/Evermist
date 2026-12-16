@@ -235,6 +235,7 @@ async function syncLayoutAdopt(r, ctx) {
     [LIB_PICTURES_KEY]: [cleanPicturesLayout, theirs => picturesLayoutAdopt(theirs)],
     [LIB_FIGHTS_KEY]: [cleanFightsLayout, theirs => fightsLayoutAdopt(theirs)],
     [PARTY_KEY]: [cleanParty, theirs => cbPartyAdopt(theirs)],
+    [GAME_SYSTEM_KEY]: [gsCleanSetting, theirs => gameSystemAdopt(theirs)],
   }[lsKey];
   if (!kind) return { skipped: 'kind' };
   const clean = kind[0];

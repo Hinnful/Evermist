@@ -81,6 +81,12 @@ describe('the bestiary', () => {
     blocks.b2 = Object.assign(combatBlankBlock('b2', 'Goblin (1)'), { source: 'dnd.su' });
     assert.equal(combatUniqueName(blocks, 'Goblin', 'dnd.su'), 'Goblin (2)');
   });
+  it('lets a name repeat in the other game system, and numbers it in its own', () => {
+    const blocks = { b1: goblin, b2: Object.assign(combatBlankBlock('b2', 'Goblin'), { source: 'dnd.su', system: 'pf2' }) };
+    assert.equal(combatUniqueName({ b1: goblin }, 'Goblin', 'dnd.su', 'pf2'), 'Goblin');
+    assert.equal(combatUniqueName(blocks, 'Goblin', 'dnd.su', 'pf2'), 'Goblin (1)');
+    assert.equal(combatAddEntry({ b1: goblin }, Object.assign({}, goblin, { system: 'pf2' })).name, 'Goblin');
+  });
   it('adds an entry under a fresh id and a name that does not clash', () => {
     const blocks = { b1: goblin };
     const e = combatAddEntry(blocks, goblin);

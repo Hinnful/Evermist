@@ -75,8 +75,11 @@ function refreshFxShapeWell() {
   btn.innerHTML = document.getElementById('btn-' + effectsShape).querySelector('svg').outerHTML;
 }
 
-// A material's name as the row and a popup show it: its `say` entry in the dictionary, else its label.
+// A material's name as the row and a popup show it: the picked game system's name, else its `say` entry in the
+// dictionary, else its label.
 function effectsMaterialName(m) {
+  const alt = fxSystemName(m, gameSystemNow());
+  if (alt) return t(alt);
   const r = effectPickable(m), key = r.say || r.label, s = t(key);
   return s === key ? t(r.label) : s;
 }
@@ -151,7 +154,7 @@ function _renderPalette() {
   const grid = pal.querySelector('#mat-grid');
   grid.innerHTML = '';
   const picked = pal.dataset.on || currentMaterial;
-  for (const c of fxPickerCells(_matTab, q, _fxpName)) {
+  for (const c of fxPickerCells(_matTab, q, _fxpName, gameSystemNow())) {
     let el;
     if (c.kind === 'row') {
       const e = c.entry;
@@ -159,6 +162,13 @@ function _renderPalette() {
         attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
         icon: '<span class="ui-ic" style="color:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
           (e.material ? effectGlyph(e.material) : e.glyph) + '</span>' });
+      // While searching, an effect the other game system names differently shows that name after its own.
+      if (q && e.other && _fxpName(e.other) !== _fxpName(e)) {
+        const alt = document.createElement('span');
+        alt.className = 'mt-alt';
+        alt.textContent = _fxpName(e.other);
+        el.querySelector('.nm').append(' ', alt);
+      }
       if (e.material === 'light' && pal.dataset.nolight) { el.disabled = true; el.title = t('An effect of several pieces cannot become a light'); }
       else if (e.material) {
         el.onclick = () => {

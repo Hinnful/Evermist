@@ -9,6 +9,9 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ## The fight table
 
+### Game system is one app-wide pick in Settings > Campaign · `SETTLED` (2026-12-15, BACKLOG 358)
+The system (D&D 5e or Pathfinder 2e) is picked once in a well like Language's. Rejected: a switch in the Bestiary header and the fight column (it reads as a window filter for an app-wide choice) and a one-time question dialog (every DM would meet it, almost all play D&D). Fights of the other system stay listed, with the system's name at the row's right; hiding them was rejected. Two creatures may share a name and source when their systems differ. Rollback: a fight with no system key whose creatures are all Pathfinder reads as Pathfinder, and an empty Pathfinder fight edited in the previous release comes back as D&D (accepted). Effect names follow the pick; Russian terms come from the fan translation of Pathfinder for Foundry (Жизненность, Пустота, Ментальный, Облако пустоты) because the system has no Russian print edition. Claude's bestiary and fight tools take and report the system; add_monster and import_monsters read D&D text only until BACKLOG 360.
+
 ### A mark that ties a mini on the table to its fight row · `REJECTED` (2026-12-13, BACKLOG 333)
 Dropped on product grounds. Tables tell identical minis apart with numbered or coloured rings, paint dots or base labels, and trackers match them by row name; copies already arrive numbered ("Wolf 2") and every name is editable. A mark on the TV beside a mini is a token: it crosses the VTT line and loses the physical-object test, as a ring moves with its mini and a drawn mark needs a drag after every move. Not built: a fight-wide ring number or colour on each enemy row, and ring numbers in the TV turn order. Tokens as a whole were refused on 2026-12-14 (`docs/PRODUCT.md`, "Tokens on the TV").
 

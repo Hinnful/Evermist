@@ -3,8 +3,8 @@
 // empty spot for a new place, a fight built from the bestiary, Claude's history of changes and the guard
 // that keeps it off the TV. No DOM. Tested.
 
-const MP = (typeof module !== 'undefined' && module.exports) ? require('../combat/combatPlan.js')
-  : { combatRowFromEntry, combatSearchBlocks, combatBaseName, combatDuplicateRow, combatAddIndex };
+const MP = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('../combat/combatPlan.js'), require('../combat/gameSystemPlan.js'))
+  : { combatRowFromEntry, combatSearchBlocks, combatBaseName, combatDuplicateRow, combatAddIndex, gsBlocksOf, gsOf, gsLabel };
 
 const MCP_PLACE_W = 360, MCP_PLACE_H = 260, MCP_GAP = 60;
 const MCP_MAX_COUNT = 20;
@@ -97,24 +97,29 @@ function mcpSuggest(blocks, name) {
 }
 
 // A fight's rows from [{ name, count, side }], each row as the fight table builds one from a pick. Ids start at `nextId`.
-function mcpFightRows(blocks, monsters, nextId, existing) {
-  const rows = [], missing = [], have = existing || [];
+// With a game `system`, names match only that system's monsters; one found only in the other system is refused with
+// the reason, in `refused`.
+function mcpFightRows(blocks, monsters, nextId, existing, system) {
+  const rows = [], missing = [], refused = [], have = existing || [];
+  const own = system ? MP.gsBlocksOf(blocks, system) : blocks;
   let id = nextId;
   for (const m of Array.isArray(monsters) ? monsters : []) {
-    const entry = mcpMatchMonster(blocks, m && m.name);
-    if (!entry) { missing.push({ name: String((m && m.name) || ''), suggest: mcpSuggest(blocks, m && m.name) }); continue; }
+    const entry = mcpMatchMonster(own, m && m.name);
+    const elsewhere = !entry && system && mcpMatchMonster(blocks, m && m.name);
+    if (elsewhere) { refused.push(elsewhere.name + ' is a ' + MP.gsLabel(MP.gsOf(elsewhere)) + ' creature; this fight is ' + MP.gsLabel(system) + '.'); continue; }
+    if (!entry) { missing.push({ name: String((m && m.name) || ''), suggest: mcpSuggest(own, m && m.name) }); continue; }
     const n = Math.max(1, Math.min(MCP_MAX_COUNT, Math.floor(Number(m.count) || 1)));
     const side = m.side === 'ally' ? 'ally' : 'enemy';
     for (let i = 0; i < n; i++) rows.push(Object.assign({ id: id++, init: '', side }, MP.combatRowFromEntry(entry, have.concat(rows))));
   }
-  return { rows, missing, nextId: id };
+  return { rows, missing, refused, nextId: id };
 }
 
 // A fight's rows after the edits in `ops`, in this order: remove [{ name, count }] (the last copies; all when no
 // count), counts [{ name, count }] (a monster's copies made to that many), sides [{ name, side }], then add
-// [{ name, count, side }] from the bestiary. A monster is named without its number: "Goblin" for "Goblin 2".
-// Returns { rows, nextId, changed, missing, notes }; `rows` passed in are not touched.
-function mcpEditRows(blocks, rows, ops, nextId) {
+// [{ name, count, side }] from the bestiary, of the fight's game `system` only. A monster is named without its number:
+// "Goblin" for "Goblin 2". Returns { rows, nextId, changed, missing, notes }; `rows` passed in are not touched.
+function mcpEditRows(blocks, rows, ops, nextId, system) {
   let list = (rows || []).map(r => Object.assign({}, r));
   const out = { missing: [], notes: [], changed: false };
   let id = nextId;
@@ -149,10 +154,11 @@ function mcpEditRows(blocks, rows, ops, nextId) {
     if (!copies(x && x.name).length) out.notes.push('"' + ((x && x.name) || '') + '" is not in the fight.');
     out.changed = hit.length > 0 || out.changed;
   }
-  const built = mcpFightRows(blocks, o.add, id, list);
+  const built = mcpFightRows(blocks, o.add, id, list, system);
   list.splice(MP.combatAddIndex(list), 0, ...built.rows);   // above the Defeated line
   id = built.nextId;
   out.missing = built.missing;
+  out.notes.push(...built.refused);
   out.changed = out.changed || built.rows.length > 0;
   return Object.assign(out, { rows: list, nextId: id });
 }

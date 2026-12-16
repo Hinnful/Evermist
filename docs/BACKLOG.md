@@ -105,18 +105,6 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 358. Pathfinder 2e: the system on each creature and fight
-Filed 2026-12-14, from the DM; scoped 2026-12-15 after research. The base the other Pathfinder items stand on. A
-creature and a fight carry their game system (D&D 5e or Pathfinder 2e) and edition (2014 or 2024; legacy or
-Remaster); data saved before loads as D&D. The DM picks a system once: the Bestiary lists that system's creatures, a new
-fight takes it, and a creature of the other system cannot join a fight. Effect names in the picker follow the system
-(Lightning shows as Electricity, Thunder as Sonic, Radiant as Vitality, Necrotic as Void, Psychic as Mental) and
-search finds both; no new effects. Claude's fight and bestiary tools take the system. Maps, fog, weather, time of day,
-music and pictures are never split by system. PF2 legacy and Remaster are one system: a creature's level, HP, saves,
-Perception and damage match across them, so both join one fight. Changes the line in `docs/PRODUCT.md` that the
-module import and the bestiary read D&D alone. **Needs a design round**: where the DM picks the system.
-**Prep · Play**
-
 ### 360. Pathfinder 2e creatures in the Bestiary
 Filed 2026-12-15, from the DM. A PF2 stat block read from a link (Archives of Nethys, pf2.ru), from pasted text and
 from a PDF book, both editions, into a creature: level, traits, Perception, AC, saves, HP, immunities, weaknesses,

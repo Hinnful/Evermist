@@ -43,7 +43,7 @@ async function cbImportBook(file, onChange) {
   onChange();
   if (!res.ok) messageDialog({ title: 'That book could not be read', message: t(res.error) + ' ' + t('Nothing was added.') });
   else if (!done.found) messageDialog({ title: 'No stat blocks in that book', message: t('Evermist found no stat blocks in {name}, so nothing was added. A scanned book with no text in it cannot be read.', { name: file.name }) });
-  else cbReportImport(done);
+  else { cbReportImport(done); bestiarySaidDnd(done.added.length); }
 }
 
 function cbImportProblems(res) {
@@ -93,17 +93,18 @@ async function _cbReadLink(link) {
 async function _cbImportPump(onChange) {
   if (_cbImportBusy) return;
   _cbImportBusy = true;
-  let item;
+  let item, added = 0;
   while ((item = cbImportQueue.find(q => q.state === 'waiting'))) {
     item.state = 'reading';
     onChange(null);
     const res = await _cbReadLink(item.url);
     // A link removed while it was being read is not wanted any more, even if it worked.
     if (!cbImportQueue.includes(item)) { if (res.ids) { res.ids.forEach(id => delete cbState.blocks[id]); cbSave(); } continue; }
-    if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); }
+    if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); added += res.ids.length; }
     else { item.state = 'failed'; item.why = res.why; onChange(null); }
   }
   _cbImportBusy = false;
+  bestiarySaidDnd(added);
 }
 
 function cbImportLinks(links, onChange) {

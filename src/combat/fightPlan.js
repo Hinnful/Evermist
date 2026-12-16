@@ -3,8 +3,12 @@
 // fightPlan.js — pure kernel for the list of fights: open, add, duplicate, rename, delete, and a
 // backup merged in. No DOM. Unit-tested; see test/fightPlan.test.js.
 
-const FP = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('./combatPlan.js'), require('../scenes/editStamps.js'))
-  : { combatAddEntry, combatSnapshot, combatCleanBlock, combatCleanRow, esCanon, esGoneClean, esGoneNote, esGoneMerge, esGoneTime, esGoneWins, esGoneLift };
+const FP = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('./combatPlan.js'), require('../scenes/editStamps.js'), require('./gameSystemPlan.js'))
+  : { combatAddEntry, combatSnapshot, combatCleanBlock, combatCleanRow, esCanon, esGoneClean, esGoneNote, esGoneMerge, esGoneTime, esGoneWins, esGoneLift,
+    gsStamp, gsFightOf, GS_PF2 };
+
+// A fight's id, name and system, as a record built by hand carries them: a D&D fight has no `system` key.
+const _fpHead = (f, extra) => Object.assign({ id: f.id, name: f.name }, f.system === FP.GS_PF2 ? { system: f.system } : {}, extra);
 
 // ── The list of fights ───────────────────────────────────────────────────────
 // The open fight's rows are `rows` beside the bestiary, the shape saved before there was a list,
@@ -14,13 +18,13 @@ function combatFightId() {
   return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-// A save from before the list, or none at all, is one fight named "Fight" holding what was open.
+// A save from before the list, or none at all, is one fight named "Fight" holding what was open, in the picked `system`.
 // `combatOpenId` is the fight the saved `rows` belong to. When it is another fight, a switch wrote the list and then
 // failed to write `rows`, and the list's own copy of the open fight's rows is the one to take.
-function combatFightsFrom(saved, newId, combatOpenId) {
+function combatFightsFrom(saved, newId, combatOpenId, system) {
   if (!saved || !Array.isArray(saved.fights) || !saved.fights.length) {
     const id = newId();
-    return { openId: id, fights: [{ id, name: 'Fight' }] };
+    return { openId: id, fights: [FP.gsStamp({ id, name: 'Fight' }, system)] };
   }
   const fights = saved.fights.map(f => Object.assign({}, f));
   const open = fights.find(f => f.id === saved.openId) || fights[0], rows = open.rows;
@@ -30,6 +34,18 @@ function combatFightsFrom(saved, newId, combatOpenId) {
 
 function combatFightRows(st, f) {
   return f.id === st.openId ? st.rows : (f.rows || []);
+}
+
+// On load and after a merge: a fight with no `system` key whose creatures are all Pathfinder takes it back, as the
+// previous release's re-save drops a fight's key and keeps its creatures'. Answers how many changed.
+function combatFightSystems(st) {
+  let n = 0;
+  for (const f of st.fights) {
+    if (Object.prototype.hasOwnProperty.call(f, 'system') || FP.gsFightOf(f, combatFightRows(st, f)) !== FP.GS_PF2) continue;
+    f.system = FP.GS_PF2;
+    n++;
+  }
+  return n;
 }
 
 function combatOpenFight(st, id) {
@@ -49,6 +65,14 @@ function _fpLoneEmpty(st) {
 
 // A ready-made fight added and opened. The untouched empty "Fight" of a fresh install gives way to it; a fight the
 // DM named or filled stays.
+// A switch of the game system takes the untouched empty "Fight" of a fresh install with it. Answers whether it moved.
+function combatLoneSystem(st, system) {
+  if (!_fpLoneEmpty(st)) return false;
+  const f = st.fights[0], was = f.system;
+  FP.gsStamp(f, system);
+  return was !== f.system;
+}
+
 function combatTakeFight(st, fight) {
   const empty = _fpLoneEmpty(st) && st.fights[0].id;
   st.fights.push(fight);
@@ -57,8 +81,8 @@ function combatTakeFight(st, fight) {
   return st;
 }
 
-function combatAddFight(st, newId) {
-  const f = { id: newId(), name: 'New fight', rows: [] };
+function combatAddFight(st, newId, system) {
+  const f = FP.gsStamp({ id: newId(), name: 'New fight', rows: [] }, system);
   st.fights.push(f);
   return combatOpenFight(st, f.id);
 }
@@ -67,7 +91,7 @@ function combatDuplicateFight(st, id, newId) {
   const f = st.fights.find(x => x.id === id);
   // A copied fight starts with every spell crystal back.
   const rows = combatFightRows(st, f).map(r => { const c = Object.assign(JSON.parse(JSON.stringify(r)), { id: st.nextId++ }); delete c.spent; return c; });
-  st.fights.splice(st.fights.indexOf(f) + 1, 0, { id: newId(), name: f.name + ' copy', rows });
+  st.fights.splice(st.fights.indexOf(f) + 1, 0, _fpHead({ id: newId(), name: f.name + ' copy', system: f.system }, { rows }));
   return st;
 }
 
@@ -86,13 +110,13 @@ function combatRenameFight(st, id, name, tr) {
   return st;
 }
 
-// Deleting the open fight opens its neighbour; deleting the last one leaves an empty "Fight".
-function combatDeleteFight(st, id, newId) {
+// Deleting the open fight opens its neighbour; deleting the last one leaves an empty "Fight" in the picked `system`.
+function combatDeleteFight(st, id, newId, system) {
   const i = st.fights.findIndex(f => f.id === id);
   if (i < 0) return st;
   const wasOpen = id === st.openId;
   st.fights.splice(i, 1);
-  if (!st.fights.length) st.fights.push({ id: newId(), name: 'Fight', rows: [] });
+  if (!st.fights.length) st.fights.push(FP.gsStamp({ id: newId(), name: 'Fight', rows: [] }, system));
   if (wasOpen) { st.openId = null; combatOpenFight(st, st.fights[Math.min(i, st.fights.length - 1)].id); }
   return st;
 }
@@ -103,7 +127,7 @@ function combatRestoreFight(st, rec, place) {
   if (st.fights.some(f => f.id === rec.id)) return null;
   const rows = Array.isArray(rec.rows) ? rec.rows : [];
   for (const r of rows) if (Number.isFinite(r.id) && r.id >= st.nextId) st.nextId = r.id + 1;
-  const f = { id: rec.id, name: rec.name, rows };
+  const f = _fpHead(rec, { rows });
   st.fights.splice(Math.min(Number.isFinite(place) ? place : st.fights.length, st.fights.length), 0, f);
   return f;
 }
@@ -118,7 +142,7 @@ function combatMergeMoves(cur, next) {
   const uidsNext = uidsOf(next), uidsCur = uidsOf(cur);
   return {
     fights: cur.fights.filter(f => !fightsNext.has(f.id) && gf[f.id])
-      .map(f => ({ rec: { id: f.id, name: f.name, rows: combatFightRows(cur, f) }, place: cur.fights.indexOf(f), at: gf[f.id] })),
+      .map(f => ({ rec: _fpHead(f, { rows: combatFightRows(cur, f) }), place: cur.fights.indexOf(f), at: gf[f.id] })),
     blocks: Object.values(cur.blocks).filter(b => b && b.uid && !uidsNext.has(b.uid) && gb[b.uid]).map(b => ({ rec: b, at: gb[b.uid] })),
     back: { fights: [...fightsNext].filter(id => !fightsCur.has(id)), uids: [...uidsNext].filter(u => !uidsCur.has(u)) },
   };
@@ -188,8 +212,8 @@ function combatStampEdits(st, now, seen) {
 // A backup's bestiary merges in without doubling an entry already here, and its fights join the ones here; a
 // backup from before the list carries one. Rows are renumbered. A monster or fight both hold takes the copy
 // edited later. When neither copy has a time, a differing monster is added as a copy, so no edit is lost, and a
-// differing fight stays as it is here.
-function combatMerge(cur, incoming, newId, now) {
+// differing fight stays as it is here. `system` is the picked one, for the empty fight a deletion of the last leaves.
+function combatMerge(cur, incoming, newId, now, system) {
   const moment = now || Date.now();
   // A deletion in the file removes what here was last edited before it; one made here keeps the file's older copy out.
   const goneHere = { blocks: FP.esGoneClean(cur.edits && cur.edits.goneBlocks), fights: FP.esGoneClean(cur.edits && cur.edits.goneFights) };
@@ -252,14 +276,15 @@ function combatMerge(cur, incoming, newId, now) {
   }
   for (const f of cur.fights) {
     if (!FP.esGoneWins(goneIn.fights, f.id, time('fights', edits, f.id), moment)) continue;
-    combatDeleteFight(st, f.id, newId);
+    combatDeleteFight(st, f.id, newId, system);
     delete edits.fights[f.id];
   }
-  const added = inFights.filter(f => !have.has(f.id) && !FP.esGoneWins(goneHere.fights, f.id, time('fights', incoming.edits, f.id), moment)).map(f => ({ id: f.id, name: f.name, rows: renumber(f.rows) }));
+  const added = inFights.filter(f => !have.has(f.id) && !FP.esGoneWins(goneHere.fights, f.id, time('fights', incoming.edits, f.id), moment)).map(f => _fpHead(f, { rows: renumber(f.rows) }));
   for (const f of added) { const ti = time('fights', incoming.edits, f.id); if (ti > 0) edits.fights[f.id] = { k: combatFightKey(f.name, f.rows), t: ti }; }
   // On a fresh install the one empty fight gives way, so the restore opens on a real fight.
   const lone = _fpLoneEmpty(st);
   st.fights.push(...added);
+  combatFightSystems({ fights: added, openId: null });
   st.nextId = nextId;
   if (lone && added.length) {
     const empty = st.fights[0].id;
@@ -282,8 +307,8 @@ function combatMerge(cur, incoming, newId, now) {
 function combatSavedParts(st) {
   return {
     combat: Object.assign({ rows: st.rows, blocks: st.blocks, nextId: st.nextId, openId: st.openId }, st.edits ? { edits: st.edits } : {}),
-    fights: { openId: st.openId, fights: st.fights.map(f => (f.id === st.openId ? { id: f.id, name: f.name } : f)) },
-    moving: { openId: st.openId, fights: st.fights.map(f => (f.id === st.openId ? { id: f.id, name: f.name, rows: st.rows } : f)) },
+    fights: { openId: st.openId, fights: st.fights.map(f => (f.id === st.openId ? _fpHead(f) : f)) },
+    moving: { openId: st.openId, fights: st.fights.map(f => (f.id === st.openId ? _fpHead(f, { rows: st.rows }) : f)) },
   };
 }
 
@@ -315,15 +340,15 @@ function combatEditsFrom(combatEdits, listEdits) {
 }
 
 // A backup's combat.json: the old shape at the top, so an older build restores the open fight, and
-// every fight beside it. `layout`, the fight list's order and groups, and `party` ride as fields the previous release
-// ignores.
-function combatBackupData(st, layout, party) {
+// every fight beside it. `layout`, the fight list's order and groups, `party` and `gameSystem` ride as fields the
+// previous release ignores.
+function combatBackupData(st, layout, party, gameSystem) {
   const p = combatSavedParts(st);
-  return Object.assign({}, p.combat, p.fights, layout ? { fightsLayout: layout } : {}, party ? { party } : {});
+  return Object.assign({}, p.combat, p.fights, layout ? { fightsLayout: layout } : {}, party ? { party } : {}, gameSystem ? { gameSystem } : {});
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatOpenFight, combatTakeFight, combatAddFight,
+  module.exports = { combatFightId, combatFightsFrom, combatFightRows, combatFightSystems, combatOpenFight, combatLoneSystem, combatTakeFight, combatAddFight,
     combatDuplicateFight, combatFightLabel, combatRenameFight, combatDeleteFight, combatRestoreFight, combatMergeMoves, combatBlockKey, combatFightKey, combatBlocksSeen, combatStampEdits, combatMerge,
     combatSavedParts, combatSaveTexts, combatEditsFrom, combatBackupData };
 }

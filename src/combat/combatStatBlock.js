@@ -4,15 +4,16 @@
 const CB_SECTIONS = ['Traits', 'Actions', 'Bonus actions', 'Reactions', 'Legendary actions', 'Mythic actions', 'Lair actions'];
 const CB_ABILITIES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
 
+// A new monster belongs to the game system picked in Settings.
 function cbNewBlock(name) {
   const id = combatNextBlockId(cbState.blocks);
-  cbState.blocks[id] = Object.assign(combatBlankBlock(id, name), { uid: combatMintUid() });
+  cbState.blocks[id] = gsStamp(Object.assign(combatBlankBlock(id, name), { uid: combatMintUid() }), gameSystemNow());
   return cbState.blocks[id];
 }
 
-// A row typed by hand gets an empty copy of its own, for this fight only.
+// A row typed by hand gets an empty copy of its own, for this fight only, in the open fight's system.
 function cbRowBlock(row) {
-  if (!row.sb) row.sb = combatSnapshot(combatBlankBlock('', combatBaseName(row.name)));
+  if (!row.sb) row.sb = gsStamp(combatSnapshot(combatBlankBlock('', combatBaseName(row.name))), gameSystemOfOpenFight());
   return row.sb;
 }
 

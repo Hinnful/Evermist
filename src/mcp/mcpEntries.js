@@ -81,7 +81,7 @@ async function _mcpeCreate(args) {
   if (note.length > _mcpCap()) return _mcpNo('Nothing was created: the note would pass ' + _mcpCap() + ' characters. Send a shorter note.');
   const said = (note ? ', with its note' : '') + '.' + linked.say;
   if (kind === 'monster') {
-    const b = cbNewBlock(combatUniqueName(cbState.blocks, name, ''));
+    const b = cbNewBlock(combatUniqueName(cbState.blocks, name, '', gameSystemNow()));
     b.listed = true;
     if (note) b.notes = note;
     const id = b.id;

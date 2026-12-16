@@ -68,8 +68,8 @@ function _cbRead(key) {
 function _cbLoad() {
   const read = _cbRead(CB_KEY), d = read || {}, list = _cbRead(CB_FIGHTS_KEY);
   cbState = Object.assign({ rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {}, nextId: d.nextId || 1, edits: combatEditsFrom(d.edits, list && list.edits) },
-    combatFightsFrom(list, combatFightId, d.openId));
-  _cbDisk = { seen: new Map(), sig: null };
+    combatFightsFrom(list, combatFightId, d.openId, gameSystemNow()));
+  _cbDisk = { seen: new Map(), sig: null }; combatFightSystems(cbState);
   // Entries imported before statBlockJoinHp read a split HP as its first half.
   const copies = cbState.fights.flatMap(f => combatFightRows(cbState, f)).map(r => r.sb).filter(Boolean);
   for (const b of Object.values(cbState.blocks).concat(copies)) b.hp = statBlockJoinHp(b.hp);
@@ -77,13 +77,13 @@ function _cbLoad() {
   if (read) bpPruneEntrySpent(cbState.blocks);   // never on a save that failed to read
 }
 
-// Null when there is nothing to carry, and the zip then looks as it always did. Only a backup passes `layout`, `party`.
-function cbBackupPayload(layout, party) {
+// Null when there is nothing to carry, and the zip then looks as it always did. Only a backup passes the last three.
+function cbBackupPayload(layout, party, system) {
   const empty = cbState.fights.every(f => !combatFightRows(cbState, f).length);
   // A deletion is something to carry too, or deleting the last fight never leaves this computer.
   const gone = cbState.edits && (cbState.edits.goneFights || cbState.edits.goneBlocks);
-  if (empty && cbState.fights.length < 2 && !Object.keys(cbState.blocks).length && !gone && !party) return null;
-  return JSON.stringify(combatBackupData(cbState, layout, party));
+  if (empty && cbState.fights.length < 2 && !Object.keys(cbState.blocks).length && !gone && !party && !system) return null;
+  return JSON.stringify(combatBackupData(cbState, layout, party, system));
 }
 
 function cbMergePayload(json) {
@@ -91,7 +91,7 @@ function cbMergePayload(json) {
   try { d = JSON.parse(json); if (!d || typeof d !== 'object') throw d; } catch (err) { return { ok: false, error: t('The fight in this file could not be read.') }; }
   const was = cbState;
   cbState = combatMerge(was, { rows: Array.isArray(d.rows) ? d.rows : [], blocks: d.blocks || {},
-    fights: Array.isArray(d.fights) ? d.fights : [], openId: d.openId, edits: d.edits }, combatFightId, Date.now());
+    fights: Array.isArray(d.fights) ? d.fights : [], openId: d.openId, edits: d.edits }, combatFightId, Date.now(), gameSystemNow());
   cbTrashMoves(combatMergeMoves(was, cbState));
   cbSave();
   cbRender();
@@ -487,7 +487,7 @@ function _cbColHead(label, col, cls = '', attrs = '') {
 }
 
 function initCombatTracker() {
-  _cbLoad();
+  initGameSystem(); _cbLoad();
   const fight = document.createElement('div');
   fight.id = 'cb-fight';
   fight.className = 'cb-panel';

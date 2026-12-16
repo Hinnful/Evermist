@@ -18,7 +18,8 @@ function bsHasFocus() {
 }
 // A page being edited holds a synced bestiary back until the DM is done.
 function bsEditing() { return bsIsOpen() && (bs.editing || _bsEl('bs-page').contains(document.activeElement)); }
-function _bsAll() { return Object.values(cbState.blocks); }
+// The list holds the game system picked in Settings; a page opened from a search, a mention or a fight shows any.
+function _bsAll() { return Object.values(gsBlocksOf(cbState.blocks, gameSystemNow())); }
 function _bsShown() { return bsSorted(_bsAll().filter(b => bsMatches(b, bs.f)), bs.sort.k, bs.sort.d); }
 
 function _bsFilterButton(F) {
@@ -54,6 +55,10 @@ function _bsCell(b, k) {
 }
 
 function _bsTableHtml(list) {
+  if (!list.length && !_bsAll().length && gameSystemNow() !== GS_DND) {
+    return `<div class="bs-empty" data-no-i18n><b>${_cbEsc(t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }))}</b><span>${
+      _cbEsc(t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }))}</span></div>`;
+  }
   if (!list.length) {
     return `<div class="bs-empty"><b>${_bsAll().length ? 'Nothing matches' : 'No monsters yet'}</b><span>${
       _bsAll().length ? 'Loosen a filter, or <button class="ui-btn link" data-a="clear"><span>clear them all</span></button>.' : 'Import from a link or a PDF book, or add a new one.'}</span></div>`;
@@ -103,7 +108,7 @@ function bestiaryRender() {
   panel.querySelector('.bs-fbtns').innerHTML = BS_FILTERS.filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
     + `<button class="ui-btn link" data-a="more"><span>${bs.more ? 'Fewer filters' : 'More filters'}</span></button>`
     + (bsFiltered(bs.f) ? '<button class="ui-btn link" data-a="clear"><span>Clear all</span></button>' : '');
-  panel.querySelector('.bs-shown').textContent = t('{shown} of {all} monsters', { shown: list.length, all: _bsAll().length });
+  panel.querySelector('.bs-shown').textContent = t('{shown} of {all} {system} monsters', { shown: list.length, all: _bsAll().length, system: gsLabel(gameSystemNow()) });
   const queue = _bsEl('bs-queue');
   queue.innerHTML = (cbBookReading ? _bsQRow(`<span class="bs-spin"></span><span class="nm">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span>`) : '') + _bsQueueHtml();
   queue.style.display = cbImportQueue.length || cbBookReading ? '' : 'none';
@@ -206,6 +211,19 @@ function _bsImportMenu(anchor) {
   _bsPlace(el, anchor);
 }
 
+// The DM picked another game system: the list follows it, and a page of the other system's entry closes with its picks.
+function bestiaryGameSystem() {
+  for (const id of [...bs.picked]) if (cbState.blocks[id] && gsOf(cbState.blocks[id]) !== gameSystemNow()) bs.picked.delete(id);
+  const open = bs.open && cbState.blocks[bs.open];
+  if (open && gsOf(open) !== gameSystemNow()) { bs.open = null; bs.editing = false; _bsRenderPage(); }
+  else bestiaryRender();
+}
+
+// An import reads D&D text only: with Pathfinder picked, the DM is told where its creatures went.
+function bestiarySaidDnd(n) {
+  if (n > 0 && gameSystemNow() !== GS_DND) noticeToast(t('Added to {system}: {n}', { system: gsLabel(GS_DND), n }));
+}
+
 function bestiaryMarkNew(ids) {
   ids.forEach(id => bs.fresh.add(id));
   bestiaryRender();
@@ -291,7 +309,7 @@ async function _bsImportFile(file) {
 
 // `listed` for one made from Notes: the AI assistant lists it with the creatures that have a note.
 function _bsNew(listed) {
-  const b = cbNewBlock(combatUniqueName(cbState.blocks, t('New monster'), ''));
+  const b = cbNewBlock(combatUniqueName(cbState.blocks, t('New monster'), '', gameSystemNow()));
   if (listed) b.listed = true;
   cbSave();
   if (!bestiaryOpenOn(b.id, true)) return;

@@ -24,6 +24,16 @@ const FXP_COMING = { damage: [], clouds: [], terrain: [], marks: [] };
 const FXP_TABS = [['damage', 'Damage'], ['clouds', 'Clouds'], ['terrain', 'Terrain'], ['marks', 'Marks']];
 // The dictionary key of a name the dictionary already gives another meaning: the Thunder sound is Гром, the damage Звук.
 const FXP_SAY = { Thunder: 'Thunder damage' };
+// What a game system calls a material, by system and material, where it differs from the D&D name the record and the
+// damage list carry (gameSystemPlan.js has the systems). Russian from the Foundry fan translation (gitlab.com/gnuraco/pf2r).
+const FXP_SYSTEM_NAMES = { pf2: { lightning: 'Electricity', thunder: 'Sonic', radiant: 'Vitality', necrotic: 'Void',
+  psychic: 'Mental', necroticcloud: 'Void cloud' } };
+
+// A material's English name under a system, or null where it keeps its own.
+function fxSystemName(material, system) {
+  const names = FXP_SYSTEM_NAMES[system];
+  return (names && names[material]) || null;
+}
 
 // The line glyph of an effect not built: the shipped cloud and its sign on Clouds, else a pool and its sign.
 // Signs sit in a 12 x 12 box; each glyph's viewBox is moved so its ink sits on the middle of the box (Chromium's getBBox).
@@ -64,27 +74,29 @@ function _fxpRecords() { return [['light', FXP_REC.EFFECT_LIGHT], ...Object.entr
 // The tab a record lists on, from where it sits: a damage type on the ground is a zone, anything else there terrain.
 function _fxpTabOfRec(r) { return r.tab === 'air' ? 'clouds' : r.tab === 'marks' ? 'marks' : r.damage ? 'damage' : 'terrain'; }
 
-// One entry: { id, tab, name (English), say (its dictionary key), material (null when not built), and when not built its
-// color and glyph }.
-function _fxpMaterialEntry(tab, mat, rec, name) {
-  const nm = name || rec.label;
-  return { id: mat, tab, name: nm, say: FXP_SAY[nm] || nm, material: mat };
+// One entry: { id, tab, name (English), say (its dictionary key), material (null when not built), other ({ name, say }
+// in the other game system, where it differs), and when not built its color and glyph }.
+const _fxpSaid = nm => ({ name: nm, say: FXP_SAY[nm] || nm });
+function _fxpMaterialEntry(tab, mat, rec, name, system) {
+  const dnd = name || rec.label, pf2 = fxSystemName(mat, 'pf2');
+  const own = system === 'pf2' && pf2 ? pf2 : dnd, other = pf2 ? (own === pf2 ? dnd : pf2) : null;
+  return Object.assign({ id: mat, tab }, _fxpSaid(own), { material: mat }, other ? { other: _fxpSaid(other) } : {});
 }
 function _fxpComingEntry(tab, id, name, color, sign) {
   return { id: tab + '-' + id, tab, name, say: FXP_SAY[name] || name, material: null, color, glyph: fxPickerGlyph(tab, sign) };
 }
 
 // A tab's blocks, in order: its damage types (Damage all 13, Clouds those with a substance), then its other effects by
-// their place.
-function fxPickerBlocks(tab) {
+// their place. Names follow the game `system` (D&D when none).
+function fxPickerBlocks(tab, system) {
   const recs = _fxpRecords().filter(([k, r]) => _fxpTabOfRec(r) === tab && !FXP_GONE.includes(k));
-  const other = recs.filter(([, r]) => !r.damage).map(([k, r]) => [r.at, _fxpMaterialEntry(tab, k, r)])
+  const other = recs.filter(([, r]) => !r.damage).map(([k, r]) => [r.at, _fxpMaterialEntry(tab, k, r, null, system)])
     .concat(FXP_COMING[tab].map(([id, name, color, at]) => [at, _fxpComingEntry(tab, id, name, color, id)]))
     .sort((a, b) => a[0] - b[0]).map(x => x[1]);
   if (tab !== 'damage' && tab !== 'clouds') return [other];
   const dmg = FXP_DAMAGE.filter(([type]) => tab === 'damage' || FXP_CLOUDED.includes(type)).map(([type, name, color]) => {
     const hit = recs.find(([, r]) => r.damage === type);
-    return hit ? _fxpMaterialEntry(tab, hit[0], hit[1], tab === 'clouds' ? null : name) : _fxpComingEntry(tab, type, name, color, type);
+    return hit ? _fxpMaterialEntry(tab, hit[0], hit[1], tab === 'clouds' ? null : name, system) : _fxpComingEntry(tab, type, name, color, type);
   });
   return other.length ? [dmg, other] : [dmg];
 }
@@ -95,13 +107,15 @@ function fxPickerTabOf(material) {
   return r ? _fxpTabOfRec(r) : FXP_TABS[0][0];
 }
 
-// Every tab's entries whose name holds the query, in English or as `tr` shows the entry, grouped by tab in tab order.
-function fxPickerSearch(q, tr) {
+// Every tab's entries whose name holds the query, in English or as `tr` shows the entry, in either game system's name,
+// grouped by tab in tab order.
+function fxPickerSearch(q, tr, system) {
   const s = String(q || '').trim().toLowerCase(), say = tr || (e => e.name);
   if (!s) return [];
+  const has = e => e.name.toLowerCase().includes(s) || String(say(e)).toLowerCase().includes(s);
   const out = [];
   for (const [tab] of FXP_TABS) {
-    const hits = fxPickerBlocks(tab).flat().filter(e => e.name.toLowerCase().includes(s) || String(say(e)).toLowerCase().includes(s));
+    const hits = fxPickerBlocks(tab, system).flat().filter(e => has(e) || (!!e.other && has(e.other)));
     if (hits.length) out.push({ tab, entries: hits });
   }
   return out;
@@ -110,7 +124,7 @@ function fxPickerSearch(q, tr) {
 // What the window's grid holds, cell by cell: rows placed in two columns filled top to bottom per block, a blank row
 // between a tab's blocks; with a query, each tab's hits under a heading of that tab. Rows count from 1.
 // [{ kind: 'row', entry, col, row } | { kind: 'gap', row } | { kind: 'head', tab, row }]
-function fxPickerCells(tab, q, tr) {
+function fxPickerCells(tab, q, tr, system) {
   const cells = [];
   let r = 1;
   const place = list => {
@@ -119,13 +133,13 @@ function fxPickerCells(tab, q, tr) {
     r += half;
   };
   if (String(q || '').trim()) {
-    for (const g of fxPickerSearch(q, tr)) { cells.push({ kind: 'head', tab: g.tab, row: r++ }); place(g.entries); }
+    for (const g of fxPickerSearch(q, tr, system)) { cells.push({ kind: 'head', tab: g.tab, row: r++ }); place(g.entries); }
   } else {
-    fxPickerBlocks(tab).forEach((list, i) => { if (i) cells.push({ kind: 'gap', row: r++ }); place(list); });
+    fxPickerBlocks(tab, system).forEach((list, i) => { if (i) cells.push({ kind: 'gap', row: r++ }); place(list); });
   }
   return cells;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { FXP_DAMAGE, FXP_TABS, FXP_GONE, fxPickerBlocks, fxPickerTabOf, fxPickerSearch, fxPickerCells, fxPickerGlyph };
+  module.exports = { FXP_DAMAGE, FXP_TABS, FXP_GONE, FXP_SYSTEM_NAMES, fxSystemName, fxPickerBlocks, fxPickerTabOf, fxPickerSearch, fxPickerCells, fxPickerGlyph };
 }

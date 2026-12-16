@@ -23,13 +23,16 @@ function _mcpDropUnchanged(left) {
   _mcpDropEntries(Object.keys(left));
 }
 
+// Any system's monster by name; `system` narrows two of one name. The reply says the system.
 function _mcpReadStatBlock(args) {
   const q = String(args.name || '').trim().toLowerCase();
+  if (args.system !== undefined && args.system !== GS_DND && args.system !== GS_PF2) return _mcpNo(_MCP_SYSTEM_BAD);
   const hits = Object.values(cbState.blocks).filter(b => String(b.name || '').toLowerCase() === q
-    && (!args.source || String(b.source || '').toLowerCase() === String(args.source).toLowerCase()));
+    && (!args.source || String(b.source || '').toLowerCase() === String(args.source).toLowerCase())
+    && (args.system === undefined || gsOf(b) === args.system));
   if (!hits.length) return _mcpNo('No monster is called "' + (args.name || '') + '" in the bestiary. list_bestiary searches it.');
-  if (hits.length > 1) return _mcpNo('More than one monster is called "' + args.name + '". Give its source: ' + hits.map(b => b.source || '(none)').join(', ') + '.');
-  return _mcpOk(combatSnapshot(hits[0]));
+  if (hits.length > 1) return _mcpNo('More than one monster is called "' + args.name + '". Give its source or system: ' + hits.map(b => (b.source || '(none)') + ' (' + gsOf(b) + ')').join(', ') + '.');
+  return _mcpOk(Object.assign(combatSnapshot(hits[0]), { system: gsOf(hits[0]) }));
 }
 
 // New text for one monster, read the way add_monster reads it. A block that does not read cleanly changes nothing.
@@ -82,6 +85,7 @@ async function _mcpDeleteMonster(args) {
 }
 
 function _mcpAddMonster(args) {
+  if (args.system !== undefined && args.system !== GS_DND) return _mcpNo('add_monster reads D&D 5e stat blocks only, so nothing was added. Pathfinder 2e text cannot be read yet.');
   const parsed = statBlockFromLines(String(args.text || '').split(/\r?\n/));
   if (!parsed) return _mcpNo('No stat block found in that text. Paste one monster\'s stat block, name first.');
   const unclean = statBlockUnclean(parsed);

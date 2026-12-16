@@ -108,6 +108,8 @@
   /* Each column as wide as its longest name, so no name clips in any language; the kernel places every row. */
   #mat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 2px; overflow-y: auto; }
   #mat-grid .mt-tile { overflow: hidden; }
+  /* The other game system's name after a search hit's own: plain dim text on the name's line. */
+  #mat-grid .mt-alt { color: var(--g-dim); font-weight: 400; }
   #mat-grid .mt-gap { grid-column: 1 / -1; height: 8px; }
   /* A search hit stands under its tab's name, the name in line with the rows' icons. */
   #mat-grid .mt-head { grid-column: 1 / -1; padding: 10px 6px 6px; color: var(--g-text); font: 600 14px/1 system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }

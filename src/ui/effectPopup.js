@@ -126,7 +126,7 @@ function refreshEffectPopup() {
     l = Math.min(l, c.x); r = Math.max(r, c.x); top = Math.min(top, c.y); bottom = Math.max(bottom, c.y);
   }
   const p = _fxpPreset(rec), mat = rec.light ? 'light' : String(rec.material);
-  const key = [rec.id, mat, p ? p.s : 'hand', l, r, top, bottom, innerWidth, innerHeight, dockMapInset()].join('|');
+  const key = [rec.id, mat, p ? p.s : 'hand', l, r, top, bottom, innerWidth, innerHeight, dockMapInset(), gameSystemNow()].join('|');
   if (key === _fxpKey && motionOpen(el)) return;
   _fxpKey = key;
   const was = motionOpen(el);
