@@ -251,8 +251,120 @@ function plDocumentBlockText(pages, cutAbove, sectionAt) {
     .join('\n');
 }
 
+// A boxed stat block (Pathfinder's) is read by its box, never by columns: the box is as wide as its head row,
+// the name run on the left to the level run on the right, and art or a sidebar beside it is outside it. A box
+// cut by the column's or the page's foot goes on at the top of the next column, which BOX_CONT marks.
+const PL_BOX_PAD = 6;
+const PL_BOX_TOP = 40;
+const PL_BOX_DOWN = 250;
+const PL_BOX_INSET = 20;
+const BOX_CONT = '\u0002';
+
+// Each head's name run and level run; `x0`/`x1` are the head row's ends.
+function _plBoxHeads(items, levelAt) {
+  const heads = [];
+  for (const h of items) {
+    const s = String(h.str).trim();
+    if (!levelAt(s)) continue;
+    const row = items.filter(i => i !== h && Math.abs(i.y - h.y) <= PL_LINE_TOL && i.x < h.x && i.f === h.f && String(i.str).trim())
+      .sort((a, b) => a.x - b.x);
+    // The name may share the level's run: "RUZADOYA AND VANDALYA SWIFTMANE CREATURE 6".
+    if (!row.length && s === s.match(/\S+\s+-?\d+$/)[0]) continue;
+    heads.push({ y: h.y, x0: row.length ? row[0].x : h.x, x1: h.x + (h.w || 0) });
+  }
+  return heads.sort((a, b) => b.y - a.y);
+}
+
+// Art cut into a box pushes its head row in from either side. The box reaches as far as the text below the head
+// that starts inside the row and runs past it, and the book's usual width beyond a name pushed right; a table or
+// a tab set beside the box starts past its edge and stays out.
+function _plBoxEdges(h, items, width) {
+  const below = items.filter(i => i.y < h.y - PL_LINE_TOL), under = below.filter(i => i.y > h.y - PL_BOX_DOWN);
+  const left = Math.min(h.x0, ...under.filter(i => i.x >= h.x1 - width - PL_LINE_TOL && i.x < h.x0 &&
+    (i.x + (i.w || 0) > h.x0 + PL_BOX_PAD || i.y > h.y - PL_BOX_TOP * 1.5)).map(i => i.x));
+  // Never past the book's usual width: a table spanning both columns below starts inside the box too.
+  const reach = below.filter(i => i.x >= left - PL_LINE_TOL && i.x < h.x1 - PL_BOX_PAD).map(i => i.x + (i.w || 0));
+  const right = Math.max(h.x1, Math.min(left + width, Math.max(-Infinity, ...reach)));
+  return { y: h.y, x0: left - PL_BOX_PAD, x1: right + PL_BOX_PAD };
+}
+
+const _plInside = (i, x0, x1) => i.x >= x0 && i.x + (i.w || 0) <= x1 + PL_BOX_PAD;
+// A box sets each label and value as its own run with no space run between: a visible gap is a space here.
+// \u0003 marks where the line's first font ends, which is where a label ends.
+const PL_BOX_GAP = 1;
+const _plBoxLines = items => plGroupLines(items).map(l => {
+  let text = '', edge = null, marked = false;
+  for (const i of items.filter(i => Math.abs(i.y - l.y) <= PL_LINE_TOL).sort((a, b) => a.x - b.x)) {
+    const s = String(i.str);
+    if (!marked && text.trim() && i.f !== l.lead && s.trim()) { text = text.replace(/\s+$/, '') + '\u0003 '; marked = true; }
+    if (edge !== null && i.x - edge > PL_BOX_GAP && !/\s$/.test(text) && !/^\s/.test(s)) text += ' ';
+    text += s;
+    edge = i.x + (i.w || 0);
+  }
+  // Every font the line uses, the most used first: an italic word inside a line is still the box's own.
+  const fonts = new Map();
+  for (const i of items) if (Math.abs(i.y - l.y) <= PL_LINE_TOL && String(i.str).trim()) fonts.set(i.f, (fonts.get(i.f) || 0) + String(i.str).trim().length);
+  return `${[...fonts].sort((a, b) => b[1] - a[1]).map(e => e[0]).join('|')}\u0001${l.lead}\u0001${text.replace(/\s+/g, ' ').trim()}`;
+});
+
+// Where a box cut at a foot goes on: the topmost column, on this page right of it or on the next, whose
+// first line starts at the column's left edge in a font the box already used.
+function _plBoxNext(pages, n, box, fonts, width) {
+  // A box cut short by art just above the foot still goes on at the book's usual width.
+  const w = Math.max(box.x1 - box.x0, width);
+  for (const [p, right] of [[pages[n], box.x1 - PL_BOX_PAD], [pages[n + 1], -Infinity]]) {
+    if (!p) continue;
+    const items = p.items.filter(i => String(i.str).trim());
+    const top = Math.max(...items.filter(i => fonts.has(i.f)).map(i => i.y));
+    const edges = [...new Set(items.filter(i => i.x >= right && fonts.has(i.f)).map(i => Math.round(i.x)))];
+    const cols = edges.map(x => {
+      const own = items.filter(i => _plInside(i, x - PL_BOX_PAD, x + w));
+      const first = own.length ? Math.max(...own.map(i => i.y)) : -Infinity;
+      const lead = own.filter(i => i.y === first).sort((a, b) => a.x - b.x)[0];
+      // A chapter's tabs down the page's edge are a narrow strip, never a column.
+      const wide = own.some(i => i.x + (i.w || 0) - x >= w / 2);
+      return { x, first, own, ok: wide && lead && fonts.has(lead.f) && lead.x - x <= PL_BOX_INSET };
+    }).filter(c => c.ok && c.first >= top - PL_BOX_TOP);
+    // A sidebar inset at the column's top starts level with it: the column is the leftmost edge.
+    const high = Math.max(...cols.map(c => c.first));
+    const col = cols.filter(c => c.first >= high - PL_LINE_TOL).sort((a, b) => a.x - b.x)[0];
+    if (col) return p.items.filter(i => _plInside(i, col.x - PL_BOX_PAD, col.x + w));
+  }
+  return [];
+}
+
+// Every box a `levelAt(runText)` run heads, each as "font\u0001lead\u0001text" lines down to the next head in
+// its width or the foot, then BOX_CONT and the top of the next column. Boxes are separated by a blank line.
+function plDocumentBoxText(pages, levelAt) {
+  const list = Array.isArray(pages) ? pages : [];
+  const boxes = [];
+  const found = list.map(p => _plBoxHeads(((p && p.items) || []).filter(i => String(i.str).trim()), levelAt));
+  const tally = new Map();
+  for (const h of found.flat()) { const w = Math.round((h.x1 - h.x0) / 5) * 5; tally.set(w, (tally.get(w) || 0) + 1); }
+  const width = ([...tally].sort((a, b) => b[1] - a[1])[0] || [0])[0];
+  list.forEach((p, n) => {
+    const all = (p && p.items) || [];
+    const items = all.filter(i => String(i.str).trim());
+    const heads = found[n].map(h => _plBoxEdges(h, items, width));
+    for (const h of heads) {
+      const next = heads.find(o => o.y < h.y - PL_LINE_TOL && o.x0 < h.x1 && o.x1 > h.x0);
+      // Space runs stay in: some books set every space as a run of its own.
+      const own = all.filter(i => i.y <= h.y + PL_LINE_TOL && (!next || i.y > next.y + PL_LINE_TOL) && _plInside(i, h.x0, h.x1));
+      const lines = _plBoxLines(own);
+      if (!next) {
+        const fonts = new Set(own.filter(i => i.y < h.y - PL_LINE_TOL && String(i.str).trim()).map(i => i.f));
+        const more = _plBoxNext(list, n, h, fonts, width);
+        if (more.length) lines.push(BOX_CONT, ..._plBoxLines(more));
+      }
+      boxes.push(lines.join('\n'));
+    }
+  });
+  return boxes.join('\n\n');
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    plDocumentBoxText, BOX_CONT,
     plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentLines, plDocumentBlockText,
     PL_LINE_TOL, PL_SPAN_MARGIN,
   };

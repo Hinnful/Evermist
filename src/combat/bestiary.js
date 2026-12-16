@@ -26,7 +26,7 @@ function _bsFilterButton(F) {
   let val = '';
   if (F.range) { if (bs.f.cr[0] !== null || bs.f.cr[1] !== null) val = `${bs.f.cr[0] || '0'}–${bs.f.cr[1] || '30'}`; }
   else val = bs.f[F.k].length === 1 ? bs.f[F.k][0] : bs.f[F.k].length ? String(bs.f[F.k].length) : '';
-  return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${F.label}${val ? ` <span class="v" data-no-i18n>${_cbEsc(t(val))}</span>` : ''}</span><span class="ui-chev"></span></button>`;
+  return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${F.range && gameSystemNow() === GS_PF2 ? 'Level' : F.label}${val ? ` <span class="v" data-no-i18n>${_cbEsc(t(val))}</span>` : ''}</span><span class="ui-chev"></span></button>`;
 }
 
 // A link in the queue is a plate row (.ui-row.plate): a spinner, what it reads, the way out; a failed one says why in red.
@@ -46,7 +46,7 @@ function _bsCrTitle(cr) {
 }
 
 function _bsCell(b, k) {
-  if (k === 'cr') return `<td class="ui-cell num"><span class="ui-thing bs-crb"${_bsCrTitle(bsCr(b))}><span>${_cbEsc(bsCr(b))}</span></span></td>`;
+  if (k === 'cr') return `<td class="ui-cell num"><span class="ui-thing bs-crb"${gsOf(b) === GS_PF2 ? '' : _bsCrTitle(bsCr(b))}><span>${_cbEsc(bsRank(b))}</span></span></td>`;
   if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(b.name)}${bs.fresh.has(b.id) ? '<span class="ui-status on bs-new">' + t('New') + '</span>' : ''}</td>`;
   if (k === 'size') return `<td class="ui-cell">${_cbEsc(t(bsSize(b)))}</td>`;
   if (k === 'type') return `<td class="ui-cell">${_cbEsc(t(bsType(b)))}</td>`;
@@ -66,7 +66,7 @@ function _bsTableHtml(list) {
   const cols = bswdCols();
   // The arrow is an icon after the title, pointing up while the sort ascends.
   const arrow = k => bs.sort.k === k ? `<span class="ar${bs.sort.d > 0 ? '' : ' dn'}">${uiIcon('open', 12)}</span>` : '';
-  return `<table class="bs-t"><thead data-no-i18n><tr><th class="ui-cell head tick cbc"></th>${cols.map(([k, l, c]) => `<th class="ui-cell head sort${c ? ' ' + c : ''}" data-sort="${k}">${_cbEsc(t(l))}${arrow(k)}</th>`).join('')}</tr></thead>
+  return `<table class="bs-t"><thead data-no-i18n><tr><th class="ui-cell head tick cbc"></th>${cols.map(([k, l, c]) => `<th class="ui-cell head sort${c ? ' ' + c : ''}" data-sort="${k}">${_cbEsc(t(k === 'cr' && gameSystemNow() === GS_PF2 ? 'Level' : l))}${arrow(k)}</th>`).join('')}</tr></thead>
     <tbody data-no-i18n>${list.map(b => `<tr class="${bs.picked.has(b.id) ? 'sel' : ''} ${bs.open === b.id ? 'open' : ''}" data-id="${b.id}">
       <td class="ui-cell tick cbc"><span class="bs-cb ${bs.picked.has(b.id) ? 'on' : ''}" data-tick></span></td>${cols.map(([k]) => _bsCell(b, k)).join('')}</tr>`).join('')}</tbody></table>`;
 }
@@ -84,7 +84,7 @@ function _bsPageHtml(b) {
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(b)}</div>
         <button class="ui-btn primary" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(b.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(b.source || t('no source'))}</div></div>
-        <div class="bs-tools">${bpRestoreHtml('data-a')}<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
+        <div class="bs-tools">${bpRestoreHtml('data-a')}${gsOf(b) === GS_PF2 ? '' : `<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>`}
           <button class="ui-btn icon" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
           <button class="ui-btn icon danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
         <span class="bs-div"></span><button class="ui-btn icon" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
@@ -101,6 +101,14 @@ function bestiaryRender() {
   panel.classList.toggle('paged', bswdPaged());
   bswdApply();
   panel.querySelector('.bs-picked').textContent = t('{n} selected', { n: bs.picked.size });
+  // A Pathfinder creature cannot be edited yet (BACKLOG 365), so a new one could not even be named.
+  const pf = gameSystemNow() === GS_PF2;
+  for (const n of panel.querySelectorAll('[data-a="new"]')) {
+    n.setAttribute('aria-disabled', pf ? 'true' : 'false');
+    if (pf) n.title = t('New Pathfinder creatures come with editing');
+    else if (n.classList.contains('bsw-ic')) n.title = t('New monster');
+    else n.removeAttribute('title');
+  }
   const tick = _bsEl('bs-tickall'), all = list.length && list.every(b => bs.picked.has(b.id));
   tick.className = 'sm-tick' + (all ? ' on' : bs.picked.size ? ' part' : '');
   tick.title = bs.picked.size ? t('Clear the selection') : t('Select all');
@@ -140,7 +148,7 @@ function _bsShow(id, editing) {
   searchRecentAdd('monster:' + id);
   bs.open = id;
   bs.copy = null;
-  bs.editing = !!editing;
+  bs.editing = !!editing && gsOf(cbState.blocks[id]) !== GS_PF2;
   bswRecord(_bsHistKey(cbState.blocks[id]));
   _bsRenderPage();
   cbRender();
@@ -219,9 +227,9 @@ function bestiaryGameSystem() {
   else bestiaryRender();
 }
 
-// An import reads D&D text only: with Pathfinder picked, the DM is told where its creatures went.
-function bestiarySaidDnd(n) {
-  if (n > 0 && gameSystemNow() !== GS_DND) noticeToast(t('Added to {system}: {n}', { system: gsLabel(GS_DND), n }));
+// Creatures an import added to the system not picked: the DM is told where they went.
+function bestiarySaid(system, n) {
+  if (n > 0 && gameSystemNow() !== system) noticeToast(t('Added to {system}: {n}', { system: gsLabel(system), n }));
 }
 
 function bestiaryMarkNew(ids) {
@@ -314,6 +322,7 @@ function _bsNew(listed) {
   cbSave();
   if (!bestiaryOpenOn(b.id, true)) return;
   const name =_bsEl('bs-page').querySelector('.bs-page-head [data-p="name"]');
+  if (!name) return;
   name.focus();
   document.getSelection().selectAllChildren(name);
 }
@@ -387,7 +396,7 @@ function _bsKey(e) {
 function _bsClick(e) {
   const t = e.target, a = t.closest('[data-a]'), act = a && a.dataset.a;
   if (act === 'close') return bestiarySetOpen(false);
-  if (act === 'new') return _bsNew();
+  if (act === 'new') return a.getAttribute('aria-disabled') === 'true' || _bsNew();
   if (act === 'import') return _bsImportMenu(a);
   if (act === 'go') return _bsStartImport();
   if (act === 'no-import') { bs.importing = false; return bestiaryRender(); }
@@ -398,7 +407,7 @@ function _bsClick(e) {
   if (act === 'dup' || act === 'dup-open') return _bsAdd(act === 'dup' ? [...bs.picked].map(id => cbState.blocks[id]) : [cbState.blocks[bs.open]]);
   if (act === 'del' || act === 'del-open') return _bsDelete(act === 'del' ? [...bs.picked] : [bs.open]);
   if (act === 'export') return _bsExport();
-  if (act === 'edit') { bs.editing = !bs.editing; return _bsRenderPage(); }
+  if (act === 'edit') { bs.editing = !bs.editing && gsOf(cbState.blocks[bs.open]) !== GS_PF2; return _bsRenderPage(); }
   if (act === 'restore') {
     if (a.getAttribute('aria-disabled') !== 'true') { _bpSetEntrySpent(cbState.blocks[bs.open], {}); _bsRenderPage(); }
     return;

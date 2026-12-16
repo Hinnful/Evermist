@@ -32,7 +32,7 @@ that happens there. **The only thing it asks for is a map**, from a photographed
 more in. **A feature is judged by whether it takes work off the DM, never by whether another tool
 does the job better.** It is built for D&D 5e, 2014 and 2024, and holds Pathfinder 2e beside it (legacy and
 Remastered are one system): any map shows on the TV, the module import reads D&D and Pathfinder 2e adventures, and
-the bestiary and the fights hold either system. Reading Pathfinder stat blocks is not built yet.
+the bestiary and the fights hold either system. Pathfinder 2e stat blocks are read from pasted text, Archives of Nethys and pf2.ru pages and PDF books.
 
 ### Evermist covers the DM's session, prep first and play next · `SETTLED` (2026-09-24, positioning)
 The framing is **prep efficiently, run beautifully**. With a map, its floor plan and the

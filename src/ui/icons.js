@@ -66,3 +66,19 @@ function uiIcon(k, size, stroke) {
   const id = 'uiic' + (++_iconSeq);
   return `<svg class="i-${k}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke || 1.8}" stroke-linecap="round" stroke-linejoin="round">${UI_ICON_PATHS[k].replace(/@ID@/g, id)}</svg>`;
 }
+
+// Pathfinder's action costs, ten tall at the text's size: one, two or three actions, a free action, a reaction.
+const _UI_DIAMOND = x => `<path d="M${x} 0.8 ${x + 4.2} 5 ${x} 9.2 ${x - 4.2} 5Z"/>`;
+const UI_ACTION_W = { 1: 10, 2: 17, 3: 24, free: 10, reaction: 12 };
+const UI_ACTION_PATHS = {
+  1: _UI_DIAMOND(5),
+  2: _UI_DIAMOND(5) + _UI_DIAMOND(12),
+  3: _UI_DIAMOND(5) + _UI_DIAMOND(12) + _UI_DIAMOND(19),
+  free: '<path d="M5 1.6 8.4 5 5 8.4 1.6 5Z" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+  reaction: '<path d="M2 8.5C2 4 5 1.5 8.6 1.5V0L11.6 3 8.6 6V4.4C6 4.4 4 6 3.6 8.5Z"/>',
+};
+
+function uiAction(k) {
+  const w = UI_ACTION_W[k];
+  return w ? `<svg class="i-act" width="${w}" height="10" viewBox="0 0 ${w} 10" fill="currentColor">${UI_ACTION_PATHS[k]}</svg>` : '';
+}

@@ -84,18 +84,31 @@ async function _mcpDeleteMonster(args) {
     'Deleted the monster "' + kept.name + '" from the bestiary; it is in the Trash for 30 days. Fights already built keep their own copies.');
 }
 
+// A Pathfinder creature, read the way a book's boxes are: the first one in the text.
+function _mcpAddPf2(args) {
+  const parsed = pf2BlocksInText(String(args.text || ''))[0];
+  if (!parsed) return _mcpNo('No Pathfinder 2e stat block found in that text. Paste one creature\'s stat block, its "Name CREATURE 3" line first.');
+  if (parsed.unclean) return _mcpNo('The stat block could not be read cleanly (' + parsed.unclean + '), so nothing was added. Check the text and send it again.');
+  return _mcpAdded(args, [parsed], parsed, 'level ' + parsed.level);
+}
+
 function _mcpAddMonster(args) {
-  if (args.system !== undefined && args.system !== GS_DND) return _mcpNo('add_monster reads D&D 5e stat blocks only, so nothing was added. Pathfinder 2e text cannot be read yet.');
+  if (args.system === GS_PF2) return _mcpAddPf2(args);
+  if (args.system !== undefined && args.system !== GS_DND) return _mcpNo(_MCP_SYSTEM_BAD);
   const parsed = statBlockFromLines(String(args.text || '').split(/\r?\n/));
   if (!parsed) return _mcpNo('No stat block found in that text. Paste one monster\'s stat block, name first.');
   const unclean = statBlockUnclean(parsed);
   if (unclean) return _mcpNo('The stat block could not be read cleanly (' + unclean + '), so nothing was added. Check the text and send it again.');
+  return _mcpAdded(args, statBlockTypes(parsed), parsed, 'CR ' + parsed.cr);   // one monster per type, as the book import reads it
+}
+
+function _mcpAdded(args, blocks, parsed, rank) {
   const source = _mcpMonsterSource(args);
-  const res = cbAddBlocks(statBlockTypes(parsed), source);   // one monster per type, as the book import reads it
+  const res = cbAddBlocks(blocks, source);
   if (res.failed) return _mcpNo('Nothing was added: Evermist\'s storage is full.');
   if (!res.added.length) return _mcpNo('"' + parsed.name + '" is already in the bestiary under the source "' + source + '". Use another source to add it as a separate entry.');
   const left = _mcpBlocksLeft(res.added.map(e => e.id));
-  return mcpDone('added the monster "' + parsed.name + '" to the bestiary', async () => _mcpDropUnchanged(left), 'Added "' + parsed.name + '" (CR ' + parsed.cr + ') to the bestiary, source "' + source + '".');
+  return mcpDone('added the monster "' + parsed.name + '" to the bestiary', async () => _mcpDropUnchanged(left), 'Added "' + parsed.name + '" (' + rank + ') to the bestiary, source "' + source + '".');
 }
 
 // Each link is a monster's own page, read by the same fetch and parser as the bestiary's link box.
@@ -113,7 +126,7 @@ async function _mcpImportBook(path) {
   const res = await window.electronAPI.extractPdfTextPath(path);
   if (!res.ok) return { ids: [], said: '', failed: ['The book could not be read: ' + res.error] };
   const name = path.split(/[\\/]/).pop();
-  const done = cbImportBookText(res.blockText || res.text, name);
+  const done = cbImportBookText(res.blockText || res.text, name, res.boxText);
   if (done.failed) return { ids: [], said: '', failed: ['The ' + done.found + ' monsters found do not fit in Evermist\'s storage, so none were added.'] };
   const failed = [];
   if (!done.found) failed.push('No stat blocks in "' + name + '". A scanned book with no text cannot be read.');

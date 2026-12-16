@@ -116,10 +116,10 @@ function _mtBinaryKind(text) {
 }
 
 // Parse and STORE in one step. ⚠ An empty parse writes nothing: that loss is unrecoverable.
-// The module's stat blocks go to the bestiary too; `blockText` is a PDF's copy laid out for them, and
-// `sizes` its type size per line of `text`.
-function _mtImport(text, sourceName, blockText, sizes) {
-  const { n, mon, error } = mtImportText(text, sourceName, blockText, sizes);
+// The module's stat blocks go to the bestiary too; `blockText` is a PDF's copy laid out for them, `boxText` its
+// Pathfinder boxes, and `sizes` its type size per line of `text`.
+function _mtImport(text, sourceName, blockText, sizes, boxText) {
+  const { n, mon, error } = mtImportText(text, sourceName, blockText, sizes, boxText);
   const monLine = mon.added.length ? ' ' + t.plural(mon.added.length, '{n} monster added to the bestiary.', '{n} monsters added to the bestiary.') : '';
   cbReportImport(mon);
   if (!n) {
@@ -133,10 +133,10 @@ function _mtImport(text, sourceName, blockText, sizes) {
 }
 
 // The import without the panel: { n, mon, error }, where `mon` is the bestiary's answer for the stat blocks.
-function mtImportText(text, sourceName, blockText, sizes) {
+function mtImportText(text, sourceName, blockText, sizes, boxText) {
   const res = parseModuleText(text, sizes);
   const n = res.entries.length;
-  const mon = cbImportBookText(blockText || text, sourceName || 'Module text');
+  const mon = cbImportBookText(blockText || text, sourceName || 'Module text', boxText);
   if (!n) return { n, mon, error: null };
   const st = mtStore(res.entries, sourceName || 'Module text');
   return { n, mon, error: st.ok ? null : st.error };
@@ -199,7 +199,7 @@ function _mtInitModal() {
           _mtRenderModal(t('Could not read that PDF') + (res && res.error ? ': ' + t(res.error) : '.'), true);
           return;
         }
-        _mtImport(res.text, f.name, res.blockText, res.sizes);
+        _mtImport(res.text, f.name, res.blockText, res.sizes, res.boxText);
         return;
       }
 

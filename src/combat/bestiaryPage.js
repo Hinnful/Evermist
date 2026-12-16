@@ -243,7 +243,109 @@ function _bpRead(b, noNotes, spent, ed) {
       s === 'Legendary actions' && _bpPoolPlate(b, spent))).join('')}
     ${ed ? _bpSection('lore', 'Lore', `<p class="bp-lore-ed">${_cbEd('lore', b.lore, 'What the monster is, where it lives, how it fights', 'bp-t')}</p>`)
     : lore.length ? _bpSection('lore', 'Lore', lore.map(p => `<p>${_cbEsc(p)}</p>`).join('')) : ''}
-    ${noNotes ? '' : _bpSection('notes', 'Your notes', _bpNotes(b)) + _bpSection('appears', 'Appears in', '<div class="bp-ap" data-appears></div>', false, '<span class="n"></span>')}
+    ${_bpTail(b, noNotes)}
+  </div>`;
+}
+
+function _bpTail(b, noNotes) {
+  return noNotes ? '' : _bpSection('notes', 'Your notes', _bpNotes(b)) + _bpSection('appears', 'Appears in', '<div class="bp-ap" data-appears></div>', false, '<span class="n"></span>');
+}
+
+// ── A Pathfinder 2e creature (BACKLOG 360): the book's order, every trait a tag. It has no edit mode (BACKLOG 365). ──
+// Pathfinder's Russian names a size its own way (Крупный, Небольшой), so its sizes carry keys of their own.
+const PF2_SIZE = { tiny: 'PF2 size: Tiny', small: 'PF2 size: Small', medium: 'PF2 size: Medium', large: 'PF2 size: Large', huge: 'PF2 size: Huge', gargantuan: 'PF2 size: Gargantuan' };
+const _pfSize = k => t(k).replace(/^PF2 size: /, '');
+const PF2_RARITY = { uncommon: 'Uncommon', rare: 'Rare', unique: 'Unique' };
+const PF2_MODS = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'];
+const PF2_SUB = /(^|[.;]\s+)(Frequency|Trigger|Requirements?|Effect|Critical Success|Success|Critical Failure|Failure|Stage \d+|Saving Throw|Maximum Duration|Частота|Триггер|Условие|Требования|Эффект|Критический успех|Успех|Критический провал|Провал|Стадия \d+|Испытание|Максимальная длительность)(?=\s)/g;
+const PF2_AT_WILL = /\s*\((?:at will|неограниченно)\)/i, PF2_TIMES = /\s*\([×x](\d+)\)/;
+
+const _pfCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+const _pfTags = list => list.filter(Boolean).map(s => `<span class="ui-thing text"><span class="tx">${_cbEsc(_pfCap(s))}</span></span>`).join('');
+
+// The sign's box is a third of its width and overflows to the left, so the number centres as if the sign were half.
+function _pfNum(v) {
+  const m = String(v || '').match(/^([+\-−])(.*)$/);
+  return m ? `<span class="pf-n"><span class="sg">${m[1] === '-' ? '−' : m[1]}</span>${_cbEsc(m[2])}</span>` : _cbEsc(v || '—');
+}
+
+function _pfSaves(s) {
+  const v = re => (String(s || '').match(re) || [])[1] || '—';
+  return { fort: v(/Fort ([+\-−]?\d+)/), ref: v(/Ref ([+\-−]?\d+)/), will: v(/Will ([+\-−]?\d+)/), note: String(s || '').split(';').slice(1).join(';').trim() };
+}
+
+// The action glyph hangs in the name's left padding, centred on the name.
+function _pfName(n, cost) {
+  const parts = cost ? cost.split('-') : [];
+  const w = parts.reduce((x, k) => x + (UI_ACTION_W[k] || 0), 0) + (parts.length - 1) * 10;
+  return `<span class="n"${w ? ` style="padding-left:${w + 8}px"` : ''}>${w ? `<span class="pf-g">${parts.map(uiAction).join('<span class="pf-to">–</span>')}</span>` : ''}${_cbEsc(n)}</span>`;
+}
+
+const _pfText = s => s ? `<p>${_cbEsc(_pfCap(s)).replace(PF2_SUB, '$1<b>$2</b>')}</p>` : '';
+const _pfAbility = e => `<div class="pf-ab"><div class="pf-ah">${_pfName(e.n, e.cost)}${_pfTags(e.traits || [])}</div>${_pfText(e.t)}</div>`;
+
+// The multiple attack penalty: -5 and -10, an agile weapon's -4 and -8.
+function _pfMap(s) {
+  const n = parseInt(String(s.bonus).replace('−', '-'), 10), ag = /agile|быстр/i.test((s.traits || []).join(' '));
+  return [n, n - (ag ? 4 : 5), n - (ag ? 8 : 10)].map(v => (v >= 0 ? '+' : '−') + Math.abs(v));
+}
+
+function _pfStrike(s) {
+  const map = s.bonus ? `<span class="pf-map">${_pfMap(s).map(v => `<span>${v}</span>`).join('<span class="sl">/</span>')}</span>` : '';
+  const hit = s.damage || s.effect;
+  return `<div class="pf-ab"><div class="pf-ah">${_pfName(_pfCap(s.n), s.cost)}${map}${_pfTags([t(s.kind === 'ranged' ? 'Ranged' : 'Melee'), ...(s.traits || [])])}</div>${
+    hit ? `<p><b>${t(s.damage ? 'Damage' : 'Effect')}</b> ${_cbEsc(hit)}</p>` : _pfText(s.bonus ? '' : s.t)}</div>`;
+}
+
+// One block per way of casting, a row per rank. A spell cast once per copy is a plate with its crystals; a
+// spontaneous rank's slots and a focus pool lead their row as plates; cantrips, constant and at-will spells are pills.
+function _pfSpells(sp, spent) {
+  const key = (...p) => ['pf', sp.n, ...p].join('|');
+  const note = s => { const m = s.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [s, '']; };
+  const plate = (s, k, n) => { const [a, b] = note(s); return `<span class="ui-thing-ctl sp-lv"><span class="tx">${_cbEsc(a)}</span>${b ? `<span class="pfE-nt"><span>${_cbEsc(b)}</span></span>` : ''}${_bpCells(k, n, spent)}</span>`; };
+  const pill = s => { const [a, b] = note(s); return `<span class="ui-thing text sp-sp"><span class="tx">${_cbEsc(a)}${b ? ` <span class="tag">${_cbEsc(b)}</span>` : ''}</span></span>`; };
+  const ranked = new Map(), free = { cantrip: [], constant: [] };
+  let pool = !!sp.focus;
+  sp.ranks.forEach((r, ri) => {
+    const kind = /^(?:Cantrips|Фокусы)/.test(r.rank) ? 'cantrip' : /^(?:Constant|Постоянные)/.test(r.rank) ? 'constant' : '';
+    const spells = r.spells.map(x => ({ will: PF2_AT_WILL.test(x), x: +((x.match(PF2_TIMES) || [])[1] || 1), name: _pfCap(x.replace(PF2_AT_WILL, '').replace(PF2_TIMES, '').trim()) }));
+    if (kind) { free[kind].push(...spells.map(s => pill(s.name))); return; }
+    const n = (r.rank.match(/\d+/) || [''])[0], row = ranked.get(n) || { lead: '', plates: '', pills: '' };
+    const spends = s => !s.will && !sp.focus && !r.slots;
+    if (r.slots) row.lead += plate(t('Slots'), key(ri), +r.slots);
+    else if (pool && spells.some(s => !s.will)) { row.lead = plate(t('Focus points'), key('fp'), +sp.focus); pool = false; }
+    spells.forEach((s, si) => { if (spends(s)) row.plates += plate(s.name, key(ri, si), s.x); else row.pills += pill(s.name); });
+    ranked.set(n, row);
+  });
+  const cell = (k, v) => `<div class="pfE-k"><span>${k}</span></div><div class="pfE-v">${v}</div>`;
+  const rows = [...ranked].sort((a, b) => b[0] - a[0]).map(([n, r]) => cell(n ? _cbEsc(t('{n} rank', { n })) : '', r.lead + r.plates + r.pills));
+  if (free.cantrip.length) rows.push(cell(_cbEsc(t('Cantrips')), free.cantrip.join('')));
+  if (free.constant.length) rows.push(cell(_cbEsc(t('Constant')), free.constant.join('')));
+  const dc = [sp.dc && t('DC {n}', { n: sp.dc }), sp.attack && t('attack {n}', { n: sp.attack })].filter(Boolean).join(', ');
+  return `<div class="pfE"><div class="pfE-t"><span class="n">${_cbEsc(sp.n)}</span>${dc ? `<span class="m">${_cbEsc(dc)}</span>` : ''}</div><div class="pfE-g">${rows.join('')}</div></div>`;
+}
+
+function _bpPf2Read(b, noNotes, spent) {
+  const secs = Object.assign({ Top: [], Defense: [], Offense: [] }, b.secs), off = secs.Offense, sv = _pfSaves(b.saves);
+  const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
+  const card = (k, v) => `<div class="bp-ab-c"><div class="k">${t(k)}</div><div class="m">${_pfNum(v)}</div></div>`;
+  const sec = (key, title, list, fn) => list.length ? _bpSection(key, title, list.map(fn).join('')) : '';
+  const strike = e => e.kind === 'melee' || e.kind === 'ranged';
+  return `<div class="bp-read pf2" data-no-i18n>
+    <div class="pf-tags">${_pfTags([t('Level {n}', { n: bsRank(b) }), PF2_RARITY[b.rarity] && t(PF2_RARITY[b.rarity]), PF2_SIZE[b.size] && _pfSize(PF2_SIZE[b.size]), ...(b.traits || [])])}</div>
+    <div class="bp-vitals">${_bpBig('Armor Class', b.ac)}${_bpBig('Hit Points', b.hp)}
+      <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_pfNum(b.perception)}</b></div>
+      <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16, 2.4)}</b></div></div>
+    <div class="bp-lines">${line('Senses', b.senses)}${line('Languages', b.languages)}${line('Skills', b.skills)}${line('Items', b.items)}</div>
+    <div class="bp-ab-cap"><span class="t">${t('Modifiers')}</span></div>
+    <div class="bp-ab pf-mods">${PF2_MODS.map((k, i) => card(k, (b.abil || [])[i])).join('')}</div>
+    <div class="bp-ab-cap"><span class="t">${t('Saving Throws')}</span></div>
+    <div class="bp-ab pf-saves">${card('Fortitude', sv.fort)}${card('Reflex', sv.ref)}${card('Will', sv.will)}</div>
+    <div class="bp-lines">${line('Saving Throws', sv.note)}${line('Immunities', b.immune)}${line('Weaknesses', b.vuln)}${line('Resistances', b.resist)}</div>
+    ${sec('pf-top', 'Traits', secs.Top, _pfAbility)}${sec('pf-def', 'Defense', secs.Defense, _pfAbility)}
+    ${sec('pf-str', 'Strikes', off.filter(strike), _pfStrike)}${sec('pf-sp', 'Spells', off.filter(e => e.kind === 'spells'), e => _pfSpells(e, spent))}
+    ${sec('pf-act', 'Actions', off.filter(e => !e.kind), _pfAbility)}
+    ${_bpTail(b, noNotes)}
   </div>`;
 }
 
@@ -299,6 +401,7 @@ function bpAppearsSync() {
 // crystals the page shows: the entry's on this computer, or the fight row's.
 function bpHtml(b, editing, noNotes, spent) {
   if (!editing || _bpLinesOf !== b) { bpAddedLines.clear(); _bpLinesOf = editing ? b : null; }
+  if (gsOf(b) === GS_PF2) return _bpPf2Read(b, noNotes, spent);
   return _bpRead(b, noNotes, spent, editing && { lines: bpAddedLines });
 }
 

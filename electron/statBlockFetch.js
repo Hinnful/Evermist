@@ -6,7 +6,8 @@ const { ipcMain, BrowserWindow } = require('electron');
 
 // Seen in the page text once the stat block is drawn; a static page matches on the first look.
 // A word boundary cannot mark a Cyrillic word's edge, so a letter class does.
-const DRAWN = /armor class|класс (доспеха|защиты|брони)|(^|[^\p{L}])(AC|КД):?\s*\d/iu;
+// pf2.ru prints a Pathfinder creature's AC as "КБ:".
+const DRAWN = /armor class|класс (доспеха|защиты|брони)|(^|[^\p{L}])(AC|КД|КБ):?\s*\d/iu;
 const LIMIT_MS = 20000;
 // One poll's pause was too short: a slow machine sees a site stop between two stages of drawing.
 const STILL_MS = 1500;

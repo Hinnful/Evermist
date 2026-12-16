@@ -524,6 +524,39 @@
   .bs-page-head.editing .bs-mode { display: flex; align-items: baseline; gap: 8px; }
   .bs-hint { color: var(--g-dim); font: 400 11px/1 system-ui, -apple-system, sans-serif; }
 
+  /* ── A Pathfinder 2e creature's page (bestiaryPage.js _bpPf2Read): D&D's parts, and its own below, scoped to .pf2.
+     Where a row carries crystals every vertical step is a multiple of 5px: a whole device pixel at the 1.2 zoom, or a
+     plate's crystal lands a pixel off its text. ── */
+  .pf2 .pf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 16px; }
+  .pf2 .pf-mods { margin-bottom: 16px; }
+  .pf2 .pf-saves { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+  .pf2 .bp-ab-c .m { margin: 8px 0 11px; }
+  .pf2 .bp-lines { margin-bottom: 18px; }
+  /* The sign's box is a third of its width and overflows to the left, so the number centres as if it were half. */
+  .pf2 .pf-n .sg { display: inline-block; width: 0.32em; direction: rtl; white-space: nowrap; }
+  .pf2 .bp-minor b .pf-n .sg { width: auto; }
+  .pf2 .pf-ab { margin: 0 0 14px; }
+  .pf2 .pf-ah { line-height: 26px; padding-bottom: 2px; }
+  .pf2 .pf-ah .n { position: relative; display: inline-block; margin-right: 6px; line-height: 20px; color: var(--g-text); font-weight: 700; }
+  .pf2 .pf-g { position: absolute; left: 0; top: 50%; translate: 0 -50%; display: flex; align-items: center; color: var(--g-text); }
+  .pf2 .pf-g svg { display: block; }
+  .pf2 .pf-to { color: var(--g-dim); font-size: 12px; }
+  .pf2 .pf-ah > .ui-thing { vertical-align: baseline; margin-right: 4px; }
+  .pf2 .pf-map { margin-right: 8px; color: var(--g-text); font-variant-numeric: tabular-nums; }
+  .pf2 .pf-map .sl { margin: 0 4px; color: var(--g-mute); }
+  .pf2 .pf-ab > p { margin: 0 0 6px; }
+  .pf2 .pf-ab > p b { color: var(--g-text); font-weight: 600; }
+  .pf2 .pfE + .pfE { margin-top: 16px; }
+  .pf2 .pfE-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; margin-bottom: 10px; line-height: 20px; }
+  .pf2 .pfE-t .n { color: var(--g-text); font-size: 13px; font-weight: 700; }
+  .pf2 .pfE-t .m { color: var(--g-dim); font-size: 12px; white-space: nowrap; }
+  .pf2 .pfE-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pf2 .pfE-k { display: flex; align-items: center; height: 24px; color: var(--g-dim); font-size: 12px; font-weight: 500; }
+  .pf2 .pfE-k > span, .pf2 .pfE-nt > span { text-box: trim-both cap alphabetic; }
+  .pf2 .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 24px; }
+  /* A plate's note is its second part, past a full-height divider. */
+  .pf2 .pfE-nt { align-self: stretch; display: flex; align-items: center; padding-left: 6px; border-left: 1px solid var(--g-line); color: var(--g-dim); font-weight: 500; }
+
   /* ── The Bestiary window's shell and its three widths (bestiaryWindow.js, bestiaryWidths.js) ── */
   .bsw-head { cursor: var(--cur-move); }
   /* The search field gives up width first, so the header never wraps. */

@@ -10,8 +10,9 @@
 
 const path = require('path');
 const url = require('url');
-const { plDocumentLines, plDocumentBlockText } = require('./pdfLayout.js');
+const { plDocumentLines, plDocumentBlockText, plDocumentBoxText } = require('./pdfLayout.js');
 const { statBlockHeadAt } = require('../combat/statBlockBook.js');
+const { pf2LevelRun } = require('../combat/pf2Book.js');
 const { _sbSection } = require('../combat/statBlockParse.js');
 
 let _pdfjs = null;
@@ -67,7 +68,9 @@ async function extractPdfText(bytes, buildDir) {
       }
     }
     const { text, sizes } = plDocumentLines(pages);
-    return { ok: true, text, sizes, blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection), pages: doc.numPages };
+    // boxText holds a Pathfinder book's boxed stat blocks, and is empty for any other book.
+    return { ok: true, text, sizes, blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection),
+      boxText: plDocumentBoxText(pages, pf2LevelRun), pages: doc.numPages };
   } finally {
     await doc.destroy();
   }

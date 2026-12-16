@@ -4,7 +4,9 @@
 // arrive as "font\u0001lead\u0001text" (plDocumentBlockText); plain text has shapes but no fonts.
 
 const SBB = (typeof module !== 'undefined' && module.exports) ? require('./statBlockParse.js')
-  : { statBlockFromLines, statBlockTypes, _sbLabel, _sbSection, _sbEntry, SB_SIZE, SB_ABIL_TOKEN };
+  : { statBlockFromLines, statBlockTypes, statBlockFromPage, _sbLabel, _sbSection, _sbEntry, SB_SIZE, SB_ABIL_TOKEN };
+const SBP = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('./pf2Parse.js'), require('./pf2Book.js'))
+  : { pf2FromPage, pf2Unclean, pf2BlocksInText };
 
 const BK_BRACKET = /^\[[^\]]*\]$/;
 const BK_HEADER_SKIP = 15;
@@ -415,6 +417,23 @@ function statBlockUnclean(b) {
   return '';
 }
 
+// A book's creatures as { system, blocks, why(b) }: Pathfinder's when its boxes hold any, since the D&D reader finds
+// only misreads in a Pathfinder book, else D&D's. `boxText` is pdfExtract's; pasted text has none.
+function statBlocksOfBook(text, boxText) {
+  const pf = boxText ? SBP.pf2BlocksInText(boxText) : [];
+  if (pf.length) return { system: 'pf2', blocks: pf, why: b => b.unclean || '' };
+  return { system: 'dnd', blocks: statBlocksInText(text), why: statBlockUnclean };
+}
+
+// A web page's creature the same way: an Archives of Nethys page reads as Pathfinder, any other as D&D, with one
+// monster per action set. Null when the page holds neither.
+function statBlocksOfPage(html) {
+  const pf = SBP.pf2FromPage(html);
+  if (pf) return { system: 'pf2', blocks: [pf], why: SBP.pf2Unclean };
+  const b = SBB.statBlockFromPage(html);
+  return b ? { system: 'dnd', blocks: SBB.statBlockTypes(b), why: () => statBlockUnclean(b) } : null;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { statBlocksInText, statBlockHeadAt, statBlockUnclean };
+  module.exports = { statBlocksInText, statBlockHeadAt, statBlockUnclean, statBlocksOfBook, statBlocksOfPage };
 }

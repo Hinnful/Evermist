@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 10 open items; IDs run to 364."
+description: "Open work only. 11 open items; IDs run to 365."
 metadata: 
   node_type: memory
   type: project
@@ -105,15 +105,9 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 360. Pathfinder 2e creatures in the Bestiary
-Filed 2026-12-15, from the DM. A PF2 stat block read from a link (Archives of Nethys, pf2.ru), from pasted text and
-from a PDF book, both editions, into a creature: level, traits, Perception, AC, saves, HP, immunities, weaknesses,
-resistances, speeds, strikes with their traits, actions with their action cost, reactions, spells by rank. In a book a
-block starts at its "NAME CREATURE 6" line; today's book import finds PF2 blocks by AC and HP and rightly refuses every
-one. A block not read cleanly is skipped. The creature's page and the Bestiary's filters for PF2: level in place of
-challenge rating, traits, rarity, size. Russian blocks are read with the official translation's terms once Russian
-samples arrive. Paid books used as samples stay outside the repo; tests use free samples. **Needs a design round** for
-the page. After 358.
+### 360. Pathfinder 2e filters in the Bestiary
+Filed 2026-12-15, from the DM. The reader and the creature's page shipped; what is left is the Bestiary's filters for
+PF2: level (from -1) in place of challenge rating, traits, rarity, size. **Needs a design round.**
 **Prep**
 
 ### 361. A Pathfinder 2e fight
@@ -134,6 +128,12 @@ Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environm
 own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight. After
 360 and 361.
 **Prep · Play**
+
+### 365. Editing a Pathfinder 2e creature
+Filed 2026-12-16, from the DM. A PF2 creature's page has no pencil: today's edit mode is D&D's, with D&D's fields and
+sections, and breaks a PF2 record. Editing a PF2 creature in place, as a D&D one is edited: its tags, numbers, lines,
+abilities, strikes and spells. **Needs a design round.** After 360.
+**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

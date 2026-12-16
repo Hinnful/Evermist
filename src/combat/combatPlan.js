@@ -52,6 +52,8 @@ function combatAbilityMod(score) {
 
 // Initiative: the Dex modifier plus what a printed 2024 Initiative adds on top of it (`initExtra`, statBlockParse.js).
 function combatInitMod(b) {
+  // A Pathfinder creature rolls its Perception.
+  if (b.system === 'pf2') { const p = (String(b.perception || '').match(/^[+-]?\d+/) || [''])[0]; return p && !/^[+-]/.test(p) ? '+' + p : p; }
   const m = combatAbilityMod(b.abil[1]), x = Math.trunc(Number(b.initExtra)) || 0;
   if (m === '' || !x) return m;
   return (+m + x >= 0 ? '+' : '') + (+m + x);

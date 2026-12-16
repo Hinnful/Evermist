@@ -38,7 +38,7 @@ with the row (`bar`).
 - **A frame round several things is a container**: a menu, a well, a group's frame, a toast at radius 8; a
   window, pane or the dock at 10.
 - **A pill is hover for details.** Only a thing whose hover shows more wears one (a spell, a condition, a challenge
-  rating). A spell wears it ahead of its details, until spell descriptions exist.
+  rating). A spell and a Pathfinder trait wear it ahead of their details, until their descriptions exist.
 - **A sunk rectangle is a field you type into.** The well's pick-one pill never wraps a field.
 - **A lone icon is a press**, and at rest it has no plate; the plate comes only with a state.
 - **Plain text is text.** A count is plain dim text, never a badge.

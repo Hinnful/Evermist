@@ -22,17 +22,23 @@ const BS_MOVES = [['Fly', /fly|лета/i], ['Swim', /swim|плава/i], ['Clim
 const BS_CRS = ['0', '1/8', '1/4', '1/2'].concat(Array.from({ length: 30 }, (_, i) => String(i + 1)));
 
 function _bsWords(b) { return String(b.meta || '').replace(/[(),]/g, ' ').split(/\s+/).filter(Boolean); }
+// A Pathfinder creature carries its size, type, alignment and level in fields of their own.
+const _bsPf2 = b => !!b && b.system === 'pf2';
+const BS_PF2_ALIGN = { LG: 'Lawful good', NG: 'Neutral good', CG: 'Chaotic good', LN: 'Lawful neutral', N: 'Neutral',
+  CN: 'Chaotic neutral', LE: 'Lawful evil', NE: 'Neutral evil', CE: 'Chaotic evil' };
 function bsSize(b) {
+  if (_bsPf2(b)) return (BS_SIZES.find(([n]) => n.toLowerCase() === String(b.size || '').toLowerCase()) || ['—'])[0];
   const w = _bsWords(b)[0] || '';
   if (/^маленьк/i.test(w)) return /[dк]4\b/i.test(String(b.hp || '')) ? 'Tiny' : 'Small';
   return (BS_SIZES.find(([, r]) => r.test(w)) || ['—'])[0];
 }
 function bsType(b) {
-  const words = _bsWords({ meta: String(b.meta || '').split(',')[0] });
+  const words = _bsPf2(b) ? (Array.isArray(b.traits) ? b.traits : []) : _bsWords({ meta: String(b.meta || '').split(',')[0] });
   for (const w of words) { const ty = BS_TYPES.find(([, r]) => r.test(w)); if (ty) return ty[0]; }
   return 'Other';
 }
 function bsAlign(b) {
+  if (_bsPf2(b)) return BS_PF2_ALIGN[b.alignment] || '—';
   // A bracket can hold a comma: "исчадие (демон, перевёртыш), хаотично-злое".
   const a = String(b.meta || '').replace(/\([^)]*\)/g, '').split(',').slice(1).join(',').replace(/-/g, ' ').trim();
   return (BS_ALIGN.find(([, r]) => r.test(a)) || ['—'])[0];
@@ -43,6 +49,8 @@ function bsMoves(b) {
 }
 const BS_FRACTIONS = { '⅛': '1/8', '¼': '1/4', '½': '1/2' };
 function bsCr(b) { return String(b.cr || '').trim().split(/[\s(]/)[0].replace(/[⅛¼½]/, c => BS_FRACTIONS[c]) || '—'; }
+// What the list's challenge column, its sort and its range read: a Pathfinder creature's level.
+function bsRank(b) { return _bsPf2(b) ? (Number.isInteger(b.level) ? String(b.level) : '—') : bsCr(b); }
 function bsCrValue(cr) {
   const c = String(cr);
   if (c.includes('/')) { const [a, d] = c.split('/'); return a / d; }
@@ -78,7 +86,7 @@ function bsMatches(b, f, skip) {
   for (const F of BS_FILTERS) {
     if (F.k === skip) continue;
     if (F.range) {
-      const c = bsCrValue(bsCr(b));
+      const c = bsCrValue(bsRank(b));
       if (f.cr[0] !== null && c < bsCrValue(f.cr[0])) return false;
       if (f.cr[1] !== null && c > bsCrValue(f.cr[1])) return false;
     } else if (f[F.k].length && !F.of(b).some(v => f[F.k].includes(v))) return false;
@@ -98,7 +106,7 @@ function bsOptions(blocks, f, k) {
 
 const _bsNum = s => parseInt((String(s || '').match(/\d+/) || ['0'])[0], 10);
 const BS_SORT = {
-  name: b => String(b.name).toLowerCase(), cr: b => bsCrValue(bsCr(b)), size: b => BS_SIZES.findIndex(s => s[0] === bsSize(b)),
+  name: b => String(b.name).toLowerCase(), cr: b => bsCrValue(bsRank(b)), size: b => BS_SIZES.findIndex(s => s[0] === bsSize(b)),
   type: bsType, ac: b => _bsNum(b.ac), hp: b => _bsNum(b.hp), source: b => b.source || '',
 };
 // Ties fall back to the name, so an equal CR still reads alphabetically.
@@ -113,6 +121,7 @@ function bsSorted(blocks, key, dir) {
 // A save the block lists wins; an ability it does not list saves at its modifier.
 const BS_SAVE_ABBR = [/^(str|сил)/i, /^(dex|лов)/i, /^(con|тел)/i, /^(int|инт)/i, /^(wis|мдр)/i, /^(cha|хар)/i];
 function bsSave(b, i) {
+  if (_bsPf2(b)) return { value: '', listed: false };
   const hit = String(b.saves || '').split(/[,;]/).map(s => s.trim()).find(s => BS_SAVE_ABBR[i].test(s));
   if (hit) return { value: ((hit.match(/[+\-−]\s*\d+/) || [''])[0]).replace(/\s/g, '').replace('−', '-'), listed: true };
   const n = parseInt((b.abil || [])[i], 10);
@@ -133,6 +142,6 @@ function bsReadFile(text) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { BS_FILTERS, BS_CRS, bsSize, bsType, bsAlign, bsMoves, bsCr, bsCrValue, bsCrTable, bsNoFilter, bsFiltered, bsMatches,
+  module.exports = { BS_FILTERS, BS_CRS, bsSize, bsType, bsAlign, bsMoves, bsCr, bsRank, bsCrValue, bsCrTable, bsNoFilter, bsFiltered, bsMatches,
     bsOptions, bsSorted, bsSave, bsExportFile, bsReadFile };
 }
