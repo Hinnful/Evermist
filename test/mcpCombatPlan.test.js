@@ -115,6 +115,20 @@ describe('bestiary monsters', () => {
     assert.equal(made.entry.source, 'A');
     assert.equal(made.entry.notes, 'mine');
   });
+  it('keeps a Pathfinder creature Pathfinder, with no field the reader does not write', () => {
+    const bl = blocks(); Object.assign(bl.b3, { system: 'pf2', uid: 'keep', notes: 'mine' });
+    const parsed = { system: 'pf2', name: 'Owlbear', level: 4, traits: [], secs: { Top: [], Defense: [], Offense: [] } };
+    const e = mcpReplacedEntry(bl, bl.b3, parsed).entry;
+    assert.deepEqual([e.id, e.uid, e.notes, e.system, e.source], ['b3', 'keep', 'mine', 'pf2', 'A']);
+    assert.equal(e.lore, bl.b3.lore);
+    delete bl.b3.lore;
+    assert.equal('lore' in mcpReplacedEntry(bl, bl.b3, parsed).entry, false);
+  });
+  it('keeps the DM\'s own lore on a Pathfinder creature, which its text never carries', () => {
+    const bl = blocks(); Object.assign(bl.b3, { system: 'pf2', lore: 'Lives in the bog.' });
+    const parsed = { system: 'pf2', name: 'Owlbear', level: 4, traits: [], secs: { Top: [], Defense: [], Offense: [] } };
+    assert.equal(mcpReplacedEntry(bl, bl.b3, parsed).entry.lore, 'Lives in the bog.');
+  });
   it('refuses a replacement that takes another entry\'s name', () => {
     const bl = blocks();
     assert.ok(mcpReplacedEntry(bl, bl.b3, combatBlankBlock('', 'Wolf')).error);

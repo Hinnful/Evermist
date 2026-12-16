@@ -228,7 +228,6 @@ function _bpEditSecs(b) {
 function _bpRead(b, noNotes, spent, ed) {
   const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
   const secs = CB_SECTIONS.filter(s => b.secs[s] && b.secs[s].length);
-  const lore = String(b.lore || '').split(/\n{2,}/).filter(Boolean);
   const ctrs = ed ? null : _bpCounters(b, secs);
   const meta = ed ? `<div class="bp-meta">${_cbEd('meta', b.meta, 'Size, type, alignment')}</div>` : b.meta ? `<div class="bp-meta">${_cbEsc(b.meta)}</div>` : '';
   return `<div class="bp-read${ed ? ' bp-ed' : ''}" data-no-i18n>
@@ -241,17 +240,23 @@ function _bpRead(b, noNotes, spent, ed) {
       + `<div class="bp-kv"><b>${t('Challenge')}:</b> <span class="bp-hi">${_cbEsc(b.cr || '—')}</span></div>`}</div>
     ${ed ? _bpEditSecs(b) : secs.map(s => _bpSection(s, s, b.secs[s].map(e => _bpEntry(e, spent, null, ctrs.get(e))).join(''), false,
       s === 'Legendary actions' && _bpPoolPlate(b, spent))).join('')}
-    ${ed ? _bpSection('lore', 'Lore', `<p class="bp-lore-ed">${_cbEd('lore', b.lore, 'What the monster is, where it lives, how it fights', 'bp-t')}</p>`)
-    : lore.length ? _bpSection('lore', 'Lore', lore.map(p => `<p>${_cbEsc(p)}</p>`).join('')) : ''}
+    ${_bpLore(b, ed)}
     ${_bpTail(b, noNotes)}
   </div>`;
+}
+
+// What the monster is, on both systems' pages: its paragraphs, or the field while editing.
+function _bpLore(b, ed) {
+  if (ed) return _bpSection('lore', 'Lore', `<p class="bp-lore-ed">${_cbEd('lore', b.lore, 'What the monster is, where it lives, how it fights', 'bp-t')}</p>`);
+  const lore = String(b.lore || '').split(/\n{2,}/).filter(Boolean);
+  return lore.length ? _bpSection('lore', 'Lore', lore.map(p => `<p>${_cbEsc(p)}</p>`).join('')) : '';
 }
 
 function _bpTail(b, noNotes) {
   return noNotes ? '' : _bpSection('notes', 'Your notes', _bpNotes(b)) + _bpSection('appears', 'Appears in', '<div class="bp-ap" data-appears></div>', false, '<span class="n"></span>');
 }
 
-// ── A Pathfinder 2e creature (BACKLOG 360): the book's order, every trait a tag. It has no edit mode (BACKLOG 365). ──
+// ── A Pathfinder 2e creature (BACKLOG 360): the book's order, every trait a tag. Its edit mode is pf2Edit.js. ──
 // Pathfinder's Russian names a size its own way (Крупный, Небольшой), so its sizes carry keys of their own.
 const PF2_SIZE = { tiny: 'PF2 size: Tiny', small: 'PF2 size: Small', medium: 'PF2 size: Medium', large: 'PF2 size: Large', huge: 'PF2 size: Huge', gargantuan: 'PF2 size: Gargantuan' };
 const _pfSize = k => t(k).replace(/^PF2 size: /, '');
@@ -325,7 +330,8 @@ function _pfSpells(sp, spent) {
   return `<div class="pfE"><div class="pfE-t"><span class="n">${_cbEsc(sp.n)}</span>${dc ? `<span class="m">${_cbEsc(dc)}</span>` : ''}</div><div class="pfE-g">${rows.join('')}</div></div>`;
 }
 
-function _bpPf2Read(b, noNotes, spent) {
+function _bpPf2Read(b, noNotes, spent, ed) {
+  if (ed) return pf2EditHtml(b, noNotes, ed);
   const secs = Object.assign({ Top: [], Defense: [], Offense: [] }, b.secs), off = secs.Offense, sv = _pfSaves(b.saves);
   const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
   const card = (k, v) => `<div class="bp-ab-c"><div class="k">${t(k)}</div><div class="m">${_pfNum(v)}</div></div>`;
@@ -345,6 +351,7 @@ function _bpPf2Read(b, noNotes, spent) {
     ${sec('pf-top', 'Traits', secs.Top, _pfAbility)}${sec('pf-def', 'Defense', secs.Defense, _pfAbility)}
     ${sec('pf-str', 'Strikes', off.filter(strike), _pfStrike)}${sec('pf-sp', 'Spells', off.filter(e => e.kind === 'spells'), e => _pfSpells(e, spent))}
     ${sec('pf-act', 'Actions', off.filter(e => !e.kind), _pfAbility)}
+    ${_bpLore(b)}
     ${_bpTail(b, noNotes)}
   </div>`;
 }
@@ -401,8 +408,7 @@ function bpAppearsSync() {
 // crystals the page shows: the entry's on this computer, or the fight row's.
 function bpHtml(b, editing, noNotes, spent) {
   if (!editing || _bpLinesOf !== b) { bpAddedLines.clear(); _bpLinesOf = editing ? b : null; }
-  if (gsOf(b) === GS_PF2) return _bpPf2Read(b, noNotes, spent);
-  return _bpRead(b, noNotes, spent, editing && { lines: bpAddedLines });
+  return (gsOf(b) === GS_PF2 ? _bpPf2Read : _bpRead)(b, noNotes, spent, editing && { lines: bpAddedLines });
 }
 
 // `ed` as cbWireEditor takes it, so the values and the notes field report the same way.

@@ -94,7 +94,7 @@ function _bsPageHtml(b) {
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(b)}</div>
         <button class="ui-btn primary" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(b.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(b.source || t('no source'))}</div></div>
-        <div class="bs-tools">${bpRestoreHtml('data-a')}${gsOf(b) === GS_PF2 ? '' : `<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>`}
+        <div class="bs-tools">${bpRestoreHtml('data-a')}<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
           <button class="ui-btn icon" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
           <button class="ui-btn icon danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
         <span class="bs-div"></span><button class="ui-btn icon" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
@@ -112,14 +112,6 @@ function bestiaryRender() {
   panel.classList.toggle('paged', bswdPaged());
   bswdApply();
   panel.querySelector('.bs-picked').textContent = t('{n} selected', { n: bs.picked.size });
-  // A Pathfinder creature cannot be edited yet (BACKLOG 365), so a new one could not even be named.
-  const pf = gameSystemNow() === GS_PF2;
-  for (const n of panel.querySelectorAll('[data-a="new"]')) {
-    n.setAttribute('aria-disabled', pf ? 'true' : 'false');
-    if (pf) n.title = t('New Pathfinder creatures come with editing');
-    else if (n.classList.contains('bsw-ic')) n.title = t('New monster');
-    else n.removeAttribute('title');
-  }
   const tick = _bsEl('bs-tickall'), all = list.length && list.every(b => bs.picked.has(b.id));
   tick.className = 'sm-tick' + (all ? ' on' : bs.picked.size ? ' part' : '');
   tick.title = bs.picked.size ? t('Clear the selection') : t('Select all');
@@ -159,7 +151,7 @@ function _bsShow(id, editing) {
   searchRecentAdd('monster:' + id);
   bs.open = id;
   bs.copy = null;
-  bs.editing = !!editing && gsOf(cbState.blocks[id]) !== GS_PF2;
+  bs.editing = !!editing;
   bswRecord(_bsHistKey(cbState.blocks[id]));
   _bsRenderPage();
   cbRender();
@@ -422,7 +414,7 @@ function _bsKey(e) {
 function _bsClick(e) {
   const t = e.target, a = t.closest('[data-a]'), act = a && a.dataset.a;
   if (act === 'close') return bestiarySetOpen(false);
-  if (act === 'new') return a.getAttribute('aria-disabled') === 'true' || _bsNew();
+  if (act === 'new') return _bsNew();
   if (act === 'import') return _bsImportMenu(a);
   if (act === 'go') return _bsStartImport();
   if (act === 'no-import') { bs.importing = false; return bestiaryRender(); }
@@ -433,7 +425,7 @@ function _bsClick(e) {
   if (act === 'dup' || act === 'dup-open') return _bsAdd(act === 'dup' ? [...bs.picked].map(id => cbState.blocks[id]) : [cbState.blocks[bs.open]]);
   if (act === 'del' || act === 'del-open') return _bsDelete(act === 'del' ? [...bs.picked] : [bs.open]);
   if (act === 'export') return _bsExport();
-  if (act === 'edit') { bs.editing = !bs.editing && gsOf(cbState.blocks[bs.open]) !== GS_PF2; return _bsRenderPage(); }
+  if (act === 'edit') { bs.editing = !bs.editing; return _bsRenderPage(); }
   if (act === 'restore') {
     if (a.getAttribute('aria-disabled') !== 'true') { _bpSetEntrySpent(cbState.blocks[bs.open], {}); _bsRenderPage(); }
     return;

@@ -95,9 +95,13 @@ function mcpFindMonster(blocks, name, source) {
 const _taken = (blocks, name, source, except) => Object.values(blocks).some(b => b !== except && b.name === name && (b.source || '') === (source || ''));
 
 // The entry a re-read stat block makes: the new text's block under the old id and source, with the DM's own notes
-// and lore kept. Refused when its name would clash with another entry of that source.
+// and lore kept. Refused when its name would clash with another entry of that source. A Pathfinder creature keeps the
+// reader's shape: no lore, notes only when it had them, and its system.
 function mcpReplacedEntry(blocks, old, parsed) {
-  const entry = Object.assign(MCC.combatSnapshot(parsed), { id: old.id, source: old.source || '', notes: old.notes || '', lore: parsed.lore || old.lore || '' });
+  const entry = Object.assign(MCC.combatSnapshot(parsed), { id: old.id, source: old.source || '' });
+  // A Pathfinder text carries no lore, so the DM's own stays.
+  if (old.system === 'pf2') { entry.system = 'pf2'; for (const k of ['notes', 'lore']) if (old[k] !== undefined) entry[k] = old[k]; }
+  else Object.assign(entry, { notes: old.notes || '', lore: parsed.lore || old.lore || '' });
   delete entry.uid;
   if (old.uid) entry.uid = old.uid;
   if (_taken(blocks, entry.name, entry.source, old)) return { error: 'Another monster of the source "' + entry.source + '" is already called "' + entry.name + '", so nothing was changed.' };

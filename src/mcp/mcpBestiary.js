@@ -35,13 +35,15 @@ function _mcpReadStatBlock(args) {
   return _mcpOk(Object.assign(combatSnapshot(hits[0]), { system: gsOf(hits[0]) }));
 }
 
-// New text for one monster, read the way add_monster reads it. A block that does not read cleanly changes nothing.
+// New text for one monster, read the way add_monster reads it: a Pathfinder creature's as Pathfinder text. A block that
+// does not read cleanly changes nothing.
 function _mcpEditMonster(args) {
   const found = mcpFindMonster(cbState.blocks, args.name, args.source);
   if (found.error) return _mcpNo(found.error);
-  const parsed = statBlockFromLines(String(args.text || '').split(/\r?\n/));
-  if (!parsed) return _mcpNo('No stat block found in that text, so "' + found.entry.name + '" is unchanged. Paste one monster\'s stat block, name first.');
-  const unclean = statBlockUnclean(parsed);
+  const pf = gsOf(found.entry) === GS_PF2;
+  const parsed = pf ? pf2BlocksInText(String(args.text || ''))[0] : statBlockFromLines(String(args.text || '').split(/\r?\n/));
+  if (!parsed) return _mcpNo('No stat block found in that text, so "' + found.entry.name + '" is unchanged. ' + (pf ? 'It is a Pathfinder 2e creature: paste one creature\'s stat block, its "Name CREATURE 3" line first.' : 'Paste one monster\'s stat block, name first.'));
+  const unclean = pf ? parsed.unclean : statBlockUnclean(parsed);
   if (unclean) return _mcpNo('The stat block could not be read cleanly (' + unclean + '), so "' + found.entry.name + '" is unchanged. Check the text and send it again.');
   const made = mcpReplacedEntry(cbState.blocks, found.entry, parsed);
   if (made.error) return _mcpNo(made.error);

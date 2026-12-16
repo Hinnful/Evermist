@@ -264,12 +264,14 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/statBlockParse.js` | Pure stat block parser. Tested |
 | `combat/statBlockBook.js` | Pure: a book into stat blocks, and the clean-read gate; which system a book or a page reads as. Tested |
 | `combat/pf2Parse.js` | Pure: one Pathfinder 2e stat block, pasted, from a book's box or an Archives of Nethys page, into a creature record, and its clean-read gate. Tested |
+| `combat/pf2EditPlan.js` | Pure: a Pathfinder 2e creature's edit mode, each derived value as a line of text and that text written back in the reader's shape (traits line, saves, AC and HP, a Strike, a rank row, the cost list, the sections). Tested |
 | `combat/pf2Book.js` | Pure: a book's Pathfinder 2e boxes or a paste cut into one creature each, a box's end found by its fonts; the head run `pdfExtract.js` lays boxes out by. Tested |
 | `combat/statBlockImport.js` | The link queue and the book import |
 | `combat/bestiary.js` | The bestiary: table, filters, selection; opens straight on a page (`bestiaryOpenOn`) |
 | `combat/spellcasting.js` | Pure: a spellcasting entry read into its lead and groups of spells by level or frequency, and the crystals' keys and counts. Tested |
 | `combat/limitedUses.js` | Pure: a limited ability's count read off its name (a day, after a rest), the legendary pool off its section's opening, and their crystals' keys. Tested |
-| `combat/bestiaryPage.js` | A bestiary monster's page, with Your notes and Appears in at the bottom; an NPC without stats keeps it; a caster's spells as rows with crystals, spent on the entry (`evermist.entrySpent`, this computer only) or the fight row (`spent`); a Pathfinder 2e creature's own page, with no edit mode |
+| `combat/bestiaryPage.js` | A bestiary monster's page, with Your notes and Appears in at the bottom; an NPC without stats keeps it; a caster's spells as rows with crystals, spent on the entry (`evermist.entrySpent`, this computer only) or the fight row (`spent`); a Pathfinder 2e creature's own page |
+| `combat/pf2Edit.js` | A Pathfinder 2e creature's page in edit mode: the reading page typeable in place, the cost glyph's menu, Add line, Add, Add section, + Rank, the derived values written through `pf2EditPlan.js` |
 | `combat/bestiaryCopy.js` | A fight row's copy as a page in the Bestiary window: crumbs, the strip and Save to Bestiary, the pencil, the book to its entry; its notes are the entry's |
 | `combat/bestiaryWindow.js` | The Bestiary window's shell: open and shut, header drag, corner resize, 8px inside, the list's toggle and edge, back and forward, crumbs, `evermist.bestiaryWin` |
 | `combat/bestiaryWidths.js` | The Bestiary window's widths: wide, medium (search in the list, folded filters, icon buttons), narrow (the page alone) |
@@ -379,8 +381,8 @@ world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/gameSystemPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
 combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/pf2Traits.js → combat/bestiaryPlan.js → combat/difficultyPlan.js →
-combat/combatStatBlock.js → combat/statBlockParse.js → combat/pf2Parse.js → combat/pf2Book.js → combat/statBlockBook.js →
+combat/combatStatBlock.js → combat/statBlockParse.js → combat/pf2Parse.js → combat/pf2EditPlan.js → combat/pf2Book.js → combat/statBlockBook.js →
 combat/statBlockImport.js →
-combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
+combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
 mcp/mcpPlan.js → mcp/mcpCombatPlan.js → mcp/mcpWorldPlan.js → mcp/mcpEntriesPlan.js → mcp/mcpConnect.js → mcp/mcpGuideText.js → mcp/mcpShared.js → mcp/mcpHistory.js → mcp/mcpMapPlan.js → mcp/mcpMapFilePlan.js → mcp/mcpMapEdit.js → mcp/mcpFogPlan.js → mcp/mcpFog.js → mcp/mcpMeta.js → mcp/mcpScenes.js → mcp/mcpShrink.js → mcp/mcpNotes.js → mcp/mcpEntries.js → mcp/mcpWorld.js → mcp/mcpWorldMap.js → mcp/mcpFights.js → mcp/mcpGallery.js → mcp/mcpBestiary.js → mcp/mcpSeePlan.js → mcp/mcpSee.js → mcp/mcpMusicPlan.js → mcp/mcpMusic.js → mcp/mcpSoundsPlan.js → mcp/mcpSounds.js → mcp/mcpRoomsPlan.js → mcp/mcpRooms.js → mcp/mcpGridPlan.js → mcp/mcpGrid.js → mcp/mcpImportPlan.js → mcp/mcpImport.js → mcp/mcpTools.js → inline <script>
 ```

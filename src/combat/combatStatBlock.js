@@ -4,16 +4,21 @@
 const CB_SECTIONS = ['Traits', 'Actions', 'Bonus actions', 'Reactions', 'Legendary actions', 'Mythic actions', 'Lair actions'];
 const CB_ABILITIES = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
 
+// An empty creature of `system`: a Pathfinder one in the reader's shape, with what the D&D blank adds round it.
+function _cbBlank(id, name, system) {
+  return gsClean(system) === GS_PF2 ? Object.assign(pf2Blank(), { id, name, source: '', notes: '' }) : gsStamp(combatBlankBlock(id, name), system);
+}
+
 // A new monster belongs to the game system picked in Settings.
 function cbNewBlock(name) {
   const id = combatNextBlockId(cbState.blocks);
-  cbState.blocks[id] = gsStamp(Object.assign(combatBlankBlock(id, name), { uid: combatMintUid() }), gameSystemNow());
+  cbState.blocks[id] = Object.assign(_cbBlank(id, name, gameSystemNow()), { uid: combatMintUid() });
   return cbState.blocks[id];
 }
 
 // A row typed by hand gets an empty copy of its own, for this fight only, in the open fight's system.
 function cbRowBlock(row) {
-  if (!row.sb) row.sb = gsStamp(combatSnapshot(combatBlankBlock('', combatBaseName(row.name))), gameSystemOfOpenFight());
+  if (!row.sb) row.sb = combatSnapshot(_cbBlank('', combatBaseName(row.name), gameSystemOfOpenFight()));
   return row.sb;
 }
 
@@ -32,7 +37,8 @@ function _cbEd(path, val, ph, cls, tag) {
 function cbWireEditor(el, ed) {
   el.addEventListener('input', e => {
     const p = e.target.dataset.p, b = ed.block();
-    if (!p || !b) return;
+    // A value a Pathfinder page derives is pf2Edit.js's.
+    if (!p || !b || p[0] === '=') return;
     const parts = p.split('.');
     // Emptied, the browser leaves a <br> behind, and the dim placeholder shows only on a value with nothing in it.
     if (!e.target.textContent && e.target.firstChild) e.target.replaceChildren();
@@ -48,7 +54,7 @@ function cbWireEditor(el, ed) {
     }
     // An emptied Table line is no line of the DM's own, so the pills come back.
     if (p === 'quick' && !b.quick.trim()) delete b.quick;
-    if (parts[0] === 'abil') bpAbilSync(el, b, parts[1]);
+    if (parts[0] === 'abil' && gsOf(b) !== GS_PF2) bpAbilSync(el, b, parts[1]);
     ed.edited(parts[0]);
     cbSaveSoon();
   });
@@ -99,4 +105,5 @@ function cbWireEditor(el, ed) {
       } })), addline.getBoundingClientRect(), addline);
     }
   });
+  pf2EditWire(el, ed);
 }

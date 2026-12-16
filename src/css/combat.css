@@ -560,6 +560,26 @@
   .pf2 .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 24px; }
   /* A plate's note is its second part, past a full-height divider. */
   .pf2 .pfE-nt { align-self: stretch; display: flex; align-items: center; padding-left: 6px; border-left: 1px solid var(--g-line); color: var(--g-dim); font-weight: 500; }
+  /* Edit mode (pf2Edit.js): the tags are the level and a traits line, a rank's spells a line of text. */
+  .pf2.bp-ed .pfe-meta { display: flex; flex-wrap: wrap; column-gap: 12px; margin-bottom: 16px; }
+  .pf2.bp-ed .pfe-lv { color: var(--g-text); font-weight: 600; white-space: nowrap; }
+  .pf2.bp-ed .pfe-trl { color: var(--g-body); }
+  .pf2.bp-ed .pfe-tr { color: var(--g-dim); font-size: 12px; }
+  .pf2.bp-ed .pf-ah > .pfe-tr { margin-right: 6px; }
+  .pf2.bp-ed .pfe-dim { color: var(--g-dim); }
+  .pf2.bp-ed .pfe-ent + .pfe-ent { margin-top: 16px; }
+  .pf2.bp-ed .pfe-sv { display: block; }
+  .pf2.bp-ed .pfE-k [data-p] { white-space: nowrap; }
+  .pf2.bp-ed .pfE-g { align-items: baseline; row-gap: 8px; }
+  .pf2.bp-ed .pfE-k { height: auto; display: block; }
+  .pf2.bp-ed .pfE-v .bp-add { margin: 0; }
+  /* The cost glyph opens its menu; with no cost it shows dim, only under the pointer. */
+  .pf2.bp-ed .pfe-cost { cursor: var(--cur-pointer); }
+  .pf2.bp-ed .pfe-cost.none { color: var(--g-dim); opacity: 0; }
+  .pf2.bp-ed .pf-ah:hover .pfe-cost.none, .pf2.bp-ed .pfe-cost.none.open { opacity: 1; }
+  .pf2.bp-ed .pfe-cost:hover, .pf2.bp-ed .pfe-cost.open { color: var(--b-icon); }
+  .pfe-mg { flex: none; display: flex; align-items: center; width: 46px; color: var(--g-text); }
+  .pfe-mg svg { display: block; }
 
   /* ── The Bestiary window's shell and its three widths (bestiaryWindow.js, bestiaryWidths.js) ── */
   .bsw-head { cursor: var(--cur-move); }

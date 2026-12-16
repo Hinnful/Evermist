@@ -46,7 +46,10 @@ function bcRowEdited(row, field) {
   _bcSavedRow = null;
   if (!bs.editing) { _bsRenderPage(); return; }
   const page = _bsEl('bs-page'), set = (p, v) => { const f = page.querySelector(`[data-p="${p}"]`); if (f) f.textContent = v; };
-  if (field === 'ac' || field === 'hp') {
+  // A Pathfinder page types AC and HP through its own paths (pf2Edit.js).
+  if ((field === 'ac' || field === 'hp') && gsOf(row.sb) === GS_PF2) {
+    for (const s of ['n', 'note']) set(`=${field}.${s}`, pf2EditValue(row.sb, `${field}.${s}`, _pfeWords()));
+  } else if (field === 'ac' || field === 'hp') {
     const v = combatSplitBig(row.sb[field]);
     set(field + '.n', v.n);
     set(field + '.note', v.note);
@@ -72,7 +75,7 @@ function bcHtml(row) {
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(cbRowBlock(row))}</div>
         <button class="ui-btn primary" data-c="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t">${name}</div><div class="bs-tools">${bpRestoreHtml('data-c')}
-        ${gsOf(cbRowBlock(row)) === GS_PF2 ? '' : `<button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>`}${
+        <button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
   e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('book')}</button>` : ''}</div></div>`;
   return `${head}<div class="bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(cbRowBlock(row), bs.editing, !e, row.spent)}</div>`;
 }
@@ -139,7 +142,7 @@ function bcInit(page) {
   page.addEventListener('click', e => {
     const r = bcRow(), c = e.target.closest('[data-c]');
     if (!r) return;
-    if (c && c.dataset.c === 'edit') { bs.editing = !bs.editing && gsOf(cbRowBlock(r)) !== GS_PF2; _bsRenderPage(); return; }
+    if (c && c.dataset.c === 'edit') { bs.editing = !bs.editing; _bsRenderPage(); return; }
     if (c && c.dataset.c === 'restore') {
       if (c.getAttribute('aria-disabled') !== 'true') { delete r.spent; cbSave(); _bsRenderPage(); }
       return;

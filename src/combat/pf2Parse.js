@@ -341,5 +341,5 @@ function pf2FromPage(html) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { pf2FromPage, pf2PageLines, _pfRuPage, pf2FromLines, pf2Unclean, pfEntry, pfStrike, pfSpells, pfSplit, PF_HEAD, PF_WRAP };
+  module.exports = { pf2FromPage, pf2PageLines, _pfRuPage, pf2FromLines, pf2Unclean, pf2Blank, pfEntry, pfStrike, pfSpells, pfSplit, PF_HEAD, PF_WRAP, PF_RU_WORDS };
 }

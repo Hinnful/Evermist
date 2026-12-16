@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 10 open items; IDs run to 365."
+description: "Open work only. 9 open items; IDs run to 365."
 metadata: 
   node_type: memory
   type: project
@@ -123,12 +123,6 @@ Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environm
 own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight. After
 361.
 **Prep · Play**
-
-### 365. Editing a Pathfinder 2e creature
-Filed 2026-12-16, from the DM. A PF2 creature's page has no pencil: today's edit mode is D&D's, with D&D's fields and
-sections, and breaks a PF2 record. Editing a PF2 creature in place, as a D&D one is edited: its tags, numbers, lines,
-abilities, strikes and spells. **Needs a design round.**
-**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

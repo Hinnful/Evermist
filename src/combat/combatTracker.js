@@ -180,19 +180,19 @@ function _cbUndoDelete() {
 
 // ── Menus ────────────────────────────────────────────────────────────────────
 
-// items: [{ label, pick, key?, danger?, sep?, checked? }]. A menu of checkboxes stays open for
+// items: [{ label, pick, key?, danger?, sep?, checked?, on?, icon? }]; `on` ticks a row, `icon` is html before the label. A menu of checkboxes stays open for
 // several picks; any other closes on its pick. owner is the element that opened it: a second click
 // there closes the menu rather than reopening it.
 let _cbMenuOwner = null, _cbClosedOn = null;
 function cbMenu(items, rect, owner) {
   cbCloseMenu();
-  const multi = items.some(it => it.checked);
+  const multi = items.some(it => it.checked), ticks = items.some(it => it.on !== undefined);
   const m = document.createElement('div');
   m.className = 'ui-menu cb-menu';
   m.id = 'cb-menu';
   const draw = () => {
-    m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="ui-menu-row${it.danger ? ' danger' : ''}">${
-      multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}<span class="nm lb">${_cbEsc(it.label)}</span>${
+    m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="ui-menu-row${it.danger ? ' danger' : ''}${it.on ? ' on' : ''}">${
+      ticks ? `<span class="ui-mk">${uiIcon('check', 12, 2)}</span>` : ''}${multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}${it.icon || ''}<span class="nm lb">${_cbEsc(it.label)}</span>${
       it.key ? `<span class="ky key">${it.key}</span>` : ''}${it.sub ? `<span class="ky sub">${uiIcon('next')}</span>` : ''}</div>`).join('');
   };
   draw();
