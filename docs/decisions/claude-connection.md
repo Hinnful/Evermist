@@ -25,6 +25,12 @@ copy per library, and quits after fifteen idle minutes.
 ### The Settings line says to press Connect again after an update · `SETTLED` (2026-10-31)
 The sentence "After an update, press Connect to Claude again." is permanent under Connect to Claude, because the installed extension holds its own copy of the tools. **Rejected:** showing it only after pressing Connect, or only after an update.
 
+### The unseen start goes on Wayland on a Wayland session · `SETTLED` (6.12.3)
+It matches the DM's own launch, with the X11 key restored as the fallback. A failed start reports its reason at once; exit 0 keeps the wait. The report of an app answering "still starting" for over a minute came from Claude Desktop's own network namespace: 127.0.0.1 there never reaches an app the DM opened from the menu.
+
+### On Linux the connection also goes through a socket file · `SETTLED` (6.12.3)
+The app listens on `mcp.sock` in its data folder beside the port, and the shim takes the socket when `mcp.json` names it. A pathname socket reaches across network namespaces; the port stays for an earlier extension. **Rejected:** starting the app inside Claude's namespace, which leaves the DM's own window out of reach.
+
 ## The tools
 
 ### Claude's map tools: shapes and limits · `SHIPPED` (4.13.0)

@@ -147,15 +147,27 @@ function register(ctx) {
   stateFile = path.join(app.getPath('userData'), 'claude.json');
   state = readState(stateFile);
   const token = crypto.randomBytes(24).toString('hex');
-  const server = serve(token);
-  server.on('error', err => console.error('[mcp] the Claude connection could not open:', err));
-  server.listen(0, '127.0.0.1', () => {
-    try { fs.writeFileSync(addressFile, JSON.stringify({ port: server.address().port, token }), { mode: 0o600 }); }
+  // ⚠ ON LINUX CLAUDE'S APP RUNS IN A NETWORK NAMESPACE OF ITS OWN, where 127.0.0.1 is not this app's: a DM's copy
+  // opened from the menu is out of its reach. A socket file reaches across, so Linux also listens on one and
+  // mcp.json names it beside the port, which an earlier extension still uses.
+  const socketFile = process.platform === 'linux' ? path.join(app.getPath('userData'), 'mcp.sock') : '';
+  const servers = [serve(token), socketFile ? serve(token) : null].filter(Boolean);
+  const listen = (server, at) => new Promise(resolve => {
+    server.on('error', err => { console.error('[mcp] the Claude connection could not open:', err); resolve(false); });
+    server.listen(at, () => resolve(true));
+  });
+  // One app per library (main.js), so a socket file already there is a crashed copy's.
+  if (socketFile) { try { fs.unlinkSync(socketFile); } catch (_) {} }
+  Promise.all([listen(servers[0], { port: 0, host: '127.0.0.1' }), socketFile ? listen(servers[1], socketFile) : false]).then(([tcp, sock]) => {
+    if (sock) { try { fs.chmodSync(socketFile, 0o600); } catch (_) {} }
+    const at = { ...(tcp ? { port: servers[0].address().port } : {}), token, ...(sock ? { socket: socketFile } : {}) };
+    try { fs.writeFileSync(addressFile, JSON.stringify(at), { mode: 0o600 }); }
     catch (err) { console.error('[mcp] the Claude connection could not be written down:', err); }
   });
   app.on('will-quit', () => {
-    server.close();
+    for (const server of servers) server.close();
     try { fs.unlinkSync(addressFile); } catch (_) {}
+    if (socketFile) { try { fs.unlinkSync(socketFile); } catch (_) {} }
   });
   // Answers '' once the OS has handed the file to Claude, else the reason it could not. Either way the refusal ends.
   ipcMain.handle('mcp-connect-claude', async () => {

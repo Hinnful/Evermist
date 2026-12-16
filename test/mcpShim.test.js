@@ -75,6 +75,17 @@ describe('mcpShim', () => {
     assert.match(out, /Late\./);
   });
 
+  it('reaches the app through its socket file when mcp.json names one', { skip: process.platform === 'win32' }, async () => {
+    const sock = path.join(dir, 'mcp.sock');
+    const server = http.createServer((req, res) => { req.resume(); req.on('end', () => res.end(JSON.stringify({ text: 'By socket.' }))); });
+    await new Promise(r => server.listen(sock, r));
+    const file = path.join(dir, 'socket.json');
+    fs.writeFileSync(file, JSON.stringify({ port: 1, token: 'k', socket: sock }));
+    const [r] = await talk(file, [call(1, 'list_campaign')]);
+    server.close();
+    assert.match(r.result.content[0].text, /By socket\./);
+  });
+
   it('starts the app when it is closed, then relays the call once it is up', async () => {
     const file = path.join(dir, 'started.json');
     // The "app": a script that opens a bridge and writes the address file, as mcpBridge.js does.
@@ -227,7 +238,7 @@ describe('mcpShim session env', () => {
   for (const f of ['wayland-0', 'wayland-0.lock', 'bus', 'xauth_Ab12']) fs.writeFileSync(path.join(run, f), '');
   fs.writeFileSync(path.join(x11, 'X0'), '');
   const session = {
-    XDG_RUNTIME_DIR: run, WAYLAND_DISPLAY: 'wayland-0', DISPLAY: ':0',
+    XDG_RUNTIME_DIR: run, WAYLAND_DISPLAY: 'wayland-0', XDG_SESSION_TYPE: 'wayland', DISPLAY: ':0',
     XAUTHORITY: path.join(run, 'xauth_Ab12'), DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + path.join(run, 'bus'),
   };
 
@@ -240,6 +251,15 @@ describe('mcpShim session env', () => {
     const env = sessionEnv({ XDG_RUNTIME_DIR: path.join(dir, 'gone'), WAYLAND_DISPLAY: 'wayland-9', DISPLAY: ':7',
       XAUTHORITY: path.join(dir, 'gone-auth'), DBUS_SESSION_BUS_ADDRESS: 'disabled:' }, run, x11);
     assert.deepEqual(env, session);
+  });
+
+  it('finds GNOME\'s Xwayland key, and keeps a session type it was given', () => {
+    const gnome = path.join(dir, 'run-gnome');
+    fs.mkdirSync(gnome, { recursive: true });
+    for (const f of ['wayland-0', '.mutter-Xwaylandauth.ZOPS03']) fs.writeFileSync(path.join(gnome, f), '');
+    const env = sessionEnv({ XDG_SESSION_TYPE: 'x11' }, gnome, x11);
+    assert.equal(env.XAUTHORITY, path.join(gnome, '.mutter-Xwaylandauth.ZOPS03'));
+    assert.equal(env.XDG_SESSION_TYPE, 'x11');
   });
 
   it('starts the app in a scope of its own while the user\'s systemd runs', () => {
@@ -255,6 +275,20 @@ describe('mcpShim session env', () => {
 });
 
 describe('mcpShim under a launcher', () => {
+  it('answers at once with the reason when the app it starts quits with an error', async () => {
+    const fail = path.join(dir, 'fail.js');
+    fs.writeFileSync(fail, 'console.error("Missing X server or $DISPLAY"); process.exit(1);');
+    const child = spawn(process.execPath, [SHIM], { env: { ...process.env, EVERMIST_MCP: path.join(dir, 'none.json'),
+      EVERMIST_LAUNCH: JSON.stringify([process.execPath, fail]) } });
+    let out = '';
+    child.stdout.on('data', c => { out += c; });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_campaign', arguments: {} } }) + '\n');
+    const started = Date.now();
+    while (!out.includes('"id":1') && Date.now() - started < 20000) await new Promise(r => setTimeout(r, 100));
+    child.kill();
+    assert.match(out, /could not start \(Missing X server/);
+  });
+
   it('answers when another script loads it, as Claude\'s built-in Node does', async () => {
     const launcher = path.join(dir, 'launcher.js');
     fs.writeFileSync(launcher, 'require(' + JSON.stringify(SHIM) + ');');

@@ -8,7 +8,10 @@ Inside it is a small MCP server over stdio (`electron/mcpShim.js`) that runs on 
 holds the tool list and relays each call to the app. Evermist never writes Claude's files.
 
 The app side is a server on 127.0.0.1 (`electron/mcpBridge.js`) behind a key made at each launch.
-Its port and key sit in `mcp.json` in the data folder, which is gone once the app quits. Settings' Disconnect makes the server refuse every call with a plain reason until Connect; the state is `claude.json` (`{off, seen}`), which the previous release never reads, so a rollback leaves Claude answering. Main
+On Linux it also listens on `mcp.sock` in the data folder, and the shim uses that file when `mcp.json` names it:
+Claude Desktop runs in a network namespace of its own, where 127.0.0.1 never reaches an app the DM opened from the
+menu, and a socket file reaches across. An earlier extension ignores the field and keeps the port.
+Its port, socket and key sit in `mcp.json` in the data folder, which is gone once the app quits. Settings' Disconnect makes the server refuse every call with a plain reason until Connect; the state is `claude.json` (`{off, seen}`), which the previous release never reads, so a rollback leaves Claude answering. Main
 hands each call to the DM window, and `mcpTools.js` answers it there, because the campaign lives in
 that window's storage.
 
@@ -18,6 +21,8 @@ same app, which reloads its page as a normal start and shows it. Unseen, it quit
 minutes with no call.
 
 On Linux the shim first repairs the app's environment from the desktop session (display, Wayland socket, runtime dir, bus, Xauthority; only what is missing or dead, `sessionEnv`), because Claude Desktop's extension process lacks them, and starts the app under `systemd-run --user --scope` when available, so the AppImage's FUSE runtime does not share Claude Desktop's cgroup scope.
+
+Xauthority is found in the runtime folder as `xauth_*` (KDE) or `.mutter-Xwaylandauth.*` (GNOME). With a live Wayland socket and no `XDG_SESSION_TYPE`, `sessionEnv` sets it to `wayland`, so the unseen start picks the Wayland platform as the DM's own launch does; a session type already given stays. The X11 key is the fallback. A start that exits non-zero ends the wait at once: the call answers "Evermist could not start (<last two lines of `mcp-start.log`>)" and asks the DM to open the app. Exit 0 keeps the wait: the extra copy that finds the app running, and the restart that turns on software drawing, both quit with 0.
 
 Claude does the DM's prep and none of the play. Its tools make, rename, move, change and delete
 scenes, places, roads, the world map's backdrop, fights, bestiary monsters and gallery pictures, and

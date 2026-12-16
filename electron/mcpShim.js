@@ -359,12 +359,14 @@ function readAddress() {
 
 function postOnce(tool, args) {
   const at = readAddress();
-  if (!at || !at.port || !at.token) return Promise.resolve({ closed: true, text: CLOSED, isError: true });
+  if (!at || !(at.port || at.socket) || !at.token) return Promise.resolve({ closed: true, text: CLOSED, isError: true });
   const body = JSON.stringify({ tool, args });
   const bytes = Buffer.byteLength(body);
   if (bytes > MAX_CALL_BYTES) return Promise.resolve({ text: tooLarge(bytes), isError: true });
   return new Promise(resolve => {
-    const req = http.request({ host: '127.0.0.1', port: at.port, path: '/call', method: 'POST', timeout: 330000,
+    // The socket file reaches an app outside Claude's network namespace (mcpBridge.js); the port is an earlier app's.
+    const door = at.socket ? { socketPath: at.socket } : { host: '127.0.0.1', port: at.port };
+    const req = http.request({ ...door, path: '/call', method: 'POST', timeout: 330000,
       headers: { 'content-type': 'application/json', 'x-evermist-token': at.token, 'content-length': bytes } }, res => {
       let out = '';
       res.setEncoding('utf8');
@@ -393,13 +395,16 @@ function sessionEnv(env, runDir, x11Dir = '/tmp/.X11-unix') {
     const w = run && first(run, /^wayland-\d+$/);
     if (w) out.WAYLAND_DISPLAY = w; else delete out.WAYLAND_DISPLAY;
   }
+  // Electron picks Wayland by the session type, as it does when the DM starts it.
+  if (out.WAYLAND_DISPLAY && !out.XDG_SESSION_TYPE) out.XDG_SESSION_TYPE = 'wayland';
   const local = /^:(\d+)(\.\d+)?$/.exec(out.DISPLAY || '');
   if (!out.DISPLAY || (local && !there(path.join(x11Dir, 'X' + local[1])))) {
     const x = first(x11Dir, /^X\d+$/);
     if (x) out.DISPLAY = ':' + x.slice(1); else delete out.DISPLAY;
   }
   if (!there(out.XAUTHORITY)) {
-    const a = run && first(run, /^xauth_/);
+    // KDE's xauth_*, GNOME's .mutter-Xwaylandauth.*
+    const a = run && first(run, /^(xauth_|\.mutter-Xwaylandauth\.)/);
     if (a) out.XAUTHORITY = path.join(run, a); else delete out.XAUTHORITY;
   }
   const bus = out.DBUS_SESSION_BUS_ADDRESS || '';
@@ -420,25 +425,34 @@ function ownScope(argv, env, runDir) {
 }
 
 // Evermist with no window, from the command EVERMIST_LAUNCH names. A second start is harmless: the app
-// keeps one copy per library and the extra one quits.
+// keeps one copy per library and the extra one quits. Answers null, or the start whose `failed` turns to the
+// reason once the app exits with an error.
 function startApp() {
   let cmd;
   try { cmd = JSON.parse(process.env.EVERMIST_LAUNCH || 'null'); } catch { cmd = null; }
-  if (!Array.isArray(cmd) || !cmd.length) return false;
+  if (!Array.isArray(cmd) || !cmd.length) return null;
   const linux = process.platform === 'linux';
   const runDir = linux ? '/run/user/' + process.getuid() : '';
   const env = linux ? sessionEnv(process.env, runDir) : { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const argv = linux ? ownScope([...cmd, '--background'], env, runDir) : [...cmd, '--background'];
   // What the app prints while it starts, beside its address file, so a start that fails says why.
+  const logFile = path.join(path.dirname(process.env.EVERMIST_MCP || ''), 'mcp-start.log');
   let out = 'ignore';
-  try { out = fs.openSync(path.join(path.dirname(process.env.EVERMIST_MCP || ''), 'mcp-start.log'), 'w'); } catch { /* no log */ }
+  try { out = fs.openSync(logFile, 'w'); } catch { /* no log */ }
+  const start = { failed: '' };
   try {
     const child = spawn(argv[0], argv.slice(1), { detached: true, stdio: ['ignore', out, out], windowsHide: true, env });
-    child.on('error', err => { try { fs.writeSync(out, 'start failed: ' + err.message + '\n'); } catch { /* no log */ } });
+    child.on('error', err => { start.failed = err.message; });
+    // ⚠ EXIT 0 IS NOT A FAILURE: the extra copy quits so, and so does the restart that turns on software drawing.
+    child.on('exit', code => { if (code) start.failed = lastLines(logFile) || 'it quit with code ' + code; });
     child.unref();
-    return true;
-  } catch { return false; }
+    return start;
+  } catch { return null; }
+}
+
+function lastLines(file) {
+  try { return fs.readFileSync(file, 'utf8').split('\n').map(l => l.trim()).filter(Boolean).slice(-2).join(' ').slice(-300); } catch { return ''; }
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -447,10 +461,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function callApp(tool, args) {
   let r = await postOnce(tool, args);
   if (!r.closed && !r.starting) return r;
-  if (r.closed && !startApp()) return r;
+  const start = r.closed ? startApp() : null;
+  if (r.closed && !start) return r;
   const until = Date.now() + START_MS;
   while (Date.now() < until) {
     await wait(500);
+    if (start && start.failed) return { text: 'Evermist could not start (' + start.failed + '). Ask the DM to open it, then try again.', isError: true };
     r = await postOnce(tool, args);
     if (!r.closed && !r.starting) return r;
   }
