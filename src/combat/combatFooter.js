@@ -1,7 +1,8 @@
 'use strict';
-// combatFooter.js — the bar under the fight table. At rest it shows the open fight's difficulty for the party
-// (difficultyPlan.js) and the party's two fields, kept in `evermist.party` for every fight; with a row picked it shows
-// that creature's name and its actions. A click in a row picks it; a click outside the rows or Esc puts it back.
+// combatFooter.js — the bar under the fight table. At rest it shows the open fight's difficulty for the party, or a
+// Pathfinder fight's threat (difficultyPlan.js), and the party's two fields, kept in `evermist.party` for every fight;
+// with a row picked it shows that creature's name and its actions. A click in a row picks it; a click outside the
+// rows or Esc puts it back.
 
 let _cbPick = null;    // the picked row's id
 let _cbParty = null;   // evermist.party, cleaned
@@ -57,9 +58,41 @@ function _cbFootPickHtml(r) {
   const ally = r.side === 'ally';
   return `<span class="cb-fname side-${ally ? 'ally' : 'enemy'}" data-no-i18n>${_cbEsc(r.name || t('Name'))}</span><span class="cb-fsp"></span>` +
     uiWellHtml(['enemy', 'ally'].map(s => ({ label: t(s === 'ally' ? 'Ally' : 'Enemy'), on: ally === (s === 'ally'), attrs: { 'data-a': 'side', 'data-side': s } })), { cls: 'cb-fside' }) +
+    _cbAdjWellHtml(r) +
     uiButtonHtml({ kind: 'tertiary', icon: 'book', label: t('Stats'), attrs: { 'data-a': 'stat' } }) +
     uiButtonHtml({ kind: 'tertiary', icon: 'dup', label: t('Clone'), attrs: { 'data-a': 'dup' } }) +
     uiButtonHtml({ kind: 'tertiary danger', icon: 'trash', label: t('Delete'), attrs: { 'data-a': 'del' } });
+}
+
+// A Pathfinder enemy with a stat block: Weak, Normal or Elite (pf2Adjust.js). Weak is greyed below level 1.
+const CB_ADJ = [['weak', 'PF2 version: Weak'], ['normal', 'PF2 version: Normal'], ['elite', 'PF2 version: Elite']];
+function _cbAdjWellHtml(r) {
+  if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level)) return '';
+  const weak = pf2CanWeaken(r.sb);
+  return uiWellHtml(CB_ADJ.map(([k, key]) => ({ label: t(key).replace(/^PF2 version: /, ''), on: (r.adj || 'normal') === k,
+    title: k === 'weak' && !weak ? t('A creature of level 0 or lower has no weak version') : undefined,
+    attrs: Object.assign({ 'data-a': 'adj', 'data-adj': k }, k === 'weak' && !weak ? { 'aria-disabled': 'true' } : {}) })), { cls: 'cb-fadj' });
+}
+
+// The row's version, its name's prefix with it; the stored copy keeps the creature's own numbers.
+function _cbSetAdj(r, to) {
+  const from = r.adj || null, next = to === 'normal' ? null : to;
+  if (from === next || (next === 'weak' && !pf2CanWeaken(r.sb))) return;
+  const fmt = (a, name) => t(a === 'elite' ? 'Elite {name}' : 'Weak {name}', { name });
+  r.name = pf2AdjName(r.name, from, next, fmt);
+  if (next) r.adj = next; else delete r.adj;
+  cbSave();
+  cbRender();
+  bcRefresh(r);
+}
+
+// The bar at rest: D&D's difficulty, or Pathfinder's threat against the party's level.
+function _cbXpHtml() {
+  const pf2 = gameSystemOfOpenFight() === GS_PF2, level = _cbParty && _cbParty.level;
+  if (pf2 && !level) return '';
+  const xp = pf2 ? pf2FightXp(cbState.rows, level) : diffFightXp(cbState.rows);
+  const word = pf2 ? pf2ThreatWord(xp, _cbParty) : diffWord(xp, _cbParty);
+  return (word ? `<span class="w">${_cbEsc(t(word))}</span>` : '') + `<span class="n">${_cbEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
 }
 
 // Called on every redraw of the rows and on a fight switch: the open fight's XP, or the picked row's actions.
@@ -70,10 +103,21 @@ function cbFootRefresh() {
   if (!r) _cbPick = null;
   foot.classList.toggle('picking', !!r);
   document.getElementById('cb-fpick').innerHTML = r ? _cbFootPickHtml(r) : '';
-  // D&D's difficulty only: a Pathfinder fight shows none until it has its own.
-  const xp = diffFightXp(cbState.rows), word = diffWord(xp, _cbParty), dnd = gameSystemOfOpenFight() === GS_DND;
-  document.getElementById('cb-fxp').innerHTML = !dnd ? '' : (word ? `<span class="w">${_cbEsc(t(word))}</span>` : '') +
-    `<span class="n">${_cbEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
+  document.getElementById('cb-fxp').innerHTML = _cbXpHtml();
+  _cbFitPick();
+}
+
+// The actions keep their words while the name fits whole; past that they show only their icons, named in a tooltip,
+// as the Bestiary's Restore all does (bpFitHead).
+function _cbFitPick() {
+  const bar = document.getElementById('cb-fpick'), name = bar && bar.querySelector('.cb-fname');
+  if (!name) return;
+  const btns = [...bar.querySelectorAll('.ui-btn.tertiary')];
+  bar.classList.remove('tight');
+  btns.forEach(b => { b.classList.remove('icon-only'); b.removeAttribute('title'); });
+  if (name.scrollWidth <= name.clientWidth + 0.5 && bar.scrollWidth <= bar.clientWidth + 0.5) return;
+  bar.classList.add('tight');
+  btns.forEach(b => { b.classList.add('icon-only'); b.title = b.textContent.trim(); });
 }
 
 function cbPickRow(id) {
@@ -87,6 +131,7 @@ function _cbFootAction(b) {
   if (!r) return;
   const a = b.dataset.a;
   if (a === 'side' && b.dataset.side !== (r.side === 'ally' ? 'ally' : 'enemy')) _cbSwitchSide(r);
+  if (a === 'adj' && b.getAttribute('aria-disabled') !== 'true') _cbSetAdj(r, b.dataset.adj);
   if (a === 'stat') bcOpen(r);
   if (a === 'dup') _cbDuplicateRow(r);
   if (a === 'del') { cbPickRow(null); _cbRemoveRow(r); }
@@ -117,5 +162,7 @@ function initCombatFooter() {
   }, true);
   // On the document: a click on a row's plain cell leaves the focus wherever it was.
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && _cbPick !== null) cbPickRow(null); });
+  // A column or window resize changes the room the actions have.
+  new ResizeObserver(_cbFitPick).observe(foot);
   cbFootRefresh();
 }

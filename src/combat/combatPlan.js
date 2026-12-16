@@ -161,7 +161,7 @@ function combatRowFromEntry(entry, rows) {
 // A row with no damage, conditions or stat edits loses nothing when a pick replaces it. A blank
 // copy edited only in its name counts as fresh: typing the name is what opens the list.
 function combatRowIsFresh(row) {
-  if (String(row.hp || '').trim() || (row.conds || []).length) return false;
+  if (String(row.hp || '').trim() || (row.conds || []).length || row.adj) return false;
   if (!row.sbChanged) return true;
   if (!row.sb) return false;
   const blank = combatSnapshot(combatBlankBlock('', row.sb.name));
@@ -195,6 +195,11 @@ function combatCleanRow(r) {
   const c = Object.assign({}, r);
   for (const k of ['init', 'name', 'hp', 'ac']) c[k] = c[k] == null ? '' : String(c[k]);
   c.conds = Array.isArray(r.conds) ? r.conds.filter(x => typeof x === 'string') : [];
+  // A Pathfinder row's condition values (pf2Conditions.js) and its elite or weak version (pf2Adjust.js).
+  const vals = {};
+  for (const k of c.conds) { const v = parseInt(r.condVals && r.condVals[k], 10); if (v >= 1) vals[k] = Math.min(4, v); }
+  if (Object.keys(vals).length) c.condVals = vals; else delete c.condVals;
+  if (c.adj !== 'elite' && c.adj !== 'weak') delete c.adj;
   if (c.sb !== undefined) { c.sb = combatCleanBlock(c.sb); if (!c.sb) delete c.sb; }
   return c;
 }
@@ -204,6 +209,7 @@ function combatDuplicateRow(row, rows, id) {
   const c = Object.assign(JSON.parse(JSON.stringify(row)), { id, hp: '', conds: [] });
   delete c.cleaned;
   delete c.spent;
+  delete c.condVals;
   c.name = combatNextName(combatBaseName(row.name), rows);
   return c;
 }
@@ -223,9 +229,15 @@ function combatRowHpState(max, rest) {
 // `cleaned` marks a defeated enemy the DM put away with Clean up. It is a render grouping only: the row keeps its
 // place in the array, and the previous release, which never reads the flag, shows it as an ordinary row.
 
+// What the row's cells read: its copy, or a Pathfinder copy made elite or weak (pf2Adjust.js) by `row.adj`.
+function combatRowView(row) {
+  if (!row || !row.sb || !row.adj || row.sb.system !== 'pf2') return row && row.sb;
+  return (typeof pf2Adjust === 'function' ? pf2Adjust : require('./pf2Adjust.js').pf2Adjust)(row.sb, row.adj);
+}
+
 // A creature with a max HP at 0 HP or below. With no max, a line such as "-5" would read its own 5 as the max.
 function combatIsDown(row) {
-  const max = combatFirstNum(row.sb && row.sb.hp);
+  const max = combatFirstNum(row.sb && combatRowView(row).hp);
   return !!max && combatRowHpState(max, row.hp).down;
 }
 
@@ -271,6 +283,9 @@ function combatPickInto(row, entry, rows) {
   Object.assign(row, combatRowFromEntry(entry, rows));
   delete row.cleaned;
   delete row.spent;
+  delete row.adj;
+  delete row.acOwn;
+  delete row.condVals;
   return row;
 }
 
@@ -377,7 +392,7 @@ function combatBackfillUids(blocks, mint) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { combatHpSum, combatHpState, combatBaseName, combatSortByInit, combatIsSortedByInit, combatAbilityMod, combatInitMod,
     combatBlankBlock, combatFirstNum, combatSetFirstNum, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid,
-    combatAddEntry, combatRestoreEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowHpState, combatSourceName, combatNewBlocks,
+    combatAddEntry, combatRestoreEntry, combatRowFromEntry, combatRowIsFresh, combatCleanBlock, combatCleanRow, combatRowView, combatRowHpState, combatSourceName, combatNewBlocks,
     combatSearchBlocks, combatNextName, combatDuplicateRow, combatIsDown, combatIsDefeated, combatIsCleaned, combatToClean, combatCleanUp,
     combatRenderOrder, combatReviveRows, combatReturnRow, combatPickInto, combatLiveSorted, combatSortLive, combatAddIndex,
     combatHpHits, combatHpTail, combatReadCols, combatEntryOf, combatCopyDiffs, combatBackfillUids, combatSplitBig, combatJoinBig };

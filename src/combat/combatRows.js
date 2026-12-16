@@ -3,6 +3,8 @@
 // Defeated line. combatTracker.js owns saving and the table's wiring; a picked row's actions are combatFooter.js's.
 
 let _cbFoldOpen = false;   // the Defeated line, folded at every start
+const CB_CONDITIONS = ['Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible',
+  'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating'];
 
 function _cbRowOf(el) {
   const r = el.closest('.cb-row');
@@ -12,33 +14,36 @@ function _cbRowOf(el) {
 // The total after its = sign, an icon: empty while the line holds no sum.
 function _cbSumHtml(v) { return v === null ? '' : uiIcon('equals') + '<span>' + (Number.isNaN(v) ? '?' : String(v)) + '</span>'; }
 
-// The first condition as a chip, the rest as "+N"; hovering either lists them all.
+// The first condition as a chip, the rest as "+N"; hovering either lists them all. A Pathfinder fight names its own
+// conditions with their values (pf2Conditions.js).
 function _cbCondChips(r) {
   if (!r.conds.length) return '';
-  const all = _cbEsc(r.conds.map(c => t(c)).join(', '));
-  return `<span class="ui-thing warn clip cb-chip" data-cond title="${all}">${_cbEsc(r.conds[0])}</span>${
+  const pf2 = gameSystemOfOpenFight() === GS_PF2, name = c => pf2 ? pf2CondText(c, r.condVals || {}, t) : t(c);
+  const all = _cbEsc(r.conds.map(name).join(', '));
+  return `<span class="ui-thing warn clip cb-chip" data-cond title="${all}"${pf2 ? ' data-no-i18n' : ''}>${_cbEsc(pf2 ? name(r.conds[0]) : r.conds[0])}</span>${
     r.conds.length > 1 ? `<span class="ui-thing clip cb-chip more" data-cond title="${all}" data-no-i18n>+${r.conds.length - 1}</span>` : ''}`;
 }
 
 function _cbHpClass(r, hp) { return combatIsDown(r) ? 'dead' : hp.bloodied ? 'low' : ''; }
 
-// The DM's own line once written, else what the stat block's actions read as.
-function _cbAtkCell(sb) {
+// The DM's own line once written, else what the stat block's actions or a Pathfinder creature's strikes read as.
+// `view` is the copy as the row shows it, elite or weak.
+function _cbAtkCell(sb, view) {
   if (sb.quick !== undefined) return `<span class="cb-atk own" data-no-i18n>${_cbEsc(sb.quick)}</span>`;
-  return `<span class="cb-atk pills" data-no-i18n>${combatAttacks(sb).map(cbAttackPill).join('')}</span>`;
+  return `<span class="cb-atk pills" data-no-i18n>${(gsOf(sb) === GS_PF2 ? pf2Strikes(view) : combatAttacks(sb)).map(cbAttackPill).join('')}</span>`;
 }
 
 function _cbRowHtml(r, shown, ex) {
-  const sb = cbRowBlock(r), max = combatFirstNum(sb.hp), ac = combatFirstNum(sb.ac);
-  const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(sb) : '';
+  const sb = cbRowBlock(r), view = combatRowView(r), max = combatFirstNum(view.hp), ac = combatFirstNum(view.ac);
+  const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(view) : '';
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
       <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
       <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span><button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button></div>
       <div class="ui-cell field cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
-      <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
-      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb)}</div>
+      <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.adj && !r.acOwn ? ac : r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
+      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb, view)}</div>
     </div>`;
 }
 
@@ -162,16 +167,65 @@ function _cbTableItems() {
   ];
 }
 
+function _cbCondsChanged(r) {
+  const box = document.querySelector(`#cb-list .cb-row[data-id="${r.id}"] .cb-conds`);
+  if (box) box.innerHTML = _cbCondChips(r);
+  cbSave();
+}
+
 // Today's checklist, from a chip, the add-condition + or the row's menu; the chips follow each tick in place.
 function _cbCondMenu(r, rect, owner) {
+  if (gameSystemOfOpenFight() === GS_PF2) { _cbPf2CondMenu(r, rect, owner); return; }
   cbMenu(CB_CONDITIONS.map(c => ({
     label: c,
     checked: () => r.conds.includes(c),
     pick: () => {
       r.conds = r.conds.includes(c) ? r.conds.filter(x => x !== c) : r.conds.concat(c);
-      const box = document.querySelector(`#cb-list .cb-row[data-id="${r.id}"] .cb-conds`);
-      if (box) box.innerHTML = _cbCondChips(r);
-      cbSave();
+      _cbCondsChanged(r);
     },
   })), rect, owner);
+}
+
+// Pathfinder's checklist: a search on top, the conditions with a value then those without, a ticked valued row with
+// its 1-4 well. It stays open for several picks, as the D&D one does.
+function _cbPf2CondMenu(r, rect, owner) {
+  cbCloseMenu();
+  const name = c => pf2CondText(c, null, t), byName = list => list.slice().sort((a, b) => name(a).localeCompare(name(b), I18N_LANG));
+  const m = document.createElement('div');
+  m.className = 'ui-menu cb-menu cb-pfmenu';
+  m.innerHTML = `<div class="cb-pffind"><input class="ui-field" placeholder="${_cbEsc(t('Find a condition'))}" spellcheck="false" autocomplete="off"></div><div class="cb-pflist"></div>`;
+  const find = m.querySelector('input'), list = m.querySelector('.cb-pflist');
+  const row = c => {
+    const on = r.conds.includes(c), v = on && pf2IsValued(c) ? pf2CondValue((r.condVals || {})[c]) || 1 : null;
+    return `<div class="ui-menu-row cb-pfrow" data-c="${_cbEsc(c)}"><span class="box${on ? ' on' : ''}"></span><span class="nm lb">${_cbEsc(name(c))}</span>${
+      v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : ''}</div>`;
+  };
+  const group = (title, conds) => `<div class="cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div>${byName(conds).map(row).join('')}</div>`;
+  // A row stays only while its name holds what is typed; a group with none left goes, and the line with it.
+  const filter = () => {
+    const q = find.value.trim().toLocaleLowerCase(I18N_LANG);
+    list.querySelectorAll('.cb-pfrow').forEach(el => el.classList.toggle('off', !!q && !name(el.dataset.c).toLocaleLowerCase(I18N_LANG).includes(q)));
+    const shown = [...list.querySelectorAll('.cb-pfgrp')].map(g => { g.hidden = !g.querySelector('.cb-pfrow:not(.off)'); return !g.hidden; });
+    list.querySelectorAll('hr').forEach((hr, i) => { hr.hidden = !shown[i] || !shown.slice(i + 1).some(Boolean); });
+  };
+  // A condition ticked from D&D's list before this fight was Pathfinder's keeps a row of its own, so it can be unticked.
+  const other = () => r.conds.filter(c => !PF2_COND_VALUED.includes(c) && !PF2_COND_PLAIN.includes(c));
+  const draw = () => {
+    const rest = other();
+    list.innerHTML = group('With a value', PF2_COND_VALUED) + '<hr>' + group('Without a value', PF2_COND_PLAIN) + (rest.length ? '<hr>' + group('Other', rest) : '');
+    filter();
+  };
+  draw();
+  find.addEventListener('input', filter);
+  // Typing here is the menu's: the map's keys listen on the document.
+  m.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'Enter') e.stopPropagation(); });
+  m.addEventListener('click', e => {
+    const el = e.target.closest('.cb-pfrow');
+    if (!el) return;
+    const v = e.target.closest('[data-v]');
+    if (v) pf2SetCondValue(r, el.dataset.c, v.dataset.v); else pf2ToggleCond(r, el.dataset.c);
+    draw();
+    _cbCondsChanged(r);
+  });
+  cbMenuShow(m, rect, owner);
 }

@@ -379,7 +379,8 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
   the UI's zoom like every window: 28 rows, a check on the left only in a menu that
   ticks a row, the key on the right, a line
   between groups, the destructive row last, marked by its place and its red under the pointer, with no trash icon so
-  the names keep one column. One width, 200. The row under the pointer wears the blue tint, a
+  the names keep one column. One width, 200; the Pathfinder conditions menu alone is 260, as its longest name and the
+  1-4 well on a ticked row do not fit in 200. The row under the pointer wears the blue tint, a
   destructive one `--r-text` on `--r-tint`. A menu a button opens stands 10 from the frame that button sits in (a bar,
   a row of controls, a popup), never from the button: measured from a chevron, the list stood 2px off the bar.
 - **List row** (`.ui-row`, `uiRow` where a script builds one): icon, name, meta, and ⋯ on hover. **⋯ opens the row's menu, with Delete last.** A right-click

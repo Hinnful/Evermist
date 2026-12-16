@@ -5,6 +5,8 @@ const UI_ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  // The thin stroke between a Pathfinder strike's three bonuses.
+  slash: '<path d="M15 4l-6 16"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   export: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',

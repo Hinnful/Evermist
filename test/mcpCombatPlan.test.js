@@ -70,9 +70,20 @@ describe('mcpFightRowRead', () => {
     const bare = mcpFightRowRead({ name: 'Rat', hp: '' });
     assert.deepEqual([bare.maxHp, bare.hp, bare.damage], [null, null, null]);
   });
+  it('reads a Pathfinder elite row with its version numbers and condition values', () => {
+    const sb = { system: 'pf2', name: 'Ogre', level: 3, ac: '17', hp: '50', perception: '+5', saves: 'Fort +11, Ref +6, Will +5', secs: { Top: [], Defense: [], Offense: [] } };
+    const r = { name: 'Elite Ogre', hp: '-5', ac: '17', adj: 'elite', conds: ['Frightened', 'Prone'], condVals: { Frightened: 2 }, sb };
+    assert.deepEqual(mcpFightRowRead(r), { name: 'Elite Ogre', side: 'enemy', ac: '19', maxHp: 65, hp: 60, damage: '-5', cleanedUp: false,
+      conditions: ['Frightened 2', 'Prone'], version: 'elite' });
+  });
 });
 
 describe('mcpRowEdits', () => {
+  it('keeps an elite row\'s AC as the DM\'s own and its max HP as the table shows it', () => {
+    const sb = { system: 'pf2', name: 'Ogre', level: 3, ac: '17', hp: '50', perception: '+5', saves: '', secs: { Top: [], Defense: [], Offense: [] } };
+    const r = mcpRowEdits([{ id: 1, name: 'Elite Ogre', side: 'enemy', hp: '', ac: '', conds: [], adj: 'elite', sb }], [{ row: 'Elite Ogre', ac: '22', maxHp: '100' }]);
+    assert.deepEqual([r.rows[0].ac, r.rows[0].acOwn, r.rows[0].sb.ac, r.rows[0].sb.hp], ['22', true, '17', '85']);
+  });
   it('sets a row picked by its shown name and leaves the input alone', () => {
     const src = rows(), r = mcpRowEdits(src, [{ row: 'goblin 2', hp: '-12', init: '-1' }]);
     assert.equal(r.rows[1].hp, '-12');

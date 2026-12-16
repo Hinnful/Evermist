@@ -10,8 +10,6 @@ const CB_COLS_OLD_KEY = 'evermist.combatCols';
 const CB_COL_MIN = { init: 36, name: 90, hp: 80, ac: 36, atk: 110 };
 // The table's margin from the window's edges, in window px.
 const CB_EDGE = 8;
-const CB_CONDITIONS = ['Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible',
-  'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious', 'Concentrating'];
 const CB_ICON_X = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>';
 
 let _cbSaveTimer = null;
@@ -189,15 +187,12 @@ function cbMenu(items, rect, owner) {
   const multi = items.some(it => it.checked), ticks = items.some(it => it.on !== undefined);
   const m = document.createElement('div');
   m.className = 'ui-menu cb-menu';
-  m.id = 'cb-menu';
   const draw = () => {
     m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="ui-menu-row${it.danger ? ' danger' : ''}${it.on ? ' on' : ''}">${
       ticks ? `<span class="ui-mk">${uiIcon('check', 12, 2)}</span>` : ''}${multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}${it.icon || ''}<span class="nm lb">${_cbEsc(it.label)}</span>${
       it.key ? `<span class="ky key">${it.key}</span>` : ''}${it.sub ? `<span class="ky sub">${uiIcon('next')}</span>` : ''}</div>`).join('');
   };
   draw();
-  m.addEventListener('mousedown', e => e.stopPropagation());
-  m.addEventListener('contextmenu', e => e.preventDefault());
   m.addEventListener('click', e => {
     const d = e.target.closest('[data-i]');
     if (!d) return;
@@ -206,6 +201,11 @@ function cbMenu(items, rect, owner) {
     cbCloseMenu();
     it.pick(rect);
   });
+  cbMenuShow(m, rect, owner);
+}
+function cbMenuShow(m, rect, owner) {
+  m.id = 'cb-menu';
+  m.addEventListener('mousedown', e => e.stopPropagation()); m.addEventListener('contextmenu', e => e.preventDefault());
   document.body.appendChild(m);
   placeSurface(m, rect, { side: 'below', gap: 4 });
   _cbMenuOwner = owner || null;
@@ -393,7 +393,7 @@ function _cbDragCol(handle, e) {
 // ── The Attacks cell: a double-click writes the DM's own line into the row's copy ──
 
 function _cbEditAttacks(cell, r) {
-  const sb = cbRowBlock(r), span = cell.querySelector('.cb-atk'), before = sb.quick !== undefined ? sb.quick : combatAttackLine(sb);
+  const sb = cbRowBlock(r), span = cell.querySelector('.cb-atk'), before = sb.quick !== undefined ? sb.quick : gsOf(sb) === GS_PF2 ? pf2StrikeLine(combatRowView(r)) : combatAttackLine(sb);
   span.textContent = before;
   span.contentEditable = 'plaintext-only';
   span.classList.add('editing');
@@ -468,7 +468,6 @@ function _cbPlaceFight(el) {
   _cbClampFight(el, n(pos.left) ? pos.left : dockFreeRight() / z - w - CB_EDGE / z, n(pos.top) ? pos.top : 64 / z);
 }
 
-
 function cbIsOpen() { return motionOpen(document.getElementById('cb-fight')); }
 
 function cbSetOpen(open) {
@@ -527,13 +526,14 @@ function initCombatTracker() {
     r[f] = e.target.value;
     const sb = cbRowBlock(r);
     if (f === 'hp') {
-      const hp = combatRowHpState(combatFirstNum(sb.hp), r.hp), rowEl = e.target.closest('.cb-row');
+      const hp = combatRowHpState(combatFirstNum(combatRowView(r).hp), r.hp), rowEl = e.target.closest('.cb-row');
       e.target.nextElementSibling.innerHTML = _cbSumHtml(hp.value);
       rowEl.classList.remove('low', 'dead');
       if (_cbHpClass(r, hp)) rowEl.classList.add(_cbHpClass(r, hp));
       cbHpWiden(e.target);
     }
-    if (f === 'ac') { sb.ac = combatSetFirstNum(sb.ac, r.ac.trim()); _cbRowEdited(r, 'ac'); }
+    // An elite or weak row's typed AC is the DM's own and stays over its version's; its copy keeps the creature's.
+    if (f === 'ac') { if (r.adj) r.acOwn = true; else { sb.ac = combatSetFirstNum(sb.ac, r.ac.trim()); _cbRowEdited(r, 'ac'); } }
     if (f === 'name') {
       sb.name = combatBaseName(r.name);
       _cbRowEdited(r, 'name');

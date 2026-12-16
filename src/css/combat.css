@@ -117,6 +117,9 @@
   .cb-pill .pr { color: var(--recharge); }
   .cb-pill .pd { color: var(--c, var(--g-text)); background: color-mix(in srgb, var(--c, var(--g-text)) 16%, transparent); }
   .cb-pill .pd.w { background: color-mix(in srgb, var(--c) 10%, transparent); }
+  /* A Pathfinder strike's three bonuses: the first bold, a dim slash centred by its box between them. */
+  .cb-pill .ph.pf .lo { font-weight: 500; }
+  .cb-pill .ph.pf .i-slash { color: var(--g-dim); }
   .cb-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px; border: 1px solid var(--g-pick); border-radius: 8px; }
   .cb-grp .gx { padding: 0 2px 0 5px; color: var(--g-text); font: 500 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .cb-grp .gor { color: var(--g-dim); font: 500 11px/1.2 system-ui, sans-serif; }
@@ -128,6 +131,14 @@
   /* One menu for the table, the fight list and the stat block: right-click, conditions, sections. */
   .cb-menu { position: fixed; z-index: 210; zoom: var(--ui-zoom, 1.2); max-height: calc(100vh / var(--ui-zoom, 1.2) - 16px); overflow-y: auto; }
   .cb-menu hr { border: 0; height: 1px; background: var(--g-line); margin: 4px -4px; }
+  /* Pathfinder's conditions: a search on top, two groups, a ticked valued row's 1-4 well at its end. */
+  .cb-pfmenu { width: 260px; max-height: min(360px, calc(100vh / var(--ui-zoom, 1.2) - 16px)); }
+  .cb-pffind { padding: 2px 2px 6px; }
+  .cb-pffind .ui-field { width: 100%; box-sizing: border-box; }
+  .cb-pfsub { display: block; padding: 6px 8px 4px; }
+  .cb-pfrow.off { display: none; }
+  .cb-pfrow .nm { flex: 1 1 auto; }
+  .cb-pfrow .cb-pfval { flex: none; margin-left: auto; }
   .cb-menu .box { flex: none; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid rgba(255,255,255,0.32); border-radius: 4px; }
   .cb-menu .box.on {
     border-color: #4a82e8; background: #4a82e8 center / 11px no-repeat;
@@ -347,7 +358,9 @@
   .cb-row.picked:hover .cb-addcond { --under: var(--g-hover); }
 
   /* The bar under the table: the difficulty and the party at rest, the picked row's name and actions on the right. */
-  .cb-foot { flex: none; height: 44px; padding: 0 12px; box-sizing: border-box; border-top: 1px solid var(--g-line); }
+  /* contain: the bar never widens the table; a picked row's actions that do not fit drop their words (combatFooter.js). */
+  .cb-foot { flex: none; height: 44px; padding: 0 12px; box-sizing: border-box; border-top: 1px solid var(--g-line); contain: inline-size; }
+  .cb-fpick.tight .ui-btn.tertiary > span { display: none; }
   .cb-frest, .cb-fpick { display: flex; align-items: center; gap: 8px; height: 100%; min-width: 0; }
   .cb-foot.picking .cb-frest, .cb-foot:not(.picking) .cb-fpick { display: none; }
   .cb-fsp { flex: 1; }

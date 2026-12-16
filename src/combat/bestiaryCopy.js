@@ -77,7 +77,8 @@ function bcHtml(row) {
     : `<div class="bs-page-head"><div class="t">${name}</div><div class="bs-tools">${bpRestoreHtml('data-c')}
         <button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
   e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('book')}</button>` : ''}</div></div>`;
-  return `${head}<div class="bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(cbRowBlock(row), bs.editing, !e, row.spent)}</div>`;
+  // Editing types into the creature's own numbers; reading shows an elite or weak row's version (pf2Adjust.js).
+  return `${head}<div class="bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
 }
 
 function bcMount(page, row) {

@@ -125,7 +125,7 @@
 .ui-well-item:not(:has(> span)) { padding: 0; }
 .ui-well-item, .ui-well-item > span { text-box: trim-both cap alphabetic; }
 .ui-well-item svg { flex: none; width: auto; height: 14px; }
-.ui-well-item:hover:not(:disabled, .on, .active) { background: transparent; color: var(--g-text); }
+.ui-well-item:hover:not(:disabled, [aria-disabled="true"], .on, .active) { background: transparent; color: var(--g-text); }
 .ui-well-item:is(.on, .active), .ui-well-item:is(.on, .active):hover { background: var(--g-pick); color: var(--g-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
 .ui-well-item:disabled, .ui-well-item:disabled:hover { background: transparent; box-shadow: none; }
 .ui-well.tint > .ui-well-item:is(.on, .active), .ui-well.tint > .ui-well-item:is(.on, .active):hover { background: var(--b-tint); color: var(--b-icon); box-shadow: none; }

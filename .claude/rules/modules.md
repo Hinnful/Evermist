@@ -249,10 +249,13 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/fightPlan.js` | Pure: the fight list, its save shape, a backup merge. Tested |
 | `combat/attackLine.js` | Pure: attacks read from a stat block. Tested |
 | `combat/multiattack.js` | Pure: Multiattack reading. Tested |
+| `combat/pf2Strikes.js` | Pure: a Pathfinder 2e creature's strikes as pills: the three bonuses, damage parts by type, the effect. Tested |
 | `combat/attackPills.js` | Attack pills and glyphs |
 | `combat/pf2Traits.js` | Pure: the Pathfinder 2e trait vocabulary, English and Russian to one key, which traits are creature types. Tested |
+| `combat/pf2Adjust.js` | Pure: a Pathfinder 2e creature made elite or weak by the rules, and the name's prefix. Tested |
+| `combat/pf2Conditions.js` | Pure: Pathfinder 2e's conditions, valued and plain, a row's values in `condVals`, a chip's text. Tested |
 | `combat/bestiaryPlan.js` | Pure bestiary kernel. Tested |
-| `combat/difficultyPlan.js` | Pure fight-difficulty kernel: the 2024 XP budgets per character, the enemies' XP, the word against the party, the party's cleaner and `evermist.party`. Tested |
+| `combat/difficultyPlan.js` | Pure fight-difficulty kernel: the 2024 XP budgets per character, the enemies' XP, the word against the party, Pathfinder 2e's threat, the party's cleaner and `evermist.party`. Tested |
 | `combat/combatTracker.js` | The fight table: saving, row edits, menus, drag, columns, wiring |
 | `combat/combatRows.js` | The fight table's rows: the cells, conditions in the Name cell, the row's menu, the Defeated line |
 | `combat/combatHead.js` | The fight table's header: the Add creature field, Clean up N, close; the bestiary suggestions the field and a row's Name share |
@@ -380,7 +383,7 @@ ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galler
 world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldTrash.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/gameSystemPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
-combat/multiattack.js → combat/attackLine.js → combat/attackPills.js → combat/pf2Traits.js → combat/bestiaryPlan.js → combat/difficultyPlan.js →
+combat/multiattack.js → combat/attackLine.js → combat/pf2Strikes.js → combat/attackPills.js → combat/pf2Traits.js → combat/bestiaryPlan.js → combat/pf2Adjust.js → combat/pf2Conditions.js → combat/difficultyPlan.js →
 combat/combatStatBlock.js → combat/statBlockParse.js → combat/pf2Parse.js → combat/pf2EditPlan.js → combat/pf2Book.js → combat/statBlockBook.js →
 combat/statBlockImport.js →
 combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →

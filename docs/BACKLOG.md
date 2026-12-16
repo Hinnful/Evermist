@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 365."
+description: "Open work only. 12 open items; IDs run to 371."
 metadata: 
   node_type: memory
   type: project
@@ -105,13 +105,6 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 361. A Pathfinder 2e fight
-Filed 2026-12-15, from the DM. The fight table runs a PF2 fight: initiative from Perception, PF2 conditions with a
-value ("frightened 2"), attack pills with the multiple attack penalty (-5/-10, agile -4/-8), three actions a turn, a
-creature's elite and weak versions. The fight's difficulty uses PF2's encounter budget: a creature's XP from its level
-against the party's, Trivial to Extreme, adjusted for party size. **Needs a design round.** After 358.
-**Play**
-
 ### 362. Pathfinder 2e spells
 Filed 2026-12-15, from the DM. A spell with its rank, traditions, action cost, defense and heightened entries; a
 caster's spells grouped by rank, with focus points. Spell text comes from a rules PDF and from Archives of Nethys.
@@ -120,9 +113,38 @@ caster's spells grouped by rank, with focus points. Spell text comes from a rule
 
 ### 364. Pathfinder 2e hazards
 Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environmental hazard) has a stat block of its
-own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight. After
-361.
+own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight.
 **Prep · Play**
+
+### 366. A Pathfinder 2e fight in a narrow window
+Filed 2026-12-16, from the DM. With the fight column open in a laptop-sized window, a Pathfinder strike pill is cut
+off without an ellipsis, and the picked row's name leaves the bar under the table. Either the damage wraps onto a
+second line inside the Attacks cell, or it stays as it is, since the fight column hides with one button.
+**Needs a design round.**
+**Polish · Play**
+
+### 367. Pathfinder 2e words checked against pf2.ru
+Filed 2026-12-16, from the DM. The condition names and the threat words come from the Foundry fan translation;
+pf2.ru, the most official Russian source, words some conditions differently («Тошнота», «Замедление»). Needs pf2.ru's
+conditions page saved by the DM from Firefox, then the names swapped. The same pass settles the case of an elite or
+weak name: «Элитный Огр-боец» today, keeping the creature's own capital.
+**Polish**
+
+### 368. Persistent damage with its dice and type
+Filed 2026-12-16, from the DM. Pathfinder's persistent damage is a plain ticked condition in the fight table; the DM
+cannot note «2d6 огонь» on it. **Needs a design round.**
+**Play**
+
+### 370. Recall Knowledge in a Pathfinder 2e fight
+Filed 2026-12-16, from the DM. Each creature has a DC to identify it, from its level and rarity, and a skill from its
+traits; players roll it almost every fight. The fight table could show both beside the creature. **Needs a design
+round.**
+**Play**
+
+### 371. Creature links in Pathfinder 2e module text
+Filed 2026-12-16, from the DM. D&D module text links a creature's name to its Bestiary page. Not checked whether a
+Pathfinder adventure's text does the same; check, and build it if not.
+**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

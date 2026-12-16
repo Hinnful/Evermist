@@ -4,7 +4,7 @@
 
 const MCC = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('../combat/combatPlan.js'), require('../scenes/sceneGroups.js'))
   : { libWhere, libMove, libNewGroup, libGroupNamed, sanitizeGroupName, combatSetFirstNum, combatBaseName, combatUniqueName, combatNextBlockId, combatSnapshot, combatMintUid, combatFirstNum, combatRowHpState, combatBlankBlock,
-    combatIsCleaned, combatReviveRows };
+    combatIsCleaned, combatReviveRows, combatRowView };
 
 const MCP_ROW_FIELDS = ['name', 'hp', 'maxHp', 'ac', 'init'];
 const _key = s => String(s || '').trim().toLowerCase();
@@ -34,7 +34,9 @@ function mcpRowEdits(rows, edits) {
       if (f === 'maxHp') { out.changed = _setRowMax(r, v) || out.changed; continue; }
       if (r[f] === v) continue;
       r[f] = v;
-      if (f === 'ac' && r.sb) r.sb.ac = MCC.combatSetFirstNum(r.sb.ac, v);
+      // On an elite or weak row a typed AC is the DM's own, as in the table; the copy keeps the creature's.
+      if (f === 'ac' && r.adj) r.acOwn = true;
+      else if (f === 'ac' && r.sb) r.sb.ac = MCC.combatSetFirstNum(r.sb.ac, v);
       if (f === 'name' && r.sb) r.sb.name = MCC.combatBaseName(v);
       if (f === 'ac' || f === 'name') r.sbChanged = true;
       out.changed = true;
@@ -47,8 +49,11 @@ function mcpRowEdits(rows, edits) {
 // A fight's own max for one row, kept in its stat-block copy so the bestiary entry stays as it is.
 function _setRowMax(r, v) {
   if (!r.sb) r.sb = MCC.combatSnapshot(MCC.combatBlankBlock('', MCC.combatBaseName(r.name)));
-  if (MCC.combatFirstNum(r.sb.hp) === v) return false;
-  r.sb.hp = MCC.combatSetFirstNum(r.sb.hp, v);
+  // An elite or weak row shows its version's max, so the copy takes the asked max less the version's change.
+  const shift = r.adj ? Number(MCC.combatFirstNum(MCC.combatRowView(r).hp)) - Number(MCC.combatFirstNum(r.sb.hp)) : 0;
+  const base = String(Math.max(1, Number(v) - shift));
+  if (MCC.combatFirstNum(r.sb.hp) === base) return false;
+  r.sb.hp = MCC.combatSetFirstNum(r.sb.hp, base);
   r.sbChanged = true;
   return true;
 }
@@ -77,11 +82,15 @@ function hpProblem(hp) {
 }
 
 // One row as read_fight reports it: max HP from its stat-block copy, current HP after the damage line, and that line.
+// A Pathfinder row reads as the table shows it: an elite or weak version's numbers, and each condition's value.
 function mcpFightRowRead(r) {
-  const max = MCC.combatFirstNum(r.sb && r.sb.hp), value = MCC.combatRowHpState(max, r.hp).value;
-  return { name: r.name, side: r.side || 'enemy', ac: r.ac || MCC.combatFirstNum(r.sb && r.sb.ac) || null,
+  const sb = MCC.combatRowView(r), max = MCC.combatFirstNum(sb && sb.hp), value = MCC.combatRowHpState(max, r.hp).value;
+  const out = { name: r.name, side: r.side || 'enemy', ac: (r.adj && !r.acOwn ? '' : r.ac) || MCC.combatFirstNum(sb && sb.ac) || null,
     maxHp: max ? Number(max) : null, hp: Number.isFinite(value) ? value : null, damage: String(r.hp || '').trim() || null,
     cleanedUp: MCC.combatIsCleaned(r) };
+  if (r.conds && r.conds.length) out.conditions = r.conds.map(c => c + (r.condVals && r.condVals[c] ? ' ' + r.condVals[c] : ''));
+  if (r.adj) out.version = r.adj;
+  return out;
 }
 
 // One bestiary monster by name, narrowed by source when two share a name: { entry } or { error }.

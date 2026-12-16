@@ -1,7 +1,8 @@
 'use strict';
 
 // difficultyPlan.js — pure kernel for a fight's difficulty: the 2024 rules' XP budget per character, the enemies' XP
-// from a fight's rows, the word for that total against the party, and the party record's cleaner. No DOM.
+// from a fight's rows, the word for that total against the party, Pathfinder 2e's threat the same way, and the party
+// record's cleaner. No DOM.
 // Unit-tested; see test/difficultyPlan.test.js.
 
 // One party for every fight, this computer's and synced; the previous release never reads it.
@@ -45,6 +46,38 @@ function diffWord(xp, party) {
   return DIFF_WORDS[xp <= b.low ? 0 : xp <= b.moderate ? 1 : xp <= b.high ? 2 : 3];
 }
 
+// ── Pathfinder 2e: XP per enemy by its level against the party's, and the threat budget for the party's size ──
+
+// XP for a creature from 4 levels under the party to 4 over; further under it gives none, further over stays 160.
+const PF2_THREAT_XP = [10, 15, 20, 30, 40, 60, 80, 120, 160];
+// Trivial, Low, Moderate, Severe and Extreme for four characters, and what each character more or fewer adds.
+const PF2_THREAT_BUDGET = [40, 60, 80, 120, 160];
+const PF2_THREAT_STEP = [10, 15, 20, 30, 40];
+const PF2_THREAT_WORDS = ['Trivial threat', 'Low threat', 'Moderate threat', 'Severe threat', 'Extreme threat'];
+
+function _dpAdjust() {
+  return typeof pf2AdjLevel === 'function' ? { pf2AdjLevel } : require('./pf2Adjust.js');
+}
+
+// A Pathfinder row's XP from its level, elite or weak as the row is; a row with no stat block or level gives none.
+function pf2RowXp(row, partyLevel) {
+  if (!row || !row.sb || !Number.isInteger(row.sb.level) || !partyLevel) return 0;
+  const diff = _dpAdjust().pf2AdjLevel(row.sb.level, row.adj) - partyLevel;
+  return diff < -4 ? 0 : PF2_THREAT_XP[Math.min(4, diff) + 4];
+}
+
+// Every enemy counts, defeated and cleaned ones included; allies never do.
+function pf2FightXp(rows, partyLevel) {
+  return (rows || []).reduce((sum, r) => sum + (r && r.side !== 'ally' ? pf2RowXp(r, partyLevel) : 0), 0);
+}
+
+// The word for a total: the smallest budget it fits in, past Extreme still Extreme. Null without both numbers.
+function pf2ThreatWord(xp, party) {
+  if (!party || !party.count || !party.level) return null;
+  const i = PF2_THREAT_BUDGET.findIndex((b, k) => xp <= b + PF2_THREAT_STEP[k] * (party.count - 4));
+  return PF2_THREAT_WORDS[i < 0 ? 4 : i];
+}
+
 // A whole number in range, or null for an empty or unreadable one; past either end it stops there.
 function _dpNum(v, max) {
   const n = parseInt(String(v == null ? '' : v).trim(), 10);
@@ -59,5 +92,6 @@ function cleanParty(raw) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PARTY_KEY, DIFF_BUDGETS, DIFF_WORDS, diffRowXp, diffFightXp, diffBudgets, diffWord, cleanParty };
+  module.exports = { PARTY_KEY, DIFF_BUDGETS, DIFF_WORDS, diffRowXp, diffFightXp, diffBudgets, diffWord, cleanParty,
+    PF2_THREAT_XP, PF2_THREAT_BUDGET, PF2_THREAT_STEP, PF2_THREAT_WORDS, pf2RowXp, pf2FightXp, pf2ThreatWord };
 }

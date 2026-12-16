@@ -71,3 +71,32 @@ describe('the party in a backup', () => {
     assert.equal(combatMerge(st(), json, () => 'id').fights.length, 1);
   });
 });
+
+describe('the Pathfinder threat', () => {
+  const pf = (level, extra) => Object.assign({ side: 'enemy', sb: { system: 'pf2', level } }, extra);
+  it('gives XP by level against the party, none below -4 and 160 above +4', () => {
+    const xp = l => D.pf2RowXp(pf(l), 5);
+    assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(xp), [0, 10, 15, 20, 30, 40, 60, 80, 120, 160, 160]);
+    assert.equal(D.pf2RowXp(pf(5, { adj: 'elite' }), 5), 60, 'an elite row counts a level up');
+    assert.equal(D.pf2RowXp(pf(5), null), 0);
+    assert.equal(D.pf2RowXp({ side: 'enemy' }, 5), 0);
+  });
+
+  it('reads the fight of four level-2 characters as Severe at 120', () => {
+    const rows = [pf(3), pf(-1), pf(-1), pf(1), pf(9, { side: 'ally' })];
+    const party = { count: 4, level: 2 };
+    assert.equal(D.pf2FightXp(rows, 2), 120);
+    assert.equal(D.pf2ThreatWord(120, party), 'Severe threat');
+    rows[0].adj = 'elite';
+    assert.equal(D.pf2FightXp(rows, 2), 140);
+    assert.equal(D.pf2ThreatWord(140, party), 'Extreme threat');
+  });
+
+  it('holds the budgets for four, three and five characters', () => {
+    const words = (count, list) => list.map(x => D.pf2ThreatWord(x, { count, level: 1 }));
+    assert.deepEqual(words(4, [40, 41, 60, 80, 120, 160, 400]), ['Trivial threat', 'Low threat', 'Low threat', 'Moderate threat', 'Severe threat', 'Extreme threat', 'Extreme threat']);
+    assert.deepEqual(words(3, [30, 45, 60, 90, 120, 121]), ['Trivial threat', 'Low threat', 'Moderate threat', 'Severe threat', 'Extreme threat', 'Extreme threat']);
+    assert.deepEqual(words(5, [50, 75, 100, 150, 200, 51]), ['Trivial threat', 'Low threat', 'Moderate threat', 'Severe threat', 'Extreme threat', 'Low threat']);
+    assert.equal(D.pf2ThreatWord(100, { count: null, level: 2 }), null);
+  });
+});
