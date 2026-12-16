@@ -18,7 +18,7 @@ const BS_ALIGN = [['Lawful good', /(lawful good|(законопослушн|за
   ['Chaotic neutral', /(chaotic neutral|хаотичн\S* нейтральн)/i], ['Lawful evil', /(lawful evil|(законопослушн|законн|принципиальн)\S* зл)/i],
   ['Neutral evil', /(neutral evil|нейтральн\S* зл)/i], ['Chaotic evil', /(chaotic evil|хаотичн\S* зл)/i],
   ['Any evil', /(any evil|любое злое)/i], ['Unaligned', /(unaligned|без мировоззрения)/i], ['Neutral', /^(neutral|нейтральн\S*)$/i]];
-const BS_MOVES = [['Fly', /fly|лета/i], ['Swim', /swim|плава/i], ['Climb', /climb|лаза/i], ['Burrow', /burrow|копа/i]];
+const BS_MOVES = [['Fly', /fly|лета|пол[её]т/i], ['Swim', /swim|плава/i], ['Climb', /climb|лаза/i], ['Burrow', /burrow|копа/i]];
 const BS_CRS = ['0', '1/8', '1/4', '1/2'].concat(Array.from({ length: 30 }, (_, i) => String(i + 1)));
 
 function _bsWords(b) { return String(b.meta || '').replace(/[(),]/g, ' ').split(/\s+/).filter(Boolean); }
@@ -67,47 +67,77 @@ function bsCrTable(cr) {
 }
 
 // What each filter reads off a monster. A monster can move several ways, so every value is a list.
+// `name` gives what t() shows for a value, `all` ticks narrow (a creature needs every one), `byCount` lists the most
+// frequent first, `search` puts a field over the list.
 const BS_FILTERS = [
   { k: 'size', label: 'Size', of: b => [bsSize(b)], order: BS_SIZES.map(s => s[0]).concat('—') },
   { k: 'type', label: 'Type', of: b => [bsType(b)] },
-  { k: 'cr', label: 'Challenge', range: true },
+  { k: 'cr', label: 'Challenge', range: true, of: b => bsCrValue(bsRank(b)), num: bsCrValue },
   { k: 'source', label: 'Source', of: b => [b.source || 'No source'] },
   { k: 'align', label: 'Alignment', of: b => [bsAlign(b)], more: true, order: BS_ALIGN.map(a => a[0]).concat('—') },
   { k: 'move', label: 'Movement', of: b => bsMoves(b), more: true },
 ];
-
-function bsNoFilter() { return { q: '', cr: [null, null], size: [], type: [], source: [], align: [], move: [] }; }
-function bsFiltered(f) { return !!(f.q.trim() || f.cr[0] !== null || f.cr[1] !== null || BS_FILTERS.some(F => !F.range && f[F.k].length)); }
+const _bsPt = typeof pf2Types === 'function' ? { pf2Types, pf2OtherTraits, pf2TraitLabel } : require('./pf2Traits.js');
+const BS_PF2_RARITY = ['common', 'uncommon', 'rare', 'unique'];
+const BS_PF2_LEVELS = Array.from({ length: 27 }, (_, i) => String(i - 1));
+const BS_FILTERS_PF2 = [
+  { k: 'cr', label: 'Level', range: true, of: b => (Number.isInteger(b.level) ? b.level : NaN), num: Number },
+  { k: 'size', label: 'Size', of: b => [bsSize(b)], order: BS_SIZES.map(s => s[0]).concat('—'), name: v => (v === '—' ? v : 'PF2 size: ' + v) },
+  { k: 'type', label: 'Type', of: b => _bsPt.pf2Types(b), name: _bsPt.pf2TraitLabel },
+  { k: 'traits', label: 'PF2 filter: Traits', of: b => _bsPt.pf2OtherTraits(b), name: _bsPt.pf2TraitLabel, all: true, byCount: true, search: true },
+  { k: 'source', label: 'Source', of: b => [b.source || 'No source'] },
+  { k: 'rarity', label: 'Rarity', of: b => [BS_PF2_RARITY.includes(b.rarity) ? b.rarity : 'common'], more: true, order: BS_PF2_RARITY,
+    name: v => v.charAt(0).toUpperCase() + v.slice(1) },
+  { k: 'move', label: 'Movement', of: b => bsMoves(b), more: true },
+];
+// The filters the game system shows; the state names its system, so a switch starts it afresh.
+function bsFilters(system) { return system === 'pf2' ? BS_FILTERS_PF2 : BS_FILTERS; }
+function bsNoFilter(system) {
+  const f = { system: system === 'pf2' ? 'pf2' : 'dnd', q: '', cr: [null, null] };
+  for (const F of bsFilters(f.system)) if (!F.range) f[F.k] = [];
+  return f;
+}
+function bsFiltered(f) { return !!(f.q.trim() || f.cr[0] !== null || f.cr[1] !== null || bsFilters(f.system).some(F => !F.range && f[F.k].length)); }
 
 // `skip` leaves one filter out, so its own list can count what picking each option would show.
 function bsMatches(b, f, skip) {
   const q = f.q.trim().toLowerCase();
   if (q && !String(b.name).toLowerCase().includes(q)) return false;
-  for (const F of BS_FILTERS) {
+  for (const F of bsFilters(f.system)) {
     if (F.k === skip) continue;
     if (F.range) {
-      const c = bsCrValue(bsRank(b));
-      if (f.cr[0] !== null && c < bsCrValue(f.cr[0])) return false;
-      if (f.cr[1] !== null && c > bsCrValue(f.cr[1])) return false;
-    } else if (f[F.k].length && !F.of(b).some(v => f[F.k].includes(v))) return false;
+      const c = F.of(b);
+      if (f.cr[0] !== null && !(c >= F.num(f.cr[0]))) return false;
+      if (f.cr[1] !== null && !(c <= F.num(f.cr[1]))) return false;
+    } else if (f[F.k].length) {
+      const vals = F.of(b);
+      if (F.all ? !f[F.k].every(v => vals.includes(v)) : !vals.some(v => f[F.k].includes(v))) return false;
+    }
   }
   return true;
 }
 
-// The options a filter offers, each with how many monsters it would show, in the filter's order.
-function bsOptions(blocks, f, k) {
-  const F = BS_FILTERS.find(x => x.k === k), counts = new Map();
-  for (const b of blocks) if (bsMatches(b, f, k)) for (const v of F.of(b)) counts.set(v, (counts.get(v) || 0) + 1);
+// The options a filter offers, each with how many monsters it would show, in the filter's order. Under a narrowing
+// filter that is how many would remain with that one ticked too. `label` names a value as shown, for the A to Z order
+// of a filter with `name`; D&D's keep the order of their English keys.
+function bsOptions(blocks, f, k, label) {
+  const F = bsFilters(f.system).find(x => x.k === k), counts = new Map(), name = (F.name && label) || (v => v);
+  for (const b of blocks) {
+    if (!bsMatches(b, f, k)) continue;
+    const vals = F.of(b);
+    if (F.all && !f[k].every(v => vals.includes(v))) continue;
+    for (const v of vals) counts.set(v, (counts.get(v) || 0) + 1);
+  }
   for (const v of f[k]) if (!counts.has(v)) counts.set(v, 0);
-  const rank = v => (F.order ? F.order.indexOf(v) : -1);
-  return [...counts.entries()].sort((a, b) => (F.order ? rank(a[0]) - rank(b[0]) : a[0].localeCompare(b[0])))
+  const rank = v => (F.order ? F.order.indexOf(v) : -1), abc = (a, b) => String(name(a)).localeCompare(String(name(b)));
+  return [...counts.entries()].sort((a, b) => (F.order ? rank(a[0]) - rank(b[0]) : F.byCount ? (b[1] - a[1]) || abc(a[0], b[0]) : abc(a[0], b[0])))
     .map(([value, count]) => ({ value, count }));
 }
 
 const _bsNum = s => parseInt((String(s || '').match(/\d+/) || ['0'])[0], 10);
 const BS_SORT = {
   name: b => String(b.name).toLowerCase(), cr: b => bsCrValue(bsRank(b)), size: b => BS_SIZES.findIndex(s => s[0] === bsSize(b)),
-  type: bsType, ac: b => _bsNum(b.ac), hp: b => _bsNum(b.hp), source: b => b.source || '',
+  type: b => (_bsPf2(b) ? _bsPt.pf2Types(b).join(', ') : bsType(b)), ac: b => _bsNum(b.ac), hp: b => _bsNum(b.hp), source: b => b.source || '',
 };
 // Ties fall back to the name, so an equal CR still reads alphabetically.
 function bsSorted(blocks, key, dir) {
@@ -142,6 +172,6 @@ function bsReadFile(text) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { BS_FILTERS, BS_CRS, bsSize, bsType, bsAlign, bsMoves, bsCr, bsRank, bsCrValue, bsCrTable, bsNoFilter, bsFiltered, bsMatches,
+  module.exports = { BS_FILTERS, BS_FILTERS_PF2, BS_PF2_LEVELS, BS_CRS, bsFilters, bsSize, bsType, bsAlign, bsMoves, bsCr, bsRank, bsCrValue, bsCrTable, bsNoFilter, bsFiltered, bsMatches,
     bsOptions, bsSorted, bsSave, bsExportFile, bsReadFile };
 }

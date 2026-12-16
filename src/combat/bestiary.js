@@ -20,13 +20,22 @@ function bsHasFocus() {
 function bsEditing() { return bsIsOpen() && (bs.editing || _bsEl('bs-page').contains(document.activeElement)); }
 // The list holds the game system picked in Settings; a page opened from a search, a mention or a fight shows any.
 function _bsAll() { return Object.values(gsBlocksOf(cbState.blocks, gameSystemNow())); }
-function _bsShown() { return bsSorted(_bsAll().filter(b => bsMatches(b, bs.f)), bs.sort.k, bs.sort.d); }
+// The filters are the picked system's; another system's picks never carry over, only the name search does.
+function _bsFilterSystem() { if (bs.f.system !== gameSystemNow()) bs.f = Object.assign(bsNoFilter(gameSystemNow()), { q: bs.f.q }); }
+function _bsShown() { _bsFilterSystem(); return bsSorted(_bsAll().filter(b => bsMatches(b, bs.f)), bs.sort.k, bs.sort.d); }
+
+// A filter's name and a value's, in the interface language: a Pathfinder word keeps its own key under a prefix.
+const _bsWord = s => t(s).replace(/^PF2 [a-z]+: /, '');
+const _bsName = (F, v) => _bsWord(F.name ? F.name(v) : v);
+const _bsMinus = v => String(v).replace('-', '−');
+const _bsPf2F = k => bsFilters(GS_PF2).find(F => F.k === k);
 
 function _bsFilterButton(F) {
   let val = '';
-  if (F.range) { if (bs.f.cr[0] !== null || bs.f.cr[1] !== null) val = `${bs.f.cr[0] || '0'}–${bs.f.cr[1] || '30'}`; }
-  else val = bs.f[F.k].length === 1 ? bs.f[F.k][0] : bs.f[F.k].length ? String(bs.f[F.k].length) : '';
-  return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${F.range && gameSystemNow() === GS_PF2 ? 'Level' : F.label}${val ? ` <span class="v" data-no-i18n>${_cbEsc(t(val))}</span>` : ''}</span><span class="ui-chev"></span></button>`;
+  const pf = bs.f.system === GS_PF2, [lo, hi] = bs.f.cr;
+  if (F.range) { if (lo !== null || hi !== null) val = pf ? `${_bsMinus(lo === null ? '-1' : lo)}–${_bsMinus(hi === null ? '25' : hi)}` : `${lo || '0'}–${hi || '30'}`; }
+  else val = bs.f[F.k].length === 1 ? _bsName(F, bs.f[F.k][0]) : bs.f[F.k].length ? String(bs.f[F.k].length) : '';
+  return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${_bsWord(F.label)}${val ? ` <span class="v" data-no-i18n>${_cbEsc(val)}</span>` : ''}</span><span class="ui-chev"></span></button>`;
 }
 
 // A link in the queue is a plate row (.ui-row.plate): a spinner, what it reads, the way out; a failed one says why in red.
@@ -48,8 +57,9 @@ function _bsCrTitle(cr) {
 function _bsCell(b, k) {
   if (k === 'cr') return `<td class="ui-cell num"><span class="ui-thing bs-crb"${gsOf(b) === GS_PF2 ? '' : _bsCrTitle(bsCr(b))}><span>${_cbEsc(bsRank(b))}</span></span></td>`;
   if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(b.name)}${bs.fresh.has(b.id) ? '<span class="ui-status on bs-new">' + t('New') + '</span>' : ''}</td>`;
-  if (k === 'size') return `<td class="ui-cell">${_cbEsc(t(bsSize(b)))}</td>`;
-  if (k === 'type') return `<td class="ui-cell">${_cbEsc(t(bsType(b)))}</td>`;
+  const pf = gsOf(b) === GS_PF2;
+  if (k === 'size') return `<td class="ui-cell">${_cbEsc(pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b)))}</td>`;
+  if (k === 'type') return `<td class="ui-cell">${_cbEsc(pf ? _bsPf2F('type').of(b).map(v => _bsName(_bsPf2F('type'), v)).join(', ') : t(bsType(b)))}</td>`;
   if (k === 'ac' || k === 'hp') return `<td class="ui-cell num">${_cbEsc(combatFirstNum(b[k]) || '—')}</td>`;
   return `<td class="ui-cell dim src">${_cbEsc(b.source || '')}</td>`;
 }
@@ -93,6 +103,7 @@ function _bsPageHtml(b) {
 
 function bestiaryRender() {
   if (!bsIsOpen()) return;
+  _bsFilterSystem();
   // An id comes free when its entry goes, and the next entry can take it; nothing may carry over.
   for (const set of [bs.picked, bs.fresh]) for (const id of set) if (!cbState.blocks[id]) set.delete(id);
   if (bs.open && !cbState.blocks[bs.open]) { bs.open = null; bs.editing = false; }
@@ -113,7 +124,7 @@ function bestiaryRender() {
   tick.className = 'sm-tick' + (all ? ' on' : bs.picked.size ? ' part' : '');
   tick.title = bs.picked.size ? t('Clear the selection') : t('Select all');
   panel.querySelector('.bs-importbar').style.display = bs.importing ? '' : 'none';
-  panel.querySelector('.bs-fbtns').innerHTML = BS_FILTERS.filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
+  panel.querySelector('.bs-fbtns').innerHTML = bsFilters(bs.f.system).filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
     + `<button class="ui-btn link" data-a="more"><span>${bs.more ? 'Fewer filters' : 'More filters'}</span></button>`
     + (bsFiltered(bs.f) ? '<button class="ui-btn link" data-a="clear"><span>Clear all</span></button>' : '');
   panel.querySelector('.bs-shown').textContent = t('{shown} of {all} {system} monsters', { shown: list.length, all: _bsAll().length, system: gsLabel(gameSystemNow()) });
@@ -157,6 +168,8 @@ function _bsShow(id, editing) {
 function _bsClosePop() { if (bs.pop) { const p = bs.pop; motionHide(p, 'menu', { done: () => p.remove() }); bs.pop = null; } }
 
 function _bsPlace(el, anchor) {
+  // A click on a row keeps the focus in the menu, so Escape still reaches it.
+  el.tabIndex = -1;
   document.body.appendChild(el);
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { _bsClosePop(); _bsEl('bs-panel').focus(); } });
   placeSurface(el, anchor, { side: 'below', gap: 6 });
@@ -168,24 +181,33 @@ function _bsFilterPop(anchor, k) {
   const same = bs.pop && bs.pop.dataset.k === k;
   _bsClosePop();
   if (same) return;
-  const F = BS_FILTERS.find(x => x.k === k), el = document.createElement('div');
-  el.className = 'ui-menu bs-pop';
+  const F = bsFilters(bs.f.system).find(x => x.k === k), el = document.createElement('div');
+  el.className = 'ui-menu bs-pop' + (F.search ? ' bs-pop-tall' : '');
   el.dataset.k = k;
   if (F.range) {
-    const opts = (v, none) => `<option value="">${none}</option>` + BS_CRS.map(c => `<option ${v === c ? 'selected' : ''}>${c}</option>`).join('');
-    el.innerHTML = `<div class="top"><span class="lbl">Challenge</span><button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>
-      <div class="range"><select class="ui-field" data-r="0">${opts(bs.f.cr[0], 'From 0')}</select><span>to</span><select class="ui-field" data-r="1">${opts(bs.f.cr[1], 'Up to 30')}</select></div>`;
+    const pf = bs.f.system === GS_PF2, steps = pf ? BS_PF2_LEVELS : BS_CRS;
+    const opts = (v, none) => `<option value="">${none}</option>` + steps.map(c => `<option value="${c}" ${v === c ? 'selected' : ''}>${_bsMinus(c)}</option>`).join('');
+    el.innerHTML = `<div class="top"><span class="lbl">${pf ? 'Level' : 'Challenge'}</span><button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>
+      <div class="range"><select class="ui-field" data-r="0">${opts(bs.f.cr[0], pf ? 'From −1' : 'From 0')}</select><span>to</span><select class="ui-field" data-r="1">${opts(bs.f.cr[1], pf ? 'Up to 25' : 'Up to 30')}</select></div>`;
     el.addEventListener('change', e => { bs.f.cr[+e.target.dataset.r] = e.target.value || null; bestiaryRender(); });
   } else {
+    // The search narrows the list it sits over; only the list redraws, so the field keeps its caret.
+    let query = '';
+    el.innerHTML = (F.search
+      ? `<div class="top"><label class="ui-field sm-field bs-pfind">${uiIcon('search')}<input placeholder="Find a trait" spellcheck="false" autocomplete="off"></label>`
+      : '<div class="top"><button class="ui-btn" data-p="all"><span>Select all</span></button>')
+      + `<button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>`
+      + (F.all ? '<div class="ui-sub bs-and">Creatures with every ticked trait</div>' : '') + '<div class="opts" data-no-i18n></div>';
+    const list = () => bsOptions(_bsAll(), bs.f, k, v => _bsName(F, v));
     const draw = () => {
-      el.innerHTML = `<div class="top"><button class="ui-btn" data-p="all"><span>Select all</span></button><button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>
-        <div class="opts" data-no-i18n>${bsOptions(_bsAll(), bs.f, k).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
-          <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(t(o.value))}</span><span class="ky c">${o.count}</span></div>`).join('')}</div>`;
+      el.querySelector('.opts').innerHTML = list().filter(o => !query || _bsName(F, o.value).toLowerCase().includes(query)).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
+        <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(_bsName(F, o.value))}</span><span class="ky c">${o.count}</span></div>`).join('');
     };
     draw();
+    el.addEventListener('input', e => { if (e.target.closest('.bs-pfind')) { query = e.target.value.trim().toLowerCase(); draw(); } });
     el.addEventListener('click', e => {
       const o = e.target.closest('[data-v]');
-      if (e.target.closest('[data-p="all"]')) bs.f[k] = bsOptions(_bsAll(), bs.f, k).map(x => x.value);
+      if (e.target.closest('[data-p="all"]')) bs.f[k] = list().map(x => x.value);
       else if (o) bs.f[k] = bs.f[k].includes(o.dataset.v) ? bs.f[k].filter(v => v !== o.dataset.v) : bs.f[k].concat(o.dataset.v);
       else if (!e.target.closest('[data-p="none"]')) return;
       draw();
@@ -199,6 +221,8 @@ function _bsFilterPop(anchor, k) {
     _bsClosePop();
   });
   _bsPlace(el, anchor);
+  const find = el.querySelector('.bs-pfind input');
+  if (find) find.focus();
 }
 
 function _bsImportMenu(anchor) {
@@ -221,6 +245,8 @@ function _bsImportMenu(anchor) {
 
 // The DM picked another game system: the list follows it, and a page of the other system's entry closes with its picks.
 function bestiaryGameSystem() {
+  _bsClosePop();
+  _bsFilterSystem();
   for (const id of [...bs.picked]) if (cbState.blocks[id] && gsOf(cbState.blocks[id]) !== gameSystemNow()) bs.picked.delete(id);
   const open = bs.open && cbState.blocks[bs.open];
   if (open && gsOf(open) !== gameSystemNow()) { bs.open = null; bs.editing = false; _bsRenderPage(); }
@@ -414,7 +440,7 @@ function _bsClick(e) {
   }
   if (act === 'unpage') { bs.open = null; bs.editing = false; return _bsRenderPage(); }
   if (act === 'more') { bs.more = !bs.more; return bestiaryRender(); }
-  if (act === 'clear') { bs.f = bsNoFilter(); _bsEl('bs-search').value = ''; return bestiaryRender(); }
+  if (act === 'clear') { bs.f = bsNoFilter(bs.f.system); _bsEl('bs-search').value = ''; return bestiaryRender(); }
   const q = t.closest('[data-q]');
   if (q) {
     if (q.dataset.q === 'retry') cbImportRetry(+q.dataset.qid, _bsImported);

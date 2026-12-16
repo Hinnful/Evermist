@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 11 open items; IDs run to 365."
+description: "Open work only. 10 open items; IDs run to 365."
 metadata: 
   node_type: memory
   type: project
@@ -105,34 +105,29 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 360. Pathfinder 2e filters in the Bestiary
-Filed 2026-12-15, from the DM. The reader and the creature's page shipped; what is left is the Bestiary's filters for
-PF2: level (from -1) in place of challenge rating, traits, rarity, size. **Needs a design round.**
-**Prep**
-
 ### 361. A Pathfinder 2e fight
 Filed 2026-12-15, from the DM. The fight table runs a PF2 fight: initiative from Perception, PF2 conditions with a
 value ("frightened 2"), attack pills with the multiple attack penalty (-5/-10, agile -4/-8), three actions a turn, a
 creature's elite and weak versions. The fight's difficulty uses PF2's encounter budget: a creature's XP from its level
-against the party's, Trivial to Extreme, adjusted for party size. **Needs a design round.** After 358 and 360.
+against the party's, Trivial to Extreme, adjusted for party size. **Needs a design round.** After 358.
 **Play**
 
 ### 362. Pathfinder 2e spells
 Filed 2026-12-15, from the DM. A spell with its rank, traditions, action cost, defense and heightened entries; a
 caster's spells grouped by rank, with focus points. Spell text comes from a rules PDF and from Archives of Nethys.
-**Needs a design round.** After 360.
+**Needs a design round.**
 **Prep · Play**
 
 ### 364. Pathfinder 2e hazards
 Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environmental hazard) has a stat block of its
 own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight. After
-360 and 361.
+361.
 **Prep · Play**
 
 ### 365. Editing a Pathfinder 2e creature
 Filed 2026-12-16, from the DM. A PF2 creature's page has no pencil: today's edit mode is D&D's, with D&D's fields and
 sections, and breaks a PF2 record. Editing a PF2 creature in place, as a D&D one is edited: its tags, numbers, lines,
-abilities, strikes and spells. **Needs a design round.** After 360.
+abilities, strikes and spells. **Needs a design round.**
 **Prep**
 
 ### 359. A record of what happened at the table

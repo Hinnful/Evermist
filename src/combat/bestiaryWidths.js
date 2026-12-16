@@ -5,6 +5,8 @@
 
 // In the window's own px. A page needs 300 beside a list, or its stat boxes scroll sideways.
 const BSWD_WIDE = 860;
+// Pathfinder's filter row holds one filter more, about 110 px; it folds that much sooner, so it fits as D&D's does.
+const BSWD_WIDE_PF2 = 970;
 const BSWD_PAGE_MIN = 300;
 let _bswdMode = 'wide';
 
@@ -24,7 +26,7 @@ function _bswdMove(el, parent, before) {
 // Answers whether the width class changed, so the table redraws its columns.
 function bswdApply() {
   const p = _bsEl('bs-panel'), paged = bswdPaged(), w = p.offsetWidth;
-  const mode = paged && (bswListHidden() || w - bswListWidth('medium') < BSWD_PAGE_MIN) ? 'narrow' : w >= BSWD_WIDE ? 'wide' : 'medium';
+  const mode = paged && (bswListHidden() || w - bswListWidth('medium') < BSWD_PAGE_MIN) ? 'narrow' : w >= (bs.f.system === 'pf2' ? BSWD_WIDE_PF2 : BSWD_WIDE) ? 'wide' : 'medium';
   const changed = mode !== _bswdMode;
   _bswdMode = mode;
   for (const m of ['wide', 'medium', 'narrow']) p.classList.toggle('w-' + m, m === mode);
@@ -55,7 +57,7 @@ function bswdToggleList() {
 
 // The folded filters: the same buttons, More filters and Clear all, in one list under the button.
 function _bswdFoldHtml() {
-  return BS_FILTERS.filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
+  return bsFilters(bs.f.system).filter(F => !F.more || bs.more).map(_bsFilterButton).join('')
     + `<button class="ui-btn link" data-a="more"><span>${t(bs.more ? 'Fewer filters' : 'More filters')}</span></button>`
     + (bsFiltered(Object.assign({}, bs.f, { q: '' })) ? `<button class="ui-btn link" data-a="clear"><span>${t('Clear all')}</span></button>` : '');
 }
@@ -72,7 +74,7 @@ function bswdFoldPop(anchor) {
     const f = e.target.closest('[data-filter]'), a = e.target.closest('[data-a]');
     if (f) { _bsFilterPop(anchor, f.dataset.filter); return; }
     if (a && a.dataset.a === 'more') bs.more = !bs.more;
-    else if (a && a.dataset.a === 'clear') bs.f = Object.assign(bsNoFilter(), { q: bs.f.q });
+    else if (a && a.dataset.a === 'clear') bs.f = Object.assign(bsNoFilter(bs.f.system), { q: bs.f.q });
     else return;
     el.innerHTML = _bswdFoldHtml();
     bestiaryRender();

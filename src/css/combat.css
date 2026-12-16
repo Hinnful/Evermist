@@ -177,6 +177,10 @@
   .bs-pop .opts { overflow-y: auto; }
   .bs-pop .range { display: flex; align-items: center; gap: 8px; padding: 10px; color: var(--g-dim); }
   .bs-pop .range select { flex: 1; }
+  /* Traits: a search over a longer list, and the line that says the ticks narrow it. */
+  .bs-pop.bs-pop-tall { width: 260px; max-height: 420px; }
+  .bs-pop .top .bs-pfind { flex: 1; min-width: 0; }
+  .bs-pop .bs-and { padding: 0 8px 4px; }
   .bs-menu { width: 260px; }
 
   /* The scene library's tick, sized for a table row. */
