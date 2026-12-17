@@ -33,14 +33,24 @@ function _cbAtkCell(sb, view) {
   return `<span class="cb-atk pills" data-no-i18n>${(gsOf(sb) === GS_PF2 ? pf2Strikes(view) : combatAttacks(sb)).map(cbAttackPill).join('')}</span>`;
 }
 
+// A hazard's hardness (pf2Hazard.js) as a shield at the Name cell's right edge; the add-condition square stands left of
+// it inside its box, so the two never meet. Hardness is shown, never subtracted.
+function _cbAddCond(sb) {
+  const add = `<button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button>`;
+  const n = sb && sb.kind === 'hazard' && combatFirstNum(sb.hardness);
+  return n ? `<span class="cb-hard">${add}<span class="ui-thing cb-chip cb-shield" title="${_cbEsc(t('Hardness {n}: each hit loses {n} damage', { n }))}" data-no-i18n>${
+    uiIcon('shield', 12, 2)}<span>${n}</span></span></span>` : add;
+}
+
 function _cbRowHtml(r, shown, ex) {
   const sb = cbRowBlock(r), view = combatRowView(r), max = combatFirstNum(view.hp), ac = combatFirstNum(view.ac);
-  const hp = combatRowHpState(max, r.hp), hint = max || ac ? combatInitMod(view) : '';
+  // A complex hazard rolls its Stealth with no AC or HP to show.
+  const hp = combatRowHpState(max, r.hp), hint = max || ac || (sb && sb.kind === 'hazard') ? combatInitMod(view) : '';
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
       <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
-      <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span><button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button></div>
+      <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}</div>
       <div class="ui-cell field cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
       <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.adj && !r.acOwn ? ac : r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
       <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb, view)}</div>

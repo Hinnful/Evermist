@@ -64,10 +64,11 @@ function _cbFootPickHtml(r) {
     uiButtonHtml({ kind: 'tertiary danger', icon: 'trash', label: t('Delete'), attrs: { 'data-a': 'del' } });
 }
 
-// A Pathfinder enemy with a stat block: Weak, Normal or Elite (pf2Adjust.js). Weak is greyed below level 1.
+// A Pathfinder enemy with a stat block: Weak, Normal or Elite (pf2Adjust.js). Weak is greyed below level 1. A hazard
+// has no versions.
 const CB_ADJ = [['weak', 'PF2 version: Weak'], ['normal', 'PF2 version: Normal'], ['elite', 'PF2 version: Elite']];
 function _cbAdjWellHtml(r) {
-  if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level)) return '';
+  if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level) || r.sb.kind === 'hazard') return '';
   const weak = pf2CanWeaken(r.sb);
   return uiWellHtml(CB_ADJ.map(([k, key]) => ({ label: t(key).replace(/^PF2 version: /, ''), on: (r.adj || 'normal') === k,
     title: k === 'weak' && !weak ? t('A creature of level 0 or lower has no weak version') : undefined,

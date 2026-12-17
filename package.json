@@ -1,6 +1,6 @@
 {
   "name": "evermist",
-  "version": "6.12.8",
+  "version": "6.13.0",
   "description": "D&D fog-of-war map viewer for TV display",
   "main": "main.js",
   "author": "Hinnful",

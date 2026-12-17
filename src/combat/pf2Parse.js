@@ -185,6 +185,9 @@ function _pfOpens(l, prev, labelFont, next, field) {
   return /^[A-Z]/.test(t) && (/^[A-Z][^.;:]{0,60}?\s*(?:\[[a-z-]+\]|\()/.test(t) || after && !!_pfGuessName(t));
 }
 
+// A hazard is read by pf2Hazard.js, which loads after this file and reads with its helpers.
+const _pfHazard = () => (typeof pf2HazardFromLines === 'function' ? { pf2HazardFromLines, pf2HazardUnclean } : require('./pf2Hazard.js'));
+
 function pf2Blank() {
   return { system: 'pf2', edition: 'remaster', name: '', level: null, rarity: 'common', size: '', alignment: '', traits: [],
     meta: '', perception: '', senses: '', languages: '', skills: '', abil: ['', '', '', '', '', ''], items: '',
@@ -197,7 +200,7 @@ function pf2FromLines(input) {
   const lines = input.map(pfLine).filter(l => l.t);
   if (!lines.length) return null;
   const h = lines[0].t.replace(/\u0003/g, ' ').match(PF_HEAD);
-  if (!h) return null;
+  if (!h) return _pfHazard().pf2HazardFromLines(input);
   const b = pf2Blank();
   // An adventure numbers the creatures an encounter holds: "JINKIN RIPCLAWS (3)".
   b.name = h[1].replace(/^[^\p{L}\d]+/u, '').replace(/\s*\(\d+\)$/, '').replace(/\s+/g, ' ').trim();
@@ -251,6 +254,7 @@ function pf2FromLines(input) {
 
 // Why a record cannot be trusted, or ''. A gap beats a wrong creature.
 function pf2Unclean(b) {
+  if (b && b.kind === 'hazard') return _pfHazard().pf2HazardUnclean(b);
   if (!b || !b.name || b.name.length > 60 || !Number.isInteger(b.level)) return 'no name or level';
   if (!/^\d+/.test(b.ac) || !/^(?:\([^)]*\)\s*)?\d+/.test(b.hp)) return 'no AC or HP';
   if (!['Fort', 'Ref', 'Will'].every(k => new RegExp(`(?:^|, )${k} [+-]?\\d+(?:[\\s,;]|$)`).test(b.saves))) return 'saving throws';
@@ -277,7 +281,7 @@ const pfDecode = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) 
 // creature family's list. A line ends at a break, a rule or an ability's indent; bold that opens a line ends a label.
 function pf2PageLines(html) {
   const src = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
-  const at = src.search(/<h1[^>]*>(?:(?!<\/h1>)[\s\S])*?\bCreature\s+-?\d+\s*(?:<[^>]*>\s*)*<\/h1>/i);
+  const at = src.search(/<h1[^>]*>(?:(?!<\/h1>)[\s\S])*?\b(?:Creature|Hazard)\s+-?\d+\s*(?:<[^>]*>\s*)*<\/h1>/i);
   if (at < 0) return [];
   let body = src.slice(at);
   const end = body.slice(5).search(/<div class="monster-family|<h[12][\s>]/i);
@@ -301,7 +305,9 @@ const PF_RU_LABELS = { Внимание: 'Perception', Языки: 'Languages', 
   Сил: 'Str', Лвк: 'Dex', Вын: 'Con', Инт: 'Int', Мдр: 'Wis', Хар: 'Cha', КБ: 'AC', Стойкость: 'Fort', Реакция: 'Ref',
   Воля: 'Will', ПЗ: 'HP', Невосприимчивость: 'Immunities', Иммунитеты: 'Immunities', Уязвимости: 'Weaknesses',
   Слабости: 'Weaknesses', Сопротивления: 'Resistances', Сопротивление: 'Resistances', Твёрдость: 'Hardness',
-  Твердость: 'Hardness', Скорость: 'Speed', 'В ближнем бою': 'Melee', Дистанционная: 'Ranged', 'В дальнем бою': 'Ranged',
+  Твердость: 'Hardness', Скорость: 'Speed', Уязвимость: 'Weaknesses', Устойчивость: 'Resistances', Сложность: 'Complexity',
+  Скрытность: 'Stealth', Описание: 'Description', Обезвреживание: 'Disable', Алгоритм: 'Routine', 'Порядок действий': 'Routine',
+  Перезарядка: 'Reset', Сброс: 'Reset', 'В ближнем бою': 'Melee', Дистанционная: 'Ranged', 'В дальнем бою': 'Ranged',
   урон: 'Damage', Урон: 'Damage', Источник: 'Source', 'Вспомнить информацию': 'Recall Knowledge' };
 const PF_RU_GLYPHS = { 'Single Action': 'one-action', 'Two Actions': 'two-actions', 'Three Actions': 'three-actions',
   Reaction: 'reaction', 'Free Action': 'free-action' };
@@ -309,7 +315,7 @@ const PF_RU_GLYPHS = { 'Single Action': 'one-action', 'Two Actions': 'two-action
 // A pf2.ru creature page: the Russian block, its labels put in English so one reader serves both.
 function _pfRuPage(src) {
   const h1 = src.match(/<h1 class="h1-header">([\s\S]*?)<\/h1>/);
-  const level = h1 && h1[1].match(/item-type">\s*Существо\s+(-?\d+)/);
+  const level = h1 && h1[1].match(/item-type">\s*(Существо|Опасность)\s+([-–−]?\d+)/);
   const from = src.indexOf('class="item-output"'), to = src.indexOf('<div id="item-content-en"');
   if (!level || from < 0) return [];
   const name = pfDecode(h1[1].replace(/<span class="(?:sr-only|item-type)"[\s\S]*?<\/span>/g, '').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
@@ -321,11 +327,12 @@ function _pfRuPage(src) {
     .replace(/<span[^>]*aria-label="([^"]+)"[^>]*>[^<]*<\/span>/g, (m, a) => PF_RU_GLYPHS[a] ? ` [${PF_RU_GLYPHS[a]}] ` : ' ')
     .replace(/<b>([\s\S]*?)<\/b>/g, (m, inner) => {
       const label = pfDecode(inner.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim().replace(/\s*:$/, '');
-      return `<b>${PF_RU_LABELS[label] || label}</b>`;
+      // A part's own numbers: «Твёрдость люка», «ПЗ люка».
+      return `<b>${PF_RU_LABELS[label] || label.replace(/^Тв[её]рдость(?=\s)/, 'Hardness').replace(/^ПЗ(?=\s)/, 'HP')}</b>`;
     })
     .replace(/<span[^>]*>\s*(?=<b>)/g, '<br>');
   const fields = /^(?:Perception|Languages|Skills|Str|Items|AC|HP|Speed)\u0003/;
-  const lines = pf2PageLines('<h1>' + name + ' Creature ' + level[1] + '</h1>' + traits.join(' ') + '<br>' + body);
+  const lines = pf2PageLines(`<h1>${name} ${level[1] === 'Опасность' ? 'Hazard' : 'Creature'} ${pfSign(level[2])}</h1>${traits.join(' ')}<br>${body}`);
   return lines.map(l => {
     // A link cut out of a compound leaves a space after its hyphen: "женщины- гуманоида".
     l = l.replace(/\u0003\s*((?:\[[a-z-]+\]\s*)*)[:.]\s*/, '\u0003 $1').replace(/(\p{L})- (?=\p{Ll})/gu, '$1-');
@@ -341,5 +348,6 @@ function pf2FromPage(html) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { pf2FromPage, pf2PageLines, _pfRuPage, pf2FromLines, pf2Unclean, pf2Blank, pfEntry, pfStrike, pfSpells, pfSplit, PF_HEAD, PF_WRAP, PF_RU_WORDS };
+  module.exports = { pf2FromPage, pf2PageLines, _pfRuPage, pf2FromLines, pf2Unclean, pf2Blank, pfEntry, pfStrike, pfSpells, pfSplit, pfLine, _pfTraits, _pfOpens,
+    PF_HEAD, PF_WRAP, PF_SUB, PF_RU_WORDS };
 }

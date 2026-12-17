@@ -23,6 +23,9 @@ function _mcpDropUnchanged(left) {
   _mcpDropEntries(Object.keys(left));
 }
 
+// What a bestiary entry is: a Pathfinder hazard (a trap, a haunt) says so, simple or complex.
+const _mcpKind = b => (b.kind === 'hazard' ? (b.complex ? 'complex hazard' : 'simple hazard') : 'creature');
+
 // Any system's monster by name; `system` narrows two of one name. The reply says the system.
 function _mcpReadStatBlock(args) {
   const q = String(args.name || '').trim().toLowerCase();
@@ -32,7 +35,7 @@ function _mcpReadStatBlock(args) {
     && (args.system === undefined || gsOf(b) === args.system));
   if (!hits.length) return _mcpNo('No monster is called "' + (args.name || '') + '" in the bestiary. list_bestiary searches it.');
   if (hits.length > 1) return _mcpNo('More than one monster is called "' + args.name + '". Give its source or system: ' + hits.map(b => (b.source || '(none)') + ' (' + gsOf(b) + ')').join(', ') + '.');
-  return _mcpOk(Object.assign(combatSnapshot(hits[0]), { system: gsOf(hits[0]) }));
+  return _mcpOk(Object.assign(combatSnapshot(hits[0]), { system: gsOf(hits[0]), kind: _mcpKind(hits[0]) }));
 }
 
 // New text for one monster, read the way add_monster reads it: a Pathfinder creature's as Pathfinder text. A block that
@@ -42,7 +45,9 @@ function _mcpEditMonster(args) {
   if (found.error) return _mcpNo(found.error);
   const pf = gsOf(found.entry) === GS_PF2;
   const parsed = pf ? pf2BlocksInText(String(args.text || ''))[0] : statBlockFromLines(String(args.text || '').split(/\r?\n/));
-  if (!parsed) return _mcpNo('No stat block found in that text, so "' + found.entry.name + '" is unchanged. ' + (pf ? 'It is a Pathfinder 2e creature: paste one creature\'s stat block, its "Name CREATURE 3" line first.' : 'Paste one monster\'s stat block, name first.'));
+  const hazard = found.entry.kind === 'hazard';
+  if (!parsed || hazard !== (parsed.kind === 'hazard')) return _mcpNo('No stat block found in that text, so "' + found.entry.name + '" is unchanged. ' + (hazard ? 'It is a Pathfinder 2e hazard: paste its stat block, its "Name HAZARD 3" line first.'
+    : pf ? 'It is a Pathfinder 2e creature: paste one creature\'s stat block, its "Name CREATURE 3" line first.' : 'Paste one monster\'s stat block, name first.'));
   const unclean = pf ? parsed.unclean : statBlockUnclean(parsed);
   if (unclean) return _mcpNo('The stat block could not be read cleanly (' + unclean + '), so "' + found.entry.name + '" is unchanged. Check the text and send it again.');
   const made = mcpReplacedEntry(cbState.blocks, found.entry, parsed);
@@ -89,9 +94,9 @@ async function _mcpDeleteMonster(args) {
 // A Pathfinder creature, read the way a book's boxes are: the first one in the text.
 function _mcpAddPf2(args) {
   const parsed = pf2BlocksInText(String(args.text || ''))[0];
-  if (!parsed) return _mcpNo('No Pathfinder 2e stat block found in that text. Paste one creature\'s stat block, its "Name CREATURE 3" line first.');
+  if (!parsed) return _mcpNo('No Pathfinder 2e stat block found in that text. Paste one creature\'s or hazard\'s stat block, its "Name CREATURE 3" or "Name HAZARD 3" line first.');
   if (parsed.unclean) return _mcpNo('The stat block could not be read cleanly (' + parsed.unclean + '), so nothing was added. Check the text and send it again.');
-  return _mcpAdded(args, [parsed], parsed, 'level ' + parsed.level);
+  return _mcpAdded(args, [parsed], parsed, (parsed.kind === 'hazard' ? _mcpKind(parsed) + ', ' : '') + 'level ' + parsed.level);
 }
 
 function _mcpAddMonster(args) {

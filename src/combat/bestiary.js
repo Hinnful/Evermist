@@ -192,7 +192,8 @@ function _bsFilterPop(anchor, k) {
       + (F.all ? '<div class="ui-sub bs-and">Creatures with every ticked trait</div>' : '') + '<div class="opts" data-no-i18n></div>';
     const list = () => bsOptions(_bsAll(), bs.f, k, v => _bsName(F, v));
     const draw = () => {
-      el.querySelector('.opts').innerHTML = list().filter(o => !query || _bsName(F, o.value).toLowerCase().includes(query)).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
+      el.querySelector('.opts').innerHTML = list().filter(o => !query || _bsName(F, o.value).toLowerCase().includes(query)).map((o, i, all) => `${
+        o.after && i && !all[i - 1].after ? '<div class="sm-msep"></div>' : ''}<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
         <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(_bsName(F, o.value))}</span><span class="ky c">${o.count}</span></div>`).join('');
     };
     draw();

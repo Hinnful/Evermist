@@ -59,11 +59,16 @@ function _dpAdjust() {
   return typeof pf2AdjLevel === 'function' ? { pf2AdjLevel } : require('./pf2Adjust.js');
 }
 
+// A simple hazard's XP (GM Core), by its level against the party's from 4 under to 4 over.
+const PF2_SIMPLE_HAZARD_XP = [2, 3, 4, 6, 8, 12, 16, 24, 32];
+
 // A Pathfinder row's XP from its level, elite or weak as the row is; a row with no stat block or level gives none.
+// A complex hazard counts as a creature of its level, a simple one by its own row.
 function pf2RowXp(row, partyLevel) {
   if (!row || !row.sb || !Number.isInteger(row.sb.level) || !partyLevel) return 0;
-  const diff = _dpAdjust().pf2AdjLevel(row.sb.level, row.adj) - partyLevel;
-  return diff < -4 ? 0 : PF2_THREAT_XP[Math.min(4, diff) + 4];
+  const simple = row.sb.kind === 'hazard' && !row.sb.complex;
+  const diff = (simple ? row.sb.level : _dpAdjust().pf2AdjLevel(row.sb.level, row.adj)) - partyLevel;
+  return diff < -4 ? 0 : (simple ? PF2_SIMPLE_HAZARD_XP : PF2_THREAT_XP)[Math.min(4, diff) + 4];
 }
 
 // Every enemy counts, defeated and cleaned ones included; allies never do.
@@ -93,5 +98,5 @@ function cleanParty(raw) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { PARTY_KEY, DIFF_BUDGETS, DIFF_WORDS, diffRowXp, diffFightXp, diffBudgets, diffWord, cleanParty,
-    PF2_THREAT_XP, PF2_THREAT_BUDGET, PF2_THREAT_STEP, PF2_THREAT_WORDS, pf2RowXp, pf2FightXp, pf2ThreatWord };
+    PF2_THREAT_XP, PF2_SIMPLE_HAZARD_XP, PF2_THREAT_BUDGET, PF2_THREAT_STEP, PF2_THREAT_WORDS, pf2RowXp, pf2FightXp, pf2ThreatWord };
 }

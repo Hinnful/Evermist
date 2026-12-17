@@ -2,8 +2,8 @@
 <html lang="ru" class="pA fB hA bC" style="--tile:url(img/bg/stars.png);--tile-size:512px 512px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* The fog's drawing surface is set up once the first screen has painted, alongside the download: it takes a weak laptop over a second, and sf-app.js takes it over */requestAnimationFrame(function(){setTimeout(function(){if(window.FOG_GL)return;var c=document.createElement('canvas');window.FOG_GL=[c,c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})];performance.mark&&performance.mark('fog:early-context')})});</script>
 <script>document.documentElement.classList.add('fog-boot');setTimeout(function(){document.documentElement.classList.remove('fog-boot')},8000)</script><style>html.fog-boot [data-room]{visibility:hidden}</style>
-<title>Evermist · Бесплатный туман войны для D&amp;D на телевизоре</title>
-<meta name="description" content="Бесплатная программа превращает телевизор на столе в боевую карту D&amp;D с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.">
+<title>Evermist · Бесплатный туман войны для D&amp;D и Pathfinder на телевизоре</title>
+<meta name="description" content="Бесплатная программа превращает телевизор на столе в боевую карту D&amp;D или Pathfinder с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* G, round 10: one reading line from top to bottom under the app's fog. Each section clears as it scrolls into
@@ -264,15 +264,15 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 .opts.min .r,.opts.min p{display:none}
 @media (max-width:700px){.opts{bottom:12px;left:12px}}
 </style><meta name="theme-color" content="#0a1226">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Evermist", "applicationCategory": "GameApplication", "operatingSystem": "Windows, macOS, Linux", "softwareVersion": "5.22.6", "description": "Бесплатная программа превращает телевизор на столе в боевую карту D&D с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.", "downloadUrl": "https://github.com/Hinnful/Evermist/releases/latest", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Evermist", "applicationCategory": "GameApplication", "operatingSystem": "Windows, macOS, Linux", "softwareVersion": "5.22.6", "description": "Бесплатная программа превращает телевизор на столе в боевую карту D&D или Pathfinder с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.", "downloadUrl": "https://github.com/Hinnful/Evermist/releases/latest", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <link rel="canonical" href="https://hinnful.github.io/Evermist/ru.html"><link rel="alternate" hreflang="en" href="https://hinnful.github.io/Evermist/"><link rel="alternate" hreflang="ru" href="https://hinnful.github.io/Evermist/ru.html"><link rel="alternate" hreflang="x-default" href="https://hinnful.github.io/Evermist/">
 <meta name="google-site-verification" content="EK2cXvrlihGgHKlz1KQj5ZBL3EIBdv6X4vAhi_pe-8o">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="img/bg/clouds.png" as="image" fetchpriority="high">
 <link rel="preload" href="img/bg/fog-still.jpg" as="image" fetchpriority="high">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Evermist">
-<meta property="og:title" content="Evermist · Бесплатный туман войны для D&amp;D на телевизоре">
-<meta property="og:description" content="Бесплатная программа превращает телевизор на столе в боевую карту D&amp;D с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.">
+<meta property="og:title" content="Evermist · Бесплатный туман войны для D&amp;D и Pathfinder на телевизоре">
+<meta property="og:description" content="Бесплатная программа превращает телевизор на столе в боевую карту D&amp;D или Pathfinder с туманом войны. Комнаты открываются с ноутбука, бой идёт в одной таблице, заметки к подготовке под рукой. Windows, Mac и Linux.">
 <meta property="og:image" content="https://hinnful.github.io/Evermist/og-ru.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -517,7 +517,7 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
 <section id="s-fight"><div class="wrap row" data-room>
   <div>
     <h2>Весь бой в одной таблице</h2>
-    <p class="lead">Бой собирается заранее или прямо за столом. После инициативы урон вписывается по ходу, а хиты таблица считает сама. Статблоки открываются из бестиария рядом с ней</p>
+    <p class="lead">Бой собирается заранее или прямо за столом. После инициативы урон вписывается по ходу, а хиты таблица считает сама. Статблоки открываются из бестиария рядом с ней, и для D&amp;D 5e, и для Pathfinder 2e</p>
     <p class="lead" style="margin-top:12px">Порядок ходов виден на телевизоре с обеих сторон стола. Монстры без имён, никто не узнает, что это Страд</p>
   </div>
   <div class="duo fduo" style="margin-top:0">

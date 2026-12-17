@@ -8,11 +8,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 </p>
 
-Evermist is a free desktop app that shows D&D maps on a TV at the table, under moving fog. It is for DMs who run their games in person, with minis on the map. You prepare and run everything from your laptop, music and sound effects included. The TV shows your players only what you reveal: the map, the grid, spell areas, weather and the turn order. Evermist will stay free forever
+Evermist is a free desktop app that shows D&D and Pathfinder maps on a TV at the table, under moving fog. It is for DMs and GMs who run their games in person, with minis on the map. You prepare and run everything from your laptop, music and sound effects included. The TV shows your players only what you reveal: the map, the grid, spell areas, weather and the turn order. Evermist will stay free forever
 
 If your group plays online, Evermist is not for you. Players don't connect to it. It has no tokens and no dice
 
-Evermist is built for D&D 5e, both the 2014 and the 2024 rules. Any map shows on the TV, as a still picture or an animated MP4 or WebM. Module import and the bestiary read D&D books only
+Evermist is built for D&D 5e, both the 2014 and the 2024 rules, and for Pathfinder 2e, legacy and Remaster. Pick your system once in Settings. Any map shows on the TV, as a still picture or an animated MP4 or WebM. Module import and the bestiary read the books of both systems
 
 ![A room revealed on the laptop clears on the TV](assets/reveal.webp)
 

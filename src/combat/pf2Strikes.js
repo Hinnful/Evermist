@@ -47,19 +47,23 @@ function pf2DamageParts(damage) {
   return { parts, effects };
 }
 
+// A hazard's strike that takes no multiple attack penalty (`noMap`, pf2Hazard.js) has one bonus, and the words saying
+// so are no effect of the hit.
+const PF2_NO_MAP_WORDS = /multiple attack penalty|штраф\S* за множественные атаки/i;
+
 // One strike as a pill: { pf2, n, t, hits, parts, effects }. A strike with no bonus read stays a fallback pill.
-function pf2StrikePill(s) {
+function pf2StrikePill(s, noMap) {
   const n = _p2Cap(s.n || ''), t = _p2Cap(s.t || '');
-  const hits = pf2StrikeBonuses(s.bonus, s.traits);
+  const hits = pf2StrikeBonuses(s.bonus, s.traits).slice(0, noMap ? 1 : 3);
   if (!hits.length) return { fallback: true, n: n || t.split(' ')[0] || '?', t };
   const d = pf2DamageParts(s.damage);
   if (s.effect) d.effects.push(...pf2DamageParts(s.effect).effects);
-  return { pf2: true, n, t, hits, parts: d.parts, effects: d.effects };
+  return { pf2: true, n, t, hits, parts: d.parts, effects: noMap ? d.effects.filter(x => !PF2_NO_MAP_WORDS.test(x)) : d.effects };
 }
 
 function pf2Strikes(sb) {
   const off = (sb && sb.secs && sb.secs.Offense) || [];
-  return off.filter(_pfsIsStrike).map(pf2StrikePill);
+  return off.filter(_pfsIsStrike).map(s => pf2StrikePill(s, !!sb.noMap));
 }
 
 // The plain line a double-click starts the DM's own line from.

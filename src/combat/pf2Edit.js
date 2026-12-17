@@ -14,7 +14,7 @@ function _pfeWords() {
   return { rarity: { uncommon: t('Uncommon'), rare: t('Rare'), unique: t('Unique') },
     size: Object.fromEntries(Object.entries(PF2_SIZE).map(([k, v]) => [k, _pfSize(v)])),
     melee: t('Melee').toLowerCase(), ranged: t('Ranged').toLowerCase(), cantrips: t('Cantrips'), constant: t('Constant'),
-    rank: n => t('{n} rank', { n }), slots: n => t('(slots: {n})', { n }) };
+    rank: n => t('{n} rank', { n }), slots: n => t('(slots: {n})', { n }), complex: t('PF2 hazard: Complex').replace(/^PF2 hazard: /, '') };
 }
 
 // A value the page derives: typed as text, written back by the kernel.
@@ -52,7 +52,7 @@ function _pfeMap2(e) {
 function _pfeStrike(b, p) {
   const e = pf2EntryAt(b, p);
   return `<div class="pf-ab bp-ent pfe-ent"><div class="pf-ah">${_pfeName(p, e, _pfeEd(b, p + '.n', 'Entry name'))}<span class="pf-map">${
-    _pfeEd(b, p + '.bonus', '+0', 'pfe-bn')}<span class="pfe-map2">${_pfeMap2(e)}</span></span>${_pfeEd(b, p + '.traits', 'traits', 'pfe-tr')}</div>`
+    _pfeEd(b, p + '.bonus', '+0', 'pfe-bn')}<span class="pfe-map2">${b.noMap ? '' : _pfeMap2(e)}</span></span>${_pfeEd(b, p + '.traits', 'traits', 'pfe-tr')}</div>`
     + `<p><b>${t(e.effect && !e.damage ? 'Effect' : 'Damage')}</b> ${_pfeEd(b, p + '.damage', '1d6 piercing', 'pfe-dmg')}</p>${_pfeX(p)}</div>`;
 }
 
@@ -64,13 +64,14 @@ function _pfeSpells(b, p) {
     + `<div class="pfE-g">${rows}<div class="pfE-k"></div><div class="pfE-v"><button tabindex="-1" class="ui-btn bp-add" data-pfe="addrank" data-at="${p}">${uiIcon('plus')}<span>${t('Rank')}</span></button></div></div>${_pfeX(p)}</div>`;
 }
 
-function _pfeSections(b, shown) {
+// `list` is the page's sections: a creature's, or a hazard's (pf2HazardPage.js).
+function _pfeSections(b, shown, list = PF2_EDIT_SECS) {
   const draw = { str: _pfeStrike, sp: _pfeSpells };
-  const open = PF2_EDIT_SECS.filter(([k]) => pf2SecPaths(b, k).length || shown.has('sec:' + k));
+  const open = list.filter(([k]) => pf2SecPaths(b, k).length || shown.has('sec:' + k));
   return open.map(([k, title]) => _bpSection('pf-' + k, title, pf2SecPaths(b, k).map(p => (draw[k] || _pfeAbility)(b, p)).join('')
     + `<button tabindex="-1" class="ui-btn bp-add" data-pfe="addentry" data-k="${k}">${uiIcon('plus')}<span>${t('Add')}</span></button>`, false,
   `<button tabindex="-1" class="ui-btn icon bp-sx" data-pfe="delsec" data-k="${k}" title="${_cbEsc(t('Remove section'))}">${CB_ICON_X}</button>`)).join('')
-    + (open.length < PF2_EDIT_SECS.length ? `<button tabindex="-1" class="ui-btn bp-addsec" data-pfe="addsec">${uiIcon('plus')}<span>${t('Add section')}</span></button>` : '');
+    + (open.length < list.length ? `<button tabindex="-1" class="ui-btn bp-addsec" data-pfe="addsec">${uiIcon('plus')}<span>${t('Add section')}</span></button>` : '');
 }
 
 // `ed.lines` holds the lines and sections Add put on the page while it is edited.
@@ -79,7 +80,7 @@ function pf2EditHtml(b, noNotes, ed) {
   const big = (label, k) => `<div class="bp-big"><div class="k">${t(label)}</div>${_pfeEd(b, k + '.n', '—', 'v', 'div')}${_pfeEd(b, k + '.note', '', 'sub', 'div')}</div>`;
   return `<div class="bp-read pf2 bp-ed" data-no-i18n>
     <div class="bp-meta pfe-meta"><span class="pfe-lv">${_cbEsc(t('Level'))} ${_pfeEd(b, 'level', '0', 'pfe-num')}</span>${_pfeEd(b, 'traits', 'Rarity, size and traits, comma-separated', 'pfe-trl')}</div>
-    <div class="bp-vitals">${big('Armor Class', 'ac')}${big('Hit Points', 'hp')}
+    <div class="bp-vitals">${big(_pfWord('PF2: Armor Class'), 'ac')}${big(_pfWord('PF2: Hit Points'), 'hp')}
       <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_cbEd('perception', b.perception, '+0')}</b></div>
       <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${_cbEd('speed', b.speed, '—')}</b></div></div>
     <div class="bp-lines" data-pfgrp="0">${_pfeLines(b, 0, ed.lines)}</div>
@@ -147,7 +148,7 @@ function _pfeClick(el, ed, e) {
     return _pfeFocus(el, `=${at}.ranks.${sp.ranks.length - 1}.rank`);
   }
   if (act === 'addsec') {
-    const open = PF2_EDIT_SECS.filter(([s]) => !el.querySelector(`[data-fold="pf-${s}"]`));
+    const open = (b.kind === 'hazard' ? pf2HazardSecs() : PF2_EDIT_SECS).filter(([s]) => !el.querySelector(`[data-fold="pf-${s}"]`));
     return cbMenu(open.map(([s, title]) => ({ label: t(title), pick: () => addTo(s) })), a.getBoundingClientRect(), a);
   }
   if (act === 'addline') {
@@ -169,7 +170,7 @@ function pf2EditWire(el, ed) {
     if (!r) return;
     if (r.spellsOf !== undefined) _pfeClearSpent(b, r.spellsOf);
     const ent = /^secs\./.test(path) && e.target.closest('.pfe-ent'), map = ent && ent.querySelector('.pfe-map2');
-    if (map) map.innerHTML = _pfeMap2(pf2EntryAt(b, path.split('.').slice(0, 3).join('.')));
+    if (map && !b.noMap) map.innerHTML = _pfeMap2(pf2EntryAt(b, path.split('.').slice(0, 3).join('.')));
     ed.edited(r.field);
     cbSaveSoon();
   });

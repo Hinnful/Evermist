@@ -438,6 +438,11 @@
   .cb-addcond svg { display: block; }
   .cb-row:hover .cb-addcond { --under: var(--g-raised); }
   .cb-row:hover .cb-addcond, .cb-addcond.open { display: inline-flex; }
+  /* A hazard's hardness: a shield pinned to the Name cell's right edge on every hazard row, the name giving way first
+     with an ellipsis, 6px before it. The add square stands 6px left of the shield, inside the shield's box. */
+  .cb-hard { position: relative; display: inline-flex; flex: none; margin: 0 10px 0 auto; }
+  .cb-hard .cb-addcond { right: calc(100% + 6px); }
+  .cb-cell.name:has(> .cb-hard) input { min-width: 0; margin-right: 6px; text-overflow: ellipsis; }
   /* Defeated: dimmed and struck through in place until Clean up puts it in the Defeated line, folded at the end. */
   .cb-row.gone > .cb-cell:not(.atk), .cb-row.gone .cb-atk { opacity: 0.45; }
   .cb-row.gone .cb-cell.name input { text-decoration: line-through; }
@@ -557,6 +562,15 @@
   .pf2 .pf-mods { margin-bottom: 16px; }
   .pf2 .pf-saves { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
   .pf2 .bp-ab-c .m { margin: 8px 0 11px; }
+  /* A hazard's page (pf2HazardPage.js): every card on one grid of six columns, so their edges line up down the page;
+     a card spans three, an odd last one the row, three saves two each. */
+  .pfh .pfh-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .pfh .pfh-grid .bp-big { min-width: 0; }
+  .pfh .pfh-s2 { grid-column: span 2; }
+  .pfh .pfh-s3 { grid-column: span 3; }
+  .pfh .pfh-s6 { grid-column: span 6; }
+  .pfh .pfh-dis p { margin: 8px 0 0; color: var(--g-body); font-size: 13px; line-height: 1.6; }
+  .pfh .pfh-desc { margin: 0 0 12px; }
   .pf2 .bp-lines { margin-bottom: 18px; }
   /* The sign's box is a third of its width and overflows to the left, so the number centres as if it were half. */
   .pf2 .pf-n .sg { display: inline-block; width: 0.32em; direction: rtl; white-space: nowrap; }

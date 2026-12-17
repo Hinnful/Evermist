@@ -108,8 +108,8 @@ const _taken = (blocks, name, source, except) => Object.values(blocks).some(b =>
 // reader's shape: no lore, notes only when it had them, and its system.
 function mcpReplacedEntry(blocks, old, parsed) {
   const entry = Object.assign(MCC.combatSnapshot(parsed), { id: old.id, source: old.source || '' });
-  // A Pathfinder text carries no lore, so the DM's own stays.
-  if (old.system === 'pf2') { entry.system = 'pf2'; for (const k of ['notes', 'lore']) if (old[k] !== undefined) entry[k] = old[k]; }
+  // A Pathfinder creature's text carries no lore, so the DM's own stays; a hazard's text carries its description.
+  if (old.system === 'pf2') { entry.system = 'pf2'; for (const k of parsed.kind === 'hazard' ? ['notes'] : ['notes', 'lore']) if (old[k] !== undefined) entry[k] = old[k]; }
   else Object.assign(entry, { notes: old.notes || '', lore: parsed.lore || old.lore || '' });
   delete entry.uid;
   if (old.uid) entry.uid = old.uid;

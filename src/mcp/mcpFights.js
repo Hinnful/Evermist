@@ -191,7 +191,8 @@ function _mcpBestiary(args) {
   const system = _mcpSystem(args.system);
   if (!system) return _mcpNo(_MCP_SYSTEM_BAD);
   const hits = combatSearchBlocks(gsBlocksOf(cbState.blocks, system), args.query || '');
-  return _mcpOk({ system, total: hits.length, monsters: hits.slice(0, 60).map(b => ({ name: b.name, system: gsOf(b), cr: b.cr || null, source: b.source || null })) });
+  return _mcpOk({ system, total: hits.length, monsters: hits.slice(0, 60).map(b => Object.assign({ name: b.name, system: gsOf(b), cr: b.cr || null, source: b.source || null },
+    b.kind === 'hazard' ? { kind: _mcpKind(b), level: b.level } : {})) });
 }
 
 // Only a group named: the fight's rows are not touched, so the open fight may move too.

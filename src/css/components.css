@@ -405,6 +405,9 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
 /* .wrap: too narrow for its place, the segments wrap onto rows (uiPillFit). Wrapped (.rows) the plate neither rounds nor
    clips; each outer corner of the outline rounds at 10 on its segment, inner corners stay square. */
 .ui-pill.wrap { flex-wrap: wrap; max-width: 100%; }
+/* A name wider than its whole cell ends in an ellipsis, as .clip does, instead of running past the cell's edge. */
+.ui-pill.wrap > .ui-thing:first-child { display: block; min-width: 0; max-width: 100%; line-height: 20px; overflow: hidden; text-overflow: ellipsis; }
+.ui-pill.wrap > .ui-thing:first-child > span { text-box: none; }
 .ui-pill.wrap.rows { border-radius: 0; overflow: visible; }
 .ui-pill.rows > .c-tl { border-top-left-radius: 10px; }
 .ui-pill.rows > .c-tr { border-top-right-radius: 10px; }

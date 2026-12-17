@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.11.0**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.13.0**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -105,24 +105,27 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 362. Pathfinder 2e spells
-Filed 2026-12-15, from the DM. A spell with its rank, traditions, action cost, defense and heightened entries; a
-caster's spells grouped by rank, with focus points. Spell text comes from a rules PDF and from Archives of Nethys.
-**Needs a design round.**
+### 362. Spell book epic (D&D and Pathfinder)
+Filed 2026-12-15, reshaped 2026-12-17, from the DM. A Bestiary-like window, «Книга заклинаний», for D&D and Pathfinder
+alike: a library list with filters, import from books and pages, create, edit and delete like monsters, and a card on a
+creature's spell. A name that differs across editions or sources is shown with a source tag, not solved by matching.
+pf2.ru's spell list page carries each spell's Russian and English name. **Needs research and boards.**
 **Prep · Play**
 
-### 364. Pathfinder 2e hazards
-Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environmental hazard) has a stat block of its
-own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight.
-**Prep · Play**
+### 372. Import a whole bestiary from one list-page link
+Filed 2026-12-17, from the DM. dnd.su with its `?source=` book filter holds all of a book's monsters on one page, as
+do pf2.ru and Archives of Nethys; ttg.club loads 60 at a time on scroll, so a ttg.club list link today likely imports
+only the side panel's monster. pf2.ru stops answering after about 120 quick requests, so pages go a few seconds apart.
+A count question comes before a large batch.
+**Prep**
 
-### 367. Pathfinder 2e words checked against pf2.ru
-Filed 2026-12-16, from the DM. The condition names and the threat words come from the Foundry fan translation;
-pf2.ru, the most official Russian source, words some conditions differently («Тошнота», «Замедление»). Needs pf2.ru's
-conditions page saved by the DM from Firefox, then the names swapped. The same pass settles the case of an elite or
-weak name: «Элитный Огр-боец» today, keeping the creature's own capital. It also checks the Recall Knowledge skill words
-(«Аркана» today) and the three Pathfinder damage effect names («Жизненная сила», «Пустота», «Ментальный»).
+### 373. A Spirit damage effect
+Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
 **Polish**
+
+### 374. A new hazard from scratch
+Filed 2026-12-17, from the DM. «Новая опасность» in the Bestiary; today a hazard is duplicated and edited.
+**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

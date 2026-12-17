@@ -2,8 +2,8 @@
 <html lang="en" class="pA fB hA bC" style="--tile:url(img/bg/stars.png);--tile-size:512px 512px"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* The fog's drawing surface is set up once the first screen has painted, alongside the download: it takes a weak laptop over a second, and sf-app.js takes it over */requestAnimationFrame(function(){setTimeout(function(){if(window.FOG_GL)return;var c=document.createElement('canvas');window.FOG_GL=[c,c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false})];performance.mark&&performance.mark('fog:early-context')})});</script>
 <script>document.documentElement.classList.add('fog-boot');setTimeout(function(){document.documentElement.classList.remove('fog-boot')},8000)</script><style>html.fog-boot [data-room]{visibility:hidden}</style>
-<title>Evermist · Free fog of war for D&amp;D on a TV table</title>
-<meta name="description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
+<title>Evermist · Free fog of war for D&amp;D and Pathfinder on a TV table</title>
+<meta name="description" content="Free app that turns the TV on your table into a D&amp;D or Pathfinder battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* G, round 10: one reading line from top to bottom under the app's fog. Each section clears as it scrolls into
@@ -264,15 +264,15 @@ html.iA .ill canvas{animation:bob2 5s ease-in-out infinite}
 .opts.min .r,.opts.min p{display:none}
 @media (max-width:700px){.opts{bottom:12px;left:12px}}
 </style><meta name="theme-color" content="#0a1226">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Evermist", "applicationCategory": "GameApplication", "operatingSystem": "Windows, macOS, Linux", "softwareVersion": "5.22.6", "description": "Free app that turns the TV on your table into a D&D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.", "downloadUrl": "https://github.com/Hinnful/Evermist/releases/latest", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Evermist", "applicationCategory": "GameApplication", "operatingSystem": "Windows, macOS, Linux", "softwareVersion": "5.22.6", "description": "Free app that turns the TV on your table into a D&D or Pathfinder battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.", "downloadUrl": "https://github.com/Hinnful/Evermist/releases/latest", "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <link rel="canonical" href="https://hinnful.github.io/Evermist/"><link rel="alternate" hreflang="en" href="https://hinnful.github.io/Evermist/"><link rel="alternate" hreflang="ru" href="https://hinnful.github.io/Evermist/ru.html"><link rel="alternate" hreflang="x-default" href="https://hinnful.github.io/Evermist/">
 <meta name="google-site-verification" content="EK2cXvrlihGgHKlz1KQj5ZBL3EIBdv6X4vAhi_pe-8o">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="img/bg/clouds.png" as="image" fetchpriority="high">
 <link rel="preload" href="img/bg/fog-still.jpg" as="image" fetchpriority="high">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Evermist">
-<meta property="og:title" content="Evermist · Free fog of war for D&amp;D on a TV table">
-<meta property="og:description" content="Free app that turns the TV on your table into a D&amp;D battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
+<meta property="og:title" content="Evermist · Free fog of war for D&amp;D and Pathfinder on a TV table">
+<meta property="og:description" content="Free app that turns the TV on your table into a D&amp;D or Pathfinder battle map with fog of war. Reveal rooms from your laptop, run fights, keep prep notes. Windows, Mac and Linux.">
 <meta property="og:image" content="https://hinnful.github.io/Evermist/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <style>
@@ -517,7 +517,7 @@ html.og .lang,html.og .dock,html.og .dl,html.og .also,html.og .touchhint,html.og
 <section id="s-fight"><div class="wrap row" data-room>
   <div>
     <h2>Run the whole fight from one table</h2>
-    <p class="lead">Set up a fight before the session or right at the table. Roll initiative, type damage as it lands, and the table counts the HP. Stat blocks open from the Bestiary right beside it</p>
+    <p class="lead">Set up a fight before the session or right at the table. Roll initiative, type damage as it lands, and the table counts the HP. Stat blocks open from the Bestiary right beside it, for D&amp;D 5e and Pathfinder 2e alike</p>
     <p class="lead" style="margin-top:12px">The TV shows the turn order to both sides of the table. Monsters stay nameless, so nobody metagames</p>
   </div>
   <div class="duo fduo" style="margin-top:0">

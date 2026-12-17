@@ -260,6 +260,8 @@ function _bpTail(b, noNotes) {
 // Pathfinder's Russian names a size its own way (Крупный, Небольшой), so its sizes carry keys of their own.
 const PF2_SIZE = { tiny: 'PF2 size: Tiny', small: 'PF2 size: Small', medium: 'PF2 size: Medium', large: 'PF2 size: Large', huge: 'PF2 size: Huge', gargantuan: 'PF2 size: Gargantuan' };
 const _pfSize = k => t(k).replace(/^PF2 size: /, '');
+// Pathfinder's own words where D&D's differ: pf2.ru's «Класс брони» and «Пункты здоровья».
+const _pfWord = k => t(k).replace(/^PF2: /, '');
 const PF2_RARITY = { uncommon: 'Uncommon', rare: 'Rare', unique: 'Unique' };
 const PF2_MODS = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'];
 const PF2_SUB = /(^|[.;]\s+)(Frequency|Trigger|Requirements?|Effect|Critical Success|Success|Critical Failure|Failure|Stage \d+|Saving Throw|Maximum Duration|Частота|Триггер|Условие|Требования|Эффект|Критический успех|Успех|Критический провал|Провал|Стадия \d+|Испытание|Максимальная длительность)(?=\s)/g;
@@ -296,12 +298,14 @@ function _pfMap(s) {
   return [n, n - (ag ? 4 : 5), n - (ag ? 8 : 10)].map((v, i) => (v < 0 ? '−' : i ? '' : '+') + Math.abs(v));
 }
 
-function _pfStrike(s) {
-  const map = s.bonus ? `<span class="pf-map">${_pfMap(s).map(v => `<span>${v}</span>`).join('<span class="sl">/</span>')}</span>` : '';
+// A hazard's strike that takes no multiple attack penalty (`noMap`) shows one bonus.
+function _pfStrikeHtml(s, noMap) {
+  const map = s.bonus ? `<span class="pf-map">${_pfMap(s).slice(0, noMap ? 1 : 3).map(v => `<span>${v}</span>`).join('<span class="sl">/</span>')}</span>` : '';
   const hit = s.damage || s.effect;
   return `<div class="pf-ab"><div class="pf-ah">${_pfName(_pfCap(s.n), s.cost)}${map}${_pfTags([t(s.kind === 'ranged' ? 'Ranged' : 'Melee'), ...(s.traits || [])])}</div>${
     hit ? `<p><b>${t(s.damage ? 'Damage' : 'Effect')}</b> ${_cbEsc(hit)}</p>` : _pfText(s.bonus ? '' : s.t)}</div>`;
 }
+const _pfStrike = s => _pfStrikeHtml(s, false);
 
 // One block per way of casting, a row per rank. A spell cast once per copy is a plate with its crystals; a
 // spontaneous rank's slots and a focus pool lead their row as plates; cantrips, constant and at-will spells are pills.
@@ -342,6 +346,7 @@ function _pfRecall(b) {
 }
 
 function _bpPf2Read(b, noNotes, spent, ed) {
+  if (b.kind === 'hazard') return pf2HazardHtml(b, noNotes, ed);
   if (ed) return pf2EditHtml(b, noNotes, ed);
   const secs = Object.assign({ Top: [], Defense: [], Offense: [] }, b.secs), off = secs.Offense, sv = _pfSaves(b.saves);
   const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
@@ -350,7 +355,7 @@ function _bpPf2Read(b, noNotes, spent, ed) {
   const strike = e => e.kind === 'melee' || e.kind === 'ranged';
   return `<div class="bp-read pf2" data-no-i18n>
     <div class="pf-tags">${_pfTags([t('Level {n}', { n: bsRank(b) }), PF2_RARITY[b.rarity] && t(PF2_RARITY[b.rarity]), PF2_SIZE[b.size] && _pfSize(PF2_SIZE[b.size]), ...(b.traits || [])])}</div>
-    <div class="bp-vitals">${_bpBig('Armor Class', b.ac)}${_bpBig('Hit Points', b.hp)}
+    <div class="bp-vitals">${_bpBig(_pfWord('PF2: Armor Class'), b.ac)}${_bpBig(_pfWord('PF2: Hit Points'), b.hp)}
       <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_pfNum(b.perception)}</b></div>
       <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16, 2.4)}</b></div></div>
     <div class="bp-lines">${_pfRecall(b)}${line('Senses', b.senses)}${line('Languages', b.languages)}${line('Skills', b.skills)}${line('Items', b.items)}</div>

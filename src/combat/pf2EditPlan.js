@@ -21,26 +21,29 @@ const PF2_EDIT_WORDS = {
   rarity: { uncommon: 'Uncommon', rare: 'Rare', unique: 'Unique' },
   size: { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large', huge: 'Huge', gargantuan: 'Gargantuan' },
   melee: 'melee', ranged: 'ranged', cantrips: 'Cantrips', constant: 'Constant',
-  rank: n => _pfeOrd(+n), slots: n => `(${n} slots)`,
+  rank: n => _pfeOrd(+n), slots: n => `(${n} slots)`, complex: 'Complex',
 };
+const PFE_COMPLEX = /^(?:complex|сложн\S*)$/i;
 
 const _pfeWord = w => { const l = String(w).toLowerCase(); return PFE.PF_RU_WORDS[l] || l; };
 const _pfeJson = x => JSON.stringify(x);
 const pf2IsStrike = e => !!e && (e.kind === 'melee' || e.kind === 'ranged');
 
-// ── Level, rarity, size and traits: "Rare, Large, Dragon, Fire" ──
+// ── Level, rarity, size and traits: "Rare, Large, Dragon, Fire"; a complex hazard's line starts "Complex" ──
 function _pfeTraitsLine(b, W) {
-  return [b.rarity && b.rarity !== 'common' && (W.rarity[b.rarity] || b.rarity), b.size && (W.size[b.size] || b.size), ...(b.traits || [])].filter(Boolean).join(', ');
+  return [b.kind === 'hazard' && b.complex && W.complex, b.rarity && b.rarity !== 'common' && (W.rarity[b.rarity] || b.rarity), b.size && (W.size[b.size] || b.size), ...(b.traits || [])].filter(Boolean).join(', ');
 }
 
 function _pfeTraitsSet(b, line) {
-  let rarity = 'common', size = '';
+  let rarity = 'common', size = '', complex = false;
   const traits = [];
   for (const w of PFE.pfSplit(line, ',')) {
     const en = _pfeWord(w);
-    if (PFE_RARITY.test(en)) rarity = en; else if (PFE_SIZE.test(en)) size = en; else traits.push(w);
+    if (b.kind === 'hazard' && PFE_COMPLEX.test(w)) complex = true;
+    else if (PFE_RARITY.test(en)) rarity = en; else if (PFE_SIZE.test(en)) size = en; else traits.push(w);
   }
   let changed = false;
+  if (b.kind === 'hazard' && !!b.complex !== complex) { b.complex = complex; changed = true; }
   if ((b.rarity || 'common') !== rarity) { b.rarity = rarity; changed = true; }
   if ((b.size || '') !== size) { b.size = size; changed = true; }
   if (_pfeJson(b.traits || []) !== _pfeJson(traits)) { b.traits = traits; changed = true; }
@@ -242,7 +245,7 @@ function pf2EditPaths(b) {
 // ── The page's sections: Traits and Defense are their own lists, Strikes, Spells and Actions the Offense by kind ──
 const PF2_EDIT_SECS = [['top', 'Traits'], ['def', 'Defense'], ['str', 'Strikes'], ['sp', 'Spells'], ['act', 'Actions']];
 const _PFE_SEC = { top: ['Top', () => true], def: ['Defense', () => true], str: ['Offense', pf2IsStrike],
-  sp: ['Offense', e => e.kind === 'spells'], act: ['Offense', e => !e.kind] };
+  sp: ['Offense', e => e.kind === 'spells'], act: ['Offense', e => !e.kind], rt: ['Offense', e => e.kind === 'routine'] };
 
 // The section's entries as their paths into the record.
 function pf2SecPaths(b, k) {
@@ -252,6 +255,7 @@ function pf2SecPaths(b, k) {
 
 function pf2BlankEntry(k) {
   if (k === 'str') return { kind: 'melee', n: '', cost: '1', bonus: '', traits: [], damage: '', effect: '', t: '' };
+  if (k === 'rt') return { kind: 'routine', n: 'Routine', cost: '', traits: [], t: '' };
   if (k === 'sp') return { kind: 'spells', n: '', cost: '', dc: '', attack: '', focus: '', ranks: [pf2BlankRank()], t: '' };
   return { n: '', cost: '', traits: [], t: '' };
 }

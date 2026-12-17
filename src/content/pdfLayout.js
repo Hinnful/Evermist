@@ -266,11 +266,14 @@ function _plBoxHeads(items, levelAt) {
   for (const h of items) {
     const s = String(h.str).trim();
     if (!levelAt(s)) continue;
-    const row = items.filter(i => i !== h && Math.abs(i.y - h.y) <= PL_LINE_TOL && i.x < h.x && i.f === h.f && String(i.str).trim())
-      .sort((a, b) => a.x - b.x);
+    // Another head level with this one, in the column to its left, ends its row: "POISONED LOCK HAZARD 1".
+    const level = items.filter(i => i !== h && Math.abs(i.y - h.y) <= PL_LINE_TOL && i.x < h.x && i.f === h.f && String(i.str).trim())
+      .sort((a, b) => b.x - a.x);
+    const stop = level.findIndex(i => levelAt(String(i.str).trim()));
+    const row = (stop < 0 ? level : level.slice(0, stop)).reverse();
     // The name may share the level's run: "RUZADOYA AND VANDALYA SWIFTMANE CREATURE 6".
     if (!row.length && s === s.match(/\S+\s+-?\d+$/)[0]) continue;
-    heads.push({ y: h.y, x0: row.length ? row[0].x : h.x, x1: h.x + (h.w || 0) });
+    heads.push({ y: h.y, x0: row.length ? row[0].x : h.x, x1: h.x + (h.w || 0), xs: row.map(i => i.x) });
   }
   return heads.sort((a, b) => b.y - a.y);
 }
@@ -342,6 +345,12 @@ function plDocumentBoxText(pages, levelAt) {
   const tally = new Map();
   for (const h of found.flat()) { const w = Math.round((h.x1 - h.x0) / 5) * 5; tally.set(w, (tally.get(w) || 0) + 1); }
   const width = ([...tally].sort((a, b) => b[1] - a[1])[0] || [0])[0];
+  // A head row wider than the book's boxes took in the trait row of the box beside it: it starts at its first run
+  // within the usual width.
+  for (const h of found.flat()) {
+    const x = h.xs.find(v => v >= h.x1 - width - PL_BOX_PAD);
+    if (h.x1 - h.x0 > width + PL_BOX_PAD && x !== undefined) h.x0 = x;
+  }
   list.forEach((p, n) => {
     const all = (p && p.items) || [];
     const items = all.filter(i => String(i.str).trim());

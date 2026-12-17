@@ -4,11 +4,12 @@
 // pf2Parse.js. A box (plDocumentBoxText) runs from a head down its width, past the creature's last line into
 // lore or the next family's heading; \u0002 marks where a box cut by a foot goes on.
 
-const PFB = (typeof module !== 'undefined' && module.exports) ? require('./pf2Parse.js') : { pf2FromLines, pf2Unclean, PF_HEAD, PF_WRAP };
+const PFB = (typeof module !== 'undefined' && module.exports) ? Object.assign({}, require('./pf2Parse.js'), require('./pf2Hazard.js'))
+  : { pf2FromLines, pf2Unclean, PF_HEAD, PF_WRAP, PF_HAZARD_HEAD };
 
 const PFB_CONT = '\u0002';
-// The run that heads a creature's box: "CREATURE 6", or the whole head when the name shares its run.
-const pf2LevelRun = s => /(?:^|\s)CREATURE\s+-?\d+$/.test(s);
+// The run that heads a creature's or a hazard's box: "CREATURE 6", "HAZARD 4", or the whole head when the name shares its run.
+const pf2LevelRun = s => /(?:^|\s)(?:CREATURE|HAZARD)\s+-?\d+$/.test(s);
 const PFB_HEADER = 12;
 
 function _pfbLine(raw) {
@@ -16,27 +17,34 @@ function _pfbLine(raw) {
   const fonts = p.length > 2 ? p[0].split('|') : [''];
   return { raw, fonts, f: fonts[0], lead: p.length > 2 ? p[1] : '', t: p[p.length - 1].trim() };
 }
-const _pfbHead = t => PFB.PF_HEAD.test(t.replace(/\u0003/g, ' '));
+const _pfbHead = t => { const s = t.replace(/\u0003/g, ' '); return PFB.PF_HEAD.test(s) || PFB.PF_HAZARD_HEAD.test(s); };
 
 // One creature's lines from a box: from its head to the first line that is not its own. Null when the head
 // heads no stat block: an encounter's line pointing at a creature printed elsewhere.
 function pf2BoxLines(raws) {
   const lines = raws.map(_pfbLine).filter(l => l.t && !/^\d{1,4}$/.test(l.t));
-  const per = lines.findIndex((l, k) => k <= PFB_HEADER && /^Perception\b/.test(l.t));
-  const ac = lines.findIndex(l => /^AC\u0003?\s*\d/.test(l.t));
+  // A hazard prints Stealth where a creature prints Perception, and may print no AC or HP: its box's own fonts are
+  // gathered down to its Disable then.
+  const hazard = PFB.PF_HAZARD_HEAD.test(lines.length ? lines[0].t.replace(/\u0003/g, ' ') : '');
+  const per = lines.findIndex((l, k) => k <= PFB_HEADER && (hazard ? /^(?:Stealth|Description|Disable)\b/ : /^Perception\b/).test(l.t));
+  const acAt = lines.findIndex(l => /^AC\u0003?\s*\d/.test(l.t));
+  const ac = acAt >= 0 || !hazard ? acAt : lines.findIndex(l => /^Disable\b/.test(l.t));
   if (per < 0 || ac < 0) return null;
   const fonted = !!lines[0].f;
   const label = lines[per].lead, headFont = lines[0].f;
-  const hp = lines.findIndex((l, k) => k > ac && /^HP\b/.test(l.t));
+  const hp = lines.findIndex((l, k) => k > ac && (hazard ? /^(?:[\p{L}’'-]+\s+){0,2}(?:HP|Hardness)\b/u : /^HP\b/).test(l.t));
   const own = new Set();
   for (const l of lines.slice(0, (hp > 0 ? hp : ac) + 1)) l.fonts.concat(l.lead).forEach(f => own.add(f));
   const foreign = l => !l || l.t !== PFB_CONT && !own.has(l.lead) && !l.fonts.some(f => own.has(f));
   const out = [lines[0].raw];
-  let cont = false;
+  let cont = false, astray = false;
   for (let k = 1; k < lines.length; k++) {
     const l = lines[k];
     if (l.t === PFB_CONT) { cont = true; continue; }
     if (_pfbHead(l.t)) break;
+    // Past a foot, a hazard field the box already printed is another hazard's: the box goes on somewhere else.
+    const field = hazard && cont && (l.t.match(/^(Stealth|Description|Disable)\u0003/) || [])[1];
+    if (field && out.some(r => _pfbLine(r).t.startsWith(field + '\u0003'))) { astray = true; break; }
     if (!fonted || k <= per) { out.push(l.raw); continue; }
     if (foreign(l)) break;
     // A caption or a tab in capitals set in the box's own font: "CROCODILE".
@@ -69,7 +77,7 @@ function pf2BoxLines(raws) {
   const prose = /\u0003/.test(opener) && !/^(?:Melee|Ranged|Speed|HP|AC|Rituals|•)|^[^\u0003]* Spells\b/.test(opener) &&
     !/\bDC \d+$|Rupture \d+$|\bStage \d+ [^.]*$/.test(last.t);
   const cut = fonted && prose && !/[.)\]:!?]$/.test(last.t) && (ends.includes(last.raw) || foot >= 0 && !out.slice(1).some(r => lines.findIndex(x => x.raw === r) > foot));
-  return Object.defineProperty(out, 'cut', { value: cut });
+  return Object.defineProperty(out, 'cut', { value: cut || astray });
 }
 
 // Every creature in a book's box text or a paste, read and judged; `unclean` says why one cannot be trusted.

@@ -25,7 +25,7 @@ const FXP_TABS = [['damage', 'Damage'], ['clouds', 'Clouds'], ['terrain', 'Terra
 // The dictionary key of a name the dictionary already gives another meaning: the Thunder sound is Гром, the damage Звук.
 const FXP_SAY = { Thunder: 'Thunder damage' };
 // What a game system calls a material, by system and material, where it differs from the D&D name the record and the
-// damage list carry (gameSystemPlan.js has the systems). Russian from the Foundry fan translation (gitlab.com/gnuraco/pf2r).
+// damage list carry (gameSystemPlan.js has the systems). Russian from pf2.ru.
 const FXP_SYSTEM_NAMES = { pf2: { lightning: 'Electricity', thunder: 'Sonic', radiant: 'Vitality', necrotic: 'Void',
   psychic: 'Mental', necroticcloud: 'Void cloud' } };
 
