@@ -63,7 +63,15 @@ function _cbDraw(list) {
       html: `<span class="sm-chev"></span><span class="nm">${t('Defeated')}</span><span class="mt" data-no-i18n>${gone.length}</span>` }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
+  _cbFitPills(list);
   cbSortRefresh(); cbHeadRefresh(); cbFootRefresh();
+}
+
+// A strike too wide for its Attacks cell wraps inside its own plate (uiPillFit), again whenever the table's width moves.
+let _cbPillWatch = null;
+function _cbFitPills(list) {
+  if (!_cbPillWatch) (_cbPillWatch = new ResizeObserver(() => uiPillFit(list))).observe(list);
+  uiPillFit(list);
 }
 
 function cbToggleFold() {

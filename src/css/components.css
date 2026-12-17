@@ -402,6 +402,14 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
 .ui-thing.add:is(:hover, .open) { border-style: solid; color: var(--g-text); }
 .ui-pill { display: inline-flex; border-radius: 999px; overflow: hidden; white-space: nowrap; }
 .ui-pill > .ui-thing { border-radius: 0; }
+/* .wrap: too narrow for its place, the segments wrap onto rows (uiPillFit). Wrapped (.rows) the plate neither rounds nor
+   clips; each outer corner of the outline rounds at 10 on its segment, inner corners stay square. */
+.ui-pill.wrap { flex-wrap: wrap; max-width: 100%; }
+.ui-pill.wrap.rows { border-radius: 0; overflow: visible; }
+.ui-pill.rows > .c-tl { border-top-left-radius: 10px; }
+.ui-pill.rows > .c-tr { border-top-right-radius: 10px; }
+.ui-pill.rows > .c-br { border-bottom-right-radius: 10px; }
+.ui-pill.rows > .c-bl { border-bottom-left-radius: 10px; }
 /* An attack the reader did not parse: dashed and empty, the same height. */
 .ui-pill.fb { outline: 1px dashed var(--g-pick); outline-offset: -1px; }
 .ui-pill.fb > .ui-thing { background: transparent; color: var(--g-dim); }

@@ -107,17 +107,25 @@ function cbFootRefresh() {
   _cbFitPick();
 }
 
-// The actions keep their words while the name fits whole; past that they show only their icons, named in a tooltip,
-// as the Bestiary's Restore all does (bpFitHead).
+// One row while the name fits whole beside the actions, the buttons dropping to their icons first (named in a tooltip,
+// as the Bestiary's Restore all does, bpFitHead). Past that the name stands alone on top and the actions go in one row
+// under it, the switches on the left and the buttons on the right, with their words while that row holds them.
 function _cbFitPick() {
   const bar = document.getElementById('cb-fpick'), name = bar && bar.querySelector('.cb-fname');
+  if (bar) bar.classList.remove('two', 'tight');
   if (!name) return;
   const btns = [...bar.querySelectorAll('.ui-btn.tertiary')];
-  bar.classList.remove('tight');
-  btns.forEach(b => { b.classList.remove('icon-only'); b.removeAttribute('title'); });
-  if (name.scrollWidth <= name.clientWidth + 0.5 && bar.scrollWidth <= bar.clientWidth + 0.5) return;
-  bar.classList.add('tight');
-  btns.forEach(b => { b.classList.add('icon-only'); b.title = b.textContent.trim(); });
+  const icons = on => btns.forEach(b => { b.classList.toggle('icon-only', on); if (on) b.title = b.textContent.trim(); else b.removeAttribute('title'); });
+  const fits = () => name.scrollWidth <= name.clientWidth + 0.5 && bar.scrollWidth <= bar.clientWidth + 0.5;
+  icons(false);
+  if (fits()) return;
+  bar.classList.add('tight'); icons(true);
+  if (fits()) return;
+  bar.classList.remove('tight'); icons(false);
+  bar.classList.add('two');
+  const row = [...bar.querySelectorAll('.ui-well'), ...btns], top = row[0].offsetTop;
+  if (row.every(x => x.offsetTop === top)) return;
+  bar.classList.add('tight'); icons(true);
 }
 
 function cbPickRow(id) {

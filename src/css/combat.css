@@ -117,9 +117,11 @@
   .cb-pill .pr { color: var(--recharge); }
   .cb-pill .pd { color: var(--c, var(--g-text)); background: color-mix(in srgb, var(--c, var(--g-text)) 16%, transparent); }
   .cb-pill .pd.w { background: color-mix(in srgb, var(--c) 10%, transparent); }
-  /* A Pathfinder strike's three bonuses: the first bold, a dim slash centred by its box between them. */
+  /* A Pathfinder strike's three bonuses, «+12/7/2»: the first bold, a dim slash centred by its box and closed up to the
+     digits between them. */
+  .cb-pill .ph.pf { gap: 0; }
   .cb-pill .ph.pf .lo { font-weight: 500; }
-  .cb-pill .ph.pf .i-slash { color: var(--g-dim); }
+  .cb-pill .ph.pf .i-slash { width: 10px; margin-inline: -1px; color: var(--g-dim); }
   .cb-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 2px; border: 1px solid var(--g-pick); border-radius: 8px; }
   .cb-grp .gx { padding: 0 2px 0 5px; color: var(--g-text); font: 500 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .cb-grp .gor { color: var(--g-dim); font: 500 11px/1.2 system-ui, sans-serif; }
@@ -376,6 +378,13 @@
   .cb-fname.side-ally { color: var(--ally); }
   .cb-fpick .ui-well, .cb-fpick .ui-btn { flex: none; }
   .cb-fpick .ui-well { margin-right: 8px; }
+  /* Too narrow for one row (combatFooter.js): the name alone on top, the switches and the buttons in one row under it. */
+  .cb-foot:has(.cb-fpick.two) { height: auto; padding-block: 10px; }
+  .cb-fpick.two { flex-wrap: wrap; row-gap: 12px; height: auto; }
+  .cb-fpick.two .cb-fname { flex: 1 0 100%; }
+  .cb-fpick.two .cb-fsp { display: none; }
+  .cb-fpick.two .ui-well { margin-right: 0; }
+  .cb-fpick.two .ui-btn[data-a="stat"] { margin-left: auto; }
 
   /* ── Bestiary: chrome ── */
   #bs-panel { border: 1px solid var(--g-line); }
@@ -560,7 +569,7 @@
   .pf2 .pf-to { color: var(--g-dim); font-size: 12px; }
   .pf2 .pf-ah > .ui-thing { vertical-align: baseline; margin-right: 4px; }
   .pf2 .pf-map { margin-right: 8px; color: var(--g-text); font-variant-numeric: tabular-nums; }
-  .pf2 .pf-map .sl { margin: 0 4px; color: var(--g-mute); }
+  .pf2 .pf-map .sl { margin: 0 1px; color: var(--g-mute); }
   .pf2 .pf-ab > p { margin: 0 0 6px; }
   .pf2 .pf-ab > p b { color: var(--g-text); font-weight: 600; }
   .pf2 .pfE + .pfE { margin-top: 16px; }

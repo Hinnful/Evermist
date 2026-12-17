@@ -44,11 +44,11 @@ function _cbSwapText(sw) {
 
 const _cbPillName = n => n.replace(/\s*\([^)]*\)/g, '').trim() || n;
 
-// A Pathfinder strike (pf2Strikes.js): the three bonuses in one lifted segment, a dim slash between them, the lower two
-// lighter; then its damage and the effect at the end.
+// A Pathfinder strike (pf2Strikes.js): the three bonuses in one lifted segment, «+12/7/2», the plus only on the first
+// and a negative keeping its sign; the lower two lighter; then its damage and the effect at the end.
 function _cbPf2Pill(a) {
-  const hits = a.hits.map((h, i) => `<span${i ? ' class="lo"' : ''}>${_cbEsc(h)}</span>`).join(uiIcon('slash', 12, 2));
-  return `<span class="ui-pill cb-pill" title="${_cbEsc(a.t)}"><span class="ui-thing pn"><span>${_cbEsc(_cbPillName(a.n))}</span></span><span class="ui-thing lift ph pf">${hits}</span>${
+  const hits = a.hits.map((h, i) => i ? `<span class="lo">${_cbEsc(h.replace(/^\+/, ''))}</span>` : `<span>${_cbEsc(h)}</span>`).join(uiIcon('slash', 12, 2));
+  return `<span class="ui-pill wrap cb-pill" title="${_cbEsc(a.t)}"><span class="ui-thing pn"><span>${_cbEsc(_cbPillName(a.n))}</span></span><span class="ui-thing lift ph pf">${hits}</span>${
     a.parts.map(_cbDamageSeg).join('')}${a.effects.map(e => `<span class="ui-thing warn pg"><span>${_cbEsc(e)}</span></span>`).join('')}</span>`;
 }
 
@@ -56,7 +56,7 @@ function cbAttackPill(a) {
   if (a.group) return _cbGroup(a);
   if (a.pf2) return _cbPf2Pill(a);
   if (a.fallback) return `<span class="ui-pill fb cb-pill" title="${_cbEsc(a.t)}"><span class="ui-thing pn">${_cbGlyph(CB_GLYPH_INFO)}<span>${_cbEsc(_cbPillName(a.n))}</span></span></span>`;
-  return `<span class="ui-pill cb-pill" title="${_cbEsc(`${a.n}. ${a.t}`)}">${a.ba ? '<span class="ui-thing mute pb"><span>' + t('Bonus') + '</span></span>' : ''}<span class="ui-thing pn">${a.x ? `<span class="px">${a.x}×</span>` : ''}<span>${_cbEsc(_cbPillName(a.n))}</span></span>${
+  return `<span class="ui-pill wrap cb-pill" title="${_cbEsc(`${a.n}. ${a.t}`)}">${a.ba ? '<span class="ui-thing mute pb"><span>' + t('Bonus') + '</span></span>' : ''}<span class="ui-thing pn">${a.x ? `<span class="px">${a.x}×</span>` : ''}<span>${_cbEsc(_cbPillName(a.n))}</span></span>${
     a.rc ? `<span class="ui-thing pr"><span>${_cbEsc(a.rc)}</span></span>` : ''}<span class="ui-thing lift ph"><span>${_cbEsc(a.hit)}</span></span>${a.parts.map(_cbDamageSeg).join('')}${
     a.grab ? `<span class="ui-thing warn pg"><span>${t('Grappled DC {dc}', { dc: _cbEsc(a.grab) })}</span></span>` : ''}</span>`;
 }

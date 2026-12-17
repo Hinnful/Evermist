@@ -36,6 +36,23 @@ function _pf2Keys(b) {
 function pf2Types(b) { const ty = _pf2Keys(b).filter(pf2IsType); return ty.length ? ty : ['Other']; }
 function pf2OtherTraits(b) { return _pf2Keys(b).filter(k => !pf2IsType(k)); }
 
+// Recall Knowledge (GM Core): the DC by level from -1 to 25, more for a rarer creature, and the skills each type is
+// recalled with. A type in no row (Giant, Petitioner, Time) names no skill.
+const PF2_RK_DC = [13, 14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50];
+const PF2_RK_RARITY = { uncommon: 2, rare: 5, unique: 10 };
+const PF2_RK_SKILLS = { Aberration: ['Occultism'], Animal: ['Nature'], Astral: ['Occultism'], Beast: ['Arcana', 'Nature'],
+  Celestial: ['Religion'], Construct: ['Arcana', 'Crafting'], Dragon: ['Arcana'], Dream: ['Occultism'], Elemental: ['Arcana', 'Nature'],
+  Ethereal: ['Occultism'], Fey: ['Nature'], Fiend: ['Religion'], Fungus: ['Nature'], Humanoid: ['Society'], Monitor: ['Religion'],
+  Ooze: ['Occultism'], Plant: ['Nature'], Spirit: ['Occultism'], Undead: ['Religion'] };
+
+// { dc, types: [{ type, skills }] } for a creature with a level in the table, else null.
+function pf2RecallKnowledge(b) {
+  const dc = b && Number.isInteger(b.level) ? PF2_RK_DC[b.level + 1] : undefined;
+  if (dc === undefined) return null;
+  const types = _pf2Keys(b).filter(k => PF2_RK_SKILLS[k]).map(type => ({ type, skills: PF2_RK_SKILLS[type] }));
+  return { dc: dc + (PF2_RK_RARITY[b.rarity] || 0), types };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PF2_TYPES, pf2TraitKey, pf2IsType, pf2TraitLabel, pf2Types, pf2OtherTraits };
+  module.exports = { PF2_TYPES, pf2TraitKey, pf2IsType, pf2TraitLabel, pf2Types, pf2OtherTraits, pf2RecallKnowledge };
 }

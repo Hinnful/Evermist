@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 12 open items; IDs run to 371."
+description: "Open work only. 8 open items; IDs run to 371."
 metadata: 
   node_type: memory
   type: project
@@ -116,35 +116,13 @@ Filed 2026-12-15, from the DM; later. A PF2 hazard (a trap, a haunt, an environm
 own: level, Stealth to notice, how to disable, AC, saves, HP, its routine. It reaches the Bestiary and a fight.
 **Prep · Play**
 
-### 366. A Pathfinder 2e fight in a narrow window
-Filed 2026-12-16, from the DM. With the fight column open in a laptop-sized window, a Pathfinder strike pill is cut
-off without an ellipsis, and the picked row's name leaves the bar under the table. Either the damage wraps onto a
-second line inside the Attacks cell, or it stays as it is, since the fight column hides with one button.
-**Needs a design round.**
-**Polish · Play**
-
 ### 367. Pathfinder 2e words checked against pf2.ru
 Filed 2026-12-16, from the DM. The condition names and the threat words come from the Foundry fan translation;
 pf2.ru, the most official Russian source, words some conditions differently («Тошнота», «Замедление»). Needs pf2.ru's
 conditions page saved by the DM from Firefox, then the names swapped. The same pass settles the case of an elite or
-weak name: «Элитный Огр-боец» today, keeping the creature's own capital.
+weak name: «Элитный Огр-боец» today, keeping the creature's own capital. It also checks the Recall Knowledge skill words
+(«Аркана» today) and the three Pathfinder damage effect names («Жизненная сила», «Пустота», «Ментальный»).
 **Polish**
-
-### 368. Persistent damage with its dice and type
-Filed 2026-12-16, from the DM. Pathfinder's persistent damage is a plain ticked condition in the fight table; the DM
-cannot note «2d6 огонь» on it. **Needs a design round.**
-**Play**
-
-### 370. Recall Knowledge in a Pathfinder 2e fight
-Filed 2026-12-16, from the DM. Each creature has a DC to identify it, from its level and rarity, and a skill from its
-traits; players roll it almost every fight. The fight table could show both beside the creature. **Needs a design
-round.**
-**Play**
-
-### 371. Creature links in Pathfinder 2e module text
-Filed 2026-12-16, from the DM. D&D module text links a creature's name to its Bestiary page. Not checked whether a
-Pathfinder adventure's text does the same; check, and build it if not.
-**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

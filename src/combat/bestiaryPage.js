@@ -290,9 +290,10 @@ const _pfText = s => s ? `<p>${_cbEsc(_pfCap(s)).replace(PF2_SUB, '$1<b>$2</b>')
 const _pfAbility = e => `<div class="pf-ab"><div class="pf-ah">${_pfName(e.n, e.cost)}${_pfTags(e.traits || [])}</div>${_pfText(e.t)}</div>`;
 
 // The multiple attack penalty: -5 and -10, an agile weapon's -4 and -8.
+// «+12/7/2»: the plus only on the first bonus, a negative keeps its sign.
 function _pfMap(s) {
   const n = parseInt(String(s.bonus).replace('−', '-'), 10), ag = /agile|быстр/i.test((s.traits || []).join(' '));
-  return [n, n - (ag ? 4 : 5), n - (ag ? 8 : 10)].map(v => (v >= 0 ? '+' : '−') + Math.abs(v));
+  return [n, n - (ag ? 4 : 5), n - (ag ? 8 : 10)].map((v, i) => (v < 0 ? '−' : i ? '' : '+') + Math.abs(v));
 }
 
 function _pfStrike(s) {
@@ -330,6 +331,16 @@ function _pfSpells(sp, spent) {
   return `<div class="pfE"><div class="pfE-t"><span class="n">${_cbEsc(sp.n)}</span>${dc ? `<span class="m">${_cbEsc(dc)}</span>` : ''}</div><div class="pfE-g">${rows.join('')}</div></div>`;
 }
 
+// «Recall Knowledge: DC 18, Humanoid (Society)», derived from the level, rarity and type (pf2Traits.js); no level, no line.
+const PF2_SKILL_WORD = { Arcana: 'PF2 skill: Arcana', Crafting: 'PF2 skill: Crafting', Nature: 'PF2 skill: Nature',
+  Occultism: 'PF2 skill: Occultism', Religion: 'PF2 skill: Religion', Society: 'PF2 skill: Society' };
+function _pfRecall(b) {
+  const rk = pf2RecallKnowledge(b), word = k => t(k).replace(/^PF2 \w+: /, '');
+  if (!rk) return '';
+  const types = rk.types.map(x => `${word(pf2TraitLabel(x.type))} (${x.skills.map(k => word(PF2_SKILL_WORD[k])).join(', ')})`);
+  return `<div class="bp-kv"><b>${t('Recall Knowledge')}:</b> ${_cbEsc([t('DC {n}', { n: rk.dc }), ...types].join(', '))}</div>`;
+}
+
 function _bpPf2Read(b, noNotes, spent, ed) {
   if (ed) return pf2EditHtml(b, noNotes, ed);
   const secs = Object.assign({ Top: [], Defense: [], Offense: [] }, b.secs), off = secs.Offense, sv = _pfSaves(b.saves);
@@ -342,7 +353,7 @@ function _bpPf2Read(b, noNotes, spent, ed) {
     <div class="bp-vitals">${_bpBig('Armor Class', b.ac)}${_bpBig('Hit Points', b.hp)}
       <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_pfNum(b.perception)}</b></div>
       <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16, 2.4)}</b></div></div>
-    <div class="bp-lines">${line('Senses', b.senses)}${line('Languages', b.languages)}${line('Skills', b.skills)}${line('Items', b.items)}</div>
+    <div class="bp-lines">${_pfRecall(b)}${line('Senses', b.senses)}${line('Languages', b.languages)}${line('Skills', b.skills)}${line('Items', b.items)}</div>
     <div class="bp-ab-cap"><span class="t">${t('Modifiers')}</span></div>
     <div class="bp-ab pf-mods">${PF2_MODS.map((k, i) => card(k, (b.abil || [])[i])).join('')}</div>
     <div class="bp-ab-cap"><span class="t">${t('Saving Throws')}</span></div>

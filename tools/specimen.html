@@ -281,6 +281,11 @@ const glyphPill = '<span class="ui-pill cb-pill"><span class="ui-thing pn"><span
 add('<h3>атака из вещей (.ui-pill), со значком урона, в рамке мультиатаки (.cb-grp); не разобранная (.fb)</h3><div class="row">' + pill + glyphPill +
   '<span class="cb-grp"><span class="gx">2×</span>' + glyphPill + '</span>' +
   '<span class="ui-pill fb cb-pill"><span class="ui-thing pn"><span>Дыхание</span></span></span></div>');
+const pfPill = '<span class="ui-pill wrap cb-pill"><span class="ui-thing pn"><span>Палица</span></span><span class="ui-thing lift ph pf"><span>+12</span>' + uiIcon('slash', 12, 2) +
+  '<span class="lo">7</span>' + uiIcon('slash', 12, 2) + '<span class="lo">2</span></span><span class="ui-thing pd w" style="--c:#e3dfd7"><span>2к10+7</span></span><span class="ui-thing warn pg"><span>Сбивание</span></span></span>';
+add('<h3>атака, которой тесно, переносится внутри своей плашки (.wrap): внешние углы скруглены, внутренние прямые</h3><div class="row">' +
+  '<span class="cb-atk pills" style="width:150px">' + pfPill + '</span><span class="cb-atk pills" style="width:84px">' + pfPill + '</span></div>');
+uiPillFit(main);
 add('<h2>Управление вещью (.ui-thing-ctl), слово статуса (.ui-status), клавиша (.ui-key)</h2><h3>уровень заклинаний; слово в покое, синее (.on), зелёное (.live); клавиши со словом и со стрелкой</h3><div class="row">' +
   '<span class="ui-thing-ctl"><span>3 уровень</span></span>' + uiThingHtml({ kind: 'text', label: 'Контрзаклинание' }) +
   '<span class="ui-status">Пусто</span><span class="ui-status on">Установлена</span><span class="ui-status live">На ТВ</span>' +

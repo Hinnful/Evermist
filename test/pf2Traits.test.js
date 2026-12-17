@@ -54,3 +54,36 @@ describe('Pathfinder 2e filters', () => {
     assert.equal(B.bsNoFilter().system, 'dnd');
   });
 });
+
+describe('Recall Knowledge', () => {
+  const rk = (level, rarity, traits) => P.pf2RecallKnowledge({ level, rarity, traits });
+  const line = r => r && [r.dc, r.types.map(x => x.type + ':' + x.skills.join('/')).join(' ')].join(' ');
+  // Level, rarity and traits as pf2.ru lists each sample creature; the DC and skill it prints.
+  it('matches what pf2.ru prints for the ten sample creatures', () => {
+    const samples = [
+      [5, 'common', ['Великан', 'Гуманоид'], '20 Humanoid:Society'],
+      [1, 'common', ['Нежить', 'Нечестивый', 'Упырь'], '15 Undead:Religion'],
+      [2, 'common', ['Животное'], '16 Animal:Nature'],
+      [-1, 'common', ['Гоблин', 'Гуманоид'], '13 Humanoid:Society'],
+      [2, 'uncommon', ['Нежить', 'Нечестивый'], '18 Undead:Religion'],
+      [1, 'common', ['Гуманоид', 'Хобгоблин'], '15 Humanoid:Society'],
+      [3, 'common', ['Великан', 'Гуманоид'], '18 Humanoid:Society'],
+      [4, 'common', ['Животное'], '19 Animal:Nature'],
+      [4, 'common', ['Гуманоид', 'Карга'], '19 Humanoid:Society'],
+      [1, 'common', ['Животное'], '15 Animal:Nature'],
+    ];
+    for (const [level, rarity, traits, want] of samples) assert.equal(line(rk(level, rarity, traits)), want, traits.join(' '));
+  });
+  it('adds 2, 5 and 10 for uncommon, rare and unique, and runs the level table to 25', () => {
+    assert.deepEqual([undefined, 'uncommon', 'rare', 'unique'].map(r => rk(10, r, []).dc), [27, 29, 32, 37]);
+    assert.equal(rk(25, 'common', []).dc, 50);
+  });
+  it('names every skill of a type of two, and every type of a creature of two', () => {
+    assert.equal(line(rk(1, 'common', ['Construct', 'Fiend'])), '15 Construct:Arcana/Crafting Fiend:Religion');
+  });
+  it('gives the DC alone to a creature of no listed type, and nothing to one with no level in the table', () => {
+    assert.equal(line(rk(0, 'common', ['Giant'])), '14 ');
+    assert.equal(rk(null, 'common', ['Humanoid']), null);
+    assert.equal(rk(26, 'common', ['Humanoid']), null);
+  });
+});
