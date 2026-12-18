@@ -164,6 +164,17 @@ describe('site quirks, on made-up pages', () => {
       'DC <span class="ve-rd__dc--rollable-text">15</span><span class="ve-rd__dc--rollable-dice">1d8 + 10</span>.</p>'));
     assert.match(JSON.stringify(b.secs), /Attack Roll: \+7, reach 10 ft\. DC 15\./);
   });
+  it('reads a ttg.club page: the name in the article\'s header, each bold label set against its value', () => {
+    const b = P.statBlockFromPage('<header><nav>Меню</nav></header><main><article><header><h2>Совомед</h2><button>Закладки</button></header>'
+      + '<div><div>Большой монстр, без мировоззрения</div><p><b>Класс доспеха</b><span>13 <span>(природный доспех)</span></span></p>'
+      + '<p><b>Хиты</b><span>59 <span>(7к10 + 21)</span></span></p><p><b>Скорость</b><span>40 фт.</span></p></div></article></main>');
+    assert.deepEqual([b.name, b.ac, b.hp], ['Совомед', '13 (природный доспех)', '59 (7к10 + 21)']);
+  });
+  it('drops the book tag dnd.su prints after a monster\'s name', () => {
+    const b = P.statBlockFromPage('<div><h2 class="card-title"><span data-copy="Душитель [Choker]">Душитель [Choker]</span><span class=\'source-plaque\' '
+      + 'title="Tales from the Yawning Portal">TYP</span> </h2><p>Маленькая Аберрация, хаотично-злая</p><p>Класс Доспеха 16</p><p>Хиты 13 (3к6 + 3)</p></div>');
+    assert.equal(b.name, 'Душитель');
+  });
   it('keeps unheaded text past the last section’s element as lore, and a heading past it as a part of its own', () => {
     const b = P.statBlockFromPage('<div><div><h2>Огр</h2><p>Большой великан</p><p>Класс доспеха 11</p><p>Хиты 59 (7к10 + 21)</p></div>' +
       '<div><h3>Действия</h3><div><h4>Палица.</h4><p>Рукопашная атака оружием: +6 к попаданию. Попадание: 13 (2к8 + 4) дробящего урона.</p></div></div>' +

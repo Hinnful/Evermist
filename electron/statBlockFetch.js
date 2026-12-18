@@ -1,6 +1,7 @@
 'use strict';
-// statBlockFetch.js — a monster page for the stat block import, read once the page's own scripts
-// have drawn it. The renderer cannot fetch it: file:// is refused by every site's CORS.
+// statBlockFetch.js — a monster page or a site's list of them for the stat block import, read once the page's own
+// scripts have drawn it, a list that loads in parts loaded whole first. The renderer cannot fetch it: file:// is
+// refused by every site's CORS.
 
 const { ipcMain, BrowserWindow } = require('electron');
 
@@ -11,10 +12,77 @@ const DRAWN = /armor class|класс (доспеха|защиты|брони)|(
 const LIMIT_MS = 20000;
 // One poll's pause was too short: a slow machine sees a site stop between two stages of drawing.
 const STILL_MS = 1500;
+// A list that loads in parts is read whole: it is taken once its count has stopped growing this long.
+const LIST_LIMIT_MS = 120000;
+const LIST_STILL_MS = 3000;
+
+// A list page in the hidden window, as { n, loading, tiles }, or null for any other page. Archives of Nethys draws its
+// results inside the search element's shadow root behind «Load remaining N»; ttg.club draws its first tiles and adds
+// more only as a shown list scrolls, and one monster's link there opens the list with the monster beside it, so a list
+// is only the linked path with tiles under it. dnd.su draws its filter first and its tiles after.
+const LIST_JS = (want) => `(() => {
+  const ns = document.querySelector('nethys-search:not([no-ui])');
+  if (ns && ns.shadowRoot) {
+    const sr = ns.shadowRoot, rest = [...sr.querySelectorAll('button')].find(b => /^Load remaining\\b/.test(b.textContent.trim()));
+    if (rest) rest.click();
+    const shown = (sr.textContent.match(/Showing ([\\d,]+) of ([\\d,]+) result/) || []);
+    return { n: sr.querySelectorAll('tr, article').length, loading: !!rest || !shown[0] || shown[1] !== shown[2] };
+  }
+  const beasts = document.querySelectorAll('.list-item__beast').length;
+  if (beasts || document.querySelector('pf2-table') || document.querySelector('input.filter[name="source"]')) return { n: beasts, loading: !beasts && !document.querySelector('pf2-table') };
+  const tiles = [...document.querySelectorAll('.lazy-render-tile')].map(t => t.closest('a')).filter(Boolean);
+  const at = location.pathname.replace(/\\/+$/, '');
+  if (!tiles.length || at !== ${JSON.stringify(want)} || !tiles.every(a => new URL(a.href).pathname.startsWith(at + '/'))) return null;
+  return { n: tiles.length, loading: false, tiles: true };
+})()`;
+
+// ttg.club's whole list, asked of its own API: the 2014 site's (its tile is the link) takes a POST with the page's
+// filter, each URL parameter but `detail` (`book=MM`); the 2024 site's takes a GET, which keeps no filter in its address.
+// Written into the page for statBlockList.js as { url, name, book } each; the count, or -1 when the site gave none.
+const TILES_JS = `(async () => {
+  try {
+    const list = location.pathname.replace(/\\/+$/, ''), params = new URL(location.href).searchParams;
+    params.delete('detail');
+    let all;
+    if (document.querySelector('a.lazy-render-tile')) {
+      const filter = {};
+      for (const [k, v] of params) if (v) filter[k] = v.split(',');
+      all = await (await fetch('/api/v1' + list, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ page: 0, size: 100000, filter }) })).json();
+    } else {
+      params.set('page', '0');
+      params.set('size', '100000');
+      all = await (await fetch('/api/v2' + list + '/search?' + params)).json();
+    }
+    if (!Array.isArray(all) || !all.length) return -1;
+    const book = s => !s ? '' : typeof s.name === 'string' ? s.name : (s.name && s.name.rus) || '';
+    const items = all.map(r => ({ url: String(r.url || '').startsWith('/') ? r.url : list + '/' + r.url,
+      name: (r.name && (r.name.rus || r.name.eng)) || '', book: book(r.source) }));
+    const s = document.createElement('script');
+    s.type = 'application/json';
+    s.id = 'evermist-list';
+    s.textContent = JSON.stringify(items).replace(/</g, '\\\\u003c');
+    document.body.appendChild(s);
+    return items.length;
+  } catch (_) { return -1; }
+})()`;
+
+// The page as drawn; an Archives of Nethys list with its results written inside the search element, since a shadow
+// root is left out of outerHTML.
+const PAGE_JS = `(() => {
+  let html = document.documentElement.outerHTML;
+  const ns = document.querySelector('nethys-search:not([no-ui])');
+  if (ns && ns.shadowRoot) {
+    const host = ns.outerHTML, at = html.indexOf(host);
+    if (at >= 0) html = html.slice(0, at) + '<nethys-search data-shadow>' + ns.shadowRoot.innerHTML + '</nethys-search>' + html.slice(at + host.length);
+  }
+  return html;
+})()`;
 
 function register() {}
 
 function readPage(url) {
+  const want = new URL(url).pathname.replace(/\/+$/, '');
   // ⚠ NEVER SHOWN: nothing may put a window on the DM's screen. Its own in-memory session keeps
   // the site's cookies out of the app's.
   const win = new BrowserWindow({
@@ -30,7 +98,8 @@ function readPage(url) {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const started = Date.now();
   return new Promise((resolve) => {
-    let done = false, busy = false, lastLength = -1, changedAt = Date.now();
+    let done = false, busy = false, lastLength = -1, changedAt = Date.now(), listing = false, lastCount = -1, countAt = Date.now(),
+      asked = false;
     const finish = (r) => {
       if (done) return;
       done = true;
@@ -41,7 +110,7 @@ function readPage(url) {
       resolve(r);
     };
     // ⚠ A PAGE THAT NEVER STOPS LOADING holds executeJavaScript, so the poll's own time check is never reached.
-    const cutoff = setTimeout(() => finish({ ok: false, error: 'The page did not load in 20 seconds.' }), LIMIT_MS + 5000);
+    let cutoff = setTimeout(() => finish({ ok: false, error: 'The page did not load in 20 seconds.' }), LIMIT_MS + 5000);
     // A link to a file starts a download, and an unhandled one opens a Save dialog on the DM's screen.
     // Cancelled, it comes back as a page with no stat block on it.
     const session = win.webContents.session, wc = win.webContents;
@@ -53,15 +122,32 @@ function readPage(url) {
       busy = true;
       try {
         const text = await run('document.body ? document.body.innerText : ""');
-        const late = Date.now() - started > LIMIT_MS;
+        // A dnd.su monster's own page carries the list's source filter too, and no tiles: its stat block says it is no list.
+        const found = await run(LIST_JS(want)), list = found && !found.n && DRAWN.test(text) ? null : found;
+        const late = Date.now() - started > (listing ? LIST_LIMIT_MS : LIMIT_MS);
         // ⚠ A SITE CAN DRAW ITS HEADER FIRST: ttg.club serves every action name with no text or dice
         // and fills them in after, so the page is taken only once its text has also held still.
         // A page with no stat block still comes back once the time is up, so the import can say so.
         if (text.length !== lastLength) { lastLength = text.length; changedAt = Date.now(); }
         const still = Date.now() - changedAt >= STILL_MS;
-        if ((DRAWN.test(text) && still) || late) finish({ ok: true, text: await run('document.documentElement.outerHTML') });
+        if (list && !listing) {
+          listing = true;
+          clearTimeout(cutoff);
+          cutoff = setTimeout(() => finish({ ok: false, error: 'The list did not load in 2 minutes.' }), LIST_LIMIT_MS + 5000);
+        }
+        if (list && list.tiles && !asked) {
+          asked = true;
+          // ⚠ NEVER HALF A LIST: the 60 tiles drawn are not the list.
+          if ((await run(TILES_JS)) < 0) return finish({ ok: false, error: 'The site did not give its whole list.' });
+        }
+        if (list) {
+          if (list.n !== lastCount) { lastCount = list.n; countAt = Date.now(); }
+          // ⚠ NEVER HALF A LIST: one still loading when the time is up fails whole rather than imports a part.
+          if (!list.loading && still && Date.now() - countAt >= LIST_STILL_MS) finish({ ok: true, text: await run(PAGE_JS) });
+          else if (late) finish({ ok: false, error: 'The list did not load in 2 minutes.' });
+        } else if ((DRAWN.test(text) && still) || late) finish({ ok: true, text: await run(PAGE_JS) });
       } catch (err) {
-        if (Date.now() - started > LIMIT_MS) finish({ ok: false, error: 'The page did not load in 20 seconds.' });
+        if (Date.now() - started > (listing ? LIST_LIMIT_MS : LIMIT_MS)) finish({ ok: false, error: listing ? 'The list did not load in 2 minutes.' : 'The page did not load in 20 seconds.' });
       }
       busy = false;
     }, 500);

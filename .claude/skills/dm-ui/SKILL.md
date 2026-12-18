@@ -354,7 +354,7 @@ Players, not forms: Scene control's field rules do not apply here, and **volume 
 slider** (`.cp-slider`'s markup, never a styled native range).
 
 - **Music opens on a player**: a round play/pause, the track, level bars, the state line, the
-  volume slider and the download bar. Pause keeps the position.
+  volume slider. Pause keeps the position. Downloads show on the header's Add: a spinner and «Трек N из M», no bar.
 - **Sounds open on their volume slider and a card** naming what plays, with a round stop-all button (grey when
   nothing plays), then the rows. Left click plays one more copy; right click opens its ⋯ menu, whose first row stops it while it plays; ×N and the draining bar stay.
 - **One list pattern for Music, Sounds and Pictures** (`libraryList.js`): a "+ Add" word button in the header (never a bare +);

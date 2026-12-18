@@ -206,7 +206,8 @@
   .bs-t .bs-cb { opacity: 0; }
   .bs-t tr:hover .bs-cb, #bs-panel.selecting .bs-t .bs-cb, .bs-t .bs-cb.on { opacity: 1; }
 
-  .bs-queue { flex: none; max-height: 30%; overflow-y: auto; padding: 4px 16px; border-bottom: 1px solid var(--g-line); }
+  /* bestiaryWidths.js caps its height between rows; the scroll bar's room is kept, so a cap never rewraps a row. */
+  .bs-queue { flex: none; overflow-y: auto; scrollbar-gutter: stable; padding: 4px 16px; border-bottom: 1px solid var(--g-line); }
   /* A queued link is a plate row (.ui-row.plate, bestiary.js); what it reads keeps one line, why it failed runs on. */
   .bs-q { margin: 2px 0; }
   .bs-q > .nm { white-space: nowrap; }
@@ -214,7 +215,6 @@
   .bs-q > .ui-btn { flex: none; }
   .bs-spin { flex: none; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--g-pick); border-top-color: var(--b-icon); animation: bsSpin .8s linear infinite; }
   .bs-spin.idle { animation: none; border-top-color: var(--g-pick); }
-  @keyframes bsSpin { to { transform: rotate(360deg); } }
   
   .bs-wrap { flex: 1; min-height: 0; display: flex; }
   #bs-table, .bs-page-body { overflow-y: auto; }

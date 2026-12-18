@@ -2,7 +2,7 @@
 // mcpMusic.js — Claude's music library tools: list, add, download and delete tracks, and keep groups.
 // ⚠ NOTHING HERE PLAYS, PAUSES OR CHANGES THE VOLUME. Playing is play, and a track playing now is never deleted.
 
-let _mcpMusicJob = null;   // the download Claude started: { entries, ids, done, pct, current, cancelled }
+let _mcpMusicJob = null;   // the download Claude started: { entries, ids, done, current, cancelled }
 let _mcpMusicListening = false;
 // ⚠ THE QUEUE OUTLIVES A RELOAD HERE. Opening Evermist reloads the page Claude's download runs in (main.js
 // bringToFront), and the tracks not yet started would be lost though Claude was told they are on the way.
@@ -50,7 +50,7 @@ async function _mcpAddMusic(args) {
 
 function _mcpMusicProgress() {
   const job = _mcpMusicJob;
-  if (job) setMusicDownloadProgress((job.done + job.pct / 100) / job.entries.length);
+  if (job) setMusicDownloadProgress(job.done + 1, job.entries.length);
 }
 
 // The tracks that came from these video ids, by the id each file name carries.
@@ -66,12 +66,11 @@ function _mcpMusicSave(job, from) {
 }
 
 function _mcpMusicListen() {
-  // Registered after the Music pane's own listener, so this bar is the last write on every tick.
+  // Registered after the Music pane's own listener, so this count is the last write on every tick.
   if (_mcpMusicListening || !window.electronAPI.onMusicProgress) return;
   _mcpMusicListening = true;
   window.electronAPI.onMusicProgress(d => {
     if (!_mcpMusicJob || !d || d.id !== _mcpMusicJob.current) return;
-    _mcpMusicJob.pct = d.percent;
     _mcpMusicProgress();
   });
 }
@@ -81,11 +80,9 @@ async function _mcpMusicRun(job) {
     if (job.cancelled) break;
     _mcpMusicSave(job, i);
     job.current = e.id;
-    job.pct = 0;
     _mcpMusicProgress();
     try { await window.electronAPI.musicDownload(e.id, e.url); } catch (_) {}
     job.done++;
-    job.pct = 0;
     _muRefreshTracks();
   }
   _mcpMusicSave(job, job.entries.length);
@@ -107,7 +104,7 @@ async function _mcpAddFromYoutube(args) {
   if (!fresh.length) return _mcpNo('Every track at that link is already in the music library.');
   const pick = mcpMusicPick(fresh, args.pick);
   if (pick.error) return _mcpNo(pick.error);
-  const job = { entries: pick.entries, ids: new Set(pick.entries.map(e => e.id)), done: 0, pct: 0, current: null, cancelled: false };
+  const job = { entries: pick.entries, ids: new Set(pick.entries.map(e => e.id)), done: 0, current: null, cancelled: false };
   _mcpMusicListen();
   _mcpMusicJob = job;
   _mcpMusicRun(job);
@@ -222,7 +219,7 @@ async function _mcpMusicResume() {
   if (!saved || _mcpMusicJob) return;
   await _muRefreshTracks();
   const entries = mcpMusicResume(saved, _muHaveIds(), Date.now());
-  const job = { entries, ids: new Set(entries.map(e => e.id)), done: 0, pct: 0, current: null, cancelled: false };
+  const job = { entries, ids: new Set(entries.map(e => e.id)), done: 0, current: null, cancelled: false };
   if (!entries.length) { _mcpMusicSave(job, 0); return; }
   _mcpMusicListen();
   _mcpMusicJob = job;

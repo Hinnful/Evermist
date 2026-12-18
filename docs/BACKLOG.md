@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 371."
+description: "Open work only. 7 open items; IDs run to 374."
 metadata: 
   node_type: memory
   type: project
@@ -112,20 +112,9 @@ creature's spell. A name that differs across editions or sources is shown with a
 pf2.ru's spell list page carries each spell's Russian and English name. **Needs research and boards.**
 **Prep · Play**
 
-### 372. Import a whole bestiary from one list-page link
-Filed 2026-12-17, from the DM. dnd.su with its `?source=` book filter holds all of a book's monsters on one page, as
-do pf2.ru and Archives of Nethys; ttg.club loads 60 at a time on scroll, so a ttg.club list link today likely imports
-only the side panel's monster. pf2.ru stops answering after about 120 quick requests, so pages go a few seconds apart.
-A count question comes before a large batch.
-**Prep**
-
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
 **Polish**
-
-### 374. A new hazard from scratch
-Filed 2026-12-17, from the DM. «Новая опасность» in the Bestiary; today a hazard is duplicated and edited.
-**Prep**
 
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was

@@ -151,6 +151,15 @@ describe('pf2FromPage on an Archives of Nethys page', () => {
     assert.equal(b.secs.Offense[2].t, 'The lurker swims down with a creature it has grabbed.');
   });
   it('finds nothing on a page with no creature', () => assert.equal(pf2FromPage('<h1>Spells</h1>'), null));
+  // A unique creature has no family list: its block runs on into the lore sidebar and the site's menu.
+  it('stops before a lore sidebar, the spell button and the footer on a page with no family list', () => {
+    const tail = PAGE.replace(/<div class="monster-family">[\s\S]*$/, '<div class="creature-spellbook-wrapper"><a><span>Load Spell'
+      + ' Descriptions</span></a></div><h3 class="title"><img alt="Sidebar"> Fen Lore</h3>Lurkers nest in reeds.</div>'
+      + '<div class="footer" id="footer">Skills Companions Familiars</div><div class="modern-menu">Feats</div></body></html>');
+    const u = pf2FromPage(tail);
+    assert.equal(pf2Unclean(u), '');
+    assert.equal(u.secs.Offense[2].t, 'The lurker swims down with a creature it has grabbed.');
+  });
 });
 
 // The shape of a pf2.ru creature page, with an invented creature: the Russian block, then the English one.

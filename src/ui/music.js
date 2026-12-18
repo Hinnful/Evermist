@@ -373,15 +373,14 @@ function musicTrackBusy(name) {
   return !!(track && _muDecks && _muDecks.some(d => d.el.getAttribute('src') === track.url));
 }
 
-// How far the download queue has got, under the player. `null` takes the bar away.
-function setMusicDownloadProgress(fraction) {
-  const bubble = _muEl('music-bubble');
-  const bar = _muEl('mu-dlbar');
-  if (bubble) bubble.classList.toggle('mu-downloading', fraction !== null);
-  if (bar && fraction !== null) {
-    const pct = Math.min(100, Math.max(0, fraction * 100));
-    bar.firstElementChild.style.width = pct + '%';
-  }
+// While tracks download, Add shows a spinner and the track of how many; no `at` puts it back.
+function setMusicDownloadProgress(at, total) {
+  const btn = _muEl('btn-mu-add');
+  const say = at ? t('Track {at} of {total}', { at, total }) : t('Add');
+  if (!btn || btn.dataset.say === say) return;
+  btn.dataset.say = say;
+  btn.innerHTML = (at ? '<span class="ui-spin"></span>' : uiIcon('plus')) + '<span></span>';
+  btn.lastChild.textContent = say;
 }
 
 // The video ids already on disk, which the download panel marks as "have it".

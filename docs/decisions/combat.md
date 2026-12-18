@@ -187,6 +187,12 @@ Edit keeps the read page's layout, on an entry's page and a fight row's copy. No
 ### The challenge badge carries its XP in a tooltip · `SETTLED` (2026-11-24, BACKLOG 311)
 The Bestiary list's badge shows a native tooltip "Опасность 12 · 8 400 опыта · бонус мастерства +4" from the 2024 XP and proficiency table (`bsCrTable`, `bestiaryPlan.js`); no rating, no tooltip. The design-system pill line no longer lists the CR as a pill ahead of its details.
 
+### New hazard is a chevron menu on New monster · `SETTLED` (6.13.1)
+Under Pathfinder, New monster gets a chevron menu, Creature / Hazard. A separate New hazard button was rejected on a board; making one by duplicating was the earlier shape and is replaced.
+
+### A book is read from one list link · `SETTLED` (6.13.1)
+Each creature's source is its book as the site lists it; naming the source after the site was rejected. Progress sits on the Import button itself, with Stop in its menu. REJECTED, never offer again: a separate progress row, a count in the filter row, a toast as progress. Lists that load by scrolling were first to get a message instead of being read; REVERSED because Archives of Nethys, the most used Pathfinder site, loads that way, so its remaining results are pressed in. ttg.club is read through its list API. A list never imports half. Music's Add uses the same progress pattern (spinner and "Track 2 of 5"), and the bar under the player is gone.
+
 ## Spells and counters
 
 ### Spellcasting reads as rows by level, and crystals live outside the stat block · `SETTLED` (2026-11-21, BACKLOG 304)

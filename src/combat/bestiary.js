@@ -48,6 +48,18 @@ function _bsQueueHtml() {
         <span class="nm">${t(q.state === 'waiting' ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(q.host) })}</span><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>Cancel</span></button>`)).join('');
 }
 
+// While a book job runs, Import (label and icon forms) shows a spinner and the count.
+function _bsImportButtons() {
+  const job = cbBookJob && !cbBookJob.stop ? cbBookJob : null, panel = _bsEl('bs-panel');
+  const say = job ? t('Import {at} of {total}', { at: job.at, total: job.total }) : t('Import'), lb = panel.querySelector('.bsw-lb[data-a="import"]');
+  if (lb.dataset.say === say) return;
+  lb.dataset.say = say;
+  lb.innerHTML = `${job ? '<span class="ui-spin"></span>' : ''}<span>${_cbEsc(say)}</span><span class="ui-chev"></span>`;
+  const ic = panel.querySelector('.bsw-ic[data-a="import"]');
+  ic.innerHTML = job ? '<span class="ui-spin"></span>' : uiIcon('download');
+  ic.title = say;
+}
+
 function _bsCrTitle(cr) {
   const r = bsCrTable(cr);
   if (!r) return '';
@@ -123,6 +135,8 @@ function bestiaryRender() {
   const queue = _bsEl('bs-queue');
   queue.innerHTML = (cbBookReading ? _bsQRow(`<span class="bs-spin"></span><span class="nm">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span>`) : '') + _bsQueueHtml();
   queue.style.display = cbImportQueue.length || cbBookReading ? '' : 'none';
+  bswdQueueFit();
+  _bsImportButtons();
   const table = _bsEl('bs-table'), top = table.scrollTop;
   table.innerHTML = _bsTableHtml(list);
   table.scrollTop = top;
@@ -157,7 +171,10 @@ function _bsShow(id, editing) {
   cbRender();
 }
 
-function _bsClosePop() { if (bs.pop) { const p = bs.pop; motionHide(p, 'menu', { done: () => p.remove() }); bs.pop = null; } }
+// The button whose menu is open holds its open look until the menu goes.
+function _bsClosePop() {
+  if (bs.pop) { const p = bs.pop; p._from.classList.remove('open'); motionHide(p, 'menu', { done: () => p.remove() }); bs.pop = null; }
+}
 
 function _bsPlace(el, anchor) {
   // A click on a row keeps the focus in the menu, so Escape still reaches it.
@@ -165,7 +182,8 @@ function _bsPlace(el, anchor) {
   document.body.appendChild(el);
   el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { _bsClosePop(); _bsEl('bs-panel').focus(); } });
   placeSurface(el, anchor, { side: 'below', gap: 6 });
-  bs.pop = el;
+  bs.pop = Object.assign(el, { _from: anchor });
+  anchor.classList.add('open');
   motionShow(el, 'menu', { from: anchor });
 }
 
@@ -223,11 +241,13 @@ function _bsImportMenu(anchor) {
   const el = document.createElement('div');
   el.className = 'ui-menu bs-pop bs-menu';
   el.innerHTML = `<div class="ui-menu-row two it" data-m="links">Paste links<small>One or many monster pages, from any site</small></div>
-    <div class="ui-menu-row two it" data-m="file">From a file<small>An Evermist export (.json) or a PDF book</small></div>`;
+    <div class="ui-menu-row two it" data-m="file">From a file<small>An Evermist export (.json) or a PDF book</small></div>${
+    cbBookJob && !cbBookJob.stop ? '<div class="sm-msep"></div><div class="ui-menu-row it" data-m="stop">Stop import</div>' : ''}`;
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
     _bsClosePop();
+    if (m.dataset.m === 'stop') return cbImportStop(_bsImported);
     if (m.dataset.m === 'file') { _bsEl('bs-file').value = ''; _bsEl('bs-file').click(); return; }
     bs.importing = true;
     bestiaryRender();
@@ -236,9 +256,41 @@ function _bsImportMenu(anchor) {
   _bsPlace(el, anchor);
 }
 
+// In Pathfinder 2e New monster is a split button: its label makes a creature, its chevron opens Creature / Hazard.
+function _bsNewButton() {
+  const pf = gameSystemNow() === GS_PF2;
+  _bsEl('bs-panel').querySelector('.bsw-lb[data-a="new"]').innerHTML = `${uiIcon('plus')}<span>${t('New monster')}</span>${pf ? '<span class="ui-chev"></span>' : ''}`;
+}
+
+function _bsNewMenu(anchor) {
+  const same = bs.pop && bs.pop.classList.contains('bs-newmenu');
+  _bsClosePop();
+  if (same) return;
+  const el = document.createElement('div');
+  el.className = 'ui-menu bs-pop bs-menu bs-newmenu';
+  el.innerHTML = `<div class="ui-menu-row two it" data-m="creature">Creature<small>An empty creature page</small></div>
+    <div class="ui-menu-row two it" data-m="hazard">Hazard<small>A trap, a haunt or an environmental hazard</small></div>`;
+  el.addEventListener('click', e => {
+    const m = e.target.closest('[data-m]');
+    if (!m) return;
+    _bsClosePop();
+    _bsNew(false, m.dataset.m === 'hazard');
+  });
+  _bsPlace(el, anchor);
+}
+
+// The label's press makes a creature; the chevron and the room right of the label open the menu.
+function _bsNewPress(a, e) {
+  const label = a.querySelector('span:not(.ui-chev)');
+  if (gameSystemNow() === GS_PF2 && (a.classList.contains('bsw-ic') || e.target.closest('.ui-chev') || (label && e.clientX > label.getBoundingClientRect().right))) return _bsNewMenu(a);
+  _bsClosePop();
+  _bsNew();
+}
+
 // The DM picked another game system: the list follows it, and a page of the other system's entry closes with its picks.
 function bestiaryGameSystem() {
   _bsClosePop();
+  _bsNewButton();
   _bsFilterSystem();
   for (const id of [...bs.picked]) if (cbState.blocks[id] && gsOf(cbState.blocks[id]) !== gameSystemNow()) bs.picked.delete(id);
   const open = bs.open && cbState.blocks[bs.open];
@@ -335,8 +387,10 @@ async function _bsImportFile(file) {
 }
 
 // `listed` for one made from Notes: the AI assistant lists it with the creatures that have a note.
-function _bsNew(listed) {
-  const b = cbNewBlock(combatUniqueName(cbState.blocks, t('New monster'), '', gameSystemNow()));
+// `hazard`, Pathfinder 2e only: an empty hazard at level 0.
+function _bsNew(listed, hazard) {
+  const b = cbNewBlock(combatUniqueName(cbState.blocks, t(hazard ? 'New hazard' : 'New monster'), '', gameSystemNow()));
+  if (hazard) Object.assign(b, pf2HazardBlank(), { name: b.name, level: 0 });
   if (listed) b.listed = true;
   cbSave();
   if (!bestiaryOpenOn(b.id, true)) return;
@@ -415,7 +469,7 @@ function _bsKey(e) {
 function _bsClick(e) {
   const t = e.target, a = t.closest('[data-a]'), act = a && a.dataset.a;
   if (act === 'close') return bestiarySetOpen(false);
-  if (act === 'new') return _bsNew();
+  if (act === 'new') return _bsNewPress(a, e);
   if (act === 'import') return _bsImportMenu(a);
   if (act === 'go') return _bsStartImport();
   if (act === 'no-import') { bs.importing = false; return bestiaryRender(); }
@@ -474,7 +528,7 @@ function initBestiary() {
   panel.hidden = true;
   const ib = (a, icon, title) => `<button class="ui-btn icon bsw-ic" data-a="${a}" title="${title}">${uiIcon(icon)}</button>`;
   panel.innerHTML = bswHtml(`<span class="bsw-hslot" id="bs-hslot"></span>
-      <button class="ui-btn bsw-lb" data-a="new">${uiIcon('plus')}<span>New monster</span></button>
+      <button class="ui-btn bsw-lb" data-a="new"></button>
       <button class="ui-btn primary bsw-lb" data-a="import"><span>Import</span><span class="ui-chev"></span></button>
       ${ib('new', 'plus', 'New monster')}${ib('import', 'download', 'Import')}`,
   `<div class="bs-importbar">
@@ -498,6 +552,7 @@ function initBestiary() {
   `<div id="bs-page" style="display:none"></div>
     <input type="file" id="bs-file" accept=".json,.pdf,application/json,application/pdf" style="display:none">`);
   document.body.appendChild(panel);
+  _bsNewButton();
 
   bpWire(_bsEl('bs-page'), {
     block: () => cbState.blocks[bs.open],
@@ -525,7 +580,7 @@ function initBestiary() {
     if (!e.target.closest('input, textarea, select, button, [contenteditable]')) setTimeout(() => panel.focus());
   });
   document.addEventListener('mousedown', e => {
-    if (bs.pop && !bs.pop.contains(e.target) && !e.target.closest('#bs-panel [data-filter], #bs-panel [data-a="import"], #bs-fold')) _bsClosePop();
+    if (bs.pop && !bs.pop.contains(e.target) && !e.target.closest('#bs-panel [data-filter], #bs-panel [data-a="import"], #bs-panel [data-a="new"], #bs-fold')) _bsClosePop();
   }, true);
   // Only from inside the window: a key on the map or anywhere else is never the Bestiary's.
   panel.addEventListener('keydown', e => { _bsKey(e); e.stopPropagation(); });

@@ -1,5 +1,5 @@
-// statBlockImport.js — read stat blocks into new bestiary entries: pasted links through a queue, and
-// every block in a book or module at once. An import never replaces an entry.
+// statBlockImport.js — read stat blocks into new bestiary entries: pasted links through a queue, a list link as one
+// book job, and every block in a book or module at once. An import never replaces an entry.
 
 // A book or module's blocks, under the file's name: a Pathfinder book's from its boxes (`boxText`), else D&D's. One
 // that does not read clean is left out, and kept on the result for an Import anyway; a save that does not fit takes
@@ -68,26 +68,99 @@ function cbReportImport(res) {
   });
 }
 
-// { id, url, host, state: 'waiting' | 'reading' | 'failed', why }. A link leaves it once it is an entry.
+// { id, url, host, book, state: 'waiting' | 'reading' | 'failed', why }, `book` only on a page a book job left. A link
+// leaves it once it is an entry.
 const cbImportQueue = [];
 let _cbImportNext = 1, _cbImportBusy = false;
 
-async function _cbReadLink(link) {
+const _cbHost = href => { try { return new URL(href).hostname.replace(/^www\./, ''); } catch (_) { return href; } };
+
+async function _cbFetch(link) {
   let url = null;
   try { url = new URL(link); } catch (_) {}
   if (!url || !/^https?:$/.test(url.protocol)) return { why: 'That is not a web link.' };
   const res = await window.electronAPI.fetchStatPage(url.href);
-  if (!res.ok) return { why: res.error };
+  return res.ok ? { url, html: res.text } : { why: res.error };
+}
+
+function _cbBlocksOf(html) {
   let page = null;
-  try { page = statBlocksOfPage(res.text); } catch (err) { console.error('Reading the stat block failed:', err); }
+  try { page = statBlocksOfPage(html); } catch (err) { console.error('Reading the stat block failed:', err); }
   if (!page) return { why: 'No stat block on that page, so nothing was added.' };
   const unclean = page.why(page.blocks[0]);
   if (unclean) return { why: t('The stat block on that page could not be read cleanly ({why}), so nothing was added.', { why: t(unclean) }) };
+  return { page };
+}
+
+// One monster's page becomes its entries, under `book` when a book job left it, else the site; a list page comes
+// back as `list` for a book job.
+async function _cbReadLink(link, book) {
+  const got = await _cbFetch(link);
+  if (got.why) return got;
+  let list = null;
+  try { list = statListOfPage(got.html, got.url.href); } catch (err) { console.error('Reading the list failed:', err); }
+  if (list) return list.items.length ? { list: Object.assign(list, { url: got.url }) } : { why: 'No monsters on that list page, so nothing was added.' };
+  const read = _cbBlocksOf(got.html);
+  if (read.why) return read;
   // A block with an action set per type is one monster per type, as the book import reads it.
-  const source = url.hostname.replace(/^www\./, '');
-  const ids = page.blocks.map(b => combatAddEntry(cbState.blocks, Object.assign(b, { source })).id);
+  const source = book || _cbHost(got.url.href);
+  const ids = read.page.blocks.map(b => combatAddEntry(cbState.blocks, Object.assign(b, { source })).id);
   cbSave();
-  return { ids, system: page.system };
+  return { ids, system: read.page.system };
+}
+
+// The list link being read as a book: { book, total, at, added, had, unread, stop }. Links pasted meanwhile wait.
+let cbBookJob = null;
+
+function _cbAsk(n, pace) {
+  if (n <= 20) return Promise.resolve(true);
+  const minutes = Math.max(1, Math.round(n * (pace + 3000) / 60000));
+  return new Promise(done => confirmDialog({
+    title: t.plural(n, '{n} monster', '{n} monsters') + ', ' + t.plural(minutes, 'about {n} minute', 'about {n} minutes') + '. ' + t('Import?'),
+    message: t('They are read one page at a time. Stop the import from the Import button\'s menu.'),
+    confirmLabel: 'Import', onConfirm: () => done(true), onCancel: () => done(false),
+  }));
+}
+
+// What the Bestiary already has is skipped before its page is read; each page read is saved as it lands, under its
+// book's name. A page that is not read stays in the queue as a failed link.
+async function _cbRunBook(list, onChange) {
+  const pace = statListPace(list.url.href), fresh = statListFresh(list.items, Object.values(cbState.blocks));
+  const books = [...new Set(list.items.map(i => i.book).filter(Boolean))];
+  const job = { book: books.length === 1 ? books[0] : _cbHost(list.url.href), total: fresh.length, at: 0,
+    added: 0, had: list.items.length - fresh.length, unread: 0, stop: false, full: false };
+  if (fresh.length && !(await _cbAsk(fresh.length, pace))) return;
+  cbBookJob = job;
+  for (const item of fresh) {
+    if (job.stop) break;
+    job.at++;
+    onChange(null);
+    const got = await _cbFetch(item.url);
+    // The page in flight when Stop came is not wanted.
+    if (job.stop) break;
+    const read = got.why ? got : _cbBlocksOf(got.html);
+    if (read.why) {
+      job.unread++;
+      cbImportQueue.push({ id: _cbImportNext++, url: item.url, host: _cbHost(item.url), book: item.book, state: 'failed', why: read.why });
+    } else {
+      const res = cbAddBlocks(read.page.blocks, item.book || _cbHost(got.url.href));
+      if (res.failed) { job.full = true; break; }
+      job.added += res.added.length;
+      job.had += read.page.blocks.length - res.added.length;
+    }
+    onChange(null);
+    if (job.at < fresh.length && !job.stop) await new Promise(r => setTimeout(r, pace));
+  }
+  cbBookJob = null;
+  onChange(null);
+  if (job.full) messageDialog({ title: 'The monsters did not fit', message: 'Evermist\'s storage is full, so the import stopped. Delete monsters you no longer need, then paste the link again.' });
+  noticeToast(t('{book}: added {added}, already in {had}, not read {unread}', { book: job.book, added: job.added, had: job.had, unread: job.unread }));
+}
+
+// Stop from the Import button's menu: what was read stays.
+function cbImportStop(onChange) {
+  if (cbBookJob) cbBookJob.stop = true;
+  onChange(null);
 }
 
 // `onChange(id)` hears every step; `id` is set when a link has just become an entry, once per entry it became.
@@ -99,9 +172,15 @@ async function _cbImportPump(onChange) {
   while ((item = cbImportQueue.find(q => q.state === 'waiting'))) {
     item.state = 'reading';
     onChange(null);
-    const res = await _cbReadLink(item.url);
+    const res = await _cbReadLink(item.url, item.book);
     // A link removed while it was being read is not wanted any more, even if it worked.
     if (!cbImportQueue.includes(item)) { if (res.ids) { res.ids.forEach(id => delete cbState.blocks[id]); cbSave(); } continue; }
+    if (res.list) {
+      cbImportQueue.splice(cbImportQueue.indexOf(item), 1);
+      // Its own toast reports it, so the pump's note on the other system would only cover that.
+      await _cbRunBook(res.list, onChange);
+      continue;
+    }
     if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); added[res.system] += res.ids.length; }
     else { item.state = 'failed'; item.why = res.why; onChange(null); }
   }
@@ -111,11 +190,7 @@ async function _cbImportPump(onChange) {
 }
 
 function cbImportLinks(links, onChange) {
-  for (const url of links) {
-    let host = url;
-    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) {}
-    cbImportQueue.push({ id: _cbImportNext++, url, host, state: 'waiting', why: '' });
-  }
+  for (const url of links) cbImportQueue.push({ id: _cbImportNext++, url, host: _cbHost(url), state: 'waiting', why: '' });
   onChange(null);
   _cbImportPump(onChange);
 }

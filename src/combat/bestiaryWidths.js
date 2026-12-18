@@ -86,3 +86,19 @@ function bswdInit() {
   _bsEl('bs-list-btn').addEventListener('click', bswdToggleList);
   _bsEl('bs-fold').addEventListener('click', e => bswdFoldPop(e.currentTarget));
 }
+
+// The link queue takes at most 30% of the window's height, ended under the last row that fits whole, never through one.
+function bswdQueueFit() {
+  const q = _bsEl('bs-queue'), cap = _bsEl('bs-panel').clientHeight * 0.3;
+  q.style.maxHeight = '';
+  if (q.offsetHeight <= cap) return;
+  // A scroll box's bottom padding scrolls with its rows, so the cap ends at the next row's margin, not its padding.
+  const cs = getComputedStyle(q), end = parseFloat(cs.borderBottomWidth);
+  let fit = 0;
+  for (const r of q.children) {
+    const bottom = r.offsetTop - q.offsetTop + r.offsetHeight + parseFloat(getComputedStyle(r).marginBottom);
+    if (bottom + end > cap && fit) break;
+    fit = bottom;
+  }
+  q.style.maxHeight = fit + end + 'px';
+}

@@ -36,11 +36,6 @@
   .pl-pct { width: 22px; flex: none; text-align: right; font: 500 11px/1 system-ui, sans-serif;
             color: var(--g-dim); font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
 
-  .pl-dl { display: none; flex-direction: column; gap: 4px; font: 400 11px/1 system-ui, sans-serif; color: var(--g-dim); }
-  .mu-downloading .pl-dl { display: flex; }
-  .pl-dl .bar { height: 3px; border-radius: 999px; background: var(--g-pick); overflow: hidden; }
-  .pl-dl .bar i { display: block; height: 100%; width: 0; background: var(--g-dim); transition: width var(--m-list) linear; }
-
   /* ===== THE TRACK LIST ===== */
   .mu-toprow { display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px 14px; }
   .mu-filterfield { flex: 1; min-width: 0; gap: 8px; color: var(--g-dim); }

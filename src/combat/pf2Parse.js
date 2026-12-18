@@ -278,13 +278,14 @@ const pfDecode = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) 
   ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : PF_ENTITIES[e.toLowerCase()] !== undefined ? PF_ENTITIES[e.toLowerCase()] : m);
 
 // An Archives of Nethys creature page into the block's lines: from the heading that names the level to the
-// creature family's list. A line ends at a break, a rule or an ability's indent; bold that opens a line ends a label.
+// creature family's list, a lore sidebar, the spell button or the footer. A line ends at a break, a rule or an
+// ability's indent; bold that opens a line ends a label.
 function pf2PageLines(html) {
   const src = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
   const at = src.search(/<h1[^>]*>(?:(?!<\/h1>)[\s\S])*?\b(?:Creature|Hazard)\s+-?\d+\s*(?:<[^>]*>\s*)*<\/h1>/i);
   if (at < 0) return [];
   let body = src.slice(at);
-  const end = body.slice(5).search(/<div class="monster-family|<h[12][\s>]/i);
+  const end = body.slice(5).search(/<div class="(?:monster-family|footer|creature-spellbook-wrapper)"|<h3 class="title"|<h[12][\s>]/i);
   if (end >= 0) body = body.slice(0, end + 5);
   body = body.replace(/<h3[^>]*legacy-content-warning[\s\S]*?<\/h3>/i, '')
     // The multiple attack penalty AoN prints after a Strike's bonus: "+8 [+3/-2]".

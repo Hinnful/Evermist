@@ -315,9 +315,13 @@ const SB_VOID_TAGS = /^(br|img|hr|input|meta|link|source|wbr|col|area|base)$/;
 // elements, which statBlockFind reads to see where the stat block's box closes.
 function statBlockHtmlLines(html) {
   const src = String(html || '').replace(/<!--[\s\S]*?-->/g, '')
+    // An article's own header holds the monster's name (ttg.club); only the page's header is chrome.
+    .replace(/(<article\b[^>]*>\s*)<header\b([^>]*)>([\s\S]*?)<\/header>/gi, '$1<div$2>$3</div>')
     .replace(/<(script|style|svg|sup|noscript|nav|footer|header|aside|form|button)\b[\s\S]*?<\/\1>/gi, '')
     // 5e.tools prints a hidden dice variant after every bonus and DC: "+14" then "+1d12 + 8".
-    .replace(/<span class="[^"]*(?:roll-prof-dice|rollable-dice)[^"]*">[^<]*<\/span>/g, '');
+    .replace(/<span class="[^"]*(?:roll-prof-dice|rollable-dice)[^"]*">[^<]*<\/span>/g, '')
+    // dnd.su prints the book's tag right after the name: "Душитель [Choker]TYP".
+    .replace(/<span class=['"]source-plaque['"][^>]*>[^<]*<\/span>/g, '');
   const lines = [], paths = [], stack = [];
   let text = '', path = null, heading = false, id = 0;
   const flush = () => {
@@ -335,7 +339,8 @@ function statBlockHtmlLines(html) {
     const tag = m[2].toLowerCase();
     if (SB_BLOCK_TAGS.test(tag)) flush();
     if (/^h[1-6]$/.test(tag)) heading = !m[1];
-    if (/^t[dh]$/.test(tag)) text += ' ';
+    // A bold label set straight against its value: "<b>Хиты</b><span>59".
+    if (/^t[dh]$/.test(tag) || (m[1] && /^(b|strong)$/.test(tag))) text += ' ';
     if (m[1]) {
       const at = stack.map(e => e.tag).lastIndexOf(tag);
       if (at >= 0) stack.length = at;
@@ -375,6 +380,6 @@ function statBlockJoinHp(hp) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { statBlockFromLines, statBlockFind, statBlockHtmlLines, statBlockFromPage, statBlockJoinHp, statBlockTypes,
+  module.exports = { statBlockFromLines, statBlockFind, statBlockHtmlLines, statBlockFromPage, statBlockJoinHp, statBlockTypes, statBlockDecode,
     _sbLabel, _sbSection, _sbEntry, SB_SIZE, SB_ABIL_TOKEN };
 }

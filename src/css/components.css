@@ -16,12 +16,19 @@
   cursor: var(--cur-pointer);
 }
 .ui-btn[hidden] { display: none; }
-.ui-btn, .ui-btn > span:not(.ui-chev, .ui-ic) { text-box: trim-both cap alphabetic; }
-.ui-btn > span:not(.ui-chev, .ui-ic) { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-btn, .ui-btn > span:not(.ui-chev, .ui-ic, .ui-spin) { text-box: trim-both cap alphabetic; }
+.ui-btn > span:not(.ui-chev, .ui-ic, .ui-spin) { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 .ui-btn svg { flex: none; width: 14px; height: 14px; }
 .ui-btn .ui-ic { display: inline-flex; flex: none; }
+/* Busy: a spinner in the icon's place while the work this button started runs, in the label's colour. */
+.ui-btn .ui-spin {
+  flex: none; box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 60%, transparent); border-top-color: currentColor;
+  animation: bsSpin .8s linear infinite;
+}
+@keyframes bsSpin { to { transform: rotate(360deg); } }
 /* An icon first or a chevron last stands 10 from the edge, 2 closer than a label, so the ink reads even. */
-.ui-btn:not(.dense, .icon, .icon-only, .round, .link):has(> svg:first-child, > .ui-ic:first-child) { padding-left: 10px; }
+.ui-btn:not(.dense, .icon, .icon-only, .round, .link):has(> svg:first-child, > .ui-ic:first-child, > .ui-spin:first-child) { padding-left: 10px; }
 .ui-btn:not(.dense, .icon, .icon-only, .round, .link):has(> .ui-chev:last-child) { padding-right: 10px; }
 .ui-chev {
   display: inline-block; flex: none; width: 10px; height: 10px; font-size: 0; opacity: 0.7;
@@ -487,7 +494,9 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
   border-bottom: 1px solid var(--g-line);
 }
 .ui-whead.tools { padding-left: 10px; }
-.ui-whead.dock { height: 42px; min-height: 42px; padding: 0 8px 0 14px; }
+/* The dock's line is drawn inside, so its items centre on all 42: at the dock's zoom a 41 tall content box left a plate
+   standing under the title's capitals. */
+.ui-whead.dock { height: 42px; min-height: 42px; padding: 0 8px 0 14px; border-bottom: 0; box-shadow: inset 0 -1px 0 var(--g-line); }
 .ui-whead > .ui-btn { flex: none; }
 .ui-wtitle { min-width: 0; color: var(--g-text); font: 600 16px/16px system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
 .ui-whead .ui-wtitle { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }

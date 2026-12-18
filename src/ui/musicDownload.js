@@ -279,15 +279,10 @@ function _muStartDownloads() {
   _muQueueStep();
 }
 
-// Whole tracks finished plus the current one's share of a track, so fifteen downloads move the
-// line fifteen times rather than snapping between 0 and 100.
+// The track being downloaded of how many, on Music's Add.
 function _muPushProgress() {
-  if (typeof setMusicDownloadProgress !== 'function') return;
   if (!_muBusy || !_muQueueTotal) { setMusicDownloadProgress(null); return; }
-  const left = _muQueue.length;
-  const partial = Object.values(_muProgress).reduce((a, p) => a + (p || 0), 0) / 100;
-  const done = _muQueueTotal - left - Object.keys(_muProgress).length;
-  setMusicDownloadProgress((done + partial) / _muQueueTotal);
+  setMusicDownloadProgress(Math.max(1, _muQueueTotal - _muQueue.length), _muQueueTotal);
 }
 
 async function _muQueueStep() {
