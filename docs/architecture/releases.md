@@ -104,7 +104,9 @@ A push to `release/**` or `change/**` runs `.github/workflows/release.yml`:
    the Mac installer passed; otherwise publish starts "Mac files", which adds them to the public release.
    **Home page**, only when the change touched `site/`: after the land, the Pages job publishes `site/`
    from the landed commit to GitHub Pages. `site/` is outside `build.files`, ships in no installer and
-   takes `change/**` with no bump.
+   takes `change/**` with no bump. When that job fails, "Publish the home page" (`site.yml`, started by hand)
+   publishes `site/` from `main`: a rerun of the release run cannot, as its second attempt finds the first one's
+   page archive under the same name and fails.
 7. **Clean up.** The staging branch is deleted.
 
 **A run is capped at 15 minutes on a runner of usual speed, reruns apart.** Every job has `timeout-minutes`; the rig takes `--budget <min>` for its first pass (Windows 4 and 6, Mac 5, Linux 2), past which it prints `SLOW` and a warning without stopping the run. `test/ciTimeLimits.test.js` counts a rig leg as its setup and budget and fails when the longest `needs` chain passes 15, and fails a leg whose limit is under 2.5 times its setup and budget: runners differ 2-4x in speed. An installer or update-proof leg carries its `usual` minutes, counted in the chain, and a limit of 2.5 times them. A rig leg's own limit (Windows 25) only stops a hang, so a slow runner with every check green still lands. A `SLOW` warning on usual runners means a leg outgrew its room: a scenario moves to another leg, and the limit never rises. `land`'s wait for a Mac installer that started late sits outside the 15, and so does a "Mac files" run.

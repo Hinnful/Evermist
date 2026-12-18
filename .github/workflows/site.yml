@@ -1,0 +1,38 @@
+name: Publish the home page
+# Started by hand: publishes site/ from main to GitHub Pages. The release's own home page job covers the usual case;
+# this one puts the page live when that job failed, without a new release. Ships nothing.
+run-name: 'Publish the home page from main'
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time: Pages refuses a second while the first is in flight.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    name: Publish the home page
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
