@@ -30,14 +30,13 @@ the rig reports while building blocks the work.
 take one look only where code cannot answer, and a look-and-feel change gets one shot at most.
 
 **In a cloud session**, `CLAUDE_CODE_REMOTE=true` marks one. Linux there has no display, so launch
-through `xvfb-run -a` as `rig.yml` does.
+through `xvfb-run -a` as `release.yml`'s Linux job does.
 
-**THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `.github/workflows/rig.yml`
-builds the packaged app and runs `blockers` on Windows (`scenarios/blockers/`: example-map, keeps-work,
-launch, prep, table-session) and on the Mac, and `launch` alone on Linux. Each blocks, the Mac once GitHub gave it a machine: a red means no tag, no
-release and no installers. `/release` runs the same blocker set first, on the working files at low priority, inside
-its local gate (`.claude/commit/gateStamp.js`) when the change touches the app, the rig or the components page, so a red
-costs about four minutes here rather than a whole gate there. A change to tests, docs or other tools skips it.
+**THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `/release` runs it (`scenarios/blockers/`:
+example-map, keeps-work, launch, prep, table-session) on the working files at low priority, inside its local gate
+(`.claude/commit/gateStamp.js`), when the change touches the app, the rig or the components page; a change to tests,
+docs or other tools skips it. CI runs `launch` alone, on the installed app, on Windows, Linux and Mac
+(`.github/workflows/release.yml`): a file missing from the installer shows only there.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or
 deleted the same day, never loosened.** No longer timeout, no wider tolerance, no rerun count. A

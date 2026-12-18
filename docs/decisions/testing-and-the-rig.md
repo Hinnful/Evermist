@@ -12,6 +12,13 @@ Status tags and the paragraph budget: see the main ledger's header.
 
 ---
 
+### CI checks only what kills every user, and a noisy machine is rerun by the session · `SETTLED` (2026-12-18)
+On Windows, Linux and Mac one machine each builds the installer, opens the packaged app (rig `launch`) and walks its update back and forward, on every release. The rig's blocker set leaves CI and runs only in the local gate before the push. Evidence: 63 of 112 releases (Oct 25-Dec 18) went green first try and the rate stayed flat through two months of fixes; Nov 5-Dec 13 had 46 stops and 8 real bugs; GPU-less Windows runners differ 2-4x and macOS machines are often not given. **Accepted price:** Windows-only and slow-machine-only bugs reach users (one in six weeks: Thorns freezing without a GPU). **Reverses** "CI clones the local run" (2026-12-07) and the blocker set as the CI release gate. A `platformrig/**` push runs release.yml's checks and platform jobs, with no publish and no land. The blocker set can return as one step in the shared platform steps (Windows would need two machines again).
+Windows and Linux go public within 20 usual minutes of the push (Windows job limit 20); probe runs took Windows 7.5-10.7, Linux 2.7-2.8, Mac 7.6-8.7. They publish together, first; the Mac joins the same release later through its own job. **Rejected:** publishing from inside each platform job (a write token beside npm install scripts, an amend lost once a tag exists, a race to create the release).
+Machine noise is rerun by the session that pushed: Mac up to 10 attempts, Windows and Linux 3. "No machine" is a cancel with no runner after about 15 minutes queued; a cut at the limit outside the update proof is a slow runner (rerun); a limit hit in the update proof is red. The session reads the failure through `tools/ci-jobs.js`: "could not start the app" or a build step cut by the limit is the machine, anything else is code until the log proves otherwise. **Rejected again:** a `workflow_run` retrier (`rerun-unstarted.yml` reverted: a row per release, the chain limit) and a chain of Mac tries inside the run (permanent red rows, a fragile publish condition).
+`main` moves at the end of the run, once the Mac is settled, so the pull request stays open and the CI monitor (it watches an open PR and wakes only on a failed check) keeps waking the session; "Sum up" goes red while the session has work. A release that waits only for its Mac is finished by "Finish a release without Mac". If the Mac fails after the others went out, that version has no Mac files, the page says so and the fix rides the next ordinary release. The page reads "The Mac version is on its way and will appear here shortly." while waiting, and "This release has no Mac version. The next release brings these changes to Mac. The latest Mac version is <link>." when skipped. The home page publishes by its own run (`site.yml`), started by `land` when `site/` changed.
+**Rejected:** moving to GitLab (Mac runners are paid, installed copies read GitHub releases); building releases by hand on the DM's PC. **Parked:** Mac only on minor releases; fewer releases.
+
 ### A scenario writes localStorage only after `lib.importWithPlan` · `SETTLED` (6.3.0)
 A scenario that wrote localStorage before `lib.importWithPlan` got a 0-byte table-map recording four times (cause not found); writing after the import fixed it. A name-whole check reads width only: a label trimmed to its capitals overflows its box in height by design.
 
@@ -392,6 +399,7 @@ guard and world-map restart. No app code changed.
 `node tools/rig/record.js <clip>` records one clip off screen and encodes an animated WebP (`--encode` re-encodes the last frames), so a re-record after a UI change is one command. Clips run about 10 s, the pointer moves straight to each target, and each clip uses one map with no repeats. Maps are copied from a local map folder and loaded through the app's own import, never the Evermist library. Demo text is a published adventure's canon with no spoilers (no villain stat block, no NPC secrets). The reveal clip waits for each fade to finish before the next room, because a pick inside a fade lifts the whole fog on the TV for a moment, a known app bug left unfixed. The two-maps clip kept its old recording.
 
 ### The release gate is a small blocker set, and the full regression set is gone · `SETTLED` (2026-11-05)
+**Narrowed 2026-12-18** by "CI checks only what kills every user, and a noisy machine is rerun by the session": the blocker set runs in the local gate only; CI runs `launch` and the update proof.
 **Amended 2026-12-08** by "A release is one CI run, and every gate leg blocks it, the Mac included": the gate runs on Windows and Linux; the Mac has no rig leg and no update proof.
 The regression set made a release take 60 to 90 minutes and went red mostly on CI machine faults: of the last
 month's 75 commits, 64 touched the rig or CI. The goal is no blockers and no critical bugs, not a perfect app,
@@ -442,6 +450,7 @@ Release 5.14.5's Mac rig leg was never picked up by a runner and was cancelled a
 **Rejected:** a positive `needs.<call>.result == 'success'` alone, and an aggregating job inside `rig.yml`/`gate.yml`: both read the same aggregate result of a matrix or called workflow, which can show success while a leg died. Not observed: the exact value that aggregate held on 5.14.5.
 
 ### The Actions list shows one row per version; the session watching CI reruns a job that never got a machine · `SETTLED` (2026-11-27)
+**Narrowed 2026-12-18** by the same entry: the rejection of any other workflow doing the rerun stands, and the session now reruns machine cases itself.
 The DM wants the Actions list to read as one row per version: green when every check passed, red when one failed, and a fix under the same version as a new row above the red one. `rerun-unstarted.yml` broke that. `workflow_run` fires on every completed Build & Release run and cannot filter by conclusion, so each green release added a skipped "Rerun unstarted jobs" row, and a run that only looked and did nothing still showed green. It is deleted. The rerun rule is unchanged (every red job has no steps and no runner, at most twice, one job that ran means no rerun), and `.claude/commit/red-gate.md` now gives it to the session the CI monitor wakes, as `gh run rerun --failed`, a new attempt of the same row. `platformrig.yml` now calls `update-proofs.yml` itself and is named `Platform rig: <branch>`, since the proofs' own `platformrig/**` trigger split one platform run into two rows titled with a release commit. The Linux "swapped copy is still running 10s later" reds on 2026-11-24 and 2026-11-25 both ran 5.21.0 code, before 5.21.1's single-instance lock retry; every Linux proof since has passed.
 **Rejected:** any other workflow doing the rerun, since every workflow run is a row of its own in the Actions list.
 
@@ -490,7 +499,8 @@ A cold run needs Chromium's cache folders removed from the profile (`GPUCache`, 
 ### The example's blocker keeps only what the packaged app can break · `SETTLED` (2026-11-29)
 On the Windows runner the example plays about ten times slower than on the Mac one, and the full example scenario (both languages, about 90 checks) added ten minutes or more to the release gate. `example-map` now opens the example in English and checks what reads from inside the build: the loading window, the map and its 9 rooms, doors, lights and effects, the Bestiary, the fight, the pictures and the music (21 checks, about 7 s here). The Notes window, the links, the TV, the hint and the Russian texts were proven once for 5.24.0 and left the gate, as any build's scenario does. **Rejected:** the Russian half on a second app beside the first, which ran past the per-scenario limit on Windows.
 
-### A release run is capped at 15 minutes · `SETTLED` (2026-11-30)
+### A release run is capped at 15 minutes · `REVERTED` (2026-11-30)
+**Replaced 2026-12-18** by "CI checks only what kills every user, and a noisy machine is rerun by the session" (below). Windows and Linux go public within 20 usual minutes.
 Reruns are not counted. Every job in `release.yml`, `gate.yml`, `rig.yml` and `update-proofs.yml` has `timeout-minutes`; the rig takes `--budget <min>` per platform for its first pass (Windows 8, Mac 5, Linux 2) and its one rerun has an allowance outside the 15. `test/ciTimeLimits.test.js` walks the longest `needs` chain and fails past 15 (decide 1, gate-rig 9, land 1, publish 3, cleanup 1). The gate, the rig and the update proofs now start after `decide` without waiting for the unit tests (`verify`), which buys a minute; a red unit test still blocks land. This reverses "the unit tests run first, on one machine".
 
 ### Two blocker flakes fixed in the table-session scenario and Music · `SHIPPED` (2026-11-30)
@@ -515,13 +525,15 @@ and `test/ciTimeLimits.test.js` still holds the nominal chain to 15 minutes. **R
 check), and rerunning the job (a job that ran is never rerun).
 
 ### A slow Windows runner never fails a release on time alone · `SETTLED` (2026-12-13, 6.7.0's gate)
+**Narrowed 2026-12-18** by the same entry: the Windows job limit is 20 minutes, a cut outside the update proof is a slow runner and is rerun.
 6.5.2's and 6.7.0's Windows rig legs passed every check and were cancelled at the job's 17-minute limit: slow runners
 took 12-17 minutes where a usual one takes 8-10, and 6.6.0 ran as slow as 6.7.0 side by side. The Windows leg's limit is
 now 25 minutes and only stops a hang; each scenario's own limit still abandons one that hangs. The 15-minute run cap
 counts a rig leg as its setup and first-pass budget (`test/ciTimeLimits.test.js`), so it still holds on a usual runner.
 **Relaxes** "A release run is capped at 15 minutes" for slow runners only.
 
-### The Windows rig runs on two machines, each with 2.5 times its room · `SETTLED` (2026-12-13)
+### The Windows rig runs on two machines, each with 2.5 times its room · `REVERTED` (2026-12-13)
+**Reversed 2026-12-18** by the same entry: Windows is one machine again; two come back only if the blocker set returns to CI.
 A review of every release run from 2026-11-05 to 2026-12-13 found 46 stops, 8 of them real bugs. A slow Windows runner
 caused 12 (10 releases, about 5.4 hours) and came back after each of eight fixes: the leg grew from 4-6 to 7-11 minutes
 while its limit stayed, green runs passed the 8-minute budget, and runners of one image differ 2-4x step by step. The
@@ -535,10 +547,12 @@ Windows. **Rejected:** the three Mac legs on one machine. It halves the releases
 picked the 11. **Rejected:** a paid runner with a graphics card (the DM's call: no spend).
 
 ### A rig leg cancelled at its limit with no failed check reruns once, unasked · `SETTLED` (2026-12-13)
+**Narrowed 2026-12-18** by the same entry: reruns are the session's, up to 3 for Windows and Linux, 10 for Mac.
 The DM's yes. 6.7.0 waited overnight for a rerun its runner's speed alone had stopped. `release.md`, "On red", carries
 the rule; a second such cancel is a red like any other.
 
-### A new blocker check proves itself three times before it blocks · `SETTLED` (2026-12-13)
+### A new blocker check proves itself three times before it blocks · `REVERTED` (2026-12-13)
+**Reversed 2026-12-18** by the same entry: the blocker set is not in CI, `platformrig.yml` is gone, and a check joins the local gate without trials.
 The blocker-review and rules-review changes of 2026-11-27 each went red on a new step's first CI run, with the app
 working. A new check now runs green three times in a row on `platformrig/<slug>` first (`process.md`).
 
@@ -605,7 +619,8 @@ One release is one CI run, named after the release; the separate dispatched "Mac
 ### A flaky blocker fails the gate, and the gate covers `build.files` · `SETTLED` (6.4.1, 2026-12-10)
 A blocker that passes only on rerun is red. The gate's size and file checks cover everything `build.files` lists. **Reverses** the pass-as-warning half of "A failed scenario reruns once, and Linux only advises".
 
-### The Mac build is never lost · `SETTLED` (2026-12-14)
+### The Mac build is never lost · `REVERTED` (2026-12-14)
+**Reversed 2026-12-18** by the same entry: a Mac that fails after Windows and Linux went out has no files for that version; the "Mac files" workflow and its auto-retry are gone.
 The Mac legs stay in the release run's Gate under their names, and a Mac leg never blocks Windows or Linux, red or never started. The Mac files ship whenever the Mac installer passed, whatever the Mac rig and update proof did: a release with an unproven Mac build beats a Mac left on an old version. When the installer got no machine or went red, publish starts a separate "Mac files" run (`mac-files.yml`, `workflow_dispatch` with `version`) that builds the installer at the tag through `gate.yml`, uploads the Mac files with the shared `tools/upload-release.js` and checks every `latest*.yml`; it can also be started by hand. **Reverses, for the fallback only,** the 2026-12-08 entry above ("one release = one run"; Mac files only when every Mac leg passed). **Rejected:** a late Mac build inside the same run (GitHub cancels a job queued 15 minutes, so it cannot wait hours); moving the Mac out of the release run entirely. Evidence: 6.9.0's Mac installer and rig passed but the update proof got no machine and the files were dropped; 6.9.1's three Mac legs waited 15 minutes and were cancelled.
 
 ## History

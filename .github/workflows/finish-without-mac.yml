@@ -1,0 +1,67 @@
+name: Finish a release without Mac
+# Started by the session (or ship.js) when a release's Windows and Linux are out and its Mac will not come: GitHub gave
+# it no machine ten times, or the next release is about to push. Moves main onto the released commit, says on the
+# release page that it has no Mac version, and deletes the release branch, which closes its pull request.
+run-name: 'Finish ${{ inputs.version }} without Mac'
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The released version, e.g. 6.14.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  finish:
+    name: Finish the release without Mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: land-main
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write   # cancels the release run's waiting Mac, starts the home page's run
+    env:
+      V: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Is the version out, and does its commit sit on main's line?
+        id: sha
+        run: |
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$V is not a version"; exit 1; }
+          SHA=$(git rev-list -n 1 "v$V") || { echo "::error::v$V has no tag: nothing was released"; exit 1; }
+          git merge-base --is-ancestor origin/main "$SHA" || { echo "::error::main has moved past v$V's line; nothing to move"; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Stop the release run that waits for the Mac
+        run: |
+          for id in $(gh run list --workflow release.yml --branch "release/$V" --json databaseId,status --jq '.[] | select(.status != "completed") | .databaseId'); do
+            gh run cancel "$id" && echo "cancelled run $id"
+          done
+
+      - name: Fast-forward main onto the released commit
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          BEFORE=$(git rev-parse origin/main)
+          if [ "$BEFORE" != "$SHA" ]; then git push origin "$SHA:refs/heads/main"; fi
+          if git diff --name-only "$BEFORE" "$SHA" | grep -q '^site/'; then gh workflow run site.yml --ref main; fi
+          echo "main is now $SHA"
+
+      - name: Say the release has no Mac version
+        run: node tools/release-page.js "v$V" skipped
+
+      - name: Delete the release branch
+        run: |
+          if git ls-remote --exit-code --heads origin "release/$V" >/dev/null 2>&1; then git push origin --delete "release/$V"; else echo "release/$V is already gone"; fi

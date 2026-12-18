@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.13.0**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.13.1**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -161,5 +161,5 @@ Kept here because forgetting them causes damage, and they have no other trigger.
   own keys are muscle memory.
   Take a key from Figma where Figma has one; invent one only when Figma does not.
 - **EVERY SHIPPING COMMIT RELEASES.** The old "releases are RARE, 1-2 per minor" rule is dead as
-  of 2026-09-08. A commit gets a local smoke pass; the full regression set runs in CI against the
-  packaged `.exe` and gates the release. Never ask the DM to verify or regress-test an `.exe`.
+  of 2026-09-08. The blocker set runs in the local gate before the push; CI opens the installed app
+  and walks its update on every platform. Never ask the DM to verify or regress-test an `.exe`.

@@ -24,7 +24,7 @@ if (process.platform !== 'win32' || !process.env.GITHUB_ACTIONS) {
 }
 
 const [NEW_DIR, OLD_DIR] = process.argv.slice(2).map(d => path.resolve(d || ''));
-// ⚠ Fixed, because the feed URL is baked into each installer at build time (update-proofs.yml).
+// ⚠ Fixed, because the feed URL is baked into each installer at build time (release.yml's platform jobs).
 const FEED_PORT = 8765;
 const PORT = 9333;
 // The per-user one-click install location.

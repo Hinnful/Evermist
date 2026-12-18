@@ -18,6 +18,9 @@ ledgers (`test/houseRules.test.js`).
 ### Outside feedback comes through issue forms, and outside code starts with an issue · `SETTLED` (2026-12-14)
 Two issue forms (`.github/ISSUE_TEMPLATE/`) take feedback: a bug report (what happened, what was expected, system, version, screenshots or the map file) and an idea (what to do at the table, what gets in the way). Blank issues stay allowed so feedback in any form still arrives. Code from outside starts with an issue and an agreement; CI does not run on fork pull requests, so an agreed change is moved onto a branch of this repository, goes through the usual gate and release, and keeps the contributor's name on the commits. `CONTRIBUTING.md` says openly that most code is written by Claude under `CLAUDE.md`. **Rejected:** GitHub Discussions while outside people are few; questions live in issues.
 
+### A red gate amends its version commit, and machine noise is rerun by the session · `SETTLED` (2026-12-18)
+A red gate's fix amends the version commit without a new yes when the notes stay word for word; changed notes still need the yes, and after three amends without green the session stops and writes to the DM. A failed check is diagnosed first: a machine case ("could not start the app", a build step cut by the limit, no machine after about 15 minutes queued) is rerun by the session unasked, anything else is code until the log proves otherwise. This narrows the rerun-on-ask rule below. Why CI took this shape: `testing-and-the-rig.md`, "CI checks only what kills every user".
+
 ### The DM's order outranks the rules · `SETTLED` (2026-12-13)
 The rules in the process files and `CLAUDE.md` bind what Claude does on its own initiative. An order they forbid is carried out, and if it breaks something Claude names the cost in one line. About one DM message in five had been refused by a hook or the auto-mode classifier, often a direct order (a push, a CI rerun, a release, moving work between worktrees), and hooks that guessed the DM's consent from its wording needed a new patch for every new phrasing. **Rejected:** more consent-guessing in hooks.
 
@@ -28,6 +31,7 @@ The rules in the process files and `CLAUDE.md` bind what Claude does on its own 
 A session's run folder (`.harness/runs/<id>`: notes, gate stamp, last DM message) sits in the root of the worktree the session works in, not the main checkout, because Claude Desktop refuses a worktree session's write into the main checkout. `shipRules.sessionCheckout` replaced `mainCheckout`. Specs live outside the checkout, in `specsDir` of `.claude/harness.json`, so every worktree reads and writes the same specs and one session can write a spec another builds from.
 
 ### A failed job reruns when the DM asks after its diagnosis · `SETTLED` (2026-12-12, 6.5.2; narrows "a red job that ran is never rerun"; the guard hook it describes was deleted, see "The DM's order outranks the rules")
+**Narrowed 2026-12-18** by "A red gate amends its version commit, and machine noise is rerun by the session" (below).
 **Narrowed 2026-12-13** by "A rig leg cancelled at its limit with no failed check reruns once, unasked" (`testing-and-the-rig.md`).
 6.5.2's Windows gate was cancelled at its 17-minute limit with every check passing. Run side by side, 6.5.0 and 6.5.2
 passed the same blockers in 11.5 and 10 minutes: the release had landed on a slow runner, as 6.5.1 nearly had. The DM

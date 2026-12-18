@@ -6,7 +6,7 @@
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
 const path = require('path');
-const { macVerdict, unstartedMac } = require('../../tools/check-gate-jobs.js');
+const { state } = require('../../tools/ci-jobs.js');
 
 const norm = (p) => String(p).replace(/\\/g, '/');
 
@@ -44,11 +44,14 @@ function sessionCheckout(cwd) {
 const runDir = (root, id) => path.join(root, '.harness', 'runs', String(id || 'local').replace(/[^\w-]/g, ''));
 
 // The DM's yes: notes that passed the checker unchanged, then a message of theirs after that.
-// An amend touching nothing that ships carries a fix, not new news, so it needs no yes. `geronimo` is the DM's
-// code word, recorded by the plugin's hook as `geronimo` in the run folder: every release of that session ships unasked.
-function yesCheck({ stamp, currentHash, lastUserMs, amend, paths, isPackaged, geronimo }) {
+// An amend touching nothing that ships carries a fix, not new news, so it needs no yes. Nor does an amend that keeps
+// the pushed version's notes word for word: the DM's yes covered that version, and a red gate's fix is amended under
+// it (the DM's order, 2026-12-18). `geronimo` is the DM's code word, recorded by the plugin's hook as `geronimo` in
+// the run folder: every release of that session ships unasked.
+function yesCheck({ stamp, currentHash, lastUserMs, amend, paths, isPackaged, geronimo, pushedHash }) {
   if (geronimo) return null;
   if (amend && paths.length && !paths.some((p) => isPackaged(norm(p)))) return null;
+  if (amend && pushedHash && pushedHash === currentHash) return null;
   const how = 'Show the notes to the DM and wait for their yes in a new message, then run ship.js again.';
   if (!stamp || !stamp.time) return 'the notes have not passed check-notes.js in this session. Run it first. ' + how;
   if (stamp.hash !== currentHash) return 'notes.txt changed after check-notes.js passed it. Run the checker again. ' + how;
@@ -140,22 +143,27 @@ function prStep({ open, ownBranch, branch, title, bodyFile }) {
   return { run: 'gh pr close ' + open.number + ' --comment ' + shq('Superseded by a pull request this session opens, so its CI monitor can be armed.') + ' && ' + create };
 }
 
-// A release ships its Mac files when its Mac installer passed; otherwise "Mac files" (mac-files.yml) adds them later, so
-// a release can be public without them for a while, or for good if that run failed. Report only: the line naming the newest release with no latest-mac.yml and why, or null.
-// `runs` is release.yml's run list, newest first; the run is matched by its title, the release commit's
-// "<version> - " subject, never by being newest. `jobsOf(run)` lists that run's jobs.
+// A release's Mac joins it after Windows and Linux, or the release goes without it. Report only: the line naming the
+// newest release with no latest-mac.yml and why, or null. `runs` is release.yml's run list, newest first; the run is
+// matched by its title, the release commit's "<version> - " subject, never by being newest. `jobsOf(run)` lists that
+// run's jobs from the REST API, which carries the runner name.
 function macReport({ release, runs, jobsOf }) {
   if (!release || !release.tagName) return null;
   if ((release.assets || []).some((a) => a.name === 'latest-mac.yml')) return null;
   const tag = release.tagName;
   const run = (runs || []).find((r) => (r.displayTitle || '').startsWith(tag.replace(/^v/, '') + ' - '));
-  const jobs = run ? jobsOf(run) : [];
-  const v = macVerdict(jobs, unstartedMac(jobs));
+  const mac = run ? (jobsOf(run) || []).find((j) => j.name === 'Mac') : null;
+  const s = state(mac);
   const how = !run ? 'no release run was found for it'
-    : v.mac === 'none' ? 'its release run has no Mac leg: ' + run.url
-      : v.mac === 'failed' ? v.notes.filter((n) => n.startsWith('Gate / Build installer (Mac) ')).join(' ') + ' ' + run.url
-        : 'GitHub gave its Mac installer no machine in time: ' + run.url;
+    : s === 'absent' ? 'its release run has no Mac job: ' + run.url
+      : s === 'red' ? 'its Mac job failed: ' + run.url
+        : s === 'running' ? 'its Mac job is still running: ' + run.url
+          : 'GitHub gave its Mac job no machine: ' + run.url;
   return tag + ' has no Mac installer (no latest-mac.yml); ' + how;
 }
 
-module.exports = { macReport, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, sessionCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };
+// Releases another session left waiting only for their Mac: the tag exists, so Windows and Linux are out, and the
+// branch is still on origin, so main has not moved. ship.js finishes them without Mac instead of waiting for hours.
+const macPending = (busy, tagged) => busy.filter((b) => /^release\/\d+\.\d+\.\d+$/.test(b) && tagged(b.slice('release/'.length)));
+
+module.exports = { macReport, macPending, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, sessionCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };

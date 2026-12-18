@@ -134,9 +134,21 @@ function inFlight() {
     .map((l) => l.split(/\s+/)[1].replace('refs/heads/', '')).filter((b) => b !== own);
 }
 
+// ⚠ A RELEASE WAITING ONLY FOR ITS MAC never holds this one: Windows and Linux are out, and the Mac would make this
+// release wait for hours. It is finished without Mac ("Finish a release without Mac"), and this release brings the
+// Mac its changes.
+function finishMacPending(busy) {
+  const tagged = (v) => git(['ls-remote', '--tags', 'origin', `refs/tags/v${v}`]) !== '';
+  for (const b of rules.macPending(busy, tagged)) {
+    gh(['workflow', 'run', 'finish-without-mac.yml', '--ref', 'main', '-f', 'version=' + b.slice('release/'.length)]);
+    console.log(`${b} waited only for its Mac: started "Finish a release without Mac" for it`);
+  }
+}
+
 function stageBase(opts, notes) {
   const busy = inFlight();
   if (busy.length) {
+    finishMacPending(busy);
     const refs = busy.map((b) => 'refs/heads/' + b).join(' ');
     throw new Error(`WAIT: ${busy.join(', ')} is in CI and moves main when it lands. Wait for it with the Monitor tool, then run ship.js again:\n  until [ -z "$(git ls-remote --heads origin ${refs})" ]; do sleep 30; done`);
   }
@@ -203,12 +215,12 @@ function stageLint() {
   return 'pass';
 }
 
-// Reports and never blocks: a release whose Mac legs got no machine is public without the Mac files.
+// Reports and never blocks: a release whose Mac got no machine or failed is public without the Mac files.
 function stageMac() {
   try {
     const release = JSON.parse(gh(['release', 'view', '--json', 'tagName,assets']));
     const runs = JSON.parse(gh(['run', 'list', '--workflow', 'release.yml', '--limit', '50', '--json', 'databaseId,displayTitle,url']) || '[]');
-    const jobsOf = (run) => JSON.parse(gh(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs || [];
+    const jobsOf = (run) => JSON.parse(gh(['api', `repos/{owner}/{repo}/actions/runs/${run.databaseId}/jobs?per_page=100`])).jobs || [];
     const line = rules.macReport({ release, runs, jobsOf });
     return line ? 'NAME TO THE DM: ' + line : 'the newest release carries its Mac installer';
   } catch (e) {
@@ -285,7 +297,9 @@ function stageYes({ branch, paths, amend }, notes) {
   try { stamp = JSON.parse(readText(STAMP)); } catch { /* never passed */ }
   const last = Date.parse(readText(path.join(RUN, 'last-user-message')).trim());
   const geronimo = fs.existsSync(path.join(RUN, 'geronimo'));
-  return must(rules.yesCheck({ stamp, currentHash: rules.notesHash(readText(NOTES)), lastUserMs: last, amend, paths, isPackaged, geronimo }),
+  let pushedHash = null;
+  try { const remote = amend && remoteSha(branch); if (remote) pushedHash = rules.notesHash(git(['log', '-1', '--format=%B', remote])); } catch { /* not pushed, or not here */ }
+  return must(rules.yesCheck({ stamp, currentHash: rules.notesHash(readText(NOTES)), lastUserMs: last, amend, paths, isPackaged, geronimo, pushedHash }),
     geronimo ? 'Geronimo - no yes needed this session' : 'the DM said yes after the notes passed');
 }
 

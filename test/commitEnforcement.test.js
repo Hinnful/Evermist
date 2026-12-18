@@ -41,9 +41,16 @@ describe('ship.js yes check', () => {
     assert.match(rules.yesCheck({ ...base, stamp: null }), /have not passed/);
   });
 
-  it('lets an amend of files that do not ship through without a new yes, and no other amend', () => {
+  it('lets an amend of files that do not ship through without a new yes', () => {
     assert.equal(rules.yesCheck({ ...base, amend: true, lastUserMs: 0, isPackaged: () => false }), null);
     assert.match(rules.yesCheck({ ...base, amend: true, lastUserMs: 0 }), /has not sent a message/);
+  });
+
+  it('lets a red gate\'s fix amend the pushed version under its yes, unless the notes changed', () => {
+    const pushedHash = hash;
+    assert.equal(rules.yesCheck({ ...base, stamp: null, amend: true, lastUserMs: 0, pushedHash }), null);
+    assert.match(rules.yesCheck({ ...base, amend: true, lastUserMs: 0, pushedHash, currentHash: rules.notesHash('New\n\n* text') }), /changed after|has not sent/);
+    assert.match(rules.yesCheck({ ...base, stamp: null, amend: false, lastUserMs: 0, pushedHash }), /have not passed/);
   });
 
   it('ships every release and every amend unasked once the session holds the Geronimo mark', () => {
@@ -130,9 +137,10 @@ describe('ship.js Mac installer report', () => {
     { databaseId: 2, displayTitle: '6.3.0 - Newer things', url: 'https://x/runs/2' },
     { databaseId: 1, displayTitle: '6.2.0 - Older things', url: 'https://x/runs/1' },
   ];
-  const leg = (status, conclusion, runner) => [{ name: 'Publish the release', status: 'completed', conclusion: 'success' },
-    { name: 'Gate / Build installer (Mac)', status, conclusion, runner_name: runner, steps: runner ? [{ name: 'x' }] : [] }];
-  const jobs = { 2: leg('queued', null, null), 1: leg('completed', 'failure', 'r') };
+  const mac = (conclusion, runner, mins) => [{ name: 'Publish (Windows, Linux)', status: 'completed', conclusion: 'success' },
+    { name: 'Mac', status: 'completed', conclusion, runner_name: runner, started_at: '2026-12-18T10:00:00Z',
+      completed_at: new Date(Date.parse('2026-12-18T10:00:00Z') + mins * 60000).toISOString(), steps: [] }];
+  const jobs = { 2: mac('cancelled', '', 15), 1: mac('failure', 'r', 6) };
   const jobsOf = (run) => jobs[run.databaseId];
   it('says nothing when the newest release carries latest-mac.yml', () => {
     assert.equal(rules.macReport({ release: { tagName: 'v6.3.0', assets: [...win, { name: 'latest-mac.yml' }] }, runs, jobsOf }), null);
@@ -140,11 +148,15 @@ describe('ship.js Mac installer report', () => {
   it('names the release and why, from its own run, never the newest', () => {
     const line = rules.macReport({ release: { tagName: 'v6.3.0', assets: win }, runs, jobsOf });
     assert.match(line, /v6\.3\.0/);
-    assert.match(line, /no machine in time: https:\/\/x\/runs\/2/);
-    assert.match(rules.macReport({ release: { tagName: 'v6.2.0', assets: win }, runs, jobsOf }), /Gate \/ Build installer \(Mac\) ended failure\. https:\/\/x\/runs\/1/);
+    assert.match(line, /no machine: https:\/\/x\/runs\/2/);
+    assert.match(rules.macReport({ release: { tagName: 'v6.2.0', assets: win }, runs, jobsOf }), /Mac job failed: https:\/\/x\/runs\/1/);
   });
   it('says so when no release run is found', () => {
     assert.match(rules.macReport({ release: { tagName: 'v6.4.0', assets: win }, runs, jobsOf }), /no release run was found/);
+  });
+  it('picks out the releases that wait only for their Mac', () => {
+    const tagged = (v) => v === '6.3.0';
+    assert.deepEqual(rules.macPending(['release/6.3.0', 'release/6.4.0', 'change/docs'], tagged), ['release/6.3.0']);
   });
 });
 

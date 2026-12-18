@@ -1199,10 +1199,10 @@ function armWatchdog(scenarioCount) {
   return ms;
 }
 
-// ⚠ A BUDGET, unlike the watchdog: `--budget N` (rig.yml, per platform) fails the run once its first pass has
+// ⚠ A BUDGET, unlike the watchdog: `--budget N` (release.yml's platform jobs) fails the run once its first pass has
 // taken N minutes. A scenario's rerun is not counted; it has its own allowance in the job's limit, outside the
-// release run's 15 minutes (test/ciTimeLimits.test.js). The message never says "could not start the app", so
-// rig.yml does not rerun the set for it.
+// release run's usual minutes (test/ciTimeLimits.test.js). The message never says "could not start the app", so
+// release.yml does not rerun the set for it.
 function armFirstPass(minutes) {
   const pass = { scenario: '', rerunMs: 0, rerunFrom: 0 };
   if (!minutes) return pass;

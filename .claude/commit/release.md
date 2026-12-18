@@ -2,12 +2,12 @@
 
 The `release.guide` of `.claude/harness.json`: the harness plugin's `/release` reads each section at its step, and
 a section here wins where it differs. **`/release` pushes the change; a version bump makes that push a release**:
-`.github/workflows/release.yml` fires on a push to `release/**` or `change/**`, and when `package.json` holds a
-version with no tag it runs the unit tests, lint and the size guards, builds the Windows, Mac and Linux installers,
-proves their updates and runs the rig's blocker set against the packaged app. Every one of those blocks. It then
-fast-forwards `main`, tags and publishes, and **the commit message becomes the release notes verbatim**. Nothing
-public exists until the gate is green. A Mac leg GitHub gives no machine is skipped, and the release
-goes out without the Mac files; `ship.js` names the newest release when it still lacks one. The components page runs only here. How the pipeline runs: `docs/architecture/releases.md`.
+`.github/workflows/release.yml` fires on a push to `release/**` or `change/**`. When `package.json` holds a version
+with no tag, it runs the unit tests, lint and the size guards, and on Windows, Linux and Mac one machine each builds
+the installer, opens the packaged app and walks its update back and forward. Windows and Linux go public together
+first; the Mac joins the same release later, or the release goes without it. `main` moves last, once the Mac is
+settled, and **the commit message becomes the release notes verbatim**. Nothing public exists until Windows and Linux
+are green. The rig's blocker set runs only in the local gate. How the pipeline runs: `docs/architecture/releases.md`.
 
 The gate is `node .claude/commit/gateStamp.js` (`release.gate`): unit tests, lint, the size guards, the components
 page through `board-check`, and the rig's blocker set at low priority, about four minutes. A clean run stamps the
@@ -41,7 +41,8 @@ map, road and fight names in it. CI runs the same checker on the commit before a
   `--slug <name>` for a `change/**` push, and `--no-backlog` when a change that bumps nothing leaves the backlog
   untouched (the plugin asks for `docs/BACKLOG.md` on every push).
 - **While another release or change is in CI, `ship.js` stops with `WAIT`** and prints a wait loop: run it with the
-  Monitor tool, then run `/release`'s tail again. It then moves this work onto the new main, replays the bump on
+  Monitor tool, then run `/release`'s tail again. A release that waits only for its Mac does not hold this one:
+  `ship.js` starts "Finish a release without Mac" for it first. It then moves this work onto the new main, replays the bump on
   main's version and renumbers the Summary. The yes stands, since it covers the text; say the new number in the
   report. A conflict stops it with the files named.
 - **`ship.js` updates Electron** to the newest the `package.json` range allows on a release, checks the branch, the
@@ -50,8 +51,8 @@ map, road and fight names in it. CI runs the same checker on the commit before a
 - **When another session opened the branch's pull request**, the line `ship.js` prints closes that one first: the
   app arms the CI monitor only for a pull request it watched this session open.
 - **Never merge the pull request, and never tag or publish by hand.** The `land` job
-  fast-forwards `main` once the gate is green and the pull request closes as merged; `cleanup` then deletes the
-  branch. A merge, rebase or squash would put a tree on `main` that no gate drove.
+  fast-forwards `main` at the end of the run, once the Mac is settled, and the pull request closes as merged; `cleanup`
+  then deletes the branch. A merge, rebase or squash would put a tree on `main` that no gate drove.
 
 ## After the push
 
@@ -60,31 +61,38 @@ the link. CI writes the in-app What's new list when it builds, so nothing is ame
 
 ## On red
 
-- **Nothing public happened.** No tag, no release page, users untouched on the last release.
+"Sum up" goes red whenever there is something to do, and the CI monitor wakes the session. Run
+`node tools/ci-jobs.js next <run id>`; it reads the run's jobs and prints one of these, and the session acts on it
+unasked:
+
+- **`rerun`**: a platform job got no machine, or was cancelled at its limit outside the update proof. Run
+  `gh run rerun <run id> --failed`. Windows and Linux get three attempts, the Mac ten.
+- **`fix`**: a check failed on a machine. Read the log first. "Could not start the app" or a build step cut by the
+  limit is the machine: rerun. Anything else is the app or the pipeline until the log proves otherwise: a rerun hides
+  a red, and one called flaky once shipped an autosave bug.
+- **`finish-without-mac`**: the Mac got no machine ten times. Run
+  `gh workflow run finish-without-mac.yml --ref main -f version=<version>`: main moves, the release page says it has
+  no Mac version, the branch goes. The next release brings the Mac its changes.
+- **`mac-failed`**: the Mac failed after Windows and Linux went out. main already moved and the page says the release
+  has no Mac version. The tag is public, so nothing is amended: fix the Mac on the next ordinary release and tell the
+  DM what failed.
+- **`stop`**: three attempts used, or the run was cancelled. Tell the DM what stopped and why.
+- **`done`**: report the release.
+
+A session that comes back to an unfinished push (the SessionStart hook names it) runs `next` first.
+
+### Fixing
+
+- **Nothing public happened while Windows or Linux are red.** No tag, no release page, users untouched.
 - **THE VERSION DOES NOT MOVE.** Nothing published under it, so the number is unused.
-- **The rig reruns once on its own**, and only when the app never started. Any other rig failure is a red, and
-  Linux blocks like Windows.
-- **A run that stops for any reason ends with `land` red**, so the CI monitor wakes the session. A run whose only
-  red jobs never got a machine is rerun with `gh run rerun --failed`, at most twice; `land`, red behind them, does
-  not count as a job that ran.
-- **A rig leg cancelled at its time limit with no `FAILED` line in its log is rerun once, unasked**, with
-  `gh run rerun --failed`: every check that ran passed and the runner was slow. A second such cancel is a red like any other.
-- **Any other job that ran and failed is diagnosed first.** When the diagnosis shows the app works and the DM then
-  asks for a rerun, the session reruns it with `gh run rerun --failed`. Unasked, Claude never reruns such a job: a
-  rerun hides a red, and one called flaky once shipped an autosave bug.
 - **Reproduce a geometry or layout failure locally rather than by pushing again.** A runner has a 1024x768 virtual
   display; `npm run rig -- <name> --dm-size 1008x681 --player-size 1024x768` reproduces it here in half a minute.
-- **The fix amends the version commit, never lands on top: one version is one commit.** Evermist uses `--amend` in
-  place of the plugin's `--fix`. `ship.js` clears `notes.txt` once it has pushed, so write it from
-  `git log -1 --format=%B` first, then run `/release`'s tail with `--amend -- <paths>`; the plugin hands it to
-  `ship.js` unchanged. It folds the paths into the commit, takes the message from `notes.txt`, and force-pushes the
-  branch with a lease on the SHA it last saw. An amend that edits a test or a scenario needs its line in
-  `disclosure.txt`, or `ship.js` refuses it.
-- **Amend the message only when the fix changed what users get**: edit `notes.txt` before the run. A rig or CI fix
-  changes nothing users see.
+- **The fix amends the version commit, never lands on top: one version is one commit.** Run the local gate, then
+  write `notes.txt` from `git log -1 --format=%B` and run `/release`'s tail with `--amend -- <paths>`; the plugin hands
+  it to `ship.js` unchanged. It folds the paths into the commit and force-pushes with a lease on the SHA it last saw.
+  An amend that edits a test or a scenario needs its line in `disclosure.txt`, or `ship.js` refuses it.
+- **An amend that keeps the notes word for word needs no new yes** (the DM's order, 2026-12-18): the yes covered the
+  version. An amend that changes the notes goes back through the DM's yes, unless the session holds «Джеронимо».
+- **Three amends without green, and the session stops** and writes to the DM what failed each time.
 - **Force-pushing rewrites a commit other branches may sit on.** Check `git branch --contains HEAD` first, and say
   which branches need a rebase.
-- **Who says yes depends on what the fix touches.** A fix outside `build.files` (a scenario, a workflow, a guard)
-  changes nothing users get: prove it at the runner's window size and push it back with `--amend`. A fix to a real
-  app bug changes what installs, so it goes back through the notes and the DM's yes, unless the session holds
-  «Джеронимо»: then every fix ships unasked, notes edits included.

@@ -48,10 +48,9 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **`/release` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
   lint, size guards, and, when the change touches the app, the rig or the components page, the components page and the
   blocker set at low priority, about four minutes); `ship.js` refuses a release whose app files changed since the last
-  clean run. **No check runs that the change cannot break.** CI runs the same set but the components page, on the
-  packaged app, on Windows and Linux.
-- **A new blocker check joins the set only after three green runs in a row on `platformrig/<slug>`**, each on fresh
-  runners. A check that fails while the app works is rewritten before it blocks a release.
+  clean run. **No check runs that the change cannot break.** **The blocker set runs only here.** CI checks what only
+  the packaged app shows: on Windows, Linux and Mac it opens the installed app and walks its update back and forward.
+- **A check that fails while the app works is rewritten before it blocks a release.**
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
   (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
   `board-check`, locally only. Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped

@@ -3,7 +3,7 @@
 
 /*
  * The Linux AppImage's first launch on a stock Ubuntu: no kernel setting changed and no FUSE library
- * added, which is what a DM who downloads it has. update-proofs.yml runs it before the steps that
+ * added, which is what a DM who downloads it has. release.yml's Linux job runs it before the steps that
  * change both for the rest of the job.
  *
  *   node tools/linux-first-launch.js <dir holding the built AppImage>

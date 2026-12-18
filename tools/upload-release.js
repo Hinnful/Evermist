@@ -2,8 +2,8 @@
 'use strict';
 
 /*
- * Puts a folder's files on a GitHub release, then checks every one arrived whole. release.yml's publish and
- * mac-files.yml both upload through it.
+ * Puts a folder's files on a GitHub release, then checks every one arrived whole. release.yml's two publish jobs
+ * upload through it.
  *
  *   node tools/upload-release.js <tag> <folder>            upload, one file at a time
  *   node tools/upload-release.js --verify <tag> <folder>   every file is on the release at its local size
@@ -18,7 +18,9 @@ const fs = require('fs');
 const path = require('path');
 
 const sleep = (s) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, s * 1000);
-const files = (dir) => fs.readdirSync(dir).map((f) => path.join(dir, f)).filter((f) => fs.statSync(f).isFile());
+// ⚠ THE UPDATE POINTERS GO LAST: a public release's latest*.yml sends installed copies to files that must already be there.
+const files = (dir) => fs.readdirSync(dir).map((f) => path.join(dir, f)).filter((f) => fs.statSync(f).isFile())
+  .sort((a, b) => /^latest.*\.yml$/.test(path.basename(a)) - /^latest.*\.yml$/.test(path.basename(b)));
 
 function upload(tag, dir) {
   for (const f of files(dir)) {

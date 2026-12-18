@@ -1,101 +1,84 @@
 name: Build & Release
 
-# Fires on a push to a staging branch, NEVER on main. The land job is the only thing that writes
-# to main, and it only runs once the gate is green, so a failed change never reaches main at all.
-# Releases only when package.json carries a version that has no tag yet, so a docs or tooling
-# change lands without building or publishing anything.
+# Fires on a push to a staging branch, NEVER on main. land is the only job that writes to main, so a change that
+# failed never reaches it. Releases only when package.json carries a version with no tag yet; a docs or tooling
+# change lands without building or publishing. A push to platformrig/** runs the three platform jobs and stops.
 #
-# ⚠ NOTHING PUBLIC EXISTS UNTIL THE GATE IS GREEN. The tag is created by the publish job at the
-# end, not by a person up front, so a red gate leaves no tag, no release page and no installers -
-# users stay on the last release and never see that anything happened.
+# CI checks only what kills the app for every user: on each platform one machine builds the installer, opens the
+# packaged app and walks its update back and forward. The rig's blocker set runs in the local gate before the push.
 #
-# ⚠ MAIN IS PROTECTED and requires this workflow's `verify` job's check, shown as "Unit tests and lint",
-# so a commit it never ran on cannot be pushed to main by anyone. The branch is the only way in. /release carries the steps.
-#
-# Rollback is not a revert: delete the release and its tag, and `allowDowngrade` in
-# electron/updates.js walks installed copies back through their own Restart button.
-# See docs/PRODUCT.md.
+# ⚠ NOTHING PUBLIC EXISTS UNTIL WINDOWS AND LINUX ARE GREEN. Publish (Windows, Linux) creates the tag and the
+# release; the Mac joins it later through Publish (Mac), or the release goes without it.
+# ⚠ MAIN MOVES AT THE END, once the Mac is settled, so the pull request stays open and the app's CI monitor (which
+# watches an open pull request only) wakes the session for every Mac that GitHub gave no machine. "Sum up" goes red
+# whenever the session has something to do. docs/architecture/releases.md has the whole path.
+# ⚠ MAIN IS PROTECTED and requires `verify`'s check, "Unit tests and lint". Rename it and the rule must change too.
 on:
   push:
     branches:
-      - 'release/**'   # a version bump: gate, land, publish
-      - 'change/**'    # docs, tests, tooling: land only
+      - 'release/**'      # a version bump: platforms, publish, land
+      - 'change/**'       # docs, tests, tooling: land only, platforms when CI itself changed
+      - 'platformrig/**'  # a probe of the platform jobs: never publishes, never lands
 
-# Read-only by default: verify and the gate run every dependency's install script. Only the jobs
-# that push or publish get write, each in its own block.
+# Read-only by default: every job runs dependency install scripts. Jobs that push or publish get write.
 permissions:
   contents: read
-  actions: read   # the gate's Mac legs and land read this run's job list
+  actions: read   # land and Sum up read this run's job list
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  # Cheap and first: is there anything to release at all?
   decide:
     name: Check version, branch and notes
     runs-on: ubuntu-latest
-    timeout-minutes: 1
-    permissions:
-      contents: read
+    timeout-minutes: 2
     outputs:
       version: ${{ steps.check.outputs.version }}
       release: ${{ steps.check.outputs.release }}
-      rig: ${{ steps.rig.outputs.rig }}
-      site: ${{ steps.site.outputs.site }}
+      platforms: ${{ steps.paths.outputs.platforms }}
+      site: ${{ steps.paths.outputs.site }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          fetch-depth: 0   # the tag list is how "already released" is decided
+          fetch-depth: 0   # the tag list decides "already released"; the diff needs main's history
 
       - name: Does this commit ship a new version?
         id: check
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           V=$(node -p "require('./package.json').version")
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          if git rev-parse "v$V" >/dev/null 2>&1; then
+          if [[ "$BRANCH" == platformrig/* ]] || git rev-parse "v$V" >/dev/null 2>&1; then
             echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "v$V is already tagged, so this commit ships nothing. Stopping."
+            echo "v$V ships nothing from this push."
           else
             echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "v$V has no tag yet. Gating it."
+            echo "v$V has no tag yet. Releasing it."
           fi
 
-      # ⚠ A RIG CHANGE MUST MEET THE RIG. tools/ is outside build.files, so a rig change ships
-      # nothing and takes no version bump — which used to mean the gate was skipped and the rig
-      # landed on main without CI ever running it. The one change nobody could check was the
-      # one that checks everything else.
-      - name: Did this change touch the rig?
-        id: rig
+      # ⚠ NO --depth: the checkout above is full, and a shallow fetch would make the three-dot diff fail quietly.
+      - name: Which jobs does this change need?
+        id: paths
+        env:
+          BRANCH: ${{ github.ref_name }}
+          RELEASE: ${{ steps.check.outputs.release }}
         run: |
-          # ⚠ NO --depth HERE. The checkout above is fetch-depth: 0, so origin/main and the
-          # merge base are already present; a shallow fetch would truncate main to its tip and
-          # make the three-dot diff fail with "no merge base" whenever main has moved on since
-          # the branch was cut. That failure is swallowed by the `if`, so the step would answer
-          # "the rig did not change" and skip the gate on the one change that needs it.
-          if git diff --name-only origin/main...HEAD | grep -q '^tools/rig/'; then
-            echo "rig=true" >> "$GITHUB_OUTPUT"
-            echo "tools/rig/ changed. Gating it whether or not anything ships."
-          else
-            echo "rig=false" >> "$GITHUB_OUTPUT"
-          fi
+          if [ "$RELEASE" = true ] || [[ "$BRANCH" == platformrig/* ]]; then P=true; else P=$(node tools/ci-jobs.js platforms origin/main); fi
+          echo "platforms=$P" >> "$GITHUB_OUTPUT"
+          if git diff --name-only origin/main...HEAD | grep -q '^site/'; then S=true; else S=false; fi
+          echo "site=$S" >> "$GITHUB_OUTPUT"
+          echo "platform jobs: $P, home page: $S"
 
-      # The home page in site/ is a built static page; a change to it goes live once main has landed.
-      - name: Did this change touch the home page?
-        id: site
-        run: |
-          if git diff --name-only origin/main...HEAD | grep -q '^site/'; then
-            echo "site=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "site=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # The branch, the bump and the files touched must agree before anything is built. The rules
-      # live in CLAUDE.md, "Distribution and releases".
       - name: Do the branch, the version and the files agree?
+        if: ${{ !startsWith(github.ref_name, 'platformrig/') }}
         env:
           BRANCH: ${{ github.ref_name }}
         run: node tools/check-release.js "$BRANCH"
 
-      # The same mechanical rules /release checks, once more on the words that will be published.
       - name: Do the release notes pass their checker?
         if: steps.check.outputs.release == 'true'
         run: |
@@ -104,11 +87,11 @@ jobs:
           git log -1 --pretty=%B "$SHA" > "$RUNNER_TEMP/notes.txt"
           node .claude/commit/check-notes.js "$RUNNER_TEMP/notes.txt"
 
-  # Unit tests before anything is built, on one runner.
-  # ⚠ RUNS ON EVERY CHANGE, bump or not. It is the status check main is protected by, so a commit
-  # it never reported on cannot be landed - by the pipeline or by anyone.
-  # ⚠ THE PROTECTION RULE CARRIES THIS EXACT NAME. Rename it here and the rule must change with it, or
-  # main waits forever for a check that no longer exists.
+      # The ratchet guards over the whole tree: the hooks meet only edits made in a Claude session.
+      - name: Size guards
+        run: node tools/check-guards.js
+
+  # ⚠ RUNS ON EVERY PUSH and carries the exact name branch protection requires.
   verify:
     name: Unit tests and lint
     needs: decide
@@ -125,213 +108,183 @@ jobs:
           cache: npm
       - run: npm ci
         env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: 1   # skipped here only; the build jobs need the binary
-      # ⚠ Written before the suite, which checks it opens with package.json's version.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
       - run: node tools/build-changelog.js
       - run: npm test
       - run: npm run lint
 
-  # The ratchet guards over the whole tree. The hooks only meet an edit made in a Claude session,
-  # so this is what catches the rest.
-  guards:
-    name: Size guards
+  # THE PLATFORM JOBS: one machine each, the same steps (the YAML anchor below), told apart by env. Never a matrix:
+  # `needs` folds a matrix into one result, and Publish (Windows, Linux) must not wait for the Mac.
+  # USUAL_MINUTES is a clean run on a usual runner (probe run 50353732242); test/ciTimeLimits.test.js holds the limits.
+  windows:
+    name: Windows
     needs: decide
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
+    if: needs.decide.outputs.platforms == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20   # the DM's limit: twice a usual run
+    env:
+      USUAL_MINUTES: 10
+      FLAG: --win
+      META: dist/latest.yml
+      DIST: dist-windows
+      EXE: dist/win-unpacked/Evermist.exe
+      NEW: --win nsis
+      OLD: --win nsis
+      PROOF: tools/win-update-proof.js
+    steps: &platform
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0   # the What's new list is read off the release commits and tags
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node tools/check-guards.js
-
-  # THE GATE, in two called workflows that both display as "Gate": the Windows and Linux installers (gate.yml)
-  # and the rig (rig.yml). GitHub shows a called job as "<this name> / <its name>", so the rig's legs read
-  # "Gate / Windows · 1 of 2", "Gate / Windows · 2 of 2" and "Gate / Linux". The Mac legs run in calls of their own
-  # (`gate-mac` and the like, below). The run page lists jobs in the order of this file: each Mac call sits right after
-  # its Windows and Linux call, so the page reads three installers, four rig legs, three update proofs.
-  gate:
-    name: Gate
-    needs: decide
-    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
-    uses: ./.github/workflows/gate.yml
-    secrets: inherit
-
-  # THE MAC LEGS (this one, gate-rig-mac and update-mac): the installer, the rig and the update proof, the same
-  # workflows with `mac: true`, shown as "Gate / Build installer (Mac)", "Gate / Mac" and "Prove updates / Mac". Nothing `needs` them, so a leg GitHub
-  # gives no machine holds nothing, and no Mac leg ever stops the release: land waits only for an installer that
-  # started (its "Wait for the Mac legs" step), and the Mac files ship when it passed. Otherwise publish starts the
-  # "Mac files" workflow (mac-files.yml). The run stays in progress while a skipped leg waits; when it starts late,
-  # it sees the release went on and ends green at once.
-  gate-mac:
-    name: Gate
-    needs: decide
-    if: needs.decide.outputs.release == 'true'
-    uses: ./.github/workflows/gate.yml
-    with:
-      mac: true
-    secrets: inherit
-
-  # The rig's blocker set against the packaged app: Windows the full set, Linux launch only.
-  gate-rig:
-    name: Gate
-    needs: decide
-    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
-    uses: ./.github/workflows/rig.yml
-    secrets: inherit
-
-  gate-rig-mac:
-    name: Gate
-    needs: decide
-    if: needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true'
-    uses: ./.github/workflows/rig.yml
-    with:
-      mac: true
-    secrets: inherit
-
-  # Windows and Linux walk back and forward through their own update path, which the rig never touches.
-  update:
-    name: Prove updates
-    needs: decide
-    if: needs.decide.outputs.release == 'true'
-    uses: ./.github/workflows/update-proofs.yml
-
-  update-mac:
-    name: Prove updates
-    needs: decide
-    if: needs.decide.outputs.release == 'true'
-    uses: ./.github/workflows/update-proofs.yml
-    with:
-      mac: true
-
-  # THE ONLY THING THAT WRITES TO MAIN, and it runs after the gate rather than before it. A change
-  # that fails never reaches main, so main holds nothing but commits that passed.
-  # ⚠ FAST-FORWARD, never a merge, rebase or squash. Those all mint a new commit, and main would
-  # then carry a tree no gate ever drove. The commit main gets is the commit the gate proved.
-  #
-  # ⚠ WINDOWS AND LINUX ALWAYS BLOCK. `gate-rig` holds the rig on both and `gate` both installer builds; a leg
-  # that did not pass, for any reason, stops everything below. A Mac leg never blocks, red or never started.
-  land:
-    name: Move main to this commit
-    needs: [decide, verify, guards, gate, gate-rig, update]
-    # ⚠ RUNS ON EVERY RESULT, AND GOES RED WHEN MAIN STAYS PUT. A job that is cancelled or skipped is
-    # neither red nor green, and the pull request's watcher wakes only on red: a leg that never got a
-    # runner left a release stuck with nobody told, and so did a decide that GitHub cancelled after its steps
-    # passed. The checks below decide, before the push.
-    if: always()
-    # One landing at a time, or two runs race to fast-forward main and the loser fails on a non-ancestor.
-    # ⚠ ON THE JOB, NEVER THE WORKFLOW: a run-wide queue would hold the next release behind a skipped Mac leg
-    # that waits hours for a machine.
-    concurrency:
-      group: land-main
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    # One minute of its own, plus the Mac wait's step limit, which sits outside the run's 15 (ciTimeLimits.test.js).
-    timeout-minutes: 16
-    permissions:
-      contents: write
-      actions: read   # the run's own job list, for the checks below
-    outputs:
-      mac: ${{ steps.mac.outputs.mac }}
-    steps:
-      # ⚠ POSITIVE CHECKS ONLY. A call the run needed must say `success`; `skipped` passes only when
-      # decide said the gate was not needed. Never "not failure and not cancelled" - see the next step.
-      - name: Did every call pass?
+          cache: npm
+      - run: npm ci
+      - name: Write the What's new list
+        run: node tools/build-changelog.js
+      - name: Write the Google client
+        run: node tools/write-google-client.js
         env:
-          DECIDE: ${{ needs.decide.result }}
-          VERIFY: ${{ needs.verify.result }}
-          GUARDS: ${{ needs.guards.result }}
-          GATE: ${{ needs.gate.result }}
-          GATE_RIG: ${{ needs.gate-rig.result }}
-          UPDATE: ${{ needs.update.result }}
-          RELEASE: ${{ needs.decide.outputs.release }}
-          RIG: ${{ needs.decide.outputs.rig }}
-        run: |
-          bad=0
-          pass() {
-            if [ "$2" = success ]; then return 0; fi
-            if [ "$2" = skipped ] && [ "$3" != true ]; then return 0; fi
-            echo "$1 ended $2."; bad=1
-          }
-          pass decide "$DECIDE" true
-          pass verify "$VERIFY" true
-          pass guards "$GUARDS" true
-          GATED=false; if [ "$RELEASE" = true ] || [ "$RIG" = true ]; then GATED=true; fi
-          pass gate "$GATE" "$GATED"
-          pass gate-rig "$GATE_RIG" "$GATED"
-          pass update "$UPDATE" "$RELEASE"
-          if [ "$bad" = 1 ]; then echo "main stays where it is."; exit 1; fi
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
-      - uses: actions/checkout@v5
+      - name: Build the installer
+        run: npx electron-builder $FLAG --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Check the update pointer
+        run: node tools/check-update-metadata.js "$META"
+      - uses: actions/upload-artifact@v6
         with:
-          fetch-depth: 0
+          name: ${{ env.DIST }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/latest*.yml
+            dist/*.blockmap
+          if-no-files-found: error
 
-      # ⚠ THIS STEP'S NAME IS READ BY EVERY MAC LEG: once it starts, a Mac leg that starts is late and ends green.
-      # Windows and Linux are done here. Only the Mac installer is waited for, and only if it started; it never fails
-      # land. `mac` says whether the Mac files ship here: passed, or skipped, failed or none.
-      - name: Wait for the Mac legs that got a machine
-        id: mac
-        timeout-minutes: 15
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
-        run: node tools/check-gate-jobs.js --wait-mac "$JOBS"
-
-      # ⚠ THE RESULTS ABOVE CAN LIE. A called workflow folds its matrix into one result, and a leg
-      # GitHub never started let main move with that leg unrun. Every leg's own conclusion decides.
-      - name: Did every gate leg pass?
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
-          GATE: ${{ needs.decide.outputs.release == 'true' || needs.decide.outputs.rig == 'true' }}
-          RELEASE: ${{ needs.decide.outputs.release }}
+      # ⚠ BEFORE THE NEXT STEP: a DM's stock Ubuntu has neither the kernel setting nor FUSE.
+      - name: Open the AppImage on a stock Ubuntu
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1024x768x24" node tools/linux-first-launch.js dist
+      - name: Let Chromium sandbox itself, and AppImages mount
+        if: runner.os == 'Linux'
         run: |
-          NEED=()
-          if [ "$GATE" = true ]; then NEED+=(--need Gate); fi
-          if [ "$RELEASE" = true ]; then NEED+=(--need "Prove updates"); fi
-          gh api "$JOBS" --paginate --jq '.jobs[]' | node tools/check-gate-jobs.js "${NEED[@]}"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update
+          sudo apt-get install -y libfuse2t64
 
-      # --is-ancestor is what makes this safe: it refuses unless main is already behind this
-      # commit, so the push can never discard work that landed in the meantime.
-      - name: Fast-forward main onto the gated commit
+      # The packaged app, never the loose sources: a file missing from the installer shows only here.
+      - name: Open the app
+        timeout-minutes: 8
         run: |
-          git fetch origin main
-          if ! git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
-            echo "main has moved on since this branch was cut."
-            echo "Rebase the branch onto main and push it again."
-            exit 1
+          set -o pipefail
+          drive() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1024x768x24" "$@"; else "$@"; fi; }
+          if ! drive npm run rig -- launch --exe "$EXE" --budget 3 2>&1 | tee rig-run.log; then
+            if grep -q "could not start the app" rig-run.log; then
+              echo "::warning::the app never started; opening it once more"
+              drive npm run rig -- launch --exe "$EXE" --budget 3
+            else
+              exit 1
+            fi
           fi
-          git push origin "$GITHUB_SHA:refs/heads/main"
-          echo "main is now $GITHUB_SHA"
+      - name: Collect the rig's evidence
+        if: failure()
+        run: |
+          ROOT="$(node -p "require('path').join(require('os').tmpdir(), 'evermist-rig')")"
+          if command -v cygpath >/dev/null; then ROOT="$(cygpath -u "$ROOT")"; fi
+          if [ -d "$ROOT" ]; then
+            cd "$ROOT"
+            find . -type f \( -name '*.log' -o -name '*.png' \) ! -path '*IndexedDB*' ! -path '*Local Storage*' ! -path '*Session Storage*' \
+              -exec sh -c 'mkdir -p "$0/$(dirname "$1")" && cp "$1" "$0/$1"' "$GITHUB_WORKSPACE/rig-evidence" {} \;
+          fi
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: rig-evidence-${{ env.DIST }}-attempt-${{ github.run_attempt }}
+          path: rig-evidence/
+          retention-days: 14
+          if-no-files-found: warn
 
-  # Only reachable with the gate green and main already landed. Creates the tag as a side effect
-  # of creating the release, which is why no tag exists on a failure.
-  publish:
-    name: Publish the release
-    needs: [decide, land]
-    if: needs.decide.outputs.release == 'true'
-    concurrency:
-      group: land-main
-      cancel-in-progress: false
+      # The update proof builds its own two copies against a feed on this machine, so the shipped installer above keeps
+      # GitHub as its feed. ⚠ The step limit turns a hang into a failure here; a job cut at its limit reads as a slow
+      # runner and is rerun, which would hide exactly the bug this step exists to catch.
+      - name: Point the update feed at this machine
+        run: |
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.build.publish=[{provider:'generic',url:'http://127.0.0.1:8765/'}];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"
+      - name: Build this version for the update
+        run: npx electron-builder $NEW --publish never -c.directories.output=dist-new
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Build an older version
+        run: npx electron-builder $OLD --publish never -c.directories.output=dist-old -c.extraMetadata.version=0.0.1
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Update back and forward
+        timeout-minutes: 12
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1024x768x24" node "$PROOF" dist-new dist-old
+          else node "$PROOF" dist-new dist-old; fi
+
+  linux:
+    name: Linux
+    needs: decide
+    if: needs.decide.outputs.platforms == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
+    env:
+      USUAL_MINUTES: 3
+      FLAG: --linux
+      META: dist/latest-linux.yml
+      DIST: dist-linux
+      EXE: dist/linux-unpacked/evermist
+      NEW: --linux AppImage
+      OLD: --linux AppImage
+      PROOF: tools/linux-update-proof.js
+    steps: *platform
+
+  # Nothing waits for the Mac but Publish (Mac) and land: GitHub may give it no machine for hours.
+  mac:
+    name: Mac
+    needs: decide
+    if: needs.decide.outputs.platforms == 'true'
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      USUAL_MINUTES: 8
+      FLAG: --mac
+      META: dist/latest-mac.yml
+      DIST: mac-dist
+      EXE: dist/mac-universal/Evermist.app/Contents/MacOS/Evermist
+      NEW: --mac zip --universal
+      OLD: --mac zip --arm64
+      PROOF: tools/mac-update-proof.js
+    steps: *platform
+
+  # Windows and Linux go public together, before the Mac: a red Windows found later could no longer be amended.
+  publish:
+    name: Publish (Windows, Linux)
+    needs: [decide, verify, windows, linux]
+    if: needs.decide.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      USUAL_MINUTES: 3
+      TAG: v${{ needs.decide.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     permissions:
       contents: write
-      actions: write   # starts the "Mac files" workflow when the Mac installer did not pass here
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-          fetch-depth: 0   # the notes are read off an older commit when a red gate pushed one on top
+          fetch-depth: 0   # the notes may sit on an older commit when a red gate amended one on top
 
-      # ONE VERSION IS ONE COMMIT, and that commit's message IS the release note. /release writes
-      # it under the public-text rules for exactly this reason.
-      # ⚠ Read the notes off the newest commit titled "<version> - ", never off HEAD and never off the
-      # commit that first set the version. A red gate fixed by a commit on top leaves HEAD holding a rig
-      # fix, and a version set early and re-worded later leaves the first commit holding stale notes.
-      # tools/release-notes.js falls back to the commit that set the version.
       - name: Read the notes off the version's release commit
         id: notes
         run: |
@@ -351,13 +304,6 @@ jobs:
           pattern: dist-*
           merge-multiple: true
 
-      # The Mac files go up whenever the Mac installer passed, whatever the Mac rig and update proof did.
-      - uses: actions/download-artifact@v7
-        if: needs.land.outputs.mac == 'passed'
-        with:
-          name: mac-dist
-          path: incoming
-
       - name: What is going up
         run: |
           ls -la incoming
@@ -366,106 +312,159 @@ jobs:
             exit 1
           fi
 
-      # ⚠ softprops, NOT electron-builder --publish: electron-builder only uploads to DRAFT
-      # releases and silently skips otherwise.
-      # ⚠ DRAFT, and carrying no files. The release page and the tag must not exist until every
-      # installer is up; the upload step below fills it and the last step makes it public.
+      # ⚠ A DRAFT WITH NO FILES, and the files one at a time after it: uploads.github.com drops the 100MB+
+      # installers, and a parallel upload loses every file in flight to the first failure.
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
-          tag_name: v${{ needs.decide.outputs.version }}
+          tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.notes.outputs.title }}
           body: ${{ steps.notes.outputs.body }}
           draft: true
           prerelease: false
 
-      # ⚠ ONE FILE AT A TIME, WITH RETRIES; tools/upload-release.js says why. mac-files.yml uploads through it too.
       - name: Upload the files one at a time
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.decide.outputs.version }}
         run: node tools/upload-release.js "$TAG" incoming
-
-      # ⚠ latest*.yml and the blockmaps are what electron-updater reads. Drop one and every
-      # installed copy silently stops finding new versions, rollback included.
       - name: Every file made it up whole
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.decide.outputs.version }}
         run: node tools/upload-release.js --verify "$TAG" incoming
-
-      # The tag is born here, and nothing public existed before this line.
       - name: Make the release public
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.decide.outputs.version }}
         run: gh release edit "$TAG" --draft=false
+      - name: Say the Mac is on its way
+        run: node tools/release-page.js "$TAG" pending
 
-      # ⚠ A RELEASE IS NEVER LEFT WITHOUT ITS MAC FILES. An installer that got no machine or went red here is built
-      # again at the tag by its own run, which adds the Mac files to this release. GITHUB_TOKEN may start a
-      # workflow_dispatch run, and mac-files.yml must already be on main, where land just put this commit.
-      - name: Start the Mac files run
-        if: needs.land.outputs.mac != 'passed'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          V: ${{ needs.decide.outputs.version }}
-        run: gh workflow run mac-files.yml --ref main -f version="$V"
-
-  # The home page goes live from the commit main just landed on, and only then.
-  site:
-    name: Publish the home page
-    needs: [decide, land]
-    # ⚠ !cancelled() FIRST. The implicit success() also needs every job behind land, and the gate jobs
-    # a change skips would skip this one too: the first home page landed and never went live.
-    if: ${{ !cancelled() && needs.land.result == 'success' && needs.decide.outputs.site == 'true' }}
+  publish-mac:
+    name: Publish (Mac)
+    needs: [decide, publish, mac]
+    if: needs.decide.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
+    env:
+      TAG: v${{ needs.decide.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/download-artifact@v7
         with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          name: mac-dist
+          path: incoming
+      - name: What is going up
+        run: |
+          ls -la incoming
+          BAD=$(find incoming -mindepth 1 ! \( -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.blockmap' -o -name 'latest-mac.yml' \) \))
+          if [ -n "$BAD" ]; then echo "::error::not a Mac file: $BAD"; exit 1; fi
+      # upload-release.js sends latest-mac.yml last, so no installed copy is offered a Mac build before its files exist.
+      - name: Upload the files one at a time
+        run: node tools/upload-release.js "$TAG" incoming
+      - name: Every file made it up whole
+        run: node tools/upload-release.js --verify "$TAG" incoming
+      - name: The release's update metadata is intact
+        run: |
+          gh release download "$TAG" --dir published --pattern 'latest*.yml'
+          for Y in published/latest*.yml; do node tools/check-update-metadata.js "$PWD/$Y"; done
+      - name: Take the Mac line off the page
+        run: node tools/release-page.js "$TAG" none
 
-  # The staging branch has done its job once main holds the commit. Deleting it here rather than in
-  # land, because publish checks out the branch ref to read the notes off it.
-  # ⚠ Never delete on a red gate. The fix amends that commit and force-pushes the same branch.
+  # ⚠ RUNS ON EVERY RESULT and decides from the run's own job list (tools/ci-jobs.js), never from `needs`: a job
+  # GitHub never started folds into a result that reads like neither failure nor cancel. It moves main only on the
+  # exact commit every job drove: never a merge, rebase or squash, which would put an untested tree on main.
+  land:
+    name: Move main to this commit
+    needs: [decide, verify, windows, linux, mac, publish, publish-mac]
+    if: ${{ always() && needs.decide.result == 'success' && !startsWith(github.ref_name, 'platformrig/') }}
+    concurrency:
+      group: land-main
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      moved: ${{ steps.push.outputs.moved }}
+    permissions:
+      contents: write
+      actions: write   # starts the home page's own run
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.decide.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: May main move?
+        id: may
+        env:
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          RELEASE: ${{ needs.decide.outputs.release }}
+        run: gh api "$JOBS" --paginate --jq '.jobs[]' | node tools/ci-jobs.js land --release "$RELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Fast-forward main onto the gated commit
+        id: push
+        if: steps.may.outputs.move == 'yes'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
+            echo "main has moved on since this branch was cut. Rebase the branch onto main and push it again."
+            exit 1
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/main"
+          echo "moved=yes" >> "$GITHUB_OUTPUT"
+          echo "main is now $GITHUB_SHA"
+
+      - name: Main waits for the Mac
+        if: steps.may.outputs.move == 'wait'
+        run: echo "::notice::main stays put until the Mac passes or the release is finished without it."
+
+      - name: Say the release has no Mac version
+        if: steps.push.outputs.moved == 'yes' && steps.may.outputs.mac == 'failed' && needs.decide.outputs.release == 'true'
+        run: node tools/release-page.js "$TAG" skipped
+
+      # A push by this job's token starts no workflow, so the home page's own run is started by hand.
+      - name: Publish the home page
+        if: steps.push.outputs.moved == 'yes' && needs.decide.outputs.site == 'true'
+        run: gh workflow run site.yml --ref main
+
   cleanup:
     name: Delete the release branch
-    needs: [land, publish]
-    if: >-
-      always() &&
-      needs.land.result == 'success' &&
-      needs.publish.result != 'failure' && needs.publish.result != 'cancelled'
+    needs: land
+    if: ${{ always() && needs.land.outputs.moved == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 1
     permissions:
       contents: write   # git push --delete, with the checkout's credentials
     steps:
       - uses: actions/checkout@v5
-      # Never fail the run over cleanup: the release is already public by this point, and a red X
-      # on a shipped version reads as a broken release.
-      # ⚠ The branch name arrives through the ENVIRONMENT, never interpolated into the script.
-      # A ${{ }} substitution happens before the shell parses the line, so a quote in a ref name
-      # would end the string and run what follows.
       - name: Delete the staging branch
         env:
           BRANCH: ${{ github.ref_name }}
         run: |
-          B="$BRANCH"
-          if git ls-remote --exit-code --heads origin "$B" >/dev/null 2>&1; then
-            git push origin --delete "$B" || echo "could not delete $B, leaving it"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git push origin --delete "$BRANCH" || echo "could not delete $BRANCH, leaving it"
           else
-            echo "$B is already gone"
+            echo "$BRANCH is already gone"
           fi
+
+  # The run's verdict and the table above its jobs. Red whenever the session has something to do: a failed check,
+  # a machine GitHub never gave, a Mac that failed. The app's CI monitor wakes the session only on a failed check.
+  sum-up:
+    name: Sum up
+    needs: [decide, verify, windows, linux, mac, publish, publish-mac, land, cleanup]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: What this run did
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          RELEASE: ${{ needs.decide.outputs.release }}
+          TAG: v${{ needs.decide.outputs.version }}
+        run: gh api "$JOBS" --paginate --jq '.jobs[]' | node tools/ci-jobs.js sum-up --release "$RELEASE" --tag "$TAG"
