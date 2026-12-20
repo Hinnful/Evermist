@@ -35,6 +35,14 @@ what a place, a scene and a room are, and a `guide` tool returns plain-language 
 from `mcpGuideText.js`, which the in-app guides can read too. Tools are grouped one file per subject in
 `src/mcp/`, and `mcpTools.js` is the dispatcher.
 
+The Spell Book's tools (`mcpSpells.js`, rules in `mcpSpellsPlan.js`) search it (`list_spells`, the Settings system
+unless asked for the other), read a spell whole with its note, add one from fields checked by the import's clean-read
+gate (`spellUnclean`), change named fields, delete into Recently deleted after the DM's yes, and import spell pages and
+site lists through `spellImport.js`'s reading functions, at the list's pace, skipping what the Book has; more than 20
+new spells answer the Book's own question first and wait for `confirmed`. Every write goes through `spellStore.js`, and
+an undo is refused when the DM saved the spell since (an import's undo keeps and names those instead). Notes take
+level `spell`, and `@{spell: Name}` links one.
+
 Claude sees a map through `view_scene` and `read_scene` (`mcpSee.js`, rules in `mcpSeePlan.js`). `view_scene` draws the
 map, or an area of it given in percent, offscreen with no fog: a still is decoded straight to the picture's size,
 the open map is cropped from its decoded canvas, an animated map gives one frame of its file. A percent grid

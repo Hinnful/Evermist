@@ -43,6 +43,9 @@ spell, or, with no match, on the list with the name in its search and Import. Be
 **Front and hints.** «Last pressed in front» spans the Bestiary, the Spell Book and the fight table, and opening a free
 window from its rail button brings it to the front; the first-use hints sit above all three.
 
+**Claude.** Claude's tools reach the Book only through its store (`mcpSpells.js`, `docs/architecture/claude-connection.md`),
+and the window redraws from the store's change as for an import.
+
 **Known limits.** On the previous release a note's @ mention of a spell shows its raw stored text. pf2.ru spell pages
 were never read live (the site refuses US addresses). The Level/Rank filter is a tick list, not a range. The selection
 bar has Duplicate and Delete but no Export, and a duplicate drops the site link and other-version aliases.

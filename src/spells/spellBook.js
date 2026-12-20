@@ -55,6 +55,8 @@ function spellBookIndex() {
   }
   return sbk.ready ? sbk.all : null;
 }
+// The same, read from the store now: for a reader that cannot wait for the landing (Claude's mentions).
+async function spellBookReadNow() { await _sbkLoad(); return sbk.all; }
 
 // ─── The list ────────────────────────────────────────────────────────────────
 

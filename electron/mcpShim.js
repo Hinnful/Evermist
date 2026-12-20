@@ -25,7 +25,7 @@ const POSITION = { type: 'integer', description: 'Where in that group, 1 at the 
 
 const INSTRUCTIONS = [
   'Evermist is the DM\'s map and campaign app. Use these tools when the DM asks to prep "in Evermist". Call list_campaign first.',
-  'How it fits together: the DM sees maps, groups and the Campaign in Evermist, and you use those words with them. The Campaign is the board that holds groups (regions that hold maps). A map is an image or a video, with its own fog, grid, rooms and notes. A room is a named area on a map with notes, and is hidden, half or revealed. A map needs an image or video file. When the DM asks for a map, make a map, never a group. Fights and the bestiary are separate from maps. Pictures (handouts, portraits) are a separate tab. Some tool, parameter and guide-topic names keep older words: place means a group, scene means a map, gallery means Pictures. Call guide to teach a new DM what any of these is.',
+  'How it fits together: the DM sees maps, groups and the Campaign in Evermist, and you use those words with them. The Campaign is the board that holds groups (regions that hold maps). A map is an image or a video, with its own fog, grid, rooms and notes. A room is a named area on a map with notes, and is hidden, half or revealed. A map needs an image or video file. When the DM asks for a map, make a map, never a group. Fights, the bestiary and the Spell Book are separate from maps. Pictures (handouts, portraits) are a separate tab. Some tool, parameter and guide-topic names keep older words: place means a group, scene means a map, gallery means Pictures. Call guide to teach a new DM what any of these is.',
   'For a map with a floor plan (.dd2vtt, .uvtt or .df2vtt), as a Dungeon Alchemist map usually has, call load_floor_plan before drawing rooms yourself. To reuse a map already in the library, copy it with copy_scene; never import its source file again. Positions on a map are percent of the map, as view_scene and read_scene show them; rooms, effects and lights are numbered from 1 in read_scene. Place an effect only when the DM asks for one.',
   'Claude preps and never runs the game: nothing you do reaches the TV, and a change to the map the TV shows is refused. Every change except shrink_map is one step that undo_last_change takes back. Before you delete anything, tell the DM in chat what goes and get their yes.',
 ].join('\n\n');
@@ -35,6 +35,23 @@ const ROAD_FROM = { type: 'string', description: 'For a road: one end (a group o
 const ROAD_TO = { type: 'string', description: 'For a road: the other end, only when two roads share a name.' };
 const NOTES_LIST = { type: 'string', enum: ['campaign', 'group', 'map', 'roads'], description: 'Which list: the Campaign, a group, a map\'s rooms or the roads.' };
 const GAME_SYSTEM = { type: 'string', enum: ['dnd', 'pf2'], description: 'The game system: dnd (D&D 5e) or pf2 (Pathfinder 2e). Default: the one the DM picked in Settings.' };
+const SPELL_SYSTEM = { type: 'string', enum: ['dnd', 'pf2'], description: 'For a spell: its game system, when two systems hold one name.' };
+const SPELL_FIELDS = {
+  nameEn: { type: 'string', description: 'The English name, for a spell named in Russian.' },
+  level: { type: 'integer', description: 'D&D 5e: 0 to 9, 0 a cantrip. Pathfinder 2e: the rank, 1 to 10.' },
+  school: { type: 'string', description: 'D&D 5e.' }, castTime: { type: 'string', description: 'D&D 5e, needed: "1 action".' },
+  components: { type: 'string', description: 'D&D 5e: "V, S, M".' }, material: { type: 'string', description: 'D&D 5e.' },
+  classes: { type: ['array', 'string'], items: { type: 'string' }, description: 'D&D 5e: a list, or one text with commas.' },
+  kind: { type: 'string', enum: ['spell', 'cantrip', 'focus', 'ritual'], description: 'Pathfinder 2e. Default: spell.' },
+  actions: { type: 'string', description: 'Pathfinder 2e: 1, 2, 3, a range like 1-3, free or reaction.' },
+  cast: { type: 'string', description: 'Pathfinder 2e: a longer cast ("1 minute") in place of actions.' },
+  traits: { type: ['array', 'string'], items: { type: 'string' }, description: 'Pathfinder 2e.' },
+  traditions: { type: ['array', 'string'], items: { type: 'string' }, description: 'Pathfinder 2e.' },
+  range: { type: 'string' }, area: { type: 'string', description: 'Pathfinder 2e.' }, targets: { type: 'string', description: 'Pathfinder 2e.' },
+  defense: { type: 'string', description: 'Pathfinder 2e.' }, duration: { type: 'string' }, trigger: { type: 'string', description: 'Pathfinder 2e.' },
+  requirements: { type: 'string', description: 'Pathfinder 2e.' }, cost: { type: 'string', description: 'Pathfinder 2e.' },
+  text: { type: 'string', description: 'The description, needed.' }, higher: { type: 'string', description: 'What a higher level or rank adds.' },
+  edition: { type: 'string', enum: ['2014', '2024', 'legacy', 'remaster'], description: 'D&D 5e: 2014 or 2024. Pathfinder 2e: legacy or remaster.' } };
 const FIGHT_GROUP = { type: 'string', description: 'A group in the fight list, made if missing; "" for no group. Fight groups are not the Campaign\'s groups.' };
 const PLACE_OF = { type: 'string', description: 'The map\'s group (its place), when two maps share a name.' };
 const OUTLINE = { type: 'array', items: { type: 'array', items: { type: 'number' } }, description: 'At least 3 points [x, y] in percent of the map, as view_scene\'s grid labels read.' };
@@ -49,22 +66,22 @@ const ROOM_SKY = { type: 'boolean', description: 'Open sky: true lets the map\'s
 const PCT_POINT = { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2, description: '[x, y] in percent of the map (0 to 100), as read_scene gives them.' };
 const PCT_SHAPE = { type: 'array', items: PCT_POINT, minItems: 3, description: 'Corners in order around the shape, each [x, y] in percent of the map (0 to 100), as read_scene gives them.' };
 const TOOLS = [
-  { name: 'list_campaign', annotations: READ, description: 'List what the DM\'s Evermist campaign holds: groups on the Campaign with their maps, maps in no group, fights with their group in the fight list, and how many bestiary monsters there are. Call this first.',
+  { name: 'list_campaign', annotations: READ, description: 'List what the DM\'s Evermist campaign holds: groups on the Campaign with their maps, maps in no group, fights with their group in the fight list, and how many bestiary monsters and Spell Book spells there are. Call this first.',
     inputSchema: { type: 'object', properties: {} } },
   { name: 'read_notes', annotations: READ, description: 'Read notes from Evermist: the campaign\'s, a group\'s, or a map\'s (with each room\'s notes).',
     inputSchema: { type: 'object', required: ['level'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster', 'spell'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name), monster (a Bestiary note) or spell (a Spell Book note).' }, name: NAME, source: { type: 'string', description: 'For a monster or a spell: its source, when two share a name.' }, system: SPELL_SYSTEM,
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' } } } },
   { name: 'add_notes', annotations: EDIT, description: 'Add text to the notes of the campaign, a group, or a map. The text goes below what is there.',
     inputSchema: { type: 'object', required: ['level', 'text'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster', 'spell'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name), monster (a Bestiary note) or spell (a Spell Book note).' }, name: NAME, source: { type: 'string', description: 'For a monster or a spell: its source, when two share a name.' }, system: SPELL_SYSTEM,
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' },
       text: { type: 'string', description: 'Text to add. Write @{Name} to link another entry, @{Map › Room} for a room, or @{faction: Name} to pick a kind; a name that matches none or two stays plain and is reported. Group, map and room notes are timeless, written like a module: no episode numbers, session order or "next" (a session\'s plan is a lore entry inside "Сессии"). One fact in one place, linked elsewhere.' } } } },
   { name: 'set_notes', annotations: EDIT, description: 'Replace the notes of the campaign, a group, or a map with new text. The old text is kept in Claude\'s history, so undo_last_change brings it back. Use add_notes to add without replacing.',
     inputSchema: { type: 'object', required: ['level', 'text'], properties: {
-      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name) or monster (a Bestiary note).' }, name: NAME, source: { type: 'string', description: 'For a monster: its source, when two share a name.' },
+      level: { type: 'string', enum: ['campaign', 'place', 'road', 'scene', ...ENTRY_KINDS, 'monster', 'spell'], description: 'campaign, place (a group), road, scene (a map), faction, lore (name it by its path, Parent › Child, when two share a name), monster (a Bestiary note) or spell (a Spell Book note).' }, name: NAME, source: { type: 'string', description: 'For a monster or a spell: its source, when two share a name.' }, system: SPELL_SYSTEM,
       from: ROAD_FROM, to: ROAD_TO,
       place: { type: 'string', description: 'For a map: its group (the place), when two maps share a name.' },
       text: { type: 'string', description: 'The full new notes. Empty text clears them. It replaces the DM\'s own text: read the notes first and keep what they wrote, or use add_notes. Keep each @[Name](kind:id) exactly as read: it is the DM\'s link to one of two same-named things, or to a deleted one. Group, map and room notes are timeless, written like a module: no episode numbers, session order or "next" (a session\'s plan is a lore entry inside "Сессии"). One fact in one place, linked elsewhere.' } } } },
@@ -251,10 +268,23 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['name'], properties: { name: NAME, place: PLACE_OF, confirmed: { type: 'boolean', description: 'true only after the DM said yes to replacing the lights.' } } } },
   { name: 'delete_light', annotations: DELETE, description: 'Delete a light from a map. Tell the DM what goes, get their yes, then call again with confirmed: true. Without confirmed nothing is deleted and the call only answers with what would go. undo_last_change brings it back.',
     inputSchema: { type: 'object', required: ['name', 'light'], properties: { name: NAME, place: PLACE_OF, light: { type: 'integer', description: 'The light\'s index from read_scene.' }, confirmed: { type: 'boolean', description: 'true only after the DM said yes.' } } } },
-  { name: 'guide', annotations: READ, description: 'Plain-language how-to text for a topic, to teach a new DM what it is. Topics: scenes (maps), places (groups), rooms, fog, notes, fights, bestiary, gallery (Pictures), music, sounds, claude (what Claude may change and delete). An unknown topic lists them.',
+  { name: 'guide', annotations: READ, description: 'Plain-language how-to text for a topic, to teach a new DM what it is. Topics: scenes (maps), places (groups), rooms, fog, notes, fights, bestiary, spells (the Spell Book), gallery (Pictures), music, sounds, claude (what Claude may change and delete). An unknown topic lists them.',
     inputSchema: { type: 'object', properties: { topic: { type: 'string' } } } },
   { name: 'undo_last_change', annotations: EDIT, description: 'Undo the newest change Claude made in Evermist (the last 30 are kept, until Evermist closes). Call it again for the one before.',
     inputSchema: { type: 'object', properties: {} } },
+  { name: 'list_spells', annotations: READ, description: 'Search the DM\'s Spell Book by any name a spell has (Russian, English, old names), among one game system\'s spells: by default the one the DM picked in Settings. Each spell says its level, school or traditions, source, edition and system. An empty query lists the first 60.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string' }, system: GAME_SYSTEM } } },
+  { name: 'read_spell', annotations: READ, description: 'Read one Spell Book spell whole: its fields, description, what a higher level adds and the DM\'s note (mentions as @{Name}).',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string', description: 'Its Russian or English name.' }, source: { type: 'string', description: 'When two spells share a name.' }, system: SPELL_SYSTEM } } },
+  { name: 'add_spell', annotations: EDIT, description: 'Add one spell of your own to the Spell Book from its fields. It needs name, level and text (and castTime for D&D 5e); one without them, or with a field its system lacks, is refused and nothing is added.',
+    inputSchema: { type: 'object', required: ['name', 'level', 'text'], properties: Object.assign({ name: { type: 'string' }, system: GAME_SYSTEM, source: { type: 'string', description: 'Where it is from. Default: Claude.' } }, SPELL_FIELDS) } },
+  { name: 'edit_spell', annotations: EDIT, description: 'Change named fields of one Spell Book spell; the rest stays. A change that leaves it with no name, level, casting time (D&D) or description is refused. Its note goes through set_notes with level spell.',
+    inputSchema: { type: 'object', required: ['name', 'fields'], properties: { name: { type: 'string', description: 'Its name now.' }, source: { type: 'string', description: 'When two spells share a name.' }, system: SPELL_SYSTEM,
+      fields: { type: 'object', description: 'The values to change: name (a rename), source and any field add_spell takes.', properties: Object.assign({ name: { type: 'string' }, source: { type: 'string' } }, SPELL_FIELDS) } } } },
+  { name: 'delete_spell', annotations: DELETE, description: 'Delete a spell from the Spell Book; it goes to Recently deleted. Tell the DM what goes, get their yes, then call again with confirmed: true. Without confirmed nothing is deleted. undo_last_change brings it back.',
+    inputSchema: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, source: { type: 'string', description: 'When two spells share a name.' }, system: SPELL_SYSTEM, confirmed: { type: 'boolean', description: 'true only after the DM said yes.' } } } },
+  { name: 'import_spells', annotations: EDIT, description: 'Import spells into the Spell Book from up to 10 links: a spell\'s own page, or a site\'s list of spells (dnd.su, ttg.club, Archives of Nethys, pf2.ru), read one page at a time. Spells the Book already has are skipped; pages not read are named. With more than 20 new spells the call reads nothing and answers how many and about how long: tell the DM, and on their yes call again with confirmed: true.',
+    inputSchema: { type: 'object', required: ['urls'], properties: { urls: { type: 'array', items: { type: 'string' } }, confirmed: { type: 'boolean', description: 'true only after the DM said yes to the count and time.' } } } },
   { name: 'list_music', annotations: READ, description: 'List the DM\'s music library in the order the Music pane shows it: every track by the name the DM reads (with its file name), its group and length, and the group names. Optional query by name.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Part of the track name.' } } } },
   { name: 'add_music', annotations: EDIT, description: 'Add an audio file, or every audio file in a folder, to the music library. Nothing is played.',
@@ -315,7 +345,7 @@ const tooLarge = bytes => 'The call is too large: it is ' + (Math.round(bytes / 
 // The tools the bridge waits 5 minutes for instead of 20 s. ⚠ A TOOL THAT READS FILES BELONGS HERE: past its wait
 // Claude is told the work goes on, and a same call while it runs is refused (`runningCalls`); a retry would do it
 // twice, every map of a folder made again.
-const SLOW = new Set(['import_monsters', 'create_scene', 'copy_scene', 'shrink_map', 'set_backdrop', 'view_scene', 'load_module_text', 'import_maps_zip',
+const SLOW = new Set(['import_monsters', 'import_spells', 'create_scene', 'copy_scene', 'shrink_map', 'set_backdrop', 'view_scene', 'load_module_text', 'import_maps_zip',
   'load_floor_plan', 'add_picture', 'add_music', 'add_music_from_youtube', 'undo_last_change']);
 
 // What the bridge does with a call: 'ask' the DM window, 'wait' for one still loading, or 'open' one unseen when the
@@ -325,7 +355,7 @@ const callRoute = (hasWindow, ready) => (!hasWindow ? 'open' : ready ? 'ask' : '
 // Where Claude looks to see a long call's work land.
 const CHECK_WITH = { create_scene: 'list_campaign', copy_scene: 'list_campaign', import_maps_zip: 'list_campaign', set_backdrop: 'list_campaign',
   shrink_map: 'read_scene', load_floor_plan: 'read_scene', add_picture: 'list_gallery', add_music: 'list_music', add_music_from_youtube: 'list_music',
-  import_monsters: 'list_bestiary', load_module_text: 'list_module_entries' };
+  import_monsters: 'list_bestiary', import_spells: 'list_spells', load_module_text: 'list_module_entries' };
 
 // The calls the app is still working on, kept by the bridge. A call for the same work (tool and arguments) while one
 // runs is refused: a slow tool's at once, any other's once its answer is overdue. Never refused as a failure.

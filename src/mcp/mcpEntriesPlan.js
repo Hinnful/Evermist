@@ -11,7 +11,7 @@ const MPE_SEP = ' › ';
 const MPE_KINDS = _mpeDeps.NE_KINDS.map(k => k.id);
 // Claude's words for each kind, English only: its phrase for one, and its key in list_entries' answer.
 const MPE_KIND_SAY = { faction: { a: 'a faction', list: 'factions' }, lore: { a: 'a lore entry', list: 'lore' } };
-const MPE_WORDS = [...MPE_KINDS, 'monster', 'group', 'map', 'room', 'road', 'campaign', 'fight'];
+const MPE_WORDS = [...MPE_KINDS, 'monster', 'group', 'map', 'room', 'road', 'campaign', 'fight', 'spell'];
 const MPE_NAME_MAX = 200;
 
 // "a, b or c", for the replies that name what a field takes.
@@ -103,7 +103,7 @@ function mpeParse(text) {
 
 // The words a call may put before a name to pick a kind: "faction: Name". Else the whole text is the name.
 function _mpeSplit(name) {
-  const m = /^(faction|lore|monster|group|map|room|road|campaign|fight)\s*:\s*(\S.*)$/i.exec(name);
+  const m = /^(faction|lore|monster|group|map|room|road|campaign|fight|spell)\s*:\s*(\S.*)$/i.exec(name);
   return m ? { word: m[1].toLowerCase(), name: m[2].trim() } : { word: null, name };
 }
 

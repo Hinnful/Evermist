@@ -107,11 +107,6 @@ Filed 2026-12-20, from the DM, after 362. A monster's spells cannot be added in 
 should let the DM give it spells, D&D and Pathfinder alike, so the Spell Book's links reach them. **Needs a board.**
 **Prep**
 
-### 376. Spell book: Claude's tools
-Filed 2026-12-18, from the DM, split out of 362. Claude finds, adds, imports and edits spells in the Spell Book, as it
-does monsters in the Bestiary.
-**Prep**
-
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
 **Polish**

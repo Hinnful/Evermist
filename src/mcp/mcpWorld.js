@@ -17,7 +17,7 @@ function _mcpRoadMaps(r) {
   return r.scenes.map(x => { const s = allScenes.find(a => a.id === x.id); return s ? s.name : null; }).filter(Boolean);
 }
 
-function _mcpList() {
+async function _mcpList() {
   const placeOf = s => sanitizeGroupName(s.group);
   return _mcpOk({
     campaignNotes: notesCampaignGet().length + ' characters',
@@ -26,6 +26,7 @@ function _mcpList() {
     roads: worldRoadRecords().map(r => ({ name: r.name, from: _mcpEnd(r.ends[0]), to: _mcpEnd(r.ends[1]), hasNotes: !!notesRoadGet(r.uid), scenes: _mcpRoadMaps(r) })),
     fights: mcpFightsListed(),
     bestiaryMonsters: Object.keys(cbState.blocks).length,
+    spellBookSpells: (await spellStore.all()).length,
   });
 }
 

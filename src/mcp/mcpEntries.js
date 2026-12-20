@@ -31,6 +31,7 @@ async function mcpeLink(text) {
   const s = String(text || '');
   if (s.indexOf('@{') < 0) return { text: s, say: '' };
   await searchReadScenes();
+  await spellBookReadNow();
   const r = mpeResolve(s, _mcpeCands(), c => c.mint());
   return { text: r.text, say: mpeUnresolvedSay(r.unresolved) };
 }
@@ -39,6 +40,7 @@ async function mcpeLink(text) {
 async function mcpeShow(text) {
   if (typeof text !== 'string' || text.indexOf('@[') < 0) return text || '';
   await searchReadScenes();
+  await spellBookReadNow();
   return mpeReadBack(text, (kind, id) => {
     const r = mxResolve(kind, id);
     if (!r || r.name == null) return null;
