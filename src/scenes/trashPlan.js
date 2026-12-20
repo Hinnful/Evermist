@@ -30,11 +30,12 @@ function trashRows(local, drive) {
 const TRASH_ITEM_KINDS = ['fight', 'monster', 'entry', 'group', 'road'];
 
 // What a Trash entry holds, by its id: a map, a music track or one of the DM's own sounds, a picture, a built-in
-// sound, or one of TRASH_ITEM_KINDS.
+// sound, a spell (kept in the Spell Book's own store, spellStore.js), or one of TRASH_ITEM_KINDS.
 function trashKindOf(id) {
   const s = String(id || ''), item = TRASH_ITEM_KINDS.find(k => s.startsWith(k + ':'));
   if (item) return item;
-  return s.startsWith('track:') ? 'track' : s.startsWith('pic:') ? 'picture' : s.startsWith('builtin:') ? 'builtin' : 'map';
+  return s.startsWith('track:') ? 'track' : s.startsWith('pic:') ? 'picture' : s.startsWith('builtin:') ? 'builtin'
+    : s.startsWith('spell:') ? 'spell' : 'map';
 }
 
 // The Trash's section for a row: where it comes back to. A Drive-only track's id is `music:<hash>` or `sounds:<hash>`.

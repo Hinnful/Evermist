@@ -29,6 +29,11 @@ Drive. Sync stays off until **Connect to Google** in Settings.
   monsters, fights and bestiary; factions and lore; the campaign note; the module text; and the
   Campaign's places, roads, party marker and backdrop. Each part merges by Import's rules (see
   [export-import.md](export-import.md)): the part edited later wins. Module text takes the newer copy and asks nothing. Music, sounds and pictures sync too: every track, the music groups, and the three layout records (order, names, groups; the later edit wins), and a built-in sound or picture deleted elsewhere lands in this Trash. A map's floor plan travels with its file name.
+- **The Spell Book** travels as one `spells` record: every spell and the spells' deletion records, merged spell by
+  spell, the later of an edit and a deletion winning (`spellPlan.js`). Its deletion records also ride the `campaign`
+  record and a backup's `campaign.json` (`gone.spells`); a backup carries the spells as `spells.json`. A spell deleted
+  on another computer waits in this computer's Spell Book trash, in the Book's own database `evermist-spells`, never in
+  `evermist-trash-kinds`. The previous release drops the unknown `spells.json` on the Drive and in a backup.
 - **When:** about four seconds after a change is saved, every 30 seconds while the app is open,
   at start, when the network comes back, and on **Sync now**. A tick compares content hashes kept
   in the `evermist-sync` database and moves only what changed. A map's picture or video goes up

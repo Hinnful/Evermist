@@ -13,7 +13,7 @@ const _SP_KINDS = typeof NE_KINDS !== 'undefined' ? NE_KINDS : require('../notes
 // The groups in the order a tie falls: maps first. A road sits with the groups; the campaign's own notes too.
 const SP_GROUPS = [
   { id: 'map', label: 'Maps' }, { id: 'room', label: 'Rooms' }, { id: 'place', label: 'Groups and roads' },
-  { id: 'monster', label: 'Monsters and NPCs' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
+  { id: 'monster', label: 'Monsters and NPCs' }, { id: 'spell', label: 'Spells' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
   { id: 'music', label: 'Music' }, { id: 'sound', label: 'Sounds' }, { id: 'picture', label: 'Pictures' },
 ];
 

@@ -15,7 +15,7 @@ const KEYS = {
   LIB_MUSIC_KEY: L.LIB_MUSIC_KEY, LIB_SOUNDS_KEY: L.LIB_SOUNDS_KEY, LIB_PICTURES_KEY: L.LIB_PICTURES_KEY, LIB_FIGHTS_KEY: L.LIB_FIGHTS_KEY, NOTES_ORDER_KEY: O.NOTES_ORDER_KEY, PARTY_KEY: 'evermist.party', GAME_SYSTEM_KEY: 'evermist.gameSystem',
   NOTES_PLACES_KEY: 'evermist.placeNotes', NOTES_ROADS_KEY: 'evermist.roadNotes', WM_SHAPES_KEY: 'evermist.placeShapes',
   WR_KEY: 'evermist.worldRoads', WPT_KEY: 'evermist.worldParty', MX_GROUP_UIDS_KEY: 'evermist.groupUids',
-  WM_GONE_KEY: 'evermist.gonePlaces', WR_GONE_KEY: 'evermist.goneRoads', GA_GONE_KEY: 'evermist.gonePictures',
+  WM_GONE_KEY: 'evermist.gonePlaces', WR_GONE_KEY: 'evermist.goneRoads', GA_GONE_KEY: 'evermist.gonePictures', SPELLS_GONE_KEY: 'evermist.spellsGone',
 };
 
 function load() {
@@ -49,6 +49,6 @@ describe('the synced record registry', () => {
     for (const r of rows) assert.ok(syncMerge.supported('local:' + r.key), r.key + ' is hashed but not taken');
     for (const k of parts) assert.equal(syncMerge.supported('local:' + k), false, k + ' travels in the campaign record');
     assert.equal(syncMerge.supported('local:evermist.notAKey'), false);
-    for (const k of ['scene:a', 'pic:p', 'campaign', 'backdrop']) assert.ok(syncMerge.supported(k), k);
+    for (const k of ['scene:a', 'pic:p', 'campaign', 'backdrop', 'spells']) assert.ok(syncMerge.supported(k), k);
   });
 });

@@ -64,6 +64,11 @@ function _bpChip(g) {
   return g.qual ? chip + ' ' + g.qual : chip;
 }
 
+// A spell's label names what the Spell Book opens on (spellLinks.js): its name, and the English one a Russian book prints.
+const _bpSpellRef = (name, en) => ` data-spell="${_cbEsc(name)}"${en ? ` data-spell-en="${_cbEsc(en)}"` : ''}`;
+// The creature's system and edition, which pick a spell's version.
+const _bpSpellEd = b => ` data-gs="${gsOf(b)}" data-ed="${_cbEsc(spellEditionOf(b))}"`;
+
 function _bpSpells(e, r, spent) {
   const keys = spellKeys(e.n, r.groups);
   const rows = r.groups.map((g, gi) => {
@@ -71,7 +76,7 @@ function _bpSpells(e, r, spent) {
     const lv = `<span class="ui-thing-ctl sp-lv" title="${_cbEsc(g.label)}"><span class="tx">${_cbEsc(_bpChip(g))}</span>${g.kind === 'slots' || g.kind === 'day' ? _bpCells(key, g.n, spent) : ''}</span>`;
     return `<div class="sp-grp">${lv}${g.spells.map((sp, si) => {
       const each = g.kind === 'dayEach', k = each ? keys[gi].spells[si] : '';
-      return `<span class="ui-thing text sp-sp${each && spellSpent(spent, k, g.n) >= g.n ? ' done' : ''}"><span class="tx">${_cbEsc(sp.name)}${
+      return `<span class="ui-thing text sp-sp${each && spellSpent(spent, k, g.n) >= g.n ? ' done' : ''}"${_bpSpellRef(sp.name, sp.en)}><span class="tx">${_cbEsc(sp.name)}${
         sp.note ? ` <span class="tag">${_cbEsc(sp.note)}</span>` : ''}</span>${each ? _bpCells(k, g.n, spent) : ''}</span>`;
     }).join('')}</div>`;
   }).join('');
@@ -119,6 +124,7 @@ function _bpEntry(e, spent, ed, ctr) {
 // One listener for both pages, so a click is counted once: the open page says whose crystals they are.
 function bpWireSpells(el) {
   el.addEventListener('click', e => {
+    if (slkClick(e)) return;
     const cell = e.target.closest('.sp-pp > i');
     if (!cell || bs.editing) return;
     const pp = cell.parentElement, key = pp.dataset.sk, n = +pp.dataset.sn, row = bcRow(), b = !row && cbState.blocks[bs.open];
@@ -230,7 +236,7 @@ function _bpRead(b, noNotes, spent, ed) {
   const secs = CB_SECTIONS.filter(s => b.secs[s] && b.secs[s].length);
   const ctrs = ed ? null : _bpCounters(b, secs);
   const meta = ed ? `<div class="bp-meta">${_cbEd('meta', b.meta, 'Size, type, alignment')}</div>` : b.meta ? `<div class="bp-meta">${_cbEsc(b.meta)}</div>` : '';
-  return `<div class="bp-read${ed ? ' bp-ed' : ''}" data-no-i18n>
+  return `<div class="bp-read${ed ? ' bp-ed' : ''}"${_bpSpellEd(b)} data-no-i18n>
     ${meta}
     <div class="bp-vitals">${_bpBig('Armor Class', b.ac, ed && 'ac')}${_bpBig('Hit Points', b.hp, ed && 'hp')}
       <div class="bp-minor"><span class="k">${t('Initiative')}</span><b class="bp-hi" data-init>${_bpSigned(combatInitMod(b))}</b></div>
@@ -312,8 +318,8 @@ const _pfStrike = s => _pfStrikeHtml(s, false);
 function _pfSpells(sp, spent) {
   const key = (...p) => ['pf', sp.n, ...p].join('|');
   const note = s => { const m = s.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [s, '']; };
-  const plate = (s, k, n) => { const [a, b] = note(s); return `<span class="ui-thing-ctl sp-lv"><span class="tx">${_cbEsc(a)}</span>${b ? `<span class="pfE-nt"><span>${_cbEsc(b)}</span></span>` : ''}${_bpCells(k, n, spent)}</span>`; };
-  const pill = s => { const [a, b] = note(s); return `<span class="ui-thing text sp-sp"><span class="tx">${_cbEsc(a)}${b ? ` <span class="tag">${_cbEsc(b)}</span>` : ''}</span></span>`; };
+  const plate = (s, k, n, spell) => { const [a, b] = note(s); return `<span class="ui-thing-ctl sp-lv"${spell ? _bpSpellRef(a) : ''}><span class="tx">${_cbEsc(a)}</span>${b ? `<span class="pfE-nt"><span>${_cbEsc(b)}</span></span>` : ''}${_bpCells(k, n, spent)}</span>`; };
+  const pill = s => { const [a, b] = note(s); return `<span class="ui-thing text sp-sp"${_bpSpellRef(a)}><span class="tx">${_cbEsc(a)}${b ? ` <span class="tag">${_cbEsc(b)}</span>` : ''}</span></span>`; };
   const ranked = new Map(), free = { cantrip: [], constant: [] };
   let pool = !!sp.focus;
   sp.ranks.forEach((r, ri) => {
@@ -324,7 +330,7 @@ function _pfSpells(sp, spent) {
     const spends = s => !s.will && !sp.focus && !r.slots;
     if (r.slots) row.lead += plate(t('Slots'), key(ri), +r.slots);
     else if (pool && spells.some(s => !s.will)) { row.lead = plate(t('Focus points'), key('fp'), +sp.focus); pool = false; }
-    spells.forEach((s, si) => { if (spends(s)) row.plates += plate(s.name, key(ri, si), s.x); else row.pills += pill(s.name); });
+    spells.forEach((s, si) => { if (spends(s)) row.plates += plate(s.name, key(ri, si), s.x, true); else row.pills += pill(s.name); });
     ranked.set(n, row);
   });
   const cell = (k, v) => `<div class="pfE-k"><span>${k}</span></div><div class="pfE-v">${v}</div>`;
@@ -353,7 +359,7 @@ function _bpPf2Read(b, noNotes, spent, ed) {
   const card = (k, v) => `<div class="bp-ab-c"><div class="k">${t(k)}</div><div class="m">${_pfNum(v)}</div></div>`;
   const sec = (key, title, list, fn) => list.length ? _bpSection(key, title, list.map(fn).join('')) : '';
   const strike = e => e.kind === 'melee' || e.kind === 'ranged';
-  return `<div class="bp-read pf2" data-no-i18n>
+  return `<div class="bp-read pf2"${_bpSpellEd(b)} data-no-i18n>
     <div class="pf-tags">${_pfTags([t('Level {n}', { n: bsRank(b) }), PF2_RARITY[b.rarity] && t(PF2_RARITY[b.rarity]), PF2_SIZE[b.size] && _pfSize(PF2_SIZE[b.size]), ...(b.traits || [])])}</div>
     <div class="bp-vitals">${_bpBig(_pfWord('PF2: Armor Class'), b.ac)}${_bpBig(_pfWord('PF2: Hit Points'), b.hp)}
       <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_pfNum(b.perception)}</b></div>

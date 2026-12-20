@@ -31,6 +31,7 @@ function initDock() {
   try { _dockWantW = parseFloat(localStorage.getItem(DOCK_WIDTH_KEY)) || DOCK_MIN_W; } catch (_) {}
   _dockInitEdge(document.getElementById('dock-edge'));
   _dockInitPops(dock);
+  initSpellBook();
   const bars = new ResizeObserver(dockLayout);
   ['toolbar-bottom', 'context-row'].forEach(id => { const el = document.getElementById(id); if (el) bars.observe(el); });
   bars.observe(document.documentElement);
@@ -79,12 +80,13 @@ function dockOpen(name, forced) {
 function _dockWindowOpen(name) {
   if (name === 'world') return worldMapOpen;
   if (name === 'bestiary') return bsIsOpen();
+  if (name === 'spells') return spellBookIsOpen();
   if (name === 'combat') return cbIsOpen();
   if (name === 'notes') return nwIsOpen();
   return false;
 }
 
-// Bestiary, the fight table and Help wire their own rail buttons; the world map and Notes are the dock's.
+// Bestiary, the Spell Book, the fight table and Help wire their own rail buttons; the world map and Notes are the dock's.
 function _dockToggleWindow(name) {
   if (name === 'world') worldMapToggle();
   else if (name === 'notes') nwToggle();
@@ -111,6 +113,8 @@ function dockRefreshRail() {
   if (fight) fight.classList.toggle('win', _dockWindowOpen('combat'));
   const bestiary = document.getElementById('btn-bestiary');
   if (bestiary) { bestiary.disabled = _dockCalibrating; bestiary.classList.toggle('win', _dockWindowOpen('bestiary')); }
+  const spells = document.getElementById('btn-spells');
+  if (spells) { spells.disabled = _dockCalibrating; spells.classList.toggle('win', _dockWindowOpen('spells')); }
 }
 
 // ─── Pop-outs ─────────────────────────────────────────────────────────────────
@@ -160,7 +164,7 @@ function dockPlacePop(el, row) {
 }
 
 // ─── Calibration ──────────────────────────────────────────────────────────────
-// Arming puts the pane, the Notes window, the Bestiary and the minimap card away and leaving gives them back; a tab picked meanwhile wins (dm-ui skill).
+// Arming puts the pane, the Notes window, the Bestiary, the Spell Book and the minimap card away and leaving gives them back; a tab picked meanwhile wins (dm-ui skill).
 let _dockBeforeCal = null;
 
 function dockHoldForCalibration(on) {
@@ -168,6 +172,7 @@ function dockHoldForCalibration(on) {
   document.body.classList.toggle('gridcal', on);
   nwHoldForCalibration(on);
   bswHoldForCalibration(on);
+  spellBookHoldForCalibration(on);
   if (on) {
     _dockBeforeCal = _dockPane;
     dockOpen(null, true);

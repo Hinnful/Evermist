@@ -16,6 +16,7 @@ const SR_ICON = {
   fight: SR_SVG('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>'),
   music: SR_SVG('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
   sound: SR_SVG('<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'),
+  spell: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 11.75l6.5-6.5"/><path d="M10.25 1.6l.55 1.5 1.5.55-1.5.55-.55 1.5-.55-1.5-1.5-.55 1.5-.55z" fill="currentColor" stroke-width="0.6"/></svg>',
   ...Object.fromEntries(NE_KINDS.map(k => [k.id, SR_SVG(k.icon)])),
   picture: SR_SVG('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
   warn: SR_SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
@@ -55,6 +56,9 @@ function searchInit() {
 }
 
 function searchIsOpen() { return document.body.classList.contains('searching'); }
+
+// Something the search finds was read again (the Spell Book's spells): the rows follow, the pick kept.
+function searchRefresh() { if (searchIsOpen()) _srShow(true); }
 
 function searchOpen() {
   if (isPlayer || isPane || searchIsOpen()) return;

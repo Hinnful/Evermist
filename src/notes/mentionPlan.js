@@ -4,9 +4,9 @@
 // the shown names, find the mentions of one id, and remap ids for a transfer import. No DOM.
 //
 // Ids are ones the app never reuses (room: <scene id>:<room uid>, monster: <uid>, group: <uid>, road: <uid>,
-// map: <scene id>, entry: <id>, campaign). A token that does not parse cleanly to its closing ")" is plain words.
+// map: <scene id>, entry: <id>, campaign, spell: <uid>). A token that does not parse cleanly to its closing ")" is plain words.
 
-const MP_KINDS = ['room', 'monster', 'group', 'road', 'map', 'entry', 'campaign', 'fight'];
+const MP_KINDS = ['room', 'monster', 'group', 'road', 'map', 'entry', 'campaign', 'fight', 'spell'];
 const MP_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const MP_NAME_MAX = 200;
 

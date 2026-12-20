@@ -401,6 +401,8 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
 .ui-thing.mute { background: var(--g-lay-raised); color: var(--g-dim); }
 .ui-thing.text { height: 24px; padding: 0 10px; gap: 6px; background: var(--g-field); font-size: 12px; font-weight: 400; }
 .ui-thing.done { color: var(--g-mute); }
+/* .miss: a spell the Spell Book lacks, dashed as an attack the reader did not parse; a click still opens the Book. */
+.ui-thing.text.miss, .ui-thing-ctl.miss { outline: 1px dashed var(--g-pick); outline-offset: -1px; background: transparent; color: var(--g-dim); }
 .ui-thing.clip { display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-pointer); }
 .ui-thing.add {
   width: 20px; padding: 0; border: 1px dashed var(--g-pick); border-radius: 4px;

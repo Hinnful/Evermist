@@ -6,7 +6,7 @@
 // slice; every stretch that holds the page is timed, and none may pass 50 ms.
 // A pulled record is { format, key, ... }. scene: `rec` (the stored record, no Blobs), `thumb` (base64), `blobs`
 // { map, fog } as { name, mime }. pic: `pic`, `blob`. local: `text`, `at`. campaign: `text` (syncCampaignText).
-// backdrop: `meta`, `blob`. sync.js packs them.
+// backdrop: `meta`, `blob`. spells: `text` (spellStore.exportText). sync.js packs them.
 
 const syncMerge = (() => {
   const SLICE_WARN_MS = 50;
@@ -207,6 +207,7 @@ const syncMerge = (() => {
     for (const id of allScenes.map(x => x.id).concat(ctx.sceneIds || [])) sceneMap[id] = id;
     slice('campaign', () => tiAdoptWorld(r.text, world.plans, { dx: 0, dy: 0 }, sceneMap, world.mentions.groupUids));
     await galleryAdoptGone(world.gone.pictures);
+    await spellStore.adoptGone(notesParseGone(r.text).spells);
     if (worldMapOpen) slice('campaign', worldMapRefresh);
     if (typeof refreshRoomPanel === 'function') refreshRoomPanel();   // the Notes tree's groups and roads
     return { applied: true };
@@ -219,6 +220,14 @@ const syncMerge = (() => {
     if (ctx.keep) await ctx.keep(r.key, localStorage.getItem('evermist.worldBg'));
     const say = m => console.error('[sync] the backdrop:', m.message);
     return { applied: await worldBackgroundAdopt(r.meta, () => io.blob(b.name, b.type || ''), null, Date.now(), say) === 'took' };
+  }
+
+  // The Spell Book's spells, merged spell by spell (spellPlan.js): the later of an edit and a deletion wins.
+  async function _spells(r, ctx) {
+    if (typeof r.text !== 'string') return { skipped: 'bad' };
+    if (ctx.keep) await ctx.keep(r.key, await spellStore.exportText());
+    const res = await spellStore.mergeText(r.text);
+    return res.ok ? { applied: res.changed } : { skipped: 'bad' };
   }
 
   // ─── The synced stored records ──────────────────────────────────────────────
@@ -287,12 +296,12 @@ const syncMerge = (() => {
   const record = lsKey => records().find(x => x.key === lsKey) || null;
   // What the one `campaign` record carries: the Campaign's places, roads and party marker, and the deletion records.
   function campaignParts() {
-    if (!_parts) _parts = [NOTES_PLACES_KEY, NOTES_ROADS_KEY, WM_SHAPES_KEY, WR_KEY, WPT_KEY, MX_GROUP_UIDS_KEY, WM_GONE_KEY, WR_GONE_KEY, GA_GONE_KEY];
+    if (!_parts) _parts = [NOTES_PLACES_KEY, NOTES_ROADS_KEY, WM_SHAPES_KEY, WR_KEY, WPT_KEY, MX_GROUP_UIDS_KEY, WM_GONE_KEY, WR_GONE_KEY, GA_GONE_KEY, SPELLS_GONE_KEY];
     return _parts;
   }
 
   // The kinds this release applies; the rest are neither sent nor taken.
-  const supported = key => key.startsWith('scene:') || key.startsWith('pic:') || key === 'campaign' || key === 'backdrop' ||
+  const supported = key => key.startsWith('scene:') || key.startsWith('pic:') || key === 'campaign' || key === 'backdrop' || key === 'spells' ||
     (key.startsWith('local:') && !!record(key.slice(6)));
 
   // `ctx`: firstSync, keep(key, copy), remoteAt, localAt. Never throws for a record it cannot read: it answers skipped.
@@ -305,6 +314,7 @@ const syncMerge = (() => {
     if (r.key.startsWith('pic:')) return _pic(r, io, ctx || {});
     if (r.key === 'campaign') return _campaign(r, ctx || {});
     if (r.key === 'backdrop') return _backdrop(r, io, ctx || {});
+    if (r.key === 'spells') return _spells(r, ctx || {});
     const row = r.key.startsWith('local:') && record(r.key.slice(6));
     if (!row) return { skipped: 'kind' };
     return slice('local', () => row.adopt(r, ctx || {}));

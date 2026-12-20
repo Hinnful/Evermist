@@ -35,7 +35,8 @@ Every `src/` folder sits in exactly one row. A file named in another row belongs
 
 | Code | How it works now | Why it is this shape |
 |---|---|---|
-| `src/combat/`, `electron/statBlockFetch.js` | [fight-table.md](architecture/fight-table.md) | [combat.md](decisions/combat.md) |
+| `src/combat/`, `electron/statBlockFetch.js`, `electron/pageKind.js` | [fight-table.md](architecture/fight-table.md) | [combat.md](decisions/combat.md) |
+| `src/spells/` | [spell-book.md](architecture/spell-book.md) | [combat.md](decisions/combat.md) |
 | `src/world/`, `src/notes/`, `src/search/` | [ARCHITECTURE.md](ARCHITECTURE.md) | [campaigns.md](decisions/campaigns.md) |
 | `src/ui/`, `src/i18n/`, `src/cursor/`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | [interface.md](decisions/interface.md) |
 | `src/css/`, `src/ui/components.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/specimen.html`, `tools/board-check.js` | [design-system.md](../.claude/rules/design-system.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | [look.md](decisions/look.md) |

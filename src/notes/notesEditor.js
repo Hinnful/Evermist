@@ -250,6 +250,7 @@ function _neInsertMention(el, at, name, kind, id, replacing) {
 // else in the Notes window. `key` is the tree's, `target` what notesShow takes.
 function neOpen(key, target) {
   if (target.kind === 'monster') { bestiaryOpenOn(target.id); return; }
+  if (target.kind === 'spell') { spellBookOpenOn(target.id); return; }
   nwShow();
   if (!ntGoKey(key)) notesShow(target);
 }

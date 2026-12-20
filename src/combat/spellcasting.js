@@ -31,10 +31,11 @@ function _scSplit(body) {
   return out.map(s => s.trim().replace(/^[.;]+|[.;]+$/g, '').trim()).filter(Boolean);
 }
 
-// A Russian book prints the English name in square brackets: the label keeps the Russian one.
+// A Russian book prints the English name in square brackets: the label keeps the Russian one, and `en` the English
+// one the Spell Book matches first. Only on the read, never saved on the creature.
 function _scSpell(raw) {
-  let s = raw.replace(/\s+/g, ' ');
-  if (/[а-яё]/i.test(s.replace(/\[[^\]]*\]/g, ''))) s = s.replace(/\s*\[[^\]]*\]/g, '');
+  let s = raw.replace(/\s+/g, ' '), en = '';
+  if (/[а-яё]/i.test(s.replace(/\[[^\]]*\]/g, ''))) { en = ((s.match(/\[([^\]]*)\]/) || [])[1] || '').trim(); s = s.replace(/\s*\[[^\]]*\]/g, ''); }
   const m = s.match(/^(.*?)\s*((?:\([^()]*\)\s*)+)$/);
   const name = (m ? m[1] : s).trim(), note = m ? m[2].trim() : '';
   // A sentence, or the next monster's heading run into the last spell, is no spell name: two capitals inside a
@@ -42,7 +43,7 @@ function _scSpell(raw) {
   const words = name.split(' ').filter(w => w.length > 2), cyr = /[а-яё]/i.test(name);
   if (!name || name.length > 60 || words.length > 5 || /^[(\[]|:$|[.!?]\s+\S|[^\p{L}\s'’\-/&*:]|[\dlI]\s*[/fjJlI]\s*day/iu.test(name)
     || /\):/.test(note) || (cyr && words.slice(1).filter(w => /^[А-ЯЁ]/.test(w)).length > 1)) return null;
-  return { name, note };
+  return en ? { name, note, en } : { name, note };
 }
 
 function _scGroup(m, body) {

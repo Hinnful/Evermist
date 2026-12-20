@@ -18,7 +18,7 @@ const GOOGLE_API = 'https://www.googleapis.com';
 const FOLDER = 'application/vnd.google-apps.folder';
 const CHUNK = 8 * 1024 * 1024;
 const MACHINE_RE = /^[0-9a-zA-Z_-]{1,64}$/;
-const NAME_TO_KEY = /^(?:(scene|pic|local)~(.+)|(backdrop|campaign|gone|music|sounds))\.json$/;
+const NAME_TO_KEY = /^(?:(scene|pic|local)~(.+)|(backdrop|campaign|gone|music|sounds|spells))\.json$/;
 
 class SyncError extends Error {
   constructor(code, message) { super(message || code); this.syncCode = code; }

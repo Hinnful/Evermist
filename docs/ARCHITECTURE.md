@@ -203,6 +203,10 @@ Moved to [architecture/module-text.md](architecture/module-text.md) - how a modu
 
 Moved to [architecture/fight-table.md](architecture/fight-table.md) - the fight table, the bestiary, spells, counters and the turn order on the TV.
 
+## The Spell Book
+
+Moved to [architecture/spell-book.md](architecture/spell-book.md) - the Spell Book window, its spells, and how a creature's spell opens it.
+
 ## The Claude connection
 
 Moved to [architecture/claude-connection.md](architecture/claude-connection.md) - the local MCP connection that lets Claude prep in Evermist.

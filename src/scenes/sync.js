@@ -119,8 +119,8 @@ const syncEngine = (() => {
       const text = JSON.stringify({ format: SY_FORMAT, key: e.key, meta: JSON.stringify(bg.meta), blob });
       return { text, props: { hash: e.hash, format: SY_FORMAT, at: now, edited: bg.meta.at || 0, b1: blob.name } };
     }
-    if (e.key === 'campaign') {
-      const text = syncCampaignText();
+    if (e.key === 'campaign' || e.key === 'spells') {
+      const text = e.key === 'spells' ? await spellStore.exportText() : syncCampaignText();
       if (text === null) return { none: true };
       if (await syncIndex.sha(text) !== e.hash) return null;
       return { text: JSON.stringify({ format: SY_FORMAT, key: e.key, text }), props: { hash: e.hash, format: SY_FORMAT, at: e.at || now, edited: e.at || 0 } };

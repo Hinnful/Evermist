@@ -100,6 +100,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   readBackupWorldBackground: (zipPath) => ipcRenderer.invoke('read-backup-world-background', zipPath),
   // Resolves null when the zip carries no gallery, which is every backup written before it shipped.
   readBackupGallery: (zipPath) => ipcRenderer.invoke('read-backup-gallery', zipPath),
+  // Resolves null when the zip carries no spells, which is every backup written before the Spell Book.
+  readBackupSpells: (zipPath) => ipcRenderer.invoke('read-backup-spells', zipPath),
   extractBackupScene: (zipPath, assignment) => ipcRenderer.invoke('extract-backup-scene', zipPath, assignment),
   settleImportVideo: (id, ext, keep) => ipcRenderer.invoke('settle-import-video', id, ext, keep),
   cancelBackup: () => ipcRenderer.invoke('cancel-backup'),

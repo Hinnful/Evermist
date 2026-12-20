@@ -38,6 +38,7 @@ function _gsApplied() {
   _gsPaint();
   if (typeof cbState !== 'undefined' && cbState && combatLoneSystem(cbState, gameSystemNow())) cbSave();
   if (typeof bestiaryGameSystem === 'function') bestiaryGameSystem();
+  if (typeof spellBookGameSystem === 'function') spellBookGameSystem();
   if (typeof cbFightsTitle === 'function' && document.getElementById('cf-list')) cbFightsTitle();
   if (typeof cbFootRefresh === 'function') cbFootRefresh();
   if (typeof refreshMaterialButton === 'function') refreshMaterialButton();

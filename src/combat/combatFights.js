@@ -302,7 +302,7 @@ function _cfEdge(e) {
 
 // The header's start: the column's button, then the open fight's name as the window title.
 function cbFightsHeadHtml() {
-  return `<button class="ui-btn icon" id="cf-list-btn">${BSW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
+  return `<button class="ui-btn icon" id="cf-list-btn">${FW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
     <span class="ui-wtitle cf-title" id="cf-title" data-no-i18n></span>`;
 }
 

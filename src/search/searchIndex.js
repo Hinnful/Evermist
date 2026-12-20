@@ -118,6 +118,7 @@ function searchEntries() {
   for (const b of Object.values(cbState.blocks)) {
     out.push({ key: 'monster:' + b.id, kind: 'monster', id: b.id, name: b.name, where: (gsOf(b) === GS_PF2 ? t('Level {n}', { n: bsRank(b) }) : t('CR {cr}', { cr: bsCr(b) })) + ', ' + (gsOf(b) === GS_PF2 ? pf2Types(b).map(k => t(pf2TraitLabel(k))).join(', ') : t(bsType(b))), text: b.notes || '' });
   }
+  for (const r of spellBookIndex() || []) out.push({ key: 'spell:' + r.uid, kind: 'spell', id: r.uid, name: r.name, where: spellWhere(r), text: r.notes || '' });
   out.push(...spNoteRows(notesEntriesAll(), k => t(neKind(k).section)));
   for (const f of cbState.fights) out.push({ key: 'fight:' + f.id, kind: 'fight', id: f.id, name: _cfName(f), where: _cfCount(f), text: '' });
   for (const m of _muTracks) out.push({ key: 'music:' + m.name, kind: 'music', id: m.name, name: musicLabel(m.name), where: musicGroupOf(m.name), text: '' });

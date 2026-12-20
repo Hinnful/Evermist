@@ -472,7 +472,7 @@ function cbIsOpen() { return motionOpen(document.getElementById('cb-fight')); }
 
 function cbSetOpen(open) {
   const el = document.getElementById('cb-fight'), btn = document.getElementById('btn-combat');
-  if (open) motionShow(el, 'window', { from: btn, reveal: () => { el.style.display = 'flex'; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
+  if (open) fwFront(el), motionShow(el, 'window', { from: btn, reveal: () => { el.style.display = 'flex'; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
   else motionHide(el, 'window', { from: btn, glow: true, done: () => { el.style.display = 'none'; } });
   btn.classList.toggle('active', open);
   dockRefreshRail();
@@ -507,7 +507,7 @@ function initCombatTracker() {
     const text = e.target.matches('input, textarea, [contenteditable]:not([contenteditable="false"])');
     if (!text && (e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && _cbUndoDelete()) e.preventDefault();
   });
-  fight.addEventListener('mousedown', () => bswFront(false), true);
+  fight.addEventListener('mousedown', () => fwFront(fight), true);
   fight.addEventListener('mousedown', e => {
     e.stopPropagation();
     const size = e.target.closest('.cb-colsize');

@@ -275,12 +275,21 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/bestiary.js` | The bestiary: table, filters, selection; opens straight on a page (`bestiaryOpenOn`) |
 | `combat/spellcasting.js` | Pure: a spellcasting entry read into its lead and groups of spells by level or frequency, and the crystals' keys and counts. Tested |
 | `combat/limitedUses.js` | Pure: a limited ability's count read off its name (a day, after a rest), the legendary pool off its section's opening, and their crystals' keys. Tested |
+| `spells/spellPlan.js` | Pure Spell Book kernel: a spell cleaned, the deletion records (`evermist.spellsGone`), the one `spells` text, two copies merged per spell by the later of edit and deletion; a creature's edition and the spell its label means. Tested |
+| `spells/spellParse.js` | Pure: one spell page (dnd.su, next.dnd.su, ttg.club 2014 and 2024, Archives of Nethys, pf2.ru) read into a spell record, and its clean-read gate. Tested |
+| `spells/spellList.js` | Pure: a site's spell list page read into each spell's link, names and book, told apart by structure. Tested |
+| `spells/spellStore.js` | `evermist-spells`: the spells and their own trash, the deletion records, the merge sync and a backup go through, the backup payload |
+| `spells/spellPage.js` | A spell's page, D&D's and Pathfinder's, read and in edit mode, with Your notes and Appears in; a spell's level and school as a search row names it |
+| `spells/spellImport.js` | Spells from pasted links: the queue, a list read as one job at the site's pace, Stop, the pages skipped and why |
+| `spells/spellBook.js` | The Spell Book window (`evermist.spellBookWin`): the picked system's spells, columns, filters, sort, search by Russian, English and old names, New, Duplicate, Delete, Import; the spells read for the search, mentions and creature links |
+| `spells/spellLinks.js` | A creature's spell and the Book: a name's click opens the Book beside the Bestiary on that spell (`evermist.spellBookAside`), a spell it lacks dashed and opened as a search with Import |
 | `combat/bestiaryPage.js` | A bestiary monster's page, with Your notes and Appears in at the bottom; an NPC without stats keeps it; a caster's spells as rows with crystals, spent on the entry (`evermist.entrySpent`, this computer only) or the fight row (`spent`); a Pathfinder 2e creature's own page |
 | `combat/pf2HazardPage.js` | A Pathfinder 2e hazard's page, read and in edit mode: tags, one grid of cards (Notice, Disable, AC, HP, the saves), the description, the lines, Strikes, reactions and actions, routine and reset |
 | `combat/pf2Edit.js` | A Pathfinder 2e creature's page in edit mode: the reading page typeable in place, the cost glyph's menu, Add line, Add, Add section, + Rank, the derived values written through `pf2EditPlan.js` |
 | `combat/bestiaryCopy.js` | A fight row's copy as a page in the Bestiary window: crumbs, the strip and Save to Bestiary, the pencil, the book to its entry; its notes are the entry's |
-| `combat/bestiaryWindow.js` | The Bestiary window's shell: open and shut, header drag, corner resize, 8px inside, the list's toggle and edge, back and forward, crumbs, `evermist.bestiaryWin` |
-| `combat/bestiaryWidths.js` | The Bestiary window's widths: wide, medium (search in the list, folded filters, icon buttons), narrow (the page alone) |
+| `ui/freeWindow.js` | The shell the Bestiary and the Spell Book share: open and shut, header drag, corner resize, 8px inside, the list's toggle and edge, back and forward, crumbs, the three widths; which free window (those two and the fight table) the DM pressed last is in front |
+| `combat/bestiaryWindow.js` | The Bestiary's shell (`evermist.bestiaryWin`) and its place beside the fight table |
+| `combat/bestiaryWidths.js` | The Bestiary window's columns at each width, its folded filters and its list toggle |
 | `rooms/floorPlan.js` | Floor-plan lookup, the import question, and drawing the rooms |
 | `player/player.js` | Player-mode runtime: the loading card, the handshake, resize, pan/zoom |
 | `player/playerMap.js` | A map landing on the Player: cover, fog mask, image or video |
@@ -345,7 +354,8 @@ the windows, the display push and the app lifecycle, and hands every module its 
 | `electron/macUpdate.js` | The Mac's swap and relaunch |
 | `electron/pdfText.js` | PDF text extraction, in a process of its own |
 | `electron/backupZip.js` | What goes into a backup zip, and what comes back out |
-| `electron/statBlockFetch.js` | A monster page, in a hidden window |
+| `electron/statBlockFetch.js` | A monster or spell page, or a list of them, in a hidden window |
+| `electron/pageKind.js` | Pure: a page's drawn signals (stat block, spell) and whether its list facts make it a list, one still loading or a page. Tested |
 | `electron/mapScan.js` | Pure: map files found in a folder or the DM's usual folders, a folder's maps listed, and their bytes. Tested |
 | `electron/mapFiles.js` | The IPC behind Claude's map tools: the folder search and the map bytes |
 | `electron/exampleMap.js` | The Example Map in `sample/`: its map, floor plan, text, pictures and music loops, read for Open the example |
@@ -389,6 +399,7 @@ ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js �
 combat/multiattack.js → combat/attackLine.js → combat/pf2Strikes.js → combat/attackPills.js → combat/pf2Traits.js → combat/bestiaryPlan.js → combat/pf2Adjust.js → combat/pf2Conditions.js → combat/difficultyPlan.js →
 combat/combatStatBlock.js → combat/statBlockParse.js → combat/pf2Parse.js → combat/pf2Hazard.js → combat/pf2EditPlan.js → combat/pf2Book.js → combat/statBlockBook.js →
 combat/statBlockList.js → combat/statBlockImport.js →
-combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/pf2HazardPage.js → combat/bestiaryCopy.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
+combat/spellcasting.js → combat/limitedUses.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/pf2HazardPage.js → combat/bestiaryCopy.js → ui/freeWindow.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
+spells/spellPlan.js → spells/spellParse.js → spells/spellList.js → spells/spellStore.js → spells/spellPage.js → spells/spellImport.js → spells/spellBook.js → spells/spellLinks.js →
 mcp/mcpPlan.js → mcp/mcpCombatPlan.js → mcp/mcpWorldPlan.js → mcp/mcpEntriesPlan.js → mcp/mcpConnect.js → mcp/mcpGuideText.js → mcp/mcpShared.js → mcp/mcpHistory.js → mcp/mcpMapPlan.js → mcp/mcpMapFilePlan.js → mcp/mcpMapEdit.js → mcp/mcpFogPlan.js → mcp/mcpFog.js → mcp/mcpMeta.js → mcp/mcpScenes.js → mcp/mcpShrink.js → mcp/mcpNotes.js → mcp/mcpEntries.js → mcp/mcpWorld.js → mcp/mcpWorldMap.js → mcp/mcpFights.js → mcp/mcpGallery.js → mcp/mcpBestiary.js → mcp/mcpSeePlan.js → mcp/mcpSee.js → mcp/mcpMusicPlan.js → mcp/mcpMusic.js → mcp/mcpSoundsPlan.js → mcp/mcpSounds.js → mcp/mcpRoomsPlan.js → mcp/mcpRooms.js → mcp/mcpGridPlan.js → mcp/mcpGrid.js → mcp/mcpImportPlan.js → mcp/mcpImport.js → mcp/mcpTools.js → inline <script>
 ```

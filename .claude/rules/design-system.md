@@ -38,13 +38,14 @@ with the row (`bar`).
 - **A frame round several things is a container**: a menu, a well, a group's frame, a toast at radius 8; a
   window, pane or the dock at 10.
 - **A pill is hover for details.** Only a thing whose hover shows more wears one (a spell, a condition, a challenge
-  rating). A spell and a Pathfinder trait wear it ahead of their details, until their descriptions exist.
+  rating). A Pathfinder trait wears it ahead of its details. A creature's spell stays a pill whose name opens its page
+  in the Spell Book on a click, beside the creature; its crystals still spend.
 - **A sunk rectangle is a field you type into.** The well's pick-one pill never wraps a field.
 - **A lone icon is a press**, and at rest it has no plate; the plate comes only with a state.
 - **Plain text is text.** A count is plain dim text, never a badge.
 - **A circle or a dot is an indicator.** A status word is a dot and the word.
 - **A dashed outline is empty or unrecognised**: a drop zone, an attack the reader did not parse, a note's link to
-  something deleted.
+  something deleted, a creature's spell the Spell Book lacks.
 
 **The one exception: a control over a picture keeps a dark plate at rest** (the button's `over` variant), or it
 vanishes on snow or in the dark: the minimap's buttons (`.tv-ov`), ⋯ on a Pictures tile (`.ga-th .lib-more`), a column's close over the
@@ -228,9 +229,9 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Header row | `.ui-hrow` | | | `.dk-sh` | |
 | Switch row | `.ui-swrow` | `28` | | `.dk-swrow` | |
 | Switch row label | `.ui-swrow > span` | | `12` | `.dk-swrow > span` | |
-| Thing | `.ui-thing` | | | `.cb-pill` `.cb-chip` `.bs-crb` `.cb-addcond` `.sp-sp` | warn (a condition), lift (to-hit), mute (a bonus action), text (24, a spell in reading text), done, clip, add (the dashed square); `.ui-pill` joins several |
+| Thing | `.ui-thing` | | | `.cb-pill` `.cb-chip` `.bs-crb` `.cb-addcond` `.sp-sp` | warn (a condition), lift (to-hit), mute (a bonus action), text (24, a spell in reading text; its name opens the Spell Book), done, miss (a spell the Spell Book lacks: dashed, as `.ui-pill.fb`), clip, add (the dashed square); `.ui-pill` joins several |
 | Status word | `.ui-status` | | `11` | `.bs-new` | on, live |
-| Thing control | `.ui-thing-ctl` | | | `.sp-lv` | |
+| Thing control | `.ui-thing-ctl` | | | `.sp-lv` | miss (a Pathfinder prepared spell the Spell Book lacks, as the Thing's) |
 | Key | `.ui-key` | | | `kbd` | |
 | Rail square | `.ui-rail` | `30` | | `.rail-btn` `.rail-ind` | free (a free window's button: open, only the dot) |
 | Popover | `.ui-pop` | | | `.dk-pop` | narrow (200), wide (320) |

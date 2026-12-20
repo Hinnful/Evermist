@@ -1,0 +1,48 @@
+# Architecture - the Spell Book
+
+Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the Spell Book, its spells and how a creature's spell reaches it, in
+the present tense. The module rows are in [module-map.md](module-map.md); why it is this shape is in
+[decisions/combat.md](../decisions/combat.md).
+
+**The window.** The rail's «Заклинания», under the Bestiary, opens a free window on the shell the Bestiary uses
+(`ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs. Of the Bestiary, the Book and
+the fight table, the one pressed last is in front. `spellBook.js` lists the picked game system's spells only, with
+D&D's Level, Name, School, Source or Pathfinder's Rank, Name, Traditions, Source (Source wide only), filters, a sort
+by header and a search by Russian, English and old names (`spellPlan.js` `spellSearchNames`: a spell's own two names,
+its aliases, and the names of the versions it links). Its place is `evermist.spellBookWin`.
+
+**The page.** `spellPage.js` draws a spell from the Bestiary page's parts: D&D's level and school, casting time, range,
+components, duration, material, classes; Pathfinder's kind and rank with traits, cast glyphs, range, area, defense,
+targets, duration, traditions; then the description, higher levels or heightened, «Ваши заметки» (the Notes editor) and
+«Упоминается в», the notes that mention the spell. Edit is the same page, typeable in place. Text is stored and drawn
+as plain text.
+
+**Import.** `spellImport.js` takes pasted links as the Bestiary's import does. `electron/statBlockFetch.js` opens each
+in a hidden window, `electron/pageKind.js` says when a spell page is drawn and whether the page is a list, `spellParse.js`
+reads a spell page (dnd.su, next.dnd.su, ttg.club 2014 and 2024, Archives of Nethys, pf2.ru) and `spellList.js` a list.
+A single page that never answered within its time is read once more before it is named as failed (`pageRetry`).
+
+**Storage.** Spells sit in their own IndexedDB database, `evermist-spells` (`spellStore.js`), with their own trash;
+deletions are recorded in `evermist.spellsGone`. Sync carries one `spells` record, a backup one `spells.json`, both
+merged spell by spell, the later of an edit and a deletion winning (`spellsMerge`). Recently deleted lists them under
+«Заклинания».
+
+**Readers outside the window.** The window reads the store when it opens; the search (`searchIndex.js`), the @ picker
+and a mention (`mentionIndex.js`) and a creature's spells read it through `spellBookIndex`, which reads the store once,
+and again after a change while something on screen names spells. A mention of a spell is `@[Name](spell:<uid>)`.
+
+**A creature's spell.** On a Bestiary page and a fight row's copy, each spell label carries its name and, from a
+Russian book, the English name in its brackets (`spellcasting.js` keeps it on the read only), and the page carries the
+creature's system and edition (`spellEditionOf`: D&D from its book, else spellcasting as an action for 2024 or a trait
+for 2014; Pathfinder from its book, else what its reader saw). `spellFind` matches the English name, then the Russian,
+then the other names, and among the versions found takes the creature's edition, else the newest. `spellLinks.js`
+dashes a label with no match, and a click on a name opens the Book beside the Bestiary, narrow and page only, on that
+spell, or, with no match, on the list with the name in its search and Import. Beside the Bestiary the Book's size is
+`evermist.spellBookAside`. A crystal's click stays `bestiaryPage.js`'s.
+
+**Front and hints.** «Last pressed in front» spans the Bestiary, the Spell Book and the fight table, and opening a free
+window from its rail button brings it to the front; the first-use hints sit above all three.
+
+**Known limits.** On the previous release a note's @ mention of a spell shows its raw stored text. pf2.ru spell pages
+were never read live (the site refuses US addresses). The Level/Rank filter is a tick list, not a range. The selection
+bar has Duplicate and Delete but no Export, and a duplicate drops the site link and other-version aliases.

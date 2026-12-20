@@ -175,12 +175,15 @@ async function doExport(selectedIds, opts) {
         groupUids: mxGroupUidsOf(Object.keys(sub.shapes).concat(Object.keys(sub.placeNotes))) })
       : notesCampaignPayload({ text: notesCampaignGet(), textAt: notesCampaignAt(), places: notesPlacesAll(), shapes: worldPlacesExport(),
         roads: worldRoadsExport(), roadNotes: notesRoadsAll(), party: worldPartyExport(), entries: notesEntriesAll(), groupUids: mxGroupUids(),
-        gone: { entries: notesEntriesGone(), pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() }, order: notesOrderExport() });
+        gone: { entries: notesEntriesGone(), pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone(), spells: spellStore.goneRead() },
+        order: notesOrderExport() });
     const worldBg = await worldBackgroundBackupPayload();
     // The gallery belongs to no scene, so an export of picked scenes leaves it out.
     const gallery = opts && opts.partial ? null : await galleryBackupPayload();
+    // The Spell Book belongs to no map either.
+    const spells = opts && opts.partial ? null : await spellStore.backupPayload();
     finishing = true;
-    const wrote = await window.electronAPI.backupZipFinish({ moduleText: moduleTextJson, combat: combatJson, campaign: campaignJson, worldBg, gallery });
+    const wrote = await window.electronAPI.backupZipFinish({ moduleText: moduleTextJson, combat: combatJson, campaign: campaignJson, worldBg, gallery, spells });
     hideMapProgress();
     if (wrote && wrote.cancelled) return;
     // ⚠ REPORTED, NEVER DROPPED: the record still exports, so the backup looks complete.

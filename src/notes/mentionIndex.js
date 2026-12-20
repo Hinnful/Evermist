@@ -8,7 +8,7 @@
 
 const MX_GROUP_UIDS_KEY = 'evermist.groupUids';
 const MX_WORDS = { campaign: 'Campaign', group: 'Group', road: 'Road', map: 'Map', room: 'Room', monster: 'Monster or NPC',
-  ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.label])), fight: 'Fight' };
+  ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.label])), fight: 'Fight', spell: 'A spell' };
 
 let _mxRev = 0;
 let _mxSoon = 0;
@@ -17,7 +17,7 @@ let _mxSoon = 0;
 // own to ride, so it is rebuilt on the next frame.
 function mxBump() {
   _mxRev++;
-  if (!_mxSoon) _mxSoon = requestAnimationFrame(() => { _mxSoon = 0; bpAppearsSync(); });
+  if (!_mxSoon) _mxSoon = requestAnimationFrame(() => { _mxSoon = 0; bpAppearsSync(); spgAppearsSync(); });
 }
 function mxRev() { return _mxRev; }
 
@@ -134,6 +134,12 @@ function mxResolve(kind, id) {
     const b = Object.values(cbState.blocks).find(x => x.uid === id);
     return b ? _mxRes('monster', id, b.name, b.notes, 'monster:' + b.id, { kind: 'monster', id: b.id }) : null;
   }
+  if (kind === 'spell') {
+    // Before the Spell Book's store is read a spell is assumed to exist, as a room of an unread map.
+    const all = spellBookIndex(), r = all && all.find(x => x.uid === id);
+    if (!all) return { exists: true, pending: true, kind, id, word: MX_WORDS.spell, name: null, note: '', key: null, target: null };
+    return r ? _mxRes('spell', id, r.name, r.notes, 'spell:' + id, { kind: 'spell', id }) : null;
+  }
   if (kind === 'fight') {
     const f = cbState.fights.find(x => x.id === id);
     return f ? _mxRes('fight', id, _cfName(f), _cfCount(f), 'fight:' + id, { kind: 'fight', id }) : null;
@@ -177,6 +183,7 @@ function mxCandidates(exceptKey) {
   for (const r of worldRoadRecords()) add('road', r.name, 'road:' + r.uid, () => r.uid);
   for (const b of Object.values(cbState.blocks)) add('monster', b.name, 'monster:' + b.id, () => mxMonsterUid(b));
   for (const f of cbState.fights) add('fight', _cfName(f), 'fight:' + f.id, () => f.id);
+  for (const r of spellBookIndex() || []) add('spell', r.name, 'spell:' + r.uid, () => r.uid, spellWhere(r));
   for (const e of notesEntriesAll()) add('entry', e.name, 'entry:' + e.id, () => e.id, '', e.kind);
   return out;
 }
@@ -192,6 +199,7 @@ function mxRefOf(m) {
   if (tg.kind === 'map') return mpRef('map', tg.id);
   if (tg.kind === 'entry') return mpRef('entry', tg.id);
   if (tg.kind === 'monster') return m.block && m.block.uid ? mpRef('monster', m.block.uid) : null;
+  if (tg.kind === 'spell') return mpRef('spell', tg.id);
   const rooms = searchRoomsOf(tg.scene) || [];
   const r = tg.own && m.room && m.room.uid ? m.room : rooms.find(x => x.id === tg.id);
   return r && r.uid ? mpRef('room', tg.scene + ':' + r.uid) : null;

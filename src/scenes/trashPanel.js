@@ -1,6 +1,6 @@
 'use strict';
-// trashPanel.js — Campaign's Trash line and its pop-out: this computer's maps, tracks, sounds, pictures, fights and
-// monsters (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
+// trashPanel.js — Campaign's Trash line and its pop-out: this computer's maps, tracks, sounds, pictures, fights,
+// monsters and spells (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
 // days left, Restore, under a section title per kind; then Empty now, which asks first. Works with no Google client.
 
 let _tpReady = false;
@@ -18,7 +18,7 @@ function trashPanelDrive(on) {
 
 // Each kind under its own section title, named as the search names it.
 const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'Pictures', fight: 'Fights', monster: 'Monsters and NPCs',
-  entry: 'Notes', campaign: 'Campaign' };
+  spell: 'Spells', entry: 'Notes', campaign: 'Campaign' };
 
 function _tpHead(id) {
   const el = document.createElement('div');
@@ -45,6 +45,12 @@ function _tpRow(item) {
 async function _tpRestore(item) {
   if (!item.local) { await syncEngine.restore(item.id); return; }
   const synced = syncIndex.isOn(), kind = trashKindOf(item.id);
+  // A spell comes back from the Spell Book's own trash, never the map restore below.
+  if (kind === 'spell') {
+    await spellStore.restore(item.id.slice(6));
+    if (synced) syncEngine.now().catch(() => {});
+    return;
+  }
   // Each comes back as an edit made now, which the next tick carries to every computer.
   if (kind === 'picture' || kind === 'builtin' || TRASH_ITEM_KINDS.includes(kind)) {
     await (kind === 'picture' ? sceneTrash.restorePicture(item.id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(item.id) : sceneTrash.restoreItem(item.id));

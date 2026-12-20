@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 377."
+description: "Open work only. 9 open items; IDs run to 378."
 metadata: 
   node_type: memory
   type: project
@@ -97,12 +97,20 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 362. Spell book epic (D&D and Pathfinder)
-Filed 2026-12-15, reshaped 2026-12-17, from the DM. A Bestiary-like window, «Книга заклинаний», for D&D and Pathfinder
-alike: a library list with filters, import from books and pages, create, edit and delete like monsters, and a card on a
-creature's spell. A name that differs across editions or sources is shown with a source tag, not solved by matching.
-pf2.ru's spell list page carries each spell's Russian and English name. **Needs research and boards.**
-**Prep · Play**
+### 375. Spell book: import from PDF books
+Filed 2026-12-18, from the DM, split out of 362. The Spell Book reads spells from a PDF book the way the Bestiary reads
+stat blocks, in D&D and Pathfinder. The Spell Book imports from site pages and list links only.
+**Prep**
+
+### 378. Monster edit: adding spells
+Filed 2026-12-20, from the DM, after 362. A monster's spells cannot be added in its edit mode today; editing a monster
+should let the DM give it spells, D&D and Pathfinder alike, so the Spell Book's links reach them. **Needs a board.**
+**Prep**
+
+### 376. Spell book: Claude's tools
+Filed 2026-12-18, from the DM, split out of 362. Claude finds, adds, imports and edits spells in the Spell Book, as it
+does monsters in the Bestiary.
+**Prep**
 
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**

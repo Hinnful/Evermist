@@ -6,6 +6,7 @@
 function searchActionWord(row) {
   const e = row.entry;
   if (e.kind === 'monster') return t('Stat block');
+  if (e.kind === 'spell') return t('Spell Book');
   if (e.kind === 'campaign' || row.rank === SP_NOTE || neIsEntryKind(e.kind)) return t('Show notes');
   if (e.kind === 'map') return autoSync && !sceneOnTv(e.id) && !(currentScene && currentScene.id === e.id) ? t('Open and send') : t('Open');
   return t({ room: 'Open map', place: 'Show on Campaign', road: 'Show on Campaign', monster: 'Stat block', fight: 'Fight table', music: 'Pick track', sound: 'Pick sound', picture: 'Open picture' }[e.kind]);
@@ -98,6 +99,7 @@ function searchPick(row) {
   else if (e.kind === 'road') _srRoad(e.id, notes);
   else if (e.kind === 'campaign') _srCampaign();
   else if (e.kind === 'monster') neOpen(e.key, { kind: 'monster', id: e.id });
+  else if (e.kind === 'spell') neOpen(e.key, { kind: 'spell', id: e.id });
   else if (neIsEntryKind(e.kind)) notesShow({ kind: 'entry', id: e.id });
   else if (e.kind === 'fight') { cbSetOpen(true); cbShowFight(e.id); }
   else if (e.kind === 'music') { dockOpen('music'); musicPickTrack(e.id); }

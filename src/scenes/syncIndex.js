@@ -154,6 +154,19 @@ const syncIndex = (() => {
     });
   }
 
+  // The Spell Book's one `spells` record: its store's text (spellStore.js), hashed once for a burst of writes.
+  let _spellsDue = false;
+  function spellsChanged() {
+    if (!_on || _spellsDue) return _chain;
+    _spellsDue = true;
+    return _later(async () => {
+      _spellsDue = false;
+      const text = await spellStore.exportText();
+      const hash = await _sha(text), prev = await get('index', 'spells');
+      if (!prev || prev.hash !== hash) await put('index', { key: 'spells', hash, at: Date.now() });
+    });
+  }
+
   // Only the records syncMerge registers (`records`, `campaignParts`); any other key is not synced.
   function localChanged(lsKey) {
     if (!_on) return null;
@@ -198,6 +211,7 @@ const syncIndex = (() => {
     await backdropChanged(false);
     for (const row of syncMerge.records()) await localChanged(row.key);
     await campaignChanged();
+    await spellsChanged();
   }
 
   // `_on` turns on only once the database is open, so no write can reach a null one.
@@ -210,7 +224,7 @@ const syncIndex = (() => {
     return true;
   }
 
-  return { init, reconcile, sceneSaved, sceneFileReplaced, sceneDeleted, picSaved, picDeleted, backdropChanged, localChanged,
+  return { init, reconcile, sceneSaved, sceneFileReplaced, sceneDeleted, picSaved, picDeleted, backdropChanged, localChanged, spellsChanged,
     goneRecords: () => all('gone'), isOn: () => _on, FIRST_KEY,
     // For sync.js: the writes finished, a callback after each change, and the stores it keeps its own marks in.
     idle: () => _chain, onChange: fn => { _listener = fn; }, sha: _sha, raw: { get, all, put, del } };
@@ -224,5 +238,5 @@ function syncNoteLocal(lsKey) { if (syncIndex.isOn()) syncIndex.localChanged(lsK
 function syncCampaignText() {
   return syCampaignText(notesCampaignPayload({ places: notesPlacesAll(), shapes: worldPlacesExport(), roads: worldRoadsExport(),
     roadNotes: notesRoadsAll(), party: worldPartyExport(), groupUids: mxGroupUids(),
-    gone: { pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone() } }));
+    gone: { pictures: galleryGone(), places: worldPlacesGone(), roads: worldRoadsGone(), spells: spellStore.goneRead() } }));
 }

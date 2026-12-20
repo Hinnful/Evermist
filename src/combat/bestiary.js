@@ -153,6 +153,7 @@ function _bsRenderPage() {
   if (row) bcMount(page, row);
   else { page.innerHTML = b ? _bsPageHtml(b) : ''; if (b) bpMount(page, b); }
   bpRestoreSync(page);
+  slkMark(page);
   page.dataset.key = key;
   if (top) page.querySelector('.bs-page-body').scrollTop = top;
   page.style.display = b || row ? '' : 'none';
@@ -548,8 +549,8 @@ function initBestiary() {
     <div id="bs-queue" class="bs-queue" style="display:none"></div></div>`,
   `<div class="bsw-ltop" id="bs-ltop"><label class="ui-field sm-field">${uiIcon('search')}<input id="bs-search" placeholder="Search by name" spellcheck="false" autocomplete="off"></label>
       <button class="ui-btn icon" id="bs-fold" title="Filters">${uiIcon('filter')}</button></div>
-    <div id="bs-table"></div>`,
-  `<div id="bs-page" style="display:none"></div>
+    <div id="bs-table" class="bsw-table"></div>`,
+  `<div id="bs-page" class="bsw-page" style="display:none"></div>
     <input type="file" id="bs-file" accept=".json,.pdf,application/json,application/pdf" style="display:none">`);
   document.body.appendChild(panel);
   _bsNewButton();
@@ -567,7 +568,7 @@ function initBestiary() {
   });
   bcInit(_bsEl('bs-page'));
   bpWireSpells(_bsEl('bs-page'));
-  bswInit(_bsGo, bswdMode, bswdApply);
+  bswInit(_bsGo, bswdApply);
   bswdInit();
 
   btn.addEventListener('click', () => bestiarySetOpen(!bsIsOpen()));

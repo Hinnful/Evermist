@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><title>Spells - Archives of Nethys: Pathfinder 2nd Edition Database</title></head><body>
+<div class="main" id="main"><h1 style="text-align:center"><u><a href="Spells.aspx">All Spells</a></u></h1>
+<nethys-search page-id="spells" fixed-query-string="category:spell"></nethys-search></div>
+<template id="results"><div class="column gap-small"><div class="inline"><img src="/Images/Icons/PFS_Standard.png" alt="PFS Standard"> <a href="/Spells.aspx?ID=1530">Ember Lance</a> <div title="Heightenable">H</div> - <p>A lance of embers.</p></div><div class="inline"><img src="/Images/Icons/PFS_Standard.png" alt="PFS Standard"> <a href="/Spells.aspx?ID=1531">Frost Veil</a> - <p>A veil of rime.</p></div></div><div>Showing 2 of 2 results</div></template>
+<script>
+  const host = document.querySelector('nethys-search');
+  setTimeout(() => host.attachShadow({ mode: 'open' }).appendChild(document.getElementById('results').content.cloneNode(true)), 300);
+</script></body></html>

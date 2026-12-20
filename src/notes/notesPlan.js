@@ -98,7 +98,7 @@ function notesCampaignPayload(parts) {
   const uided = !!groupUids && Object.keys(groupUids).length > 0;
   const cleared = !hasText && textAt > 0;
   const deleted = {};
-  for (const k of ['entries', 'pictures', 'places', 'roads']) if (gone && gone[k] && Object.keys(gone[k]).length) deleted[k] = gone[k];
+  for (const k of ['entries', 'pictures', 'places', 'roads', 'spells']) if (gone && gone[k] && Object.keys(gone[k]).length) deleted[k] = gone[k];
   const hasGone = Object.keys(deleted).length > 0;
   const ordered = !!order && !!order.lists && Object.keys(order.lists).length > 0;
   if (!hasText && !cleared && !hasPlaces && !drawn && !laid && !marked && !listed && !uided && !hasGone && !ordered) return null;
@@ -167,10 +167,10 @@ function notesParseEntries(raw) {
   return { entries: Array.isArray(obj.entries) ? obj.entries : [], broken: !Array.isArray(obj.entries) };
 }
 
-// The deletion records of a campaign.json: { entries, pictures, places, roads }, each { id: time }. A file without them, or with
+// The deletion records of a campaign.json: { entries, pictures, places, roads, spells }, each { id: time }. A file without them, or with
 // ones that are not, has none.
 function notesParseGone(raw) {
-  const kinds = ['entries', 'pictures', 'places', 'roads'];
+  const kinds = ['entries', 'pictures', 'places', 'roads', 'spells'];
   const none = () => Object.fromEntries(kinds.map(k => [k, _notesEs().esGoneClean(null)]));
   if (raw == null) return none();
   let obj = null;

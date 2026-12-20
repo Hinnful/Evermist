@@ -360,6 +360,12 @@ const sceneTrash = (() => {
     trashPanelRefresh();
   }
 
+  // The Spell Book keeps its deleted spells in its own store (spellStore.js); a failure there leaves the rest listed.
+  async function _spells(call, none, ...args) {
+    if (typeof spellStore === 'undefined') return none;
+    try { return await spellStore[call](...args); } catch (err) { console.error('[trash] spells', err); return none; }
+  }
+
   const _itemRows = async () => ((await _itemTx('readonly', s => s.getAll())) || []).map(e => ({ id: e.id, at: e.at, name: e.name, kind: e.kind }));
   const _itemsDel = ids => (ids.length ? _itemTx('readwrite', s => { for (const id of ids) s.delete(id); }) : null);
 
@@ -379,6 +385,7 @@ const sceneTrash = (() => {
     for (const e of await _tracks()) out.push({ id: e.id, at: e.at, name: _sounds(e) ? soundLabel(e.name) : musicLabel(e.name), hash: e.hash, kind: _kindOf(e) });
     for (const e of await _moreAll()) out.push(e);
     for (const e of await _itemRows()) out.push(e);
+    for (const e of await _spells('trashRows', [])) out.push(e);
     return out.sort((a, b) => b.at - a.at);
   }
 
@@ -389,6 +396,7 @@ const sceneTrash = (() => {
     for (const id of trashDue(await _tracks(), now)) await purgeTrack(id);
     for (const id of trashDue(await _moreAll(), now)) await _moreDel(id);
     await _itemsDel(trashDue(await _itemRows(), now));
+    await _spells('purgeDue', null, now);
   }
 
   async function emptyAll() {
@@ -396,6 +404,7 @@ const sceneTrash = (() => {
     for (const e of await _tracks()) await purgeTrack(e.id);
     for (const e of await _moreAll()) await _moreDel(e.id);
     await _itemsDel((await _itemRows()).map(e => e.id));
+    await _spells('emptyTrash', null);
     trashPanelRefresh();
   }
 
