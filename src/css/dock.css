@@ -152,6 +152,10 @@
   .dk-fogthemes .cp-iconbtn svg { display: block; opacity: 0.75; }
   .dk-fogthemes .cp-iconbtn.active svg { opacity: 1; }
   .dk-swlist { display: flex; flex-direction: column; gap: 0; }
+  /* Weather: a pick field across the pane, its list over the window (controlPanel.js). */
+  #cp-wx-field { width: 100%; }
+  #cp-wx-field > .ui-field-value { flex: 1; min-width: 0; }
+  #cp-wx-menu { position: fixed; left: 0; top: 0; z-index: 220; zoom: var(--ui-zoom, 1.2); width: 200px; display: flex; flex-direction: column; }
 
   /* ===== POP-OUTS: beside the dock, level with their row ===== */
   /* Each is a popover (.ui-pop). */

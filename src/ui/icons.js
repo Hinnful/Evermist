@@ -1,5 +1,5 @@
 'use strict';
-// The window icons. index.html writes the same markup out by hand for its static windows.
+// The window icons and the weather glyphs. index.html writes the same markup out by hand for its static windows.
 
 const UI_ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -68,6 +68,27 @@ function uiIcon(k, size, stroke) {
   const s = size || 14;
   const id = 'uiic' + (++_iconSeq);
   return `<svg class="i-${k}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke || 1.8}" stroke-linecap="round" stroke-linejoin="round">${UI_ICON_PATHS[k].replace(/@ID@/g, id)}</svg>`;
+}
+
+// The nine weather glyphs, 14 on screen. Each viewBox centres its drawing by its ink, so it stands centred on a
+// name beside it: [viewBox, stroke, drawing].
+const _UI_WX_DOT = (x, y) => `<circle cx="${x}" cy="${y}" r=".75" fill="currentColor" stroke="none"/>`;
+const UI_WEATHER_ICONS = {
+  none: ['0 0 14 14', 1.1, '<circle cx="7" cy="7" r="5"/><path d="M3.5 10.5L10.5 3.5"/>'],
+  rain: ['0.59 -0.32 16 16', 1.2, '<path d="M4.5 9.5h7a2.7 2.7 0 0 0 .3-5.4 3.6 3.6 0 0 0-6.9.9A2.3 2.3 0 0 0 4.5 9.5z"/><path d="M5.5 11.5l-.8 2M8.5 11.5l-.8 2M11.5 11.5l-.8 2"/>'],
+  storm: ['0.59 0.68 16 16', 1.2, '<path d="M4.5 9.5h7a2.7 2.7 0 0 0 .3-5.4 3.6 3.6 0 0 0-6.9.9A2.3 2.3 0 0 0 4.5 9.5z"/><path d="M8.5 10.5l-1.5 2.5h2l-1.5 2.5"/>'],
+  snowfall: ['0 0 16 16', 1.2, '<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5"/>'],
+  blizzard: ['0.3 0 16 16', 1.2, '<path d="M6 1.5v9M2.1 3.75l7.8 4.5M2.1 8.25l7.8-4.5"/><path d="M8.5 12h6M10.5 14.5h4"/>'],
+  fair: ['-0.05 -0.75 16 16', 1.2, '<circle cx="5.5" cy="5.5" r="2.3"/><path d="M5.5 1v1M1 5.5h1M2.3 2.3l.7.7M8.7 2.3l-.7.7"/><path d="M6 13.5h6.5a2.3 2.3 0 0 0 .2-4.6 3 3 0 0 0-5.7.7A2 2 0 0 0 6 13.5z"/>'],
+  // Sun behind haze, a volcano with ash, a dune under wind.
+  mist: ['0 -0.75 16 16', 1.2, '<path d="M5.2 7a2.8 2.8 0 0 1 5.6 0"/><path d="M8 2v1M3.6 3.8l.7.7M12.4 3.8l-.7.7"/><path d="M2 9.5h12"/><path d="M3.5 12.5h9"/>'],
+  ash: ['0 -0.08 16 16', 1.2, '<path d="M2.5 14.2l3.8-6.4h3.4l3.8 6.4"/>' + _UI_WX_DOT(7, 4.8) + _UI_WX_DOT(9.4, 3.4) + _UI_WX_DOT(8.6, 1.8) + _UI_WX_DOT(11, 5.2)],
+  dust: ['0 -0.45 16 16', 1.2, '<path d="M1.5 13.5c2.6-3.4 6-4.3 9-2.9 1.3.6 2.4 1.6 4 2.9"/><path d="M2 4.8h8a1.6 1.6 0 1 0-1.6-1.6"/><path d="M3.5 7.6h7"/>'],
+};
+
+function uiWeatherIcon(id) {
+  const g = UI_WEATHER_ICONS[id] || UI_WEATHER_ICONS.none;
+  return `<svg class="i-wx" width="14" height="14" viewBox="${g[0]}" fill="none" stroke="currentColor" stroke-width="${g[1]}" stroke-linecap="round" stroke-linejoin="round">${g[2]}</svg>`;
 }
 
 // Pathfinder's action costs, ten tall at the text's size: one, two or three actions, a free action, a reaction.

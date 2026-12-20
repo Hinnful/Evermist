@@ -80,16 +80,52 @@ function refreshFogThemeUI(id) {
   _cpPick('cp-fogtheme-row', 'data-fogtheme', fogThemeRecord(id === undefined ? fogTheme : id).id);
 }
 
-// ─── Weather: one icon per preset ────────────────────────────────────────────
+// ─── Weather: a pick field and its named list ────────────────────────────────
+// Nine presets no longer read as a row of icons, so Weather alone is a field showing the preset's icon and name,
+// whose list names every preset (the DM's call over the pane's icon-segment rule).
+let _cpWxMenu = null;
+
 function _cpInitWeather() {
-  document.querySelectorAll('#cp-wx-row [data-wx]').forEach(btn => {
-    btn.addEventListener('click', () => chooseWeather(btn.dataset.wx));
-  });
+  const field = _cpEl('cp-wx-field');
+  if (!field) return;
+  field.addEventListener('click', e => { e.stopPropagation(); if (_cpWxMenu) _cpWxClose(); else _cpWxOpen(); });
+  // Outside the list a press closes it, and Escape does, before anything else hears the key.
+  document.addEventListener('pointerdown', e => { if (_cpWxMenu && !_cpWxMenu.contains(e.target) && !field.contains(e.target)) _cpWxClose(); }, true);
+  document.addEventListener('keydown', e => { if (_cpWxMenu && e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); _cpWxClose(); } }, true);
+}
+
+function _cpWxClose() {
+  const m = _cpWxMenu;
+  _cpWxMenu = null;
+  _cpEl('cp-wx-field').classList.remove('open');
+  if (m) motionHide(m, 'menu', { done: () => m.remove() });
+}
+
+function _cpWxOpen() {
+  const field = _cpEl('cp-wx-field'), cur = field.dataset.wx || 'none';
+  const menu = document.createElement('div');
+  menu.className = 'ui-menu';
+  menu.id = 'cp-wx-menu';
+  for (const id of WEATHER_IDS) {
+    menu.appendChild(uiMenuRow({ label: t(WEATHER_PRESETS[id].label), on: id === cur, icon: '<span class="ui-ic">' + uiWeatherIcon(id) + '</span>',
+      noI18n: true, attrs: { 'data-wx': id }, onClick: () => { _cpWxClose(); chooseWeather(id); } }));
+  }
+  document.body.appendChild(menu);
+  _cpWxMenu = menu;
+  field.classList.add('open');
+  placeSurface(menu, field, { side: 'below', gap: 10 });
+  motionShow(menu, 'menu', { from: _cpEl('cp-wx-chev') });
 }
 
 // `id` is the selected column's preset in two-map mode, where the shell holds none of its own.
 function refreshWeatherUI(id) {
-  _cpPick('cp-wx-row', 'data-wx', weatherNormalize(id === undefined ? weatherId : id));
+  const field = _cpEl('cp-wx-field');
+  if (!field) return;
+  const wx = weatherNormalize(id === undefined ? weatherId : id);
+  field.dataset.wx = wx;
+  const v = _cpEl('cp-wx-value');
+  v.querySelector('.ui-ic').innerHTML = uiWeatherIcon(wx);
+  v.lastElementChild.textContent = t(WEATHER_PRESETS[wx].label);
 }
 
 // ─── Time of day: one icon per pick ──────────────────────────────────────────

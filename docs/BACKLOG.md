@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 374."
+description: "Open work only. 7 open items; IDs run to 377."
 metadata: 
   node_type: memory
   type: project
@@ -71,14 +71,6 @@ categories. Effort and risk are judged once an item is picked, not here.
 
 # EVERYTHING ELSE
 
-### 287. Mist, ash and dust-storm weather
-Filed 2026-11-09. Three presets beside Rain, Storm, Snowfall, Blizzard and Fair weather: low Mist, falling Ash or
-Embers, and a Dust storm. Dungeon Alchemist's "Weather effects" request has 1,000 votes and is Planned; Table Slayer
-added Blizzard, Dust Storm, Embers and Fireflies in June 2026; TableLair has mist, ash and spores. None is among the
-weather shapes already refused. They must be shader work like the current presets, since a second video layer stays
-refused. **Needs a design round.**
-**Play · Player**
-
 ### 330. An ambience layer under the music
 Filed 2026-12-03, from the DM. A looping background sound (rain, a crowded tavern, a dripping cave) plays under the music
 with its own volume, apart from Sounds' one-shots. Syrinscape layers ambience with random one-shots so it never repeats,
@@ -114,6 +106,13 @@ pf2.ru's spell list page carries each spell's Russian and English name. **Needs 
 
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
+**Polish**
+
+### 377. A sub-header stands 6 from its control, not 4
+Filed 2026-12-20, from the DM. A sub-header reads as glued to the control under it, in the dock and in every window:
+4px between the boxes leaves a descender (д, у) 2px above the field, before the 1.2 zoom. Show 4, 6 and 8 on one board
+of a real pane first; then one value in the dock's block, the windows' sub-header blocks and design-system.md's Gap and
+Proximity lines. Its own small release.
 **Polish**
 
 ### 359. A record of what happened at the table

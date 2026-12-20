@@ -87,7 +87,7 @@ function todGlowTexture() { return _todGlowTex || PIXI.Texture.EMPTY; }
 // ─── The lamp mask ────────────────────────────────────────────────────────────
 
 // One still of the map: an animated map's current frame, else the picture the map texture holds.
-function _todLampSource() {
+function todMapStill() {
   if (mapVideo && mapVideo.videoWidth && mapVideo.readyState >= 2) return mapVideo;
   const r = pixiMapTexture && pixiMapTexture.baseTexture && pixiMapTexture.baseTexture.resource;
   return (r && r.source) || null;
@@ -95,7 +95,7 @@ function _todLampSource() {
 
 // Only Day reads it, so it is built the first time Day is on screen for this map.
 function todLampTexture(weights) {
-  const src = weights[0] > 0 ? _todLampSource() : null;
+  const src = weights[0] > 0 ? todMapStill() : null;
   if (!src) return _todLampTex || PIXI.Texture.EMPTY;
   // ⚠ Keyed on the texture's uid, never the picture itself: a cached source holds the old map after a switch.
   const key = src === mapVideo ? src.currentSrc : pixiMapTexture.baseTexture.uid;

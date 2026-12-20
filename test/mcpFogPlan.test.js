@@ -2,9 +2,21 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { mcpFogRoomMode, mcpFogFindRooms, mcpFogArea, mcpFogPixels, mcpFogRoomsOverriding } = require('../src/mcp/mcpFogPlan.js');
+const { mcpWeatherId, mcpFogRoomMode, mcpFogFindRooms, mcpFogArea, mcpFogPixels, mcpFogRoomsOverriding } = require('../src/mcp/mcpFogPlan.js');
 
 const sq = (x, y, w) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + w }, { x, y: y + w }];
+
+describe('mcpWeatherId', () => {
+  it('finds mist, ash and a dust storm by id, English name or Russian name', () => {
+    for (const [id, en, ru] of [['mist', 'Mist', 'Дымка'], ['ash', 'Ash', 'Пепел'], ['dust', 'Dust storm', 'Пыльная буря']]) {
+      assert.equal(mcpWeatherId(id), id);
+      assert.equal(mcpWeatherId(' ' + en.toUpperCase() + ' '), id);
+      assert.equal(mcpWeatherId(ru), id);
+    }
+    assert.equal(mcpWeatherId('Снегопад'), 'snowfall');
+    assert.equal(mcpWeatherId('fog'), null);
+  });
+});
 
 describe('mcpFogRoomMode', () => {
   it('turns the DM\'s words into the stored modes', () => {

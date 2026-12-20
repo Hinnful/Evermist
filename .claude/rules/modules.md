@@ -85,7 +85,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/input.js` | DM mouse/wheel/keyboard, legend. **Drag-drop is in `scenes/dragDrop.js`** |
 | `undo.js` | Undo/redo for fog edits |
 | `render/effects.js` | Map effects: the `effects` array's model and its meshes, one per program a material draws with |
-| `render/weatherPlan.js` | Pure weather kernel: the six presets, strength over time, puddle and snow levels, the fade, a saved id read back. Tested |
+| `render/weatherPlan.js` | Pure weather kernel: the nine presets, strength over time, puddle and snow levels, ash and sand pile mask (`weatherGroundLeft`, `weatherPileMask`), the fade, a saved id read back. Tested |
 | `render/timeOfDayPlan.js` | Pure time-of-day kernel: the four ids, a saved id read back and written, each filter per pixel, the lamp mask, the fade's weights. Tested |
 | `render/weatherShader.js` | The weather pass's vertex and fragment shaders, Time of day's grade first. Data only |
 | `render/timeOfDay.js` | Time of day on a live window: the pick, its fade, the rooms' glow and lamp textures, the DM's animated map |

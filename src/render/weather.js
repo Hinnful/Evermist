@@ -1,7 +1,7 @@
 'use strict';
 // weather.js - weather over a map. One full-screen mesh between the map and the fog, a second one
-// that fades the outgoing preset away, a mask of every room so nothing falls indoors, and the push
-// of the preset and that mask to the TV. The numbers are weatherPlan.js's, the shader weatherShader.js's.
+// that fades the outgoing preset away, a mask of every room so nothing falls indoors, the map's blurred
+// brightness and sand-pile mask baked once per map, and the push of the preset and that mask to the TV. The numbers are weatherPlan.js's, the shader weatherShader.js's.
 //
 // ⚠ UNDER THE FOG ON BOTH SCREENS, which is what keeps weather off ground nobody has revealed. The
 // layer sits above the map and below the effects, because the pass REPLACES map pixels.
@@ -17,15 +17,17 @@ let _wxSize = '';
 let _wxPrev = null, _wxPrevLevel = 1, _wxSwitchAt = 0;
 let _wxLast = performance.now(), _wxSim = 0;
 const _wxT0 = performance.now();
-let _wxLevels = { wet: 0, snow: 0 };
+let _wxLevels = { wet: 0, snow: 0, ash: 0, sand: 0 };
 let _wxNextFlash = 0, _wxFlashAt = -1e9, _wxGustNext = 0, _wxGust = null, _wxGustAt = 0;
 
 let _wxMaskCvs = null, _wxMaskTex = null, _wxMaskKey = '', _wxMaskCheckAt = 0;
 let _wxMaskUrl = null, _wxMaskDirty = false, _wxMaskSent = false, _wxSendPending = false;
 let _wxHeldRooms = null, _wxHeldUrl = null, _wxGlowReveal = null;
+let _wxBlurTex = null, _wxPileTex = null, _wxGroundFor = null;
+const WEATHER_BLUR_W = 128;
 
 function _wxActive() {
-  return weatherId !== 'none' || !!_wxPrev || _wxLevels.wet > 0.001 || _wxLevels.snow > 0.001 || todActive();
+  return weatherId !== 'none' || !!_wxPrev || weatherGroundLeft(_wxLevels) || todActive();
 }
 
 // A Time of day change rides the weather's push to the TV.
@@ -152,6 +154,49 @@ function _wxLoadMaskUrl(url) {
   img.src = url;
 }
 
+// ─── The ground ───────────────────────────────────────────────────────────────
+// Mist, ash and dust read the map's brightness over a small area (a tree or a rock counts, a dark pixel does
+// not), and dust its sand-pile mask, both from one still of the map, on both screens. An animated DM map reads
+// its video's frame, as Day's lamp mask does (timeOfDay.js).
+
+function _wxNeedsGround(p) {
+  return p.w >= 4 || _wxLevels.ash > 0.001 || _wxLevels.sand > 0.001 || (!!_wxPrev && WEATHER_PRESETS[_wxPrev].w >= 4);
+}
+
+function _wxGroundTextures(p) {
+  const src = _wxNeedsGround(p) ? todMapStill() : null;
+  if (!src) return;
+  // ⚠ Keyed on the texture's uid, never the picture itself: a cached source holds the old map after a switch.
+  const key = src === mapVideo ? src.currentSrc : pixiMapTexture.baseTexture.uid;
+  if (key === _wxGroundFor) return;
+  _wxGroundFor = key;
+  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+  const w = Math.min(WEATHER_BLUR_W, sw), h = Math.max(1, Math.round(sh * w / sw));
+  const cvs = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const ctx = cvs.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  const L = new Float32Array(w * h).fill(0.5);
+  try {
+    ctx.drawImage(src, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < w * h; i++) L[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255;
+  } catch (_) { /* a still the page may not read leaves flat ground: even mist, no piles */ }
+  const B = todBlur(L, w, h, 1.2);
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const v = Math.round(B[i] * 255); img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  const pw = w * 2, ph = h * 2, pile = weatherPileMask(B, w, h, pw, ph, sw / sh);
+  const pc = Object.assign(document.createElement('canvas'), { width: pw, height: ph });
+  const pctx = pc.getContext('2d'), pimg = pctx.createImageData(pw, ph);
+  for (let i = 0; i < pw * ph; i++) { pimg.data[i * 4] = Math.round(pile[i] * 255); pimg.data[i * 4 + 3] = 255; }
+  pctx.putImageData(pimg, 0, 0);
+  const oldB = _wxBlurTex, oldP = _wxPileTex;
+  _wxBlurTex = new PIXI.Texture(PIXI.BaseTexture.from(cvs, { scaleMode: PIXI.SCALE_MODES.LINEAR }));
+  _wxPileTex = new PIXI.Texture(PIXI.BaseTexture.from(pc, { scaleMode: PIXI.SCALE_MODES.LINEAR }));
+  if (oldB) oldB.baseTexture.destroy();
+  if (oldP) oldP.baseTexture.destroy();
+}
+
 // ─── To the TV ────────────────────────────────────────────────────────────────
 
 // Riding a map's first delivery (playerWindow.js): the preset and, when something falls, the mask.
@@ -204,6 +249,7 @@ function _wxMakeMesh() {
     uT: 0, uSim: 0, uWind: 0, uAspect: 1, uInt: 0, uCell: 0, uLines: 0, uBeams: 0, uAlpha: 1, uGustA: 0,
     uDark: 0, uFlash: 0, uWet: 0, uSnowC: 0, uStr: 1, uOverlay: 0, uFloor: 0,
     uRoomGlow: PIXI.Texture.EMPTY, uLamp: PIXI.Texture.EMPTY, uTod: new Float32Array(3),
+    uBlur: PIXI.Texture.EMPTY, uPile: PIXI.Texture.EMPTY, uAshC: 0, uSandC: 0,
     uGustC: new Float32Array(2), uMapSize: new Float32Array(2),
     uRect: new Float32Array(4), uP1: new Float32Array(4), uP2: new Float32Array(4), uW: 3,
   });
@@ -227,6 +273,7 @@ function _wxBuild() {
 function _wxDrop() {
   _wxMain = _wxOld = _wxGeom = null;
   _wxMaskTex = null; _wxMaskCvs = null; _wxMaskKey = '';
+  _wxBlurTex = null; _wxPileTex = null; _wxGroundFor = null;
   todDrop();
 }
 
@@ -242,7 +289,8 @@ function _wxDraw(mesh, p, I, flash, alpha, f, floor) {
   u.uAlpha = alpha; u.uStr = f.str;
   u.uGustA = f.gust.a; u.uGustC[0] = f.gust.x; u.uGustC[1] = f.gust.y;
   u.uDark = p.dark; u.uFlash = flash;
-  u.uWet = _wxLevels.wet; u.uSnowC = _wxLevels.snow;
+  u.uWet = _wxLevels.wet; u.uSnowC = _wxLevels.snow; u.uAshC = _wxLevels.ash; u.uSandC = _wxLevels.sand;
+  u.uBlur = _wxBlurTex || PIXI.Texture.EMPTY; u.uPile = _wxPileTex || PIXI.Texture.EMPTY;
   u.uW = p.w; u.uP1.set(p.p1); u.uP2.set(p.p2);
   mesh.visible = true;
 }
@@ -302,10 +350,11 @@ function pumpWeather() {
   };
   f.lamp = tex ? todLampTexture(f.tod) : PIXI.Texture.EMPTY;
   if (!isPlayer) todSyncVideoFilter(f.tod, f.str);
+  _wxGroundTextures(p);
 
   // The new preset lies under; fading in from nothing it is let through by the curve instead.
   const tod = todActive();
-  const idle = weatherId === 'none' && _wxLevels.wet <= 0.001 && _wxLevels.snow <= 0.001 && !tod;
+  const idle = weatherId === 'none' && !weatherGroundLeft(_wxLevels) && !tod;
   if (idle) _wxMain.visible = false;
   else _wxDraw(_wxMain, p, I, flash, weatherInAlpha(_wxPrevLevel, e), f, tod);
   if (_wxPrev && _wxPrev !== 'none') {

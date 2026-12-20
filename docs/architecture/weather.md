@@ -2,8 +2,9 @@
 
 Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): rain, snow and the other weather layers, in the present tense.
 
-Each map carries one weather preset: No weather, Rain, Storm, Snowfall, Blizzard or Fair weather. The
-DM picks the preset and nothing else; there is no strength or wind control. `weather.js` draws it with
+Each map carries one weather preset: No weather, Rain, Storm, Snowfall, Blizzard, Fair weather, Mist, Ash or
+Dust storm. The DM picks the preset from a named list (a pick field in Map settings showing the current icon and
+name; it closes on a pick, an outside click or Escape) and nothing else; there is no strength or wind control. `weather.js` draws it with
 one shader (`weatherShader.js`), a full-screen mesh between the map and the fog, so it shows on
 revealed ground only. `weatherPlan.js` holds the numbers.
 
@@ -22,20 +23,29 @@ revealed ground only. `weatherPlan.js` holds the numbers.
   the PNG mask at the fog stencil's scale, geometry only, and no room records or field. Storm and Blizzard
   darkness still dims a closed room's inside. Claude sets it with `sky` on create_room and edit_room and
   read_scene reports `sky: true`.
+- **Mist, Ash and Dust storm.** Mist (Russian "Дымка", never "Туман", which means fog of war) is patchy
+  haze with drifting banks, denser over dark ground, covering at most about half the map. Ash falls with a little
+  wind and settles in dark grey piles at obstacles. Dust storm is a moving dust wall, streams along the wind, sand
+  piling at obstacles and puffs blown off the piles. Piles build in about 3 minutes and fade in about 5 once the
+  weather goes; a map that opens with Ash or Dust starts settled. Piles are baked per map from one still of the
+  map on both the DM and the Player window (`weatherGroundLeft`, `weatherPileMask`; `todMapStill` in
+  `timeOfDay.js` reads the still, a video frame on an animated map): dark ground ahead along the wind is an
+  obstacle.
 - **Two strengths.** The DM screen shows a third of full; the players' view (held H) shows full. On an
   animated map the DM screen draws rough puddle and snow shapes and the TV the exact ones.
 - **A change fades over 8 seconds** and reaches the TV at once, like a fog colour change, never held for
   Send.
 - **Saved** as the scene field `weather`; absent means none. It is its own edit-stamp part and rides in
   the backup manifest. For Claude's map edits and undo it joins the fog look's part. The previous release
-  ignores the field, so a backup made on it drops the weather. Claude's `weather` and `fogTheme` map parts each undo alone.
+  ignores the field, so a backup made on it drops the weather, and an id it does not know (the three new ones)
+  reads as none, so a rollback opens such a map with no weather. Claude's `weather` and `fogTheme` map parts each undo alone. Claude sets any preset by id or by its English or Russian name.
 
 **Time of day** gives every map four picks, None, Day, Dusk and Night, each one fixed filter with the same
 numbers on every map (`timeOfDayPlan.js`, in linear light, its contrast turning about a fixed luminance rather than
 the map's own). It is the first stage of the weather pass: the map pixel is graded, then the weather runs on it, so
 weather and fog draw on top and lights and effects, drawn above the pass, are untouched. The pass draws whenever
 Time of day is not None, even with No weather. Day lifts the dark parts everywhere, rooms included, and takes the
-map's own lamp orange off the ground through a lamp mask built from one downscaled still. Dusk and Night change
+map's own lamp orange off the ground through a lamp mask built from one downscaled still (`todMapStill`). Dusk and Night change
 everything outside closed rooms (an open-sky room counts as outside and gives no glow) and add a warm glow just outside each one, from the room mask blurred; inside a room a dark
 interior stays as drawn and bright ground dims a little. Both textures are built once per map or room change
 (`timeOfDay.js`). Strength, the 8-second fade (old and new grades blended), the push to the TV without Send, the

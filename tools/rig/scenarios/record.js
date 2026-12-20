@@ -692,15 +692,17 @@ module.exports = async function record(rig) {
     };
     const ptOf = sel => dm.evaluate('JSON.stringify((r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(document.querySelector(' + JSON.stringify(sel) + ').getBoundingClientRect()))').then(JSON.parse);
     const tap = async sel => { const p = await ptOf(sel); await glideReal(p.x, p.y); await tapAt(p.x, p.y); };
-    const rest = await ptOf('#cp-wx-row');
+    const rest = await ptOf('#cp-wx-field');
+    // Weather is a pick field: its list opens, then the row is tapped once the list stands.
+    const pickWx = async id => { await tap('#cp-wx-field'); await lib.settle(dm, '!!document.querySelector("#cp-wx-menu [data-wx=' + id + ']") && !document.getAnimations().length', 3000); await tap('#cp-wx-menu [data-wx="' + id + '"]'); };
     const a = screencast(dm, path.join(OUT, 'weather', 'dm')), b = screencast(tv, path.join(OUT, 'weather', 'tv'));
     await dm.evaluate('__curSet(' + rest.x + ', ' + (rest.y + 40) + '); 0');
     await dm.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rest.x, y: rest.y + 40 });
     await a.start(); await b.start();
     await lib.hold(650, 'opening beat');
-    await tap('#cp-wx-row [data-wx="rain"]');
+    await pickWx('rain');
     await lib.hold(3800, 'the rain sets in and the puddles fill');
-    await tap('#cp-wx-row [data-wx="snowfall"]');
+    await pickWx('snowfall');
     await lib.hold(6500, 'the snow settles');
     await tap('#cp-tod-row [data-tod="dusk"]');
     await lib.hold(2800, 'dusk');

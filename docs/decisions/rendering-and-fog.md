@@ -505,6 +505,9 @@ whole Player window made that seam impossible.
 It is the only dial in that panel that persists across sessions, so resetting it would
 discard a value dialled in over a session.
 
+### Mist, ash and dust-storm weather · `SETTLED` (2026-12-20)
+BACKLOG 287. Three presets joined the six: Mist, Ash and Dust storm. The mist preset is named "Дымка" in Russian, never "Туман", because "туман" in the app already means fog of war. Mist is patchy haze and never opaque (at most about half the map is covered at any point). Ash and sand piles are baked per map from one still of the map, on the DM and the Player window alike, read as brightness: dark ground ahead along the wind is an obstacle. The map has no height data, so a still is the only source; on an animated map the still is a video frame. The scene field `weather` takes the new ids and the previous release reads an unknown id as none, so a rollback opens such a map with no weather.
+
 ### The scene name on the Player transition · `REVERTED` (2026-08-09)
 The switch showed the destination scene's name over the fog. Three treatments were built - a
 feathered dark scrim behind it, a glyph-scale halo, and heavy text fitted to the screen width -

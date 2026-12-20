@@ -25,10 +25,14 @@ function mcpFogThemeId(raw) {
 
 // Rooms by name, case and edge spaces ignored. { index: [...polygon indexes], error } where an error says which name
 // no room has, or which two rooms share.
-// The id of the weather a name such as "snowfall" or "Fair weather" names, else null.
+// The Russian names Map settings shows, so a Russian-speaking DM's words reach the same preset.
+const MCP_WEATHER_RU = { none: 'без погоды', rain: 'дождь', storm: 'гроза', snowfall: 'снегопад', blizzard: 'метель',
+  fair: 'ясная погода', mist: 'дымка', ash: 'пепел', dust: 'пыльная буря' };
+
+// The id of the weather a name such as "snowfall", "Fair weather" or "Дымка" names, else null.
 function mcpWeatherId(raw) {
   const s = String(raw || '').trim().toLowerCase();
-  const hit = Object.values(MFP.WEATHER_PRESETS).find(w => w.id === s || w.label.toLowerCase() === s);
+  const hit = Object.values(MFP.WEATHER_PRESETS).find(w => w.id === s || w.label.toLowerCase() === s || MCP_WEATHER_RU[w.id] === s);
   return hit ? hit.id : null;
 }
 
