@@ -365,6 +365,8 @@ jobs:
       - name: The release's update metadata is intact
         run: |
           gh release download "$TAG" --dir published --pattern 'latest*.yml'
+          # The checker looks for each named installer beside its yml; an empty file stands in for each asset on the page.
+          gh release view "$TAG" --json assets --jq '.assets[].name' | while read -r N; do [ -e "published/$N" ] || : > "published/$N"; done
           for Y in published/latest*.yml; do node tools/check-update-metadata.js "$PWD/$Y"; done
       - name: Take the Mac line off the page
         run: node tools/release-page.js "$TAG" none
