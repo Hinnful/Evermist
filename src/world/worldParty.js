@@ -166,7 +166,7 @@ function _wptDown(e) {
 function _wptMove(e) {
   const d = _wptDrag;
   if (!d) return;
-  if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return;
+  if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < DRAG_START_PX) return;
   if (!d.pushed) { worldUndoPush(); d.pushed = true; }
   d.moved = true;
   _wm.classList.add('moving');

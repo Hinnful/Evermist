@@ -154,7 +154,7 @@ function _wmMove(e) {
   const d = _wmDrag;
   if (!d) { worldMapDrawHover(e); worldMapHover(e); return; }
   const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-  if (!d.moved && Math.hypot(dx, dy) < 4) return;
+  if (!d.moved && Math.hypot(dx, dy) < DRAG_START_PX) return;
   d.moved = true;
   if (d.kind === 'none' || d.kind === 'road') return;
   if (d.kind === 'marquee') { worldMapMarqueeMove(e, d); return; }

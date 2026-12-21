@@ -338,6 +338,19 @@ and drag, Delete, copy/paste, Alt-drag copy and fog act on every piece.
   without a uid gets one minted alone, never `esAssignUids` over the list (it keeps the first holder in list order).
 - Accepted loss on the previous release: pieces show as rooms of their own; a Split made there rejoins, a name typed there drops.
 
+### A drag on the DM's map starts 4 pixels from the press · `SETTLED` (2026-12-20)
+Every drag the Select tool starts (a room, effect or light whole, a hole, a bounding-box handle, a corner-rounding circle,
+a corner, a wall, a curve handle, a Ctrl+drag bend) waits until the pointer is 4 screen pixels from the press, as Figma does
+and the Campaign map already did. Below it a press stays a click: nothing moves, no undo step, no fog change, Alt makes no
+copy. Past it the shape jumps to where it would be had it followed from the press. The 4 is `DRAG_START_PX` in `state.js`,
+shared with the Campaign's drag and the party marker. A wobble on a touchpad during play had shifted a room and its fog.
+Map pan and the minimap's view drag keep no threshold: they change nothing the DM made, and a delay there feels like lag.
+
+### A per-map lock for room outlines · `REJECTED` (2026-12-20)
+Rejected as the answer to a shifted room. The minimap's Lock was removed for being used once or twice
+(decisions/player-sync.md); a lock must be on for every session and off for every prep edit; Manual holds only the TV, and a
+moved room and its fog stay moved on the DM's map. Revisit only if 4 pixels proves too small at a real table.
+
 ## Fog, doors and pictures on a room
 
 ### A room picture comes and goes in patches of fog · `SETTLED` (2026-09-30)

@@ -110,6 +110,7 @@ let scenePushTimer = 0;
 // ─── Config ──────────────────────────────────────────────────────────────────
 const ZOOM_FACTOR       = 1.1;
 const POLY_CLOSE_RADIUS = 12;  // screen-px hit area to close polygon on first vertex
+const DRAG_START_PX = 4;       // screen px a held press travels before it drags anything, so a shaky click stays a click
 
 // Room outline colours, one per fog state. ONE table, because the room being drawn and the
 // room once it is saved must be the same colour — two lists drifted apart and a polygon

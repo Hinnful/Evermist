@@ -22,6 +22,9 @@ let copyOnDrag = false, dragCopyId = null, lastClickAt = null, cycleOnUp = false
 // With several picked, a drag moves every one: each extra's rings at the press. A press that never moves
 // narrows the pick to the shape it landed on (dragPickId), as Figma does.
 let dragOrigExtras = null, dragPickId = null;
+// The press's client point. Until the pointer leaves DRAG_START_PX of it every drag below writes nothing, and once
+// past it the offsets still count from the press, so the shape lands under the pointer.
+let selectPressAt = null;
 
 // ⚠ PUSHED ON THE FIRST MOVEMENT, never on mousedown: selecting moves nothing, so a push there
 // spends a Ctrl+Z and a fog-canvas clone per selection. ⚠ ALSO THE "DID THIS DRAG WRITE ANYTHING"
@@ -169,6 +172,7 @@ function boxedShape() {
 function selectMouseDown(raw, e) {
   const selPoly = findActiveShape(), boxed = boxedShape();
   copyOnDrag = false;
+  selectPressAt = e ? { x: e.clientX, y: e.clientY } : null;
 
   // ⚠ FIRST, because a box handle sits OUTSIDE the shape and every test below starts from a hit
   // on the shape itself.
@@ -257,6 +261,10 @@ function selectHoverCursor(pos, e) {
 }
 
 function selectMouseMove(pos, screenX, screenY, e) {
+  if (selectPressAt && selectDragging()) {
+    if (e && Math.hypot(e.clientX - selectPressAt.x, e.clientY - selectPressAt.y) < DRAG_START_PX) return true;
+    selectPressAt = null;
+  }
   if (cornerRoundMove(findActiveShape(), pos)) return true;
   if (boxDragging() && selectedPolygonId != null) {
     const poly = findActiveShape();
@@ -322,6 +330,7 @@ function selectDragging() {
 }
 
 function selectMouseUp() {
+  selectPressAt = null;
   if (cornerRoundUp()) return true;
   if (!selectDragging()) return false;
   scheduleRender();   // brings back the room switcher the press hid; a click with no drag schedules nothing else

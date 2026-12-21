@@ -20,6 +20,8 @@ A double-click opens it for editing, which puts its corners, its walls and any h
 reach, and Ctrl+click opens it in one press. Inside an open room Ctrl keeps its wall job below. Escape climbs back out one level per press - the picked part, then editing, then the room
 itself. The two levels never show at once, because the map already carries doors and room labels.
 
+**A drag waits for 4 screen pixels.** Every Select drag (a shape whole, hole, handle, rounding circle, corner, wall, curve, Ctrl bend) starts only past `DRAG_START_PX` (`state.js`) from the press, gated by `selectPressAt` at the top of `selectMouseMove`; below it the press is a click and changes nothing. Past it the shape jumps to where it would be had it followed from the press. The Campaign drag and the party marker share the constant.
+
 **A wall can curve.** Hold Ctrl and drag a wall and it bends; Ctrl and click straightens it again.
 The bend leans toward the point you grabbed, so pulling near one end curves that end harder - the
 same asymmetry a vector editor gives you. Drag a bend back to nearly straight and it snaps flat,
