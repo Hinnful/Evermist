@@ -377,7 +377,8 @@ function _sbkFilterPop(anchor, k) {
     ? `<div class="top"><label class="ui-field sm-field bs-pfind">${uiIcon('search')}<input placeholder="${_cbEsc(t('Find a trait'))}" spellcheck="false" autocomplete="off"></label>`
     : `<div class="top"><button class="ui-btn" data-p="all"><span>${t('Select all')}</span></button>`)
     + `<button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>${t('Clear')}</span></button></div>`
-    + (F.all ? `<div class="ui-sub bs-and">${t('Spells with every ticked trait')}</div>` : '') + '<div class="opts" data-no-i18n></div>';
+    + (F.all ? `<div class="ui-labelled bs-andgrp"><div class="ui-sub bs-and">${t('Spells with every ticked trait')}</div><div class="opts" data-no-i18n></div></div>`
+      : '<div class="opts" data-no-i18n></div>');
   const list = () => spellOptions(_sbkAll(), sbk.f, k, sbk.names);
   const draw = () => {
     el.querySelector('.opts').innerHTML = list().filter(o => !query || String(_sbkValue(F, o.value)).toLowerCase().includes(query)).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">

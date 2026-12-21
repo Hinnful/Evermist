@@ -54,8 +54,8 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
   (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
   `board-check`, locally only. Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
-  text, a surface at the window's edge, a covered control and a control with no component, and never fail a
-  scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
+  text, a surface at the window's edge, a covered control, a control with no component and a sub-header off its
+  Labelled, and never fail a scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
   only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
   line in `docs/decisions/audit-misses.md`.
 - **A capped measurement uses software rendering** under `systemd-run --user --scope`. Judge speed from the work

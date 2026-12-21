@@ -156,8 +156,8 @@ gives those atoms their own height.
 |---|---|
 | `0` | rows of one list, switch rows of one group |
 | `2` | a well round its items |
-| `4` | a sub-header to the control it names, an icon to its label inside a small thing |
-| `6` | an icon to its label, controls in a row |
+| `4` | an icon to its label inside a small thing |
+| `6` | a sub-header to the control it names (the Labelled molecule), an icon to its label, controls in a row |
 | `8` | controls in a row, cards in a grid |
 | `12` | a section title to its content, groups in a row |
 | `16` | blocks of one section, a window's padding |
@@ -166,7 +166,7 @@ gives those atoms their own height.
 `gap`, `row-gap` and `column-gap` take a value from the Gap table. Padding and margin inside an atom come with the
 atom.
 
-**Proximity**: a label sits nearer the thing it names than anything else. A sub-header stands 4 from its control
+**Proximity**: a label sits nearer the thing it names than anything else. A sub-header stands 6 from its control
 and 16 from the block above; a section title 12 from its content. Switch rows of one group touch, 28 each, and
 read as one list. A gap inside a block is smaller than the space around it, both measured on ink (a title to its text,
 the text to its action, against the surface's padding); `board-check` holds it for a callout (`lib.calloutSweep`).
@@ -225,7 +225,8 @@ place). `tools/specimen.html` draws every component in every variant and state.
 | Window title | `.ui-wtitle` | | `16` | `.sm-wtitle` | two (a question that runs onto more lines in a dialog) |
 | Window footer | `.ui-wfoot` | | | `.sm-wfoot` | dialog (a question's buttons, no line over them) |
 | Section title | `.ui-stitle` | | `14` | `.aph` | |
-| Sub-header | `.ui-sub` | | `11` | `.dk-sub` `.sm-sub` | |
+| Sub-header | `.ui-sub` | | `11` | `.dk-sub` `.sm-sub` `.cb-pfsub` `.bs-and` | |
+| Labelled | `.ui-labelled` | | | `.dk-blk` `.tvs-size` `.cb-pfgrp` `.bs-andgrp` | |
 | Header row | `.ui-hrow` | | | `.dk-sh` | |
 | Switch row | `.ui-swrow` | `28` | | `.dk-swrow` | |
 | Switch row label | `.ui-swrow > span` | | `12` | `.dk-swrow > span` | |
@@ -388,7 +389,10 @@ A molecule is atoms in one order, taken whole rather than redrawn per screen.
   on a row or heading that has ⋯ opens the same menu at the pointer; in Music and Sounds a playing item's menu starts
   with Stop. Picked is the tint; playing now is a grey plate.
 - **Table row**: cells (`.ui-cell`) that are fields, an action bar on hover, 32 tall, hover `--g-raised` (a selected row hovers `--g-hover`).
-- **Dock section**: a title, its switch, sub-headers, wells and fields; 10/14 padding, a line under it.
+- **Labelled** (`.ui-labelled`): a sub-header over the control or rows it names, 6 apart; the sub-header sets no space below
+  itself. Rows of one list sit in one box under it. Every sub-header stands in one, and the block it makes takes its 16
+  from its parent's gap.
+- **Dock section**: a title, its switch, its blocks (each a Labelled), wells and fields; 10/14 padding, a line under it.
   Switch rows sit together as one block after the wells and fields, never between them.
 - **Header row** (`.ui-hrow`): the title, a text button and a switch, all on the title's centre line.
 - **Popover** (`.ui-pop`): an 8-radius surface of buttons and fields, 200, 260 or 320 wide.

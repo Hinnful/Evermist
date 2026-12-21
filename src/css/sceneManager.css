@@ -55,8 +55,6 @@
   }
   .sm-sp { flex: 1; }
   .sm-wbody { padding: 12px 16px; overflow: auto; min-height: 0; }
-  .sm-sub { margin: 16px 0 4px; }
-  .sm-sub:first-child { margin-top: 0; }
   /* A list row (.ui-row) whose words line up with the window's padding; .still where clicking it does nothing. */
   .sm-row { margin: 0 -8px; }
   /* One scroll bar for every window: thin, no arrows. */

@@ -47,9 +47,8 @@
 
   #dock .cp-group { padding: 10px 10px 14px 14px; gap: 16px; border-bottom: 1px solid var(--g-line); }
   /* A section's title is the header row (.ui-hrow) round the section title (.ui-stitle). Blocks of a section stand 16
-     apart, the title 12 from the first. */
+     apart, the title 12 from the first; a block is a Labelled (.ui-labelled, components.css). */
   .dk-sh { margin: 0 -2px -4px 0; }
-  .dk-blk { display: flex; flex-direction: column; gap: 4px; }
   .dk-secbody { display: flex; flex-direction: column; gap: 16px; }
   .dk-dim > * { opacity: 0.4; }
 
@@ -144,7 +143,7 @@
   .dk-stepper { flex: 1; min-width: 0; }
   .dk-cellrow > .ui-btn { flex: none; }
   /* Colour presets: fixed squares, a fixed gap, never stretched; the pick wears a blue ring. */
-  .dk-swatches { display: flex; gap: 8px; padding: 2px 0 2px 2px; }
+  .dk-swatches { display: flex; gap: 8px; padding: 0 0 2px 2px; }
   .dk-swatch { width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 5px; cursor: var(--cur-pointer); box-sizing: border-box; }
   .dk-swatch-dark { box-shadow: inset 0 0 0 1px #444; }
   .dk-swatch-any { background: conic-gradient(#f55, #fd5, #5e6, #5df, #56f, #e5f, #f55); }

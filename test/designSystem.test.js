@@ -301,6 +301,36 @@ function ownedScan(dir, skip = 'components.css') {
   return { found, where };
 }
 
+// A sub-header sets no space below itself: the Labelled molecule's gap is the space to what it names (design-system.md,
+// "Molecules"). A margin or padding whose bottom part is not zero, on a rule whose subject is a sub-header, is a fault.
+const bottomOf = (prop, value) => {
+  if (/^(?:margin|padding)-(?:bottom|block-end)$/.test(prop)) return value;
+  const w = value.split(/\s+/).filter(Boolean);
+  if (/^(?:margin|padding)$/.test(prop)) return w[w.length >= 3 ? 2 : 0];
+  if (/^(?:margin|padding)-block$/.test(prop)) return w[1] || w[0];
+  return null;
+};
+function subScan(dir, skip = 'components.css') {
+  const found = {}, where = {};
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css') && f !== skip).sort()) {
+    const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@')) continue;
+      for (const sel of rule.sels) {
+        const own = atomsOf(sel, ENTRIES).sort((a, b) => b.sel.length - a.sel.length)[0];
+        if (!own || own.atom !== 'Sub-header') continue;
+        for (const { prop, value } of rule.decls) {
+          const b = bottomOf(prop, value);
+          if (b == null || /^-?0(?:px)?$/.test(b)) continue;
+          found[file] = (found[file] || 0) + 1;
+          (where['subs ' + file] = where['subs ' + file] || []).push(sel + ' { ' + prop + ': ' + value + ' }');
+        }
+      }
+    }
+  }
+  return { found, where };
+}
+
 // A <button> in index.html or a script carries a component class, or a script makes it through components.js. A
 // convention the system leaves alone (the switch, a colour swatch: the Outside table) is its own class.
 const BARE_BUTTON = [/<button\b[^>]*>/g, /createElement\(\s*['"]button['"]\s*\)/g, /\(\s*['"]button['"]\s*,/g];
@@ -511,6 +541,13 @@ describe('design system: components', () => {
       '(design-system.md, "Atoms"). The allowance is owned in test/designSystem.allow.json, per atom.');
   });
 
+  it('gives a sub-header no space below it; the Labelled molecule sets it', () => {
+    const { found, where } = subScan(CSS_DIR);
+    assert.deepEqual(ratchet('subs', found, where, {}), [], 'a sub-header stands 6 from what it names through the Labelled ' +
+      'molecule (.ui-labelled, components.css): put the sub-header and its control in one, and drop the margin or padding ' +
+      'under the sub-header (design-system.md, "Molecules")');
+  });
+
   it('builds every button as a component', () => {
     const { found, where } = buttonScan(appFiles());
     assert.deepEqual(ratchet('buttons', found, where), [], 'give a <button> its component class (ui-btn …) or make it ' +
@@ -549,6 +586,13 @@ describe('design system: the component scans bite', () => {
     assert.deepEqual(found, { 'Secondary button': { 'x.css': 1 }, 'Icon button': { 'x.css': 2 }, 'Tertiary button': { 'x.css': 1 },
       'Primary button': { 'x.css': 1 }, button: { 'x.css': 1 }, Field: { 'x.css': 1 }, 'Menu row': { 'x.css': 2 },
       'List row': { 'x.css': 1 }, Thing: { 'x.css': 1 } });
+  });
+  it('sees space under a sub-header and a Labelled gap outside components.css, not a zero bottom or a top margin', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-s-'));
+    fs.writeFileSync(path.join(d, 'x.css'), ['.sm-sub { margin: 16px 0 4px; } .tvs .sm-sub { margin-bottom: 4px; } .cb-pfsub { padding: 6px; }',
+      '.dk-sub { margin: 6px 8px 0; } #mt-list .ui-sub { margin-top: 16px; } .ui-sub.x { padding: 0 8px; } .dk-blk { gap: 4px; }'].join('\n'));
+    assert.deepEqual(subScan(d).found, { 'x.css': 3 });
+    assert.deepEqual(ownedScan(d).found, { 'Sub-header': { 'x.css': 2 }, Labelled: { 'x.css': 1 } });
   });
   it('sees a <button> with no component class and a button made outside components.js', () => {
     const { found } = buttonScan([['a.js', '`<button class="ui-btn">` "<button class=\'sm-x\'>" createElement(\'button\') make(\'button\', c) closest(\'button, input\')'],

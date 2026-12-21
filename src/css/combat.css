@@ -137,7 +137,8 @@
   .cb-pfmenu { width: 260px; max-height: min(360px, calc(100vh / var(--ui-zoom, 1.2) - 16px)); }
   .cb-pffind { padding: 2px 2px 6px; }
   .cb-pffind .ui-field { width: 100%; box-sizing: border-box; }
-  .cb-pfsub { display: block; padding: 6px 8px 4px; }
+  /* Inset to the rows' words by margin; the Labelled (.ui-labelled) sets the 6 under it. */
+  .cb-pfsub { margin: 6px 8px 0; }
   .cb-pfrow.off { display: none; }
   .cb-pfrow .nm { flex: 1 1 auto; }
   .cb-pfrow .cb-pfval { flex: none; margin-left: auto; }
@@ -192,7 +193,10 @@
   /* Traits: a search over a longer list, and the line that says the ticks narrow it. */
   .bs-pop.bs-pop-tall { width: 260px; max-height: 420px; }
   .bs-pop .top .bs-pfind { flex: 1; min-width: 0; }
-  .bs-pop .bs-and { padding: 0 8px 4px; }
+  /* The note over the traits is a Labelled with the list; hiding its overflow lets it shrink, so the list scrolls. */
+  .bs-pop .bs-andgrp { overflow: hidden; }
+  .bs-pop .bs-andgrp > .opts { min-height: 0; }
+  .bs-pop .bs-and { margin: 0 8px; }
   .bs-menu { width: 260px; }
 
   /* The scene library's tick, sized for a table row. */

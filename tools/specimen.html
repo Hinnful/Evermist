@@ -307,10 +307,17 @@ add('<h3>48: заголовок, число, закрыть; с кнопок с�
 add('<h2>Раздел: заголовок (.ui-stitle), строка заголовка (.ui-hrow), подзаголовок (.ui-sub), строка переключателя (.ui-swrow)</h2><div class="row"><div class="surface section">' +
   '<div class="ui-hrow"><span class="ui-stitle">Сетка</span><span style="display:flex;align-items:center;gap:6px">' + uiButtonHtml({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
   '<button class="dk-switch" role="switch" aria-checked="true"></button></span></div>' +
-  '<div class="dk-blk"><span class="ui-sub">Тип</span>' + uiWellHtml([{ icon: 'plan', on: true }, { icon: 'line' }]) + '</div>' +
+  '<div class="ui-labelled"><span class="ui-sub">Тип</span>' + uiWellHtml([{ icon: 'plan', on: true }, { icon: 'line' }]) + '</div>' +
   '<div class="dk-swlist"><div class="ui-swrow"><span>Названия комнат</span><button class="dk-switch" role="switch" aria-checked="true"></button></div>' +
   '<div class="ui-swrow"><span>Свет</span><button class="dk-switch" role="switch" aria-checked="false"></button></div></div>' +
   '<div class="ui-stitle" style="display:flex"><span class="car sm-chev"></span><span>Встречается в</span><span class="n" style="font-weight:500;color:var(--g-dim)">3</span></div></div></div>');
+
+add('<h2>Подпись (.ui-labelled)</h2><h3>подзаголовок в 6 над тем, что он называет: над колодцем, над полем, над строками списка</h3><div class="row" style="align-items:flex-start">' +
+  '<div class="surface section"><div class="ui-labelled"><span class="ui-sub">Сжимать большие карты</span>' +
+  uiWellHtml([{ label: 'Выкл', on: true }, { label: '1080p' }, { label: '2K' }, { label: '4K' }]) + '</div>' +
+  '<div class="ui-labelled"><span class="ui-sub">Погода</span><label class="ui-field" style="width:100%">' + uiIcon('search') + '<input value="Ливень"></label></div></div>' +
+  '<div class="surface section"><div class="ui-labelled"><span class="ui-sub">Показать карту на</span><div>' +
+  uiRowHtml({ tag: 'button', plate: true, label: 'Экран 2', meta: 'Full HD' }) + uiRowHtml({ tag: 'button', plate: true, label: 'Окно, которое я поставлю сам' }) + '</div></div></div></div>');
 
 // ── Popover, toast ──
 add('<h2>Всплывашка (.ui-pop) и тост (.ui-toast)</h2><h3>260; узкая 200 (.narrow); широкая 320 (.wide)</h3><div class="row" style="align-items:flex-start">' +

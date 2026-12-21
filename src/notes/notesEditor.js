@@ -162,10 +162,14 @@ function _nePickerUpdate(el) {
   pop.textContent = '';
   items.forEach((it, i) => pop.append(_nePopRow(it.label, it.small, i)));
   if (named) {
-    pop.append(_nePopHead(t('Create “{name}” in', { name: at.q.trim() })));
+    // The heading names the kinds under it: a Labelled, the kinds in one box so they keep touching.
+    const kinds = document.createElement('div'), grp = document.createElement('div');
+    grp.className = 'ui-labelled';
+    grp.append(_nePopHead(t('Create “{name}” in', { name: at.q.trim() })), kinds);
+    pop.append(grp);
     for (const [kind, word] of NE_CREATE) {
       const row = { label: t(word), small: '', run: () => { const m = _neCreate(kind, at.q.trim()); if (m) _neInsertMention(el, at, m.name, m.kind, m.id); } };
-      pop.append(_nePopRow(row.label, '', items.length));
+      kinds.append(_nePopRow(row.label, '', items.length));
       items.push(row);
     }
   }

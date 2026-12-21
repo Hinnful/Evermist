@@ -106,13 +106,6 @@ should let the DM give it spells, D&D and Pathfinder alike, so the Spell Book's 
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
 **Polish**
 
-### 377. A sub-header stands 6 from its control, not 4
-Filed 2026-12-20, from the DM. A sub-header reads as glued to the control under it, in the dock and in every window:
-4px between the boxes leaves a descender (д, у) 2px above the field, before the 1.2 zoom. Show 4, 6 and 8 on one board
-of a real pane first; then one value in the dock's block, the windows' sub-header blocks and design-system.md's Gap and
-Proximity lines. Its own small release.
-**Polish**
-
 ### 359. A record of what happened at the table
 Filed 2026-12-14, from the DM; left to mature, not ready to pick up. The value is the session's context: what was
 said, decided and found. A log of Evermist's own actions (maps opened, rooms revealed, music changed) is worthless,

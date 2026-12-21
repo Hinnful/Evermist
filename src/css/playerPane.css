@@ -68,8 +68,7 @@
   #tv-pop.help { width: 290px; }
   .tv-menu { padding: 12px 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
   .tv-menu .q { font: 600 12px/1.3 system-ui, -apple-system, sans-serif; color: var(--g-text); }
-  .tv-menu .blk { display: flex; flex-direction: column; gap: 4px; }
-  .tv-menu .lbl { font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
+  .tv-menu .tv-rows { display: flex; flex-direction: column; gap: 4px; }
   .tv-row2 { min-width: 0; }
   .tv-help { padding: 12px; font: 400 12px/1.45 system-ui; color: var(--g-text); }
   .tv-help .t { display: block; font: 600 14px/1.2 system-ui; margin-bottom: 7px; }
@@ -80,9 +79,7 @@
   /* ===== TV SETUP (tvControl.js): an .sm-win at the question width, centred over the map ===== */
   .tvs { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; }
   .tvs-shade { position: absolute; inset: 0; background: var(--veil); }
-  .tvs .sm-wbody { overflow-y: auto; display: flex; flex-direction: column; padding: 14px 16px 16px; }
-  .tvs .sm-sub { margin: 16px 0 4px; }
-  .tvs .sm-sub:first-child { margin-top: 0; }
+  .tvs .sm-wbody { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 16px; }
   .tvs .tv-ic { display: inline-flex; flex: none; }
   .tvs .ui-btn.dd { width: 100%; }
   .tvs .ui-btn.dd .sm-dim { font-weight: 400; }
@@ -100,15 +97,12 @@
   .tv-turn.side .tvp { width: 107px; height: 60px; }
   /* TV size (tvOneInch.js): the picker, Other's field under it on the right, the line saying where the size came from.
      With no size and 1 inch pressed, the label and the picker are marked blue. */
-  .tvs-size { display: flex; flex-direction: column; }
-  .tvs-size { margin-top: 16px; }
   .tvs-size .cp-segtab { flex: 1 0 auto; }
-  .tvs-size > .sm-dim { margin-top: 6px; }
   .tvs-size.need > .cp-tabs { box-shadow: 0 0 0 1.5px var(--b-icon); }
-  .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; }
+  .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
   .tvs-field { width: 64px; text-align: right; }
   .tvs-field.empty { box-shadow: 0 0 0 2px var(--b-icon); }
-  .tvs-note { margin-top: 16px; color: var(--g-dim); font: 400 11px/1.4 system-ui, -apple-system, sans-serif; }
+  .tvs-note { color: var(--g-dim); font: 400 11px/1.4 system-ui, -apple-system, sans-serif; }
   .tvs-note .kmore { display: inline-grid; place-items: center; width: 18px; height: 16px; margin: 0 1px; border-radius: 4px;
                      background: var(--g-field); color: var(--g-text); vertical-align: -3px; }
   .tvs-note .kmore svg { width: 11px; height: 11px; }

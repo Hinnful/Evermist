@@ -208,7 +208,7 @@ function _bsFilterPop(anchor, k) {
       ? `<div class="top"><label class="ui-field sm-field bs-pfind">${uiIcon('search')}<input placeholder="Find a trait" spellcheck="false" autocomplete="off"></label>`
       : '<div class="top"><button class="ui-btn" data-p="all"><span>Select all</span></button>')
       + `<button class="ui-btn tertiary dense" data-p="none">${uiIcon('reset')}<span>Clear</span></button></div>`
-      + (F.all ? '<div class="ui-sub bs-and">Creatures with every ticked trait</div>' : '') + '<div class="opts" data-no-i18n></div>';
+      + (F.all ? '<div class="ui-labelled bs-andgrp"><div class="ui-sub bs-and">Creatures with every ticked trait</div>' : '') + '<div class="opts" data-no-i18n></div>' + (F.all ? '</div>' : '');
     const list = () => bsOptions(_bsAll(), bs.f, k, v => _bsName(F, v));
     const draw = () => {
       el.querySelector('.opts').innerHTML = list().filter(o => !query || _bsName(F, o.value).toLowerCase().includes(query)).map((o, i, all) => `${

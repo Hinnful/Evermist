@@ -17,7 +17,7 @@
   }
   #mt-modal { pointer-events: all; outline: none; }
   /* The body scrolls and the footer does not, so Remove never scrolls away on a short screen. */
-  #mt-body { flex: 1; }
+  #mt-body { flex: 1; display: flex; flex-direction: column; gap: 16px; }
   .mt-filerow { height: 32px; }
   .mt-filerow > svg { flex: none; color: var(--g-dim); }
   .mt-filerow > .mt-file-name { text-box: trim-both cap alphabetic; }
@@ -27,7 +27,6 @@
   .mt-status { color: var(--g-dim); }
   .mt-status:empty { display: none; }
   .mt-status.mt-err { color: var(--r-text); }
-  #mt-list .sm-sub { margin-top: 16px; }
   .mt-num { flex: none; min-width: 20px; }
   .mt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A character count, not a snippet: the number says whether a room came through empty, which

@@ -227,12 +227,12 @@ function _tvAsk() {
   const pick = _tvPickNow();
   const menu = _tvMake('div', 'tv-menu');
   menu.append(_tvText('q', t('Which screen is the TV?')));
-  const blk = _tvMake('div', 'blk');
-  blk.append(_tvText('lbl', t('Show the map on')));
+  const rows = _tvMake('div', 'tv-rows');
+  const blk = _tvMake('div', 'ui-labelled', [_tvText('ui-sub', t('Show the map on')), rows]);
   for (const d of pick.candidates) {
-    blk.append(_tvRow({ label: _tvScreenLabel(d), meta: _tvRes(d), noI18n: true, attrs: { title: _tvScreenLabel(d) } }, () => _tvGoLive(d)));
+    rows.append(_tvRow({ label: _tvScreenLabel(d), meta: _tvRes(d), noI18n: true, attrs: { title: _tvScreenLabel(d) } }, () => _tvGoLive(d)));
   }
-  blk.append(_tvRow({ label: t('A window I place myself') }, () => _tvGoLive(null)));
+  rows.append(_tvRow({ label: t('A window I place myself') }, () => _tvGoLive(null)));
   menu.append(blk);
   return menu;
 }
@@ -370,7 +370,8 @@ function _tvSetupRender() {
   if (!veil) return;
   const live = _tvLive();
   const sel = _tvSelected();
-  const sub = text => _tvText('ui-sub sm-sub', text);
+  // Each group is a Labelled: its sub-header 6 over what it names; the body sets the 16 between groups.
+  const field = (text, ...kids) => _tvMake('div', 'ui-labelled', [_tvText('ui-sub sm-sub', text), ...kids]);
   const win = _tvMake('div', 'sm-win w-s');
   const x = _tvB({ kind: 'icon', icon: 'x', title: t('Close') }, () => _tvSetupClose());
   win.append(_tvMake('div', 'ui-whead sm-whead', [_tvText('ui-wtitle sm-wtitle', t('TV setup')), _tvMake('span', 'sm-sp'), x]));
@@ -380,7 +381,6 @@ function _tvSetupRender() {
   });
 
   const body = _tvMake('div', 'sm-wbody');
-  body.append(sub(t('Screen')));
   const label = sel.kind === 'win' ? t('A window') : sel.kind === 'display' ? _tvScreenLabel(sel.display)
     : _tvPickNow().kind === 'ask' ? t('Pick a screen') : t('No TV found');
   const name = _tvText('', label);
@@ -404,25 +404,22 @@ function _tvSetupRender() {
     item(sel.kind === 'win', t('A window'), '', false, () => (live ? _tvGoLive(null) : (_tvScreenPick = 'window')));
     ddw.append(list);
   }
-  body.append(_tvCanPlace ? ddw : _tvText('sm-dim', t('Drag the TV window to your TV, then press Fullscreen.')));
+  body.append(field(t('Screen'), _tvCanPlace ? ddw : _tvText('sm-dim', t('Drag the TV window to your TV, then press Fullscreen.'))));
 
   if (sel.kind === 'win' && (live || _tvCanPlace)) {
-    body.append(sub(t('Fullscreen')));
     const on = live ? !!paneScope().playerIsFullscreen : _tvWantFull;
-    body.append(_tvSeg(t('Off'), t('On'), on, v => {
+    body.append(field(t('Fullscreen'), _tvSeg(t('Off'), t('On'), on, v => {
       if (live) { if (v !== on) _tvLegacy('btn-fullscreen-player'); } else _tvWantFull = v;
       _tvSetupRender();
-    }));
+    })));
   }
 
-  body.append(sub(t('Updates')));
-  body.append(_tvSeg(t('Auto'), t('Manual'), !autoSync, v => {
+  body.append(field(t('Updates'), _tvSeg(t('Auto'), t('Manual'), !autoSync, v => {
     if (autoSync === v) _tvLegacy('btn-auto-sync');
     _tvSetupRender();
-  }));
-  body.append(_tvText('sm-dim', t(autoSync ? 'Every change reaches the TV at once.' : 'Changes wait until you press Send.')));
+  }), _tvText('sm-dim', t(autoSync ? 'Every change reaches the TV at once.' : 'Changes wait until you press Send.'))));
 
-  body.append(sub(t('Turn')), _tvTurnRow(), ...tvSizeRowEls());
+  body.append(field(t('Turn'), _tvTurnRow()), ...tvSizeRowEls());
   const note = _tvMake('p', 'tvs-note');
   const parts = t('You can open this again with {more} on the minimap.').split('{more}');
   const more = _tvMake('span', 'kmore');

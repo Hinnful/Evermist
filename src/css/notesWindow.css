@@ -99,6 +99,8 @@
   .ne-pop, .ne-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }
   .ne-pop { max-width: 320px; }
   .ne-pop .ky { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+  .ne-pop .ui-labelled > .hd { margin: 10px 10px 0; }
+  /* "Keep typing a name" names no row: a message alone in the menu, with its own space under it. */
   .ne-pop > .hd { margin: 10px 10px 6px; }
   .ne-tip {
     width: 230px; display: none; padding: 8px 10px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-raised);

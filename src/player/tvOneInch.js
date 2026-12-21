@@ -107,7 +107,7 @@ function tvSizeRowEls() {
   _tviAsk(display);
   const stored = tvSizeStored(display);
   const pick = _tviOther ? 'other' : tvSizePick(stored);
-  const wrap = _tvMake('div', 'tvs-size');
+  const wrap = _tvMake('div', 'ui-labelled tvs-size');
   if (_tviMark && !stored) wrap.classList.add('need', 'ask');
   const seg = _tvMake('div', 'ui-well cp-tabs');
   for (const v of TV_INCH_SIZES.concat('other')) {

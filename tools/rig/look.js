@@ -1,17 +1,20 @@
 'use strict';
 
 // look.js — the passive observer on every DM window a run opens. Each time the page comes to rest (no change for a
-// moment and no motion running), it reads what is on screen for four gross faults and keeps one line per fault:
+// moment and no motion running), it reads what is on screen for five gross faults and keeps one line per fault:
 // - text cut: vertically, or sideways with no ellipsis, by a box that hides what overflows (a field by its value);
 // - a floating surface within 8px of the window's edge or past it (a square edge flush with the window is docked);
 // - a visible control that something else covers at its middle (a veil over the whole window is a dialog's);
-// - a <button> or <input> with no component class (design-system.md, "Atoms"; the Outside conventions pass).
+// - a <button> or <input> with no component class (design-system.md, "Atoms"; the Outside conventions pass);
+// - a sub-header outside the Labelled molecule, or not 6 (at its zoom) from the thing under it (design-system.md,
+//   "Molecules"); a sub-header with its value on the right (.dk-subrow) is measured by that row.
 // run.js prints the lines as `LOOK:` in the run's report. It never fails a scenario and never touches the page.
 
 const fs = require('fs');
 const path = require('path');
 
 const MARGIN = 8;
+const SUB_GAP = 6;
 
 // The conventions the system leaves alone, read from design-system.md's Outside table so the list lives there once.
 function outsideClasses() {
@@ -23,7 +26,7 @@ function outsideClasses() {
 const OBSERVER = (outside) => `(() => {
   if (window.__rigLook) return 0;
   const OUTSIDE = new Set(${JSON.stringify(outside)});
-  const MARGIN = ${MARGIN};
+  const MARGIN = ${MARGIN}, SUB_GAP = ${SUB_GAP};
   const lines = [], said = new Set();
   const say = (s) => { if (lines.length < 200 && !said.has(s)) { said.add(s); lines.push(s); } };
   const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map((c) => '.' + c).join('');
@@ -122,12 +125,26 @@ const OBSERVER = (outside) => `(() => {
     for (let n = e, i = 0; n && i < 4; n = n.parentElement, i++) if (own(n)) return;
     say('input with no component: ' + where(e));
   };
+  const labelled = (e) => {
+    if (!shown(e)) return;
+    const unit = e.parentElement && e.parentElement.matches('.dk-subrow') ? e.parentElement : e;
+    const field = unit.parentElement;
+    if (!field || !field.matches('.ui-labelled')) { say('sub-header outside a Labelled: ' + where(e) + words(e)); return; }
+    // The thing under it may lie past the window or a scrolling box's edge; laid out is enough.
+    const laid = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
+    let next = unit.nextElementSibling;
+    while (next && !laid(next)) next = next.nextElementSibling;
+    if (!next) { say('sub-header names nothing: ' + where(e) + words(e) + ' has nothing shown under it'); return; }
+    const want = SUB_GAP * (e.currentCSSZoom || 1), got = next.getBoundingClientRect().top - unit.getBoundingClientRect().bottom;
+    if (Math.abs(got - want) > 0.5) say('sub-header ' + got.toFixed(1) + 'px from ' + name(next) + ' (' + want.toFixed(1) + ' wanted): ' + where(e) + words(e));
+  };
   const scan = () => {
     for (const e of document.body.querySelectorAll('*')) {
       clipped(e);
       edges(e);
       if (e.matches('button, input:not([type=hidden]), select, textarea, a[href], [role=button], [role=switch]')) covered(e);
       if (e.matches('button, input')) bare(e);
+      if (e.classList.contains('ui-sub')) labelled(e);
     }
   };
   // At rest: a moment after the last change, once no motion that ends is still running.

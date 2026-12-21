@@ -33,6 +33,9 @@ function _mtRenderModal(status, isError) {
       sub.textContent = t('Rooms found');
       list.appendChild(sub);
     }
+    // The rows go in one box under the sub-header, so the Labelled's 6 stands only between the two.
+    const rows = document.createElement('div');
+    list.appendChild(rows);
     mtEntries.forEach(e => {
       const row = document.createElement('div');
       row.className = 'ui-row still sm-row mt-row';
@@ -47,7 +50,7 @@ function _mtRenderModal(status, isError) {
       ch.className = e.body ? 'tx sm-num mt-chars' : 'ui-status mt-chars mt-empty';
       ch.textContent = e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : t('Empty');
       row.appendChild(num); row.appendChild(nm); row.appendChild(ch);
-      list.appendChild(row);
+      rows.appendChild(row);
     });
   }
 

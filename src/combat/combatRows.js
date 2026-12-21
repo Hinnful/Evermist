@@ -218,7 +218,7 @@ function _cbPf2CondMenu(r, rect, owner) {
     return `<div class="ui-menu-row cb-pfrow" data-c="${_cbEsc(c)}"><span class="box${on ? ' on' : ''}"></span><span class="nm lb">${_cbEsc(name(c))}</span>${
       v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : ''}</div>`;
   };
-  const group = (title, conds) => `<div class="cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div>${byName(conds).map(row).join('')}</div>`;
+  const group = (title, conds) => `<div class="ui-labelled cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div><div>${byName(conds).map(row).join('')}</div></div>`;
   // A row stays only while its name holds what is typed; a group with none left goes, and the line with it.
   const filter = () => {
     const q = find.value.trim().toLocaleLowerCase(I18N_LANG);

@@ -523,6 +523,10 @@ tbody tr.open > .ui-cell.nm { color: var(--b-icon); }
 /* The dim 11 over the control it names; blue over a control that waits for an answer (.ask on its block). */
 .ui-sub { color: var(--g-dim); font: 500 11px/1 system-ui, -apple-system, sans-serif; }
 .ask > .ui-sub { color: var(--b-icon); }
+/* Labelled: a sub-header over the control or rows it names, 6 apart; the sub-header sets no space below itself. Rows of
+   one list go in one box under it, so they keep their own spacing. */
+.ui-labelled { display: flex; flex-direction: column; gap: 6px; }
+.ui-labelled[hidden] { display: none; }
 /* A title with its text button and switch, every item on the title's centre line. */
 .ui-hrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
 
