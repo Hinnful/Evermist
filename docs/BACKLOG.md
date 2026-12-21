@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 380."
+description: "Open work only. 7 open items; IDs run to 380."
 metadata: 
   node_type: memory
   type: project
@@ -105,12 +105,6 @@ should let the DM give it spells, D&D and Pathfinder alike, so the Spell Book's 
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**
 **Polish**
-
-### 380. A hole cannot be dragged by its middle
-Filed 2026-12-20, found while building 379. In a room's edit, a press in the middle of one of its holes leaves the edit,
-and the hole stays put; the same on 6.15.0, so 379 did not cause it. docs/decisions/rooms-and-room-card.md says any
-hole of any piece drags on the first press. A one-off rig probe reproduced it on a hole cut with Alt+rectangle.
-**Bug · Prep**
 
 ### 377. A sub-header stands 6 from its control, not 4
 Filed 2026-12-20, from the DM. A sub-header reads as glued to the control under it, in the dock and in every window:

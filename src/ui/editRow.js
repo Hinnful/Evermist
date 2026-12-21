@@ -179,9 +179,10 @@ function editPieceEnter() {
 }
 
 // Something of the open shape's, or a shape, under the press. Anything else is empty map.
+// A hole's middle lies outside its room, so selectGrabsAt answers for it.
 function _erHitsShape(raw) {
   const boxed = boxedShape();
-  return !!findPolygonAt(raw.x, raw.y) || selectHandleHit(raw) || !!(boxed && findBoxHandleAt(boxed, raw.x, raw.y));
+  return selectGrabsAt(raw) || selectHandleHit(raw) || !!(boxed && findBoxHandleAt(boxed, raw.x, raw.y));
 }
 
 // The press with Select in hand, ahead of the selection's own. True when the edit took it: every Pen click,
