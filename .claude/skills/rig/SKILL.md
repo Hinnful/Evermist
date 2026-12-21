@@ -138,6 +138,8 @@ the app with `--offscreen`, so every window opens at -9000,-9000 and never takes
 other. Nothing in the DevTools protocol can move an OS window - Electron exposes no CDP `Browser`
 domain - so the parking is done from outside, in PowerShell.
 
+**A native file picker is intercepted, never opened.** `watch()` in `tools/rig/cdp.js` sets `Page.setInterceptFileChooserDialog`, because on Linux the picker opens through the desktop portal on the DM's real screen; a session counts them as `fileChoosers`.
+
 **ONE parker per run, started before the first app and awaited.** PowerShell needs ~1s to start
 and compile it, so a parker started per app left a focused splash window on screen for ~600ms
 EVERY scenario. It signals through a ready file and `startParker` holds the first launch until

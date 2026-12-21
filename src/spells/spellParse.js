@@ -293,5 +293,6 @@ function spellUnclean(rec) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { spellPageRead, spellUnclean, spellLinkKey, _sprLines };
+  module.exports = { spellPageRead, spellUnclean, spellLinkKey, _sprLines, _sprLevel, _sprComponents, SPR_DND_FIELDS, SPR_DND_HIGHER,
+    SPR_PF_FIELDS, _sprPfRecord, _sprPfFinish };
 }

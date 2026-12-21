@@ -795,6 +795,9 @@ fight "defeated fold") are shot every run.
 ### Load is measured by a standalone probe the DM mails, not by the app or CI · `SETTLED` (2026-12-14)
 A zip the DM sends by hand to people with weak machines (unzip, double-click `Замер.cmd`, or `zamer.sh` on Mac and Linux) runs `tools/loadprobe/` under the installed Evermist's own binary as Node and writes one plain-text report. It is not inside the app and not in CI: the numbers that matter come from other people's hardware. It drives the app's own page functions, so a big update can break one step (the probe reports that step and goes on); it is re-run on the newest release before each mailing.
 
+### The rig intercepts native file pickers · `SETTLED` (6.15.3, BACKLOG 375)
+`watch()` in `tools/rig/cdp.js` sets `Page.setInterceptFileChooserDialog` on every page it watches, and a session counts `Page.fileChooserOpened` as `fileChoosers`. On Linux a picker opens through the desktop portal on the DM's real screen, outside the rig's hidden display, and a probe did put one there.
+
 ### Minimum requirements need a real weak machine for the graphics part · `SETTLED` (2026-12-14)
 A capped sandbox sets memory and core count exactly and core speed roughly, but no OS gives one program a slice of a GPU, and locking clocks is whole-machine and still far faster than integrated graphics. So the DM's-PC sandbox only brackets a weak laptop: software drawing is the pessimistic end, the real GPU the optimistic one. Rejected: emulating integrated graphics on the DM's PC; paid GPU cloud runners. So far: with no GPU (software drawing, Windows CI, the sandbox) the app falls to 1-4 frames a second once the TV opens; with a real GPU, two slow cores hold the 30 fps cap on every step; memory at the last step is about 2-2.7 GB summed working set, 1-1.9 GB private.
 

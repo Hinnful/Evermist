@@ -104,6 +104,11 @@ async function _cbReadLink(link, book) {
   if (read.why) return read;
   // A block with an action set per type is one monster per type, as the book import reads it.
   const source = book || _cbHost(got.url.href);
+  // A monster already in under this name, source and system is not added again; its page opens instead.
+  const key = b => [String(b.name || '').trim().toLowerCase(), b.source || '', gsOf(b)].join('\u0001');
+  const have = new Map(Object.values(cbState.blocks).map(b => [key(b), b]));
+  const had = read.page.blocks.map(b => have.get(key(Object.assign({}, b, { source, system: read.page.system }))));
+  if (had.every(Boolean)) return { had: had[0] };
   const ids = read.page.blocks.map(b => combatAddEntry(cbState.blocks, Object.assign(b, { source })).id);
   cbSave();
   return { ids, system: read.page.system };
@@ -181,7 +186,12 @@ async function _cbImportPump(onChange) {
       await _cbRunBook(res.list, onChange);
       continue;
     }
-    if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); added[res.system] += res.ids.length; }
+    if (res.had) {
+      cbImportQueue.splice(cbImportQueue.indexOf(item), 1);
+      onChange(null);
+      bestiaryOpenOn(res.had.id);
+      noticeToast(t('“{name}” is already in the Bestiary', { name: res.had.name }));
+    } else if (res.ids) { cbImportQueue.splice(cbImportQueue.indexOf(item), 1); res.ids.forEach(onChange); added[res.system] += res.ids.length; }
     else { item.state = 'failed'; item.why = res.why; onChange(null); }
   }
   _cbImportBusy = false;

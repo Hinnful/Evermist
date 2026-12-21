@@ -81,13 +81,13 @@ function _sbkQueueHtml() {
 
 // While a list is read, Import (label and icon forms) shows a spinner and the count.
 function _sbkImportButtons() {
-  const job = sbiJob && !sbiJob.stop ? sbiJob : null, panel = _sbkEl('sb-panel');
+  const job = sbiJob && !sbiJob.stop ? sbiJob : null, panel = _sbkEl('sb-panel'), spin = job || sbiBookReading;
   const say = job ? t('Import {at} of {total}', { at: job.at, total: job.total }) : t('Import'), lb = panel.querySelector('.bsw-lb[data-a="import"]');
-  if (lb.dataset.say === say) return;
-  lb.dataset.say = say;
-  lb.innerHTML = `${job ? '<span class="ui-spin"></span>' : ''}<span>${_cbEsc(say)}</span><span class="ui-chev"></span>`;
+  if (lb.dataset.say === say + !!spin) return;
+  lb.dataset.say = say + !!spin;
+  lb.innerHTML = `${spin ? '<span class="ui-spin"></span>' : ''}<span>${_cbEsc(say)}</span><span class="ui-chev"></span>`;
   const ic = panel.querySelector('.bsw-ic[data-a="import"]');
-  ic.innerHTML = job ? '<span class="ui-spin"></span>' : uiIcon('download');
+  ic.innerHTML = spin ? '<span class="ui-spin"></span>' : uiIcon('download');
   ic.title = say;
 }
 
@@ -250,12 +250,13 @@ function _sbkTargets() {
   return sbk.open && _sbkSpell(sbk.open) ? [_sbkSpell(sbk.open)] : [];
 }
 
-// An imported spell is marked NEW, and a single link's opens so the DM sees what was read, unless another page is open.
-function _sbkImported(uid, fromList) {
+// An imported spell is marked NEW, and a single link's opens so the DM sees what was read, unless another page is open;
+// a link to a spell already in opens it. A book's come as a list of uids.
+function _sbkImported(uid, fromList, had) {
   const go = async () => {
     await _sbkLoad();
-    if (uid) sbk.fresh.add(uid);
-    if (uid && !fromList && !sbk.open && _sbkSpell(uid)) _sbkShow(uid); else spellBookRender();
+    if (uid && !had) [].concat(uid).forEach(u => sbk.fresh.add(u));
+    if (typeof uid === 'string' && !fromList && (had || !sbk.open) && _sbkSpell(uid)) _sbkShow(uid); else spellBookRender();
   };
   go();
 }
@@ -424,13 +425,15 @@ function _sbkImportMenu(anchor) {
   if (same) return;
   const el = document.createElement('div');
   el.className = 'ui-menu bs-pop bs-menu';
-  el.innerHTML = `<div class="ui-menu-row two it" data-m="links">${t('Paste links')}<small>${t('One or many spell pages, or a list of them')}</small></div>${
+  el.innerHTML = `<div class="ui-menu-row two it" data-m="links">${t('Paste links')}<small>${t('One or many spell pages, or a list of them')}</small></div>
+    <div class="ui-menu-row two it" data-m="book">${t('From a PDF book')}<small>${t('Player\'s Handbook, Player Core or another book with spells')}</small></div>${
     sbiJob && !sbiJob.stop ? `<div class="sm-msep"></div><div class="ui-menu-row it" data-m="stop">${t('Stop import')}</div>` : ''}`;
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
     sbkClosePop();
     if (m.dataset.m === 'stop') { sbiStop(() => spellBookRender()); return; }
+    if (m.dataset.m === 'book') { _sbkEl('sb-file').value = ''; _sbkEl('sb-file').click(); return; }
     _sbkOpenLinks();
   });
   _sbkPlace(el, anchor);
@@ -542,7 +545,7 @@ function initSpellBook() {
         <button class="ui-btn danger" data-a="del" title="Delete">${uiIcon('trash')}<span>Delete</span></button></span>
       <span class="end bs-shown"></span>
     </div>
-    <div id="sb-queue" class="bs-queue" style="display:none"></div></div>`,
+    <div id="sb-queue" class="bs-queue" style="display:none"></div></div><input type="file" id="sb-file" accept=".pdf,application/pdf" hidden>`,
   `<div class="bsw-ltop" id="sb-ltop"><label class="ui-field sm-field">${uiIcon('search')}<input id="sb-search" placeholder="Search by name" spellcheck="false" autocomplete="off"></label>
       <button class="ui-btn icon" id="sb-fold" title="Filters">${uiIcon('filter')}</button></div>
     <div id="sb-table" class="bsw-table"></div>`,
@@ -582,5 +585,9 @@ function initSpellBook() {
   panel.addEventListener('click', _sbkClick);
   _sbkEl('sb-search').addEventListener('input', e => { sbk.f.q = e.target.value; spellBookRender(); });
   _sbkEl('sb-links').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) _sbkStartImport(); });
+  _sbkEl('sb-file').addEventListener('change', e => {
+    if (!e.target.files[0]) return;
+    if (sbiBookReading) noticeToast(t('A book is already being read. Try again when it is done.')); else sbiImportBook(e.target.files[0], _sbkImported);
+  });
   spellStore.onChange(_sbkStoreChanged);
 }

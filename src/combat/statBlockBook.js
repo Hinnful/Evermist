@@ -435,5 +435,5 @@ function statBlocksOfPage(html) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { statBlocksInText, statBlockHeadAt, statBlockUnclean, statBlocksOfBook, statBlocksOfPage };
+  module.exports = { statBlocksInText, statBlockHeadAt, statBlockUnclean, statBlocksOfBook, statBlocksOfPage, _bkLines };
 }

@@ -39,7 +39,11 @@ async function _sbiReadLink(link, book) {
   if (list) return list.items.length ? { list: Object.assign(list, { url: got.url }) } : { why: 'No spells on that list page, so nothing was added.' };
   const read = _sbiRead(got.html, got.url.href);
   if (read.why) return read;
-  const [saved] = await spellStore.save([Object.assign(read.rec, { source: read.rec.source || book || _sbiHost(got.url.href) })]);
+  const rec = Object.assign(read.rec, { source: read.rec.source || book || _sbiHost(got.url.href) });
+  // The same spell from the same source is not added twice; its page opens instead.
+  const had = await _sbiHad(rec);
+  if (had) return { uid: had.uid, had: had.name };
+  const [saved] = await spellStore.save([rec]);
   return { uid: saved.uid, system: gsOf(saved) };
 }
 
@@ -79,8 +83,10 @@ async function _sbiReadList(job, fresh, pace, onChange) {
     if (read.why) {
       job.unread++;
       sbiQueue.push({ id: _sbiNext++, url: item.url, host: _sbiHost(item.url), name: item.name, book: item.book, state: 'failed', why: read.why });
+    } else if (await _sbiHad(Object.assign(read.rec, { source: read.rec.source || item.book || _sbiHost(item.url) }))) {
+      job.had++;
     } else {
-      const [saved] = await spellStore.save([Object.assign(read.rec, { source: read.rec.source || item.book || _sbiHost(item.url) })]);
+      const [saved] = await spellStore.save([read.rec]);
       job.added++;
       job.systems[gsOf(saved)] = (job.systems[gsOf(saved)] || 0) + 1;
       onChange(saved.uid, true);
@@ -96,7 +102,8 @@ function sbiStop(onChange) {
   onChange(null);
 }
 
-// `onChange(uid, fromList)` hears every step; `uid` is set when a link has just become a spell.
+// `onChange(uid, fromList, had)` hears every step; `uid` is set when a link has just become a spell, or was one already
+// (`had`).
 async function _sbiPump(onChange) {
   if (_sbiBusy) return;
   _sbiBusy = true;
@@ -108,13 +115,17 @@ async function _sbiPump(onChange) {
       onChange(null);
       const res = await _sbiReadLink(item.url, item.book);
       // A link removed while it was being read is not wanted any more, even if it worked.
-      if (!sbiQueue.includes(item)) { if (res.uid) await spellStore.remove([res.uid]).then(() => spellStore.purge([res.uid])); continue; }
+      if (!sbiQueue.includes(item)) { if (res.uid && !res.had) await spellStore.remove([res.uid]).then(() => spellStore.purge([res.uid])); continue; }
       if (res.list) {
         sbiQueue.splice(sbiQueue.indexOf(item), 1);
         await _sbiRunList(res.list, onChange);
         continue;
       }
-      if (res.uid) { sbiQueue.splice(sbiQueue.indexOf(item), 1); onChange(res.uid); added[res.system] = (added[res.system] || 0) + 1; }
+      if (res.had) {
+        sbiQueue.splice(sbiQueue.indexOf(item), 1);
+        onChange(res.uid, false, true);
+        noticeToast(t('“{name}” is already in the Spell Book', { name: res.had }));
+      } else if (res.uid) { sbiQueue.splice(sbiQueue.indexOf(item), 1); onChange(res.uid); added[res.system] = (added[res.system] || 0) + 1; }
       else { item.state = 'failed'; item.why = res.why; onChange(null); }
     }
   } finally { _sbiBusy = false; }
@@ -136,4 +147,77 @@ function sbiRetry(id, onChange) {
 function sbiDrop(id) {
   const at = sbiQueue.findIndex(q => q.id === id);
   if (at >= 0) sbiQueue.splice(at, 1);
+}
+
+// ── A PDF book ──────────────────────────────────────────────────────────────
+
+// The book being read, by its file name, while the extraction process works.
+let sbiBookReading = null;
+
+const _sbiKey = (name, source, system) => [String(name || '').trim().toLowerCase(), String(source || '').trim(), gsClean(system)].join('\u0001');
+
+// The spell already in the Book under this name, source and system, or null.
+async function _sbiHad(rec) {
+  const key = _sbiKey(rec.name, rec.source, gsOf(rec));
+  return (await spellStore.all()).find(s => _sbiKey(s.name, s.source, gsOf(s)) === key) || null;
+}
+
+// A book's spells under its source, those already in (by name, source and system) and a name printed twice skipped;
+// one save for all, each marked NEW. Resolves { added, had, said }, `said` telling where they went once the summary is
+// shown, as a list's import does.
+async function _sbiAddBook(recs, source, onChange) {
+  const have = new Set((await spellStore.all()).map(s => _sbiKey(s.name, s.source, gsOf(s))));
+  const fresh = [];
+  for (const r of recs) {
+    const key = _sbiKey(r.name, source, r.system);
+    if (have.has(key)) continue;
+    have.add(key);
+    fresh.push(Object.assign(r, { source }));
+  }
+  const saved = fresh.length ? await spellStore.save(fresh) : [];
+  if (saved.length) onChange(saved.map(s => s.uid), true);
+  const systems = {};
+  for (const s of saved) systems[gsOf(s)] = (systems[gsOf(s)] || 0) + 1;
+  const said = () => { for (const [system, n] of Object.entries(systems)) spellBookSaid(system, n); };
+  return { added: saved.length, had: recs.length - saved.length, said };
+}
+
+// The book's path goes to the extraction process, so 300MB never crosses into this window.
+function sbiImportBook(file, onChange) {
+  const api = window.electronAPI || {};
+  const path = api.getPathForFile && api.getPathForFile(file);
+  if (!path || !api.extractPdfTextPath) {
+    messageDialog({ title: 'That book could not be read', message: 'Evermist reads PDF books only in the desktop app. Nothing was added.' });
+    return Promise.resolve();
+  }
+  return sbiImportBookPath(path, file.name, onChange);
+}
+
+// Every spell in the book under its file's name; the ones that did not read clean are named once, with Import anyway.
+async function sbiImportBookPath(path, fileName, onChange) {
+  sbiBookReading = fileName;
+  onChange(null);
+  let res, book = null;
+  try { res = await window.electronAPI.extractPdfTextPath(path); } catch (err) { res = { ok: false, error: String((err && err.message) || err) }; }
+  if (res.ok) {
+    try { book = spellsOfBook(res.blockText || res.text); } catch (err) { console.error('Reading the book failed:', err); book = { spells: [], unread: [] }; }
+  }
+  sbiBookReading = null;
+  onChange(null);
+  if (!res.ok) { messageDialog({ title: 'That book could not be read', message: t(res.error) + ' ' + t('Nothing was added.') }); return; }
+  if (!book.spells.length && !book.unread.length) {
+    messageDialog({ title: 'No spells in that book', message: t('Evermist found no spells in {name}, so nothing was added. A scanned book with no text in it cannot be read.', { name: fileName }) });
+    return;
+  }
+  const source = combatSourceName(fileName);
+  const done = await _sbiAddBook(book.spells, source, onChange);
+  noticeToast(t('{book}: added {added}, already in {had}, not read {unread}', { book: source, added: done.added, had: done.had, unread: book.unread.length }));
+  done.said();
+  if (!book.unread.length) return;
+  confirmDialog({
+    title: 'Some spells were left out',
+    message: t('These spells could not be read cleanly, so they were left out. Import them anyway to fix them by hand, or add them later from a link:') + '\n\n' + book.unread.map(r => r.name).join(', '),
+    confirmLabel: 'Import anyway', cancelLabel: 'Leave out',
+    onConfirm: () => { _sbiAddBook(book.unread, source, onChange).then(more => more.said()); },
+  });
 }

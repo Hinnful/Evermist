@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 380."
+description: "Open work only. 8 open items; IDs run to 380."
 metadata: 
   node_type: memory
   type: project
@@ -96,11 +96,6 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 **Upkeep · Play**
 
 ---
-
-### 375. Spell book: import from PDF books
-Filed 2026-12-18, from the DM, split out of 362. The Spell Book reads spells from a PDF book the way the Bestiary reads
-stat blocks, in D&D and Pathfinder. The Spell Book imports from site pages and list links only.
-**Prep**
 
 ### 378. Monster edit: adding spells
 Filed 2026-12-20, from the DM, after 362. A monster's spells cannot be added in its edit mode today; editing a monster

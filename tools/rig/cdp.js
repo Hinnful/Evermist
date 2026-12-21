@@ -128,6 +128,8 @@ class Session {
   }
 
   _onEvent(method, p) {
+    // How many times the page asked for a file picker (watch() keeps the picker itself off screen).
+    if (method === 'Page.fileChooserOpened') { this.fileChoosers = (this.fileChoosers || 0) + 1; return; }
     if (method === 'Runtime.executionContextCreated') {
       const c = p.context || {};
       this.contexts.set(c.id, { frameId: c.auxData && c.auxData.frameId, origin: c.origin });
@@ -180,6 +182,9 @@ class Session {
     await this.send('Runtime.enable');
     await this.send('Log.enable');
     await this.send('Page.enable');
+    // ⚠ A NATIVE FILE PICKER OPENS ON THE DM'S REAL SCREEN: Linux shows it through the desktop portal, outside the
+    // run's hidden display. Intercepted, a click that would open one fires Page.fileChooserOpened instead.
+    await this.send('Page.setInterceptFileChooserDialog', { enabled: true });
     return this;
   }
 

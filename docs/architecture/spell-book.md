@@ -22,6 +22,10 @@ in a hidden window, `electron/pageKind.js` says when a spell page is drawn and w
 reads a spell page (dnd.su, next.dnd.su, ttg.club 2014 and 2024, Archives of Nethys, pf2.ru) and `spellList.js` a list.
 A single page that never answered within its time is read once more before it is named as failed (`pageRetry`).
 
+**PDF import.** The Import menu's second row, «Из PDF-книги», takes a book with spells, D&D or Pathfinder 2e. `spellPdf.js` reads the lines the Bestiary's book process extracts; the source is the file name without its extension, and the spells arrive marked NEW. A toast counts added, already there and unread; spells that did not read cleanly are named in one dialog («Всё равно импортировать» / «Пропустить», the Bestiary's words). Pathfinder spells go to the Pathfinder Book with the usual note; a book with no spells says so.
+
+**One source, one name.** On every import path (PDF book, list link, single link), in the Spell Book and the Bestiary alike, the same name (trimmed, case-insensitive) from the same source in the same game system is skipped; another PDF or site makes a new record under its own source. A repeated single link opens the existing entry and says it is there. A spell's site source is the book the page names. Namesakes carry no mark; the Source column shows the source.
+
 **Storage.** Spells sit in their own IndexedDB database, `evermist-spells` (`spellStore.js`), with their own trash;
 deletions are recorded in `evermist.spellsGone`. Sync carries one `spells` record, a backup one `spells.json`, both
 merged spell by spell, the later of an edit and a deletion winning (`spellsMerge`). Recently deleted lists them under
