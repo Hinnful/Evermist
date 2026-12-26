@@ -144,8 +144,9 @@ function initCombatRows(fight, list) {
     if (!r) return;
     const chip = t.closest('[data-cond], [data-b="cond"]');
     if (!chip) return;
-    if (_cbClosedOn === chip) _cbClosedOn = null;
-    else _cbCondMenu(r, chip.getBoundingClientRect(), chip);
+    // A tick redraws the chips, so the button is asked for again by what it is.
+    const what = ['.cb-addcond', '.cb-chip.more', '.cb-chip[data-cond]'].find(s => chip.matches(s));
+    _cbCondMenu(r, () => document.querySelector(`#cb-list .cb-row[data-id="${r.id}"] ${what}`));
   });
   list.addEventListener('dblclick', e => {
     const cell = e.target.closest('.cb-cell.atk');
@@ -163,26 +164,26 @@ function initCombatRows(fight, list) {
 
 function _cbRowItems(r) {
   return [
-    { label: 'Open stat block', pick: () => bcOpen(r) },
-    { label: 'Duplicate', key: 'Ctrl+D', pick: () => _cbDuplicateRow(r) },
-    { label: r.side === 'ally' ? 'Make enemy' : 'Make ally', pick: () => _cbSwitchSide(r) },
-    { label: 'Conditions', sub: true, pick: rect => _cbCondMenu(r, rect) },
-    ...(combatIsCleaned(r) ? [{ label: 'Return to fight', pick: () => { combatReturnRow(r); cbSave(); cbRender(); } }] : []),
+    { label: 'Open stat block', run: () => bcOpen(r) },
+    { label: 'Duplicate', key: 'Ctrl+D', run: () => _cbDuplicateRow(r) },
+    { label: r.side === 'ally' ? 'Make enemy' : 'Make ally', run: () => _cbSwitchSide(r) },
+    { label: 'Conditions', sub: true, run: at => _cbCondMenu(r, at) },
+    ...(combatIsCleaned(r) ? [{ label: 'Return to fight', run: () => { combatReturnRow(r); cbSave(); cbRender(); } }] : []),
     { sep: true },
     ..._cbTableItems(),
     { sep: true },
-    { label: 'Delete', danger: true, pick: () => _cbRemoveRow(r) },
+    { label: 'Delete', danger: true, run: () => _cbRemoveRow(r) },
   ];
 }
 
 // What the header does, and the two adds, from anywhere in the table.
 function _cbTableItems() {
   return [
-    ...(combatToClean(cbState.rows) ? [{ label: 'Clean up', pick: cbCleanUp }] : []),
-    { label: 'Sort', pick: cbSortRows },
-    { label: initiativeTvOn() ? 'End fight' : 'Start fight', pick: () => initiativeTvSet(!initiativeTvOn()) },
+    ...(combatToClean(cbState.rows) ? [{ label: 'Clean up', run: cbCleanUp }] : []),
+    { label: 'Sort', run: cbSortRows },
+    { label: initiativeTvOn() ? 'End fight' : 'Start fight', run: () => initiativeTvSet(!initiativeTvOn()) },
     { sep: true },
-    { label: 'Add enemy', pick: () => _cbAddRow('enemy') }, { label: 'Add ally', pick: () => _cbAddRow('ally') },
+    { label: 'Add enemy', run: () => _cbAddRow('enemy') }, { label: 'Add ally', run: () => _cbAddRow('ally') },
   ];
 }
 
@@ -193,30 +194,29 @@ function _cbCondsChanged(r) {
 }
 
 // Today's checklist, from a chip, the add-condition + or the row's menu; the chips follow each tick in place.
-function _cbCondMenu(r, rect, owner) {
-  if (gameSystemOfOpenFight() === GS_PF2) { _cbPf2CondMenu(r, rect, owner); return; }
+function _cbCondMenu(r, at) {
+  if (gameSystemOfOpenFight() === GS_PF2) { _cbPf2CondMenu(r, at); return; }
   cbMenu(CB_CONDITIONS.map(c => ({
     label: c,
     checked: () => r.conds.includes(c),
-    pick: () => {
+    run: () => {
       r.conds = r.conds.includes(c) ? r.conds.filter(x => x !== c) : r.conds.concat(c);
       _cbCondsChanged(r);
     },
-  })), rect, owner);
+  })), at);
 }
 
 // Pathfinder's checklist: a search on top, the conditions with a value then those without, a ticked valued row with
 // its 1-4 well. It stays open for several picks, as the D&D one does.
-function _cbPf2CondMenu(r, rect, owner) {
-  cbCloseMenu();
+function _cbPf2CondMenu(r, at) {
   const name = c => pf2CondText(c, null, t), byName = list => list.slice().sort((a, b) => name(a).localeCompare(name(b), I18N_LANG));
   const m = document.createElement('div');
-  m.className = 'ui-menu cb-menu cb-pfmenu';
+  m.className = 'ui-menu cb-pfmenu';
   m.innerHTML = `<div class="cb-pffind"><input class="ui-field" placeholder="${_cbEsc(t('Find a condition'))}" spellcheck="false" autocomplete="off"></div><div class="cb-pflist"></div>`;
   const find = m.querySelector('input'), list = m.querySelector('.cb-pflist');
   const row = c => {
     const on = r.conds.includes(c), v = on && pf2IsValued(c) ? pf2CondValue((r.condVals || {})[c]) || 1 : null;
-    return uiMenuRowHtml({ tag: 'div', check: false, cls: 'cb-pfrow', icon: `<span class="box${on ? ' on' : ''}"></span>`, label: name(c), attrs: { 'data-c': c },
+    return uiMenuRowHtml({ tag: 'div', check: false, cls: 'cb-pfrow', icon: `<span class="ui-tick${on ? ' on' : ''}"></span>`, label: name(c), attrs: { 'data-c': c },
       end: v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : '' });
   };
   const group = (title, conds) => `<div class="ui-labelled cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div><div>${byName(conds).map(row).join('')}</div></div>`;
@@ -236,8 +236,6 @@ function _cbPf2CondMenu(r, rect, owner) {
   };
   draw();
   find.addEventListener('input', filter);
-  // Typing here is the menu's: the map's keys listen on the document.
-  m.addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'Enter') e.stopPropagation(); });
   m.addEventListener('click', e => {
     const el = e.target.closest('.cb-pfrow');
     if (!el) return;
@@ -246,5 +244,5 @@ function _cbPf2CondMenu(r, rect, owner) {
     draw();
     _cbCondsChanged(r);
   });
-  cbMenuShow(m, rect, owner);
+  uiMenuShow(m, at, { gap: 4, enter: true });
 }

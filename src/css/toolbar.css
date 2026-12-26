@@ -90,10 +90,11 @@
   :is(#fx-sizes, #fxp-size) { display: flex; align-items: center; }
   .sz-scrub { display: inline-flex; cursor: var(--cur-ew); }
   .sz-field .sz-in { flex: none; width: 38px; }
-  .sz-handv { display: inline-flex; align-items: center; width: 38px; }
-  .sz-handv svg { stroke-dasharray: 2.6 2.4; }
-  .sz-field.hand .sz-in, .sz-field.hand .sz-unit { display: none; }
-  .sz-field:not(.hand) .sz-handv { display: none; }
+  /* Drawn by hand: the row shows the shape's glyph in the number's place, a popup the words. */
+  .sz-hand { white-space: nowrap; }
+  #fx-sizes .hand > .sz-hand { display: inline-flex; align-items: center; width: 38px; }
+  #fx-sizes .sz-hand svg { stroke-dasharray: 2.6 2.4; }
+  .sz-field.hand :is(.sz-in, .sz-unit), .sz-field:not(.hand) > .sz-hand { display: none; }
   /* The effect picker wears the menu skin: the find field, three tabs across its width, then two columns of rows. It
      keeps one width and height on every tab (effectsRow.js), so the tabs never move. */
   #mat-pal { position: absolute; left: 0; top: 0; width: max-content; min-width: 320px; z-index: 5; display: flex; flex-direction: column; }
@@ -157,7 +158,7 @@
      icon says a single corner takes the number. */
   /* A field floating over the map (.ui-field.float). */
   #corner-field {
-    position: fixed; left: 0; top: 0; z-index: 150; display: none; zoom: var(--ui-zoom, 1.2);
+    position: fixed; left: 0; top: 0; z-index: 106; display: none; zoom: var(--ui-zoom, 1.2);
     width: auto; min-width: 84px;
   }
   #corner-field input { flex: 1 0 auto; text-align: left; }
@@ -189,7 +190,7 @@
 
   /* The selected room's own fog and door buttons, on the map just above it. Zoomed like every floating
      surface here, so only _rpScreenToStyle places it. Over the minimap (100) and the hints (105), since it answers
-     the DM's last click; under the Notes window (120) and the fight windows. */
+     the DM's last click; under the free windows (freeWindow.js). */
   #room-fog, #fx-pop {
     position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none; padding: var(--sp-s); gap: 0; align-items: center;
     border-radius: var(--rad-frame); background: var(--g-bg); border: 1px solid var(--g-field); box-shadow: var(--pop-shadow);
@@ -202,10 +203,6 @@
   /* A picked effect's popup: its material and size fields at the row's 8px gap. By hand greys the size, and a
      light's material opens nothing. */
   #fx-pop { gap: var(--sp-m); }
-  .shape-menu { position: fixed; z-index: 120; }
-  #fxp-size .sz-hand { display: none; white-space: nowrap; }
-  #fxp-size .sz-field.off .sz-hand { display: inline; }
-  #fxp-size .sz-field.off .sz-in, #fxp-size .sz-field.off .sz-unit { display: none; }
   body.player-mode #fx-pop, body.world #fx-pop, body.players-view #fx-pop { display: none !important; }
 
   /* The players' view: the DM's map as the TV shows it, inside a blue frame while it is on. */
@@ -227,11 +224,6 @@
   .ui-tool.labeled .tb-shape-label { display: block; }
   /* The shapes are never shown; a .click() on one still picks it. */
   #shape-menu { display: none; }
-  /* The list a chevron opens wears the menu skin (.ui-menu): a check on the current pick, the icon, the name, the key.
-     A shape this mode lacks is greyed. */
-  #tb-dd { position: fixed; left: 0; top: 0; z-index: 220; zoom: var(--ui-zoom, 1.2); display: flex; flex-direction: column; }
-  #tb-dd > * { flex: none; }
-  body.player-mode #tb-dd { display: none !important; }
 
   /* Brush size — a group inside #context-row, shown when the Brush is picked. Its surface,
      zoom and shadow belong to that pill now; only the slider's own styling lives here. */

@@ -15,22 +15,6 @@
     -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat;
   }
 
-
-  /* The tick. A partial selection shows a dash; a row that cannot be picked again is .done. */
-  .sm-tick {
-    width: 16px; height: 16px; flex: none; border: 0; border-radius: 4px;
-    display: inline-grid; place-items: center;
-    background: var(--g-pick); cursor: var(--cur-pointer);
-  }
-  .sm-tick.on, .sm-tick.part { background: var(--b-tint); }
-  .sm-tick.on::after, .sm-tick.done::after {
-    content: ''; width: 8px; height: 4px; border: 2px solid var(--b-icon); border-top: 0; border-right: 0;
-    transform: translateY(-1px) rotate(-45deg);
-  }
-  .sm-tick.part::after { content: ''; width: 8px; height: 2px; border-radius: 1px; background: var(--b-icon); }
-  .sm-tick.done { background: var(--g-field); cursor: var(--cur-arrow); }
-  .sm-tick.done::after { border-color: var(--g-dim); }
-
   /* A status word is .ui-status (components.css). */
 
   /* A window: 360 for a question or a progress bar, 480 for a list, 720 for a reference. The
@@ -53,11 +37,6 @@
   .sm-sp { flex: 1; }
   .sm-wbody { overflow: auto; }
   /* A list row (.ui-row) whose words line up with the window's padding; .still where clicking it does nothing. */
-  /* One scroll bar for every window: thin, no arrows. */
-  .sm-win ::-webkit-scrollbar { width: 8px; height: 8px; }
-  .sm-win ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
-  .sm-win ::-webkit-scrollbar-track { background: transparent; }
-  .sm-win ::-webkit-scrollbar-button { display: none; }
   .sm-num { font-variant-numeric: tabular-nums; color: var(--g-dim); }
   .sm-dim { color: var(--g-dim); }
   .sm-err { color: var(--r-text); }
@@ -65,18 +44,12 @@
   /* Selection, Gmail's way: the header never changes. The list's own toolbar carries the
      all/none tick; a selection writes its count there and puts its actions beside it. Nothing
      turns blue but the ticks. */
-  .sm-ltb > .sm-tick { margin-right: 4px; }
+  .sm-ltb > .ui-tick { margin-right: 4px; }
   .sm-ltb .cnt { color: var(--g-dim); }
-  .sm-ltb > span:not(.sm-tick), .mu-pick > span:not(.sm-tick) { text-box: trim-both cap alphabetic; }
+  .sm-ltb > span:not(.ui-tick), .mu-pick > span:not(.ui-tick) { text-box: trim-both cap alphabetic; }
   .sm-ltb .cnt.on { color: var(--g-text); font: var(--t-strong); }
   .sm-ltb .end { margin-left: auto; color: var(--g-dim); white-space: nowrap; }
 
-  /* The one menu skin: 200 wide, 28 rows, a check column only in a menu with a ticked row, the key on the right, Delete last and red under the
-     pointer. Every other menu takes these numbers. */
-  /* The one menu skin is .ui-menu with .ui-menu-row (components.css). At the UI's own scale, as every window and the
-     fight table's menus; a submenu inside one inherits it. */
-  body > .sm-menu { zoom: var(--ui-zoom, 1.2); }
-  .sm-mi:disabled { pointer-events: none; }
   /* The toast stack: one style, one place, above the context row over the toolbar and above
      every veil, the progress overlay's included. An update lands whenever it lands, and a veil
      would swallow the click that installs it. The stack takes no clicks; its toasts do. */

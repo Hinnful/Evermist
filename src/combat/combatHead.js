@@ -92,7 +92,7 @@ function _cbSuggestOpen(input, items, at, pick) {
   _cbSuggestClose();
   if (!items.length) return;
   const el = document.createElement('div');
-  el.className = 'ui-menu cb-menu';
+  el.className = 'ui-menu ui-menu-pop';
   el.id = 'cb-suggest';
   el.dataset.noI18n = ''; el.dataset.keepsFocus = '';
   el.innerHTML = items.map((b, i) => uiMenuRowHtml({ tag: 'div', check: false, cls: [i === at ? 'hot' : '', b.isNew ? 'new' : ''].join(' ').trim(),

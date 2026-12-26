@@ -20,8 +20,8 @@ function worldMapOpenBarInit() {
   _wmBar.querySelector('.wm-bar-more').addEventListener('click', e => {
     const card = _wmPickedCard();
     if (!card) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    worldMapMenuOpen({ target: card, clientX: r.left, clientY: r.bottom + 6, preventDefault() {}, stopPropagation() {} });
+    const btn = e.currentTarget, r = btn.getBoundingClientRect();
+    worldMapMenuOpen({ target: card, clientX: r.left, clientY: r.bottom + 6, preventDefault() {}, stopPropagation() {} }, () => btn);
   });
   _wm.appendChild(_wmBar);
 }

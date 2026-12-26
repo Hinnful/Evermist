@@ -110,7 +110,7 @@ look at a TV each launch `electron/tvSize.js` reads the size the TV reports in i
 picker says whether the TV gave it. Zero, an aspect ratio standing in for a size (16 x 9, 160 x 90 cm) and anything outside
 10 to 120 inches are ignored. It opens on the first Show on TV of each launch and on
 every "…" click or click on the screen name. The TV menu (`#tv-pop`) carries only the "which screen is the TV?"
-question and the no-TV help box. The Players' view has no minimap button; hold H is its only way in. Unplugging the TV takes the
+question and the no-TV help box. It and setup's screen list close through `menu.js`; the menu stays on the wheel, the list shuts. The Players' view has no minimap button; hold H is its only way in. Unplugging the TV takes the
 map off it. Under the rig's `--offscreen` no window is moved and the window route is taken. On Linux Wayland no app can place its window, so `displays.js` answers `canPlace:false`, `pickTv` offers no candidates and setup says to drag the window to the TV and press Fullscreen. A window the DM wanted fullscreen is asked once, when the Player reports loaded.
 
 ### Seat alignment

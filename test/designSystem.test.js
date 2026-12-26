@@ -1028,9 +1028,9 @@ describe('design system: the component scans bite', () => {
     '.lib-more svg { width: 16px; } .tv-go > span { text-box: trim-both cap alphabetic; } .lib-more .x { color: red; }',
     '#tv-ui button { font-family: serif; } .dk-switch { height: 16px; }',
     '.mu-row:hover { background: var(--g-hover); } .cb-chip > span { text-box: trim-both cap alphabetic; } .lg-row .k { gap: 4px; }',
-    '.sm-field { padding: 0 9px; } .cb-menu div:hover { background: var(--b-tint); } .ui-menu-row .ky { text-box: trim-both cap alphabetic; }',
+    '.sm-field { padding: 0 9px; } .rp-mt-opt:hover { background: var(--b-tint); } .ui-menu-row .ky { text-box: trim-both cap alphabetic; }',
     '.a { top: 2px; } .b { margin-bottom: -1px; transform: translate(-50%, -50%); } .c { transform: translateY(3px); translate: 0 1px; } .d { top: 8px; }',
-    '@keyframes bob { 50% { transform: translateY(-3px); } } .dk-switch::after { top: 2px; } .sm-tick.on::after { transform: translateY(-1px); }',
+    '@keyframes bob { 50% { transform: translateY(-3px); } } .dk-switch::after { top: 2px; } .ui-tick.on::after { transform: translateY(-1px); }',
   ].join('\n'));
   it('sees an owned property on a component or a hook outside components.css, an icon size or label trim inside one, and a bare button', () => {
     const { found } = ownedScan(dir);

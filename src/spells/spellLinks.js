@@ -67,14 +67,10 @@ async function slkOpen(el) {
   slkMark(document.getElementById('bs-page'));
   if (!spellBookIsOpen()) sbk.open = r ? r.uid : null;
   if (!spellBookSetOpen(true, _slkBeside)) return;
-  fwFront(_sbkWin.el());
-  if (r) { _sbkShow(r.uid); return; }
-  _sbkEndEdit();
-  sbk.open = null;
-  sbk.editing = false;
+  if (r) { _sbkCat.show(r.uid); return; }
   sbk.f = Object.assign(spellNoFilter(gameSystemNow()), { q: ref.name });
-  _sbkEl('sb-search').value = ref.name;
-  _sbkRenderPage();
+  _sbkCat.el('search').value = ref.name;
+  _sbkCat.closePage();
 }
 
 // A click on a spell's name, from bestiaryPage.js's listener: true when it was one.

@@ -2,7 +2,7 @@
   body.player-mode #notes-window, body.pane-mode #notes-window { display: none !important; }
   .nw {
     position: fixed; left: 90px; top: 40px; width: 560px; height: 400px; min-width: 300px; min-height: 220px;
-    zoom: var(--ui-zoom, 1.2); z-index: 120; resize: both; overflow: hidden;
+    zoom: var(--ui-zoom, 1.2); resize: both; overflow: hidden; outline: none;
     display: flex; flex-direction: column;
     background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame); box-shadow: var(--win-shadow);
     color: var(--g-text); font: var(--t-reading); user-select: none;
@@ -37,13 +37,11 @@
   .nw-tw::before { content: ''; width: 10px; height: 10px; background: currentColor; transition: transform var(--m-hover);
     -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat; }
   .nw-tw.shut::before { transform: rotate(-90deg); }
-  .nw-menu { position: fixed; }
   .nw-ti { width: 15px; }
   .nw-ti svg { --ic: var(--icon-12); }
   .nw-tn { padding: 0 var(--sp-s); }
-  /* Rename in place: the name plate's edit ring. */
-  .nw-tn input { width: 100%; font: inherit; color: var(--g-text); background: var(--g-field); border: 0; border-radius: var(--plate-radius); padding: 0 var(--sp-xs);
-                 outline: none; box-shadow: inset 0 0 0 1.5px var(--b-icon); }
+  /* Rename in place (.lib-edit, music.css): as wide as the name's place and as tall as its line. */
+  .nw-tn > .lib-edit { width: 100%; height: auto; scale: none; }
   .nw-ta { visibility: hidden; flex: none; width: 18px; height: 18px; border-radius: var(--rad-small); display: flex; align-items: center; justify-content: center; color: var(--g-dim); }
   .nw-row:hover .nw-ta { visibility: visible; }
   .nw-ta:hover { background: var(--g-pick); color: var(--g-text); }
@@ -71,11 +69,6 @@
   .nw-note .dk-room { gap: var(--sp-xs); }
   .nw-note .rp-desc { padding: var(--sp-xs) 0; }
   #np-field { flex: 1 1 auto; min-height: 90px; overflow-y: auto; padding: var(--sp-xs) 0; }
-  .nw-tl::-webkit-scrollbar, .nw-note::-webkit-scrollbar, #np-field::-webkit-scrollbar { width: 8px; }
-  .nw-tl::-webkit-scrollbar-thumb, .nw-note::-webkit-scrollbar-thumb, #np-field::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
-  .nw-tl::-webkit-scrollbar-thumb:hover, .nw-note::-webkit-scrollbar-thumb:hover, #np-field::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
-  .nw-tl::-webkit-scrollbar-track, .nw-note::-webkit-scrollbar-track, #np-field::-webkit-scrollbar-track { background: transparent; }
-  .nw-tl::-webkit-scrollbar-button, .nw-note::-webkit-scrollbar-button, #np-field::-webkit-scrollbar-button { display: none; }
 
   /* ===== The editor: labels for mentions, the @ picker, the hover preview, "Appears in" ===== */
   .nw .ne, .bp-notes.ne { user-select: text; cursor: var(--cur-text); white-space: pre-wrap; overflow-wrap: anywhere; outline: none; }

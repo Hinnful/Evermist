@@ -295,29 +295,13 @@ async function galleryAdoptScenes(scenes) {
 
 // ─── The grid ────────────────────────────────────────────────────────────────
 
+// The field is never narrower than the name was.
 function _gaEditName(p, label) {
-  const input = document.createElement('input');
-  input.className = 'ga-name-edit';
-  input.value = p.name;
-  input.style.minWidth = label.offsetWidth + 'px';
-  label.replaceWith(input);
-  delete _gaTiles[p.id];
-  input.focus(); input.select();
-  let done = false;
-  const finish = keep => {
-    if (done) return;
-    done = true;
-    if (keep && input.value.trim() && input.value.trim() !== p.name) { _gaLp.mark(); _gaRename(p, input.value); }
-    input.remove();
+  const least = label.offsetWidth;
+  libEditName(label, p.name, text => {
+    if (text) { _gaLp.mark(); _gaRename(p, text); }
     _gaRender();
-  };
-  input.onkeydown = e => {
-    e.stopPropagation();
-    if (e.key === 'Enter') finish(true);
-    if (e.key === 'Escape') finish(false);
-  };
-  input.onblur = () => finish(true);
-  input.onmousedown = input.onclick = e => e.stopPropagation();
+  }, { cls: 'ga-name-edit' }).style.minWidth = least + 'px';
 }
 
 function _gaRender() {

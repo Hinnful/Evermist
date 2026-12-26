@@ -34,6 +34,8 @@ const PANE_CONTROLS = {
   'pane-lights-plan':     () => drawPlanLights(),
   'pane-plan-file':       m => loadPlanFile(m.file),
   'pane-plan-remove':     () => removeFloorPlan(),
+  'pane-menu':            m => uiMenuHeard(m),
+  'pane-menu-shut':       m => uiMenuHeard(m),
   'pane-room-labels':     m => { showRoomLabels = !!m.on; drawCursor(lastScreenX, lastScreenY); },
   'pane-axislock':        m => { axisLock = m.on; _paneToggle('btn-axislock', m.on); },
   'pane-brush-size':      m => { brushSize = m.size; },

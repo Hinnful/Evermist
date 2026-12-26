@@ -72,9 +72,6 @@
   .tvs .tv-ic { display: inline-flex; flex: none; }
   .tvs .ui-btn.dd { width: 100%; }
   .tvs .ui-btn.dd .sm-dim { font: var(--t-plain); }
-  .tvs .ddw { position: relative; }
-  /* Fixed, so a short window's scrolling body does not clip it; tvControl.js gives it the button's width and its place. */
-  .tvs #tb-dd { position: fixed; zoom: 1; min-width: 0; }
   /* Turn: the TV three ways, as the seat sees it, each a picture tile (.ui-tile, components.css). */
   .tv-turn { display: flex; justify-content: center; gap: var(--sp-m); }
   .tv-turn > .ui-tile { flex: none; width: 102px; aspect-ratio: 102 / 57; }

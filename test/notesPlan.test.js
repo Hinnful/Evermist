@@ -221,3 +221,20 @@ describe('notesPickCampaign', () => {
     assert.equal(N.notesParseCampaign('{"notes":"x"}').at, undefined);
   });
 });
+
+describe('the Notes window\'s record, as 6.16.1 wrote it', () => {
+  const OLD = '{"left":212.5,"top":96.66666666666667,"width":742.5,"height":503.3333129882813,"treeW":286.5,"treeHidden":true,"appearsShut":true,"followShut":true}';
+  it('is read and written back whole', () => {
+    assert.equal(N.notesWinWrite(OLD, {}), OLD);
+    assert.equal(N.notesWinWrite(OLD, N.notesWinRead(OLD)), OLD);
+  });
+  it('keeps the stored place when a flag changes before the window ever opened', () => {
+    assert.equal(N.notesWinWrite(OLD, { left: NaN, top: NaN, width: NaN, height: NaN, followShut: false }), OLD.replace('"followShut":true', '"followShut":false'));
+  });
+  it('reads a place never set, and a broken record, as none', () => {
+    for (const raw of [null, 'x', '5', '{"left":null,"top":null}']) {
+      const g = N.notesWinRead(raw);
+      assert.deepEqual([g.left, g.top, g.treeW, g.treeHidden, g.followShut], [null, null, N.NOTES_TREE_MIN, false, false]);
+    }
+  });
+});

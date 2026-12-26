@@ -33,7 +33,9 @@ Every surface on the DM screen opens from what called it and leaves back to it, 
 
 ### Floating surfaces
 
-Every popup, list, menu, pop-out, hint and HUD of the DM window is placed by one rule, `placeSurface` (`place.js`, kernel `placePlan.js`): its own side of its anchor, else the opposite side, else pinned inside an 8px window margin with a max height so it scrolls. Open surfaces are placed again on a window resize. The map's popups and the material palette stay above the bottom bars (`placeFloor()`). The Notes window and the Bestiary are fitted back inside a smaller window, and the Campaign's Open/More bar slides along the edge to stay inside the area left of the rail.
+Every popup, list, menu, pop-out, hint and HUD of the DM window is placed by one rule, `placeSurface` (`place.js`, kernel `placePlan.js`): its own side of its anchor, else the opposite side, else pinned inside an 8px window margin with a max height so it scrolls. Open surfaces are placed again on a window resize. The map's popups and the material palette stay above the bottom bars (`placeFloor()`). The free windows are fitted back inside a smaller window, and the Campaign's Open/More bar slides along the edge to stay inside the area left of the rail.
+
+Every menu, list and pop-out closes in one place, `menu.js`, which also builds every action menu from rows. A press outside, Esc or the wheel outside closes only the menu; a pop-out that holds content ignores the wheel. A press on the map or the Campaign that closes a menu does nothing else, no key but Esc leaves an open menu, and with two maps a menu open in one page closes on a press or wheel in another. Lists driven by typing keep their own keys.
 
 ### The DM screen
 
@@ -121,7 +123,8 @@ a pick export leaves it out, and import sets it only when the library has none, 
 in, and shifts a free point with the layout.
 
 **The Notes window** (`notesWindow.js`, `notesTree.js`, `notesPanel.js`) is a free window the DM opens from the rail
-(Notes, after Campaign), moves by its header and resizes by its corner; its place, size, tree width and
+(Notes, after Campaign), sits on the shell the Bestiary and the Spell Book use (`freeWindow.js`: header drag, corner resize, back and forward,
+crumbs, and one front rule with the fight table, [spell-book.md](architecture/spell-book.md), "Front and hints"); its place, size, tree width and
 hidden tree are a viewing setting (`evermist.notesWin`). Every row but a section title has a ⋯, and every list reorders by drag (`notesTreeDrag.js`); rooms and roads take Notes-only groups, and a map dropped on a Campaign group moves its card inside the outline (`notesMapDrop.js`). The order is `evermist.notesOrder` (`notesOrder.js`, pure rules in `notesOrderPlan.js`), one record per list keyed by uids (the stored `monster` list is left untouched so a rollback shows the section as before) so a restore or undo finds its place; it never touches the fog, syncs as a `local:` record, merges per list and rides in a backup's `campaign.json`; a missing target is skipped, never pruned. Left is the tree of the whole campaign (groups nested
 by the outline that holds them, maps and rooms, roads, factions and lore; creatures are not here); right is
 the note of one thing, with its path as breadcrumbs in the header. What it shows is a target: what the DM picked, else

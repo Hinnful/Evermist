@@ -11,7 +11,6 @@ const LIB_HOLD_MS = 300;
 const LIB_EDGE_PX = 28;
 const _llLists = [];
 let _llHover = null;     // { list, el } under the pointer, for Ctrl+R
-let _llMenu = null;
 let _llDrag = null;
 let _llSwallow = -1e9;   // when the drop's mouseup came: its own click is never a play or a show
 let _llActive = null;    // the library pane in use: the last press landed inside it
@@ -79,7 +78,7 @@ function libraryList(root, o) {
     if (_llDrag || e.target.closest('input') || !(gk || item)) return;
     e.preventDefault();
     e.stopPropagation();
-    libMenuAtPoint(e.clientX, e.clientY, gk ? _llGroupRows(list, gk) : _llItemRows(list, item));
+    uiMenuOpen({ x: e.clientX, y: e.clientY }, gk ? _llGroupRows(list, gk) : _llItemRows(list, item), { cls: 'lib-menu' });
   });
   return list;
 }
@@ -142,10 +141,12 @@ const _llGroupOf = el => { const s = el.closest('[data-lib-group]'); return s &&
 // ─── Renaming in place ───────────────────────────────────────────────────────
 
 // The name turns into a field: Enter or a click elsewhere keeps the text, Esc puts the old one back. `done(text)`
-// hears the kept text, trimmed, only when it changed.
-function libEditName(el, value, done) {
+// hears the kept text, trimmed, or null when it stays as it was. `o.max`: the longest name; `o.cls`: the field's own
+// class in place of `.lib-edit`. Answers the field.
+function libEditName(el, value, done, o = {}) {
   const input = document.createElement('input');
-  input.className = 'lib-edit';
+  input.className = o.cls || 'lib-edit';
+  if (o.max) input.maxLength = o.max;
   input.spellcheck = false;
   input.value = value;
   el.replaceWith(input);
@@ -179,78 +180,12 @@ function _llRename(list, el) {
 
 // ─── The ⋯ menu ──────────────────────────────────────────────────────────────
 
-function libCloseMenu() {
-  if (_llMenu) { const m = _llMenu; motionHide(m, 'menu', { done: () => m.remove() }); _llMenu = null; }
-  document.querySelectorAll('.lib-more.lit, .dk-addb.lit').forEach(b => b.classList.remove('lit'));
-}
-
-function _llMenuEl(rows, extra) {
-  const menu = document.createElement('div');
-  menu.className = 'ui-menu sm-menu lib-menu' + (extra || '');
-  menu.dataset.noI18n = '';
-  for (const r of rows) {
-    // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
-    // A submenu's arrow has no capitals to centre on, so it is drawn as an icon, which centres by its box. A greyed row
-    // says why in the row itself: a disabled button shows no tooltip.
-    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', on: r.on, icon: r.icon,
-      key: r.key, keyHtml: r.sub ? uiIcon('next', 12) : undefined, cls: 'sm-mi' + (r.off && r.hint ? ' why' : ''),
-      hint: r.off ? r.hint : undefined, disabled: !!r.off });
-    if (r.sub) b.addEventListener('mouseenter', () => _llSub(b, r.sub()));
-    else b.addEventListener('mouseenter', () => { const s = menu.querySelector('.lib-sub'); if (s) s.remove(); });
-    b.addEventListener('click', e => {
-      e.stopPropagation();
-      if (r.sub) { _llSub(b, r.sub()); return; }
-      libCloseMenu();
-      r.run();
-    });
-    menu.appendChild(b);
-  }
-  if (menu.lastElementChild && menu.lastElementChild.matches('.sm-msep')) menu.lastElementChild.remove();
-  menu.addEventListener('mousedown', e => e.stopPropagation());
-  menu.addEventListener('contextmenu', e => e.preventDefault());
-  return menu;
-}
-
-// Move to group's list opens to the left, toward the map, as every pop-out of the dock does.
-function _llSub(row, rows) {
-  const old = _llMenu && _llMenu.querySelector('.lib-sub');
-  if (old) old.remove();
-  const sub = _llMenuEl(rows, ' lib-sub');
-  _llMenu.appendChild(sub);
-  // Anchored on the whole menu's width, so a list with no room on its left (the fight column at the window's left
-  // edge) opens on the menu's right instead of over its own rows.
-  const r = row.getBoundingClientRect(), m = _llMenu.getBoundingClientRect();
-  placeSurface(sub, { left: m.left - 2, right: m.right + 2, top: r.top - 5, bottom: r.top - 5 }, { side: 'left' });
-  motionShow(sub, 'menu', { from: row });
-}
-
-// A menu under `btn`, its right edge on the button's. Rows: { label, raw, key, icon, danger, off, sub(), run() } or { sep }.
-function libMenuAt(btn, rows) {
-  libCloseMenu();
-  const menu = _llMenuEl(rows);
-  document.body.appendChild(menu);
-  _llMenu = menu;
-  btn.classList.add('lit');
-  placeSurface(menu, btn, { side: 'below', gap: 2, align: 'end' });
-  motionShow(menu, 'menu', { from: btn });
-}
-
-// The same menu at a point: a right-click.
-function libMenuAtPoint(x, y, rows) {
-  libCloseMenu();
-  if (!rows.length) return;
-  const menu = _llMenuEl(rows);
-  document.body.appendChild(menu);
-  _llMenu = menu;
-  placeSurface(menu, { x, y }, { side: 'below' });
-  motionShow(menu, 'menu', { from: { x, y } });
-}
-
+// Under the ⋯, its right edge on the button's. The button is asked for again each time, since a redraw makes a new one.
 function _llOpenMenu(list, btn) {
-  const head = btn.closest('.lib-gh');
-  const item = btn.closest('[data-lib-key]');
-  libMenuAt(btn, head ? _llGroupRows(list, _llGroupOf(head)) : list.o.menu ? list.o.menu(item.dataset.libKey) : _llItemRows(list, item));
+  const gk = btn.closest('.lib-gh') && _llGroupOf(btn), item = btn.closest('[data-lib-key]');
+  const at = gk ? `[data-lib-group="${CSS.escape(gk)}"] .lib-gh` : `[data-lib-key="${CSS.escape(item.dataset.libKey)}"]`;
+  uiMenuOpen(() => list.root.querySelector(at + ' .lib-more'), gk ? _llGroupRows(list, gk) : list.o.menu ? list.o.menu(item.dataset.libKey) : _llItemRows(list, item),
+    { gap: 2, align: 'end', cls: 'lib-menu' });
 }
 
 function _llItemRows(list, item) {
@@ -287,7 +222,7 @@ function _llDown(list, e) {
 
 function _llStart(d) {
   d.on = true;
-  libCloseMenu();
+  uiMenuClose();
   window.getSelection().removeAllRanges();
   const r = d.item.getBoundingClientRect();
   d.ghost = d.item.cloneNode(true);
@@ -458,12 +393,10 @@ window.addEventListener('click', e => { if (e.isTrusted && e.timeStamp - _llSwal
 // A new press is a new click, so a drop whose own click never came cannot eat it.
 window.addEventListener('mousedown', e => {
   _llSwallow = -1e9;
-  if (_llMenu && !_llMenu.contains(e.target)) libCloseMenu();
   // A press in a menu, a dialog or a toast answers the pane, so it stays in use.
-  if (!(_llMenu && _llMenu.contains(e.target)) && !e.target.closest('#cd-anchor, #sm-toasts')) _llActive = _llLists.find(l => l.o.pane && (l.root.closest('[id^="dock-pane-"]') || l.root).contains(e.target)) || null;
+  if (!e.target.closest('.ui-menu-pop, #cd-anchor, #sm-toasts')) _llActive = _llLists.find(l => l.o.pane && (l.root.closest('[id^="dock-pane-"]') || l.root).contains(e.target)) || null;
 }, true);
-window.addEventListener('wheel', () => libCloseMenu(), { passive: true });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && _llMenu) { e.stopImmediatePropagation(); libCloseMenu(); } else if (!_llPaneKey(e)) _llKey(e); }, true);
+document.addEventListener('keydown', e => { if (!_llPaneKey(e)) _llKey(e); }, true);
 
 // ─── The parts each pane draws ───────────────────────────────────────────────
 

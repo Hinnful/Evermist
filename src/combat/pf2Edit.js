@@ -120,8 +120,8 @@ function _pfeRedrawLines(el, b, g, focus) {
 function _pfeCostMenu(b, at, anchor, changed) {
   const cur = pf2EntryAt(b, at).cost || '';
   const glyph = k => k ? k.split('-').map(uiAction).join('<span class="pf-to">–</span>') : '';
-  cbMenu(PF2_EDIT_COSTS.map(k => ({ on: k === cur, icon: `<span class="pfe-mg">${glyph(k)}</span>`, label: t(PF2_COST_WORDS[k]),
-    pick: () => { if (pf2EditSet(b, at + '.cost', k)) changed(); } })), anchor.getBoundingClientRect(), anchor);
+  cbMenu(PF2_EDIT_COSTS.map(k => ({ on: k === cur, icon: `<span class="pfe-mg">${glyph(k)}</span>`, label: PF2_COST_WORDS[k],
+    run: () => { if (pf2EditSet(b, at + '.cost', k)) changed(); } })), () => anchor);
 }
 
 function _pfeClick(el, ed, e) {
@@ -147,14 +147,14 @@ function _pfeClick(el, ed, e) {
   }
   if (act === 'addsec') {
     const open = (b.kind === 'hazard' ? pf2HazardSecs() : PF2_EDIT_SECS).filter(([s]) => !el.querySelector(`[data-fold="pf-${s}"]`));
-    return cbMenu(open.map(([s, title]) => ({ label: t(title), pick: () => addTo(s) })), a.getBoundingClientRect(), a);
+    return cbMenu(open.map(([s, title]) => ({ label: title, run: () => addTo(s) })), () => a);
   }
   if (act === 'addline') {
     const g = +a.dataset.g;
-    cbMenu(PF2_LINES[g].filter(([l]) => !el.querySelector(`[data-pfline="${l}"]`)).map(([l, label]) => ({ label: t(label), pick: () => {
+    cbMenu(PF2_LINES[g].filter(([l]) => !el.querySelector(`[data-pfline="${l}"]`)).map(([l, label]) => ({ label, run: () => {
       bpAddedLines.add(l);
       _pfeRedrawLines(el, b, g, l);
-    } })), a.getBoundingClientRect(), a);
+    } })), () => a);
   }
 }
 

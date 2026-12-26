@@ -380,7 +380,8 @@ function initPanes() {
     if (msg.type === 'pane-paste') { for (const id of livePanes()) if (id !== msg.pane) sendToPane({ type: 'pane-paste' }, id); return; }
     if (msg.type === 'pane-room') { paneRoomReported(msg.pane, msg.room, msg.scene); return; }
     if (msg.type === 'pane-edit-row') { paneEditRowReported(msg.pane, msg.row); return; }
-    if (msg.type === 'pane-clicked') { selectPane(msg.pane); notesPanelFollow(); return; }
+    if (/^pane-menu/.test(msg.type)) { uiMenuHeard(msg); paneMenuSend(msg, msg.pane); return; }
+    if (msg.type === 'pane-clicked') { uiSurfacesClose(); selectPane(msg.pane); notesPanelFollow(); return; }
     if (msg.type === 'pane-labels-key') { toggleRoomLabels(); return; }
     // M from inside a column. The column's frame gives up focus, or the world map's keys stay in it.
     if (msg.type === 'pane-world-key') { if (document.activeElement === p.frame) p.frame.blur(); worldMapToggle(); return; }
@@ -424,6 +425,12 @@ function initPanes() {
       if (msg.pane === panesSelected) { paneAdoptSelectedSettings(); minimapSeedView(); }
     }
   });
+}
+
+// menu.js's word that a menu is open, or closed by a press or the wheel, to every other page of two maps.
+function paneMenuSend(msg, from) {
+  if (isPane) { if (parent !== window) parent.postMessage({ ...msg, pane: paneId }, '*'); }
+  else if (panesActive) for (const id of livePanes()) if (id !== from) sendToPane(msg, id);
 }
 
 function paneColumnOf(sceneId) {

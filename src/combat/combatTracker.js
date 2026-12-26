@@ -178,67 +178,8 @@ function _cbUndoDelete() {
 
 // ── Menus ────────────────────────────────────────────────────────────────────
 
-// items: [{ label, pick, key?, danger?, sep?, head?, checked?, on?, icon? }]; `on` ticks a row, `icon` is html before the label, `head` heads
-// the rows after it. Checkboxes stay open for several picks; any other closes on its pick. A second click on `owner` closes
-// it. A `typing` menu is driven by the caret's field (entryEditor.js), keeps its focus and keys; `set` redraws it.
-let _cbMenuOwner = null, _cbClosedOn = null;
-function cbMenu(items, rect, owner, typing) {
-  cbCloseMenu();
-  const multi = items.some(it => it.checked), ticks = items.some(it => it.on !== undefined);
-  const m = document.createElement('div');
-  m.className = 'ui-menu cb-menu';
-  const row = (it, i) => it.sep ? '<hr class="ui-sep">' : uiMenuRowHtml({ tag: 'div', check: ticks, kind: it.danger ? 'danger' : '', on: it.on,
-    icon: (multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : '') + (it.icon || ''), label: it.label,
-    keyHtml: it.key || (it.sub ? uiIcon('next') : ''), attrs: { 'data-i': i } });
-  const draw = () => { let open = false; m.innerHTML = items.map((it, i) => !it.head ? row(it, i)
-    : `${open ? '</div></div>' : ''}<div class="ui-labelled"><div class="ui-sub">${_cbEsc(open = it.head)}</div><div>`).join('') + (open ? '</div></div>' : ''); };
-  draw();
-  m.addEventListener('click', e => {
-    const d = e.target.closest('[data-i]');
-    if (!d) return;
-    const it = items[+d.dataset.i];
-    if (multi) { it.pick(); draw(); return; }
-    cbCloseMenu();
-    it.pick(rect);
-  });
-  cbMenuShow(m, rect, owner, typing); return { el: m, set(next) { items = next; draw(); } };
-}
-function cbMenuShow(m, rect, owner, typing) {
-  m.id = 'cb-menu'; if (typing) m.dataset.keepsFocus = ''; // its click keeps the caret in the field (input.js)
-  m.addEventListener('mousedown', e => { e.stopPropagation(); if (typing) e.preventDefault(); }); m.addEventListener('contextmenu', e => e.preventDefault());
-  document.body.appendChild(m);
-  placeSurface(m, rect, { side: 'below', gap: 4 });
-  _cbMenuOwner = owner || null;
-  if (owner) owner.classList.add('open');
-  motionShow(m, 'menu', { from: owner || rect });
-  // Capture phase: the panels stop mousedown from bubbling, so a bubbling listener never heard a
-  // click anywhere inside the table.
-  // A menu picked before this tick is gone, and listeners added for it would swallow the next Enter.
-  setTimeout(() => {
-    if (!m.isConnected) return;
-    document.addEventListener('mousedown', _cbMenuOutside, true);
-    if (!typing) document.addEventListener('keydown', _cbMenuKey, true);
-  });
-}
-function _cbMenuOutside(e) {
-  if (e.target.closest('#cb-menu')) return;
-  _cbClosedOn = _cbMenuOwner && _cbMenuOwner.contains(e.target) ? _cbMenuOwner : null;
-  cbCloseMenu();
-}
-function _cbMenuKey(e) {
-  if (e.key !== 'Escape' && e.key !== 'Enter') return;
-  e.stopPropagation();
-  cbCloseMenu();
-}
-function cbCloseMenu() {
-  const m = document.getElementById('cb-menu');
-  // Its id goes at the press: whatever asks for #cb-menu from then on is asking about a menu that is shut.
-  if (m) { m.removeAttribute('id'); motionHide(m, 'menu', { done: () => m.remove() }); }
-  if (_cbMenuOwner) _cbMenuOwner.classList.remove('open');
-  _cbMenuOwner = null;
-  document.removeEventListener('mousedown', _cbMenuOutside, true);
-  document.removeEventListener('keydown', _cbMenuKey, true);
-}
+// The fight's menus, and a stat block's: 4 under what opened them, and Enter puts one away.
+const cbMenu = (rows, at) => uiMenuOpen(at, rows, { gap: 4, enter: true });
 
 // ── Dragging: the panels by their head, a row by a press that travels ────────
 
@@ -477,7 +418,7 @@ function cbSetOpen(open) {
   btn.classList.toggle('active', open);
   dockRefreshRail();
   if (open) { hintsFightOpened(cbState.rows.length); return; }
-  cbCloseMenu(); cbCloseFights(); hintsFightClosed();
+  cbCloseFights(); hintsFightClosed();
   bcClose();
 }
 
@@ -592,7 +533,7 @@ function initCombatTracker() {
   initCombatRows(fight, list);
 
   document.getElementById('cb-close').addEventListener('click', () => cbSetOpen(false));
-  document.getElementById('btn-combat').addEventListener('click', () => cbSetOpen(!cbIsOpen()));
+  document.getElementById('btn-combat').addEventListener('click', () => cbSetOpen(fwWanted(fight)));
 
   initBestiary();
   initCombatHead(); initCombatFights(); initCombatSort(); initInitiativeTv(); initCombatFooter();

@@ -1,7 +1,7 @@
 'use strict';
 // notesTreePlan.js — the Notes window's tree, as pure rules: the campaign, its groups nested by outline, their
-// maps and rooms, the roads, factions and lore; the rows an open set shows; a node's
-// path for the breadcrumbs; and which middle crumbs fold into "…". No DOM.
+// maps and rooms, the roads, factions and lore; the rows an open set shows; and a
+// node's path for the breadcrumbs. No DOM.
 //
 // A node is { key, kind, name, id, scene?, sec?, okey?, list?, children }. Keys: campaign, place:<name>, map:<id>,
 // room:<scene>:<id>, road:<uid>, entry:<id>, sec:<roads|an entry kind>, and a Notes group
@@ -149,18 +149,6 @@ function notesTreeFoldable(root) {
   return out;
 }
 
-// `widths` are the crumbs' own widths, `sep` one separator's and `ell` the "…" crumb's. Answers how many middle
-// crumbs, from the second on, fold away so the rest fit `avail`; at most all of them.
-function notesCrumbFold(widths, avail, sep, ell) {
-  const n = widths.length;
-  const total = hidden => {
-    const shown = widths.filter((_, i) => i === 0 || i >= 1 + hidden || i === n - 1);
-    return shown.reduce((a, b) => a + b, 0) + (hidden ? ell : 0) + sep * (shown.length - 1 + (hidden ? 1 : 0));
-  };
-  for (let k = 0; k <= Math.max(0, n - 2); k++) if (total(k) <= avail) return k;
-  return Math.max(0, n - 2);
-}
-
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { notesGroupParents, notesTreeBuild, notesTreeFind, notesTreePath, notesTreeRows, notesTreeFoldable, notesCrumbFold };
+  module.exports = { notesGroupParents, notesTreeBuild, notesTreeFind, notesTreePath, notesTreeRows, notesTreeFoldable };
 }

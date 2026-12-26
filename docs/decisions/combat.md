@@ -104,8 +104,8 @@ to edge. Numbered copies share one stat block. A backup restore merges the fight
 asking, because the module-text question may already be on screen.
 
 ### The Bestiary opens over a fight table with no room beside it · `SETTLED` (2026-11-23)
-Product call. With room beside the fight table the Bestiary opens there and stays below the table in z-order; with none it opens over
-the table and on top of it.
+Product call. With room beside the fight table the Bestiary opens there; with none it opens over the table. Either way it opens on
+top: the earlier "stays below the table in z-order" was reversed by "One front rule for every free window" (`interface.md`, 6.16.3).
 Amended (2026-11-26, BACKLOG 317): the two then stack like ordinary OS windows, the one pressed last in front. Chosen on product
 grounds from three frames; rejected: opening the page under the table, falling back over it when the table is tall; the page
 over the rows but under the table's header.
@@ -172,7 +172,7 @@ mechanic rather than a DM tool; the stat block covers them.
 
 ### The Bestiary is a free window, and a fight copy is a page in it · `SETTLED` (2026-11-20)
 
-Settled over two board rounds (BACKLOG 302). The Bestiary left its full-window dialog for a free window like the Notes window, with its own shell (`bestiaryWindow.js`); it switches among three widths, and the fight table's stat block popup is gone: the row's book button opens the row's copy as a page in the Bestiary. Save to Bestiary stays add-only. Supersedes "Every window outside the dock is one shell" where the Bestiary fills the screen, and varies the rejected floating list panel below (the list and page stay one window). Closes the parked stat block question of 5.17.0's fight table entry. Rejected: a "In fight" section of copies in the list (it hangs over prep outside a fight and repeats the table), a Bestiary|Fight switch above the list (two lists in one place), keeping the popup with the read view inside, a tabbed stat block panel with a pin. Rejected on product grounds for now: a shell shared with the Notes window (its own restructure). Spellcasting rows by level shipped in 5.19.0 ("Spellcasting reads as rows by level" below). Not built: a Bestiary/Notes merge (a discussion, BACKLOG 305).
+Settled over two board rounds (BACKLOG 302). The Bestiary left its full-window dialog for a free window like the Notes window, with its own shell (`bestiaryWindow.js`); it switches among three widths, and the fight table's stat block popup is gone: the row's book button opens the row's copy as a page in the Bestiary. Save to Bestiary stays add-only. Supersedes "Every window outside the dock is one shell" where the Bestiary fills the screen, and varies the rejected floating list panel below (the list and page stay one window). Closes the parked stat block question of 5.17.0's fight table entry. Rejected: a "In fight" section of copies in the list (it hangs over prep outside a fight and repeats the table), a Bestiary|Fight switch above the list (two lists in one place), keeping the popup with the read view inside, a tabbed stat block panel with a pin. Rejected on product grounds for now: a shell shared with the Notes window (its own restructure; built in 6.16.3, "The Bestiary and the Spell Book are one catalogue window"). Spellcasting rows by level shipped in 5.19.0 ("Spellcasting reads as rows by level" below). Not built: a Bestiary/Notes merge (a discussion, BACKLOG 305).
 
 ### The bestiary is a table beside a one-column page · `SETTLED` (2026-09-25)
 
@@ -199,6 +199,12 @@ Under Pathfinder, New monster gets a chevron menu, Creature / Hazard. A separate
 
 ### A book is read from one list link · `SETTLED` (6.13.1)
 Each creature's source is its book as the site lists it; naming the source after the site was rejected. Progress sits on the Import button itself, with Stop in its menu. REJECTED, never offer again: a separate progress row, a count in the filter row, a toast as progress. Lists that load by scrolling were first to get a message instead of being read; REVERSED because Archives of Nethys, the most used Pathfinder site, loads that way, so its remaining results are pressed in. ttg.club is read through its list API. A list never imports half. Music's Add uses the same progress pattern (spinner and "Track 2 of 5"), and the bar under the player is gone.
+
+### The Bestiary and the Spell Book are one catalogue window · `SHIPPED` (6.16.3, 2026-12-26, BACKLOG 384)
+Both are `catalogue.js` over the free window's shell, each passing its columns, filters, words and actions; Notes shares only the shell. Rejected: merging the fight table with the catalogues, or the D&D readers with Pathfinder's, because they only look alike. Menus, the small copied parts, the Notes window and the catalogue shipped as one release, not four.
+
+### Edit and Done keep the section being read in place · `SETTLED` (6.16.3, 2026-12-26, BACKLOG 384)
+In the Bestiary and the Spell Book the section at the top of the view stays where it stood on screen, not the scroll number, since the edit page has more fields. Blank room under a short page is accepted.
 
 ## Spells and counters
 

@@ -172,7 +172,7 @@ const CAT_DRAW_ATOMS = {
     if (s === 'focus') return _cdTab('rest', '<td class="ui-cell field cb-cell ' + v + ' st-focus"><input value="14"></td>');
     const td = {
       nm: '<td class="ui-cell nm">Огр</td>', plain: '<td class="ui-cell">Средний</td>', dim: '<td class="ui-cell dim">MM 2024</td>',
-      tick: '<td class="ui-cell tick"><span class="bs-cb"></span></td>', sel: '<td class="ui-cell tick"><span class="bs-cb on"></span></td><td class="ui-cell nm">Огр</td>',
+      tick: '<td class="ui-cell tick"><span class="ui-tick"></span></td>', sel: '<td class="ui-cell tick"><span class="ui-tick on"></span></td><td class="ui-cell nm">Огр</td>',
       field: '<td class="ui-cell field cb-cell"><input value="-12"></td>', raised: '<td class="ui-cell field raised cb-cell"><input value="14"></td>',
       things: '<td class="ui-cell field things cb-cell"><input value="Огр" class="cx-num">' + uiThingHtml({ kind: 'warn', label: 'Яд' }) + '</td>',
       wrap: '<td class="ui-cell wrap">' + uiThingHtml({ label: 'Удар' }) + '</td>', wide: '<td class="ui-cell field wide cb-cell"><input value="Огр-вожак"></td>',
@@ -244,7 +244,7 @@ for (const k of ['Window header', 'Window title', 'Window footer', 'Section titl
 // The atoms outside the system, once each.
 const CAT_DRAW_OUTSIDE = {
   Switch: () => '<button class="dk-switch" role="switch" aria-checked="true"></button><button class="dk-switch" role="switch" aria-checked="false"></button>',
-  Checkbox: () => '<span class="bs-cb on"></span><span class="bs-cb"></span><button class="sm-tick" aria-label="Все"></button>',
+  Checkbox: () => '<span class="ui-tick on"></span><span class="ui-tick"></span><button class="ui-tick" aria-label="Все"></button>',
   'Colour swatch': () => '<span class="cp-swatch" style="--c:#3d8fe0"></span><span class="cp-swatch" style="--c:#c9443a"></span>',
   Slider: () => '<input type="range" class="cp-slider cx-slider" value="40">',
   Scrollbar: () => '<div class="cx-scroll"><div></div></div>',
@@ -270,7 +270,7 @@ const CAT_DRAW_MOLECULES = {
     _cdSurf(uiRowHtml({ tree: true, still: true, cls: 'sec', html: '<span class="nw-tw"></span><span class="nm ui-stitle">Фракции</span>' }) +
       _cdTree(0, 'Кампания') + _cdTree(1, 'Баровия', { on: true }) + _cdTree(2, 'Деревня', { cls: 'lit' }) + _cdTree(2, 'Замок', { cls: 'off' }), 'wide'),
   'Table row': () => '<div class="cx-surf flat cx-wide"><table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th><th class="ui-cell head sort lit">Размер</th><th class="ui-cell head">Источник</th></tr></thead><tbody>' +
-    ['', 'sel', 'open'].map((c) => '<tr class="' + c + '"><td class="ui-cell tick"><span class="bs-cb' + (c === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' + { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c] +
+    ['', 'sel', 'open'].map((c) => '<tr class="' + c + '"><td class="ui-cell tick"><span class="ui-tick' + (c === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' + { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c] +
       (c === 'open' ? '<span class="ui-status on bs-new">Новое</span>' : '') + '</td><td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>').join('') + '</tbody></table></div>' +
     '<div class="cx-grid">' + ['', 'gone'].map((g) => '<div class="cb-row side-enemy ' + g + '"><div class="ui-cell field raised ruled cb-cell num init"><input value="14"></div>' +
       '<div class="ui-cell field things ruled cb-cell name"><input value="Огр" class="cx-num">' + '<span class="cb-conds">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + '</span>' +
@@ -287,7 +287,7 @@ const CAT_DRAW_MOLECULES = {
   'Over a picture': () => _cdG('dark pic', '<span class="ui-pic cx-flex">' + _cdB({ over: true, cls: 'faint', icon: 'focus', label: 'Мой вид' }) + _cdB({ kind: 'icon', over: true, cls: 'faint onair', icon: 'gear' }) +
     _cdB({ kind: 'icon', over: true, cls: 'faint active', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'faint hot', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'peek', icon: 'x' }) + '</span>'),
   'Split': () => '<div class="cx-surf flat cx-card"><div class="ui-split">' + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Комнаты' }) + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Свет' }) + '</div></div>',
-  'Bar': () => '<div class="cx-surf flat">' + '<div class="ui-bar head sm-ltb"><button class="sm-tick" aria-label="Все"></button><span class="cnt">12 существ</span></div>' +
+  'Bar': () => '<div class="cx-surf flat">' + '<div class="ui-bar head sm-ltb"><button class="ui-tick" aria-label="Все"></button><span class="cnt">12 существ</span></div>' +
     '<div class="ui-bar head strip bc-strip"><span class="t">Копия «Гоблин»</span>' + _cdB({ label: 'Сохранить' }) + '</div>' +
     '<div class="ui-bar foot"><span class="cb-xp"><span class="w">Умеренный</span></span><span class="cb-fsp"></span>' + _cdB({ kind: 'tertiary', icon: 'dup', label: 'Копия' }) + '</div></div>',
   'List under a block': () => '<div class="cx-surf flat cx-col"><div class="mu-toprow cx-top"><label class="ui-field cx-grow">' + _cdI('search') + '<input placeholder="Найти трек"></label></div>' +

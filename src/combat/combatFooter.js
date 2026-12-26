@@ -167,7 +167,7 @@ function initCombatFooter() {
   // The picked row's name follows what is typed into it.
   list.addEventListener('input', e => { if (e.target.dataset.f === 'name' && _cbRowOf(e.target) === _cbPickedRow()) cbFootRefresh(); });
   document.addEventListener('mousedown', e => {
-    if (_cbPick !== null && !e.target.closest('#cb-list .cb-row, #cb-foot, .cb-menu')) cbPickRow(null);
+    if (_cbPick !== null && !e.target.closest('#cb-list .cb-row, #cb-foot, .ui-menu-pop')) cbPickRow(null);
   }, true);
   // On the document: a click on a row's plain cell leaves the focus wherever it was.
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && _cbPick !== null) cbPickRow(null); });

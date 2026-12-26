@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 8 open items; IDs run to 385."
+description: "Open work only. 8 open items; IDs run to 386."
 metadata: 
   node_type: memory
   type: project
@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.16.2**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.16.3**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -97,18 +97,13 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 384. One behaviour where several copies do the same job
-Filed 2026-12-26, from the DM. 6.16.0 made the look one system; behaviour still has copies, about 1000 lines by the
-2026-12-24 count. Nothing changes on screen except the slips named here. Each part is its own small release, in this order:
-1. **Menus**: four builders of an action menu (`libraryList.js`, `notesTree.js`, `worldMapMenu.js`,
-   `shapeContextMenu.js`) become one, and so does closing on an outside press or Esc, written by hand in about 13 places.
-   The Notes tree's menu then closes on the wheel as the others do.
-2. **Small things**: the effect size field (two copies), a popup over a shape (two), renaming in place (two), scrollbars,
-   tick boxes.
-3. **The Notes window** joins the shared free window (`FreeWindow`), so it takes its turn in front as the others do.
-4. **The Bestiary and the Spell Book**: one catalogue window under both, 18 matching functions today.
-
-Never merge the fight table with the catalogues, or the D&D readers with Pathfinder's: they only look alike.
+### 386. A Behaviour section in the design system and the catalog
+Filed 2026-12-26, from the DM. The design system records only the look; how things behave sits in the notes on single screens, so
+copies drifted apart (384). `design-system.md` gets a Behaviour section, each rule held by a check: menus (what closes one),
+free windows (the last opened or pressed is on top, 8px inside, what a rail button does), keys (Esc, Alt+Left and Alt+Right,
+Delete while editing), rename in place (Enter, Esc, a press elsewhere). In the catalog, the page of a menu, a window or a rail
+button gets a "How it behaves" block with a live example to press. The block's look goes to the DM first. Ships no version.
+Comes before 385, which takes the behaviour along with the look.
 **Upkeep · Polish**
 
 ### 385. The design system as a base for other projects

@@ -2,21 +2,12 @@
 // worldMapMenu.js — the right-click menu on the world map: what can be done to the scene, the place
 // or the empty ground under the pointer. The rows reuse the library's own menu look.
 
-let _wmMenu = null;
 let _wmAddAt = null;             // where Add a scene puts the next scene, once, when the menu chose it
 let _wmAddIn = '';               // the group the next maps are added into, once, when its menu chose it
 let _wmKeptPics = new Map();         // scene id → its newest kept picture's file name
 
-function worldMapMenuClose() {
-  if (_wmMenu) { const m = _wmMenu; motionHide(m, 'menu', { done: () => m.remove() }); _wmMenu = null; }
-}
-
-// The blocks of a menu in order, a block left empty dropped and one separator between those that stay.
-function _wmBlocks(...blocks) {
-  const rows = [];
-  for (const b of blocks.filter(x => x.length)) { if (rows.length) rows.push({ sep: true }); rows.push(...b); }
-  return rows;
-}
+// The blocks of a menu in order; the builder drops the line an empty one leaves.
+const _wmBlocks = (...blocks) => blocks.flatMap(b => b.concat({ sep: true }));
 
 function _wmSceneRows(id) {
   const s = allScenes.find(x => x.id === id);
@@ -30,7 +21,7 @@ function _wmSceneRows(id) {
   if (!worldPartyOn(id)) organise.push({ label: 'Put the marker here', run: () => worldPartyPlace({ scene: id }) });
   return _wmBlocks(
     [{ label: 'Open', run: () => worldMapOpenScene(id) },
-     { label: 'Rename', off: far && placed, hint: 'Zoom in to rename it', run: () => _wmRenameStart(el, 'scene', id) },
+     { label: 'Rename', off: far && placed, hint: far && placed && 'Zoom in to rename it', run: () => _wmRenameStart(el, 'scene', id) },
      { label: 'Show notes', run: () => _wmOpenNotes('scene') }],
     organise,
     [{ label: 'Export map…', run: () => worldBackupExport([id]) }].concat(
@@ -77,7 +68,7 @@ function _wmPlaceRows(name, at) {
   const rec = worldPlaceByName(name), ids = allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => s.id);
   return _wmBlocks(
     [{ label: 'Add maps…', run: () => { _wmAddIn = name; document.getElementById('wm-add').click(); } }],
-    [{ label: 'Rename', off: !_wmNameShown(name), hint: 'Zoom out to rename the group', run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
+    [{ label: 'Rename', off: !_wmNameShown(name), hint: !_wmNameShown(name) && 'Zoom out to rename the group', run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
      { label: 'Show notes', run: () => _wmOpenNotes('place') },
      { label: 'Edit points', run: () => { enterShapeEditMode(rec.id); _wmSyncSelection(); } }],
     [{ label: 'Put the marker here', run: () => worldPartyPlace(at) }],
@@ -97,8 +88,8 @@ function _wmRoadRows(uid) {
 
 // A corner of the open place under the pointer: the room code's own delete, which keeps three.
 function _wmCornerRows(flat) {
-  const poly = findActiveShape();
-  return [{ label: 'Delete point', danger: true, off: poly.vertices.length <= 3, hint: 'A shape keeps at least three points',
+  const few = findActiveShape().vertices.length <= 3;
+  return [{ label: 'Delete point', danger: true, off: few, hint: few && 'A shape keeps at least three points',
            run: () => { selectedVertexIndex = flat; _wmWithCamera(deleteSelectedPart); } }];
 }
 
@@ -120,10 +111,10 @@ function _wmGroundRows(at) {
      { label: 'Background picture…', run: () => document.getElementById('wm-bg-pick').click() }]);
 }
 
-function worldMapMenuOpen(e) {
+// `owner` answers the button it was asked from, none for a right-click.
+function worldMapMenuOpen(e, owner) {
   e.preventDefault();
   e.stopPropagation();
-  worldMapMenuClose();
   if (_wmAnim || _wmEditing || e.target.isContentEditable) return;
   const g = _wmGrab(e);
   const at = _wmToWorld(e.clientX, e.clientY);
@@ -142,42 +133,13 @@ function worldMapMenuOpen(e) {
   else if (under && under.place) { worldMapSelect({ sceneId: null, place: under.place.name }); rows = _wmPlaceRows(under.place.name, at); }
   else if (g.kind === 'place') { worldMapSelect({ sceneId: null, place: g.name }); rows = _wmPlaceRows(g.name, at); }
   else rows = _wmGroundRows(at);
-  _wmMenuShow(rows, e);
+  uiMenuOpen({ x: e.clientX, y: e.clientY }, rows, { owner });
 }
 
 // The marker's own menu holds one row: remove it.
 function worldMapPartyMenuOpen(e) {
   e.preventDefault();
   e.stopPropagation();
-  worldMapMenuClose();
   if (_wmAnim || _wmEditing) return;
-  _wmMenuShow([{ label: 'Remove the marker', run: worldPartyRemove }], e);
-}
-
-function _wmMenuShow(rows, e) {
-  const menu = document.createElement('div');
-  menu.className = 'ui-menu sm-menu wm-menu';
-  menu.dataset.noI18n = '';
-  for (const r of rows) {
-    // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
-    // The key sits at the right of its row, as in the bar's lists.
-    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', key: r.key, cls: 'sm-mi', hint: r.off ? t(r.hint) : undefined, disabled: !!r.off });
-    b.addEventListener('click', () => { worldMapMenuClose(); r.run(); });
-    menu.appendChild(b);
-  }
-  if (menu.lastElementChild && menu.lastElementChild.matches('.sm-msep')) menu.lastElementChild.remove();
-  menu.addEventListener('mousedown', ev => ev.stopPropagation());
-  menu.addEventListener('contextmenu', ev => ev.preventDefault());
-  document.body.appendChild(menu);
-  placeSurface(menu, { x: e.clientX, y: e.clientY }, { side: 'below' });
-  _wmMenu = menu;
-  motionShow(menu, 'menu', { from: { x: e.clientX, y: e.clientY } });
-}
-
-// A click anywhere else, the wheel, or the layer closing puts the menu away.
-function worldMapMenuInit() {
-  window.addEventListener('mousedown', e => { if (_wmMenu && !_wmMenu.contains(e.target)) worldMapMenuClose(); }, true);
-  _wm.addEventListener('wheel', worldMapMenuClose, { passive: true });
-  _wm.addEventListener('contextmenu', worldMapMenuOpen);
+  uiMenuOpen({ x: e.clientX, y: e.clientY }, [{ label: 'Remove the marker', run: worldPartyRemove }]);
 }

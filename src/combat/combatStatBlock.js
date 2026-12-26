@@ -89,20 +89,20 @@ function cbWireEditor(el, ed) {
     if (addsec) {
       const open = CB_SECTIONS.filter(s => !b.secs[s]);
       if (!open.length) return;
-      cbMenu(open.map(s => ({ label: t(s), pick: () => {
+      cbMenu(open.map(s => ({ label: s, run: () => {
         b.secs[s] = [{ n: '', t: '' }];
         changed();
         const f = el.querySelector(`[data-p="secs.${s}.0.n"]`);
         if (f) f.focus();
-      } })), addsec.getBoundingClientRect(), addsec);
+      } })), () => addsec);
       return;
     }
     const addline = tg.closest('[data-addline]');
     if (addline) {
-      cbMenu(BP_EDIT_LINES.filter(([k]) => !el.querySelector(`[data-line="${k}"]`)).map(([k, label]) => ({ label: t(label), pick: () => {
+      cbMenu(BP_EDIT_LINES.filter(([k]) => !el.querySelector(`[data-line="${k}"]`)).map(([k, label]) => ({ label, run: () => {
         bpAddedLines.add(k);
         bpLinesRedraw(el, b, k);
-      } })), addline.getBoundingClientRect(), addline);
+      } })), () => addline);
     }
   });
   pf2EditWire(el, ed);

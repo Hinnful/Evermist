@@ -307,6 +307,15 @@ The room popup and a picked effect's popup (`#room-fog`, `#fx-pop`) moved from z
 ### The Trash pop-out groups rows under a section title per kind · `SETTLED` (6.4.2, 2026-12-10)
 Each kind has its own section with a 14px title named as the search names its groups (Maps, Music, Sounds, Pictures, Fights, Monsters and NPCs, Notes, Campaign). Sections are ordered by their newest row, rows newest first, and the pop-out title rose to 16. **Rejected:** a kind word in each row's meta line, and a kind icon on the left of each row. A small 11px sub-header is never used as a heading.
 
+### One builder and one closing rule for every menu · `SETTLED` (6.16.3, 2026-12-26, BACKLOG 384)
+An outside press, Esc or the wheel outside closes only the menu, and a press that closes one on the map or the Campaign does nothing else. Programs differ on the wheel (some ignore it, some close); closing was chosen because a menu left hanging while the map zooms under it points at nothing. Pop-outs that hold content (Trash, sync, Licences, the TV card's box) stay on the wheel, since the DM scrolls in them. Lists driven by typing (`@`, `/`, suggestions) keep their own keys.
+
+### One front rule for every free window · `SETTLED` (6.16.3, 2026-12-26, BACKLOG 384)
+Of Notes, the Bestiary, the Spell Book and the fight table, the one last opened, asked to show something or pressed is on top. **Rejected:** a Notes window or Bestiary that opened by itself staying under the fight table.
+
+### A window's rail button brings a covered window up · `SETTLED` (6.16.3, 2026-12-26, BACKLOG 384)
+It raises the window while another free window covers part of it, and shuts it in full view. **Rejected:** the button always shutting an open window, because pressing the button of a covered window means wanting to see it. Accepted cost: shutting a covered window from the rail takes two presses.
+
 ## Keyboard, pointer, input and scale
 
 ### The UI scale slider is gone, and About moved into the legend · `SETTLED` (2026-08-30)

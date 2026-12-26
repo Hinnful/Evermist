@@ -51,7 +51,7 @@ function _edAim(d) {
 
 function _edStart(d) {
   d.on = true;
-  cbCloseMenu();
+  uiMenuClose();
   getSelection().removeAllRanges();
   if (document.activeElement && d.root.contains(document.activeElement)) document.activeElement.blur();
   const r = d.item.getBoundingClientRect();
@@ -137,23 +137,22 @@ function _edMenu(d) {
   if (!e) return;
   const changed = () => { d.ed.edited('secs'); cbSave(); d.ed.redraw(); };
   const turn = kind => () => { b.secs[a.s].splice(a.i, 1, ...emTurn(e, kind)); changed(); };
-  const rows = e.kind ? [] : [{ head: t('Turn into') },
+  const rows = e.kind ? [] : [{ head: 'Turn into' },
     ...[['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ['Section', 'head', 'heading']]
-      .map(([label, kind, icon]) => ({ label: t(label), icon: uiIcon(icon, 16), pick: turn(kind) })), { sep: true }];
-  rows.push({ label: t('Delete'), danger: true, pick: () => {
+      .map(([label, kind, icon]) => ({ label, icon, run: turn(kind) })), { sep: true }];
+  rows.push({ label: 'Delete', danger: true, run: () => {
     b.secs[a.s].splice(a.i, 1);
     if (e.kind === 'spells') _pfeClearSpent(b, e.n);
     changed();
   } });
-  cbMenu(rows, d.grip.getBoundingClientRect(), d.grip);
+  cbMenu(rows, () => d.root.querySelector(`.bp-ent[data-ent="${path}"] [data-grip]`));
 }
 
 // Wired by cbWireEditor beside emWire; only the `ed` whose block is open acts (entryEditor.js says why).
 function emDragWire(el, ed) {
   el.addEventListener('mousedown', e => {
     const grip = e.button === 0 && e.target.closest('[data-grip]'), b = ed.block();
-    // A press on the handle whose menu it just closed leaves it closed.
-    if (!grip || !b || !el.contains(grip) || _cbClosedOn === grip) return;
+    if (!grip || !b || !el.contains(grip)) return;
     const item = grip.closest('.bp-ent[data-ent]'), entry = item && _edEntry(b, item.dataset.ent);
     if (!entry) return;
     e.preventDefault();

@@ -1,13 +1,10 @@
 'use strict';
 // effectsRow.js — Effects mode's row: a well of its own Select and the shape button with its list, a divider, the
 // material field (a button and its chevron on one grey field), then the size field of the shape, with no divider
-// between them. No Snap or Straight walls here. The material field opens the effect picker: a "Find a material" field,
+// between them (sizeField.js). No Snap or Straight walls here. The material field opens the effect picker: a "Find a material" field,
 // three tabs and their effects (effectPickerPlan.js), the ones not built yet faint. The size field steps one grid square (5 ft) at a
-// time: drag its arrows, type, scroll, or [ ]; it stops at both ends. Its chevron lists the sizes largest first, "By
-// hand" last for the shapes that have it. A material's name and glyph are its record's (effectMaterials.js); a pick calls
+// time, [ ] included, and stops at both ends. A material's name and glyph are its record's (effectMaterials.js); a pick calls
 // setMaterial (toolbar.js), or setPickedMaterial from a popup.
-
-const SIZE_SCRUB_PX = 14;   // pointer travel for one step while scrubbing
 
 function initEffectsRow() {
   const pal = document.createElement('div');
@@ -18,11 +15,6 @@ function initEffectsRow() {
     '<div class="mt-tabs"><span class="ui-well" id="mat-tabs"></span></div><div id="mat-grid"></div>';
   document.getElementById('context-row').appendChild(pal);
   pal.querySelector('#mat-find').addEventListener('input', _renderPalette);
-  pal.addEventListener('mousedown', e => e.stopPropagation());
-  document.addEventListener('mousedown', e => { if (motionOpen(pal) && !e.target.closest('#mat-pick, #fxp-mat')) materialPaletteClose(); });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && motionOpen(pal)) { materialPaletteClose(); e.stopImmediatePropagation(); }
-  }, true);
   _buildShapeWell();
   refreshMaterialButton();
 }
@@ -41,10 +33,7 @@ function _buildShapeWell() {
   const shapeBtn = box.querySelector('.fx-shape');
   shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArmMaterial(); };
   shapeBtn.oncontextmenu = e => { e.preventDefault(); openFxShapeList(); };
-  box.querySelector('.fx-chev').onclick = e => {
-    e.stopPropagation();
-    if (_tbOpen === 'fxshape') _tbCloseList(); else openFxShapeList();
-  };
+  box.querySelector('.fx-chev').onclick = openFxShapeList;
   refreshFxShapeWell();
 }
 
@@ -54,7 +43,7 @@ function openFxShapeList() {
   if (!box || !box.querySelector('.fx-chev')) return;
   const rows = FX_SHAPE_ORDER.map(s => ['btn-' + s, _fxShapeName(s), SHAPE_ROWS[s][1], false,
     document.getElementById('btn-' + s).querySelector('svg').outerHTML]);
-  openBarList('fxshape', box, box.querySelector('.fx-chev'), rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
+  openBarList(box, box.querySelector('.fx-chev'), rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
 }
 
 function _fxShapeName(s) { return t(s === 'rect' ? 'Square' : SHAPE_ROWS[s][0]); }
@@ -98,16 +87,14 @@ function refreshMaterialButton() {
 // The picker opens above whichever field asked: the row's, or a picked effect's or light's popup (`host`,
 // effectPopup.js), which marks that shape's material, `on`, and sets that shape alone, Light included.
 // `noLight` greys Light: an effect of several pieces cannot turn into one.
-function materialPaletteClose() {
-  const pal = document.getElementById('mat-pal');
-  motionHide(pal, 'menu', { done: () => { pal.hidden = true; } });
-}
+function materialPaletteClose() { uiSurfaceClose(document.getElementById('mat-pal')); }
 
 let _matTab = 'damage';   // the tab shown while the find field is empty
 function toggleMaterialPalette(host, on, noLight) {
   const pal = document.getElementById('mat-pal');
   const to = host || document.getElementById('context-row');
   if (motionOpen(pal) && pal.parentNode === to) { materialPaletteClose(); return; }
+  materialPaletteClose();
   motionSettle(pal);
   to.appendChild(pal);
   pal.dataset.picked = host ? '1' : '';
@@ -123,6 +110,7 @@ function toggleMaterialPalette(host, on, noLight) {
   // which stand over it.
   placeSurface(pal, to, { side: 'above', gap: 10 * (pal.currentCSSZoom || 1),
     view: () => ({ left: 0, top: 0, right: innerWidth - dockMapInset(), bottom: placeFloor() }) });
+  uiSurfaceOpen(pal, { owner: () => to.querySelector('#fxp-mat, #mat-pick'), onClose: () => motionHide(pal, 'menu', { done: () => { pal.hidden = true; } }) });
   motionShow(pal, 'menu', { from: to.querySelector('#fxp-mat, #mat-pick') });
   find.focus();
 }
@@ -202,7 +190,6 @@ function effectsSizeKind() {
   const k = shape === 'select' ? effectsShape : shape;
   return EFFECT_PRESETS[k] ? k : null;
 }
-function _sizeList() { const k = effectsSizeKind(); return k ? EFFECT_PRESETS[k] : null; }
 
 // A size picked with Select in hand arms the well's shape at it, ready to place.
 function _sizeSet(z) {
@@ -220,76 +207,28 @@ function _sizeStep(dir, stayArmed) {
 function refreshPresetRow() {
   const row = document.getElementById('ctx-presets');
   if (!row) return;
-  const list = _sizeList();
-  if (!list) { row.innerHTML = ''; row.dataset.kind = ''; return; }
   const kind = effectsSizeKind();
-  if (row.dataset.kind !== kind) _buildSizeField(row, kind);
-  const field = row.querySelector('.sz-field');
-  const armed = presetArmed && presetArmed.kind === kind ? presetArmed : shape === 'select' ? presetForSize(kind, effectsSize, presetMapMaxFt(kind)) : null;
-  field.classList.toggle('hand', !armed);
-  if (armed) {
-    const input = field.querySelector('.sz-in');
-    if (document.activeElement !== input) input.value = armed.s;
-  }
+  if (!kind) { row.innerHTML = ''; row.dataset.kind = ''; return; }
+  if (row.dataset.kind !== kind) _buildSizeRow(row, kind);
+  sizeFieldShow(row.querySelector('.sz-field'), _sizeNow(kind));
 }
 
-function _buildSizeField(row, kind) {
+// The size in hand, with Select the last one; null while drawing by hand.
+function _sizeNow(kind) {
+  if (presetArmed && presetArmed.kind === kind) return presetArmed.s;
+  return shape === 'select' ? presetForSize(kind, effectsSize, presetMapMaxFt(kind)).s : null;
+}
+
+function _buildSizeRow(row, kind) {
   row.dataset.kind = kind;
-  const hasHand = !!PRESET_HAS_HAND[kind];
-  const hand = document.getElementById('btn-' + kind).innerHTML;
-  row.innerHTML = '<span id="fx-sizes"><span class="ui-field sz-field" title="' + t(hasHand
-      ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand'
-      : 'Size in feet - drag the arrows, type, or scroll; one step is one grid square') + '">' +
-    '<span class="sz-scrub">' + uiIcon('scrub', 14) + '</span>' +
-    '<span class="sz-handv">' + hand + '</span>' +
-    '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="ui-unit sz-unit">ft</span>' +
-    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 12) + '</button></span></span>';
-  const field = row.querySelector('.sz-field');
-  const input = field.querySelector('.sz-in');
-  input.onchange = () => _typeSize(input);
-  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
-  const wheelSt = wheelState();
-  let wheelAcc = 0;
-  field.onwheel = e => {
-    e.preventDefault();
-    const r = wheelSteps(classifyWheel(e, wheelSt, e.timeStamp), e.deltaY, wheelAcc);
-    wheelAcc = r.acc;
-    for (let i = 0; i < Math.abs(r.steps); i++) _sizeStep(r.steps > 0 ? 1 : -1, true);
-  };
-  field.querySelector('.sz-scrub').onmousedown = e => {
-    e.preventDefault();
-    let x0 = e.clientX;
-    const move = ev => {
-      if (Math.abs(ev.clientX - x0) < SIZE_SCRUB_PX) return;
-      _sizeStep(ev.clientX > x0 ? 1 : -1);
-      x0 = ev.clientX;
-    };
-    const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
-    addEventListener('mousemove', move);
-    addEventListener('mouseup', up);
-  };
-  const chev = field.querySelector('.sz-chev');
-  chev.onclick = e => {
-    e.stopPropagation();
-    if (_tbOpen === 'sizes') { _tbCloseList(); return; }
-    _openSizeList(chev, hasHand, hand);
-  };
-}
-
-// A typed size lands on the nearest grid square between the smallest and the largest the map holds.
-function _typeSize(input) {
-  const kind = effectsSizeKind();
-  const n = parseFloat(String(input.value).replace(',', '.'));
-  if (!kind || !isFinite(n)) { refreshPresetRow(); return; }
-  _sizeSet(presetForSize(kind, n, presetMapMaxFt(kind)));
-}
-
-function _openSizeList(chev, hasHand, handGlyph) {
-  const list = _sizeList();
-  if (!list) return;
-  const kind = effectsSizeKind();
-  const cur = presetArmed && presetArmed.kind === kind ? String(presetArmed.s) : shape === 'select' ? String(presetForSize(kind, effectsSize, presetMapMaxFt(kind)).s) : 'hand';
-  const rows = list.slice().reverse().map(z => [String(z.s), presetSizeText(z.s, t, t.plural), '', false, '']);
-  if (hasHand) rows.push(['hand', t('By hand'), '', false, handGlyph]);
-  openBarList('sizes', chev, chev, rows, cur, id => _sizeSet(id === 'hand' ? null : list.find(z => String(z.s) === id)));
+  row.innerHTML = '<span id="fx-sizes"></span>';
+  const glyph = document.getElementById('btn-' + kind).innerHTML;
+  const field = sizeField(row.firstChild, {
+    hand: glyph, handRow: PRESET_HAS_HAND[kind] && glyph, step: _sizeStep, pick: _sizeSet,
+    typed: ft => { if (isFinite(ft)) _sizeSet(presetForSize(kind, ft, presetMapMaxFt(kind))); else refreshPresetRow(); },
+    sizes: () => { const now = _sizeNow(kind); return { list: EFFECT_PRESETS[kind], now: now == null ? 'hand' : now }; },
+  });
+  field.title = t(PRESET_HAS_HAND[kind]
+    ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand'
+    : 'Size in feet - drag the arrows, type, or scroll; one step is one grid square');
 }

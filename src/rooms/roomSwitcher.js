@@ -52,8 +52,7 @@ function _rfSetMode(mode) {
   refreshRoomSwitcher();
 }
 
-// Placed over the room's top edge, centred on it and kept in the map area the dock leaves; under the room when there
-// is no space above. A drag of the room, or of one of its corners, puts it away until the drop.
+// A drag of the room, or of one of its corners, puts it away until the drop.
 let _rfKey = '';   // what the switcher was last laid out for; doRender runs it every dirty frame
 let _rfAt = null;  // the room's box it was last placed over: it grows from there and goes back into it
 function refreshRoomSwitcher() {
@@ -66,11 +65,7 @@ function refreshRoomSwitcher() {
     if (room) { motionSettle(el); el.style.display = 'none'; } else motionHide(el, 'popup', { from: _rfAt, done: () => { el.style.display = 'none'; } });
     return;
   }
-  let l = Infinity, r = -Infinity, top = Infinity, bottom = -Infinity;
-  for (const v of room.vertices) {
-    const s = toScreen(v.x, v.y), c = viewToClient(s.sx, s.sy);
-    l = Math.min(l, c.x); r = Math.max(r, c.x); top = Math.min(top, c.y); bottom = Math.max(bottom, c.y);
-  }
+  const at = shapeClientBox(room);
   // Several picked light a cloud only when all of them share it, and have no Door: a door goes on one wall. The open
   // sky shows for several, lit only while every one is under it.
   const picked = [room, ...pickedExtras()];
@@ -78,11 +73,11 @@ function refreshRoomSwitcher() {
   const many = picked.length > 1;
   const sky = _rfAllSky(room);
   // ⚠ `sky` is in the key: a click or Ctrl+Z changes nothing else in it, and an unchanged key returns early.
-  const key = [picked.map(p => p.id).join(','), mode, sky, shape, l, r, top, bottom, innerWidth, innerHeight, dockMapInset()].join('|');
+  const key = [picked.map(p => p.id).join(','), mode, sky, shape, at.left, at.top, at.width, at.height, innerWidth, innerHeight, dockMapInset()].join('|');
   if (key === _rfKey && motionOpen(el)) return;
   _rfKey = key;
   const was = motionOpen(el);
-  _rfAt = { left: l, top, width: r - l, height: bottom - top };
+  _rfAt = at;
   el.querySelectorAll('.fx-dir').forEach(b => b.classList.toggle('active', b.dataset.dir === mode));
   const door = el.querySelector('.rf-door');
   door.style.display = many ? 'none' : '';
@@ -93,14 +88,7 @@ function refreshRoomSwitcher() {
   door.title = shape === 'door' ? t('Click the wall where the door goes. Click a door to remove it. Esc when done.')
                                 : t('Add a door - then click a wall');
   el.style.display = 'flex';
-  const box = el.getBoundingClientRect(), m = 8;
-  const left = Math.max(m, Math.min(innerWidth - dockMapInset() - box.width - m, (l + r) / 2 - box.width / 2));
-  let y = top - box.height - m;
-  if (y < m) y = bottom + m;
-  y = Math.max(m, Math.min(placeFloor() - box.height - m, y));
-  const st = _rpScreenToStyle(el, left, y);
-  el.style.left = st.left + 'px';
-  el.style.top = st.top + 'px';
+  placeOverShape(el, at);
   if (!was) motionShow(el, 'popup', { from: _rfAt });
   hintsFirstPlace();
 }

@@ -44,6 +44,28 @@ function placeFloor() {
   return y;
 }
 
+// A map shape's box on screen, off its corners.
+function shapeClientBox(rec) {
+  let l = Infinity, r = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const v of rec.vertices) {
+    const s = toScreen(v.x, v.y), c = viewToClient(s.sx, s.sy);
+    l = Math.min(l, c.x); r = Math.max(r, c.x); top = Math.min(top, c.y); bottom = Math.max(bottom, c.y);
+  }
+  return { left: l, top, width: r - l, height: bottom - top };
+}
+
+// A shape's own popup (a room's, an effect's): over the box, centred on it, under it with no space above, and inside
+// the map area the dock and the bars leave. Its owner places it again on every frame that moves the shape.
+function placeOverShape(el, box) {
+  const b = el.getBoundingClientRect(), m = 8;
+  const left = Math.max(m, Math.min(innerWidth - dockMapInset() - b.width - m, box.left + box.width / 2 - b.width / 2));
+  let y = box.top - b.height - m;
+  if (y < m) y = box.top + box.height + m;
+  const st = _rpScreenToStyle(el, left, Math.max(m, Math.min(placeFloor() - b.height - m, y)));
+  el.style.left = st.left + 'px';
+  el.style.top = st.top + 'px';
+}
+
 window.addEventListener('resize', () => {
   for (const [el, rec] of _placed) {
     if (!motionOpen(el)) { _placed.delete(el); continue; }

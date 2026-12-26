@@ -7,6 +7,12 @@ let _bcSavedRow = null;   // the row whose copy was just saved, until its next e
 
 function bcRowId() { return bs.copy; }
 function bcRow() { return bs.copy === null ? null : cbState.rows.find(r => r.id === bs.copy) || null; }
+// The copy as the window's page, null while an entry's shows; a row gone from the fight takes its page with it.
+function bcPage() {
+  const row = bcRow();
+  if (!row) { bs.copy = null; return null; }
+  return { key: 'c' + row.id, draw: page => bcMount(page, row), names: bcCrumbs(row) };
+}
 function _bcEntry(row) { return combatEntryOf(cbState.blocks, row && row.sb); }
 
 // The row's book button and menu item: beside the table with the list hidden, or where the window already is.
@@ -45,7 +51,7 @@ function bcRowEdited(row, field) {
   if (bs.copy !== row.id) return;
   _bcSavedRow = null;
   if (!bs.editing) { _bsRenderPage(); return; }
-  const page = _bsEl('bs-page'), set = (p, v) => { const f = page.querySelector(`[data-p="${p}"]`); if (f) f.textContent = v; };
+  const page = _bsCat.el('page'), set = (p, v) => { const f = page.querySelector(`[data-p="${p}"]`); if (f) f.textContent = v; };
   // A Pathfinder page types AC and HP through its own paths (pf2Edit.js).
   if ((field === 'ac' || field === 'hp') && gsOf(row.sb) === GS_PF2) {
     for (const s of ['n', 'note']) set(`=${field}.${s}`, pf2EditValue(row.sb, `${field}.${s}`, _pfeWords()));
@@ -72,10 +78,10 @@ function _bcStripHtml(row, e) {
 function bcHtml(row) {
   const e = _bcEntry(row), name = `<h2 data-no-i18n>${_cbEsc(row.name)}</h2>`;
   const head = bs.editing
-    ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(cbRowBlock(row))}</div>
-        <button class="ui-btn primary" data-c="edit">${BS_ICONS.done}<span>Done</span></button></div>`
+    ? `<div class="bs-page-head editing"><div class="t">${catEditHead(cbRowBlock(row))}</div>
+        <button class="ui-btn primary" data-c="edit">${uiIcon('check')}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t">${name}</div>${bpRestoreHtml('data-c')}<div class="bs-tools">
-        <button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
+        <button class="ui-btn icon" data-c="edit" title="Edit">${uiIcon('edit')}</button>${
   e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('beast')}</button>` : ''}</div></div>`;
   // Editing types into the creature's own numbers; reading shows an elite or weak row's version (pf2Adjust.js).
   return `${head}<div class="ui-bar head strip bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
@@ -91,7 +97,7 @@ function bcCrumbs(row) { const f = _cfOpen(); return [f ? _cfName(f) : '', row.n
 
 function _bcHeadSync(row) {
   // Editing, the head's name is the copy's own value, and typing in it must keep it.
-  const page = _bsEl('bs-page'), h = !bs.editing && page.querySelector('.bs-page-head h2');
+  const page = _bsCat.el('page'), h = !bs.editing && page.querySelector('.bs-page-head h2');
   if (h) h.textContent = row.name;
   page.querySelector('.bc-strip').innerHTML = _bcStripHtml(row, _bcEntry(row));
   bpFitHead(page);
@@ -143,13 +149,13 @@ function bcInit(page) {
   page.addEventListener('click', e => {
     const r = bcRow(), c = e.target.closest('[data-c]');
     if (!r) return;
-    if (c && c.dataset.c === 'edit') { bs.editing = !bs.editing; _bsRenderPage(); return; }
+    if (c && c.dataset.c === 'edit') { _bsCat.setEditing(!bs.editing); return; }
     if (c && c.dataset.c === 'restore') {
       if (!uiIsDisabled(c)) { delete r.spent; cbSave(); _bsRenderPage(); }
       return;
     }
     const en = c && c.dataset.c === 'book' && _bcEntry(r);
-    if (en) { _bsShow(en.id); return; }
+    if (en) { _bsCat.show(en.id); return; }
     if (e.target.closest('[data-save]')) _bcSave(r);
   });
 }

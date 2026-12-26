@@ -139,7 +139,7 @@ function cbFightsTitle() {
 function _cfSwitch(id) {
   searchRecentAdd('fight:' + id);
   bcClose();
-  cbCloseMenu();
+  uiMenuClose();
   combatOpenFight(cbState, id);
   cbSave();
   cbRender();
@@ -276,7 +276,7 @@ function _cfRefit() {
 // The table keeps its width: hiding the column takes its width off the window, showing it gives it back.
 function _cfToggleList() {
   _cfGeo.listHidden = !_cfGeo.listHidden;
-  if (_cfGeo.listHidden) { libCloseMenu(); _cfLp.dropBlank(); }
+  if (_cfGeo.listHidden) { uiMenuClose(); _cfLp.dropBlank(); }
   _cfApplyGeo();
   _cfSaveGeo();
   if (cbIsOpen()) _cfRefit();
@@ -319,7 +319,7 @@ function cbFightsColHtml() {
 
 // As the window shuts: the blank group goes and a menu or name field closes with it.
 function cbCloseFights() {
-  libCloseMenu();
+  uiMenuClose();
   _cfLp.dropBlank();
 }
 

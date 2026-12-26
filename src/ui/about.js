@@ -37,29 +37,8 @@ function _abLicOpen() {
   _abPop.hidden = false;
   placeSurface(_abPop, _abBtn, { side: 'above', gap: 8, align: 'end' });
   motionShow(_abPop, 'popup', { from: _abBtn });
-  _abBtn.classList.add('open');
-  document.addEventListener('keydown', _abLicKeys, true);
-  document.addEventListener('mousedown', _abLicOutside, true);
+  uiSurfaceOpen(_abPop, { owner: () => _abBtn, wheel: false, onClose: () => motionHide(_abPop, 'popup', { from: _abBtn, done: () => { _abPop.hidden = true; } }) });
 }
 
-// Answers whether it was open. Help calls it on its way out, so the popover never outlives the window.
-function aboutLicencesClose() {
-  if (!_abPop || !motionOpen(_abPop)) return false;
-  document.removeEventListener('keydown', _abLicKeys, true);
-  document.removeEventListener('mousedown', _abLicOutside, true);
-  _abBtn.classList.remove('open');
-  motionHide(_abPop, 'popup', { from: _abBtn, done: () => { _abPop.hidden = true; } });
-  return true;
-}
-
-// ⚠ CAPTURE: Esc puts the popover away before Help's own Esc closes the window under it.
-function _abLicKeys(e) {
-  if (e.code !== 'Escape') return;
-  e.stopPropagation();
-  e.preventDefault();
-  aboutLicencesClose();
-}
-
-function _abLicOutside(e) {
-  if (!_abPop.contains(e.target) && !_abBtn.contains(e.target)) aboutLicencesClose();
-}
+// Help calls it on its way out, so the popover never outlives the window.
+function aboutLicencesClose() { uiSurfaceClose(_abPop); }

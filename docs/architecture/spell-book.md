@@ -4,9 +4,8 @@ Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the Spell Book, its spells a
 the present tense. The module rows are in [module-map.md](module-map.md); why it is this shape is in
 [decisions/combat.md](../decisions/combat.md).
 
-**The window.** The rail's «Заклинания», under the Bestiary, opens a free window on the shell the Bestiary uses
-(`ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs. Of the Bestiary, the Book and
-the fight table, the one pressed last is in front. `spellBook.js` lists the picked game system's spells only, with
+**The window.** The rail's «Заклинания», under the Bestiary, opens the same window as the Bestiary's
+(`ui/catalogue.js` over `ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs. `spellBook.js` lists the picked game system's spells only, with
 D&D's Level, Name, School, Source or Pathfinder's Rank, Name, Traditions, Source (Source wide only), filters, a sort
 by header and a search by Russian, English and old names (`spellPlan.js` `spellSearchNames`: a spell's own two names,
 its aliases, and the names of the versions it links). Its place is `evermist.spellBookWin`.
@@ -44,8 +43,10 @@ dashes a label with no match, and a click on a name opens the Book beside the Be
 spell, or, with no match, on the list with the name in its search and Import. Beside the Bestiary the Book's size is
 `evermist.spellBookAside`. A crystal's click stays `bestiaryPage.js`'s.
 
-**Front and hints.** «Last pressed in front» spans the Bestiary, the Spell Book and the fight table, and opening a free
-window from its rail button brings it to the front; the first-use hints sit above all three.
+**Front and hints.** One rule spans the Bestiary, the Spell Book, the fight table and Notes (`fwFront`): the one last
+opened, asked to show something or pressed is in front, raised by the open function itself. Following a room pick with
+Notes already open raises nothing, and after grid calibration the windows keep the order they stood in. A window's rail
+button brings it up while another covers part of it, and shuts it in full view. The first-use hints sit above all four.
 
 **Claude.** Claude's tools reach the Book only through its store (`mcpSpells.js`, `docs/architecture/claude-connection.md`),
 and the window redraws from the store's change as for an import.

@@ -14,7 +14,6 @@ let _ntSel = null;            // the shown node's key
 let _ntCur = null;            // the key the keyboard is on
 let _ntRows = [];
 let _ntRenaming = null;
-let _ntMenu = null;
 let _ntUndoSteps = [];       // the tree's drops, newest last: { lists: [{ key, was }], world, entry }
 let _ntReadStarted = false;
 
@@ -224,31 +223,16 @@ function ntRenameStart(n) {
   if (n.kind === 'campaign' || n.kind === 'section') return;
   const row = _ntList().querySelector('.nw-row[data-key="' + CSS.escape(n.key) + '"]');
   if (!row) return;
-  const nm = row.querySelector('.nw-tn'), input = document.createElement('input');
-  input.type = 'text';
-  input.value = n.unnamed ? '' : n.name;
-  input.maxLength = 60;
-  input.spellcheck = false;
+  const nm = row.querySelector('.nw-tn'), word = document.createElement('span');
+  word.textContent = n.name;
+  nm.replaceChildren(word);
   _ntRenaming = n.key;
-  nm.textContent = '';
-  nm.appendChild(input);
-  const done = commit => {
-    if (_ntRenaming !== n.key) return;
+  libEditName(word, n.unnamed ? '' : n.name, text => {
     _ntRenaming = null;
-    if (commit) ntRenameKey(n.key, input.value);
+    if (text) ntRenameKey(n.key, text);
     _ntSig = '';
     refreshRoomPanel();
-  };
-  input.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); done(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); done(false); }
-  });
-  input.addEventListener('blur', () => done(true));
-  input.addEventListener('mousedown', e => e.stopPropagation());
-  input.addEventListener('click', e => e.stopPropagation());
-  input.focus();
-  input.select();
+  }, { max: 60 });
 }
 
 function _ntLeaves(n) { return [n.key].concat(...n.children.map(_ntLeaves)); }
@@ -313,8 +297,7 @@ function _ntMake(kind, parent) {
 function ntNewHere() {
   const n = _ntNode(_ntSel);
   if (n && neIsEntryKind(n.kind)) { _ntMake(n.kind, notesEntryGet(n.id).parent); return; }
-  const b = document.getElementById('nw-new').getBoundingClientRect();
-  ntMenuAt(b, [{ label: 'Monster or NPC', run: () => _ntMake('monster') }, ...NE_KINDS.map(k => ({ label: k.label, run: () => _ntMake(k.id) }))]);
+  uiMenuOpen(() => document.getElementById('nw-new'), [{ label: 'Monster or NPC', run: () => _ntMake('monster') }, ...NE_KINDS.map(k => ({ label: k.label, run: () => _ntMake(k.id) }))], { gap: 2 });
 }
 
 function _ntNewFromRow(key) {
@@ -326,38 +309,6 @@ function _ntNewFromRow(key) {
 
 // ─── Menu ────────────────────────────────────────────────────────────────────
 
-function ntCloseMenu() {
-  if (_ntMenu) { const m = _ntMenu; motionHide(m, 'menu', { done: () => m.remove() }); _ntMenu = null; }
-}
-
-// `at` is a rect or a point; rows are { label, run, off, danger, raw, hint, sep }.
-function ntMenuAt(at, rows) {
-  ntCloseMenu();
-  if (!rows.length) return;
-  const menu = document.createElement('div');
-  menu.className = 'ui-menu sm-menu nw-menu';
-  menu.dataset.noI18n = '';
-  for (const r of rows) {
-    // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
-    // A greyed row says why in the row itself: a disabled button shows no tooltip.
-    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', cls: 'sm-mi' + (r.off && r.hint ? ' why' : ''),
-      hint: r.off ? r.hint : undefined, disabled: !!r.off });
-    b.addEventListener('click', () => { ntCloseMenu(); r.run(); });
-    menu.appendChild(b);
-  }
-  if (menu.lastElementChild && menu.lastElementChild.matches('.sm-msep')) menu.lastElementChild.remove();
-  menu.addEventListener('mousedown', e => e.stopPropagation());
-  menu.addEventListener('contextmenu', e => e.preventDefault());
-  menu.addEventListener('keydown', e => e.stopPropagation());
-  document.body.appendChild(menu);
-  menu.style.zIndex = 400;
-  // Under a row's box, or at a point.
-  placeSurface(menu, at, { side: 'below', gap: at.bottom !== undefined ? 2 : 0 });
-  _ntMenu = menu;
-  motionShow(menu, 'menu', { from: at });
-}
-
 function ntRowsFor(n) {
   if (n.kind === 'campaign') {
     return [{ label: 'Expand all', run: () => { for (const k of notesTreeFoldable(_ntRoot)) _ntOpen.add(k); _ntSig = ''; ntSync(_ntSel); } },
@@ -368,7 +319,7 @@ function ntRowsFor(n) {
   const rows = [{ label: 'Rename', run: () => ntRenameStart(n) }];
   if (neIsEntryKind(n.kind)) rows.push({ label: 'New inside', run: () => _ntMake(n.kind, n.id) });
   if (show) rows.push({ label: 'Show on map', run: () => searchShowOnMap({ ...n, sceneName: (allScenes.find(s => s.id === n.scene) || {}).name }) });
-  rows.push({ sep: true }, { label: 'Delete', danger: true, off: far, hint: far ? t('Open the map to delete') : '', run: () => ntDelete(n) });
+  rows.push({ sep: true }, { label: 'Delete', danger: true, off: far, hint: far && 'Open the map to delete', run: () => ntDelete(n) });
   return rows;
 }
 
@@ -452,7 +403,7 @@ function ntInit() {
   list.addEventListener('contextmenu', e => {
     e.preventDefault();
     const row = e.target.closest('.nw-row'), n = row && _ntNode(row.dataset.key);
-    if (n) libMenuAtPoint(e.clientX, e.clientY, ntMenuRows(n));
+    if (n) uiMenuOpen({ x: e.clientX, y: e.clientY }, ntMenuRows(n), { cls: 'lib-menu' });
   });
   list.addEventListener('keydown', _ntKey);
   libraryList(list, {
@@ -463,6 +414,4 @@ function ntInit() {
   document.getElementById('nw-new').addEventListener('click', ntNewHere);
   libNewGroupBtn(document.getElementById('nw-new'), ntBlankGroupMake);
   document.getElementById('nw-find').addEventListener('input', () => { _ntSig = ''; ntSync(_ntSel); });
-  window.addEventListener('mousedown', e => { if (_ntMenu && !_ntMenu.contains(e.target)) ntCloseMenu(); }, true);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && _ntMenu) { ntCloseMenu(); e.stopImmediatePropagation(); } }, true);
 }

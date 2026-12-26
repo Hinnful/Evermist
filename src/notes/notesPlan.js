@@ -1,6 +1,6 @@
 'use strict';
-// notesPlan.js — the pure rules behind the Notes pane's notes: the crumb list, the cleaning of a
-// notes string, and the merge of a restored campaign note into the one the DM has.
+// notesPlan.js — the pure rules behind the Notes pane's notes: the cleaning of a notes string,
+// the merge of a restored campaign note into the one the DM has, and the Notes window's stored place.
 
 const NOTES_SEPARATOR = '\n\n---\n\n';
 
@@ -196,10 +196,34 @@ function notesParseCampaign(raw) {
   return !s.dropped && Number.isFinite(obj.notesAt) && obj.notesAt > 0 ? { text: s.text, broken: s.dropped, at: obj.notesAt } : { text: s.text, broken: s.dropped };
 }
 
+// ─── The Notes window's place ────────────────────────────────────────────────
+
+// One width for every list column (the fight column's, the Bestiary list's): at less, the head's buttons squeeze.
+const NOTES_TREE_MIN = 240;
+
+// The record under `evermist.notesWin`. ⚠ The previous release reads it too: a field keeps its name and its meaning.
+// A place never set is null.
+function notesWinRead(raw) {
+  let g = null;
+  try { g = JSON.parse(raw || 'null'); } catch (_) {}
+  if (!g || typeof g !== 'object') g = {};
+  const n = v => (Number.isFinite(v) ? v : null);
+  return { left: n(g.left), top: n(g.top), width: n(g.width), height: n(g.height), treeW: Math.max(NOTES_TREE_MIN, n(g.treeW) || 0),
+    treeHidden: g.treeHidden === true, appearsShut: g.appearsShut === true, followShut: g.followShut === true };
+}
+
+// `now` over what is stored; a place or size it does not have (the window was never opened) stays as stored.
+function notesWinWrite(raw, now) {
+  const g = notesWinRead(raw);
+  for (const k of Object.keys(g)) if (typeof now[k] === 'boolean' || Number.isFinite(now[k])) g[k] = now[k];
+  return JSON.stringify(g);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     NOTES_SEPARATOR, notesSanitize, notesMergeCampaign, notesPickCampaign, notesCampaignPayload, notesParseCampaign,
     notesPlacesNew, notesPlacesCopy, notesPlacesClean, notesParsePlaces, notesRenamePlace,
     notesParseRoadNotes, notesParseEntries, notesParseGone, notesSaveReportDue,
+    NOTES_TREE_MIN, notesWinRead, notesWinWrite,
   };
 }

@@ -225,8 +225,8 @@ place). The catalog (`tools/catalog.html`) draws every component in every varian
 | Tool | `.ui-tool` | | | `.tool-btn` `.tb-toggle` `.tb-chev` `.rf-door` `.rf-sky` `.tb-labeled` | labeled (its word beside the icon), chev (the arrow that opens its list) |
 | Field | `.ui-field` | | | `.sm-field` `.cp-field` `.tvs-field` `.sz-field` `.cp-chip` `.cp-chip-pre` `#mat-find` `#corner-field` `.rp-name` `#mat-pick` `#fxp-mat` `.mt-btn` | pick (a field you pick from), large (36, the search), title (a note's name), off, float (alone over the map, on its own shadow: a corner's radius), need (waits for an answer: the 2px blue ring); a `select`; `.ui-unit` is a prefix or unit inside |
 | Number stepper | `.ui-stepper` | | | `.cp-stepper` `.dk-stepper` | |
-| Menu | `.ui-menu` | | | `.sm-menu` `#tb-dd` `.cb-menu` `.bs-pop` `#mat-pal` `.rp-mt-dd` `.ne-pop` | flush (a head and foot edge to edge), tint (the pick in the blue tint with a blue name, no check column) |
-| Menu row | `.ui-menu-row` | | | `.sm-mi` `.dd-it` `.cb-menu div` `.bs-menu .it` `.bs-pop .o` `.rp-mt-opt` `#rp-mt-load` `.mt-tile` | two (a second line under the name) |
+| Menu | `.ui-menu` | | | `.ui-menu-pop` `.bs-pop` `#mat-pal` `.rp-mt-dd` `.ne-pop` | flush (a head and foot edge to edge), tint (the pick in the blue tint with a blue name, no check column) |
+| Menu row | `.ui-menu-row` | | | `.bs-pop .o` `.rp-mt-opt` `#rp-mt-load` `.mt-tile` | two (a second line under the name) |
 | List row | `.ui-row` | | | `.sm-row` `.mu-row` `.nw-row` `.sr-row` `.lg-row` `.cl-row` `.dk-file` `.dk-src` `.dk-link` `.ap` `.dk-trash-row` `.bs-q` `.tv-row2` | edge (a pane's list edge to edge), head (a group's heading: its own row below), plate (a source in a field), flush (a section's line that opens something), tree (the Notes tree, indented by `--depth`; sec, a section's title 12 under the rows before it), two (a second line), still (no hover), none (nothing loaded), err (a plate that failed), ink (in a window's or a note's padding, its words on the edge and its plate overhanging by 8); `.nm` `.mt` `.ic` are its name, meta and icon |
 | List group heading | `.ui-row.head` | | `14` | `.lib-gh` `.cb-fold` | a group's heading, bold, at least 2px over its rows (the test and `board-check` hold the step); a library group shows no count; lined (its line under it: the fight table's Defeated line) |
 | Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | nm, dim, head (a column's title; sort, lit in the blue tint while its rows are out of order), tick, field (a cell you type in; things, its value then things and the add square at its end), raised (initiative), wrap (things or a line that runs on), wide, ruled (a line on its right: the fight table's columns); the Bestiary's and Spell Book's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim |
@@ -252,7 +252,7 @@ place). The catalog (`tools/catalog.html`) draws every component in every varian
 | Outside | Selectors |
 |---|---|
 | Switch | `.dk-switch` |
-| Checkbox | `.sm-tick` `.bs-cb` `.cb-menu .box` |
+| Checkbox | `.ui-tick` |
 | Colour swatch | `.cp-swatch` `.dk-swatch` `.cp-hue` `.cp-alpha` `.cp-sv-canvas` `.cp-sv-cursor` |
 | Slider | `.cp-slider` `.ev-slider` `input[type=range]` `input[type="range"]` |
 | Scrollbar | `::-webkit-scrollbar` |

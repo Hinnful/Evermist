@@ -130,10 +130,8 @@ globalThis.__wmZoom = (zTo, ms) => new Promise(res => {
 // The Notes window opened and moved to a screen point (top left), then its right edge, so the map can sit beside it.
 globalThis.__nwAt = (l, t, w, h) => {
   nwShow();
-  const el = document.getElementById('notes-window'), z = _nwZoom();
-  el.style.left = l / z + 'px'; el.style.top = t / z + 'px';
-  if (w) el.style.width = w / z + 'px'; if (h) el.style.height = h / z + 'px';
-  _nwPlace();
+  const el = _nwWin.el(), z = _nwWin.zoom();
+  _nwWin.size(l / z, t / z, w ? w / z : el.offsetWidth, h ? h / z : el.offsetHeight);
   return Math.round(el.getBoundingClientRect().right);
 };
 globalThis.__roomCentre = p => { const xs = p.vertices.map(v => v.x), ys = p.vertices.map(v => v.y);
@@ -626,8 +624,8 @@ module.exports = async function record(rig) {
       await lib.settle(dm, 'document.querySelector("#mat-grid [data-material=\\"' + material + '\\"]")', 3000);
       await quick('#mat-grid [data-material="' + material + '"]');
       await quick('#fx-shapes .fx-chev');
-      await lib.settle(dm, 'document.querySelector("#tb-dd [data-dd=\\"' + shapeId + '\\"]")', 3000);
-      await quick('#tb-dd [data-dd="' + shapeId + '"]');
+      await lib.settle(dm, 'document.querySelector(".ui-menu-pop [data-id=\\"' + shapeId + '\\"]")', 3000);
+      await quick('.ui-menu-pop [data-id="' + shapeId + '"]');
     };
     // A size step from the keyboard, as the DM's [ and ] do while a shape is in hand.
     const sizeKey = async up => {
@@ -694,7 +692,7 @@ module.exports = async function record(rig) {
     const tap = async sel => { const p = await ptOf(sel); await glideReal(p.x, p.y); await tapAt(p.x, p.y); };
     const rest = await ptOf('#cp-wx-field');
     // Weather is a pick field: its list opens, then the row is tapped once the list stands.
-    const pickWx = async id => { await tap('#cp-wx-field'); await lib.settle(dm, '!!document.querySelector("#cp-wx-menu [data-wx=' + id + ']") && !document.getAnimations().length', 3000); await tap('#cp-wx-menu [data-wx="' + id + '"]'); };
+    const pickWx = async id => { await tap('#cp-wx-field'); await lib.settle(dm, '!!document.querySelector(".ui-menu-pop [data-id=' + id + ']") && !document.getAnimations().length', 3000); await tap('.ui-menu-pop [data-id="' + id + '"]'); };
     const a = screencast(dm, path.join(OUT, 'weather', 'dm')), b = screencast(tv, path.join(OUT, 'weather', 'tv'));
     await dm.evaluate('__curSet(' + rest.x + ', ' + (rest.y + 40) + '); 0');
     await dm.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rest.x, y: rest.y + 40 });

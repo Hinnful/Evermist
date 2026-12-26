@@ -119,7 +119,7 @@ would look different on every surface). Strict WCAG 1.4.11 / APCA Lc 15 for plat
 merges with what it lies on and its text stays readable. WCAG asks no contrast of a plate identified by its text, nor of hover against rest.
 
 ### Menus, fields and small furniture settled in the design-system pass · `SETTLED` (2026-11-23, BACKLOG 307)
-- Every menu is drawn at the UI's zoom (`body > .sm-menu`), so the Campaign, library and Notes menus match the fight table's: one row height.
+- Every menu is drawn at the UI's zoom (`body > .ui-menu-pop`), so the Campaign, library and Notes menus match the fight table's: one row height.
 - A menu's Delete row has no trash icon; it is marked by being last and red under the pointer, so the names keep one column. The tick
   column shows only when a row is ticked. A menu never draws two separator lines together, or one at an end.
 - The source tag after a monster's name centres its capitals on the name's x-height. Rejected, both judged by eye on close-ups: on the

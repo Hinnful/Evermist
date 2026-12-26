@@ -3,7 +3,7 @@
   body.player-mode .cb-panel, body.pane-mode .cb-panel { display: none !important; }
 
   .cb-panel {
-    position: fixed; left: 0; top: 0; z-index: 160; display: none;
+    position: fixed; left: 0; top: 0; display: none;
     zoom: var(--ui-zoom, 1.2);
     background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
     box-shadow: var(--win-shadow); overflow: hidden;
@@ -68,9 +68,6 @@
   .cb-rs[data-rs="r"] { top: 0; right: 0; bottom: 8px; width: 6px; cursor: var(--cur-ew); }
   .cb-rs[data-rs="b"] { left: 0; right: 8px; bottom: 0; height: 6px; cursor: var(--cur-ns); }
   .cb-rs[data-rs="br"] { right: 0; bottom: 0; width: 12px; height: 12px; cursor: var(--cur-nwse); }
-  #cb-list::-webkit-scrollbar, .cf-list::-webkit-scrollbar, .cb-menu::-webkit-scrollbar { width: 6px; }
-  #cb-list::-webkit-scrollbar-thumb, .cf-list::-webkit-scrollbar-thumb, .cb-menu::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.13); border-radius: 3px; }
-  .cf-list::-webkit-scrollbar-button, .cb-menu::-webkit-scrollbar-button { display: none; }
   .cb-row { position: relative; align-items: stretch; border-bottom: 1px solid var(--g-field); }
   .cb-row:hover { background: var(--g-raised); }
   .cb-row.dragging { opacity: 0.4; }
@@ -122,31 +119,24 @@
   .cb-atk { min-width: 0; overflow: hidden; }
   .cb-row:hover { z-index: 2; }
 
-  /* One menu for the table, the fight list and the stat block: right-click, conditions, sections. */
-  .cb-menu { position: fixed; z-index: 210; zoom: var(--ui-zoom, 1.2); max-height: calc(100vh / var(--ui-zoom, 1.2) - 16px); overflow-y: auto; }
   /* Pathfinder's conditions: a search on top, two groups, a ticked valued row's 1-4 well at its end. */
-  .cb-pfmenu { width: 260px; max-height: min(360px, calc(100vh / var(--ui-zoom, 1.2) - 16px)); }
+  .cb-pfmenu { width: 260px; max-height: min(360px, calc(100vh / var(--ui-zoom, 1.2) - 16px)); overflow-y: auto; }
   .cb-pffind { padding: var(--sp-s) var(--sp-xxs); }
   .cb-pffind .ui-field { width: 100%; box-sizing: border-box; }
   /* Inset to the rows' words by margin; the Labelled (.ui-labelled) sets the 6 under it. */
   .cb-pfrow.off { display: none; }
   .cb-pfrow .nm { flex: 1 1 auto; }
   .cb-pfrow .cb-pfval { flex: none; margin-left: auto; }
-  .cb-menu .box { flex: none; width: 15px; height: 15px; box-sizing: border-box; border: 1.5px solid rgba(255,255,255,0.32); border-radius: 4px; }
-  .cb-menu .box.on {
-    border-color: #4a82e8; background: #4a82e8 center / 11px no-repeat;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  }
 
   /* ===== The stat block ===== */
   .cb-save { margin-left: auto; }
 
   /* ===== The bestiary: a free window (bestiaryWindow.js), a table, and a page beside it ===== */
-  /* Below the fight table (.cb-panel, 160), above the Notes window, until the DM presses one of the free windows: the one pressed
-     last is in front (freeWindow.js). The corner resizes it as the Notes window's does. The Spell Book wears the same shell. */
+  /* Which free window is in front is freeWindow.js's. The corner resizes it as the Notes window's does. The Spell Book
+     wears the same shell. */
   .bsw {
     position: fixed; left: 90px; top: 40px; width: 900px; height: 600px; min-width: 320px; min-height: 260px; box-sizing: border-box;
-    zoom: var(--ui-zoom, 1.2); z-index: 150; resize: both; overflow: hidden; display: flex; flex-direction: column; outline: none;
+    zoom: var(--ui-zoom, 1.2); resize: both; overflow: hidden; display: flex; flex-direction: column; outline: none;
     background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame); box-shadow: var(--win-shadow);
     color: var(--g-text); user-select: none;
   }
@@ -163,17 +153,13 @@
   .bs-importbar textarea:focus { border-color: var(--b-icon); }
   .bs-importbar .col { flex: none; display: flex; flex-direction: column; gap: var(--sp-s); }
   .bs-importbar .col .ui-btn { width: 84px; }
-  /* The app's own scrollbar on every field in the window, not the browser's arrows. */
-  .bsw textarea::-webkit-scrollbar, .bsw [contenteditable]::-webkit-scrollbar { width: 8px; }
-  .bsw textarea::-webkit-scrollbar-thumb, .bsw [contenteditable]::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
-  .bsw textarea::-webkit-scrollbar-button { display: none; }
 
   .bs-fbtns { display: contents; }
   /* A filter's value inside its label, in the blue of the pick. */
   .bs-f .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--b-icon); font: var(--t-strong); }
   .bs-shown { margin-left: auto; color: var(--g-dim); }
 
-  .bs-pop { position: fixed; z-index: 200; zoom: var(--ui-zoom, 1.2); width: 230px; max-height: 360px; display: flex; flex-direction: column; }
+  .bs-pop { width: 230px; max-height: 360px; display: flex; flex-direction: column; }
   .bs-pop .top { display: flex; }
   .top > .lbl { color: var(--g-dim); font: var(--t-strong); text-box: trim-both cap alphabetic; }
   .bs-pop .opts { overflow-y: auto; }
@@ -187,17 +173,7 @@
   .bs-pop .bs-andgrp > .opts { min-height: 0; }
   .bs-menu { width: 260px; }
 
-  /* The scene library's tick, sized for a table row. */
-  .bs-cb {
-    flex: none; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 4px; border: 1.5px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.3);
-  }
-  .bs-cb.on { background: #4b7ce0; border-color: #8fb6ff; }
-  .bs-cb.on::after, .cb-menu .box.on::after { content: ''; width: 7px; height: 4px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
-  .bs-t .bs-cb { opacity: 0; }
-  .bs-t tr:hover .bs-cb, .bsw.selecting .bs-t .bs-cb, .bs-t .bs-cb.on { opacity: 1; }
-
-  /* bestiaryWidths.js caps its height between rows; the scroll bar's room is kept, so a cap never rewraps a row. */
+  /* freeWindow.js caps its height between rows; the scroll bar's room is kept, so a cap never rewraps a row. */
   .bs-queue { flex: none; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--sp-xxs); padding: var(--sp-s) var(--sp-xl); border-bottom: 1px solid var(--g-field); }
   /* A queued link is a plate row (.ui-row.plate, bestiary.js); what it reads keeps one line, why it failed runs on. */
   .bs-q > .nm { white-space: nowrap; }
@@ -206,9 +182,6 @@
   
   .bsw-table, .bs-page-body { overflow-y: auto; }
   .bsw-table { flex: 1; min-width: 0; }
-  .bsw-table::-webkit-scrollbar, .bs-page-body::-webkit-scrollbar { width: 8px; }
-  .bsw-table::-webkit-scrollbar-thumb, .bs-page-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 4px; }
-  .bsw-table::-webkit-scrollbar-corner, .bs-page-body::-webkit-scrollbar-corner { background: transparent; }
   .bs-t { width: 100%; border-collapse: collapse; }
   /* Every cell is a table cell (.ui-cell): the titles .head, the ticks .tick, the name .nm, the source .dim. */
   .bs-t th { position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap; cursor: var(--cur-pointer); user-select: none; }
@@ -240,6 +213,8 @@
   .bs-page-head .t > h2:only-child { text-box: trim-both cap alphabetic; }
   .bs-page-head .bs-src { display: block; text-box: trim-both cap alphabetic; }
   .bs-page-body { flex: 1; min-height: 0; container-type: inline-size; }
+  /* catalogue.js makes a page too short to keep the section being read in place as tall as that takes. */
+  .bs-page-body > .bp-read { min-height: var(--page-tall, 0); }
 
   /* The body: blocks of the page 24 apart, inside a section 12, and no margin anywhere. */
   .bp-read { max-width: 760px; display: flex; flex-direction: column; gap: var(--sp-xxl); padding: var(--sp-xl) var(--sp-xxl); color: var(--g-text); font: var(--t-reading); }
@@ -426,17 +401,6 @@
   .bs-importbar textarea { border: 0; border-radius: var(--rad-control); background: var(--g-field); color: var(--g-text); outline: 0; }
   .bs-importbar textarea:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
 
-  .bs-cb, .cb-menu .box {
-    width: 16px; height: 16px; flex: none; border: 0; border-radius: var(--rad-small); background: var(--g-pick);
-    display: inline-grid; place-items: center;
-  }
-  .bs-cb.on, .cb-menu .box.on { background: var(--b-tint); border: 0; }
-  .bs-cb.on::after, .cb-menu .box.on::after {
-    content: ''; width: 8px; height: 4px; border: 2px solid var(--b-icon); border-top: 0; border-right: 0;
-    transform: translateY(-1px) rotate(-45deg);
-  }
-  /* On a hovered row's tint, a ticked box takes the next step up so it still reads. */
-  .cb-menu .ui-menu-row:hover .box.on { background: var(--b-tint-h); }
   /* The source has no hover details, so it is plain dim text, not a pill. */
   .bs-src { display: inline; color: var(--g-dim); font: var(--t-meta); }
   /* New is a status word (.ui-status.on) after the name. */
@@ -547,12 +511,11 @@
   .bsw { font: var(--t-plain); color: var(--g-text); }
   /* Ticks show at all times, in a narrow first column (.ui-cell.tick); the box sits at the top of its zero-height line,
      so the tick inside it cannot move it. */
-  .bs-t .bs-cb { vertical-align: top; }
-  .bs-t .bs-cb:not(.on) { background: var(--g-lay-pick); }
-  .bs-t .bs-cb, .bs-t tr:hover .bs-cb { opacity: 1; }
+  .bs-t .ui-tick { vertical-align: top; }
+  .bs-t .ui-tick:not(.on) { background: var(--g-lay-pick); }
 
 
-  /* ── The Bestiary window's shell and its three widths (bestiaryWindow.js, bestiaryWidths.js) ── */
+  /* ── The Bestiary window's shell and its three widths (bestiaryWindow.js, freeWindow.js) ── */
   .bsw-head { cursor: var(--cur-move); }
   /* The search field gives up width first, so the header never wraps. */
   .bsw-hslot { flex: 0 1 220px; min-width: 0; display: flex; }
@@ -573,7 +536,9 @@
   .bsw-ltop { display: none; flex: none; gap: var(--sp-m); padding: var(--sp-m); border-bottom: 1px solid var(--g-field); }
   .w-medium .bsw-ltop { display: flex; }
   .bsw-ltop .sm-field { flex: 1; min-width: 0; }
-  .bs-fold { width: 200px; gap: var(--sp-xs); }
+  /* As tall as its buttons: it never scrolls, so it takes no cap. */
+  .bs-pop.bs-fold { width: 200px; max-height: none; }
+  .bs-folded { display: grid; grid-auto-rows: minmax(var(--h-control), auto); gap: var(--sp-xs); }
   .bs-fold .bs-f { width: 100%; justify-content: space-between; }
   .bs-fold .ui-btn.link { display: flex; }
   .bsw-table { flex: 1; min-height: 0; }

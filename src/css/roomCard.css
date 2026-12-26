@@ -36,8 +36,6 @@
   }
 
   .rp-mt-list { max-height: 190px; overflow-y: auto; padding: var(--sp-xs); }
-  .rp-mt-list::-webkit-scrollbar { width: 6px; }
-  .rp-mt-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.13); border-radius: 3px; }
 
   .rp-mt-opt:is(:hover, .hot) .rp-mt-num { color: var(--b-icon); opacity: .75; }
   /* Tabular digits so the numbers form a column and the names line up beside them — a list of

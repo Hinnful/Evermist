@@ -1,7 +1,7 @@
 'use strict';
 // entryEditor.js — an entry's text in a monster's edit mode (BACKLOG 378): a plain-text editor whose counters, glyphs
 // and first-mention pills are atoms the caret steps over, written back into `t` through entryMarks.js. «/» opens the
-// menu of elements and blocks (cbMenu), «@» the notes editor's picker on spells and creatures, and a counter's −/+ bar
+// menu of elements and blocks (menu.js), «@» the notes editor's picker on spells and creatures, and a counter's −/+ bar
 // hangs under its crystals. Wired by cbWireEditor, so the entry's page, the Pathfinder page and a fight copy share it.
 
 const EM_HIDE_MS = 300;
@@ -169,8 +169,8 @@ function _emSlashQuery(el) {
 
 function emSlashClose() {
   if (!_emSlash) return;
+  uiSurfaceClose(_emSlash.menu.el);
   _emSlash = null;
-  cbCloseMenu();
 }
 
 // The «/» typed and its word, taken out; the range where they were.
@@ -251,13 +251,13 @@ function _emSection(el, ed, b, text, from, to) {
 function _emRows(s, b) {
   const pf = gsOf(b) === GS_PF2, mi = h => `<span class="em-mi">${h}</span>`, gem = mi(`<span class="sp-pp"><i>${BP_GEM}</i></span>`);
   const glyph = k => mi(uiAction(k));
-  const all = [{ head: t('Elements') },
-    { label: t('Link'), key: '@', icon: mi(uiIcon('link', 16)), pick: () => { _emTake(s).insertNode(document.createTextNode('@')); _emAfterAt(s); } },
-    { label: t('Counter'), icon: gem, pick: () => _emPut(s, emCtrHtml(3)) },
-    ...(pf ? EM_GLYPHS.map(k => ({ label: t(PF2_COST_WORDS[k]), icon: glyph(k), pick: () => _emPut(s, _bpGlyph(k, true)) })) : []),
-    { head: t('Blocks') },
+  const all = [{ head: 'Elements' },
+    { label: t('Link'), key: '@', icon: mi(uiIcon('link', 16)), run: () => { _emTake(s).insertNode(document.createTextNode('@')); _emAfterAt(s); } },
+    { label: t('Counter'), icon: gem, run: () => _emPut(s, emCtrHtml(3)) },
+    ...(pf ? EM_GLYPHS.map(k => ({ label: t(PF2_COST_WORDS[k]), icon: glyph(k), run: () => _emPut(s, _bpGlyph(k, true)) })) : []),
+    { head: 'Blocks' },
     ...[['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ['Section', 'head', 'heading']]
-      .map(([label, kind, icon]) => ({ label: t(label), icon: mi(uiIcon(icon, 16)), pick: () => _emBlock(s, kind) }))];
+      .map(([label, kind, icon]) => ({ label: t(label), icon: mi(uiIcon(icon, 16)), run: () => _emBlock(s, kind) }))];
   const q = s.q.toLowerCase(), out = [];
   let head = null;
   for (const it of all) {
@@ -282,8 +282,7 @@ function _emAfterAt(s) {
 }
 
 function _emPaintHot() {
-  const rows = _emSlash.rows.filter(it => !it.head);
-  document.querySelectorAll('#cb-menu [data-i]').forEach(d => d.classList.toggle('hot', _emSlash.rows[+d.dataset.i] === rows[_emSlash.hot]));
+  _emSlash.menu.el.querySelectorAll('.ui-menu-row').forEach((row, i) => row.classList.toggle('hot', i === _emSlash.hot));
 }
 
 function _emSlashUpdate(el, ed) {
@@ -295,10 +294,10 @@ function _emSlashUpdate(el, ed) {
   r.setStart(q.node, q.start);
   r.setEnd(q.node, q.start + 1);
   const at = r.getBoundingClientRect();
-  if (_emSlash && _emSlash.el === el && document.getElementById('cb-menu')) {
+  if (_emSlash && _emSlash.el === el && motionOpen(_emSlash.menu.el)) {
     Object.assign(_emSlash, s, { rows, hot: 0 });
     _emSlash.menu.set(rows);
-  } else _emSlash = Object.assign(s, { rows, hot: 0, menu: cbMenu(rows, at, null, true) });
+  } else _emSlash = Object.assign(s, { rows, hot: 0, menu: uiMenuOpen(at, rows, { gap: 4, typing: true }) });
   // Placed on the menu as drawn, and again as the list narrows, so it keeps to its side of the «/» and 8px inside the
   // window as every popup does. A menu stands there at once, so its growing in is cut short.
   motionSettle(_emSlash.menu.el);
@@ -307,12 +306,12 @@ function _emSlashUpdate(el, ed) {
 }
 
 function _emSlashKey(e) {
-  if (!_emSlash || !document.getElementById('cb-menu')) return false;
+  if (!_emSlash || !motionOpen(_emSlash.menu.el)) return false;
   const rows = _emSlash.rows.filter(it => !it.head), n = rows.length;
   if (e.key === 'Escape') emSlashClose();
   else if (e.key === 'ArrowDown') _emSlash.hot = (_emSlash.hot + 1) % n;
   else if (e.key === 'ArrowUp') _emSlash.hot = (_emSlash.hot + n - 1) % n;
-  else if (e.key === 'Enter' || e.key === 'Tab') { const it = rows[_emSlash.hot]; emSlashClose(); it.pick(); }
+  else if (e.key === 'Enter' || e.key === 'Tab') { const it = rows[_emSlash.hot]; emSlashClose(); it.run(); }
   else return false;
   if (_emSlash) _emPaintHot();
   e.preventDefault();

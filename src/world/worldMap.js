@@ -35,7 +35,7 @@ function worldMapInit() {
   worldMistInit(); worldMapEmptyInit();
   worldMapEditInit();
   worldMapRoadsInit();
-  worldMapMenuInit();
+  _wm.addEventListener('contextmenu', worldMapMenuOpen);
   worldBackgroundInit();
   worldMapPickInit();
   worldBackupInit();
@@ -484,7 +484,7 @@ function worldMapHide() {
   worldMapSel = { sceneId: null, place: '' };
   worldMapEmptySync();
   searchClose();
-  worldMapMenuClose();
+  uiMenuClose();
   _wmReturnTools();
   _wmRestoreSelection();
   document.body.classList.remove('world');
@@ -543,7 +543,7 @@ function worldMapSelect(sel) {
 function _wmOwnKeys(target) {
   if (!target || !target.closest) return false;
   if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
-  return !!target.closest('#cd-anchor, .bsw, .bs-pop, #cl-anchor, .sm-toast, #mt-modal, #notes-window, .nw-menu, .cb-panel, #mu-anchor, #mu-modal');
+  return !!target.closest('#cd-anchor, .bsw, .ui-menu-pop, #cl-anchor, .sm-toast, #mt-modal, #notes-window, .cb-panel, #mu-anchor, #mu-modal');
 }
 
 function _wmOverlayUp() {
@@ -554,11 +554,9 @@ function worldMapKeys(e) {
   if (!worldMapOpen || _wmOverlayUp()) return;
   if (legendVisible) {   // the legend is over the map: Esc and ? put it away, and nothing reaches the map behind it
     e.stopPropagation();
-    if (e.code === 'Escape' && aboutLicencesClose()) return;   // Help's Licences popover goes first, Help stays
     if (e.code === 'Escape' || (e.code === 'Slash' && e.shiftKey)) toggleLegend();
     return;
   }
-  if (_wmMenu && e.code === 'Escape') { e.stopPropagation(); worldMapMenuClose(); return; }
   if (_wmEditing) { e.stopPropagation(); worldMapEditKey(e); return; }
   if (_wmOwnKeys(e.target)) return;
   e.stopPropagation();

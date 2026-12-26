@@ -119,42 +119,22 @@ function dockRefreshRail() {
 
 // ─── Pop-outs ─────────────────────────────────────────────────────────────────
 // A colour picker or a menu opened from a pane row, placed to the dock's left level with that
-// row. One at a time; a click anywhere else, Escape or a pane change puts it away.
-let _dockPopEl = null, _dockPopFrom = null;
-
+// row. One at a time; it closes as every surface does (menu.js), and on a pane change.
 function _dockInitPops(dock) {
   dock.addEventListener('click', e => {
     const from = e.target.closest('[data-dock-pop]');
     if (!from) return;
-    const id = from.dataset.dockPop;
-    if (_dockPopEl && _dockPopEl.id === id) { dockClosePop(); return; }
+    const id = from.dataset.dockPop, pop = document.getElementById(id), again = motionOpen(pop);
     dockClosePop();
-    _dockPopEl = document.getElementById(id);
-    _dockPopFrom = from;
-    const pop = _dockPopEl;
+    if (again) return;
     motionShow(pop, 'pane', { from, reveal: () => { pop.hidden = false; dockPlacePop(pop, from.closest('.dk-r, .dk-blk') || from); } });
-    from.classList.add('open');
+    uiSurfaceOpen(pop, { owner: () => from, wheel: false, onClose: () => motionHide(pop, 'pane', { from, done: () => { pop.hidden = true; } }) });
     document.dispatchEvent(new CustomEvent('dockpop', { detail: id }));
   });
-  document.querySelectorAll('.dk-pop').forEach(p => {
-    p.addEventListener('mousedown', e => e.stopPropagation());
-    p.querySelectorAll('[data-pop-close]').forEach(b => b.addEventListener('click', dockClosePop));
-  });
-  window.addEventListener('mousedown', e => {
-    if (_dockPopEl && !_dockPopEl.contains(e.target) && !_dockPopFrom.contains(e.target)) dockClosePop();
-  }, true);
-  window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && _dockPopEl && !motionOpen(document.getElementById('cd-modal'))) { dockClosePop(); e.stopImmediatePropagation(); }
-  }, true);
+  document.querySelectorAll('.dk-pop [data-pop-close]').forEach(b => b.addEventListener('click', dockClosePop));
 }
 
-function dockClosePop() {
-  if (!_dockPopEl) return;
-  const el = _dockPopEl;
-  motionHide(el, 'pane', { from: _dockPopFrom, done: () => { el.hidden = true; } });
-  _dockPopFrom.classList.remove('open');
-  _dockPopEl = _dockPopFrom = null;
-}
+function dockClosePop() { document.querySelectorAll('.dk-pop').forEach(p => uiSurfaceClose(p)); }
 
 // Its right edge 8px off the dock, its top level with `row`, kept inside the window and scrolling when taller than it.
 function dockPlacePop(el, row) {

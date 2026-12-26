@@ -77,23 +77,10 @@ function _spgPf2(r, ed) {
   return `${tags}<div class="bp-vitals">${minors}</div>${lines ? `<div class="bp-lines">${lines}</div>` : ''}`;
 }
 
-// The page under its head: the body as a creature's page lays it out.
+// The page under its head (ui/catalogue.js): the body as a creature's page lays it out.
 function spgBody(r, ed) {
   const pf = gsOf(r) === GS_PF2;
   return `<div class="bp-read${pf ? ' pf2' : ''}${ed ? ' bp-ed' : ''}" data-no-i18n>${(pf ? _spgPf2 : _spgDnd)(r, ed)}${_spgSections(r, ed)}${_spgTail()}</div>`;
-}
-
-// The head: name and source over the page's tools as the Bestiary's; editing, the strip that says so and Done.
-function spgHtml(r, ed) {
-  const head = ed
-    ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(r)}</div>
-        <button class="ui-btn primary" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
-    : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(r.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(r.source || t('no source'))}</div></div>
-        <div class="bs-tools"><button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
-          <button class="ui-btn icon" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
-          <button class="ui-btn icon danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
-        <span class="bs-div"></span><button class="ui-btn icon" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
-  return `${head}<div class="bs-page-body">${spgBody(r, ed)}</div>`;
 }
 
 // The notes field is the Notes window's editor; «Appears in» lists the notes that mention the spell.

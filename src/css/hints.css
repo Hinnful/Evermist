@@ -18,6 +18,6 @@
     0%, 100% { background-color: transparent; box-shadow: none; }
     50% { background-color: var(--b-tint); box-shadow: 0 0 0 2px var(--b-icon); }
   }
-  /* Over the fight table (z-index 160), which the two fight hints point into. */
+  /* Over every free window (160 at most, freeWindow.js): the fight table is what the two fight hints point into. */
   .hintcall-fight, .hintcall-stat-block { z-index: 165; }
   body.player-mode .hintcall, body.pane-mode .hintcall { display: none; }

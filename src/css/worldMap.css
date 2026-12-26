@@ -184,10 +184,6 @@
   body.world #context-row { visibility: hidden !important; }
   body.world #minimap-panel { display: none !important; }
 
-  /* The right-click menu: the library's own menu, over everything on the map. A delete row wears no
-     red until the pointer is on it. */
-  .wm-menu { position: fixed; z-index: 120; }
-
 
   /* Shift-drag on the ground draws the pick's box, and a backup dragged over the layer says where it lands. */
   #wm-marquee { position: absolute; display: none; pointer-events: none; z-index: 3; border: 1px solid var(--b-icon); background: var(--b-tint); }

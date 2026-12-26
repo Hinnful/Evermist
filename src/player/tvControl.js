@@ -27,7 +27,6 @@ let _tvGoFit = 0;            // Show on TV: 1 its icon gone, 2 the short label, 
 let _tvKey = '';
 let _tvSetup = false;        // TV setup is open
 let _tvSetupSeen = false;    // it has opened once this launch; in memory, never saved
-let _tvSetupDd = false;      // its screen list is open
 let _tvSetupBusy = false;    // it is flying into the gear, or the screen caption while off
 let _tvHot = false;          // the button it flew into glows for a moment after it
 let _tvScreenPick = null;    // before the map is live: a display id, 'window', or null for the default
@@ -94,7 +93,7 @@ function tvPlayerLoaded() {
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
 
-function _tvClose() { _tvMenu = null; const pop = _tvEl('tv-pop'); motionHide(pop, 'popup', { from: _tvEl('tv-go'), done: () => { pop.hidden = true; } }); }
+function _tvClose() { uiSurfaceClose(_tvEl('tv-pop')); }
 
 // Opens the Player if it is shut, then puts it on the screen. The rig's --offscreen answers
 // `skipped`, and the Player then stays a window.
@@ -200,6 +199,9 @@ async function _tvTick() {
 // ─── The screen question and the help box ────────────────────────────────────
 
 function _tvOpen(kind) {
+  const again = _tvMenu === kind;
+  _tvClose();
+  if (again) return;
   _tvMenu = kind;
   const pop = _tvEl('tv-pop');
   pop.textContent = '';
@@ -207,6 +209,11 @@ function _tvOpen(kind) {
   pop.append(kind === 'help' ? _tvHelp() : _tvAsk());
   const go = _tvEl('tv-go'), at = go && go.getBoundingClientRect();
   motionShow(pop, 'popup', { from: at, reveal: () => { pop.hidden = false; tvRefresh(); } });
+  uiSurfaceOpen(pop, { owner: () => _tvEl('tv-go'), wheel: false, onClose: () => {
+    _tvMenu = null;
+    motionHide(pop, 'popup', { from: _tvEl('tv-go'), done: () => { pop.hidden = true; } });
+    tvRefresh();
+  } });
 }
 
 function _tvRow(o, onClick) { return _tvWire(uiRow(Object.assign({ tag: 'button', plate: true, cls: 'tv-row2' }, o)), onClick); }
@@ -257,7 +264,6 @@ function _tvSetupOpen(from) {
   if (_tvSetup) return;
   _tvClose();
   _tvSetup = true;
-  _tvSetupDd = false;
   _tvSetupBusy = false;
   const veil = _tvMake('div', 'tvs'), shade = _tvMake('div', 'tvs-shade');
   veil.id = 'tv-setup';
@@ -274,7 +280,7 @@ function _tvSetupClose(then) {
   if (!_tvSetup || _tvSetupBusy) return;
   _tvSetupBusy = true;
   _tvSetupSeen = true;
-  _tvSetupDd = false;
+  uiMenuClose();
   const veil = _tvEl('tv-setup');
   const win = veil && veil.querySelector('.sm-win');
   const into = document.querySelector('#tv-ui [data-tv-gear]') || document.querySelector('#tv-ui .tv-sub');
@@ -354,6 +360,16 @@ function _tvTurnRow() {
   return row;
 }
 
+// TV setup's screens, under their field and as wide.
+function _tvScreenList() {
+  const live = _tvLive(), sel = _tvSelected(), btn = () => document.querySelector('#tv-setup [data-tv-screen]');
+  const row = (on, label, key, raw, go) => ({ on, label, key, raw, run: () => { go(); _tvSetupRender(); } });
+  const menu = uiMenuOpen(btn, _tvPickNow().candidates.map(d => row(sel.kind === 'display' && sel.display.id === d.id, _tvScreenLabel(d), _tvRes(d), true,
+    () => (live ? _tvGoLive(d) : (_tvScreenPick = d.id))))
+    .concat(row(sel.kind === 'win', 'A window', '', false, () => (live ? _tvGoLive(null) : (_tvScreenPick = 'window')))), { gap: 4 });
+  if (menu) menu.el.style.width = btn().offsetWidth + 'px';
+}
+
 function _tvSetupRender() {
   const veil = _tvEl('tv-setup');
   if (!veil) return;
@@ -364,10 +380,6 @@ function _tvSetupRender() {
   const win = _tvMake('div', 'sm-win w-s');
   const x = _tvB({ kind: 'icon', icon: 'x', title: t('Close') }, () => _tvSetupClose());
   win.append(_tvMake('div', 'ui-whead sm-whead', [_tvText('ui-wtitle sm-wtitle', t('TV setup')), _tvMake('span', 'sm-sp'), x]));
-  win.addEventListener('mousedown', e => {
-    const dd = _tvEl('tb-dd');
-    if (_tvSetupDd && dd && !e.target.closest('.ddw')) { _tvSetupDd = false; dd.remove(); }
-  });
 
   const body = _tvMake('div', 'sm-wbody ui-wbody blocks');
   const label = sel.kind === 'win' ? t('A window') : sel.kind === 'display' ? _tvScreenLabel(sel.display)
@@ -377,23 +389,10 @@ function _tvSetupRender() {
   const kids = [name];
   if (sel.kind === 'display') kids.push(_tvText('sm-dim', _tvRes(sel.display)));
   kids.push(_tvMake('span', 'sm-sp'));
-  const ddw = _tvMake('div', 'ddw');
-  const trigger = _tvB({ cls: 'dd', label: '', chevron: true }, () => { _tvSetupDd = !_tvSetupDd; _tvSetupRender(); });
+  const trigger = _tvB({ cls: 'dd', label: '', chevron: true }, _tvScreenList);
   trigger.firstChild.replaceWith(...kids);
   trigger.setAttribute('data-tv-screen', '');
-  ddw.append(trigger);
-  if (_tvSetupDd) {
-    const list = Object.assign(_tvMake('div', 'ui-menu'), { id: 'tb-dd' });
-    const item = (on, label, key, noI18n, go) => {
-      list.append(_tvWire(uiMenuRow({ cls: 'dd-it', on, label, key, noI18n }), () => { _tvSetupDd = false; go(); _tvSetupRender(); }));
-    };
-    for (const d of _tvPickNow().candidates) {
-      item(sel.kind === 'display' && sel.display.id === d.id, _tvScreenLabel(d), _tvRes(d), true, () => (live ? _tvGoLive(d) : (_tvScreenPick = d.id)));
-    }
-    item(sel.kind === 'win', t('A window'), '', false, () => (live ? _tvGoLive(null) : (_tvScreenPick = 'window')));
-    ddw.append(list);
-  }
-  body.append(field(t('Screen'), _tvCanPlace ? ddw : _tvText('sm-dim', t('Drag the TV window to your TV, then press Fullscreen.'))));
+  body.append(field(t('Screen'), _tvCanPlace ? trigger : _tvText('sm-dim', t('Drag the TV window to your TV, then press Fullscreen.'))));
 
   if (sel.kind === 'win' && (live || _tvCanPlace)) {
     const on = live ? !!paneScope().playerIsFullscreen : _tvWantFull;
@@ -425,8 +424,6 @@ function _tvSetupRender() {
   // A rebuild swaps the parts and keeps the window itself, so a window still flying in keeps flying.
   const old = veil.querySelector('.sm-win');
   if (old) old.replaceChildren(...win.childNodes); else veil.append(win);
-  const dd = veil.querySelector('.ddw #tb-dd'), btn = dd && veil.querySelector('[data-tv-screen]');
-  if (dd) { dd.style.width = btn.offsetWidth + 'px'; placeSurface(dd, btn, { side: 'below', gap: 4 * (dd.currentCSSZoom || 1) }); }
 }
 
 // ─── The picture's controls ──────────────────────────────────────────────────
@@ -543,18 +540,12 @@ function tvRefresh() {
 function initTvControl() {
   if (_tvInited) return;
   _tvInited = true;
-  document.addEventListener('mousedown', e => {
-    if (_tvMenu && !e.target.closest('#tv-pop, #tv-ui')) { _tvClose(); tvRefresh(); }
-  });
-  document.addEventListener('keydown', e => {
-    if (e.code === 'Escape' && _tvMenu) { _tvClose(); tvRefresh(); }
-  });
   // Captured, so Esc ends the window and does not also drop the room the DM had picked.
   document.addEventListener('keydown', e => {
     if (e.code !== 'Escape' || !_tvSetup) return;
     e.preventDefault();
     e.stopPropagation();
-    if (_tvSetupDd) { _tvSetupDd = false; _tvSetupRender(); } else _tvSetupClose();
+    _tvSetupClose();
   }, true);
   document.addEventListener('pointerdown', e => { _tvSetupPress = !!e.target.closest('#tv-setup'); }, true);
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { if (_tvSetupPress && _tvSetupStale) setTimeout(() => { _tvSetupStale = false; if (_tvSetup && !_tvSetupBusy) _tvSetupRender(); }); _tvSetupPress = false; }, true);

@@ -193,7 +193,7 @@ function _muRenderLookup() {
     row.className = 'ui-row ink sm-row mu-pick' + (done ? ' still mu-pick-have' : '') + (picked ? ' sel' : '');
 
     const box = document.createElement('span');
-    box.className = 'sm-tick' + (done ? ' done' : picked ? ' on' : '');
+    box.className = 'ui-tick' + (done ? ' done' : picked ? ' on' : '');
     row.appendChild(box);
 
     const label = document.createElement('span');
@@ -236,7 +236,7 @@ function _muRenderActionBar() {
   if (tick) {
     const pickable = _muSelectable();
     const all = pickable.length && pickable.every(e => _muPicked.has(e.id));
-    tick.className = 'sm-tick' + (all ? ' on' : n ? ' part' : '');
+    tick.className = 'ui-tick' + (all ? ' on' : n ? ' part' : '');
     tick.title = all ? t('Clear the selection') : t('Select all');
   }
   const end = _muEl('mu-ltb-end');

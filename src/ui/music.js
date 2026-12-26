@@ -46,9 +46,9 @@ function initMusic() {
   bind('btn-mu-pause', 'click', _muTogglePause);
   bind('mu-filter', 'input', () => { _muSearchPick = null; _muRenderList(); });
   bind('mu-filter', 'keydown', e => e.stopPropagation());
-  bind('btn-mu-add', 'click', e => libMenuAt(e.currentTarget, [
+  bind('btn-mu-add', 'click', () => uiMenuOpen(() => _muEl('btn-mu-add'), [
     { label: 'From files…', icon: 'export', run: _muPickFiles },
-    { label: 'From YouTube…', icon: 'play', run: () => openMusicDownload() }]));
+    { label: 'From YouTube…', icon: 'play', run: () => openMusicDownload() }], { gap: 2, align: 'end' }));
   loadMusicGroups();
   musicListInit();
   libDropFiles(_muEl('dock-pane-music'), paths => _muAddFiles(paths));

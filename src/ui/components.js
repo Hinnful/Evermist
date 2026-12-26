@@ -43,7 +43,8 @@ function _uiDisabledGuard(e) {
   const el = e.target && e.target.closest && e.target.closest('[aria-disabled="true"]');
   if (!el || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault();
-  e.stopImmediatePropagation();
+  // A press still tells the window's own listeners, so it closes an open menu (menu.js).
+  if (e.type === 'mousedown') e.stopPropagation(); else e.stopImmediatePropagation();
 }
 if (typeof window !== 'undefined') for (const k of ['click', 'dblclick', 'auxclick', 'pointerdown', 'mousedown', 'keydown']) window.addEventListener(k, _uiDisabledGuard, true);
 

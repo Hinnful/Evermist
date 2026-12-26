@@ -55,13 +55,13 @@ const _xFight = '<div class="cx-fight">' + _xFightHead + '<div class="cx-grid">'
   '<div class="ui-bar foot cb-foot"><span class="cb-xp"><span class="w">Умеренный</span></span><span class="cb-fsp"></span>' + _xB({ kind: 'tertiary', icon: 'dup', label: 'Копия' }) + '</div></div>';
 
 // The Bestiary's list: its toolbar bar, its table.
-const _xBeast = (rows = ['', 'sel', 'open']) => '<div class="cx-surf flat cx-wide"><div class="ui-bar head sm-ltb"><button class="sm-tick" aria-label="Все"></button><span class="cnt">12 существ</span>' +
+const _xBeast = (rows = ['', 'sel', 'open']) => '<div class="cx-surf flat cx-wide"><div class="ui-bar head sm-ltb"><button class="ui-tick" aria-label="Все"></button><span class="cnt">12 существ</span>' +
   '<span class="cx-sp"></span>' + _xB({ kind: 'link', label: 'Ещё фильтры' }) + '</div><table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th><th class="ui-cell head sort lit">Размер</th>' +
-  '<th class="ui-cell head">Источник</th></tr></thead><tbody>' + rows.map((c) => '<tr class="' + c + '"><td class="ui-cell tick"><span class="bs-cb' + (c === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' +
+  '<th class="ui-cell head">Источник</th></tr></thead><tbody>' + rows.map((c) => '<tr class="' + c + '"><td class="ui-cell tick"><span class="ui-tick' + (c === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' +
     { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c] + (c === 'open' ? '<span class="ui-status on bs-new">Новое</span>' : '') + '</td><td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>').join('') + '</tbody></table></div>';
 
 // A list row's menu, open beside the row that called it (libraryList.js, shapeMenu.js).
-const _xMenu = '<div class="ui-menu sm-menu cx-m">' + uiMenuRowHtml({ label: 'Переименовать', key: 'Ctrl+R' }) + uiMenuRowHtml({ label: 'В группу', keyHtml: _xI('next', 12) }) +
+const _xMenu = '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Переименовать', key: 'Ctrl+R' }) + uiMenuRowHtml({ label: 'В группу', keyHtml: _xI('next', 12) }) +
   uiMenuRowHtml({ label: 'Копия', icon: 'dup' }) + '<div class="ui-sep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' }) + '</div>';
 const _xMenuBy = '<div class="cx-pair">' + _xMusic(_xLibRows.replace('peek lib-more', 'peek lib-more open')) + _xMenu + '</div>';
 // The toast stack at the bottom of the screen.
@@ -157,7 +157,7 @@ const CAT_EXAMPLES = {
 
 // A tile's drawing: the item at rest, small. An atom's first variant, else these.
 const CAT_TILES = {
-  'Table row': () => '<table class="cx-tab bs-t"><tbody><tr><td class="ui-cell tick"><span class="bs-cb on"></span></td><td class="ui-cell nm">Огр</td><td class="ui-cell">Средний</td></tr></tbody></table>',
+  'Table row': () => '<table class="cx-tab bs-t"><tbody><tr><td class="ui-cell tick"><span class="ui-tick on"></span></td><td class="ui-cell nm">Огр</td><td class="ui-cell">Средний</td></tr></tbody></table>',
   'Window body': () => '<span class="cx-say">Поля 16 со всех сторон</span>',
   'List under a block': () => _cdSurf(uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы', meta: '4:00' }), 'edge'),
   'Dock section': () => _cdSurf('<div class="ui-hrow"><span class="ui-stitle">Сетка</span>' + _xSw(true) + '</div>', 'section'),

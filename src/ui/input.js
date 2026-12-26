@@ -261,7 +261,6 @@ function initInput() {
 
     // A right-click picks the room, effect or light under the pointer and opens its menu (shapeContextMenu.js).
     container.addEventListener('contextmenu', shapeContextMenuOpen);
-    initShapeContextMenu();
 
     container.addEventListener('dblclick', (e) => {
       if (!mapOffscreen) return;

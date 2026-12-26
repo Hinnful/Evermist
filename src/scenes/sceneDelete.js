@@ -186,11 +186,12 @@ function hideUndoToast() {
 }
 
 // A fight or monsters just put in the Trash (`ids`, sceneTrash.putItems): the toast `msg` whose Undo brings each back.
-function showItemsUndo(ids, msg) {
+// Spells come back by a `restore` of their own store.
+function showItemsUndo(ids, msg, restore = () => sceneTrash.restoreItems(ids)) {
   commitPendingDelete();
   const undo = async () => {
     hideUndoToast();
-    await sceneTrash.restoreItems(ids);
+    await restore();
     if (syncIndex.isOn()) syncEngine.now().catch(() => {});
   };
   showUndoToast(msg, undo);

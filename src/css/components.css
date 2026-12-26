@@ -282,6 +282,10 @@ select.ui-field option::checkmark { width: 14px; text-align: center; font: var(-
   background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text); font: var(--t-plain);
 }
 .ui-menu.flush { padding: 0; overflow: hidden; }
+/* Every menu over the page (menu.js), over all windows, dialogs apart; a submenu inside one takes its zoom. */
+.ui-menu-pop { position: fixed; z-index: 610; }
+body > .ui-menu-pop { zoom: var(--ui-zoom, 1.2); }
+.ui-menu-row:disabled { pointer-events: none; }
 /* tint: the pick wears the blue tint and a blue name, with no check column. */
 .ui-menu.tint .ui-menu-row > .ui-mk { display: none; }
 .ui-menu.tint .ui-menu-row.on { background: var(--b-tint); color: var(--b-icon); }
@@ -741,3 +745,21 @@ tbody tr.open > .ui-cell.dim { color: var(--g-text); }
 .ui-message > .ui-wtitle { margin-bottom: var(--sp-l); }
 .ui-message > p { max-width: 360px; margin: 0; text-wrap: balance; color: var(--g-text); font: var(--t-plain); line-height: 1.5; }
 .ui-message > .ui-btn { margin-top: var(--sp-xl); }
+
+/* ===== TICK BOX ===== */
+/* A yes on one of many, in a table, a list or a menu: .on ticked, .part some of what it stands for, .done a row that
+   cannot be picked again. */
+.ui-tick {
+  display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; border: 0; border-radius: var(--rad-small);
+  background: var(--g-pick); cursor: var(--cur-pointer);
+}
+.ui-tick.on, .ui-tick.part { background: var(--b-tint); }
+.ui-tick.on::after, .ui-tick.done::after {
+  content: ''; width: 8px; height: 4px; border: 2px solid var(--b-icon); border-top: 0; border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.ui-tick.part::after { content: ''; width: 8px; height: 2px; border-radius: 1px; background: var(--b-icon); }
+.ui-tick.done { background: var(--g-field); cursor: var(--cur-arrow); }
+.ui-tick.done::after { border-color: var(--g-dim); }
+/* On a hovered row's tint, a ticked box takes the next step up so it still reads. */
+.ui-menu-row:hover .ui-tick.on { background: var(--b-tint-h); }

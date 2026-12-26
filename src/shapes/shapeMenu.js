@@ -17,8 +17,6 @@
 const WORLD_SHAPES = ['rect', 'circle', 'poly'];
 
 let _worn = 'btn-rect';         // the row the Shape button wears, and the list checks
-let _tbOpen = null;             // the kind of the list that is open, or null
-let _tbPickFn = null;           // what a pick in the open list does
 
 function shapeMenuItems() {
   return MODE_SHAPES[placeMode].filter(s => SHAPE_FAMILY.indexOf(s) >= 0);
@@ -48,56 +46,30 @@ function refreshShapeButton() {
   btn.classList.toggle('active', worldMapOpen ? items.indexOf(shape) >= 0 : (inRooms && (items.indexOf(shape) >= 0 || shape === 'cut')));
 }
 
-function _tbCloseList() {
-  const dd = document.getElementById('tb-dd');
-  if (dd) motionHide(dd, 'menu', { done: () => dd.remove() });
-  document.querySelectorAll('.tb-chev.open, .op-chev.open').forEach(c => c.classList.remove('open'));
-  _tbOpen = null;
-  _tbPickFn = null;
-}
-
-// Rows are [id, name, key, off, iconSvg] or a string for a heading, or null for a divider.
+// Rows are [id, name, key, off, iconSvg].
 function _tbRows() {
   const svgOf = id => { const src = document.getElementById(id); return src ? src.querySelector('svg').outerHTML : ''; };
   const order = worldMapOpen ? WORLD_SHAPES : SHAPE_FAMILY;
   return order.map(s => ['btn-' + s, _shapeName(s), !shapeInMode(s, 'rooms') ? t('Effects') : SHAPE_ROWS[s][1], !shapeInMode(s, 'rooms'), svgOf('btn-' + s)]);
 }
 
-// Opens a list over `anchor`, above it, below it when there is no room, kept inside the window. `kind` names it so a second click on
-// the same chevron closes it; `onPick(id)` is what a row does.
-function openBarList(kind, anchor, chevEl, rows, picked, onPick) {
-  _tbCloseList();
-  document.querySelectorAll('#tb-dd').forEach(old => old.remove());   // one list replaces another at once
-  _tbOpen = kind;
-  _tbPickFn = onPick;
-  if (chevEl) chevEl.classList.add('open');
-  const dd = document.createElement('div');
-  dd.id = 'tb-dd';
-  // The menu skin; with nothing in the list picked it keeps no tick column (components.css).
-  dd.className = 'ui-menu';
-  for (const r of rows) {
-    if (r === null) { const sep = document.createElement('div'); sep.className = 'ui-sep dd-sep'; dd.appendChild(sep); continue; }
-    const [id, name, key, off, icon] = r;
-    const row = uiMenuRow({ label: name, on: id === picked, icon: icon ? '<span class="ui-ic">' + icon + '</span>' : '',
-      keyHtml: '', cls: 'dd-it' + (off ? ' off' : ''), attrs: { 'data-dd': id } });
-    if (off) uiDisable(row, 'Effects only');   // the one greyed row: a shape only an effect takes
-    if (key) row.insertAdjacentHTML('beforeend', '<span class="ky" data-no-i18n></span>');
-    if (key) row.lastChild.textContent = key;
-    dd.appendChild(row);
-  }
-  document.body.appendChild(dd);
+// Opens a list over `anchor`, above it, below it when there is no room, kept inside the window. `chev` is the chevron a
+// press on which closes it again, whatever opened it; `onPick(id)` is what a row does.
+function openBarList(anchor, chev, rows, picked, onPick) {
   // The gap is from the frame the chevron sits in, not the chevron: from the chevron the list stood 2px off the bar.
   const frame = anchor.closest('#context-row, #toolbar-bottom, #fx-pop') || anchor;
-  placeSurface(dd, () => { const r = anchor.getBoundingClientRect(), f = frame.getBoundingClientRect();
+  const menu = uiMenuOpen(() => { const r = anchor.getBoundingClientRect(), f = frame.getBoundingClientRect();
     return { left: r.left - 6, top: f.top, right: r.right, bottom: f.bottom }; },
-    { side: 'above', gap: 10 });
-  motionShow(dd, 'menu', { from: chevEl || anchor });
+  rows.map(([id, label, key, , icon]) => ({ id, label, raw: true, key, on: id === picked, icon: icon ? '<span class="ui-ic">' + icon + '</span>' : '', run: () => onPick(id) })),
+  { owner: () => chev, side: 'above', gap: 10 });
+  // The one greyed row: a shape only an effect takes.
+  if (menu) for (const r of rows) if (r[3]) uiDisable(menu.el.querySelector('[data-id="' + r[0] + '"]'), 'Effects only');
 }
 
 function _tbOpenShapeList() {
   const group = document.getElementById('tb-grp-shape');
   const rows = _tbRows().map(r => [r[0], t(r[1]), r[2], r[3], r[4]]);
-  openBarList('shape', group, group.querySelector('.tb-chev'), rows, _worn, _tbPick);
+  openBarList(group, group.querySelector('.tb-chev'), rows, _worn, _tbPick);
 }
 
 // A plain shape is a new room, so it drops an armed Merge or Cut out; on the Campaign setShape puts Road and Marker down.
@@ -123,26 +95,9 @@ function initShapeMenu() {
 
   document.querySelector('#tb-grp-shape .tb-chev').addEventListener('click', e => {
     e.stopPropagation();
-    if (placeMode === 'effects') return;
-    if (_tbOpen === 'shape') _tbCloseList(); else _tbOpenShapeList();
+    if (placeMode !== 'effects') _tbOpenShapeList();
   });
   btn.addEventListener('contextmenu', e => { e.preventDefault(); if (placeMode !== 'effects') _tbOpenShapeList(); });
-
-  // Picks on click; mousedown only keeps the list from closing under the pointer.
-  document.addEventListener('mousedown', e => {
-    if (!_tbOpen || e.target.closest('#tb-dd, .tb-chev, .op-ic, .op-chev')) return;
-    _tbCloseList();
-  }, true);
-  document.addEventListener('click', e => {
-    const row = e.target.closest('#tb-dd [data-dd]');
-    if (!row || uiIsDisabled(row)) return;
-    const pick = _tbPickFn;
-    _tbCloseList();
-    if (pick) pick(row.dataset.dd);
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && _tbOpen) { _tbCloseList(); e.stopImmediatePropagation(); }
-  }, true);
 
   refreshShapeButton();
 }

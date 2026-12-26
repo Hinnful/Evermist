@@ -7,7 +7,7 @@
     font-display: swap;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* Every scroller wears one thin bar; a pane that hides its bar, or sizes its own, says so itself. */
+  /* Every scroller wears one thin bar; a pane that hides its bar says so itself. */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-thumb { background: var(--g-pick); border-radius: 4px; }
   ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }

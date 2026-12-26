@@ -223,7 +223,7 @@ the left and solid behind a wall on the right.
   well (a click sets that room's fog at once; `T` still cycles it, every picked room to the main's next fog), a divider,
   the door as a bare button. It is hidden while the room is dragged, in the players' view and on the world map,
   and `drawCursor` is what places it, inside the map area the open dock leaves (`dockMapInset`), never under the pane. The door button arms Door; Esc or Select ends it and the
-  room stays selected. Both map popups (this and the picked effect's) draw at z 106: over the TV card (100) and the first-use hints (105), under the Notes window (120) and the Bestiary and fight table (150+).
+  room stays selected. Both map popups (this and the picked effect's) draw at z 106: over the TV card (100) and the first-use hints (105), under every free window (145+).
 - **The old trio (`#ctx-rooms`) and its ids are the hidden back end.** Pressed with Select in hand
   and a room selected it still sets that room, which is what the rig clicks.
 - **The players' view** (`playersView.js`): holding H, or the minimap's TV button, puts the fog at
@@ -365,18 +365,21 @@ slider** (`.cp-slider`'s markup, never a styled native range).
   version, Licences and What's new in a footer strip; About is not in Settings. A rename changes the shown name, never the file.
 - **The filter and URL fields are `.cp-field`.**
 - **Add from YouTube selects as the Bestiary does** (Windows, below), and a track already
-  on disk wears `.sm-tick.done` and an In library chip.
+  on disk wears `.ui-tick.done` and an In library chip.
 - **Delete is in ⋯, never a per-row icon.** A track, sound or picture goes to the Trash with the undo toast, which
   belongs to Trash actions only.
 
 ## Windows
 
-The Bestiary and the fight table are free windows. The Bestiary has its own shell
-(`bestiaryWindow.js`): a header with a list toggle, back/forward, crumbs and close, moved by the
-header, resized by its corner, kept 8px inside the app, place and size in `evermist.bestiaryWin`.
-Every free window (the fight table, the Bestiary, Notes) stops left of the rail (`dockFreeRight`), never over it.
-It sits above Notes and below the fight table, unless it opened over the table for want of room or the DM pressed it
-last: of the two, the one pressed last is in front. It switches by its own width (`bestiaryWidths.js`:
+Notes, the Bestiary, the Spell Book and the fight table are free windows. The first three share one shell
+(`freeWindow.js`): a header with a list toggle, back/forward, crumbs and close, moved by the header, resized by its
+corner, kept 8px inside the app during a drag too, each with its place and size under its own key.
+Every free window stops left of the rail (`dockFreeRight`), never over it.
+**One front rule for all four**: the one last opened, asked to show something or pressed is on top. The open function
+raises it (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
+and grid calibration gives the windows back in the order they stood in. A window's rail button brings it up while another
+one covers part of it, and shuts it in full view (`fwWanted`). Alt+Left and Alt+Right are Back and Forward from
+anywhere in a window with history, its text included; on a Mac they stay a word's step in text. The Bestiary switches by its own width (`catalogue.js`:
 wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bestiaryCopy.js`). Backup Export and Import are in Settings' Campaign section.
 
 - **Every window is built from the parts in `sceneManager.css`**: `.sm-win` with `.w-s`
@@ -385,7 +388,7 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
   A free window's title is the window title, `.ui-wtitle` (600 16px).
 - **The title repeats the label of its opening button**, word for word.
 - **Selection is Gmail's.** The header never changes. A list's `.sm-ltb` toolbar starts with the
-  all/none `.sm-tick`: with nothing ticked it selects what the list shows, with anything ticked
+  all/none `.ui-tick`: with nothing ticked it selects what the list shows, with anything ticked
   it clears, and a partial selection shows a dash. The count and the actions take the toolbar
   while anything is ticked (decisions/interface.md, "Selection follows Gmail").
 - **No footer button only closes its window.** A footer exists for an action; the cross closes.
@@ -393,6 +396,14 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
   message, at most a blue-text action and a close. The stack sits above every veil, so the update
   toast stays clickable over any window.
 - `.claude/private/design/item-150/` (local, untracked) holds the board the windows were built to.
+
+## Menus
+
+- **Every menu, list and pop-out closes in `menu.js`, never by a listener of its own.** An outside press or Esc closes
+  only the topmost; the wheel outside closes a menu and never a pop-out that holds content (`wheel: false`). A press on
+  the map or the Campaign that closes a menu does nothing else there, and no key reaches them while one is open.
+- **An action menu is rows given to `uiMenuOpen`.** The button that opens it is its `owner`, a function, so a second
+  press shuts it even after a redraw.
 
 ## Destructive actions
 

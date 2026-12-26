@@ -76,6 +76,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/fogBar.js` | Reveal all and Hide all, and the fog clouds in the tool's row |
 | `ui/wheelPlan.js` | Pure wheel kernel: mouse, touchpad or pinch, the zoom a delta is worth, the size steps a scroll adds up to. Tested |
 | `ui/effectPickerPlan.js` | Pure effect-picker kernel: the three tabs, every damage type in order, built and coming effects, their glyphs, search across tabs, each row's cell. Tested |
+| `ui/sizeField.js` | The one size field: scrub, wheel, typed number, the chevron's list; the Effects row and a picked effect's popup say what each does |
 | `ui/effectsRow.js` | Effects row: the well of Select and the shape button with its list, the material button and palette, the size field |
 | `ui/effectsTool.js` | The Effects switch on the bar: the way in and out of Effects mode, its material glyph, the greyed Brush and Room |
 | `ui/modeFrame.js` | The mode frame round the row over the toolbar: Effects magenta, an open edit blue; its own small canvas and one program |
@@ -163,9 +164,9 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/hintsFirstMap.js` | The first-map hints: reveal, room-reveal, room-edit and repair-keys, each shown from what the DM holds |
 | `ui/hintsCues.js` | The first-use cues: the Campaign's Open and Group, Show on TV, Effects, Music, Sounds and the fight table |
 | `ui/gpuNotice.js` | The note in the toast stack that the map draws without the graphics card, after the start-up |
-| `notes/notesPlan.js` | Pure notes kernel: a notes string cleaned, a restored campaign note merged in, the campaign.json writer and readers. Tested |
+| `notes/notesPlan.js` | Pure notes kernel: a notes string cleaned, a restored campaign note merged in, the campaign.json writer and readers, the window's stored place (`evermist.notesWin`). Tested |
 | `notes/notesEntriesPlan.js` | Pure rules for factions and lore: a list cleaned, an entry added, renamed, moved, ordered, deleted with its children and merged on restore. Tested |
-| `notes/notesTreePlan.js` | Pure rules for the Notes window's tree: groups nested by outline, maps and rooms, roads, factions and lore, the stored order applied, a node's path, which crumbs fold. Tested |
+| `notes/notesTreePlan.js` | Pure rules for the Notes window's tree: groups nested by outline, maps and rooms, roads, factions and lore, the stored order applied, a node's path. Tested |
 | `notes/notesOrderPlan.js` | Pure rules for the Notes tree's own order and groups (`evermist.notesOrder`): the cleaner, a list applied with missing items skipped, the moves a drop makes, the per-list merge, an import's remap. Tested |
 | `notes/notesPanel.js` | What the Notes window shows and saves: the notes of the campaign, a group, a road, a map, a room, a faction or lore, routed to whoever holds the map |
 | `notes/notesEntries.js` | Factions and lore in their own key: read, written and reported when a save fails |
@@ -177,7 +178,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `notes/notesTree.js` | The Notes window's tree: rows, clicks, keys, menus, the undo of its drops, and New, Rename, Delete and Show on map per kind |
 | `notes/notesTreeDrag.js` | The Notes tree on the shared list parts: ⋯ and Move to group, which row may go where, what a drop writes, Notes groups' Rename and Ungroup |
 | `notes/notesMapDrop.js` | A map dropped in the Notes tree: its order, its card moved into or out of a Campaign group, two loose maps made a group |
-| `notes/notesWindow.js` | The Notes window's shell: open and shut, place, size, tree width, back and forward, breadcrumbs |
+| `notes/notesWindow.js` | The Notes window on the shared shell: open and shut, the first small opening on a room pick, the tree's toggle, Esc, what a shut settles |
 | `world/worldMapPlan.js` | Pure world-map kernel: starting layout, polygon geometry and which polygon holds a card, the camera. Tested |
 | `world/worldMapStore.js` | Where a scene sits on the world map, its place and its name: the one writer, and a column's inbox for it |
 | `world/worldRoadPlan.js` | Pure road kernel: a road cleaned and parsed, its line sampled, an end laid on its scene or place, what deleting, renaming and restoring do to it. Tested |
@@ -228,7 +229,8 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `ui/motionPlan.js` | Pure interface-motion kernel: a surface's origin and shift toward its trigger, its states per kind, a curve read at a moment, a turn-back's time. |
 | `ui/motion.js` | Every surface's open and close by its kind and trigger, the turn-back, the hide held until the exit ends, the trigger's glow, `motionOpen`; a list's rows gliding to their new places (`motionRows`) |
 | `ui/placePlan.js` | Pure placement kernel: a floating surface on its own side of its anchor, else the other, else pinned inside the 8px margin with a max height; a free window pulled inside. Tested |
-| `ui/place.js` | A floating surface placed by the kernel in its own style px, scrolling when capped, and placed again on every window resize while open |
+| `ui/place.js` | A floating surface placed by the kernel in its own style px, scrolling when capped, and placed again on every window resize while open; a shape's own popup over it on the map (`placeOverShape`) |
+| `ui/menu.js` | How every menu, list and pop-out closes (an outside press, Esc, the wheel, two maps' columns included), and the one builder of action menus |
 | `ui/about.js` | Help's footer: mark, version, repo, What's new, the Licences popover; Settings' language switch |
 | `ui/changelogData.js` | The release list. GENERATED; never edit it |
 | `ui/changelog.js` | The What’s new panel |
@@ -272,7 +274,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/pf2Book.js` | Pure: a book's Pathfinder 2e boxes or a paste cut into one creature or hazard each, a box's end found by its fonts; the head run `pdfExtract.js` lays boxes out by. Tested |
 | `combat/statBlockList.js` | Pure: a site's list page read into each monster's link, name and book (dnd.su, pf2.ru, Archives of Nethys, ttg.club, told apart by structure), which are already in, and the pace between pages. Tested |
 | `combat/statBlockImport.js` | The link queue, a list link's book job, and the book import |
-| `combat/bestiary.js` | The bestiary: table, filters, selection; opens straight on a page (`bestiaryOpenOn`) |
+| `combat/bestiary.js` | The bestiary, a catalogue window: a creature's columns, filter words, New, copy and paste, export; opens straight on a page (`bestiaryOpenOn`) |
 | `combat/spellcasting.js` | Pure: a spellcasting entry read into its lead and groups of spells by level or frequency, and the crystals' keys and counts. Tested |
 | `combat/limitedUses.js` | Pure: a limited ability's count read off its name (a day, after a rest), the legendary pool off its section's opening, and their crystals' keys. Tested |
 | `combat/entryMarks.js` | Pure: an entry's marks as plain text (counter, action glyph, list, table, a «@» mention token) read into blocks and written back, a counter's key, a two-word name's first mention on a page, an entry moved or turned into another block. Tested |
@@ -283,7 +285,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `spells/spellStore.js` | `evermist-spells`: the spells and their own trash, the deletion records, the merge sync and a backup go through, the backup payload |
 | `spells/spellPage.js` | A spell's page, D&D's and Pathfinder's, read and in edit mode, with Your notes and Appears in; a spell's level and school as a search row names it |
 | `spells/spellImport.js` | Spells from pasted links and PDF books: the queue, a list read as one job at the site's pace, Stop, the pages skipped and why, a book read whole; a spell already in from the same source skipped |
-| `spells/spellBook.js` | The Spell Book window (`evermist.spellBookWin`): the picked system's spells, columns, filters, sort, search by Russian, English and old names, New, Duplicate, Delete, Import; the spells read for the search, mentions and creature links |
+| `spells/spellBook.js` | The Spell Book, a catalogue window (`evermist.spellBookWin`): a spell's columns, filter words, New, Duplicate, Delete, the draft edit mode saves; the spells read for the search, mentions and creature links |
 | `spells/spellLinks.js` | A creature's spell and the Book: a name's click opens the Book beside the Bestiary on that spell (`evermist.spellBookAside`), a spell it lacks dashed and opened as a search with Import |
 | `combat/bestiaryPage.js` | A bestiary monster's page, with Your notes and Appears in at the bottom; an NPC without stats keeps it; a caster's spells as rows with crystals, spent on the entry (`evermist.entrySpent`, this computer only) or the fight row (`spent`); a Pathfinder 2e creature's own page |
 | `combat/pf2HazardPage.js` | A Pathfinder 2e hazard's page, read and in edit mode: tags, one grid of cards (Notice, Disable, AC, HP, the saves), the description, the lines, Strikes, reactions and actions, routine and reset |
@@ -291,9 +293,10 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/entryDrag.js` | An entry's ⋮⋮ handle in edit mode: the drag with ghost, fade and blue line across sections, the glide, and the block menu (Turn into, Delete) |
 | `combat/pf2Edit.js` | A Pathfinder 2e creature's page in edit mode: the reading page typeable in place, the cost glyph's menu, Add line, Add, Add section, + Rank, the derived values written through `pf2EditPlan.js` |
 | `combat/bestiaryCopy.js` | A fight row's copy as a page in the Bestiary window: crumbs, the strip and Save to Bestiary, the pencil, the book to its entry; its notes are the entry's |
-| `ui/freeWindow.js` | The shell the Bestiary and the Spell Book share: open and shut, header drag, corner resize, 8px inside, the list's toggle and edge, back and forward, crumbs, the three widths; which free window (those two and the fight table) the DM pressed last is in front |
+| `ui/freeWindow.js` | The shell of Notes, the Bestiary and the Spell Book: open and shut, header drag, corner resize, 8px inside, the list's edge, back and forward, crumbs that press and fold; which free window (those and the fight table) is in front |
+| `ui/catalogue.js` | The catalogue window over that shell, one for the Bestiary and the Spell Book: list, filter buttons, ticks, sort, import bar and queue, the page with Edit and Done, keys, Esc's steps, the three widths; each passes its columns, cells, filters, words and actions |
+| `ui/catalogueMenus.js` | A catalogue window's menus: a filter's list or range, the folded filters, Import, New |
 | `combat/bestiaryWindow.js` | The Bestiary's shell (`evermist.bestiaryWin`) and its place beside the fight table |
-| `combat/bestiaryWidths.js` | The Bestiary window's columns at each width, its folded filters and its list toggle |
 | `rooms/floorPlan.js` | Floor-plan lookup, the import question, and drawing the rooms |
 | `player/player.js` | Player-mode runtime: the loading card, the handshake, resize, pan/zoom |
 | `player/playerMap.js` | A map landing on the Player: cover, fog mask, image or video |
@@ -380,7 +383,7 @@ Declarations must precede use at init time. All under `src/` except `lib/`, whic
 repo root:
 
 ```
-cursor/cursorPack.js → cursor/companionLogic.js → cursor/companionSwitch.js → cursor/companion.js → i18n/i18nPlan.js → i18n/ru.js → i18n/i18n.js → ui/icons.js → ui/components.js → ui/motionPlan.js → ui/placePlan.js → ui/motion.js → ui/place.js → lib/pixi.min.js → lib/polygon-clipping.umd.js → render/renderer.js → render/playerFogShader.js → render/playerFogPass.js → render/playerFogWarm.js → render/playerFogTrans.js →
+cursor/cursorPack.js → cursor/companionLogic.js → cursor/companionSwitch.js → cursor/companion.js → i18n/i18nPlan.js → i18n/ru.js → i18n/i18n.js → ui/icons.js → ui/components.js → ui/motionPlan.js → ui/placePlan.js → ui/motion.js → ui/place.js → ui/menu.js → lib/pixi.min.js → lib/polygon-clipping.umd.js → render/renderer.js → render/playerFogShader.js → render/playerFogPass.js → render/playerFogWarm.js → render/playerFogTrans.js →
 render/dmFogLayer.js → state.js → render/display.js → render/video.js → render/videoDiag.js →
 fog/fogGeometry.js → fog/fogCloudPlan.js → fog/fogTransitionPlan.js → fog/fogColor.js → fog/themes/fogThemes.js → fog/themes/default.js → fog/themes/blood.js → fog/themes/toxic.js → fog/themes/ice.js → fog/themes/fire.js → render/weatherPlan.js → render/timeOfDayPlan.js → shapes/doorGeometry.js → shapes/presetGeometry.js → rooms/vttPlan.js → rooms/vttHoles.js → fog/lightGeometry.js →
 fog/fogClouds.js → fog/fog.js → fog/fogWholeMap.js → fog/fogAnim.js → fog/fogTheme.js → fog/fogControls.js → shapes/roomOps.js → shapes/roomPieces.js →
@@ -393,19 +396,19 @@ scenes/sceneGroups.js → scenes/editStamps.js → scenes/sceneStore.js → scen
 scenes/trashPlan.js → scenes/sceneTrash.js → scenes/sceneDelete.js → scenes/mapImport.js → scenes/exampleMap.js → scenes/sceneSwitch.js →
 render/viewport.js → render/mapTurn.js → render/ping.js → player/tvSent.js → player/playerWindow.js → player/panes.js → player/twoMaps.js → player/stageWindow.js →
 scenes/transferPlan.js → scenes/backup.js → scenes/importJournal.js → scenes/transferImport.js → scenes/syncPlan.js → scenes/syncMusicPlan.js → scenes/syncIndex.js → scenes/syncMerge.js → scenes/syncMusic.js → scenes/sync.js → scenes/syncSettings.js → scenes/trashPanel.js → render/grid.js → render/effectMaterials.js → shapes/effectArmPlan.js → render/effectShaderKinds.js → render/effectKinds/web.js → render/effectKinds/tentacles.js → render/effectKinds/thorns.js → render/effectFlame.js → render/effectFit.js → render/effectBolts.js → render/effectCloud.js → render/effectSmoke.js → render/effectGround.js → render/effectPool.js → render/effectBlades.js → render/effectWeapon.js → render/effectTemplate.js → render/effectTemplateUniforms.js →
-render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectPickerPlan.js → ui/effectsRow.js → ui/effectsTool.js → ui/modeFrame.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
+render/effects.js → render/weatherShader.js → render/timeOfDay.js → render/weather.js → render/lights.js → scenes/dragDrop.js → ui/toolbar.js → shapes/shapeMenu.js → ui/fogBar.js → render/fogPreview.js → ui/wheelPlan.js → ui/effectPickerPlan.js → ui/sizeField.js → ui/effectsRow.js → ui/effectsTool.js → ui/modeFrame.js → ui/editRow.js → ui/editRowPane.js → ui/effectPopup.js → player/player.js →
 player/playerMap.js → player/playerMessages.js → player/paneRuntime.js → ui/input.js →
 dev/stress.js → dev/memProbe.js → render/render.js → render/playersView.js → render/gridCalibrate.js → player/minimap.js → player/tvPick.js → player/tvFit.js → player/tvInch.js → player/tvControl.js → player/tvOneInch.js →
 ui/colorPicker.js → ui/controlPanel.js → ui/dock.js → ui/seatAlignment.js → ui/hintsPlan.js → ui/hints.js → ui/hintsFirstMap.js → ui/hintsCues.js → ui/gpuNotice.js → ui/confirmDialog.js → rooms/floorPlan.js →
 content/moduleHeadings.js → content/moduleText.js → content/moduleTextPanel.js → notes/notesPlan.js → notes/mentionPlan.js → notes/notesEntriesPlan.js → notes/notesTreePlan.js → notes/notesOrderPlan.js → rooms/roomPanel.js → rooms/roomCard.js →
-ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → notes/notesWindow.js →
+ui/libraryPlan.js → ui/libraryList.js → ui/libraryPane.js → gallery/galleryPlan.js → gallery/pictureDecode.js → gallery/galleryStore.js → gallery/galleryMigrate.js → gallery/gallery.js → rooms/roomLink.js → rooms/roomSwitcher.js → notes/notesPanel.js → notes/notesEntries.js → notes/notesOrder.js → notes/mentionIndex.js → notes/notesEditor.js → notes/notesAppears.js → notes/notesTree.js → notes/notesTreeDrag.js → notes/notesMapDrop.js → ui/freeWindow.js → notes/notesWindow.js →
 world/worldMapPlan.js → world/worldRoadPlan.js → world/worldPartyPlan.js → world/worldUndoPlan.js → world/worldMapStore.js → world/worldPlaces.js → world/worldRoads.js → world/worldParty.js → world/worldUndo.js → world/worldMist.js → world/worldBackground.js → world/worldMap.js → world/worldMapEdit.js → world/worldMapMenu.js → world/worldMapShapes.js → world/worldMapRoads.js → world/worldTrash.js → world/worldMapColumns.js → world/worldMapEmpty.js → world/worldMapOpenBar.js → world/worldMapFan.js → search/searchPlan.js → search/searchIndex.js → search/searchPick.js → search/search.js → world/worldPickPlan.js → world/worldMapPick.js → world/worldBackup.js → player/tvPicture.js → player/initiativePanel.js →
 ui/changelogData.js → ui/changelog.js → ui/about.js → ui/updater.js → ui/musicPlan.js →
 ui/music.js → ui/musicGroups.js → ui/musicDownload.js → ui/soundList.js → ui/soundboard.js → combat/combatPlan.js → combat/gameSystemPlan.js → combat/initiativePlan.js → combat/fightPlan.js →
 combat/multiattack.js → combat/attackLine.js → combat/pf2Strikes.js → combat/attackPills.js → combat/pf2Traits.js → combat/bestiaryPlan.js → combat/pf2Adjust.js → combat/pf2Conditions.js → combat/difficultyPlan.js →
 combat/combatStatBlock.js → combat/statBlockParse.js → combat/pf2Parse.js → combat/pf2Hazard.js → combat/pf2EditPlan.js → combat/pf2Book.js → combat/statBlockBook.js →
 combat/statBlockList.js → combat/statBlockImport.js →
-combat/spellcasting.js → combat/limitedUses.js → combat/entryMarks.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/entryEditor.js → combat/entryDrag.js → combat/pf2HazardPage.js → combat/bestiaryCopy.js → ui/freeWindow.js → combat/bestiaryWindow.js → combat/bestiaryWidths.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
+combat/spellcasting.js → combat/limitedUses.js → combat/entryMarks.js → combat/bestiaryPage.js → combat/pf2Edit.js → combat/entryEditor.js → combat/entryDrag.js → combat/pf2HazardPage.js → combat/bestiaryCopy.js → ui/catalogue.js → ui/catalogueMenus.js → combat/bestiaryWindow.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js → combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js → combat/initiativeTv.js → combat/combatFooter.js →
 spells/spellPlan.js → spells/spellParse.js → spells/spellPdf.js → spells/spellList.js → spells/spellStore.js → spells/spellPage.js → spells/spellImport.js → spells/spellBook.js → spells/spellLinks.js →
 mcp/mcpPlan.js → mcp/mcpCombatPlan.js → mcp/mcpWorldPlan.js → mcp/mcpEntriesPlan.js → mcp/mcpConnect.js → mcp/mcpGuideText.js → mcp/mcpShared.js → mcp/mcpHistory.js → mcp/mcpMapPlan.js → mcp/mcpMapFilePlan.js → mcp/mcpMapEdit.js → mcp/mcpFogPlan.js → mcp/mcpFog.js → mcp/mcpMeta.js → mcp/mcpScenes.js → mcp/mcpShrink.js → mcp/mcpNotes.js → mcp/mcpEntries.js → mcp/mcpWorld.js → mcp/mcpWorldMap.js → mcp/mcpFights.js → mcp/mcpGallery.js → mcp/mcpBestiary.js → mcp/mcpSpellsPlan.js → mcp/mcpSpells.js → mcp/mcpSeePlan.js → mcp/mcpSee.js → mcp/mcpMusicPlan.js → mcp/mcpMusic.js → mcp/mcpSoundsPlan.js → mcp/mcpSounds.js → mcp/mcpRoomsPlan.js → mcp/mcpRooms.js → mcp/mcpGridPlan.js → mcp/mcpGrid.js → mcp/mcpImportPlan.js → mcp/mcpImport.js → mcp/mcpTools.js → inline <script>
 ```

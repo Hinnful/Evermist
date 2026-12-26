@@ -269,13 +269,12 @@ function neOpenMention(kind, id) {
 }
 
 function _neMissMenu(el, label) {
-  const name = label.dataset.name, rect = label.getBoundingClientRect();
-  const rows = [{ label: t('Create “{name}” in', { name }), raw: true, off: true, run: () => {} }].concat(NE_CREATE.map(([kind, word]) => ({
+  const name = label.dataset.name;
+  const rows = [{ label: t('Create “{name}” in', { name }), raw: true, off: true }].concat(NE_CREATE.map(([kind, word]) => ({
     label: word,
     run: () => { const m = _neCreate(kind, name); if (m) _neInsertMention(el, null, m.name, m.kind, m.id, label); },
   })));
-  ntMenuAt(rect, rows);
-  if (_ntMenu) _ntMenu.dataset.keepsFocus = '';
+  uiMenuOpen(() => label, rows, { gap: 2, keepsFocus: true });
 }
 
 function _neHideTip() {
