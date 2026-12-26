@@ -351,7 +351,8 @@ keyboard focus only. **Picked** is the blue tint with blue text or icon; icons d
 
 **No state swallows a plate.** A plate inside a row that lights under the pointer or carries a state (open,
 ticked) is a layer (`--g-lay-*`), so it moves with the row and stands off it in every state: an icon button on a row
-lights `--g-lay-field` under the pointer and `--g-lay-pick` pressed. A plate on a surface that never changes stays a plain
+lights `--g-lay-field` under the pointer and `--g-lay-pick` pressed. A plate that carries `--g-text` stops at `--g-pick`,
+the lightest ground it holds 7:1 on (the to-hit). A plate on a surface that never changes stays a plain
 grey. A row with a state keeps it under the pointer and takes the state's own hover: open `--b-tint-h`, ticked or playing
 `--g-pick` with its meta in `--g-text`. A state is lost only when nothing that told it apart at rest (its fill, its text
 colour, what is inside it) still does; `.open` on a button, a tool, a thing or a flush row is the held hover look, no

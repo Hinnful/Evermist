@@ -447,7 +447,7 @@ function _cbClampFight(el, left, top) {
   const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
   const row = list.firstElementChild ? list.firstElementChild.getBoundingClientRect().height : 40 * z;
   cbClampPanel(el, left, top, lr.top - r.top + row + r.bottom - lr.bottom);
-  _cbFitList(el);
+  _cbFitList(el); _cbHeadW = el.offsetWidth;
 }
 
 // The window's place, and the fight column's width and whether it is hidden (combatFights.js). The previous release

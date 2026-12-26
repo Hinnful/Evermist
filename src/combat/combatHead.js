@@ -6,7 +6,6 @@
 function cbHeadHtml() {
   return `<div class="ui-whead cb-head" data-drag>${cbFightsHeadHtml(
       `<label class="ui-field sm-field cb-search">${uiIcon('plus')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>`)}
-      <span class="cb-sp"></span>
       <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span></span></button>
       <button class="ui-btn icon" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
 }
@@ -21,6 +20,7 @@ function initCombatHead() {
   });
   input.addEventListener('blur', _cbSuggestClose);
   document.getElementById('cb-clean').addEventListener('click', cbCleanUp);
+  _cbHeadPress(document.getElementById('cb-fight'));
   cbHeadRefresh();
 }
 
@@ -32,6 +32,22 @@ function cbHeadRefresh() {
   const n = combatToClean(cbState.rows);
   b.hidden = !n;
   b.querySelector('span').textContent = t('Clean up {n}', { n });
+  cbHeadFit();
+}
+
+// A button or a name that widens the header widens the window: it is put back at its saved place, pulled left of the
+// rail when it must be. ⚠ Never while the mouse is down: leaving the HP field brings Clean up in mid-press, and the
+// window would move from under the DM's click.
+let _cbHeadW = 0, _cbPressed = false;
+function cbHeadFit() {
+  const el = document.getElementById('cb-fight');
+  if (_cbPressed || !el || !cbIsOpen() || el.offsetWidth === _cbHeadW) return;
+  _cbPlaceFight(el);
+}
+
+function _cbHeadPress(el) {
+  el.addEventListener('mousedown', () => { _cbPressed = true; }, true);
+  window.addEventListener('mouseup', () => setTimeout(() => { _cbPressed = false; cbHeadFit(); }), true);
 }
 
 function cbCleanUp() {

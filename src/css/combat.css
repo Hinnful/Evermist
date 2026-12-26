@@ -36,10 +36,11 @@
   .cf-edge { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
   .cf-edge:hover, .cf-edge.drag { background: var(--b-tint); }
   .cf-row .cf-tv, .lib-gh .cf-tv { flex: none; }
-  /* The window's title, the open fight's name, 12 after the column's button, and «+ Add creature» 16 after it, stretching
-     from 200 to 340; the header is as wide as before, so the table's columns keep their widths. */
-  .cb-hl { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-xl); padding: 0 var(--sp-s); }
-  .cb-head .cf-title { flex: 0 1 auto; min-width: 0; max-width: 220px; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+  /* The window's title, the open fight's name, 12 after the column's button, and «+ Add creature» 16 after it, in all the
+     room the buttons leave: the name grows whole first, then the field from 200 to 340. ⚠ The name asks the window for
+     220 at most (its width), so a long name never widens it; its max-width lets it take what is free past that. */
+  .cb-hl { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-xl); padding: 0 var(--sp-s); }
+  .cb-head .cf-title { flex: 100 1 auto; width: 220px; min-width: 0; max-width: max-content; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
 
   /* ===== The table: a spreadsheet grid, edge to edge inside the panel ===== */
   /* Attacks has no floor of its own here: #cb-fight's min-width holds it, and a floor would push the rows past the
@@ -97,7 +98,7 @@
   .cb-cell.hp .max { flex: none; padding: 0 var(--sp-xs); color: var(--g-text); font-variant-numeric: tabular-nums; }
   .cb-cell.hp .sum { flex: none; padding: 0 var(--sp-s); pointer-events: none; color: var(--g-text); font-variant-numeric: tabular-nums; }
   .cb-cell.hp .sum:not(:empty) { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-  .cb-cell.hp .sum svg { flex: none; color: var(--g-mute); }
+  .cb-cell.hp .sum svg { flex: none; color: var(--g-dim); }
   .cb-row .sum > span { text-box: trim-both cap alphabetic; }
   .cb-row.low .cb-cell.hp .sum { color: var(--y-text); }
   .cb-row.dead .cb-cell.hp .sum { color: var(--r-text); }
@@ -448,8 +449,7 @@
 
   /* ── Fight table and stat block: chrome ── */
   .cb-panel { border: 1px solid var(--g-field); box-shadow: var(--win-shadow); }
-  .cb-head .sm-field { flex: 1 1 340px; min-width: 200px; max-width: 340px; box-sizing: border-box; }
-  .cb-head .cb-sp { flex: 1; }
+  .cb-head .sm-field { flex: 1 1 200px; min-width: 200px; max-width: 340px; box-sizing: border-box; }
   .cb-head > .ui-btn { flex: none; }
   #cb-clean[hidden] { display: none; }
   .cb-colhdr { background: var(--g-bg); border-bottom: 1px solid var(--g-field); }

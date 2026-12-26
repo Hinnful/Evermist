@@ -45,7 +45,7 @@ const _xMusic = (rows = _xLibRows) => _xDock('Музыка', _xB({ kind: 'tertia
   '', '<div class="mu-toprow"><label class="ui-field sm-field cx-grow">' + _xI('search') + '<input placeholder="Найти трек"></label></div><div class="dk-scroll ui-list"><div class="mu-list">' + rows + '</div></div>');
 
 // The fight table: its header (combatHead.js), rows and the footer bar.
-const _xFightHead = '<div class="ui-whead cb-head"><label class="ui-field sm-field cb-search">' + _xI('plus') + '<input placeholder="Добавить существо"></label><span class="cb-sp"></span>' +
+const _xFightHead = '<div class="ui-whead cb-head"><span class="cb-hl"><label class="ui-field sm-field cb-search">' + _xI('plus') + '<input placeholder="Добавить существо"></label></span>' +
   _xB({ kind: 'primary', icon: 'play', label: 'Начать бой' }) + _xB({ kind: 'icon', icon: 'x' }) + '</div>';
 const _xFightRow = (g) => '<div class="cb-row side-enemy ' + g + '"><div class="ui-cell field raised ruled cb-cell num init"><input value="14"></div>' +
   '<div class="ui-cell field things ruled cb-cell name"><input value="Огр" class="cx-num"><span class="cb-conds">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + '</span>' +

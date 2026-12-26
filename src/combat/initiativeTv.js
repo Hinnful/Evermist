@@ -32,6 +32,7 @@ function initiativeTvButton() {
   b.title = t(on ? 'End fight: take the turn order off the TV'
     : 'Start fight: show the turn order on the TV. Players and monsters with an initiative roll appear there. Dead monsters leave it.');
   b.innerHTML = uiIcon(on ? 'stop' : 'play') + '<span>' + _cbEsc(t(on ? 'End fight' : 'Start fight')) + '</span>';
+  cbHeadFit();
 }
 
 // Whether the open fight is the one on the TV.

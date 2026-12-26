@@ -425,6 +425,8 @@ select.ui-field option::checkmark { width: 14px; text-align: center; font: var(-
 .ui-cell.field { padding: 0; gap: var(--sp-xs); }
 .ui-cell.field:focus-within, .ui-cell.field.open { background: var(--g-field); box-shadow: inset 0 0 0 2px var(--b-icon); }
 .ui-cell.raised, .ui-cell.raised:focus-within { background: var(--g-lay-raised); }
+/* On a picked row under the pointer the layer would lift the ground past where a dim hint still reads. */
+.picked:hover > .ui-cell.raised { background: none; }
 /* Things: a field cell that holds things after its value (the fight's Name: its conditions, then the add square at the
    end, its place kept while it is hidden so nothing moves when it shows), its parts 12 from its edges, the value on its heading's line. */
 .ui-cell.field.things { padding: 0 var(--sp-l); }
@@ -458,7 +460,8 @@ tbody tr.open > .ui-cell.dim { color: var(--g-text); }
 .ui-thing > span { text-box: trim-both cap alphabetic; }
 .ui-thing svg { flex: none; }
 .ui-thing.warn { background: var(--y-tint); color: var(--y-text); }
-.ui-thing.lift { background: var(--g-lay-pick); font: var(--t-strong); }
+/* ⚠ Not a layer: over a lit row a layer goes past --g-pick, the lightest ground the number still reads on. */
+.ui-thing.lift { background: var(--g-pick); font: var(--t-strong); }
 .ui-thing.mute { background: var(--g-lay-raised); color: var(--g-dim); }
 .ui-thing.text { height: var(--h-dense); padding: 0 var(--sp-l); gap: var(--sp-s); background: var(--g-field); font: var(--t-plain); }
 /* .layer: a text pill inside a field that lights (an entry being edited), so it stands off the field's own fill. */

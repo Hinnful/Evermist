@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 382."
+description: "Open work only. 9 open items; IDs run to 385."
 metadata: 
   node_type: memory
   type: project
@@ -96,6 +96,29 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 **Upkeep · Play**
 
 ---
+
+### 384. One behaviour where several copies do the same job
+Filed 2026-12-26, from the DM. 6.16.0 made the look one system; behaviour still has copies, about 1000 lines by the
+2026-12-24 count. Nothing changes on screen except the slips named here. Each part is its own small release, in this order:
+1. **Menus**: four builders of an action menu (`libraryList.js`, `notesTree.js`, `worldMapMenu.js`,
+   `shapeContextMenu.js`) become one, and so does closing on an outside press or Esc, written by hand in about 13 places.
+   The Notes tree's menu then closes on the wheel as the others do.
+2. **Small things**: the effect size field (two copies), a popup over a shape (two), renaming in place (two), scrollbars,
+   tick boxes.
+3. **The Notes window** joins the shared free window (`FreeWindow`), so it takes its turn in front as the others do.
+4. **The Bestiary and the Spell Book**: one catalogue window under both, 18 matching functions today.
+
+Never merge the fight table with the catalogues, or the D&D readers with Pathfinder's: they only look alike.
+**Upkeep · Polish**
+
+### 385. The design system as a base for other projects
+Filed 2026-12-26, from the DM, after 384. The shared core (values, components, their builders, the checks, the catalog)
+is separated from what is Evermist's own, first inside the app, then as a starter a new project begins from. Today 45 of
+the 159 values counted before 6.16.0 and about 44 of 383 component rules are Evermist's; the switch, checkbox, slider and
+window frame still live in screens' files; menus, dialogs and windows are not components; the catalog is tied to the app's
+screens. The core has only a dark theme and no touch sizes, and lacks full keyboard control. Which of these the starter
+needs is open until its first project is named. **Needs a spec.**
+**Upkeep**
 
 ### 382. Rethink the minimap's live pill
 Filed 2026-12-23, from the DM. The minimap is the DM's main way to move the TV's view, and its tools get used all session,
