@@ -45,7 +45,7 @@ function onPlayerMapShown() {
 // shows whole. The card's own 2D fog covers until the context is back and has drawn a frame.
 var _playerGlLost = false;
 // The window's size, and the screen it is on as this window sees it. ⚠ On Wayland main cannot tell
-// which screen holds a window, so 1 inch (tvOneInch.js) finds the TV's screen from this.
+// which screen holds a window, so 1″ grid (tvOneInch.js) finds the TV's screen from this.
 function playerScreenReport() {
   return { screenW: window.innerWidth, screenH: window.innerHeight,
     scr: { w: screen.width, h: screen.height, dpr: window.devicePixelRatio || 1 } };

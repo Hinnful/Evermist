@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 9 open items; IDs run to 385."
+description: "Open work only. 8 open items; IDs run to 385."
 metadata: 
   node_type: memory
   type: project
@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.16.0**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.16.2**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -119,12 +119,6 @@ window frame still live in screens' files; menus, dialogs and windows are not co
 screens. The core has only a dark theme and no touch sizes, and lacks full keyboard control. Which of these the starter
 needs is open until its first project is named. **Needs a spec.**
 **Upkeep**
-
-### 382. Rethink the minimap's live pill
-Filed 2026-12-23, from the DM. The minimap is the DM's main way to move the TV's view, and its tools get used all session,
-but the live pill's state («Показ») is pressed once to start and then never in play, while it takes the minimap's
-bottom edge. What the pill should be during play is open. **Needs a board.**
-**Play · DM only**
 
 ### 381. A Rules window, with rules read from the player's book
 Filed 2026-12-23, from the DM, split from the monster page's block editor, which shipped in 6.16.0. Rules (conditions, actions, terms,

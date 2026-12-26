@@ -53,10 +53,6 @@ const _cdRail = (s, cls, label) => '<button type="button" class="ui-rail rail-bt
 const _cdThing = (o) => (s) => (s === 'rest' ? uiThingHtml(o) : null);
 const _cdPill = '<span class="ui-pill cb-pill"><span class="ui-thing mute pb"><span>Бонус</span></span><span class="ui-thing pn"><span class="px">2×</span><span>Когти</span></span>' +
   '<span class="ui-thing lift ph"><span>+5</span></span><span class="ui-thing dmg" style="--c:#d98b5f"><span>2к6+3</span></span></span>';
-const _cdTv = (cls, parts) => {
-  const live = '<span class="st"><i class="cx-dot"></i><span>На ТВ</span></span><span class="ac"><span class="ui-ic">' + _cdI('x', 14) + '</span><span>Остановить</span></span>';
-  return (s) => (s === 'rest' || s === 'hover' ? _cdG('dark', '<div class="ui-tvpill' + cls + '">' + _cdB({ over: true, on: true, cls: 'sw ' + (_cdSt[s] || ''), html: '' }).replace('<span></span>', live) + parts + '</div>') : null);
-};
 
 // Each atom: a function of (variant, state) for every variant of its names.js row.
 const CAT_DRAW_ATOMS = {
@@ -238,11 +234,6 @@ const CAT_DRAW_ATOMS = {
     callout: '<div class="ui-toast callout"><b>Откройте комнату</b><span>Нарисуйте комнату и щёлкните облако.</span>' + _cdB({ kind: 'accent', label: 'Понятно' }) + '</div>',
     bare: '<div class="ui-toast callout bare"><b>Карта без видеокарты</b><span>Всё будет работать медленно.</span>' + _cdB({ kind: 'accent', label: 'Понятно' }) + '</div>',
   }[v]),
-  'TV pill': (v, s) => ({
-    base: _cdTv('', _cdB({ over: true, icon: 'fullscreen', label: 'Экран' }) + _cdB({ over: true, icon: 'send', label: 'Отправить' })),
-    tight: _cdTv(' tight', _cdB({ over: true, icon: 'fullscreen' }) + _cdB({ over: true, icon: 'send' })),
-    solo: _cdTv('', ''),
-  }[v])(s),
 };
 // The atoms whose drawing takes the variant and returns a drawing of the state.
 for (const k of ['Window header', 'Window title', 'Window footer', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row', 'Switch row label', 'Status word', 'Thing control', 'Key', 'Popover', 'Toast']) {
@@ -293,7 +284,7 @@ const CAT_DRAW_MOLECULES = {
     '<div class="ui-swrow"><span>Свет</span><button class="dk-switch" role="switch" aria-checked="false"></button></div></div>', 'section'),
   'Header row': () => _cdSurf('<div class="ui-hrow"><span class="ui-stitle">Свет</span><span class="cx-flex">' + _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
     '<button class="dk-switch" role="switch" aria-checked="false"></button></span></div>', 'section'),
-  'Over a picture': () => _cdG('dark pic', '<span class="ui-pic cx-flex">' + _cdB({ over: true, cls: 'faint', icon: 'scrub', label: 'Синхр.' }) + _cdB({ kind: 'icon', over: true, cls: 'faint', icon: 'more' }) +
+  'Over a picture': () => _cdG('dark pic', '<span class="ui-pic cx-flex">' + _cdB({ over: true, cls: 'faint', icon: 'focus', label: 'Мой вид' }) + _cdB({ kind: 'icon', over: true, cls: 'faint onair', icon: 'gear' }) +
     _cdB({ kind: 'icon', over: true, cls: 'faint active', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'faint hot', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'peek', icon: 'x' }) + '</span>'),
   'Split': () => '<div class="cx-surf flat cx-card"><div class="ui-split">' + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Комнаты' }) + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Свет' }) + '</div></div>',
   'Bar': () => '<div class="cx-surf flat">' + '<div class="ui-bar head sm-ltb"><button class="sm-tick" aria-label="Все"></button><span class="cnt">12 существ</span></div>' +
@@ -313,8 +304,6 @@ const CAT_DRAW_MOLECULES = {
     '<div class="cx-surf flat cx-card"><div class="ui-empty lined">Существ пока нет.</div></div>',
   'Toast': () => '<div class="ui-toast">' + _cdI('trash', 16) + '<span class="m">Карта «Склеп» в корзине</span>' + _cdB({ kind: 'accent', label: 'Вернуть' }) + _cdB({ kind: 'icon', icon: 'x' }) + '<i class="timer cx-timer"></i></div>',
   'Message': () => _cdSurf('<div class="ui-message"><div class="ui-wtitle two">Компьютер не может рисовать карту</div><p>Обновите драйвер видеокарты.</p>' + _cdB({ kind: 'primary', label: 'Закрыть' }) + '</div>', 'win pad'),
-  'TV pill': () => _cdTv('', _cdB({ over: true, icon: 'fullscreen', label: 'Весь экран' }) + _cdB({ over: true, icon: 'send', label: 'Отправить' }))('rest') +
-    _cdG('dark', _cdB({ over: true, dense: true, label: 'Samsung TV', chevron: true })),
   'Rename in place': () => _cdG('dark', '<input class="ga-name-edit cx-plate" value="Склеп">'),
 };
 

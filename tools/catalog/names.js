@@ -166,7 +166,7 @@ const CAT_SECTIONS = [
     ['Window header', 'Window title', 'Window footer', 'Window body', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row',
       'Switch row label', 'Dock section', 'Bar', 'Split', 'Message', 'Empty state', 'Rail square', 'Add']],
   ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.',
-    ['Thing', 'Pill', 'Thing control', 'Status word', 'Key', 'Picture tile', 'TV pill', 'Over a picture', 'Rename in place']],
+    ['Thing', 'Pill', 'Thing control', 'Status word', 'Key', 'Picture tile', 'Over a picture', 'Rename in place']],
 ];
 
 // The Russian name of every icon of icons.js.
@@ -190,7 +190,7 @@ const CAT_ICONS = {
   volume: 'Громкость', gridSquare: 'Сетка квадратов', gridHex: 'Сетка шестиугольников', fit: 'Вписать', none: 'Ничего',
   day: 'День', dusk: 'Сумерки', night: 'Ночь', drops: 'Капли', flask: 'Колба', icicles: 'Сосульки', fire: 'Огонь',
   seatBelow: 'Место снизу', seatAbove: 'Место сверху', seatLeft: 'Место слева', seatRight: 'Место справа',
-  sync: 'Синхронизация', ruler: 'Линейка', send: 'Отправить', fullscreen: 'Во весь экран', exitFull: 'Из полного экрана',
+  cell: 'Клетка', focus: 'Кадр с центром', send: 'Отправить', fullscreen: 'Во весь экран', exitFull: 'Из полного экрана',
   dmgSlashing: 'Рубящий урон', dmgPiercing: 'Колющий урон', dmgBludgeoning: 'Дробящий урон', dmgAcid: 'Урон кислотой',
   dmgCold: 'Урон холодом', dmgFire: 'Урон огнём', dmgForce: 'Урон силовым полем', dmgLightning: 'Урон молнией',
   dmgNecrotic: 'Некротический урон', dmgPoison: 'Урон ядом', dmgPsychic: 'Психический урон', dmgRadiant: 'Урон излучением',
@@ -272,7 +272,6 @@ const CAT_ATOMS = {
   'Popover': { ru: 'Всплывающая панель', use: 'панель кнопок и полей рядом с тем, что её открыло', sel: ['.ui-pop'], hooks: ['.dk-pop'], variants: { base: '260', wide: 'Широкая 320' } },
   'Toast': { ru: 'Тост', use: 'сообщение внизу по центру', sel: ['.ui-toast'], hooks: ['.sm-toast', '.hintcall'],
     variants: { base: 'Иконка, текст, действие, закрыть', solo: 'Одиночный', callout: 'Подсказка со стрелкой', bare: 'Заметка без стрелки' } },
-  'TV pill': { ru: 'Плашка ТВ', use: 'миникарта на ТВ и путь обратно', sel: ['.ui-tvpill'], hooks: ['.tv-grp'], variants: { base: 'Состояние, во весь экран, отправить', tight: 'Узкая', solo: 'Только состояние' } },
 };
 
 // The atoms everyone knows from other programs; the system does not redraw them.
@@ -306,7 +305,6 @@ const CAT_MOLECULES = {
   'Empty state': { ru: 'Пусто', use: 'заголовок 14, одна строка, кнопка Добавить', marks: ['.ui-empty'], builders: ['libEmptyState'] },
   'Toast': { ru: 'Тост', use: 'текст, действие, закрыть; полоса таймера', marks: ['.ui-toast'] },
   'Message': { ru: 'Сообщение', use: 'заголовок, текст, одна основная кнопка, по центру', marks: ['.ui-message'] },
-  'TV pill': { ru: 'Плашка ТВ', use: 'состояние миникарты и путь обратно в одной пилюле', marks: ['.ui-tvpill'] },
   'Rename in place': { ru: 'Переименование на месте', use: 'кольцо вводимого имени на табличке', marks: ['.ga-name-edit', '.lib-edit'] },
 };
 

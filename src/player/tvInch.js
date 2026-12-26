@@ -1,5 +1,5 @@
 'use strict';
-// tvInch.js — pure kernel: 1 inch. The zoom that makes one map square 1.1 inches wide on the TV, the
+// tvInch.js — pure kernel: 1″ grid. The zoom that makes one map square 1.1 inches wide on the TV, the
 // sizes TV setup offers, and which size a TV reports is believable. electron/tvSize.js reads the
 // report; tvControl.js and tvOneInch.js act on the answers.
 

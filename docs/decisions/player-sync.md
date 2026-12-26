@@ -124,6 +124,7 @@ switch, a Free/1-inch pill, Sync turning 1 inch off, Sync moving position only, 
 Sync keys. A mode and a one-press action side by side conflict with nothing to show how; two one-press actions never touch.
 Rivals checked (Encounter+, Foundry modules, Fantasy Grounds, Arkenforge, DMHelper, Table Slayer, Owlbear, Roll20): none has a
 separate minimap, most outline the TV on the DM's map; the minimap stays so the DM works anywhere without moving the TV.
+**Superseded in part 2026-12-26** (names): Sync is "My view", 1 inch is "1″ grid"; see "The live pill is gone; a gear opens TV setup".
 
 ### TV size is picked, kept per TV on this computer, and read from the TV when believable · `SETTLED` (2026-11-09)
 Picker in TV setup (43, 50, 55, 65, 75, Other 10-120 whole inches), kept per TV (`label|WxH`) in local storage only, never in a
@@ -218,6 +219,7 @@ every map, never disabled. Manual holds opening a map, minimap drag and zoom, Sy
 Send, which solves looking at the next map privately (backlog 200, 217) with no new mode. Ping stays live but does
 nothing while the TV shows another map. Two-map mode keeps Send per column. Labels are short words ("When I press
 Send" and "Match my view" rejected as too long); Russian Sync is "Подогнать".
+**Superseded in part 2026-12-26** (live pill, "...", Russian «Подогнать»): see "The live pill is gone; a gear opens TV setup".
 
 ### TV setup holds a rebuild while a press is down · `SETTLED` (2026-11-30)
 TV setup is rebuilt whenever the minimap's state key changes. A rebuild between a press's pointerdown and pointerup replaced the element under the pointer, Chromium sent no click, and the press did nothing (the table-session blocker lost Updates → Auto on the Windows runner). A pointerdown inside the window now holds any rebuild until pointerup or pointercancel, and the held rebuild runs on the next task, after the click; a press outside holds nothing. Proven on the rig with real input both ways. Rejected: diagnosing a rebuild every second (the key check returns early, so only a real state change rebuilds) and patching the one state that hit the runner (not identified; the hold covers all).
@@ -272,6 +274,18 @@ remembered in `evermist.tvScreen`, which the previous release never reads.
 ### The minimap draws no grid · `SETTLED` (2026-10-02)
 It only ever appeared once a zoom made a cell four pixels wide, which read as a glitch.
 
+### The live pill is gone; a gear opens TV setup · `SETTLED` (2026-12-26, BACKLOG 382)
+The pill covered the picture's bottom edge all session though it is pressed once, and the breathing blue frame already says the
+TV is live. Stop showing moved to TV setup's footer (two presses, accepted). A gear replaces ··· (dots promise a context menu;
+this opens a window), with a blinking blue dot while live, bright while the buttons are faint. Fullscreen sits bottom left until
+the window fills its screen; Send bottom right in Manual only, solid blue while changes wait. "1 inch" became "1″ grid"
+(«Клетка 1″»), "Sync" became "My view" («Мой вид»): «Клетка 1″» and «Подогнать» do not fit side by side, and «Подогнать» is also
+the grid's Fit to map. Words always show; a narrow card keeps the icons and the tooltip starts with the name. Rejected: the pill
+as a dot opening into Stop; a button strip under the picture (43px taller) or over its top edge; icons opening into words on
+hover (the second slid from under the pointer and a press hit the first), with room reserved (an unexplained gap) or stacked in a
+column (labels hidden until hover). For My view: the cast icon (says broadcast, which it does not control), circular arrows
+(reads as reload), two frames (the Duplicate icon), a TV with a centre (reads as Show on TV).
+
 ## Two maps
 
 ### Two maps reach two screens as frames, not as a second copy of the app · `SETTLED` (2026-09-10)
@@ -312,6 +326,7 @@ The effect popup opens in either column, and a shape copied in one column pastes
 
 ### No TV setup button on the minimap while the TV is off · `SETTLED` (2026-12-22)
 The ··· lay under Show on TV. The caption under Show on TV already opens TV setup, so it takes the window's closing flight and glow; ··· shows while the TV is live.
+**Superseded in part 2026-12-26:** ··· is now a gear; see "The live pill is gone; a gear opens TV setup".
 
 ## History
 

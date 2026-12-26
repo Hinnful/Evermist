@@ -204,12 +204,12 @@ module.exports = async function tableSession(rig) {
     const first = await lib.poll(async () => { const f = await follows(); return f.ok ? f : null; }, 20000, 500) || await follows();
     rig.check(first.ok, '2: the TV is not looking where the DM is looking: DM ' + JSON.stringify(first.a) + ', TV ' + JSON.stringify(first.b));
 
-    // The DM moves again and presses Sync View: the TV goes along.
+    // The DM moves again and presses My view: the TV goes along.
     await u.drag(centre, { x: centre.x - 170, y: centre.y - 110 }, { button: 'middle' });
     await lib.settle(dm, '!viewportDirty', 8000);
-    await u.click({ sel: '#tv-ui .tv-ov', text: 'Подогнать телевизор под мой вид' });
+    await u.click({ sel: '#tv-ui .tv-ov', text: 'Мой вид - Показать на телевизоре то же место карты, что у меня' });
     const again = await lib.poll(async () => { const f = await follows(); return f.ok ? f : null; }, 20000, 500) || await follows();
-    rig.check(again.ok, '2: Sync View did not take the TV to where the DM moved: DM ' + JSON.stringify(again.a) + ', TV ' + JSON.stringify(again.b));
+    rig.check(again.ok, '2: My view did not take the TV to where the DM moved: DM ' + JSON.stringify(again.a) + ', TV ' + JSON.stringify(again.b));
 
     // The TV's map plays: video frames keep arriving. A looping clip's clock wraps, so frames are counted.
     const frames = () => player.evaluate('(mapVideo && mapVideo.getVideoPlaybackQuality) ? mapVideo.getVideoPlaybackQuality().totalVideoFrames : -1');
@@ -489,7 +489,7 @@ module.exports = async function tableSession(rig) {
   // Updates is switched in TV setup, which Escape closes.
   const updates = async manual => {
     if (await dm.evaluate('autoSync') === !manual) return;
-    await u.click({ sel: '#tv-ui .tv-ov', text: 'Настройка ТВ' });
+    await u.click({ sel: '#tv-ui [data-tv-gear]' });
     const tab = manual ? 'Вручную' : 'Сразу';
     const at = await u.click({ sel: '#tv-setup .cp-segtab', text: tab });
     // What stood under the tab and under the click right after it, and what was moving, so a red names why the click
@@ -516,7 +516,7 @@ module.exports = async function tableSession(rig) {
     rig.check(await dm.evaluate('polygons.find(p => p.id === ' + r.id + ').mode') === 'reveal', '13: the room was not revealed on the DM in Manual');
     await lib.hold(3000, 'long enough for a reveal to reach the TV, had Manual let it through');
     rig.check(await lib.tvFog(player, r.cx, r.cy) > 200, '13: in Manual, a reveal reached the TV before Send');
-    await u.click({ sel: '#tv-ui .sd', text: 'Отправить - Отправить изменения на телевизор' });
+    await u.click({ sel: '#tv-ui .tv-send', text: 'Отправить - Отправить изменения на телевизор' });
     rig.check(!!(await tvClear(r.cx, r.cy)), '13: Send did not show the revealed room on the TV');
     await updates(false);
   });

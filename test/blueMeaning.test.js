@@ -9,7 +9,6 @@ const path = require('node:path');
 const ALLOWED = [
   // The primary button (components.css): each area's main action, Show on TV, the edit row's Done, the Campaign's Open.
   /^\.ui-btn\.primary(:hover|:active|\.on|\.active)?(:not\([^)]*\))*$/,
-  /^\.ui-tvpill > \.ui-btn\.over\.on:hover(:not\([^)]*\))*$/, // the TV pill's Stop, a press target
   /^\.sm-track i$/,                          // progress fill
   /^#pv-frame span$/,                        // the Player-view label
   /^\.wm-card\[data-col\]:not\(\[data-col=""\]\)::after$/, // the world map's L/R number badge

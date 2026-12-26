@@ -248,7 +248,6 @@ place). The catalog (`tools/catalog.html`) draws every component in every varian
 | Rail square | `.ui-rail` | `28` | | `.rail-btn` `.rail-ind` | free (a free window's button: open, only the dot) |
 | Popover | `.ui-pop` | | | `.dk-pop` | wide (320) |
 | Toast | `.ui-toast` | `40` | | `.sm-toast` `.hintcall` | solo, callout (a title over its text and the action; an arrow when it points at something), bare (a callout with no arrow: a note in the toast stack) |
-| TV pill | `.ui-tvpill` | | | `.tv-grp` | tight; its parts are `.ui-btn over`, the state `.on` |
 
 | Outside | Selectors |
 |---|---|
@@ -277,7 +276,7 @@ place). The catalog (`tools/catalog.html`) draws every component in every varian
   `components.js` where a script builds one): alone it is secondary, `.primary` the area's main action, `.tertiary`,
   `.danger` the destructive kind, `.icon` an icon button, `.link` a link; `.dense` is the 24 form, `.icon-only` squares
   a tier round its icon, `.on` / `.active` is picked and `.open` / `.lit` holds the hover look while its menu is open.
-  Close is the same icon button: 28 in a window, 24 in the dock and in rows. Every variant but Large, Round, Link and the TV pill's parts keeps one height, one side
+  Close is the same icon button: 28 in a window, 24 in the dock and in rows. Every variant but Large, Round and Link keeps one height, one side
   padding (12 with or without an icon or chevron, 6 dense), one 14px icon and the label trimmed to its capitals; only the
   width follows the label.
 - **An icon beside a label is centred in the row and never moved**: the label trims to its capitals, so the two
@@ -443,7 +442,7 @@ from its own padding token, written once per component in `components.css` (the 
 - **Header row** (`.ui-hrow`): the title, a text button and a switch, all on the title's centre line; its 24 stands 4 into the
   space under it, so the title is 12 from the section's content.
 - **Over a picture** (`.ui-pic`): the buttons over a picture (`.ui-btn.over`) on the picture that holds them; a faint one
-  (`.faint`, the minimap's tools) rests at 40% and comes up under the pointer or with a state, a peek one (`.peek`, a
+  (`.faint`, the minimap's tools) rests at 40% and comes up under the pointer or with a state (`.onair`'s blinking dot stays bright), a peek one (`.peek`, a
   column's close, a Pictures tile's ⋯) shows only then, and ··· glows for a moment after TV setup flew into it (`.hot`).
 - **Split** (`.ui-split`): actions sharing a card's foot edge to edge, a line over them and between each two.
 - **Bar** (`.ui-bar`): a row of controls along a window's or the toolbar's edge, 40 tall at least, 16 from its sides;
@@ -465,8 +464,6 @@ from its own padding token, written once per component in `components.css` (the 
 - **Toast** (`.ui-toast`): text, a link action, close; bottom centre with a timer line. A toast is one line; a title with
   its text is a callout. A first-time hint is a callout with its arrow.
 - **Message** (`.ui-message`): a title at 16, its text at 12, one primary button, centred. The splash's error.
-- **TV pill** (`.ui-tvpill`): the minimap's live state and its way back in one blue-outlined pill over the picture, the
-  state in the tint first, Fullscreen and Send after it as plates; under the pointer the state offers Stop in solid blue.
 - **Rename in place**: one look, the name plate's edit ring (`--g-field` with a 1.5px inset `--b-icon`).
 
 ## Motion

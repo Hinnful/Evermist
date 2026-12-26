@@ -130,8 +130,9 @@ const UI_ICON_PATHS = {
   seatLeft: '<rect x="8.25" y="6" width="13.5" height="12" rx="1.5"/><rect x="2.25" y="9" width="3.75" height="6" rx="1.2" fill="currentColor" stroke="none"/>',
   seatRight: '<rect x="2.25" y="6" width="13.5" height="12" rx="1.5"/><rect x="18" y="9" width="3.75" height="6" rx="1.2" fill="currentColor" stroke="none"/>',
   // The TV card.
-  sync: '<path d="M3.771 12a8.229 8.229 0 0 1 13.886-6l2.572 2.571"/><path d="M20.229 2.743v5.828H14.4"/><path d="M20.229 12a8.229 8.229 0 0 1-13.886 6l-2.572-2.571"/><path d="M3.771 21.257v-5.828H9.6"/>',
-  ruler: '<rect x="2.229" y="7.371" width="19.543" height="9.257" rx="1.714"/><path d="M6.514 7.371v3.6M10.457 7.371v5.314M14.4 7.371v3.6M18.171 7.371v5.314"/>',
+  // The minimap's two: one filled square of a grid (its size on the TV), and a frame aimed at a point (the DM's view).
+  cell: '<rect x="8.6" y="8.6" width="6.8" height="6.8" fill="currentColor" stroke="none"/><path d="M8.6 2.5v19M15.4 2.5v19M2.5 8.6h19M2.5 15.4h19"/>',
+  focus: '<path d="M3.429 8.571V5.429a2 2 0 0 1 2-2h3.142M15.429 3.429h3.142a2 2 0 0 1 2 2v3.142M20.571 15.429v3.142a2 2 0 0 1-2 2h-3.142M8.571 20.571H5.429a2 2 0 0 1-2-2v-3.142"/><circle cx="12" cy="12" r="3.4"/>',
   send: '<path d="M6 3.943L20.229 12 6 20.057z"/>',
   fullscreen: '<path d="M3.429 8.571V3.429h5.143M15.429 3.429h5.143v5.143M20.571 15.429v5.143h-5.142M8.571 20.571H3.429v-5.142"/>',
   exitFull: '<path d="M8.571 3.429v5.143H3.429M20.571 8.571h-5.142V3.429M15.429 20.571v-5.142h5.142M3.429 15.429h5.143v5.142"/>',

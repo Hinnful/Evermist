@@ -1,5 +1,5 @@
 'use strict';
-// tvOneInch.js — 1 inch: the minimap button's press, TV setup's TV size row under Turn, and the size
+// tvOneInch.js — 1″ grid: the minimap button's press, TV setup's TV size row under Turn, and the size
 // kept per TV on this computer. tvInch.js does the sums; tvControl.js places the button and the row.
 // The size lives in evermist.tvSizes, which the previous release never reads.
 
@@ -7,8 +7,8 @@ const TV_SIZES_KEY = 'evermist.tvSizes';
 
 let _tviReported = {};   // per TV: the inches it reported, 0 when it reported none, null while asking
 let _tviOther = false;   // Other is picked and its field is still empty
-let _tviMark = false;    // 1 inch was pressed with no size: the row is marked until a size is set
-let _tviWant = false;    // TV setup was opened by 1 inch, so Done zooms
+let _tviMark = false;    // 1″ grid was pressed with no size: the row is marked until a size is set
+let _tviWant = false;    // TV setup was opened by 1″ grid, so Done zooms
 
 // The TV the size belongs to: the screen the open Player says it is on; else the screen the map will go
 // to; for a window, the one other screen, else the DM's own. ⚠ On Wayland main cannot see where a

@@ -256,7 +256,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
 - **Empty it lists the 6 most recently opened things** on every view, no Clear; first use says "Type a name or words from a note".
 - **Typing lists groups by their own strongest result, ties maps first**; the best match is the first row of the first group, selected, and a result appears once. Five a group; "N more" opens the rest in place and typing again folds it. A note hit shows its words from a whole word.
 - **The selected row names its action in blue** (Open, Open and send in Auto, Open map, Show on Campaign, Stat block, Fight table, Pick track, Open picture, Show notes).
-- **A map or a room opens by the Manual/Auto rule on every view**: Manual opens it on the DM's screen and the TV waits for Send; Auto asks through `confirmDialog`. The map on the TV wears the minimap pill's pulsing dot and "Live" and opens without asking.
+- **A map or a room opens by the Manual/Auto rule on every view**: Manual opens it on the DM's screen and the TV waits for Send; Auto asks through `confirmDialog`. The map on the TV wears the minimap gear's pulsing dot and "Live" and opens without asking.
 - **Short text only**: "No results", "Reading maps, 14 of 40" with a thin bar under the field, "N maps could not be read" with Try again. The footer is "↑↓ to move", "Enter to open".
 - **A music track or a picture the search picks is marked blue and scrolled to, never played or shown on the TV.**
 

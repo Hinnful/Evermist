@@ -85,8 +85,8 @@ const _xGallery = (edit) => '<div class="cx-surf flat cx-gal"><div class="ga-gri
 const _xPage = '<div class="cx-surf flat cx-read"><div class="ui-stitle">Действия</div><p><span class="ui-thing-ctl lead"><span>1/день</span></span><b>Дыхание огнём.</b> ' +
   'Конус 15 футов, спасбросок Ловкости СЛ 13. ' + uiThingHtml({ kind: 'recharge', label: '5–6' }) + '</p><p><b>Колдовство.</b> По желанию: ' + uiThingHtml({ kind: 'text', label: 'Огненный шар' }) + ' ' +
   uiThingHtml({ kind: 'text', done: true, label: 'Щит' }) + ' ' + uiThingHtml({ kind: 'text miss', label: 'Свет' }) + '</p></div>';
-// The minimap with the TV pill over the map.
-const _xMini = _cdG('dark pic cx-mini', CAT_DRAW_ATOMS['TV pill']('base', 'rest'));
+// The minimap with its buttons over the map.
+const _xMini = _cdG('dark pic cx-mini', _xB({ over: true, cls: 'faint', icon: 'cell', label: 'Клетка 1″' }) + _xB({ kind: 'icon', over: true, cls: 'faint onair', icon: 'gear' }));
 // The notes window: a header with tools, the note's title field, a tree.
 const _xNotes = _xWin('w-m', '<div class="ui-whead nw-head">' + _xB({ kind: 'icon', icon: 'collapse' }) + '<div class="nw-crumbs"><span class="nw-crumb">Кампания</span><span class="nw-sep">' + _xI('chev', 12) +
   '</span><span class="nw-crumb last">Баровия</span></div><span class="sm-sp"></span>' + _xB({ kind: 'icon', icon: 'x' }) + '</div>',
@@ -151,19 +151,17 @@ const CAT_EXAMPLES = {
   'Status word': () => _xStage(_xBeast(), _xGallery()),
   'Key': () => _xMenuBy,
   'Picture tile': () => _xGallery(),
-  'TV pill': () => _xMini,
   'Over a picture': () => _xStage(_xGallery(), _xMini),
   'Rename in place': () => _xGallery(true),
 };
 
 // A tile's drawing: the item at rest, small. An atom's first variant, else these.
 const CAT_TILES = {
-  'TV pill': () => CAT_DRAW_ATOMS['TV pill']('solo', 'rest'),
   'Table row': () => '<table class="cx-tab bs-t"><tbody><tr><td class="ui-cell tick"><span class="bs-cb on"></span></td><td class="ui-cell nm">Огр</td><td class="ui-cell">Средний</td></tr></tbody></table>',
   'Window body': () => '<span class="cx-say">Поля 16 со всех сторон</span>',
   'List under a block': () => _cdSurf(uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы', meta: '4:00' }), 'edge'),
   'Dock section': () => _cdSurf('<div class="ui-hrow"><span class="ui-stitle">Сетка</span>' + _xSw(true) + '</div>', 'section'),
-  'Over a picture': () => _cdG('dark', _xB({ over: true, icon: 'scrub', label: 'Синхр.' })),
+  'Over a picture': () => _cdG('dark', _xB({ over: true, icon: 'focus', label: 'Мой вид' })),
   'Split': () => '<div class="cx-surf flat cx-card"><div class="ui-split">' + _xB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Комнаты' }) + '</div></div>',
   'Bar': () => '<div class="cx-surf flat"><div class="ui-bar foot"><span class="cb-xp"><span class="w">Умеренный</span></span></div></div>',
   'Menu divider': () => '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Копировать' }) + '<div class="ui-sep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger' }) + '</div>',

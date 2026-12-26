@@ -1,4 +1,4 @@
-/* playerPane.css — what sits in the minimap: the picture's clip, Show on TV and its states, the pill,
+/* playerPane.css — what sits in the minimap: the picture's clip, Show on TV and its states,
    the screen question, the help box and TV setup (tvControl.js builds them); then the stepper and the go-live button
    other panes reuse. The minimap's place, size and glow are dock.css's. */
   #tv-clip {
@@ -33,12 +33,10 @@
   .tv-go { pointer-events: auto; }
   .tv-sub { pointer-events: auto; max-width: 100%; }
 
-  /* Live: the state and its way back in one pill. At rest it states the fact; under the pointer it
-     offers Stop, and both words share one cell so the pill keeps its width. */
-  /* Live: the TV pill (components.css .ui-tvpill). */
-  .tv-grp { pointer-events: auto; max-width: 100%; }
-  .tv-grp .lv i { flex: none; width: 7px; height: 7px; border-radius: var(--rad-pill); background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
-  .tv-grp .unsent { flex: none; width: 6px; height: 6px; border-radius: var(--rad-pill); background: var(--b-icon); }
+  /* Live: Fullscreen at the left, Send at the right. */
+  .tv-row.bl > .ui-btn { flex: none; }
+  .tv-row.bl > .tv-send { margin-left: auto; }
+  .tvs .tv-stop { margin-right: auto; }
   @keyframes tvPulse { 50% { opacity: 0.3; } }
 
   .tv-wait {

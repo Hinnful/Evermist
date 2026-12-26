@@ -82,7 +82,7 @@ When the party splits or a fight spans two floors, show both maps side by side. 
 
 ### Set up the TV
 
-Connect the TV over HDMI and press Show on TV. Evermist finds the TV and puts the map on it. Drag the minimap to move the TV's view. Press 1 inch to make every square on the TV the size of a mini's base
+Connect the TV over HDMI and press Show on TV. Evermist finds the TV and puts the map on it. Drag the minimap to move the TV's view. Press 1″ grid to make every square on the TV the size of a mini's base
 
 Ctrl+F finds any map, room, note or monster. Press `?` to see every keyboard shortcut. Connect Google Drive in Settings to keep the same campaign on every computer
 

@@ -100,6 +100,7 @@ async function animatedMap(session, outDir, opts) {
       const stopped = new Promise(r => { rec.onstop = r; });
       rec.start();
       const t0 = performance.now();
+      let asked = 0;
       await new Promise(done => {
         const frame = () => {
           const t = (performance.now() - t0) / 1000;
@@ -113,9 +114,14 @@ async function animatedMap(session, outDir, opts) {
           // container — a frozen video and a working one look identical without it.
           x.fillStyle = '#ffd479';
           x.beginPath();
-          x.arc(c.width * (0.2 + 0.6 * (t / ${o.seconds})), c.height / 2, c.height * 0.08, 0, Math.PI * 2);
+          x.arc(c.width * (0.2 + 0.6 * Math.min(1, t / ${o.seconds})), c.height / 2, c.height * 0.08, 0, Math.PI * 2);
           x.fill();
-          if (t >= ${o.seconds}) { done(); return; }
+          // A loaded machine starts its encoder late, and a clip stopped before that is empty: it runs on until the
+          // first bytes are out, 20 s at most.
+          if (t >= ${o.seconds}) {
+            if (chunks.length || t > 20) { done(); return; }
+            if (t - asked > 0.25) { asked = t; rec.requestData(); }
+          }
           requestAnimationFrame(frame);
         };
         frame();

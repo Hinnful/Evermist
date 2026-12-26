@@ -551,6 +551,17 @@ tbody tr.open > .ui-cell.dim { color: var(--g-text); }
 .ui-pic:hover .ui-btn.over.faint, .ui-btn.over.faint:is(.on, .active, .hot) { opacity: 1; }
 .ui-pic .ui-btn.over.peek { opacity: 0; }
 .ui-pic:hover .ui-btn.over.peek, .ui-btn.over.peek:is(.open, .lit, :focus-visible) { opacity: 1; }
+/* .onair: a blinking blue dot at the icon's top right corner, for what is live now (the minimap's gear). The dot stays bright
+   on a faint button, so there the plate and the icon fade and the button does not. */
+.ui-btn.over.onair { position: relative; }
+.ui-btn.over.onair::after {
+  content: ''; position: absolute; left: calc(50% + 4px); top: calc(50% - 10px); width: 7px; height: 7px; border-radius: var(--rad-pill);
+  background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite;
+}
+.ui-pic .ui-btn.over.faint.onair { opacity: 1; }
+.ui-btn.over.faint.onair > .ui-ic { transition: opacity var(--m-hover) linear; }
+.ui-pic:not(:hover) .ui-btn.over.faint.onair:not(.on, .active, .hot) { background: color-mix(in srgb, var(--g-hover) 40%, transparent); }
+.ui-pic:not(:hover) .ui-btn.over.faint.onair:not(.on, .active, .hot) > .ui-ic { opacity: 0.4; }
 .ui-btn.over.hot { box-shadow: 0 0 0 2px var(--b-icon), 0 0 14px 3px var(--b-icon); }
 
 /* ===== KEY ===== */
@@ -730,23 +741,3 @@ tbody tr.open > .ui-cell.dim { color: var(--g-text); }
 .ui-message > .ui-wtitle { margin-bottom: var(--sp-l); }
 .ui-message > p { max-width: 360px; margin: 0; text-wrap: balance; color: var(--g-text); font: var(--t-plain); line-height: 1.5; }
 .ui-message > .ui-btn { margin-top: var(--sp-xl); }
-
-/* ===== TV PILL ===== */
-/* The minimap's live state and its way back in one outlined pill (tvControl.js): the state first, the tint over a plate
-   (.ui-btn.over.on), then Fullscreen and Send as plates over the picture, edge to edge inside the blue outline. Under the
-   pointer the state offers Stop in solid blue, both words in one cell (.sw) so the pill keeps its width; .tight narrows
-   every part. */
-.ui-tvpill {
-  display: inline-flex; align-items: stretch; height: var(--h-control); box-sizing: border-box; overflow: hidden;
-  border: 1.5px solid var(--b-icon); border-radius: var(--rad-frame);
-}
-/* flex: none: a part never shrinks, so a pill too wide for the minimap overflows and tvControl.js drops its words. */
-.ui-tvpill > .ui-btn { flex: none; height: auto; padding: 0 var(--sp-l); gap: var(--sp-s); border-radius: 0; font: var(--t-strong); white-space: nowrap; }
-.ui-tvpill > .ui-btn.icon-only { width: auto; }
-.ui-tvpill.tight > .ui-btn { padding: 0 var(--sp-m); }
-.ui-tvpill > .ui-btn.over.on:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid); color: #fff; }
-.ui-tvpill > .ui-btn.sw { display: inline-grid; align-items: center; justify-items: center; }
-.ui-tvpill > .sw > :is(.st, .ac) { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: var(--sp-s); }
-.ui-tvpill > .sw > .ac, .ui-tvpill > .sw:hover > .st { visibility: hidden; }
-.ui-tvpill > .sw:hover > .ac { visibility: visible; }
-.ui-tvpill > .sw > :is(.st, .ac) > span:not(.ui-ic) { text-box: trim-both cap alphabetic; }

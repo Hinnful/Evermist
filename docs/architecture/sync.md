@@ -89,17 +89,18 @@ split where the TV splits them, and a press on a half selects its column.
 the name of the screen it will use. The TV is every screen but the one holding the DM window,
 decided by `tvPick.js` from the list `electron/displays.js` reports: one candidate is used, several
 ask once and are remembered, none opens a help box. While none is found the button is grey but still opens that box, and the list is re-read every second until the Player is live. Pressing it opens the Player and moves it onto
-that screen in fullscreen. Live, the minimap's edge breathes blue and a pill reads "Live on TV" or
-"Live in a window", turning to "Stop showing" under the pointer; one blue outline runs round the pill and Send.
-The minimap keeps only what play uses many times: 1 inch and Sync side by side at its top left (each with its icon and
-word, shown only while live), "…" (also only while live: off, it would lie under Show on TV, and the screen caption
-under Show on TV opens TV setup and takes its closing flight and glow), and Show on TV or the live pill with Send. 1 inch (`tvOneInch.js`) is one press, not a
+that screen in fullscreen. Live, the minimap's edge breathes blue and the gear wears a blinking
+blue dot; its tooltip says "Live on TV" or "Live in a window", and Stop showing sits in TV setup's footer.
+The minimap keeps only what play uses many times: 1″ grid and My view side by side at its top left (each with its icon and
+word, shown only while live), the gear (also only while live: off, it would lie under Show on TV, and the screen caption
+under Show on TV opens TV setup and takes its closing flight and glow), and Show on TV, or while live Fullscreen at the bottom left (until the window fills its
+screen) and in Manual Send at the bottom right, solid blue while changes wait. 1″ grid (`tvOneInch.js`) is one press, not a
 mode: it zooms the TV about its centre so a map square (the scene's cell size, grid lines shown or not) is 1.1 inches
 wide, sent by the wheel's own path, so Manual waits for Send and two maps scale the selected half. `tvInch.js` does the
 sum from the TV's diagonal and its full pixel width, never the work area a taskbar shrinks. With no size for this TV it
-opens TV setup with the size row marked blue, and Done zooms. On a narrow minimap 1 inch and Sync drop their words first,
+opens TV setup with the size row marked blue, and Done zooms. On a narrow minimap 1″ grid and My view drop their words first,
 Show on TV drops its icon, then shortens, then goes
-small; the pill's last step leaves Stop as its icon. In two-map mode Send acts on the selected column only.
+small; Fullscreen drops its word before Send does. In two-map mode Send acts on the selected column only.
 
 **TV setup** is one centred window: the screen, Fullscreen when the screen is a window, Updates Auto/Manual,
 Turn as three pictures, and TV size (43, 50, 55, 65, 75, Other with a field for 10 to 120 inches), with a note that "…"

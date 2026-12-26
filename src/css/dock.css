@@ -84,6 +84,8 @@
   .dk-card:has(.dk-card-acts) .dk-card-head { border-radius: var(--rad-control) var(--rad-control) 0 0; }
   .dk-card-head .ic { color: var(--g-dim); display: flex; flex: none; }
   .dk-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+  /* Each line's capitals centred in its line height, so the block centres on the icon and the trash. */
+  .dk-card-txt > span { text-box: trim-both cap alphabetic; padding-block: calc((1lh - 1cap) / 2); }
   .dk-card-txt .nm { font: var(--t-control); color: var(--g-text); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-card-txt .mt { font: var(--t-meta); color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-card .ui-btn.icon, .dk-file .ui-btn.icon { flex: none; }
