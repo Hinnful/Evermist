@@ -158,15 +158,15 @@ function resetRoomLabelCache() { _rpLabelCache.clear(); }
 // collapses the left gap. Screen px, ÷ zoom on the way into the fit.
 const RP_LABEL_GAP = 10;
 
-// The plate skin lives once, as --plate-* tokens on :root (base.css); the canvas reads them here.
+// The plate skin lives once, as tokens on :root (base.css); the canvas reads them here.
 let _rpSkin = null;
 function rpPlateSkin() {
   if (_rpSkin) return _rpSkin;
   const cs = getComputedStyle(document.documentElement);
-  const v = n => cs.getPropertyValue('--plate-' + n).trim();
+  const g = n => cs.getPropertyValue(n).trim(), v = n => g('--plate-' + n);
   return (_rpSkin = {
     padX: parseFloat(v('pad-x')), padY: parseFloat(v('pad-y')), radius: parseFloat(v('radius')),
-    bg: v('bg'), line: v('line'), text: v('text'), family: v('family'), weight: v('weight'),
+    bg: g('--g-bg'), line: v('line'), text: g('--g-text'), family: g('--t-face'), weight: v('weight'),
     shadowColor: v('shadow-color'), shadowY: parseFloat(v('shadow-y')), shadowBlur: parseFloat(v('shadow-blur')),
   });
 }

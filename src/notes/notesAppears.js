@@ -11,7 +11,7 @@ let _naSig = '';
 function _naEl() { return document.getElementById('nw-appears'); }
 
 function _naRow(r) {
-  return uiRow({ cls: 'ap', label: r.name, meta: t(r.word) + (r.where ? ', ' + r.where : ''),
+  return uiRow({ ink: true, cls: 'ap', label: r.name, meta: t(r.word) + (r.where ? ', ' + r.where : ''),
     attrs: { 'data-no-i18n': true, 'data-key': r.key, 'data-target': JSON.stringify(r.target) } });
 }
 
@@ -35,7 +35,10 @@ function naSync(m) {
   head.append(car, label, n);
   box.append(head);
   if (shut) return;
-  naFill(box, rows, reading);
+  // The rows in one box under the title, so they touch and the window's gap stands only between the two.
+  const list = document.createElement('div');
+  box.append(list);
+  naFill(list, rows, reading);
 }
 
 // The rows of an "Appears in" list put into `box`, or the line that says there are none (yet).

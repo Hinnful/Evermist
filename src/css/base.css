@@ -23,7 +23,7 @@
   body {
     background: #1a1a1a;
     color: var(--g-text);
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: var(--t-face);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -32,25 +32,45 @@
   }
   body.player-mode { background: var(--fog-base); }
   /* Every action's keyboard focus and disabled look, once (.claude/rules/design-system.md, States). A disabled
-     control's own hover rule carries :not(:disabled), so the pointer changes nothing on it. */
+     control or field is aria-disabled with its why as the title (uiDisable); its own hover rule carries both
+     :not(:disabled) and the aria form, so the pointer changes nothing on it. */
   :is(button, [role="button"], a[href], summary, select):focus-visible { outline: 2px solid var(--b-icon); outline-offset: 2px; }
-  :is(button, [role="button"]):is(:disabled, [aria-disabled="true"]) { opacity: 0.4; cursor: var(--cur-arrow); }
+  :is(button, [role="button"]):disabled, [aria-disabled="true"] { opacity: 0.4; cursor: var(--cur-arrow); }
 
   /* ===== FLOATING PANELS ===== */
   /* ONE surface for every floating thing, defined here so they cannot drift. A panel that
      writes its own hex instead of these is the bug this replaced. */
   :root {
     --ui-zoom: 1.2;
-    --panel-bg: var(--g-bg);
-    --panel-border: 1px solid var(--g-line);
-    --panel-radius: 10px;
-    --panel-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
+    /* The Icon size table (design-system.md) and the one line width, in CSS px: a place takes a size as --ic. */
+    --icon-12: 12;
+    --icon-14: 14;
+    --icon-16: 16;
+    --icon-18: 18;
+    --icon-stroke: 1.2;
+    /* The Gap, Height and Radius tables (design-system.md): every space, control height and corner is one of these. */
+    --sp-xxs: 2px;
+    --sp-xs: 4px;
+    --sp-s: 6px;
+    --sp-m: 8px;
+    --sp-l: 12px;
+    --sp-xl: 16px;
+    --sp-xxl: 24px;
+    --h-small: 20px;
+    --h-dense: 24px;
+    --h-control: 28px;
+    --h-row: 32px;
+    --h-large: 36px;
+    --h-bar: 40px;
+    --rad-small: 4px;
+    --rad-control: 6px;
+    --rad-frame: 8px;
+    --rad-pill: 999px;
     /* Mirrors fogBaseColor's default in state.js. It is what a Player screen shows before its
        own fog paints, so a document still loading reads as fog rather than as a black flash. */
     --fog-base: #1a1a2e;
     /* The dock's skin: grey surfaces and fields with no outline, a pick one step lighter. */
     --g-bg: #1e1e21;
-    --g-line: #2c2d31;
     --g-field: #2a2b2f;
     --g-hover: #313237;
     --g-pick: #45474e;
@@ -61,15 +81,14 @@
     --g-lay-field: rgba(255, 255, 255, 0.058);
     --g-lay-pick: rgba(255, 255, 255, 0.185);
     --g-text: #e4e6ea;
-    --g-body: #c8ccd3;
     --g-dim: #9aa0aa;
     /* Only disabled, spent, separators and the fight table's HP sample. */
     --g-mute: #757a83;
     /* Solid blue is press this, and only a fill; the tint is what is picked or on; --b-icon draws every thin
        indicator. test/blueMeaning.test.js lists what may be solid. */
     --b-solid: #0a72bf;
-    --b-solid-h: #0a76c4;
-    --b-solid-p: #0868ad;
+    --b-solid-h: #0868ad;
+    --b-solid-p: #075b98;
     --b-tint: rgba(12, 140, 233, 0.2);
     --b-tint-h: rgba(12, 140, 233, 0.28);
     --b-icon: #5cb1ff;
@@ -90,7 +109,6 @@
     --pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     /* Motion: the values of every kind (design-system.md, "Motion"; motion.js reads them). Opacity is linear. */
     --m-enter: cubic-bezier(0, 0, 0, 1);
-    --m-exit: cubic-bezier(0, 0, .2, 1);
     --m-move: cubic-bezier(0, 0, .2, 1);
     --m-menu-in: 90ms;
     --m-menu-out: 60ms;
@@ -98,37 +116,52 @@
     --m-popup-out: 60ms;
     --m-window-in: 150ms;
     --m-window-out: 100ms;
-    --m-pane-in: 160ms;
-    --m-pane-out: 110ms;
+    --m-pane-in: 150ms;
+    --m-pane-out: 100ms;
     --m-pane-switch: 90ms;
-    --m-dialog-in: 140ms;
+    --m-dialog-in: 150ms;
     --m-dialog-out: 100ms;
-    --m-layer-in: 50ms;
+    --m-layer-in: 60ms;
     --m-layer-out: 40ms;
     --m-bar-in: 90ms;
     --m-bar-out: 60ms;
     --m-toast-in: 150ms;
     --m-toast-out: 100ms;
-    --m-list: 180ms;
-    --m-hover: 120ms;
+    --m-list: 150ms;
+    --m-hover: 100ms;
     --m-scale: 0.96;
     --m-window-shift: 20px;
-    --m-pane-shift: 24px;
-    --m-popup-shift: 4px;
+    --m-pane-shift: 20px;
+    --m-popup-shift: 6px;
     --m-bar-shift: 6px;
     --m-toast-shift: 12px;
     --m-press-in: 40ms;
-    --m-press-out: 140ms;
+    --m-press-out: 150ms;
     --m-press-scale: 0.97;
     --m-press-scale-small: 0.92;
+    /* Text: one font per row of the Style table (design-system.md, "Scales"); components and screens write only
+       `font: var(--t-…)`, so a style changes here in one line. A Note is Plain in --g-dim. */
+    --t-face: system-ui, -apple-system, sans-serif;
+    --t-rail: 500 9.5px/11px var(--t-face);
+    --t-meta: 500 11px/16px var(--t-face);
+    --t-sample: italic 400 11px/16px var(--t-face);
+    --t-control: 500 12px/16px var(--t-face);
+    --t-plain: 400 12px/16px var(--t-face);
+    --t-strong: 600 12px/16px var(--t-face);
+    --t-reading: 400 13px/1.6 var(--t-face);
+    --t-reading-strong: 600 13px/1.6 var(--t-face);
+    --t-section: 600 14px/16px var(--t-face);
+    --t-field-large: 400 14px/16px var(--t-face);
+    --t-wtitle: 600 16px/16px var(--t-face);
+    --t-heading: 700 19px/1.2 var(--t-face);
+    --t-page: 700 24px/1.2 var(--t-face);
+    --t-number: 700 28px/1 var(--t-face);
     /* The domain set keeps its own colours; the interface palette never reaches them. */
     --enemy: #f0937f;
     --enemy-tint: rgba(217, 87, 74, 0.22);
     --enemy-tint-h: rgba(217, 87, 74, 0.3);
-    --enemy-line: rgba(240, 120, 100, 0.6);
     --ally: #93d19c;
     --ally-tint: rgba(95, 179, 107, 0.22);
-    --ally-line: rgba(110, 190, 120, 0.6);
     --cloud-reveal: #5fe39a;
     --cloud-reveal-tint: rgba(50, 220, 110, 0.2);
     --cloud-reveal-glow: rgba(95, 227, 154, 0.35);
@@ -143,16 +176,16 @@
     --crystal-top: #8cc8ff;
     --crystal-off: #5d626b;
     --recharge: #ff8a4c;
-    --brand-word: #d5d8dd;
+    /* The splash's word and line in capitals, tracked: the brand mark, not interface text. */
+    --brand-word-font: 300 30px/normal var(--t-face);
+    --brand-word-track: 0.42em;
+    --brand-tag-track: 0.12em;
     /* The name plate: ONE skin for every name the DM can rename (a room, a place, a stray map, a road, a print, a
        picture). Padding and radius are em, so a plate keeps its shape at every size; the canvas room label reads
        these same values (roomPanel.js rpPlateSkin). The fills are solid, so nothing under a name shows through. */
-    --plate-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     --plate-weight: 600;
-    --plate-bg: rgb(24, 25, 28);
-    --plate-bg-hover: rgb(40, 41, 46);
+    --plate-leading: 1;
     --plate-line: rgba(255, 255, 255, 0.09);
-    --plate-text: var(--g-text);
     --plate-pad-y: 0.45em;
     --plate-pad-x: 0.75em;
     --plate-radius: 0.5em;
@@ -160,10 +193,7 @@
     --plate-shadow-y: 2px;
     --plate-shadow-blur: 8px;
     --plate-sel-bg: rgb(21, 57, 85);
-    --plate-sel-text: var(--b-icon);
     --plate-sel-line: rgba(92, 177, 255, 0.45);
-    --plate-edit-bg: var(--g-field);
-    --plate-edit-ring: var(--b-icon);
     --plate-edit-select: rgba(12, 140, 233, 0.55);
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
@@ -172,28 +202,28 @@
   /* Each surface sets its own font-size and --plate-k (one screen px in its own units); the look is here. */
   .wm-hl, .wm-lm .wm-lbl, .wm-rn, .wm-card .wm-nm, .wm-fcn, .ga-name, .ga-name-edit {
     box-sizing: border-box; border: 0; padding: var(--plate-pad-y) var(--plate-pad-x); border-radius: var(--plate-radius);
-    background: var(--plate-bg); color: var(--plate-text);
-    font-family: var(--plate-family); font-weight: var(--plate-weight); line-height: 1; white-space: nowrap;
+    background: var(--g-bg); color: var(--g-text);
+    font-family: var(--t-face); font-weight: var(--plate-weight); line-height: var(--plate-leading); white-space: nowrap;
     box-shadow: inset 0 0 0 calc(var(--plate-hair-w, 1) * 1px * var(--plate-k, 1)) var(--plate-hair, var(--plate-line)),
                 0 calc(var(--plate-shadow-y) * var(--plate-k, 1)) calc(var(--plate-shadow-blur) * var(--plate-k, 1)) var(--plate-shadow-color);
   }
-  .wm-hl:hover, .wm-lm .wm-lbl:hover, .wm-rn:hover, .wm-card .wm-nm:hover, .wm-fcn:hover, .ga-name:hover { background: var(--plate-bg-hover); }
+  .wm-hl:hover, .wm-lm .wm-lbl:hover, .wm-rn:hover, .wm-card .wm-nm:hover, .wm-fcn:hover, .ga-name:hover { background: var(--g-field); }
   .wm-hl.sel, .wm-lm.sel .wm-lbl, .wm-rn.sel, .wm-card.sel .wm-nm, .wm-card.cur .wm-nm, .ga-tile.on .ga-name {
-    background: var(--plate-sel-bg); color: var(--plate-sel-text); --plate-hair: var(--plate-sel-line);
+    background: var(--plate-sel-bg); color: var(--b-icon); --plate-hair: var(--plate-sel-line);
   }
   #wm [contenteditable="true"]:not(.wm-hn), .wm-hl.editing, .ga-name-edit {
-    background: var(--plate-edit-bg); color: var(--plate-text); --plate-hair: var(--plate-edit-ring); --plate-hair-w: 1.5; outline: none;
+    background: var(--g-field); color: var(--g-text); --plate-hair: var(--b-icon); --plate-hair-w: 1.5; outline: none;
   }
   #wm [contenteditable="true"]::selection, .ga-name-edit::selection { background: var(--plate-edit-select); color: var(--g-text); }
 
   /* ===== PRESS (design-system.md, Motion "press") ===== */
   /* The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
      The transition list replaces each atom's own, so it carries their colour, and the three below their extra track. */
-  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-exit); }
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active, :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-in) var(--m-enter); }
-  :where(.tv-ov, .pane-close):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-out) var(--m-exit); }
+  :where(.tv-ov, .pane-close):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-out) var(--m-move); }
   :where(.tv-ov, .pane-close):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-in) var(--m-enter); }
-  .pl-play:not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-out) var(--m-exit); }
+  .pl-play:not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-out) var(--m-move); }
   .pl-play:not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-in) var(--m-enter); }
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale); }
   :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale-small); }
@@ -229,4 +259,7 @@
   body.player-mode #tools-wrapper,
   body.player-mode #minimap-panel { display: none !important; }
   body.player-mode #canvas-container { cursor: var(--cur-arrow); }
+  /* The fog's colour outside the map rect (fog.js sets --fog-ground), so the PixiJS canvas stays transparent and a video
+     map's own element shows through. */
+  body.player-mode #canvas-container { background: var(--fog-ground, var(--fog-base)); }
 

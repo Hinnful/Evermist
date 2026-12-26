@@ -85,16 +85,16 @@ function _tviField(display, value) {
   const had = document.activeElement && document.activeElement.id === 'tv-size-other';
   const inp = document.createElement('input');
   inp.id = 'tv-size-other';
-  inp.className = 'ui-field tvs-field' + (value ? '' : ' empty');
+  inp.className = 'ui-field tvs-field' + (value ? '' : ' need');
   inp.inputMode = 'numeric';
   inp.maxLength = 3;
   inp.value = value ? String(value) : '';
   inp.addEventListener('input', () => {
     const n = /^\d+$/.test(inp.value) ? Number(inp.value) : NaN;
     if (tvSizeValid(n)) _tviStore(display, n);
-    inp.classList.toggle('empty', !tvSizeValid(n));
+    inp.classList.toggle('need', !tvSizeValid(n));
     const row = inp.closest('.tvs-size');
-    if (row && tvSizeStored(display)) row.classList.remove('need', 'ask');
+    if (row && tvSizeStored(display)) { row.classList.remove('ask'); row.querySelector('.cp-tabs').classList.remove('need'); }
   });
   if (had) requestAnimationFrame(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
   return _tvMake('div', 'tvs-other', [inp, _tvText('sm-dim', t('inches'))]);
@@ -108,8 +108,8 @@ function tvSizeRowEls() {
   const stored = tvSizeStored(display);
   const pick = _tviOther ? 'other' : tvSizePick(stored);
   const wrap = _tvMake('div', 'ui-labelled tvs-size');
-  if (_tviMark && !stored) wrap.classList.add('need', 'ask');
   const seg = _tvMake('div', 'ui-well cp-tabs');
+  if (_tviMark && !stored) { wrap.classList.add('ask'); seg.classList.add('need'); }
   for (const v of TV_INCH_SIZES.concat('other')) {
     const b = _tvWire(uiWellItem({ cls: 'cp-segtab' + (pick === v ? ' active' : ''), label: v === 'other' ? t('Other') : String(v) }), () => {
       if (v === 'other') _tviOther = true;

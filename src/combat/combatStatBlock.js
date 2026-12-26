@@ -41,7 +41,7 @@ function cbWireEditor(el, ed) {
     if (!p || !b || p[0] === '=') return;
     const parts = p.split('.');
     // Emptied, the browser leaves a <br> behind, and the dim placeholder shows only on a value with nothing in it.
-    if (!e.target.textContent && e.target.firstChild) e.target.replaceChildren();
+    if (!e.target.textContent && e.target.firstChild && !e.target.querySelector('[contenteditable="false"], .em-bk')) e.target.replaceChildren();
     // AC and HP are a number and a note on the page and one line in the record.
     if (parts[0] === 'ac' || parts[0] === 'hp') {
       const v = s => { const f = el.querySelector(`[data-p="${parts[0]}.${s}"]`); return f ? f.textContent : ''; };
@@ -50,7 +50,7 @@ function cbWireEditor(el, ed) {
       let o = b;
       for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
       // ⚠ Enter at the end of a pre-wrap value makes Chromium add one more newline to hold the new line open.
-      o[parts[parts.length - 1]] = e.target.textContent.replace(/\n$/, '');
+      o[parts[parts.length - 1]] = (e.target.dataset.em !== undefined ? emEdValue(e.target) : e.target.textContent).replace(/\n$/, '');
     }
     // An emptied Table line is no line of the DM's own, so the pills come back.
     if (p === 'quick' && !b.quick.trim()) delete b.quick;
@@ -106,4 +106,6 @@ function cbWireEditor(el, ed) {
     }
   });
   pf2EditWire(el, ed);
+  emWire(el, ed);
+  emDragWire(el, ed);
 }

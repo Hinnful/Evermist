@@ -1,41 +1,28 @@
 /* gallery.css — the Gallery pane in the dock: the find field, the grid of pictures. */
   #dock-pane-gallery { position: relative; }
-  .ga-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 8px; padding: 6px 12px 16px 14px; }
+  .ga-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--sp-l) var(--sp-m); padding: var(--sp-s) var(--sp-xl); }
   .ga-tile { min-width: 0; position: relative; }
   .ga-tile.lib-ghost { padding: 0; background: none; box-shadow: none; }
-  .ga-th { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; cursor: var(--cur-pointer); background: var(--g-field); }
+  /* A tile is the Picture tile (.ui-tile, components.css): its rings, its ⋯ shown under the pointer (.ui-pic), and on the
+     TV its status word over the picture. */
+  .ga-th { aspect-ratio: 1; }
   .ga-th img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-  .ga-th:hover { box-shadow: 0 0 0 1px var(--g-pick); }
-  /* On the TV: the room picture's green ring and a status word, a dot and "TV", on the dark plate a thing over a
-     picture keeps. */
-  .ga-tile.on .ga-th { box-shadow: 0 0 0 2px var(--live); }
-  .ga-tile.picked:not(.on) .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }
-  /* Picked to act on with others (Ctrl or Shift): the blue ring a picked Campaign card wears. */
-  .ga-tile.lib-pick:not(.on) .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }
-  .ga-tile.on .ga-th::after {
-    content: "TV"; position: absolute; left: 5px; top: 5px; height: 20px; display: flex; align-items: center; padding: 0 7px 0 17px;
-    border-radius: 4px; color: var(--g-text); font: 500 11px/1 system-ui, sans-serif;
-    background: radial-gradient(circle at 9px 50%, var(--live) 3px, transparent 3.5px), rgba(0, 0, 0, 0.65);
-  }
-  /* ⋯ sits where the trash was: the tile's top right corner, on a dark plate. */
-  .ga-th .lib-more { position: absolute; top: 5px; right: 5px; }
-  .ga-th:hover .lib-more { display: inline-flex; }
+  .ga-th > .ui-status { position: absolute; left: 5px; top: 5px; }
+  /* ⋯ sits where the trash was: the tile's top right corner. */
+  .ga-th .lib-more { position: absolute; top: 5px; right: 5px; display: inline-flex; }
   .lib-dragging .ga-th:hover .lib-more { display: none; }
   .ga-tile.lib-merge { box-shadow: none !important; background: none !important; }
-  .ga-tile.lib-merge .ga-th { box-shadow: 0 0 0 2px var(--b-icon); }
-  .ga-tile.lib-merge .ga-th::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--b-tint); }
-  .ga-list .lib-sec .ga-grid { padding-top: 4px; }
+  .ga-list .lib-sec .ga-grid { padding: var(--sp-xs) var(--sp-xl); }
   /* A picture's name is a Small plate inside the tile at its bottom left. The dock's own zoom already scales it. */
-  .ga-name, .ga-name-edit { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); font-size: 11px; }
+  .ga-name, .ga-name-edit { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); font: var(--t-meta); font-weight: var(--plate-weight); line-height: var(--plate-leading); }
   .ga-name { overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-arrow); }
   .ga-name-edit { min-width: 0; field-sizing: content; text-overflow: ellipsis; }
-  .ga-none { grid-column: 1 / -1; padding: 24px 0; text-align: center; color: var(--g-dim);
-             font: 400 12px/16px system-ui, -apple-system, sans-serif; }
+  .ga-none { grid-column: 1 / -1; }
 
   .ga-list.ga-empty { display: block; }
 
   .ga-drop { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center;
-             padding: 20px; text-align: center; pointer-events: none;
+             padding: var(--sp-xxl); text-align: center; pointer-events: none;
              background: var(--b-tint); box-shadow: inset 0 0 0 2px var(--b-icon); color: var(--b-icon);
-             font: 600 12px/1.4 system-ui, -apple-system, sans-serif; }
+             font: var(--t-strong); }
   #dock-pane-gallery.ga-dragging .ga-drop { display: flex; }

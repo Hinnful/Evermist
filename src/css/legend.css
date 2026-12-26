@@ -12,10 +12,9 @@
     pointer-events: none;
   }
   #legend-win { pointer-events: auto; }
-  .lg-body { padding: 12px 20px 16px; }
-  .lg-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+  .lg-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--sp-xxl); }
   /* A column's groups (each a Labelled) stand 16 apart. */
-  .lg-cols > div { display: flex; flex-direction: column; gap: 16px; }
+  .lg-cols > div { display: flex; flex-direction: column; gap: var(--sp-xl); }
   /* Each line is a still list row on the column's edge (.ui-row.flush.still.two): a long Russian label wraps rather than
      pushing its keys (.ui-key) out of the window. */
-  .lg-row .k { margin-left: auto; display: flex; gap: 4px; }
+  .lg-row .k { margin-left: auto; display: flex; gap: var(--sp-xs); }

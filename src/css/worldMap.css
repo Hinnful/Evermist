@@ -24,7 +24,7 @@
     transition: transform .4s cubic-bezier(.2, .8, .2, 1), opacity .3s;
   }
   .wm-th {
-    position: absolute; inset: 0; border-radius: 4px; background: var(--g-raised) center / cover;
+    position: absolute; inset: 0; border-radius: var(--rad-small); background: var(--g-raised) center / cover;
     box-shadow: 0 0 0 calc(2px * var(--wz)) #0b0b0d, 0 0 0 calc(3px * var(--wz)) var(--g-pick), 0 calc(3px * var(--wz)) calc(12px * var(--wz)) rgba(0, 0, 0, 0.55);
   }
   .wm-card:hover .wm-th { outline: calc(2px * var(--wz)) solid var(--g-text); outline-offset: calc(3px * var(--wz)); }
@@ -56,15 +56,16 @@
      in screen px; --fs and --fs-sm are set by worldMap.js and laid in world units. */
   .wm-hl {
     position: absolute; left: 0; top: 0; max-width: calc(var(--hw, 9999) * 1px); overflow: hidden;
-    display: flex; align-items: center;
+    display: flex; align-items: center; gap: calc(var(--fs, 17) * 0.36px * var(--iz));
     transform: translate(var(--hx), var(--hy)) translateY(-50%);
     --plate-k: var(--iz); font-size: calc(var(--fs, 17) * 1px * var(--iz)); cursor: var(--cur-grab);
   }
   .wm-hl.off { opacity: 0; pointer-events: none; }
   /* The name gives way (an ellipsis) before the count does. The count is plain dim text, never a badge. */
   .wm-hn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .wm-hc { flex: none; margin: -1em 0 -1em .5em; color: var(--g-dim); font-size: .72em; font-weight: 500; line-height: 1; }
-  .wm-hl.sel .wm-hc { color: var(--g-body); }
+  /* The count's type is WM_PILL.size of the plate's, the gap before it WM_PILL.gap of its own (worldMapPlan.js). */
+  .wm-hc { flex: none; color: var(--g-dim); font: 500 calc(var(--fs, 17) * 0.72px * var(--iz)) / 1 var(--t-face); }
+  .wm-hl.sel .wm-hc { color: var(--g-text); }
   .wm-hc:empty, .wm-hl.editing .wm-hc { display: none; }
   /* A place's maps as a hand of cards (worldMapFan.js), in screen px scaled by --gs (the interface zoom and the shrink). */
   .wm-fan {
@@ -73,14 +74,14 @@
   }
   #wm.scenes .wm-fan, #wm.drawing .wm-fan, #wm.moving .wm-fan, .wm-fan.editing { display: none; }
   .wm-fc {
-    position: absolute; left: var(--l); top: 4px; width: 78px; height: 54px; border-radius: 6px; background: var(--g-raised) center / cover; cursor: var(--cur-pointer);
+    position: absolute; left: var(--l); top: 4px; width: 78px; height: 54px; border-radius: var(--rad-control); background: var(--g-raised) center / cover; cursor: var(--cur-pointer);
     box-shadow: 0 0 0 2px #0b0b0d, 0 0 0 3px var(--g-pick), 0 4px 12px rgba(0, 0, 0, 0.6);
     transform: rotate(var(--r)) translateY(var(--ty)); transition: transform .2s cubic-bezier(.2, .8, .2, 1);
   }
   /* Reaches under the card, so the card lifting away from the pointer does not let it go. */
   .wm-fc::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
   .wm-fc:hover { --ty: -10px; z-index: 5; }
-  .wm-fmore { display: grid; place-items: center; background: var(--plate-bg); font: 600 16px/1 system-ui, sans-serif; color: var(--g-text); }
+  .wm-fmore { display: grid; place-items: center; background: var(--g-bg); font: var(--t-wtitle); color: var(--g-text); }
   /* The hovered map's name: the small plate, upright, under the card. */
   .wm-fcn {
     display: none; position: absolute; left: 0; top: calc(100% + 6px); max-width: calc(180px / var(--gs, 1)); overflow: hidden; text-overflow: ellipsis;
@@ -145,32 +146,31 @@
   /* An empty library: a call to action in the middle of the layer (worldMapEmpty.js). The card lets drags through to the layer
      under it; its button is the one thing to press. The bar keeps only what can act and the Notes tab is disabled. */
   #wm-empty {
-    position: absolute; z-index: 70; left: 50%; top: 46%; width: 340px; max-width: calc(100% - 48px); padding: 20px 16px; zoom: var(--ui-zoom, 1.2);
+    position: absolute; z-index: 70; left: 50%; top: 46%; width: 340px; max-width: calc(100% - 48px); zoom: var(--ui-zoom, 1.2);
     box-sizing: border-box;
     transform: translate(-50%, -50%); pointer-events: none;
-    border-radius: 8px; background: var(--g-raised); border: 1px solid var(--g-line); box-shadow: var(--pop-shadow);
+    border-radius: var(--rad-frame); background: var(--g-raised); border: 1px solid var(--g-field); box-shadow: var(--pop-shadow);
   }
   #wm-empty[hidden] { display: none; }
-  #wm-empty .wm-empty-acts { display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; margin-top: 8px; pointer-events: auto; }
-  #wm-empty .wm-empty-acts .dk-addb { margin-top: 0; }
+  #wm-empty .wm-empty-acts { display: flex; flex-wrap: nowrap; justify-content: center; gap: var(--sp-m); pointer-events: auto; }
   body.wm-empty #tb-grp-shape, body.wm-empty #wm-road, body.wm-empty #wm-marker, body.wm-empty #wm-div, body.wm-empty #wm-find { display: none !important; }
 
   /* The bar over the picked map (worldMapOpenBar.js): Open is solid blue with no glow, More is quiet. */
   #wm-bar {
-    position: absolute; z-index: 40; display: none; align-items: center; gap: 2px; padding: 3px; zoom: var(--ui-zoom, 1.2);
-    transform: translate(-50%, -100%); border-radius: 10px; background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow);
+    position: absolute; z-index: 40; display: none; align-items: center; gap: var(--sp-xxs); padding: var(--sp-xs); zoom: var(--ui-zoom, 1.2);
+    transform: translate(-50%, -100%); border-radius: var(--rad-frame); background: var(--g-bg); border: 1px solid var(--g-field); box-shadow: var(--pop-shadow);
   }
   #wm-bar.on { display: flex; }
   #wm-bar::after {
-    content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: var(--panel-bg);
-    border-right: var(--panel-border); border-bottom: var(--panel-border); transform: rotate(45deg);
+    content: ''; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; translate: -50% 0; background: var(--g-bg);
+    border-right: 1px solid var(--g-field); border-bottom: 1px solid var(--g-field); transform: rotate(45deg);
   }
 
   /* The toolbar trades its tools while the world map is up. The bar and its row keep their places:
      the row hides with visibility, as everywhere else, so the bar does not jump. */
   body:not(.world) .wm-tool { display: none !important; }
   body.world #toolbar-bottom > :not(.wm-tool):not(#btn-select):not(#tb-grp-shape) { display: none !important; }
-  body.world #toolbar-bottom { border-radius: var(--panel-radius); }
+  body.world #toolbar-bottom { border-radius: var(--rad-frame); }
   /* Select, Map, Group, Road, Marker, a divider, Find; all but Select and Find carry a word. Select is always leftmost.
      `order` sets the bar without moving the scene's buttons. */
   body.world #btn-select { order: 1; }
@@ -192,25 +192,18 @@
   /* Shift-drag on the ground draws the pick's box, and a backup dragged over the layer says where it lands. */
   #wm-marquee { position: absolute; display: none; pointer-events: none; z-index: 3; border: 1px solid var(--b-icon); background: var(--b-tint); }
   #wm-dropveil {
-    position: absolute; inset: 12px; display: none; place-items: center; pointer-events: none; z-index: 4; border-radius: 10px;
-    border: 2px dashed var(--b-icon); background: var(--b-tint); font: 600 16px system-ui, sans-serif; color: var(--g-text);
+    position: absolute; inset: 12px; display: none; place-items: center; pointer-events: none; z-index: 4; border-radius: var(--rad-frame);
+    border: 2px dashed var(--b-icon); background: var(--b-tint); font: var(--t-wtitle); color: var(--g-text);
   }
   #wm.bkdrop #wm-dropveil { display: grid; }
 
   /* Two maps: the column chips at the top, and the L or R on a scene a column holds, on the dark plate a thing over a
      picture keeps. */
-  #wm-cols { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; zoom: var(--ui-zoom, 1.2); }
+  #wm-cols { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; display: flex; gap: var(--sp-m); zoom: var(--ui-zoom, 1.2); }
   #wm-cols[hidden] { display: none; }
-  #wm-cols button {
-    display: flex; align-items: center; gap: 8px; height: 28px; max-width: 220px; padding: 0 12px; border: 0; border-radius: 6px;
-    background: #0b0b0d; color: var(--g-text); font: 500 12px/1 system-ui, -apple-system, sans-serif; cursor: var(--cur-pointer);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
-  }
-  #wm-cols button:hover { background: var(--g-bg); }
-  #wm-cols button.active, #wm-cols button.active:hover { background: var(--b-tint); color: var(--b-icon); }
-  .wm-col-side { font-weight: 600; flex: none; }
-  .wm-col-nm { color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  #wm-cols button.active .wm-col-nm { color: var(--b-icon); }
+  /* A chip is the button over a picture (.ui-btn.over, the active column .on); its map name is the button's dim part. */
+  #wm-cols > .ui-btn { max-width: 220px; }
+  #wm-cols > .ui-btn > :first-child { flex: none; }
   .wm-card[data-col]:not([data-col=""])::after, .wm-lm[data-col]:not([data-col=""])::after {
     content: attr(data-col); position: absolute; z-index: 2; box-sizing: border-box; min-width: calc(18px * var(--wz)); height: calc(18px * var(--wz)); padding: 0 calc(5px * var(--wz));
     display: flex; align-items: center; justify-content: center; border-radius: calc(4px * var(--wz));
@@ -225,7 +218,7 @@
   #wm-party { pointer-events: none; }
   .wp-here { position: absolute; width: 0; height: 0; transition: left .4s cubic-bezier(.2, .8, .2, 1), top .4s cubic-bezier(.2, .8, .2, 1); }
   .wp-fix { position: absolute; left: 0; top: 0; transform: scale(calc(1.4 * var(--iz))); }
-  .wp-shadow { position: absolute; left: -11px; top: 0; translate: 0 -50%; width: 22px; height: 8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0)); }
+  .wp-shadow { position: absolute; left: -11px; top: 0; translate: 0 -50%; width: 22px; height: 8px; border-radius: var(--rad-pill); background: radial-gradient(closest-side, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0)); }
   .wp-body {
     position: absolute; left: -18px; top: -56px; width: 36px; height: 44px; cursor: var(--cur-grab); pointer-events: auto;
     filter: drop-shadow(0 0 5px var(--b-tint-h)); animation: wpBob 2.6s ease-in-out infinite;

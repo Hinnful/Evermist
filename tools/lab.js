@@ -1,7 +1,8 @@
 'use strict';
 // lab.js — `npm start`, from this checkout. `npm start lab` runs it on a library of its own beside
 // the real one, for testing without touching the campaign; `npm start lab:reset` empties that library
-// first, for a first-time DM's view. Dev only: tools/ never ships. The single-instance lock lives in
+// first, for a first-time DM's view; `npm start catalog` opens the design system's catalog (catalog/window.js).
+// Dev only: tools/ never ships. The single-instance lock lives in
 // the data folder, so the lab runs beside the installed Evermist.
 
 const path = require('path');
@@ -18,6 +19,7 @@ function appDataDir() {
 }
 
 const args = process.argv.slice(2);
+const catalog = args.includes('catalog');
 const reset = args.includes('lab:reset') || args.includes('--reset');
 const lab = reset || args.includes('lab');
 const labDir = path.join(appDataDir(), LAB_FOLDER);
@@ -30,5 +32,5 @@ if (reset && path.basename(labDir) === LAB_FOLDER) {
 if (lab) console.log('Evermist Lab: ' + labDir);
 
 const electron = require(path.join(ROOT, 'node_modules', 'electron'));
-const child = spawn(electron, ['.'].concat(lab ? ['--user-data-dir=' + labDir] : []), { cwd: ROOT, stdio: 'inherit' });
+const child = spawn(electron, catalog ? [path.join('tools', 'catalog', 'window.js')] : ['.'].concat(lab ? ['--user-data-dir=' + labDir] : []), { cwd: ROOT, stdio: 'inherit' });
 child.on('exit', code => process.exit(code || 0));

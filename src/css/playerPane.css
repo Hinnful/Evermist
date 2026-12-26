@@ -2,7 +2,7 @@
    the screen question, the help box and TV setup (tvControl.js builds them); then the stepper and the go-live button
    other panes reuse. The minimap's place, size and glow are dock.css's. */
   #tv-clip {
-    position: absolute; inset: 0; border-radius: 10px; overflow: hidden;
+    position: absolute; inset: 0; border-radius: var(--rad-frame); overflow: hidden;
     background-color: #131417;
     background-image:
       linear-gradient(var(--g-bg) 1px, transparent 1px),
@@ -17,95 +17,81 @@
 
   #tv-ui { position: absolute; inset: 0; pointer-events: none; }
   #tv-ui .tv-ic { display: inline-flex; flex: none; }
-  .tv-row { position: absolute; z-index: 5; display: flex; gap: 4px; align-items: center; }
+  .tv-row { position: absolute; z-index: 5; display: flex; gap: var(--sp-xs); align-items: center; }
   .tv-row.tl { top: 7px; left: 7px; }
   .tv-row.tr { top: 7px; right: 7px; }
   .tv-row.bl { bottom: 7px; left: 7px; right: 7px; }
 
-  /* The picture's tools: faint at rest, full under the pointer. */
-  .tv-ov {
-    pointer-events: auto; position: relative; border: 1px solid var(--g-pick);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); opacity: 0.4; transition: opacity var(--m-hover) linear;
-  }
-  #minimap-panel:hover .tv-ov, .tv-ov.active { opacity: 1; }
-  /* The ··· button glows for a moment when TV setup has flown into it. */
-  .tv-ov.hot { opacity: 1; box-shadow: 0 0 0 2px var(--b-icon), 0 0 14px 3px var(--b-icon); }
+  /* The picture's tools: buttons over the picture, faint at rest (.ui-btn.over.faint, components.css). */
+  .tv-ov { pointer-events: auto; position: relative; }
 
   /* Off: the one button the DM needs, and the screen it will use. */
   .tv-cta { position: absolute; z-index: 5; left: 50%; top: 52%; transform: translate(-50%, -50%);
-            display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: calc(100% - 16px); }
+            display: flex; flex-direction: column; align-items: center; gap: var(--sp-s); max-width: calc(100% - 16px); }
   /* Show on TV is the large primary; narrowed (.small) it is the stock one. No TV found (.none) it stays solid blue: the
      line under it says so, and the press opens the help box. */
-  .tv-go { pointer-events: auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
-  .tv-go.small { box-shadow: none; }
+  .tv-go { pointer-events: auto; }
   .tv-sub { pointer-events: auto; max-width: 100%; }
 
   /* Live: the state and its way back in one pill. At rest it states the fact; under the pointer it
      offers Stop, and both words share one cell so the pill keeps its width. */
-  /* Live: the TV pill (components.css .ui-tvpill), its shadow over the picture. */
-  .tv-grp { pointer-events: auto; max-width: 100%; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
-  .tv-grp .lv i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
-  .tv-grp .unsent { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--b-icon); }
+  /* Live: the TV pill (components.css .ui-tvpill). */
+  .tv-grp { pointer-events: auto; max-width: 100%; }
+  .tv-grp .lv i { flex: none; width: 7px; height: 7px; border-radius: var(--rad-pill); background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite; }
+  .tv-grp .unsent { flex: none; width: 6px; height: 6px; border-radius: var(--rad-pill); background: var(--b-icon); }
   @keyframes tvPulse { 50% { opacity: 0.3; } }
 
   .tv-wait {
     pointer-events: auto; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 8px; background: rgba(14, 14, 18, 0.72); color: var(--g-text); font: 500 12px/1.3 system-ui;
+    justify-content: center; gap: var(--sp-m); background: rgba(14, 14, 18, 0.72); color: var(--g-text); font: var(--t-control);
   }
-  .tv-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--g-pick); border-top-color: var(--b-icon); animation: tvSpin .8s linear infinite; }
-  @keyframes tvSpin { to { transform: rotate(360deg); } }
-  .tv-note { pointer-events: auto; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: 7px 9px; border-radius: 6px;
-             background: var(--g-bg); color: var(--g-text); font: 400 12px/1.35 system-ui; }
+  .tv-note { pointer-events: auto; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: var(--sp-m) var(--sp-m); border-radius: var(--rad-control);
+             background: var(--g-bg); color: var(--g-text); font: var(--t-plain); }
   .tv-btn { pointer-events: auto; }
 
   /* The screen question and the help box open above the picture, in Scene control's type. */
   #tv-pop {
     position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: 236px; overflow: hidden;
-    background: var(--g-bg); border: 1px solid var(--g-line); border-radius: var(--panel-radius);
+    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
     box-shadow: var(--pop-shadow); color: var(--g-text);
   }
   #tv-pop[hidden] { display: none; }
   #tv-pop.help { width: 290px; }
-  .tv-menu { padding: 12px 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-  .tv-menu .q { font: 600 12px/1.3 system-ui, -apple-system, sans-serif; color: var(--g-text); }
-  .tv-menu .tv-rows { display: flex; flex-direction: column; gap: 4px; }
+  .tv-menu { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); }
+  .tv-menu .tv-rows { display: flex; flex-direction: column; gap: var(--sp-xs); }
   .tv-row2 { min-width: 0; }
-  .tv-help { padding: 12px; font: 400 12px/1.45 system-ui; color: var(--g-text); }
-  .tv-help .t { display: block; font: 600 14px/1.2 system-ui; margin-bottom: 7px; }
-  .tv-help .b { font-weight: 600; }
-  .tv-help .act { display: flex; gap: 6px; margin-top: 10px; }
-  .tv-lnk { margin-top: 10px; }
+  /* The title 8 over its text, the buttons and the link 12 under it. */
+  .tv-help { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-l); padding: var(--sp-l); font: var(--t-plain); color: var(--g-text); }
+  .tv-help .tv-hd { display: flex; flex-direction: column; gap: var(--sp-m); }
+  .tv-help .t { font: var(--t-section); }
+  .tv-help .b { font: var(--t-strong); }
+  .tv-help .act { display: flex; gap: var(--sp-m); }
 
   /* ===== TV SETUP (tvControl.js): an .sm-win at the question width, centred over the map ===== */
   .tvs { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; }
   .tvs-shade { position: absolute; inset: 0; background: var(--veil); }
-  .tvs .sm-wbody { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 16px; }
+  .tvs .sm-wbody { overflow-y: auto; }
   .tvs .tv-ic { display: inline-flex; flex: none; }
   .tvs .ui-btn.dd { width: 100%; }
-  .tvs .ui-btn.dd .sm-dim { font-weight: 400; }
+  .tvs .ui-btn.dd .sm-dim { font: var(--t-plain); }
   .tvs .ddw { position: relative; }
   /* Fixed, so a short window's scrolling body does not clip it; tvControl.js gives it the button's width and its place. */
   .tvs #tb-dd { position: fixed; zoom: 1; min-width: 0; }
-  /* Turn: the TV three ways, as the seat sees it. */
-  .tv-turn { display: flex; justify-content: center; gap: 8px; }
-  .tv-turn button { position: relative; flex: none; width: 102px; height: 57px; padding: 0; border: 0; border-radius: 6px; overflow: hidden;
-                    background: var(--fog-base); cursor: var(--cur-pointer); box-shadow: inset 0 0 0 1px var(--g-line); }
-  .tv-turn button:hover { box-shadow: inset 0 0 0 1px var(--g-pick); }
-  .tv-turn button.on { box-shadow: 0 0 0 2px var(--b-icon); }
-  .tv-turn.side button { width: 60px; height: 107px; }
-  .tv-turn .tvp { position: absolute; left: 50%; top: 50%; width: 102px; height: 57px; translate: -50% -50%; }
+  /* Turn: the TV three ways, as the seat sees it, each a picture tile (.ui-tile, components.css). */
+  .tv-turn { display: flex; justify-content: center; gap: var(--sp-m); }
+  .tv-turn > .ui-tile { flex: none; width: 102px; aspect-ratio: 102 / 57; }
+  .tv-turn.side > .ui-tile { width: 60px; aspect-ratio: 60 / 107; }
+  .tv-turn .tvp { position: absolute; left: 50%; top: 50%; width: 102px; height: 57px; translate: -50% -50%; background: var(--fog-base); }
   .tv-turn.side .tvp { width: 107px; height: 60px; }
   /* TV size (tvOneInch.js): the picker, Other's field under it on the right, the line saying where the size came from.
-     With no size and 1 inch pressed, the label and the picker are marked blue. */
+     With no size and 1 inch pressed, the label is blue and the picker wears the need ring (.ui-well.need). */
   .tvs-size .cp-segtab { flex: 1 0 auto; }
-  .tvs-size.need > .cp-tabs { box-shadow: 0 0 0 1.5px var(--b-icon); }
-  .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+  .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-m); }
   .tvs-field { width: 64px; text-align: right; }
-  .tvs-field.empty { box-shadow: 0 0 0 2px var(--b-icon); }
-  .tvs-note { color: var(--g-dim); font: 400 11px/1.4 system-ui, -apple-system, sans-serif; }
-  .tvs-note .kmore { display: inline-grid; place-items: center; width: 18px; height: 16px; margin: 0 1px; border-radius: 4px;
+  .tvs-note { color: var(--g-dim); font: var(--t-plain); }
+  .tvs-note .kmore { display: inline-grid; place-items: center; width: 18px; height: 16px; border-radius: var(--rad-small);
                      background: var(--g-field); color: var(--g-text); vertical-align: -3px; }
-  .tvs-note .kmore svg { width: 11px; height: 11px; }
+  .tvs-note .kmore svg { --ic: var(--icon-12); }
 
   /* Row of controls: a flexible group on the left, independent buttons trailing it.
      Buttons are centred against a taller toggle pill rather than stretched. */
@@ -117,7 +103,7 @@
 
 
   .cp-hint {
-    font: 500 11px/1.3 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+    font: var(--t-plain); font-variant-numeric: tabular-nums;
     color: var(--g-dim);
   }
 

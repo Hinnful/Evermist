@@ -1,20 +1,20 @@
 /* roomCard.css — the Notes pane's room level: the selected room's name and notes, and the module-text dropdown under the name. */
   /* Notion's way: the dock is the only box. Name and notes sit on its background, share one left
      and one right edge, and a field shows itself only on hover and while typing. */
-  .dk-room { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
+  .dk-room { display: flex; flex-direction: column; gap: var(--sp-s); flex: 1; min-height: 0; overflow-y: auto; }
   .dk-room::-webkit-scrollbar { width: 0; }
-  .dk-rhead { position: relative; display: flex; align-items: flex-start; gap: 6px; padding: 14px 10px 0 12px; }
+  .dk-rhead { position: relative; display: flex; align-items: flex-start; gap: var(--sp-m); padding: var(--sp-xl) var(--sp-l); }
   .dk-rhead .ui-btn { flex: none; }
 
   /* The name is a title field (.ui-field.title); the notes under it show their plate the same way. */
   .rp-name { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; }
   .rp-desc {
-    width: 100%; box-sizing: border-box; min-height: 120px; margin: 6px 0 0; padding: 4px 16px 12px; border: 0; border-radius: 0;
-    background: transparent; outline: none; transition: background .12s; resize: none; overflow: hidden;
-    color: var(--g-body); font: 400 13px/1.6 system-ui, -apple-system, sans-serif;
+    width: 100%; box-sizing: border-box; min-height: 120px; padding: var(--sp-xs) var(--sp-xl); border: 0; border-radius: 0;
+    background: transparent; outline: none; transition: background var(--m-hover); resize: none; overflow: hidden;
+    color: var(--g-text); font: var(--t-reading);
   }
   .rp-desc:hover, .rp-desc:focus { background: var(--g-raised); }
-  .rp-desc::placeholder { color: var(--g-dim); font-weight: 400; }
+  .rp-desc::placeholder { color: var(--g-dim); }
 
 
   /* ===== MODULE TEXT DROPDOWN (the book, inside the name field) ===== */
@@ -30,12 +30,12 @@
      the dungeon is left — and it is free here, since it is derived from the room names that are
      already on the map. */
   .rp-mt-head {
-    padding: 8px 10px 6px;
-    font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim);
-    border-bottom: 1px solid var(--g-line);
+    padding: var(--sp-s) var(--sp-l);
+    font: var(--t-meta); color: var(--g-dim);
+    border-bottom: 1px solid var(--g-field);
   }
 
-  .rp-mt-list { max-height: 190px; overflow-y: auto; padding: 4px; }
+  .rp-mt-list { max-height: 190px; overflow-y: auto; padding: var(--sp-xs); }
   .rp-mt-list::-webkit-scrollbar { width: 6px; }
   .rp-mt-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.13); border-radius: 3px; }
 
@@ -56,16 +56,12 @@
      "already used" is information, never a lock. */
   .rp-mt-opt.placed .rp-mt-name { color: var(--g-dim); }
   .rp-mt-dot {
-    flex: none; width: 5px; height: 5px; border-radius: 50%;
+    flex: none; width: 5px; height: 5px; border-radius: var(--rad-pill);
     background: var(--b-icon);
   }
 
-  .rp-mt-none {
-    padding: 8px 10px; color: var(--g-dim);
-    font: 400 11px/1.4 system-ui, -apple-system, sans-serif;
-  }
 
   /* The import panel's way in from here: the one moment a DM wants the module is the moment
      they are looking at this list. Scene control's Sources row is the other. */
-  .rp-mt-foot { border-top: 1px solid var(--g-line); padding: 4px; }
+  .rp-mt-foot { border-top: 1px solid var(--g-field); padding: var(--sp-xs); }
 

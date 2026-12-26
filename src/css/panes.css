@@ -21,7 +21,7 @@
 
   #stage-row {
     position: fixed; inset: 0;
-    display: flex;
+    display: flex; gap: var(--chasm, 0px);
     align-items: stretch;
     background: #000;
   }
@@ -70,7 +70,7 @@
     inset: 0;
     pointer-events: none;
     border: 2px solid transparent;
-    transition: border-color .12s;
+    transition: border-color var(--m-hover);
   }
   .pane-col.pane-selected::after { border-color: var(--b-icon); }
 
@@ -89,6 +89,5 @@
   .panes-dragging .pane-frame { pointer-events: none; }
   .panes-dragging { cursor: var(--cur-col); }
 
-  /* The windows' close, a plate over the map so it reads over any picture. Shown on hover. */
-  .pane-close { position: absolute; top: 8px; right: 8px; zoom: var(--ui-zoom, 1.2); opacity: 0; }
-  .pane-col:hover .pane-close { opacity: 1; }
+  /* The windows' close, a plate over the map so it reads over any picture, shown on hover (.ui-btn.over.peek). */
+  .pane-close { position: absolute; top: 8px; right: 8px; zoom: var(--ui-zoom, 1.2); }

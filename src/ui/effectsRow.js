@@ -15,7 +15,7 @@ function initEffectsRow() {
   pal.hidden = true;
   pal.className = 'ui-menu tint';
   pal.innerHTML = '<input id="mat-find" class="ui-field" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off">' +
-    '<span class="ui-well" id="mat-tabs"></span><div id="mat-grid"></div>';
+    '<div class="mt-tabs"><span class="ui-well" id="mat-tabs"></span></div><div id="mat-grid"></div>';
   document.getElementById('context-row').appendChild(pal);
   pal.querySelector('#mat-find').addEventListener('input', _renderPalette);
   pal.addEventListener('mousedown', e => e.stopPropagation());
@@ -36,7 +36,7 @@ function _buildShapeWell() {
   box.innerHTML = '<span class="fx-track ui-well tint"><button type="button" class="ui-well-item" data-fxshape="select" title="' + t('Select (V)') + '">' +
     document.getElementById('btn-select').querySelector('svg').outerHTML + '</button>' +
     '<button type="button" class="ui-well-item fx-shape"></button>' +
-    '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>';
+    '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 12) + '</button></span>';
   box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
   const shapeBtn = box.querySelector('.fx-shape');
   shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArmMaterial(); };
@@ -88,9 +88,9 @@ function refreshMaterialButton() {
   const box = document.getElementById('mat-pick');
   if (!box) return;
   const m = effectPickable(currentMaterial) ? currentMaterial : 'fire', name = effectsMaterialName(m);
-  box.className = 'tb-group ui-field pick';
+  box.className = 'ui-field pick';
   box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + name + ' - ' + t('click for every material') + '">' + effectGlyph(m) + '<span></span></button>' +
-    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button>';
+    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 12) + '</button>';
   box.querySelector('.mt-btn span').textContent = name;
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
 }
@@ -160,7 +160,7 @@ function _renderPalette() {
       const e = c.entry;
       el = uiMenuRow({ label: _fxpName(e), noI18n: true, on: !!e.material && e.material === picked, cls: 'mt-tile' + (e.material ? '' : ' off'),
         attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
-        icon: '<span class="ui-ic" style="color:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
+        icon: '<span class="ui-ic" style="--c:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
           (e.material ? effectGlyph(e.material) : e.glyph) + '</span>' });
       // While searching, an effect the other game system names differently shows that name after its own.
       if (q && e.other && _fxpName(e.other) !== _fxpName(e)) {
@@ -169,7 +169,7 @@ function _renderPalette() {
         alt.textContent = _fxpName(e.other);
         el.querySelector('.nm').append(' ', alt);
       }
-      if (e.material === 'light' && pal.dataset.nolight) { el.disabled = true; el.title = t('An effect of several pieces cannot become a light'); }
+      if (e.material === 'light' && pal.dataset.nolight) uiDisable(el, 'An effect of several pieces cannot become a light');
       else if (e.material) {
         el.onclick = () => {
           if (pal.dataset.picked) setPickedMaterial(e.material);
@@ -180,15 +180,15 @@ function _renderPalette() {
       el.style.gridColumn = String(c.col);
     } else {
       el = document.createElement('div');
-      el.className = c.kind === 'gap' ? 'mt-gap' : 'mt-head';
-      if (c.kind === 'head') el.textContent = t(FXP_TABS.find(x => x[0] === c.tab)[1]);
+      el.className = c.kind === 'gap' ? 'mt-gap' : 'ui-stitle row mt-head';
+      if (c.kind === 'head') el.append(Object.assign(document.createElement('span'), { textContent: t(FXP_TABS.find(x => x[0] === c.tab)[1]) }));
     }
     el.style.gridRow = String(c.row);
     grid.appendChild(el);
   }
   if (q && !grid.firstChild) {
     const none = document.createElement('div');
-    none.className = 'mt-none';
+    none.className = 'ui-empty mt-none';
     none.textContent = t('No material called "{q}"', { q });
     grid.appendChild(none);
   }
@@ -236,14 +236,14 @@ function refreshPresetRow() {
 function _buildSizeField(row, kind) {
   row.dataset.kind = kind;
   const hasHand = !!PRESET_HAS_HAND[kind];
-  const hand = document.getElementById('btn-' + kind).innerHTML.replace('<svg', '<svg stroke-dasharray="2.6 2.4"');
+  const hand = document.getElementById('btn-' + kind).innerHTML;
   row.innerHTML = '<span id="fx-sizes"><span class="ui-field sz-field" title="' + t(hasHand
       ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand'
       : 'Size in feet - drag the arrows, type, or scroll; one step is one grid square') + '">' +
-    '<span class="sz-scrub">' + uiIcon('scrub', 14, 1.7) + '</span>' +
+    '<span class="sz-scrub">' + uiIcon('scrub', 14) + '</span>' +
     '<span class="sz-handv">' + hand + '</span>' +
     '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="ui-unit sz-unit">ft</span>' +
-    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
+    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 12) + '</button></span></span>';
   const field = row.querySelector('.sz-field');
   const input = field.querySelector('.sz-in');
   input.onchange = () => _typeSize(input);

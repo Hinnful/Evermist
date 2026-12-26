@@ -1,6 +1,6 @@
 ---
 name: project-backlog
-description: "Open work only. 7 open items; IDs run to 380."
+description: "Open work only. 7 open items; IDs run to 382."
 metadata: 
   node_type: memory
   type: project
@@ -36,7 +36,7 @@ on it, it goes to DECISIONS.md or nowhere.
 
 ## ⚑ Where the versions are
 
-`package.json` is at **6.13.1**. Every earlier release is in `git log` and `gh release list`.
+`package.json` is at **6.16.0**. Every earlier release is in `git log` and `gh release list`.
 
 **A version is no longer a decision to release; it IS the release.** Bump `package.json` and the
 change ships once the gate is green. Docs and tooling commits bump nothing.
@@ -97,10 +97,23 @@ than 6.5.2 on the capped measurement, accepted by the DM.
 
 ---
 
-### 378. Monster edit: adding spells
-Filed 2026-12-20, from the DM, after 362. A monster's spells cannot be added in its edit mode today; editing a monster
-should let the DM give it spells, D&D and Pathfinder alike, so the Spell Book's links reach them. **Needs a board.**
-**Prep**
+### 382. Rethink the minimap's live pill
+Filed 2026-12-23, from the DM. The minimap is the DM's main way to move the TV's view, and its tools get used all session,
+but the live pill's state («Показ») is pressed once to start and then never in play, while it takes the minimap's
+bottom edge. What the pill should be during play is open. **Needs a board.**
+**Play · DM only**
+
+### 381. A Rules window, with rules read from the player's book
+Filed 2026-12-23, from the DM, split from the monster page's block editor, which shipped in 6.16.0. Rules (conditions, actions, terms,
+Pathfinder traits) get their own window with a rail button, as the Bestiary has: a list on the left, the rule's page
+on the right, made of the same blocks as a monster's page. They come from a PDF book and site links, as spells do, so
+it needs a parser of its own. What waits for it: a condition with stacks drawn as a pill with its number on the
+pill's right end (minus and plus under the number, only for conditions with a value), and rule terms in a monster's
+text that stay plain until the pointer is on them, then underline and show the rule. Open calls from the first
+board: one list with a Kind filter or groups, how a word in another form finds its rule (endings matched, a line of
+other forms, or both), how a rule says it has a value, how much of a rule the hover card shows, and whether a
+condition in the fight table shows its rule on hover. **Needs a board round and the parser's study.**
+**Prep · Play**
 
 ### 373. A Spirit damage effect
 Filed 2026-12-17, from the DM. Pathfinder-only damage effect «Дух». **Needs a live board.**

@@ -11,13 +11,13 @@ const FXP_SCRUB_PX = 14;   // pointer travel for one step while scrubbing, as in
 function initEffectPopup() {
   const el = document.getElementById('fx-pop');
   if (!el) return;
-  el.innerHTML = '<span class="tb-group ui-field pick" id="fxp-mat"><button type="button" class="ui-field-value mt-btn"><span class="ui-ic fxp-glyph"></span><span class="fxp-name"></span></button>' +
-    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 8, 2.2) + '</button></span>' +
+  el.innerHTML = '<span class="ui-field pick" id="fxp-mat"><button type="button" class="ui-field-value mt-btn"><span class="ui-ic fxp-glyph"></span><span class="fxp-name"></span></button>' +
+    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 12) + '</button></span>' +
     '<span id="fxp-size"><span class="ui-field sz-field">' +
-    '<span class="sz-scrub">' + uiIcon('scrub', 14, 1.7) + '</span>' +
+    '<span class="sz-scrub">' + uiIcon('scrub', 14) + '</span>' +
     '<input class="sz-in" spellcheck="false" autocomplete="off"><span class="ui-unit sz-unit">' + t('ft') + '</span>' +
     '<span class="sz-hand"></span>' +
-    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 8, 2.2) + '</button></span></span>';
+    '<button type="button" class="ui-tool chev sz-chev" title="' + t('The usual sizes') + '">' + uiIcon('chev', 12) + '</button></span></span>';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.querySelector('.sz-hand').textContent = t('By hand');
   el.querySelectorAll('#fxp-mat button').forEach(b => b.onclick = e => {
@@ -138,11 +138,11 @@ function refreshEffectPopup() {
   btn.title = t('Every material');
   const field = el.querySelector('.sz-field');
   field.classList.toggle('off', !p);
-  field.title = t(p ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square'
-                    : 'Drawn or reshaped by hand, so it has no size to change');
+  field.title = t('Size in feet - drag the arrows, type, or scroll; one step is one grid square');
+  uiDisable(field, !p && 'Drawn or reshaped by hand, so it has no size to change');
   const input = field.querySelector('.sz-in');
-  input.disabled = !p;
-  field.querySelector('.sz-chev').disabled = !p;
+  input.readOnly = !p;
+  input.tabIndex = p ? 0 : -1;
   if (p && document.activeElement !== input) input.value = String(Number(p.s));
   el.style.display = 'flex';
   const box = el.getBoundingClientRect(), mg = 8;

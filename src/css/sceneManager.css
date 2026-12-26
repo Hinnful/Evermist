@@ -39,24 +39,20 @@
     zoom: var(--ui-zoom, 1.2);
     display: flex; flex-direction: column; position: relative;
     max-height: calc(100vh / var(--ui-zoom, 1.2) - 90px); max-width: calc(100vw / var(--ui-zoom, 1.2) - 32px);
-    background: var(--g-bg); border: 1px solid var(--g-line); border-radius: 10px;
+    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
     box-shadow: var(--win-shadow);
-    color: var(--g-text); font: 400 12px/1.45 system-ui, -apple-system, sans-serif;
+    color: var(--g-text); font: var(--t-plain);
   }
   .sm-win.w-s { width: 360px; }
   .sm-win.w-m { width: 480px; }
   .sm-win.w-l { width: 720px; }
-  /* The header is the window header (.ui-whead) and its title .ui-wtitle; the count beside it is trimmed as the title is,
-     so the close centres on both. */
-  /* ⚠ The same size and line-height as the title: centring aligns line boxes, not baselines. */
-  .sm-wcount {
-    font: 400 16px/16px system-ui, -apple-system, sans-serif; color: var(--g-dim); text-box: trim-both cap alphabetic;
-    font-variant-numeric: tabular-nums;
-  }
+  /* The header is the window header (.ui-whead) and its title .ui-wtitle; the count sits inside the title, so the two
+     share its baseline and the close centres on the title's capitals. */
+  .sm-wcount { padding: 0 var(--sp-s); font: var(--t-meta); color: var(--g-dim); font-variant-numeric: tabular-nums; }
+  .sm-wcount:empty { display: none; }
   .sm-sp { flex: 1; }
-  .sm-wbody { padding: 12px 16px; overflow: auto; min-height: 0; }
+  .sm-wbody { overflow: auto; }
   /* A list row (.ui-row) whose words line up with the window's padding; .still where clicking it does nothing. */
-  .sm-row { margin: 0 -8px; }
   /* One scroll bar for every window: thin, no arrows. */
   .sm-win ::-webkit-scrollbar { width: 8px; height: 8px; }
   .sm-win ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
@@ -69,14 +65,10 @@
   /* Selection, Gmail's way: the header never changes. The list's own toolbar carries the
      all/none tick; a selection writes its count there and puts its actions beside it. Nothing
      turns blue but the ticks. */
-  .sm-ltb {
-    flex: none; height: 44px; display: flex; align-items: center; gap: 8px;
-    padding: 0 16px; border-bottom: 1px solid var(--g-line);
-  }
   .sm-ltb > .sm-tick { margin-right: 4px; }
   .sm-ltb .cnt { color: var(--g-dim); }
   .sm-ltb > span:not(.sm-tick), .mu-pick > span:not(.sm-tick) { text-box: trim-both cap alphabetic; }
-  .sm-ltb .cnt.on { color: var(--g-text); font-weight: 600; margin-right: 4px; }
+  .sm-ltb .cnt.on { color: var(--g-text); font: var(--t-strong); }
   .sm-ltb .end { margin-left: auto; color: var(--g-dim); white-space: nowrap; }
 
   /* The one menu skin: 200 wide, 28 rows, a check column only in a menu with a ticked row, the key on the right, Delete last and red under the
@@ -91,7 +83,7 @@
   .sm-toasts {
     position: fixed; left: 50%; bottom: calc(26px + 97px * var(--ui-zoom, 1.2)); z-index: 10050;
     transform: translateX(-50%);
-    display: flex; flex-direction: column-reverse; align-items: center; gap: 8px;
+    display: flex; flex-direction: column-reverse; align-items: center; gap: var(--sp-m);
     pointer-events: none;
   }
   /* Each is a toast (.ui-toast), at the UI's zoom; a long message wraps instead of cutting off. */
@@ -101,6 +93,5 @@
   #key-hint { display: none; }
   #key-hint.on { display: flex; }
 
-  .sm-msep { border: 0; height: 1px; flex: none; background: var(--g-line); margin: 4px -4px; }
 
   body.player-mode #sm-toasts { display: none !important; }

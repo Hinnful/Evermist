@@ -8,7 +8,7 @@
 const DOCK_PANE_KEY = 'evermist.dockPane';
 const DOCK_WIDTH_KEY = 'evermist.dockWidth';
 const DOCK_PANES = ['scene', 'music', 'sounds', 'gallery', 'settings'];
-const DOCK_MIN_W = 230, DOCK_MAX_W = 420;   // the pane, in the dock's pre-zoom px
+const DOCK_MIN_W = 238, DOCK_MAX_W = 420;   // the pane, in the dock's pre-zoom px
 const DOCK_TOOLBAR_GAP = 16;                // screen px kept clear either side of the toolbar
 
 let _dockPane = null;        // the open pane, or null with the rail alone
@@ -103,7 +103,7 @@ function dockRefreshRail() {
   if (!dock) return;
   const notes = document.getElementById('dock-tab-notes');
   if (notes) {
-    notes.disabled = _dockCalibrating;
+    uiDisable(notes, _dockCalibrating && 'Finish fitting the grid first');
     notes.classList.toggle('win', nwIsOpen());
   }
   dock.querySelectorAll('[data-dock-pane]').forEach(b => b.classList.toggle('active', b.dataset.dockPane === _dockPane));
@@ -112,9 +112,9 @@ function dockRefreshRail() {
   const fight = document.getElementById('btn-combat');
   if (fight) fight.classList.toggle('win', _dockWindowOpen('combat'));
   const bestiary = document.getElementById('btn-bestiary');
-  if (bestiary) { bestiary.disabled = _dockCalibrating; bestiary.classList.toggle('win', _dockWindowOpen('bestiary')); }
+  if (bestiary) { uiDisable(bestiary, _dockCalibrating && 'Finish fitting the grid first'); bestiary.classList.toggle('win', _dockWindowOpen('bestiary')); }
   const spells = document.getElementById('btn-spells');
-  if (spells) { spells.disabled = _dockCalibrating; spells.classList.toggle('win', _dockWindowOpen('spells')); }
+  if (spells) { uiDisable(spells, _dockCalibrating && 'Finish fitting the grid first'); spells.classList.toggle('win', _dockWindowOpen('spells')); }
 }
 
 // ─── Pop-outs ─────────────────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ let _dockBeforeWorld = null;
 
 function dockHoldForWorld(on) {
   const tab = document.getElementById('dock-tab-scene');
-  if (tab) tab.disabled = on;
+  uiDisable(tab, on && 'Close the Campaign to change the map\'s settings');
   if (on) {
     _dockBeforeWorld = _dockPane === 'scene' ? 'scene' : null;
     if (_dockBeforeWorld) dockOpen(null, true);

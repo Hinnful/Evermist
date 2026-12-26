@@ -19,9 +19,10 @@ function _cbSumHtml(v) { return v === null ? '' : uiIcon('equals') + '<span>' + 
 function _cbCondChips(r) {
   if (!r.conds.length) return '';
   const pf2 = gameSystemOfOpenFight() === GS_PF2, name = c => pf2 ? pf2CondText(c, r.condVals || {}, t) : t(c);
-  const all = _cbEsc(r.conds.map(name).join(', '));
-  return `<span class="ui-thing warn clip cb-chip" data-cond title="${all}"${pf2 ? ' data-no-i18n' : ''}>${_cbEsc(pf2 ? name(r.conds[0]) : r.conds[0])}</span>${
-    r.conds.length > 1 ? `<span class="ui-thing clip cb-chip more" data-cond title="${all}" data-no-i18n>+${r.conds.length - 1}</span>` : ''}`;
+  const all = r.conds.map(name).join(', ');
+  return uiThingHtml({ kind: 'warn', clip: true, cls: 'cb-chip', title: all, inner: _cbEsc(pf2 ? name(r.conds[0]) : r.conds[0]),
+    attrs: { 'data-cond': true, 'data-no-i18n': pf2 } }) + (r.conds.length > 1
+    ? uiThingHtml({ clip: true, cls: 'cb-chip more', title: all, inner: '+' + (r.conds.length - 1), attrs: { 'data-cond': true, 'data-no-i18n': true } }) : '');
 }
 
 function _cbHpClass(r, hp) { return combatIsDown(r) ? 'dead' : hp.bloodied ? 'low' : ''; }
@@ -36,10 +37,10 @@ function _cbAtkCell(sb, view) {
 // A hazard's hardness (pf2Hazard.js) as a shield at the Name cell's right edge; the add-condition square stands left of
 // it inside its box, so the two never meet. Hardness is shown, never subtracted.
 function _cbAddCond(sb) {
-  const add = `<button class="ui-thing add cb-addcond" data-b="cond" title="Add condition">${uiIcon('plus', 12, 2)}</button>`;
+  const add = uiThingHtml({ tag: 'button', kind: 'add', peek: true, cls: 'cb-addcond', title: 'Add condition', icon: uiIcon('plus', 12), attrs: { 'data-b': 'cond' } });
   const n = sb && sb.kind === 'hazard' && combatFirstNum(sb.hardness);
-  return n ? `<span class="cb-hard">${add}<span class="ui-thing cb-chip cb-shield" title="${_cbEsc(t('Hardness {n}: each hit loses {n} damage', { n }))}" data-no-i18n>${
-    uiIcon('shield', 12, 2)}<span>${n}</span></span></span>` : add;
+  return n ? `<span class="cb-hard">${add}${uiThingHtml({ cls: 'cb-chip cb-shield', title: t('Hardness {n}: each hit loses {n} damage', { n }),
+    icon: uiIcon('shield', 12), label: String(n), attrs: { 'data-no-i18n': true } })}</span>` : add;
 }
 
 function _cbRowHtml(r, shown, ex) {
@@ -49,10 +50,10 @@ function _cbRowHtml(r, shown, ex) {
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
   return `<div class="${cls}" data-id="${r.id}">
-      <div class="ui-cell field raised cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
-      <div class="ui-cell field cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}</div>
-      <div class="ui-cell field cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
-      <div class="ui-cell field cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.adj && !r.acOwn ? ac : r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
+      <div class="ui-cell field raised ruled cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
+      <div class="ui-cell field things ruled cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}</div>
+      <div class="ui-cell field ruled cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
+      <div class="ui-cell field ruled cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.adj && !r.acOwn ? ac : r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
       <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb, view)}</div>
     </div>`;
 }
@@ -68,8 +69,8 @@ function _cbDraw(list) {
   if (combatReviveRows(cbState.rows)) cbSaveSoon();
   const shown = bcRowId(), ex = cbState.rows.filter(r => r.side !== 'ally' && !String(r.hp || '').trim() && combatFirstNum(cbRowBlock(r).hp)).slice(0, 2);   // the HP line's sample
   const { live, gone } = combatRenderOrder(cbState.rows);
-  list.innerHTML = (cbState.rows.length ? '' : '<div class="cb-empty">No creatures yet.</div>') + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
-    (gone.length ? uiRowHtml({ head: true, edge: true, cls: 'cb-fold' + (_cbFoldOpen ? ' fold-open' : ''), attrs: { 'data-fold': true },
+  list.innerHTML = (cbState.rows.length ? '' : '<div class="ui-empty lined cb-empty">No creatures yet.</div>') + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
+    (gone.length ? uiRowHtml({ head: true, edge: true, cls: 'cb-fold lined' + (_cbFoldOpen ? ' fold-open' : ''), attrs: { 'data-fold': true },
       html: `<span class="sm-chev"></span><span class="nm">${t('Defeated')}</span><span class="mt" data-no-i18n>${gone.length}</span>` }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
@@ -126,11 +127,11 @@ function cbHpFocus(input) {
 function cbHpWiden(input) {
   const cell = input.closest('.cb-cell.hp'), row = cell.closest('.cb-row');
   cell.classList.remove('wide');
-  cell.style.marginRight = '';
+  cell.style.removeProperty('--cb-over');
   if (input.scrollWidth <= input.clientWidth) return;
   const z = cbZoom(), over = ['.ac', '.atk'].reduce((w, c) => w + row.querySelector('.cb-cell' + c).getBoundingClientRect().width / z, 0);
   cell.classList.add('wide');
-  cell.style.marginRight = -over + 'px';
+  cell.style.setProperty('--cb-over', over + 'px');
 }
 
 // ── Clicks: a chip or the add-condition +, the Defeated line, the Attacks cell, right-click ──
@@ -215,8 +216,8 @@ function _cbPf2CondMenu(r, rect, owner) {
   const find = m.querySelector('input'), list = m.querySelector('.cb-pflist');
   const row = c => {
     const on = r.conds.includes(c), v = on && pf2IsValued(c) ? pf2CondValue((r.condVals || {})[c]) || 1 : null;
-    return `<div class="ui-menu-row cb-pfrow" data-c="${_cbEsc(c)}"><span class="box${on ? ' on' : ''}"></span><span class="nm lb">${_cbEsc(name(c))}</span>${
-      v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : ''}</div>`;
+    return uiMenuRowHtml({ tag: 'div', check: false, cls: 'cb-pfrow', icon: `<span class="box${on ? ' on' : ''}"></span>`, label: name(c), attrs: { 'data-c': c },
+      end: v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : '' });
   };
   const group = (title, conds) => `<div class="ui-labelled cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div><div>${byName(conds).map(row).join('')}</div></div>`;
   // A row stays only while its name holds what is typed; a group with none left goes, and the line with it.
@@ -230,7 +231,7 @@ function _cbPf2CondMenu(r, rect, owner) {
   const other = () => r.conds.filter(c => !PF2_COND_VALUED.includes(c) && !PF2_COND_PLAIN.includes(c));
   const draw = () => {
     const rest = other();
-    list.innerHTML = group('With a value', PF2_COND_VALUED) + '<hr>' + group('Without a value', PF2_COND_PLAIN) + (rest.length ? '<hr>' + group('Other', rest) : '');
+    list.innerHTML = group('With a value', PF2_COND_VALUED) + '<hr class="ui-sep">' + group('Without a value', PF2_COND_PLAIN) + (rest.length ? '<hr class="ui-sep">' + group('Other', rest) : '');
     filter();
   };
   draw();

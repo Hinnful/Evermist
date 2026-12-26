@@ -5,7 +5,7 @@ What the DM found after an audit said the interface was done, and what catches i
 
 The sweeps first named here (`design-sweep`, `lib.hoverSweep`, `lib.shiftSweep`, `lib.surfaceSweep` and the
 inventory) were deleted when the components took over the look. What exists now: `board-check` runs
-`lib.alignSweep` and `lib.inkSweep` over the components page (`tools/specimen.html`) and over mockup boards; every
+`lib.alignSweep` and `lib.inkSweep` over the catalog (`tools/catalog.html`) and over mockup boards; every
 rig run carries `tools/rig/look.js`, whose `LOOK:` lines name cut text, a surface at the window's edge, a covered
 control and a `<button>` or `<input>` with no component, only on screens that run opens, and never fail it.
 
@@ -49,4 +49,4 @@ clip check that caught those left with `lib.surfaceSweep`; `look.js`'s cut-text 
 
 | Finding | Should have caught it | Now caught by |
 |---|---|---|
-| Small texts 3.6px below the buttons in a head with a big title; the crumbs' › 2px low; 13 more rows | An alignment check measuring what the eye sees | `lib.alignSweep` (every item on the row's centre line: capitals, ink, box), run by `board-check` on the components page and mockup boards only; app windows are no longer swept |
+| Small texts 3.6px below the buttons in a head with a big title; the crumbs' › 2px low; 13 more rows | An alignment check measuring what the eye sees | `lib.alignSweep` (every item on the row's centre line: capitals, ink, box), run by `board-check` on the catalog and mockup boards only; app windows are no longer swept |

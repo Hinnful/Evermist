@@ -757,13 +757,15 @@ function wav(seconds, tone) {
 
 // design-system.md, Proximity: a gap inside a callout is smaller than the space around it, both on ink. Each
 // `.ui-toast.callout` on screen is shot at 4x and its ink rows grouped into blocks (ink.inkBlocks); a gap between two
-// blocks as large as the ink's inset from the surface's top or bottom is a fault.
-async function calloutSweep(session) {
+// blocks as large as the ink's inset from the surface's top or bottom is a fault. `band` (board-check's slice of a tall
+// page) keeps the ones whose top lies in it, whole on screen.
+const inBand = (band) => (band ? `.filter((b) => b.y >= ${band.lo} && b.y < ${band.hi === Infinity ? 'Infinity' : band.hi} && b.y + b.height <= innerHeight)` : '');
+async function calloutSweep(session, band) {
   const dpr = await session.evaluate('devicePixelRatio'), scale = 4 / dpr, faults = [];
   const boxes = await session.evaluate(`[...document.querySelectorAll('.ui-toast.callout')].map((e, i) => {
     const r = e.getBoundingClientRect();
     return { i, x: r.left, y: r.top, width: r.width, height: r.height, name: (e.querySelector('b') || e).textContent.trim().slice(0, 40) };
-  }).filter((b) => b.width > 0 && b.height > 0)`);
+  }).filter((b) => b.width > 0 && b.height > 0)${inBand(band)}`);
   for (const b of boxes) {
     const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false,
       clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale } }, 60000);
@@ -781,4 +783,29 @@ async function calloutSweep(session) {
   return { measured: boxes.length, faults };
 }
 
-module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, headingSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };
+// "Proximity" for a list under a block (.ui-list): read on ink from the block's content edge, the list's first words
+// stand nearer the block than its own first two lines of words stand apart, or the list reads as cut off from it.
+async function listSweep(session, band) {
+  const dpr = await session.evaluate('devicePixelRatio'), scale = 4 / dpr, faults = [];
+  const boxes = await session.evaluate(`[...document.querySelectorAll('.ui-list')].map((e, i) => {
+    const above = e.previousElementSibling, r = e.getBoundingClientRect();
+    if (!above || !r.width || !r.height) return null;
+    // From the block's content edge: its own padding is the space the list overhangs.
+    const a = above.getBoundingClientRect(), y = a.bottom - parseFloat(getComputedStyle(above).paddingBottom);
+    return { i, x: r.left, y, width: r.width, height: Math.min(r.bottom - y, 120) };
+  }).filter(Boolean)${inBand(band)}`);
+  for (const b of boxes) {
+    const shot = await session.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false,
+      clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale } }, 60000);
+    const got = ink.inkBlocks(ink.decodePng(Buffer.from(shot.data, 'base64')), scale * dpr, 16);
+    if (got.blocks.length < 3) { faults.push('list ' + b.i + ': fewer than three lines of words under its block, so its gap was not read'); continue; }
+    const above = got.blocks[0][0], between = got.blocks[1][0] - got.blocks[0][1];
+    if (above >= between) {
+      faults.push('list ' + b.i + ': its first words stand ' + above.toFixed(1) + 'px under the block above, not nearer than its lines stand apart (' +
+        between.toFixed(1) + 'px): the list overhangs that space (.ui-list, components.css)');
+    }
+  }
+  return { measured: boxes.length, faults };
+}
+
+module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, listSweep, headingSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };

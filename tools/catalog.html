@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Каталог дизайн-системы</title>
+<!-- The design system's catalog: every component of .claude/rules/design-system.md by task, each with an example from
+     the app, and every value in its role table, drawn by the app's components on its own stylesheets in index.html's
+     order, with how many places use each (tools/catalog/). Outside the build; `npm start catalog` opens it.
+     `node tools/board-check.js "tools/catalog.html?all"` holds every view to "Alignment", "States" and "Contrast". -->
+<link rel="stylesheet" href="../src/css/base.css">
+<link rel="stylesheet" href="../src/css/components.css">
+<link rel="stylesheet" href="../src/css/controlPanel.css">
+<link rel="stylesheet" href="../src/css/toolbar.css">
+<link rel="stylesheet" href="../src/css/roomCard.css">
+<link rel="stylesheet" href="../src/css/playerPane.css">
+<link rel="stylesheet" href="../src/css/legend.css">
+<link rel="stylesheet" href="../src/css/sceneManager.css">
+<link rel="stylesheet" href="../src/css/about.css">
+<link rel="stylesheet" href="../src/css/music.css">
+<link rel="stylesheet" href="../src/css/gallery.css">
+<link rel="stylesheet" href="../src/css/panes.css">
+<link rel="stylesheet" href="../src/css/combat.css">
+<link rel="stylesheet" href="../src/css/dock.css">
+<link rel="stylesheet" href="../src/css/notesWindow.css">
+<link rel="stylesheet" href="../src/css/worldMap.css">
+<link rel="stylesheet" href="../src/css/search.css">
+<link rel="stylesheet" href="../src/css/hints.css">
+<link rel="stylesheet" href="../src/css/overlays.css">
+<link rel="stylesheet" href="catalog/catalog.css">
+<script src="../src/ui/icons.js" defer></script>
+<script src="../src/ui/components.js" defer></script>
+<script src="../src/ui/motionPlan.js" defer></script>
+<script src="../src/ui/motion.js" defer></script>
+<script src="catalog/names.js" defer></script>
+<script src="catalog/usage.js" defer></script>
+<script src="catalog/draw.js" defer></script>
+<script src="catalog/examples.js" defer></script>
+<script src="catalog/views.js" defer></script>
+<script src="catalog/edits.js" defer></script>
+<script src="catalog/catalog.js" defer></script>
+</head>
+<body>
+<div class="cat">
+  <nav class="cat-ix" aria-label="Разделы">
+    <h1 class="ui-wtitle cat-title">Каталог</h1>
+    <label class="ui-field cat-find"><i data-icon="search"></i><input id="cat-find" placeholder="Найти по имени"></label>
+    <div id="cat-ix-rows"></div>
+  </nav>
+  <main id="cat-main"></main>
+</div>
+</body>
+</html>

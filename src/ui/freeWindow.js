@@ -29,8 +29,6 @@ function fwBack(el) {
   _fwOrder.forEach((w, i) => { w.style.zIndex = String(160 - 5 * (_fwOrder.length - 1 - i)); });
 }
 
-const FW_SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-
 // One free window: `opts` is { p, key, rail (the rail button's id), setOpen(on), saveAside(size), wideAt() }.
 class FreeWindow {
   constructor(opts) {
@@ -128,8 +126,8 @@ class FreeWindow {
   // ─── History ───────────────────────────────────────────────────────────────
 
   buttons() {
-    this.$('back').disabled = this.s.hi <= 0;
-    this.$('fwd').disabled = this.s.hi >= this.s.hist.length - 1;
+    uiDisable(this.$('back'), this.s.hi <= 0 && 'Nothing to go back to');
+    uiDisable(this.$('fwd'), this.s.hi >= this.s.hist.length - 1 && 'Nothing to go forward to');
   }
 
   record(key) {
@@ -164,7 +162,7 @@ class FreeWindow {
     const box = this.$('crumbs');
     box.textContent = '';
     names.forEach((n, i) => {
-      if (i) { const s = document.createElement('span'); s.className = 'nw-sep'; s.innerHTML = uiIcon('chev', 12, 2); box.appendChild(s); }
+      if (i) { const s = document.createElement('span'); s.className = 'nw-sep'; s.innerHTML = uiIcon('chev', 12); box.appendChild(s); }
       const c = document.createElement('span');
       c.className = 'nw-crumb' + (i === names.length - 1 ? ' last' : '');
       c.textContent = c.title = n;
@@ -190,8 +188,8 @@ class FreeWindow {
     list.style.width = paged && mode !== 'narrow' ? this.listWidth(mode) + 'px' : '';
     const btn = $('list-btn'), shown = mode !== 'narrow';
     btn.classList.toggle('on', shown);
-    btn.disabled = !paged;
     btn.title = t(shown ? 'Hide the list' : 'Show the list');
+    uiDisable(btn, !paged && 'Open a page to hide the list');
     $('fold').classList.toggle('on', filtered);
     // Medium turns the picked rows' actions into lone icons, with no plate at rest.
     for (const b of w.querySelectorAll('.bs-acts .ui-btn')) {
@@ -245,12 +243,12 @@ class FreeWindow {
   // The shell's markup around the parts the window's module puts in its slots.
   html(tools, top, list, page) {
     const p = this.o.p;
-    return `<div class="ui-whead tools bsw-head" id="${p}-head">
-      <button class="ui-btn icon" id="${p}-list-btn">${FW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
-      <button class="ui-btn icon" id="${p}-back" title="Back (Alt+Left)" disabled>${FW_SVG('<path d="M15 6l-6 6 6 6"/>')}</button>
-      <button class="ui-btn icon" id="${p}-fwd" title="Forward (Alt+Right)" disabled>${FW_SVG('<path d="M9 6l6 6-6 6"/>')}</button>
+    return `<div class="ui-whead bsw-head" id="${p}-head">
+      <button class="ui-btn icon" id="${p}-list-btn">${uiIcon('sidebar')}</button>
+      ${uiButtonHtml({ kind: 'icon', icon: 'back', title: 'Back (Alt+Left)', disabled: 'Nothing to go back to', attrs: { id: p + '-back' } })}
+      ${uiButtonHtml({ kind: 'icon', icon: 'next', title: 'Forward (Alt+Right)', disabled: 'Nothing to go forward to', attrs: { id: p + '-fwd' } })}
       <div class="nw-crumbs" id="${p}-crumbs"></div>${tools}
-      <button class="ui-btn icon" data-a="close" title="Close (Esc)">${FW_SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button>
+      <button class="ui-btn icon" data-a="close" title="Close (Esc)">${uiIcon('x')}</button>
     </div>${top}
     <div class="bsw-body"><div class="bsw-list" id="${p}-list">${list}<div class="bsw-edge" id="${p}-edge" title="Drag to resize"></div></div>${page}</div>`;
   }

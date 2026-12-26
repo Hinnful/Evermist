@@ -111,7 +111,7 @@ function applyStageSplit() {
   const row = document.getElementById('stage-row');
   if (!row) return;
   const gap = chasmWidthPx();
-  row.style.gap = gap + 'px';
+  row.style.setProperty('--chasm', gap + 'px');
   const cols = row.querySelectorAll('.stage-col');
   if (cols[0]) cols[0].style.flex = _stageSplit + ' 1 0';
   if (cols[1]) cols[1].style.flex = (1 - _stageSplit) + ' 1 0';

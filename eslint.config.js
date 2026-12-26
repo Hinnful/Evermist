@@ -52,6 +52,12 @@ function shared() {
   return out;
 }
 
+function catalogShared() {
+  const out = {};
+  for (const file of walk(path.join(ROOT, 'tools', 'catalog')).filter((f) => !/(window|preload)\.js$/.test(f))) namesIn(fs.readFileSync(file, 'utf8'), out);
+  return out;
+}
+
 const rules = {
   'no-undef': 'error',
   'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
@@ -86,6 +92,13 @@ module.exports = [
   {
     files: ['tools/**/*.js', 'test/**/*.js', '.claude/**/*.js', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { ...globals.node } },
+    rules,
+  },
+  // The catalog's page scripts share one scope with each other and with the app's scripts it loads.
+  {
+    files: ['tools/catalog/*.js'],
+    ignores: ['tools/catalog/window.js', 'tools/catalog/preload.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, ...shared(), ...catalogShared(), module: 'readonly' } },
     rules,
   },
 ];

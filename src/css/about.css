@@ -3,27 +3,27 @@
   /* ===== HELP'S FOOTER (.ui-wfoot) =====
      The mark and "Evermist <version> · repo" on the left, the update line when it has something to say, Licences and
      What's new on the right. */
-  #legend-win .lg-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #legend-win .lg-brand { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
   #legend-win .about-mark { width: 24px; height: 24px; flex: none; }
   #legend-win .lg-meta {
-    color: var(--g-dim); font: 400 11px/16px system-ui, -apple-system, sans-serif; white-space: nowrap;
+    color: var(--g-dim); font: var(--t-meta); white-space: nowrap;
     text-box: trim-both cap alphabetic;
   }
   /* Hidden until main reports a download or a ready install (updater.js). */
   #legend-win .about-update {
-    display: flex; align-items: center; gap: 8px; min-width: 0;
-    color: var(--g-dim); font: 400 11px/16px system-ui, -apple-system, sans-serif; white-space: nowrap;
+    display: flex; align-items: center; gap: var(--sp-m); min-width: 0;
+    color: var(--g-dim); font: var(--t-meta); white-space: nowrap;
   }
   #legend-win .about-update > span { text-box: trim-both cap alphabetic; }
 
   /* ===== LICENCES: a popover over its button, above Help ===== */
   .lic-pop { position: fixed; z-index: 310; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
   .lic-pop[hidden] { display: none; }
-  .lic-list { padding: 4px 6px 8px; }
+  .lic-list { padding: var(--sp-m) var(--sp-s); }
   /* The SRD row: its name over the credit CC-BY 4.0 asks for, word for word. */
-  .lic-two { display: flex; flex-direction: column; gap: 8px; }
+  .lic-two { display: flex; flex-direction: column; gap: var(--sp-m); }
   .lic-two > span { text-box: trim-both cap alphabetic; }
-  .lic-credit { color: var(--g-dim); font-size: 11px; font-weight: 400; line-height: 16px; }
+  .lic-credit { color: var(--g-dim); font: var(--t-meta); }
 
   /* ===== WHAT'S NEW (changelog.js): the .sm-win shell at the list width =====
      One step above the legend it opens from. */
@@ -41,23 +41,22 @@
     pointer-events: none;
   }
   #cl-modal { z-index: 1; pointer-events: all; outline: none; }
-  #cl-body { flex: 1; padding: 8px; }
+  #cl-body { flex: 1; padding: var(--sp-m); }
   /* Each release is a list row (.ui-row): version, note, the installed mark, the date, a chevron. */
   .cl-row { width: 100%; }
-  .cl-row .v { flex: none; width: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .cl-row .n { color: var(--g-body); }
+  .cl-row .v { flex: none; width: 44px; font: var(--t-strong); font-variant-numeric: tabular-nums; }
   .cl-row .d { flex: none; color: var(--g-dim); }
-  .cl-row .sm-chev { transform: rotate(-90deg); transition: transform .12s; }
-  .cl-open { background: var(--g-field); border-radius: 6px; }
-  .cl-open .cl-row .n { color: var(--g-text); }
+  .cl-row .sm-chev { transform: rotate(-90deg); transition: transform var(--m-hover); }
+  .cl-open { background: var(--g-field); border-radius: var(--rad-control); }
   .cl-open .sm-chev { transform: none; }
-  .cl-body { padding: 0 10px 12px 62px; color: var(--g-body); }
-  .cl-body ul { margin: 0 0 10px; padding-left: 14px; }
-  .cl-body li { margin: 2px 0; }
+  /* A release's text stands under its note, past the version's column. */
+  /* Its parts (the points, the notes, a major's sections, View on GitHub) stand 12 apart, the points 2. */
+  .cl-body { display: grid; grid-template-columns: 50px minmax(0, 1fr); row-gap: var(--sp-l); padding: var(--sp-l); color: var(--g-text); }
+  .cl-body > * { grid-column: 2; }
+  .cl-body > div { display: flex; flex-direction: column; gap: var(--sp-l); }
+  .cl-body ul { display: flex; flex-direction: column; gap: var(--sp-xxs); padding: 0 var(--sp-xl); }
   /* The release note as it was written, line breaks included. */
-  .cl-text { margin-bottom: 10px; white-space: pre-wrap; }
-  /* A section of a major's note. */
-  .cl-sub { margin: 16px 0 12px; }
+  .cl-text { white-space: pre-wrap; }
   /* Settings' English / Русский pick: the app's pick-one pill. */
-  #dock .about-lang { display: flex; flex-direction: column; gap: 6px; }
-  #dock .about-lang-note { font: 400 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
+  #dock .about-lang { display: flex; flex-direction: column; gap: var(--sp-s); }
+  #dock .about-lang-note { font: var(--t-meta); color: var(--g-dim); }

@@ -11,17 +11,6 @@ const TV_SCREEN_KEY = 'evermist.tvScreen';   // the screen the DM picked last, f
 const TV_WAIT_MS    = 15000;                 // how long a switch to a second screen is waited for
 const TV_NOTE_MS    = 4000;
 
-const TV_ICON = {
-  tv:   '<svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><rect x="1.6" y="2.5" width="10.8" height="7.4" rx="1.2"/><line x1="7" y1="9.9" x2="7" y2="11.5"/><line x1="4.6" y1="11.5" x2="9.4" y2="11.5"/></svg>',
-  sync: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 7a4.8 4.8 0 0 1 8.1-3.5L11.8 5"/><polyline points="11.8,1.6 11.8,5 8.4,5"/><path d="M11.8 7a4.8 4.8 0 0 1-8.1 3.5L2.2 9"/><polyline points="2.2,12.4 2.2,9 5.6,9"/></svg>',
-  inch: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><rect x="1.3" y="4.3" width="11.4" height="5.4" rx="1"/><line x1="3.8" y1="4.3" x2="3.8" y2="6.4"/><line x1="6.1" y1="4.3" x2="6.1" y2="7.4"/><line x1="8.4" y1="4.3" x2="8.4" y2="6.4"/><line x1="10.6" y1="4.3" x2="10.6" y2="7.4"/></svg>',
-  more: '<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><circle cx="3" cy="7" r="1.15"/><circle cx="7" cy="7" r="1.15"/><circle cx="11" cy="7" r="1.15"/></svg>',
-  send: '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><polygon points="3.5,2.3 11.8,7 3.5,11.7"/></svg>',
-  stop: '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1.4"/></svg>',
-  fs:   '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5V2h3M9 2h3v3M12 9v3H9M5 12H2V9"/></svg>',
-  exit: '<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2v3H2M12 5H9V2M9 12V9h3M2 9h3v3"/></svg>',
-};
-
 let _tvInited = false;
 let _tvSetupPress = false, _tvSetupStale = false;   // a press in TV setup holds its rebuild past the click, or the click is lost
 let _tvDisplays = [];        // every screen, as main reports them
@@ -39,8 +28,8 @@ let _tvKey = '';
 let _tvSetup = false;        // TV setup is open
 let _tvSetupSeen = false;    // it has opened once this launch; in memory, never saved
 let _tvSetupDd = false;      // its screen list is open
-let _tvSetupBusy = false;    // it is flying into the ··· button
-let _tvHot = false;          // the ··· button glows for a moment after it
+let _tvSetupBusy = false;    // it is flying into the ··· button, or the screen caption while off
+let _tvHot = false;          // the button it flew into glows for a moment after it
 let _tvScreenPick = null;    // before the map is live: a display id, 'window', or null for the default
 let _tvWantFull = false;     // the window opens fullscreen: set in TV setup, or as Stop showing left it
 let _tvFullAsk = false;      // a window just opened is to go fullscreen once it reports loaded
@@ -54,7 +43,7 @@ function _tvMake(tag, cls, kids) {
   for (const k of kids || []) el.append(k);
   return el;
 }
-const _tvIcon = svg => '<span class="tv-ic ui-ic">' + svg + '</span>';
+const _tvIcon = k => '<span class="tv-ic ui-ic">' + uiIcon(k) + '</span>';
 // Every control here is a component (components.js); its click stops at the minimap.
 function _tvWire(b, onClick) {
   b.addEventListener('click', e => { e.stopPropagation(); onClick(e); });
@@ -226,7 +215,7 @@ function _tvRow(o, onClick) { return _tvWire(uiRow(Object.assign({ tag: 'button'
 function _tvAsk() {
   const pick = _tvPickNow();
   const menu = _tvMake('div', 'tv-menu');
-  menu.append(_tvText('q', t('Which screen is the TV?')));
+  menu.append(_tvText('q ui-wtitle two', t('Which screen is the TV?')));
   const rows = _tvMake('div', 'tv-rows');
   const blk = _tvMake('div', 'ui-labelled', [_tvText('ui-sub', t('Show the map on')), rows]);
   for (const d of pick.candidates) {
@@ -248,7 +237,7 @@ function _tvHelp() {
                 document.createTextNode(' ' + t('in System Settings › Displays, or press') + ' '),
                 _tvMake('span', 'ui-key', [_tvText('', '⌘')]), document.createTextNode(' '), _tvMake('span', 'ui-key', [_tvText('', 'F1')]));
   }
-  box.append(_tvText('t', t('Evermist sees only this screen')), body);
+  box.append(_tvMake('div', 'tv-hd', [_tvText('t', t('Evermist sees only this screen')), body]));
   const act = _tvMake('div', 'act');
   if (os !== 'other') {
     act.append(_tvB({ kind: 'primary', cls: 'tv-go small', label: os === 'mac' ? t('Open Display settings') : t('Use the TV as a second screen') }, _tvSwitch));
@@ -280,7 +269,7 @@ function _tvSetupOpen(from) {
   motionShow(veil.querySelector('.sm-win'), 'window', { from: at, veil: shade });
 }
 
-// Closing sends the window into the ··· button, which glows for a moment.
+// Closing sends the window into the ··· button, or the screen caption while off, which glows for a moment.
 function _tvSetupClose(then) {
   if (!_tvSetup || _tvSetupBusy) return;
   _tvSetupBusy = true;
@@ -288,7 +277,7 @@ function _tvSetupClose(then) {
   _tvSetupDd = false;
   const veil = _tvEl('tv-setup');
   const win = veil && veil.querySelector('.sm-win');
-  const more = document.querySelector('#tv-ui [data-tv-more]');
+  const into = document.querySelector('#tv-ui [data-tv-more]') || document.querySelector('#tv-ui .tv-sub');
   const finish = () => {
     if (veil) veil.remove();
     _tvSetup = false;
@@ -299,9 +288,9 @@ function _tvSetupClose(then) {
     tvRefresh();
     setTimeout(() => { _tvHot = false; tvRefresh(); }, 900);
   };
-  if (!win || !more) { finish(); return; }
+  if (!win || !into) { finish(); return; }
   veil.style.pointerEvents = 'none';
-  motionHide(win, 'window', { from: more, veil: veil.querySelector('.tvs-shade'), done: finish });
+  motionHide(win, 'window', { from: into, veil: veil.querySelector('.tvs-shade'), done: finish });
 }
 
 function _tvSetupGo() {
@@ -351,16 +340,16 @@ function _tvTurnRow() {
   const sideSeat = seatTurn % 180 !== 0;
   const row = _tvMake('div', 'tv-turn' + (sideSeat ? ' side' : ''));
   for (let i = 0; i < 3; i++) {
-    // A turn tile is a picture of the TV, which no atom draws (playerPane.css).
-    const b = _tvWire(_tvMake('button', i === cur ? 'on' : '', [_tvTilePicture(s, fitForTile(i).turn, sideSeat ? 107 : 102, sideSeat ? 60 : 57)]), () => {
+    // A turn tile is a picture tile (.ui-tile) holding a picture of the TV.
+    row.insertAdjacentHTML('beforeend', '<button type="button" class="ui-tile' + (i === cur ? ' on' : '') + '"></button>');
+    const b = _tvWire(row.lastChild, () => {
       setSceneFit(i);
       _tvSetupRender();
       // A column answers a message later; its state is read again once it has.
       if (panesActive) setTimeout(() => { if (_tvSetup) _tvSetupRender(); }, 150);
     });
-    b.type = 'button';
+    b.append(_tvTilePicture(s, fitForTile(i).turn, sideSeat ? 107 : 102, sideSeat ? 60 : 57));
     b.setAttribute('data-tv-turn', i);
-    row.append(b);
   }
   return row;
 }
@@ -380,7 +369,7 @@ function _tvSetupRender() {
     if (_tvSetupDd && dd && !e.target.closest('.ddw')) { _tvSetupDd = false; dd.remove(); }
   });
 
-  const body = _tvMake('div', 'sm-wbody');
+  const body = _tvMake('div', 'sm-wbody ui-wbody blocks');
   const label = sel.kind === 'win' ? t('A window') : sel.kind === 'display' ? _tvScreenLabel(sel.display)
     : _tvPickNow().kind === 'ask' ? t('Pick a screen') : t('No TV found');
   const name = _tvText('', label);
@@ -423,18 +412,15 @@ function _tvSetupRender() {
   const note = _tvMake('p', 'tvs-note');
   const parts = t('You can open this again with {more} on the minimap.').split('{more}');
   const more = _tvMake('span', 'kmore');
-  more.innerHTML = TV_ICON.more;
+  more.innerHTML = uiIcon('more', 12);
   note.append(document.createTextNode(parts[0]), more, document.createTextNode(parts[1] || ''));
   body.append(note);
   win.append(body);
 
-  const foot = _tvMake('div', 'ui-wfoot sm-wfoot');
-  if (live) foot.append(_tvB({ kind: 'primary', label: t('Done') }, () => _tvSetupClose(tvOneInchDone)));
-  else {
-    foot.append(_tvB({ label: t('Cancel') }, () => _tvSetupClose()),
-      _tvB({ kind: 'primary', icon: _tvIcon(TV_ICON.tv), label: t('Show on TV') }, _tvSetupGo));
-  }
-  win.append(foot);
+  const go = fn => e => { e.stopPropagation(); fn(e); };
+  win.append(uiFoot(live ? [{ kind: 'primary', label: t('Done'), onClick: go(() => _tvSetupClose(tvOneInchDone)) }]
+    : [{ label: t('Cancel'), onClick: go(() => _tvSetupClose()) }, { kind: 'primary', icon: _tvIcon('tv'), label: t('Show on TV'), onClick: go(_tvSetupGo) }],
+  { cls: 'sm-wfoot' }));
 
   // A rebuild swaps the parts and keeps the window itself, so a window still flying in keeps flying.
   const old = veil.querySelector('.sm-win');
@@ -448,15 +434,17 @@ function _tvSetupRender() {
 function _tvTools(live) {
   const tl = _tvMake('div', 'tv-row tl tv-tools');
   if (live) {
-    const tool = (icon, word, title, go) => _tvB({ kind: _tvSyncIcon ? 'icon' : undefined, over: true, cls: 'tv-ov', title,
+    const tool = (icon, word, title, go) => _tvB({ kind: _tvSyncIcon ? 'icon' : undefined, over: true, cls: 'faint tv-ov', title,
       icon: _tvIcon(icon), label: _tvSyncIcon ? undefined : word }, go);
-    const inch = tool(TV_ICON.inch, t('1 inch'), t('Zoom the TV so each square is 1.1 inches, for minis'), tvOneInchPress);
+    const inch = tool('ruler', t('1 inch'), t('Zoom the TV so each square is 1.1 inches, for minis'), tvOneInchPress);
     inch.setAttribute('data-tv-inch', '');
-    tl.append(inch, tool(TV_ICON.sync, t('Sync'), t('Match the TV to my view'), () => _tvLegacy('btn-sync-view')));
+    tl.append(inch, tool('sync', t('Sync'), t('Match the TV to my view'), () => _tvLegacy('btn-sync-view')));
   }
+  // Off, ··· would lie under Show on TV, and the screen caption opens TV setup already.
+  if (!live) return [tl];
   const tr = _tvMake('div', 'tv-row tr tv-tools');
-  const more = _tvB({ kind: 'icon', over: true, cls: 'tv-ov' + (_tvHot ? ' hot' : '') + (_tvSetup ? ' active' : ''), title: t('TV setup'),
-    icon: _tvIcon(TV_ICON.more) }, _tvSetupOpen);
+  const more = _tvB({ kind: 'icon', over: true, cls: 'faint tv-ov' + (_tvHot ? ' hot' : '') + (_tvSetup ? ' active' : ''), title: t('TV setup'),
+    icon: _tvIcon('more') }, _tvSetupOpen);
   more.setAttribute('data-tv-more', '');
   tr.append(more);
   return [tl, tr];
@@ -473,9 +461,9 @@ function _tvCta(pick) {
   const cta = _tvMake('div', 'tv-cta');
   const cap = _tvCaption(pick);
   // The screen it will use, under Show on TV: a plate over the picture, its ▾ opening TV setup.
-  const sub = _tvB({ over: true, dense: true, cls: 'tv-sub', title: cap, label: cap, chevron: true, noI18n: _tvSelected().kind === 'display' }, _tvSetupOpen);
+  const sub = _tvB({ over: true, dense: true, cls: 'tv-sub' + (_tvHot ? ' hot' : ''), title: cap, label: cap, chevron: true, noI18n: _tvSelected().kind === 'display' }, _tvSetupOpen);
   const go = _tvB({ kind: 'primary', large: _tvGoFit < 3, cls: 'tv-go' + (pick.kind === 'none' ? ' none' : '') + (_tvGoFit >= 3 ? ' small' : ''),
-    icon: _tvGoFit >= 1 ? undefined : _tvIcon(TV_ICON.tv), label: _tvGoFit >= 2 && I18N_LANG === 'ru' ? t('Show on TV short') : t('Show on TV') }, _tvShow);
+    icon: _tvGoFit >= 1 ? undefined : _tvIcon('tv'), label: _tvGoFit >= 2 && I18N_LANG === 'ru' ? t('Show on TV short') : t('Show on TV') }, _tvShow);
   go.id = 'tv-go';   // the show-on-tv hint points at it
   cta.append(go, sub);
   return cta;
@@ -493,12 +481,12 @@ function _tvPill() {
   if (window_) {
     const word = fs ? t('Windowed') : t('Fullscreen');
     const hint = fs ? t('Leave fullscreen (Esc on that window)') : t('Fill the screen that window is on (F11 or a double-click on it)');
-    parts.push(_tvB({ over: true, cls: 'sd', title: word + ' - ' + hint, icon: _tvIcon(fs ? TV_ICON.exit : TV_ICON.fs), label: _tvFit >= 1 ? undefined : word },
+    parts.push(_tvB({ over: true, cls: 'sd', title: word + ' - ' + hint, icon: _tvIcon(fs ? 'exitFull' : 'fullscreen'), label: _tvFit >= 1 ? undefined : word },
       () => _tvLegacy('btn-fullscreen-player')));
   }
   if (!autoSync) {
     const word = t('Send');
-    const send = _tvB({ over: true, cls: 'sd', title: word + ' - ' + t('Send your changes to the TV'), icon: _tvIcon(TV_ICON.send), label: _tvFit >= 2 ? undefined : word },
+    const send = _tvB({ over: true, cls: 'sd', title: word + ' - ' + t('Send your changes to the TV'), icon: _tvIcon('send'), label: _tvFit >= 2 ? undefined : word },
       () => _tvLegacy('btn-send'));
     if (tvUnsent()) send.append(_tvMake('span', 'unsent'));
     parts.push(send);
@@ -507,7 +495,7 @@ function _tvPill() {
   const lv = _tvB({ over: true, on: true, cls: ['lv', 'sw', parts.length ? '' : 'solo'].join(' ').trim(), label: '',
     title: [full, screen && !window_ ? _tvScreenLabel(screen) : ''].filter(Boolean).join(' - ') + '. ' + t('Stop showing') }, _tvStop);
   const ac = _tvMake('span', 'ac');
-  ac.innerHTML = _tvIcon(TV_ICON.stop);
+  ac.innerHTML = _tvIcon('stop');
   if (_tvFit < 4) ac.append(_tvText('', stop));
   lv.firstChild.replaceWith(_tvMake('span', 'st', [_tvMake('i'), _tvText('', where)]), ac);
   grp.append(lv, ...parts);
@@ -517,7 +505,7 @@ function _tvPill() {
 }
 
 function _tvWait() {
-  const w = _tvMake('div', 'tv-wait', [_tvMake('span', 'tv-spin'), document.createTextNode(t('Waiting for the TV…'))]);
+  const w = _tvMake('div', 'tv-wait', [_tvMake('span', 'ui-spin'), document.createTextNode(t('Waiting for the TV…'))]);
   w.append(_tvB({ cls: 'tv-btn', label: t('Cancel') }, () => { _tvWaitSince = 0; tvRefresh(); }));
   return w;
 }

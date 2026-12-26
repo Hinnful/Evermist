@@ -4,15 +4,8 @@
 //
 // ⚠ EVERY NAME REACHES THE DOM THROUGH textContent: map and room names come from imported files.
 
-const NT_ICONS = {
-  campaign: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18"/>',
-  place: '<path d="M12 21s-6-5.5-6-10a6 6 0 0112 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
-  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
-  room: '<rect x="4" y="4" width="16" height="16" rx="1"/>',
-  road: '<path d="M5 21C8 14 9 9 7 3M19 21c-3-7-4-12-2-18"/>',
-  ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.icon])),
-  ngroup: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
-};
+// A kind's icon from icons.js: a group is the pin, a Notes group the folder.
+const NT_ICON_KEY = { place: 'pin', ngroup: 'folder' };
 
 let _ntRoot = null;
 let _ntOpen = new Set();
@@ -96,18 +89,6 @@ function ntSync(selKey) {
   _ntNewLabel();
 }
 
-function _ntIcon(kind) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('fill', 'none');
-  s.setAttribute('stroke', 'currentColor');
-  s.setAttribute('stroke-width', '1.8');
-  s.setAttribute('stroke-linecap', 'round');
-  s.setAttribute('stroke-linejoin', 'round');
-  s.innerHTML = NT_ICONS[kind] || '';
-  return s;
-}
-
 function _ntRow(r) {
   const n = r.node, sec = n.kind === 'section';
   const row = document.createElement('div');
@@ -119,14 +100,19 @@ function _ntRow(r) {
   const tw = document.createElement('span');
   tw.className = 'nw-tw';
   if (!sec && r.hasKids && n.key !== 'campaign') {
-    tw.innerHTML = uiIcon('chev', 14, 2);
+    tw.innerHTML = uiIcon('chev', 14);
     tw.dataset.tog = n.key;
     if (!r.open) tw.classList.add('shut');
   }
   row.appendChild(tw);
-  if (!sec) { const ic = document.createElement('span'); ic.className = 'ic nw-ti'; ic.appendChild(_ntIcon(n.kind)); row.appendChild(ic); }
+  if (!sec) {
+    const ic = document.createElement('span'), k = NT_ICON_KEY[n.kind] || n.kind;
+    ic.className = 'ic nw-ti';
+    if (UI_ICON_PATHS[k]) ic.innerHTML = uiIcon(k, 12);
+    row.appendChild(ic);
+  }
   const nm = document.createElement('span');
-  nm.className = sec ? 'nm nw-tn ui-stitle' : 'nm nw-tn';
+  nm.className = sec ? 'nm ui-stitle' : 'nm nw-tn';
   nm.textContent = sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name;
   nm.dataset.noI18n = '';
   row.appendChild(nm);
@@ -353,7 +339,7 @@ function ntMenuAt(at, rows) {
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
+    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
     // A greyed row says why in the row itself: a disabled button shows no tooltip.
     const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', cls: 'sm-mi' + (r.off && r.hint ? ' why' : ''),
       hint: r.off ? r.hint : undefined, disabled: !!r.off });

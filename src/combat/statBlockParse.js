@@ -133,6 +133,8 @@ function _sbSplitAttacks(e) {
   return m ? [{ ...e, t: m[1] }, ..._sbSplitAttacks({ n: m[2].trim(), t: m[3] })] : [e];
 }
 
+const SB_HEAD = /^\{@head ([^{}]+)\}$/;
+
 function statBlockFromLines(input) {
   const lines = [];
   // A size line run into the AC line after it: "Large fiend (demon), chaotic evil Armor Class 16".
@@ -185,6 +187,15 @@ function statBlockFromLines(input) {
     }
     if (line.startsWith('## ')) { skipping = true; entry = null; continue; }
     if (skipping) continue;
+    // A heading inside a section, as read_stat_block's `h: 1` entry is written back (entryMarks.js).
+    const head = line.match(SB_HEAD);
+    if (head && (sec || b.ac || b.hp || seenAbil)) {
+      if (!sec) sec = 'Traits';
+      b.secs[sec] = b.secs[sec] || [];
+      b.secs[sec].push({ n: head[1].trim(), t: '', h: 1 });
+      entry = null;
+      continue;
+    }
 
     if (!sec) {
       // A source badge can ride on the size line: "... нейтрально-злой Источник: MM".

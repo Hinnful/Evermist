@@ -91,6 +91,7 @@ side bar (an extra element doing what colouring icon and word does), labels besi
 changes the UX), and hover names alone. Button text is trimmed to cap height and baseline so it
 sits on the optical centre beside an icon. One divider rule app-wide: edge to edge, 1px, `--g-divider`.
 **Narrowed 2026-11-22** (`.claude/rules/design-system.md`): the divider takes the one line token (`--g-line`), not `--g-divider`.
+**Narrowed 2026-12-24** ("One value where two did the same job" in `look.md`): the square is 28 and lines take `--g-field`.
 
 ### Help holds the version, Licences and What's new · `SETTLED` (2026-12-03)
 The "?" window is titled Help with a footer strip: version, Licences (a popover; Esc closes it first, Help stays) and What's new.
@@ -459,6 +460,7 @@ Cause, measured: Electron 45's Chromium gives WebGL its software drawing (SwiftS
 
 ### The callout is one component with an optional arrow · `SETTLED` (2026-12-06, BACKLOG 334)
 Every callout, first-time hints included: width 280, padding 16, title 600 14 trimmed to capitals with 6 below it, text in `--g-body`; the arrow only where it points at something (the `bare` variant has none). The old callout broke "a title is at least 2px larger than what sits under it" (both were 12) and stood its title 2px over the text. New rule: a gap inside a block is smaller than the space around it, measured on ink, held for callouts by `board-check` (`lib.calloutSweep`). **Rejected:** a 12 title-to-text gap everywhere (it equalled the callout's padding); raising the error dialog's title gap from 8 to 12 (it then nearly matched its top padding; it stays 8). The splash's error is the new molecule `.ui-message` (title 16, text 12/18 balanced, max 360, 12 between, primary button 16 below); `splash.html` links `base.css` and `components.css`.
+Its text is `--g-text` since `--g-body` went ("One value where two did the same job" in `look.md`).
 
 ### The splash's sweep became a bar that fills as the start goes on · `SETTLED` (5.23.1, 2026-11-28)
 Picked from a board of four: a filling bar; the same with a line after an update (picked); four segments; the crystal filling with light. How the DM window reports each step to the splash is in "Motion and start-up" in `docs/ARCHITECTURE.md`. Weights: map .35, effects .15, clouds .20, TV .30; a running step creeps toward 92% of its share from a normal start's duration, so the bar never stands still. On the first start after an update (`evermist.lastRunVersion` in localStorage differs from the app's version; nothing on a fresh install) a line under the bar reads "Getting graphics ready after the update", translated in `ru.js`; it arrives with the DM window's first report, within about a second, not on the splash's first frame. The bar cannot remove the pauses on the first start after an update, which come from the graphics process.

@@ -408,7 +408,7 @@ function statBlockUnclean(b) {
   // A legendary or lair section opens with an unnamed paragraph of rules.
   const intro = e => ['Legendary actions', 'Mythic actions', 'Lair actions'].some(s => e === (b.secs[s] || [])[0]);
   for (const e of entries) {
-    if ((!e.n && !intro(e)) || !e.t) return 'an entry without a name or text';
+    if ((!e.n && !intro(e)) || !e.t && !e.h) return 'an entry without a name or text';
     if (e.n.replace(/\([^)]*\)/g, '').trim().split(/\s+/).length > 7) return 'an entry name that is a sentence';
   }
   const all = [b.meta, b.ac, b.hp, b.speed, b.saves, b.skills, b.senses, b.languages, b.cr, ...entries.map(e => e.n + ' ' + e.t)].join('\n');

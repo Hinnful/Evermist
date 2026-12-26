@@ -27,7 +27,7 @@ module.exports = async function prep(rig) {
   // ── B. A map with a floor plan ────────────────────────────────────────────
   await lib.step(rig, 'B: the import', () => lib.importWithPlan(rig, NAME));
   const imported = await dm.evaluate(`({ name: currentScene && currentScene.name, type: currentScene && currentScene.mapType,
-    w: mapWidth, h: mapHeight, planBtn: !document.getElementById('btn-floorplan').disabled })`);
+    w: mapWidth, h: mapHeight, planBtn: document.getElementById('btn-floorplan').getAttribute('aria-disabled') !== 'true' })`);
   rig.note('the map: ' + imported.w + 'x' + imported.h + ' ' + imported.type);
   rig.check(imported.name === NAME && imported.type === 'video', 'B: the animated map did not import under its Russian name: ' + JSON.stringify(imported));
   // RED BY DESIGN: written against the feature, never re-proved

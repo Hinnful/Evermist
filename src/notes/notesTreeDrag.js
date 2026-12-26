@@ -249,6 +249,6 @@ function ntGroupBtnSync() {
   const b = document.querySelector('#nw-tree .lib-newgroup');
   if (!b) return;
   const ok = !!_ndBlankHome();
-  b.setAttribute('aria-disabled', String(!ok));
-  b.title = t(ok ? 'New group' : 'Show a map, a room or a road first: a group holds rooms or roads');
+  b.title = t('New group');
+  uiDisable(b, !ok && 'Show a map, a room or a road first: a group holds rooms or roads');
 }

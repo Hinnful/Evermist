@@ -67,7 +67,7 @@ function _spgPf2(r, ed) {
   const kind = _spgW(SPG_PF_KIND[r.kind] || 'Spell: Spell');
   const tags = ed
     ? `<div class="bp-meta">${_spgW('Spell: Rank')} ${_cbEd('level', r.level == null ? '' : r.level, '1–10')}, ${_spgW('Spell: Traits')}: ${_spgField(r, 'traits', true, 'Fire, Manipulate')}</div>`
-    : `<div class="pf-tags">${[`${kind} ${r.level == null ? '' : r.level}`, ..._spgList(r.traits).map(_spgCap)].map(s => `<span class="ui-thing text"><span class="tx">${_cbEsc(s)}</span></span>`).join('')}</div>`;
+    : `<div class="pf-tags">${[`${kind} ${r.level == null ? '' : r.level}`, ..._spgList(r.traits).map(_spgCap)].map(s => uiThingHtml({ kind: 'text', inner: `<span class="tx">${_cbEsc(s)}</span>` })).join('')}</div>`;
   const cast = ed ? _cbEd('actions', spgActionsText(r.actions) || r.cast || '', '1, 2, 3, 1–3, ' + spgActionsText('reaction'))
     : _spgActKeys(r.actions).length ? _spgActHtml(r.actions) : _cbEsc(r.cast || '');
   const minors = [_spgMinor('Spell: Cast', cast || '—')].concat([['Spell: Range', 'range'], ['Spell: Area', 'area'], ['Spell: Defense', 'defense']]

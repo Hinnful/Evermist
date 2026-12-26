@@ -75,7 +75,7 @@ function _sbkQueueHtml() {
   return sbiQueue.map(q => (q.state === 'failed'
     ? _sbkQRow(`<span class="nm">${_cbEsc(q.name ? q.name + ' · ' + q.url : q.url)}<span class="why">${_cbEsc(t(q.why))}</span></span>
         <button class="ui-btn link" data-q="retry" data-qid="${q.id}"><span>${t('Retry')}</span></button><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>${t('Remove')}</span></button>`, true)
-    : _sbkQRow(`<span class="bs-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
+    : _sbkQRow(`<span class="ui-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
         <span class="nm">${t(q.state === 'waiting' ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(q.host) })}</span><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>${t('Cancel')}</span></button>`))).join('');
 }
 
@@ -99,7 +99,7 @@ function _sbkCols() {
 }
 
 function _sbkCell(r, k) {
-  if (k === 'level') return `<td class="ui-cell num"><span class="ui-thing bs-crb"><span>${_cbEsc(r.level == null ? '—' : r.level)}</span></span></td>`;
+  if (k === 'level') return `<td class="ui-cell num">${uiThingHtml({ cls: 'bs-crb', label: r.level == null ? '—' : String(r.level) })}</td>`;
   if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(r.name)}${sbk.fresh.has(r.uid) ? '<span class="ui-status on bs-new">' + _spgW('Spell: New') + '</span>' : ''}</td>`;
   if (k === 'school') return `<td class="ui-cell">${_cbEsc(_spgCap(r.school))}</td>`;
   if (k === 'tradition') return `<td class="ui-cell">${_cbEsc(_spgList(r.traditions).join(', '))}</td>`;
@@ -113,7 +113,7 @@ function _sbkTableHtml(list) {
     const say = q ? `${_cbEsc(t('This spell is not in the Book. Import it from a link to its page.'))}</span><button class="ui-btn primary bk-empty-imp" data-a="import-links"><span>${_cbEsc(t('Import'))}</span></button><span>`
       : any ? `${_cbEsc(t('Loosen a filter, or'))} <button class="ui-btn link" data-a="clear"><span>${_cbEsc(t('clear them all'))}</span></button>.`
         : _cbEsc(t('Import from a link, or add a new one.'));
-    return `<div class="bs-empty" data-no-i18n><b>${_cbEsc(any || q ? t('Nothing matches') : t('No {system} spells yet', { system }))}</b><span>${say}</span></div>`;
+    return `<div class="ui-empty bs-empty" data-no-i18n><b>${_cbEsc(any || q ? t('Nothing matches') : t('No {system} spells yet', { system }))}</b><span>${say}</span></div>`;
   }
   const cols = _sbkCols();
   const arrow = k => (sbk.sort.k === k ? `<span class="ar${sbk.sort.d > 0 ? '' : ' dn'}">${uiIcon('open', 12)}</span>` : '');
@@ -370,7 +370,7 @@ function _sbkFilterPop(anchor, k) {
   sbkClosePop();
   if (same) return;
   const F = spellFilters(sbk.f.system).find(x => x.k === k), el = document.createElement('div');
-  el.className = 'ui-menu bs-pop' + (F.search ? ' bs-pop-tall' : '');
+  el.className = 'ui-menu flush bs-pop' + (F.search ? ' bs-pop-tall' : '');
   el.dataset.k = k;
   let query = '';
   el.innerHTML = (F.search
@@ -381,8 +381,9 @@ function _sbkFilterPop(anchor, k) {
       : '<div class="opts" data-no-i18n></div>');
   const list = () => spellOptions(_sbkAll(), sbk.f, k, sbk.names);
   const draw = () => {
-    el.querySelector('.opts').innerHTML = list().filter(o => !query || String(_sbkValue(F, o.value)).toLowerCase().includes(query)).map(o => `<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
-      <span class="bs-cb ${sbk.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(_sbkValue(F, o.value))}</span><span class="ky c">${o.count}</span></div>`).join('');
+    el.querySelector('.opts').innerHTML = list().filter(o => !query || String(_sbkValue(F, o.value)).toLowerCase().includes(query)).map(o => uiMenuRowHtml({ tag: 'div', check: false, cls: 'o',
+      icon: `<span class="bs-cb ${sbk.f[k].includes(o.value) ? 'on' : ''}"></span>`, label: _sbkValue(F, o.value), keyHtml: String(o.count),
+      attrs: { 'data-v': o.value } })).join('');
   };
   draw();
   el.addEventListener('input', e => { if (e.target.closest('.bs-pfind')) { query = e.target.value.trim().toLowerCase(); draw(); } });
@@ -426,9 +427,9 @@ function _sbkImportMenu(anchor) {
   if (same) return;
   const el = document.createElement('div');
   el.className = 'ui-menu bs-pop bs-menu';
-  el.innerHTML = `<div class="ui-menu-row two it" data-m="links">${t('Paste links')}<small>${t('One or many spell pages, or a list of them')}</small></div>
-    <div class="ui-menu-row two it" data-m="book">${t('From a PDF book')}<small>${t('Player\'s Handbook, Player Core or another book with spells')}</small></div>${
-    sbiJob && !sbiJob.stop ? `<div class="sm-msep"></div><div class="ui-menu-row it" data-m="stop">${t('Stop import')}</div>` : ''}`;
+  el.innerHTML = uiMenuRowHtml({ tag: 'div', cls: 'it', label: t('Paste links'), hint: t('One or many spell pages, or a list of them'), attrs: { 'data-m': 'links' } }) +
+    uiMenuRowHtml({ tag: 'div', cls: 'it', label: t('From a PDF book'), hint: t('Player\'s Handbook, Player Core or another book with spells'), attrs: { 'data-m': 'book' } }) +
+    (sbiJob && !sbiJob.stop ? '<div class="ui-sep sm-msep"></div>' + uiMenuRowHtml({ tag: 'div', check: false, cls: 'it', label: t('Stop import'), attrs: { 'data-m': 'stop' } }) : '');
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
@@ -538,7 +539,7 @@ function initSpellBook() {
       <div class="col"><button class="ui-btn primary" data-a="go"><span>Import</span></button><button class="ui-btn" data-a="no-import"><span>Cancel</span></button></div>
     </div>
     <div class="bsw-top" id="sb-top">
-    <div class="sm-ltb bs-filters">
+    <div class="ui-bar head sm-ltb bs-filters">
       <span class="sm-tick" id="sb-tickall"></span>
       <span class="bs-fbtns"></span>
       <span class="bs-acts"><span class="cnt on bs-picked"></span>

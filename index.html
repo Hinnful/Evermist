@@ -38,7 +38,7 @@
        first, and the two rounded boxes at different heights read as a mistake. The row IS the
        pick-exactly-one pill; every button that can appear in it belongs to one such group, so
        nothing here needs a second one. -->
-  <div id="context-row">
+  <div id="context-row" class="ui-bar">
 
     <!-- THE FOG MODE, first in the row of the Brush and of every shape in Fog mode: a well of three
          clouds (struck out Reveal, striped Half, solid Hide), built by fogBar.js. -->
@@ -55,13 +55,13 @@
     <!-- Effects mode's first group: a well of its own Select and one button wearing the effect shape, with an arrow
          that lists all seven, then a divider (effectsRow.js). -->
     <div class="tb-group" id="fx-shapes"></div>
-    <i class="tb-mdiv" id="div-fx-shapes"></i>
+    <i class="ui-sep v tb-mdiv" id="div-fx-shapes"></i>
 
     <!-- Effects mode: one material button with its palette (effectsRow.js). A material's name and glyph are its record
          in EFFECT_MATERIALS (effectMaterials.js). Light is not in EFFECT_MATERIALS: the commit paths send it to the
          lights list (lights.js) instead of the effects array. -->
     <div class="tb-group" id="ctx-effects">
-      <span class="tb-group ui-field pick" id="mat-pick"></span>
+      <span class="ui-field pick" id="mat-pick"></span>
     </div>
     <!-- The size field of the picked effect shape: scrub, type or scroll, one grid square a step. Built by
          effectsRow.js. -->
@@ -88,7 +88,7 @@
         <button type="button" class="ui-well-item mode-btn" data-etool="pen"></button>
         <button type="button" class="ui-well-item mode-btn" data-etool="bend"></button>
       </span>
-      <i class="tb-mdiv"></i>
+      <i class="ui-sep v tb-mdiv"></i>
       <button type="button" class="ui-tool tool-btn er-op" data-op="split"></button>
       <button type="button" class="ui-tool tool-btn er-op" data-op="union"></button>
       <button type="button" class="ui-tool tool-btn er-op" data-op="difference"></button>
@@ -98,22 +98,22 @@
 
     <!-- A divider runs the full height of its strip with 8px clear each side (toolbar.css).
          updateContextPanels shows each only between two groups that are both up. -->
-    <i class="tb-mdiv" id="div-aids"></i>
+    <i class="ui-sep v tb-mdiv" id="div-aids"></i>
 
     <!-- Independent switches for the shapes: snap to grid, straighten walls. They work in either mode
          and keep their state across a mode switch. Icons with no words, their names in the tooltip, bare
          .tb-toggle buttons, never gathered into a pill. -->
     <div class="tb-group" id="fx-aids">
-      <button id="btn-snap" class="ui-tool tb-toggle" title="Snap to grid (N) - corners land on the grid"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17" opacity=".55"/><circle cx="15" cy="9" r="2.6" fill="currentColor" stroke="none"/></svg></button>
-      <button id="btn-axislock" class="ui-tool tb-toggle" title="Straight walls - walls stay horizontal or vertical while you draw and edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v15h15"/><path d="M5 14h5v5"/></svg></button>
+      <button id="btn-snap" class="ui-tool tb-toggle" title="Snap to grid (N) - corners land on the grid"><i data-icon="snap" data-size="16"></i></button>
+      <button id="btn-axislock" class="ui-tool tb-toggle" title="Straight walls - walls stay horizontal or vertical while you draw and edit"><i data-icon="straight" data-size="16"></i></button>
     </div>
 
 
     <!-- The edit row's last word: Done closes edit and leaves the room picked. -->
-    <i class="tb-mdiv" id="div-er-done"></i>
+    <i class="ui-sep v tb-mdiv" id="div-er-done"></i>
     <div class="tb-group" id="er-done-grp"><button type="button" class="ui-btn primary" id="btn-edit-done"><span>Done</span></button></div>
 
-    <i class="tb-mdiv" id="div-brush"></i>
+    <i class="ui-sep v tb-mdiv" id="div-brush"></i>
     <div class="tb-group" id="panel-brush-bottom">
       <input type="range" id="brush-size" min="5" max="300" value="40">
       <div class="brush-chip">
@@ -135,11 +135,11 @@
   <div id="toolbar-bottom">
 
     <button id="btn-select" class="ui-tool tool-btn active" title="Select (V)">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="transform:translate(1px,1px)"><path d="M5 3l6.4 15.6 2.1-6.1 6.1-2.1L5 3z"/></svg>
+      <i data-icon="select" data-size="18" style="transform:translate(1px,1px)"></i>
     </button>
 
     <button id="btn-brush" class="ui-tool tool-btn" title="Brush (B) - paint to reveal or hide">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5c-2 .4-6.6 4.6-8.7 7.4l2.3 2.3c2.8-2.1 7-6.7 6.4-9.7z"/><path d="M10.9 12.4c-1.9-.3-3.6 1-3.9 3-.2 1.6-1 2.6-3.5 3.1 3.6 1.9 8.3.6 9.2-2.6.3-1.3-.2-2.6-1.8-3.5z"/></svg>
+      <i data-icon="brush" data-size="18"></i>
     </button>
 
     <!-- ONE BUTTON FOR THE WHOLE SHAPE FAMILY, wearing the shape this mode last used. Left click
@@ -147,22 +147,22 @@
     <span class="tb-grp" id="tb-grp-shape">
     <div class="tb-shape-wrap">
       <button id="btn-shape" class="ui-tool labeled tool-btn tb-labeled" title="Room - hides part of the map from the players until you reveal it. The arrow picks the shape">
-        <span class="tb-shape-glyph"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.4l8 5.8-3.05 9.4H7.05L4 10.2z"/><circle cx="12" cy="4.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="10.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.95" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.05" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="10.2" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+        <span class="tb-shape-glyph"><i data-icon="polygon" data-size="18"></i></span>
         <span class="tb-shape-label">Room</span>
       </button>
       <!-- The shapes themselves, never shown: the button borrows their glyphs and the list its
            rows, and a .click() on one still picks it (the rig drives them by id). -->
       <div id="shape-menu">
-        <button id="btn-poly" class="ui-well-item mode-btn" title="Polygon (P)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.4l8 5.8-3.05 9.4H7.05L4 10.2z"/><circle cx="12" cy="4.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="10.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.95" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.05" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="10.2" r="1.5" fill="currentColor" stroke="none"/></svg></button>
-        <button id="btn-rect" class="ui-well-item mode-btn" title="Rectangle (R)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5.5" width="15" height="13" rx="1.6"/></svg></button>
-        <button id="btn-circle" class="ui-well-item mode-btn" title="Circle (O)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/></svg></button>
-        <button id="btn-cone" class="ui-well-item mode-btn" title="Cone (C) - drag from the point of origin"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.4l14 7-14 7z"/><circle cx="5" cy="5.4" r="1.6" fill="currentColor" stroke="none"/></svg></button>
-        <button id="btn-line" class="ui-well-item mode-btn" title="Line - pick a length, drag to aim; one square wide"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h16"/><circle cx="3.6" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
-        <button id="btn-wall" class="ui-well-item mode-btn" title="Wall - pick a length, drag to aim; one foot thick"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1" fill="currentColor" fill-opacity=".3"/><path d="M3 12h18M9 8v4M15 8v4M6 12v4M12 12v4M18 12v4"/></svg></button>
-        <button id="btn-ring" class="ui-well-item mode-btn" title="Ring - a wall bent into a circle; pick its width across"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></svg></button>
+        <button id="btn-poly" class="ui-well-item mode-btn" title="Polygon (P)"><i data-icon="polygon" data-size="18"></i></button>
+        <button id="btn-rect" class="ui-well-item mode-btn" title="Rectangle (R)"><i data-icon="rect" data-size="18"></i></button>
+        <button id="btn-circle" class="ui-well-item mode-btn" title="Circle (O)"><i data-icon="circle" data-size="18"></i></button>
+        <button id="btn-cone" class="ui-well-item mode-btn" title="Cone (C) - drag from the point of origin"><i data-icon="cone" data-size="18"></i></button>
+        <button id="btn-line" class="ui-well-item mode-btn" title="Line - pick a length, drag to aim; one square wide"><i data-icon="line" data-size="18"></i></button>
+        <button id="btn-wall" class="ui-well-item mode-btn" title="Wall - pick a length, drag to aim; one foot thick"><i data-icon="wall" data-size="18"></i></button>
+        <button id="btn-ring" class="ui-well-item mode-btn" title="Ring - a wall bent into a circle; pick its width across"><i data-icon="ring" data-size="18"></i></button>
       </div>
     </div>
-    <button class="ui-tool chev tb-chev" data-chev="shape" title="Shapes"><svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3l2.5 2.5L6.5 3"/></svg></button>
+    <button class="ui-tool chev tb-chev" data-chev="shape" title="Shapes"><i data-icon="chev" data-size="12"></i></button>
     </span>
 
     <!-- THE EFFECTS SWITCH, the Room button's twin: a click or E turns Effects mode on with the last shape
@@ -171,7 +171,7 @@
     <span class="tb-grp" id="tb-grp-fx">
     <div class="tb-shape-wrap">
       <button id="btn-effects" class="ui-tool labeled tool-btn tb-labeled" title="Effects (E) - fire, acid, light and more on the map. Its options appear above">
-        <span class="tb-shape-glyph"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.15c0.6 2.9 2.4 4.6 3.8 6.4 1.3 1.6 2.2 3.2 2.2 5.3a6 6 0 0 1-12 0c0-2.3 1.2-3.9 2.4-5.2 0.3 1.5 1 2.5 2.1 3-0.5-3.3 0.4-6.6 1.5-9.5z"/><path d="M12 13.15c1 1.2 2.3 2.3 2.3 3.9a2.3 2.3 0 0 1-4.6 0c0-1.5 1-2.5 2.3-3.9z"/></svg></span>
+        <span class="tb-shape-glyph"><i data-icon="flame" data-size="18"></i></span>
         <span class="tb-shape-label">Effects</span>
       </button>
     </div>
@@ -179,7 +179,7 @@
 
     <!-- The whole map in one click: Reveal all and Hide all, bare eyes after a divider (fogBar.js). They
          stay on the bar in Effects mode too. -->
-    <i class="tb-mdiv" id="div-whole"></i>
+    <i class="ui-sep v tb-mdiv" id="div-whole"></i>
     <span class="tb-grp" id="tb-whole">
       <button id="tb-reveal-all" class="ui-tool tool-btn" title="Reveal all - show the players the whole map, every room included"></button>
       <button id="tb-reveal-outside" class="ui-tool tool-btn" title="Reveal outside rooms - show the players the map around the rooms, every room stays as it is"></button>
@@ -187,9 +187,9 @@
     </span>
 
     <!-- Find: the search for everything. Ctrl+F opens it too (search.js). -->
-    <i class="tb-mdiv" id="div-find"></i>
+    <i class="ui-sep v tb-mdiv" id="div-find"></i>
     <button id="tb-find" class="ui-tool tool-btn" title="Find - maps, rooms, notes, monsters, fights, music, pictures (Ctrl+F)">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+      <i data-icon="search" data-size="18"></i>
     </button>
 
     <!-- The three repairs, never shown: Merge and Cut out arm a mode the next drawn shape runs in, Split
@@ -197,38 +197,38 @@
          (shapeMenu.js), and the edit row borrows their glyphs (editRow.js). -->
     <span class="tb-grp" id="tb-grp-ops">
     <button id="btn-op-join" class="ui-tool tool-btn" title="Merge - the shape you draw merges every room or effect it lands on into one">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h10v4h4v10H9v-4H5z"/></svg>
+      <i data-icon="merge" data-size="18"></i>
     </button>
     <button id="btn-op-trim" class="ui-tool tool-btn" title="Cut out - the shape you draw is taken out of every room or effect it lands on">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h10v4H9v6H5z"/><path d="M9 9h10v10H9z" stroke-dasharray="2.5 2.5"/></svg>
+      <i data-icon="cutout" data-size="18"></i>
     </button>
     <button id="btn-cut" class="ui-tool tool-btn" title="Split - click a path across a room or effect to split it in two, double-click to finish">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5.5" width="15" height="13" rx="1.6"/><path d="M8.5 3.5l3.5 8-2.5 4.5 2.5 4.5" stroke-dasharray="3 2.5"/></svg>
+      <i data-icon="split" data-size="18"></i>
     </button>
     </span>
 
     <!-- The Door tool's own button, never shown: a selected room's switcher on the map arms it
          (roomSwitcher.js), and a .click() here still does. -->
     <button id="btn-door" class="ui-tool tool-btn" title="Door - click a room's outline to mark an exit, click a mark to remove it">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 20V10.5a5.5 5.5 0 0 1 11 0V20"/><path d="M3.5 20h17"/><circle cx="14.6" cy="14" r="1.05" fill="currentColor" stroke="none"/></svg>
+      <i data-icon="door" data-size="18"></i>
     </button>
 
 
     <button id="wm-add" class="ui-tool labeled tool-btn tb-labeled wm-tool" title="Add maps - pick one or more files">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      <i data-icon="plus" data-size="18"></i>
       <span class="tb-shape-label">Map</span>
     </button>
     <button id="wm-road" class="ui-tool labeled tool-btn tb-labeled wm-tool" title="Road - click points along the way, double-click to finish">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c5-1 2-7 7-8s3-6 7-7" stroke-dasharray="3 2.5"/><circle cx="5" cy="19" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="4" r="1.7" fill="currentColor" stroke="none"/></svg>
+      <i data-icon="roadDraw" data-size="18"></i>
       <span class="tb-shape-label">Road</span>
     </button>
     <button id="wm-marker" class="ui-tool labeled tool-btn tb-labeled wm-tool" title="Party marker - where the party is now">
-      <svg width="17" height="17" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M18 2 L21.5 15.5 L34 19 L21.5 22.5 L18 36 L14.5 22.5 L2 19 L14.5 15.5Z"/><circle cx="18" cy="19" r="3.2" fill="currentColor" stroke="none"/></svg>
+      <i data-icon="marker" data-size="18"></i>
       <span class="tb-shape-label">Marker</span>
     </button>
-    <i class="tb-mdiv wm-tool" id="wm-div"></i>
+    <i class="ui-sep v tb-mdiv wm-tool" id="wm-div"></i>
     <button id="wm-find" class="ui-tool tool-btn wm-tool" title="Find (Ctrl+F)">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+      <i data-icon="search" data-size="18"></i>
     </button>
 
 
@@ -240,10 +240,10 @@
     <span class="ms-well">
       <span class="ms-thumb"></span>
       <button id="btn-place-rooms" class="ui-well-item mode-btn active" title="Fog - reveal and hide the map">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/></svg>
+        <i data-icon="cloud" data-size="18"></i>
       </button>
       <button id="btn-place-effects" class="ui-well-item mode-btn" title="Effects - fire, acid and light on the map">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.15c0.6 2.9 2.4 4.6 3.8 6.4 1.3 1.6 2.2 3.2 2.2 5.3a6 6 0 0 1-12 0c0-2.3 1.2-3.9 2.4-5.2 0.3 1.5 1 2.5 2.1 3-0.5-3.3 0.4-6.6 1.5-9.5z"/><path d="M12 13.15c1 1.2 2.3 2.3 2.3 3.9a2.3 2.3 0 0 1-4.6 0c0-1.5 1-2.5 2.3-3.9z"/></svg>
+        <i data-icon="flame" data-size="18"></i>
       </button>
     </span>
   </div>
@@ -263,14 +263,14 @@
   <div class="sm-win w-m" id="sr-box">
     <div class="sr-q">
       <label class="ui-field large sm-field">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg>
+        <i data-icon="search" data-size="16"></i>
         <input id="sr-input" placeholder="Search maps, rooms, notes, monsters, fights, music" spellcheck="false" autocomplete="off">
       </label>
-      <button class="ui-btn icon" id="sr-x" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="ui-btn icon" id="sr-x" title="Close (Esc)"><i data-icon="x"></i></button>
     </div>
     <div id="sr-bar"></div>
     <div id="sr-list" data-no-i18n></div>
-    <div class="sr-keys"><span><kbd class="ui-key"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></kbd><kbd class="ui-key"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></kbd><span class="t">to move</span></span><span><kbd class="ui-key"><span>Enter</span></kbd><span class="t">to open</span></span></div>
+    <div class="sr-keys"><span><kbd class="ui-key"><i data-icon="up" data-size="12"></i></kbd><kbd class="ui-key"><i data-icon="down" data-size="12"></i></kbd><span class="t">to move</span></span><span><kbd class="ui-key"><span>Enter</span></kbd><span class="t">to open</span></span></div>
   </div>
 </div>
 
@@ -279,28 +279,29 @@
 
 <!-- THE NOTES WINDOW: a free window over the map, with the whole campaign as a tree beside the note. notesWindow.js. -->
 <div id="notes-window" class="nw" hidden>
-  <div class="ui-whead tools nw-head" id="nw-head">
-    <button class="ui-btn icon" id="nw-tree-btn" title="Hide the tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
-    <button class="ui-btn icon" id="nw-back" title="Back (Alt+Left)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <button class="ui-btn icon" id="nw-fwd" title="Forward (Alt+Right)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>
+  <div class="ui-whead nw-head" id="nw-head">
+    <button class="ui-btn icon" id="nw-tree-btn" title="Hide the tree"><i data-icon="sidebar"></i></button>
+    <button class="ui-btn icon" id="nw-back" title="Back (Alt+Left)"><i data-icon="back"></i></button>
+    <button class="ui-btn icon" id="nw-fwd" title="Forward (Alt+Right)"><i data-icon="next"></i></button>
     <div class="nw-crumbs" id="nw-crumbs"></div>
-    <button class="ui-btn icon" id="nw-x" title="Close (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="ui-btn icon" id="nw-x" title="Close (Esc)"><i data-icon="x"></i></button>
   </div>
   <div class="nw-body">
     <div class="nw-tree" id="nw-tree">
       <div class="nw-tedge" id="nw-tedge" title="Drag to resize"></div>
       <!-- The list's head, as every list's: the title, the group icon (notesTreeDrag.js puts it in) and New; the search under it. -->
-      <div class="nw-thead"><span class="ui-wtitle">Notes</span>
-        <button class="ui-btn dk-addb nw-newb" id="nw-new"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button></div>
+      <div class="ui-whead list nw-thead"><span class="ui-wtitle">Notes</span>
+        <button class="ui-btn dk-addb nw-newb" id="nw-new"><i data-icon="plus"></i><span>New</span></button></div>
       <div class="nw-find">
         <div class="ui-field cp-field mu-filterfield">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <i data-icon="search" data-size="12"></i>
           <input id="nw-find" type="text" spellcheck="false" placeholder="Find a note">
         </div>
       </div>
       <div class="nw-tl" id="nw-tl" tabindex="0"></div>
     </div>
-    <div class="nw-note np-body" id="np-body">
+    <div class="nw-note ui-wbody blocks np-body" id="np-body">
+      <div class="nw-main">
       <div class="nw-meta"><span class="nw-kind" id="nw-kind"></span></div>
       <input id="nw-title" class="nw-title" type="text" spellcheck="false" autocomplete="off" maxlength="60" hidden>
       <div id="np-field" class="rp-desc" hidden></div>
@@ -311,11 +312,12 @@
           <input id="rp-name" class="ui-field title rp-name" type="text" spellcheck="false" autocomplete="off"
                  maxlength="60" placeholder="Room name" title="Room name. The module's locations drop down here.">
           <button id="rp-delete" class="ui-btn icon danger" title="Delete room (Del)">
-            <svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            <i data-icon="trash"></i>
           </button>
         </div>
         <div id="rp-desc" class="rp-desc"
              placeholder="What's in here, what the party sees, what's hidden…"></div>
+      </div>
       </div>
       <div id="nw-appears" class="nw-appears" hidden></div>
     </div>
@@ -326,49 +328,49 @@
 <div id="dock" class="dk">
   <nav id="dock-rail" class="dk-rail">
     <button class="ui-rail rail-btn" id="btn-world" data-dock-win="world" title="Campaign (M)">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg></span>
+      <span class="rail-ind"><i data-icon="campaign" data-size="18"></i></span>
       <span class="rail-lbl">Campaign</span>
     </button>
     <button class="ui-rail rail-btn" id="dock-tab-notes" data-dock-win="notes" title="Notes">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 17h5"/></svg></span>
+      <span class="rail-ind"><i data-icon="notes" data-size="18"></i></span>
       <span class="rail-lbl">Notes</span>
     </button>
     <button class="ui-rail free rail-btn" id="btn-bestiary" title="Bestiary">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 2.25h3.5A1.5 1.5 0 0 1 7 3.75v8a1 1 0 0 0-1-1H2z"/><path d="M12 2.25H8.5A1.5 1.5 0 0 0 7 3.75v8a1 1 0 0 1 1-1h4z"/></svg></span>
+      <span class="rail-ind"><i data-icon="beast" data-size="18"></i></span>
       <span class="rail-lbl">Bestiary</span>
     </button>
     <button class="ui-rail free rail-btn" id="btn-spells" title="Spells">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 11.75l6.5-6.5"/><path d="M10.25 1.6l.55 1.5 1.5.55-1.5.55-.55 1.5-.55-1.5-1.5-.55 1.5-.55z" fill="currentColor" stroke-width="0.6"/><path d="M5 2.5v1.4M4.3 3.2h1.4M11.5 8.5v1.4M10.8 9.2h1.4" stroke-width="1"/></svg></span>
+      <span class="rail-ind"><i data-icon="spell" data-size="18"></i></span>
       <span class="rail-lbl">Spells</span>
     </button>
     <div class="rail-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-scene" data-dock-pane="scene" title="Map settings">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"><line x1="1.5" y1="4" x2="12.5" y2="4"/><circle cx="8.5" cy="4" r="1.5"/><line x1="1.5" y1="7.5" x2="12.5" y2="7.5"/><circle cx="4.5" cy="7.5" r="1.5"/><line x1="1.5" y1="11" x2="12.5" y2="11"/><circle cx="9.5" cy="11" r="1.5"/></svg></span>
+      <span class="rail-ind"><i data-icon="sliders" data-size="18"></i></span>
       <span class="rail-lbl two">Map settings</span>
     </button>
     <div class="rail-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-music" data-dock-pane="music" title="Music">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V5l12-2v13"/></svg></span>
+      <span class="rail-ind"><i data-icon="music" data-size="18"></i></span>
       <span class="rail-lbl">Music</span>
     </button>
     <button class="ui-rail rail-btn" id="dock-tab-sounds" data-dock-pane="sounds" title="Sounds">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span>
+      <span class="rail-ind"><i data-icon="sound" data-size="18"></i></span>
       <span class="rail-lbl">Sounds</span>
     </button>
     <button class="ui-rail rail-btn" id="dock-tab-gallery" data-dock-pane="gallery" title="Pictures">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg></span>
+      <span class="rail-ind"><i data-icon="picture" data-size="18"></i></span>
       <span class="rail-lbl">Pictures</span>
     </button>
     <button class="ui-rail free rail-btn" id="btn-combat" title="Fights">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg></span>
+      <span class="rail-ind"><i data-icon="fight" data-size="18"></i></span>
       <span class="rail-lbl">Fights</span>
     </button>
     <button class="ui-rail rail-btn rail-end" id="dock-tab-settings" data-dock-pane="settings" title="Settings">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
+      <span class="rail-ind"><i data-icon="gear" data-size="18"></i></span>
       <span class="rail-lbl">Settings</span>
     </button>
     <button class="ui-rail rail-btn" id="btn-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
-      <span class="rail-ind"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.1 2.4c-.7.2-1.2.9-1.2 1.6v.3"/><circle cx="11.5" cy="16.9" r=".9" fill="currentColor" stroke="none"/></svg></span>
+      <span class="rail-ind"><i data-icon="help" data-size="18"></i></span>
       <span class="rail-lbl">Help</span>
     </button>
   </nav>
@@ -378,7 +380,7 @@
       <div class="ui-whead dock dk-head">
         <span class="dk-scene"><span id="scene-dd-name" class="ui-wtitle" data-no-i18n>No map</span></span>
         <div class="cp-row"><button id="btn-two-maps" class="ui-btn tertiary dense" title="Two maps: show a second map beside this one">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="7.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="7.5" height="14" rx="1.5"/></svg><span>Two maps</span>
+          <i data-icon="twoMaps"></i><span>Two maps</span>
         </button></div>
       </div>
       <div class="dk-scroll">
@@ -393,32 +395,32 @@
           <div class="dk-secbody" id="cp-grid-body">
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Type</span>
               <div class="cp-iconrow ui-well cp-seg" id="cp-gridtype-row">
-                <button class="ui-well-item cp-iconbtn" data-gtype="square" title="Square"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="11" height="11" rx="1"/><line x1="1.5" y1="5.5" x2="12.5" y2="5.5"/><line x1="1.5" y1="9" x2="12.5" y2="9"/><line x1="5.5" y1="1.5" x2="5.5" y2="12.5"/><line x1="9" y1="1.5" x2="9" y2="12.5"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-gtype="hex-pointy" title="Hex"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"><polygon points="7,1 12,4 12,10 7,13 2,10 2,4"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-gtype="square" title="Square"><i data-icon="gridSquare"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-gtype="hex-pointy" title="Hex"><i data-icon="gridHex"></i></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><div class="dk-subrow"><span class="ui-sub dk-sub">Cell size</span><span class="dk-subval" id="cp-grid-count" data-no-i18n></span></div>
               <div class="dk-cellrow">
                 <div class="ui-stepper dk-stepper">
-                  <button class="ui-btn icon dense on-field" id="cp-grid-dec" title="Smaller cells"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
+                  <button class="ui-btn icon dense on-field" id="cp-grid-dec" title="Smaller cells"><i data-icon="dash"></i></button>
                   <span class="cp-stepval"><input type="text" id="grid-size-num" inputmode="numeric" value="70" title="Cell size"><span class="ui-unit u">px</span></span>
-                  <button class="ui-btn icon dense on-field" id="cp-grid-inc" title="Bigger cells"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="7" y1="3" x2="7" y2="11"/><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
+                  <button class="ui-btn icon dense on-field" id="cp-grid-inc" title="Bigger cells"><i data-icon="plus"></i></button>
                 </div>
-                <button id="cp-grid-calibrate" class="ui-btn" title="Fit the grid to the map: drag a square across the map's own cells"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.5v-3h3"/><path d="M9.5 1.5h3v3"/><path d="M12.5 9.5v3h-3"/><path d="M4.5 12.5h-3v-3"/><line x1="7" y1="4.2" x2="7" y2="9.8"/><line x1="4.2" y1="7" x2="9.8" y2="7"/></svg><span>Fit to map</span></button>
+                <button id="cp-grid-calibrate" class="ui-btn" title="Fit the grid to the map: drag a square across the map's own cells"><i data-icon="fit"></i><span>Fit to map</span></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Line style</span>
               <div class="cp-iconrow ui-well cp-seg" id="cp-gridline-row">
-                <button class="ui-well-item cp-iconbtn" data-lstyle="solid" title="Solid"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-lstyle="dashed" title="Dashed"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" stroke-dasharray="4 3"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-lstyle="dotted" title="Dotted"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" stroke-dasharray="0.01 3.2"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lstyle="solid" title="Solid"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lstyle="dashed" title="Dashed"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" stroke-dasharray="4 3"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lstyle="dotted" title="Dotted"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" stroke-dasharray="0.01 3.2"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Thickness</span>
               <div class="cp-iconrow ui-well cp-seg" id="cp-gridwidth-row">
-                <button class="ui-well-item cp-iconbtn" data-lw="1" title="Thin"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-lw="2" title="Medium"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-lw="4" title="Thick"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="4.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lw="1" title="Thin"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lw="2" title="Medium"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-lw="4" title="Thick"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="4.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Colour</span>
@@ -447,16 +449,16 @@
           <div class="dk-secbody">
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Time of day</span>
               <div class="cp-iconrow ui-well cp-seg" id="cp-tod-row">
-                <button class="ui-well-item cp-iconbtn" data-tod="none" title="None"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><line x1="3.5" y1="10.5" x2="10.5" y2="3.5"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-tod="day" title="Day"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-tod="dusk" title="Dusk"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 11.5h13"/><path d="M4.6 11.5a3.4 3.4 0 0 1 6.8 0"/><path d="M8 4.2v1.6M3.3 6.4l1.1 1.1M12.7 6.4l-1.1 1.1"/><path d="M5 14h6"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-tod="night" title="Night"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 10.3A5.3 5.3 0 0 1 5.7 3.2a5.3 5.3 0 1 0 7.1 7.1z"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-tod="none" title="None"><i data-icon="none"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-tod="day" title="Day"><i data-icon="day"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-tod="dusk" title="Dusk"><i data-icon="dusk"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-tod="night" title="Night"><i data-icon="night"></i></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Weather</span>
               <div class="ui-field pick" id="cp-wx-field">
                 <button type="button" class="ui-field-value" id="cp-wx-value" title="Weather on this map"><span class="ui-ic"></span><span data-no-i18n></span></button>
-                <button type="button" class="ui-tool chev" id="cp-wx-chev" title="Every weather"><svg class="i-chev" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+                <button type="button" class="ui-tool chev" id="cp-wx-chev" title="Every weather"><i data-icon="chev" data-size="12"></i></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk tb-backend"><span class="ui-sub dk-sub">Whole map</span>
@@ -468,11 +470,11 @@
             <!-- Each icon wears its theme's door-light colour, set from the theme record (controlPanel.js). -->
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Fog</span>
               <div class="cp-iconrow ui-well cp-seg dk-fogthemes" id="cp-fogtheme-row">
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="default" title="Default"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" fill-opacity="0.28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="blood" title="Blood"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" fill-opacity="0.28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.04C10.29 9.48 13.3 12.49 13.3 15.5A4.3 4.3 0 0 1 4.7 15.5C4.7 12.49 7.71 9.48 9 6.04z"/><path d="M17.2 5C17.95 7 19.7 8.75 19.7 10.5A2.5 2.5 0 0 1 14.7 10.5C14.7 8.75 16.45 7 17.2 5z"/><path d="M17 15.9C17.45 17.1 18.5 18.15 18.5 19.2A1.5 1.5 0 0 1 15.5 19.2C15.5 18.15 16.55 17.1 17 15.9z"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="toxic" title="Toxic"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" fill-opacity="0.28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 3h4.4" fill="none"/><path d="M10.6 3v5.8a6.5 6.5 0 1 0 2.8 0V3"/><path d="M6.4 14.5h11.2" fill="none"/><circle cx="10" cy="17.5" r="0.9"/><circle cx="14" cy="16.6" r="0.7"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="ice" title="Ice"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" fill-opacity="0.28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h18" fill="none"/><path d="M4.5 4.5l1.9 8.5 1.9-8.5M9.6 4.5l2.4 15 2.4-15M15.8 4.5l1.8 6.5 1.8-6.5"/></svg></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="fire" title="Fire"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="currentColor" fill-opacity="0.28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1.2 3.6 5.5 5.6 5.5 10.3a5.5 5.5 0 0 1-11 0c0-2.6 1.5-4.2 2.6-5.2.3 1.7 1.3 2.7 2.6 3.1-.1-3.1-1-5.6.3-8.2z"/></svg></button>
+                <button class="ui-well-item cp-iconbtn" data-fogtheme="default" title="Default"><i data-icon="cloud"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-fogtheme="blood" title="Blood"><i data-icon="drops"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-fogtheme="toxic" title="Toxic"><i data-icon="flask"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-fogtheme="ice" title="Ice"><i data-icon="icicles"></i></button>
+                <button class="ui-well-item cp-iconbtn" data-fogtheme="fire" title="Fire"><i data-icon="fire"></i></button>
               </div>
             </div>
           </div>
@@ -486,17 +488,17 @@
               <div class="ui-swrow dk-swrow" id="cp-lights-row" title="Lights"><span>Lights</span><button id="cp-lights-switch" class="dk-switch" role="switch" aria-checked="true" aria-label="Lights"></button></div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Floor plan</span>
-              <button class="ui-row plate none dk-src" id="cp-src-plan" disabled title="Load a floor plan for this map"><span class="ic"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linejoin="round"><path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M8.5 1.5V4H11"/></svg></span><span class="nm">Load floor plan…</span></button>
+              <button class="ui-row plate none dk-src" id="cp-src-plan" aria-disabled="true" title="Load a floor plan for this map"><span class="ic"><i data-icon="file" data-size="12"></i></span><span class="nm">Load floor plan…</span></button>
               <input type="file" id="cp-plan-input" accept=".dd2vtt,.uvtt,.df2vtt" hidden>
               <div class="dk-card" id="cp-plan-card" hidden>
                 <div class="dk-card-head" id="cp-plan-head" role="button" tabindex="0" title="Load another floor plan">
-                  <span class="ic"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linejoin="round"><path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M8.5 1.5V4H11"/></svg></span>
+                  <span class="ic"><i data-icon="file" data-size="12"></i></span>
                   <span class="dk-card-txt"><span class="nm" id="cp-plan-name" data-no-i18n>Floor plan</span><span class="mt" id="cp-plan-meta"></span></span>
-                  <button id="cp-plan-remove" class="ui-btn icon dense danger" title="Remove the floor plan"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+                  <button id="cp-plan-remove" class="ui-btn icon dense danger" title="Remove the floor plan"><i data-icon="trash"></i></button>
                 </div>
-                <div class="dk-card-acts">
-                  <button id="btn-floorplan" class="ui-btn tertiary on-field" title="Draw Rooms from the floor plan" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.4l8 5.8-3.05 9.4H7.05L4 10.2z"/><circle cx="12" cy="4.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="10.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.95" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.05" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="10.2" r="1.5" fill="currentColor" stroke="none"/></svg><span>Draw rooms</span></button>
-                  <button id="btn-lights-redraw" class="ui-btn tertiary on-field" title="Redraw the lights from the floor plan" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.4l8 5.8-3.05 9.4H7.05L4 10.2z"/><circle cx="12" cy="4.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="10.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.95" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.05" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="10.2" r="1.5" fill="currentColor" stroke="none"/></svg><span>Draw lights</span></button>
+                <div class="ui-split dk-card-acts">
+                  <button id="btn-floorplan" class="ui-btn tertiary on-field" title="Draw Rooms from the floor plan" aria-disabled="true"><i data-icon="polygon"></i><span>Draw rooms</span></button>
+                  <button id="btn-lights-redraw" class="ui-btn tertiary on-field" title="Redraw the lights from the floor plan" aria-disabled="true"><i data-icon="polygon"></i><span>Draw lights</span></button>
                 </div>
               </div>
             </div>
@@ -522,15 +524,15 @@
     </section>
     <section class="dk-sec" id="dock-pane-music" data-pane="music" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Music</span><div class="cp-row">
-        <button id="btn-mu-add" class="ui-btn dk-addb" title="Add music from files or YouTube"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button></div>
+        <button id="btn-mu-add" class="ui-btn dk-addb" title="Add music from files or YouTube"><i data-icon="plus"></i><span>Add</span></button></div>
       </div>
       <!-- The player: what is loaded, playing or paused, and how loud. music.js. -->
       <div class="dk-player mu-resting" id="music-bubble">
         <div class="pl-top">
           <!-- Pause, not stop: it keeps the position, so pressing it again picks the track back up. -->
           <button id="btn-mu-pause" class="ui-btn round play pl-play" title="Pause">
-            <svg id="mu-ico-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-            <svg id="mu-ico-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M8 5l11 7-11 7z"/></svg>
+            <i data-icon="pause" data-size="16" id="mu-ico-pause"></i>
+            <i data-icon="play" data-size="16" id="mu-ico-play" style="display:none"></i>
           </button>
           <div class="pl-meta">
             <div class="pl-title" id="mu-pill-name" data-no-i18n></div>
@@ -538,7 +540,7 @@
           </div>
         </div>
         <div class="pl-vol">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+          <i data-icon="volume"></i>
           <div class="cp-slider">
             <div class="cp-slider-track"></div><div class="cp-slider-fill"></div><div class="cp-slider-knob"></div>
             <input id="mu-vol" type="range" min="0" max="100" step="1" value="70" title="Music volume">
@@ -549,21 +551,21 @@
       <div class="mu-toprow">
         <!-- .cp-field's surface, not the inset pill: that one means "pick one of these". -->
         <div class="ui-field cp-field mu-filterfield">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <i data-icon="search" data-size="12"></i>
           <input id="mu-filter" type="text" spellcheck="false" placeholder="Find a track">
         </div>
       </div>
-      <div class="dk-scroll"><div id="mu-list" class="mu-list" data-no-i18n></div></div>
+      <div class="dk-scroll ui-list"><div id="mu-list" class="mu-list" data-no-i18n></div></div>
     </section>
     <section class="dk-sec" id="dock-pane-sounds" data-pane="sounds" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Sounds</span><div class="cp-row">
-        <button id="btn-sb-add" class="ui-btn dk-addb" title="Add sound files"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button></div>
+        <button id="btn-sb-add" class="ui-btn dk-addb" title="Add sound files"><i data-icon="plus"></i><span>Add</span></button></div>
       </div>
       <!-- What plays now, and one button that stops every sound. soundboard.js. -->
       <div class="dk-player sb-resting" id="sb-card">
         <div class="pl-top">
-          <button id="btn-sb-stop" class="ui-btn round pl-play sb-stop" title="Stop every sound" disabled>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <button id="btn-sb-stop" class="ui-btn round pl-play sb-stop" title="Stop every sound" aria-disabled="true">
+            <i data-icon="stop"></i>
           </button>
           <div class="pl-meta">
             <div class="pl-title" id="sb-now" data-no-i18n></div>
@@ -571,7 +573,7 @@
           </div>
         </div>
         <div class="pl-vol">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg>
+          <i data-icon="volume"></i>
           <div class="cp-slider">
             <div class="cp-slider-track"></div><div class="cp-slider-fill"></div><div class="cp-slider-knob"></div>
             <input id="sb-vol" type="range" min="0" max="100" step="1" value="50" title="Sound volume, separate from music">
@@ -581,26 +583,26 @@
       </div>
       <div class="mu-toprow">
         <div class="ui-field cp-field mu-filterfield">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <i data-icon="search" data-size="12"></i>
           <input id="sb-filter" type="text" spellcheck="false" placeholder="Find a sound">
         </div>
       </div>
       <!-- Left click plays one more copy, right click stops the newest. soundboard.js. -->
-      <div class="dk-scroll"><div id="sb-cols" class="mu-list" data-no-i18n></div></div>
+      <div class="dk-scroll ui-list"><div id="sb-cols" class="mu-list" data-no-i18n></div></div>
     </section>
     <section class="dk-sec" id="dock-pane-gallery" data-pane="gallery" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Pictures</span><div class="cp-row">
-        <button id="btn-ga-add" class="ui-btn dk-addb" title="Add pictures"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button></div>
+        <button id="btn-ga-add" class="ui-btn dk-addb" title="Add pictures"><i data-icon="plus"></i><span>Add</span></button></div>
         <input type="file" id="ga-input" accept="image/*" multiple hidden>
       </div>
       <div class="mu-toprow" id="ga-top">
         <div class="ui-field cp-field mu-filterfield">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+          <i data-icon="search" data-size="12"></i>
           <input id="ga-filter" type="text" spellcheck="false" placeholder="Find a picture">
         </div>
       </div>
       <!-- A click shows a picture on the TV, a second click takes it down. gallery.js. -->
-      <div class="dk-scroll"><div id="ga-grid" class="ga-grid" data-no-i18n></div></div>
+      <div class="dk-scroll ui-list"><div id="ga-grid" class="ga-grid" data-no-i18n></div></div>
       <div class="ga-drop">Drop to add to Pictures</div>
     </section>
     <section class="dk-sec" id="dock-pane-settings" data-pane="settings" hidden>
@@ -636,24 +638,24 @@
           </div>
           <!-- One book for every map (moduleText.js); the line opens the import panel. -->
           <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Module text</span>
-            <button class="ui-btn dk-load" id="cp-src-module" title="Load the module text"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 2.25h3.5A1.5 1.5 0 0 1 7 3.75v8a1 1 0 0 0-1-1H2z"/><path d="M12 2.25H8.5A1.5 1.5 0 0 0 7 3.75v8a1 1 0 0 1 1-1h4z"/></svg><span>Load module text…</span></button>
+            <button class="ui-btn dk-load" id="cp-src-module" title="Load the module text"><i data-icon="book"></i><span>Load module text…</span></button>
             <div class="ui-row plate dk-file" id="cp-module-card" role="button" tabindex="0" title="Open the module text" hidden>
-              <span class="ic"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M2 2.25h3.5A1.5 1.5 0 0 1 7 3.75v8a1 1 0 0 0-1-1H2z"/><path d="M12 2.25H8.5A1.5 1.5 0 0 0 7 3.75v8a1 1 0 0 1 1-1h4z"/></svg></span><span class="nm" id="cp-module-name" data-no-i18n></span>
-              <button id="cp-module-clear" class="ui-btn icon dense danger" title="Remove the module text"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+              <span class="ic"><i data-icon="book" data-size="12"></i></span><span class="nm" id="cp-module-name" data-no-i18n></span>
+              <button id="cp-module-clear" class="ui-btn icon dense danger" title="Remove the module text"><i data-icon="trash"></i></button>
             </div>
           </div>
           <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Background picture</span>
-            <button class="ui-btn dk-load" id="wm-bg-pick" title="Choose a picture for behind the groups. The TV never shows it."><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2"/><circle cx="5" cy="6" r="1"/><path d="M2 11l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/></svg><span>Choose a picture…</span></button>
+            <button class="ui-btn dk-load" id="wm-bg-pick" title="Choose a picture for behind the groups. The TV never shows it."><i data-icon="picture"></i><span>Choose a picture…</span></button>
             <div class="ui-row plate dk-file" id="wm-bg-line" role="button" tabindex="0" title="Replace the image" hidden>
-              <span class="ic"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2"/><circle cx="5" cy="6" r="1"/><path d="M2 11l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/></svg></span><span class="nm" id="wm-bg-name" data-no-i18n></span>
-              <button id="wm-bg-clear" class="ui-btn icon dense danger" title="Remove the image"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+              <span class="ic"><i data-icon="picture" data-size="12"></i></span><span class="nm" id="wm-bg-name" data-no-i18n></span>
+              <button id="wm-bg-clear" class="ui-btn icon dense danger" title="Remove the image"><i data-icon="trash"></i></button>
             </div>
             <input type="file" id="wm-bg-file" accept="image/*" hidden>
           </div>
           <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Backup</span>
             <div class="dk-r">
-              <button id="wm-bk-export" class="ui-btn dk-load" title="Shift-click maps in the Campaign, or Shift-drag a box around them, to export only those."><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V2.5M5 5.5l3-3 3 3"/><path d="M2.5 9.5v3a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3"/></svg><span id="wm-bk-export-label">Export</span></button>
-              <button id="wm-bk-restore" class="ui-btn dk-load" title="Pick an export .zip, or drop one on the Campaign screen."><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5V10M5 7l3 3 3-3"/><path d="M2.5 9.5v3a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3"/></svg><span>Import</span></button>
+              <button id="wm-bk-export" class="ui-btn dk-load" title="Shift-click maps in the Campaign, or Shift-drag a box around them, to export only those."><i data-icon="export"></i><span id="wm-bk-export-label">Export</span></button>
+              <button id="wm-bk-restore" class="ui-btn dk-load" title="Pick an export .zip, or drop one on the Campaign screen."><i data-icon="download"></i><span>Import</span></button>
             </div>
             <input type="file" id="wm-bk-file" accept=".zip,application/zip" hidden>
           </div>
@@ -665,14 +667,14 @@
           <!-- Sync through Google Drive (syncSettings.js), shown only where sync has a Google client. -->
           <div class="dk-int" id="sy-group" hidden>
             <span class="dk-logo"><svg width="14" height="13" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg></span>
-            <span class="dk-int-tx"><span class="nm">Google Drive</span><span class="mt" id="sy-line"></span></span>
+            <span class="dk-int-tx"><span class="nm">Google Drive</span><span class="ui-status" id="sy-line"></span></span>
             <button id="sy-connect" class="ui-btn" title="Sign in to Google so this computer keeps your campaign in step with your other one."><span>Connect</span></button>
             <button id="sy-disconnect" class="ui-btn" title="Stop syncing on this computer. Your maps stay here." hidden><span>Disconnect</span></button>
           </div>
           <!-- The Claude connection (mcpConnect.js). -->
           <div class="dk-int" id="mcp-group">
             <span class="dk-logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M5.6 18.4l4.2-4.2M14.2 9.8l4.2-4.2"/></svg></span>
-            <span class="dk-int-tx"><span class="nm" data-no-i18n>Claude</span><span class="mt" id="mcp-line">Not connected</span></span>
+            <span class="dk-int-tx"><span class="nm" data-no-i18n>Claude</span><span class="ui-status" id="mcp-line">Not connected</span></span>
             <button id="mcp-connect" class="ui-btn" title="Lets the Claude desktop app read your campaign and write prep into it. Claude asks before it installs anything."><span>Connect</span></button>
             <button id="mcp-disconnect" class="ui-btn" title="Evermist refuses every Claude call on this computer until you press Connect." hidden><span>Disconnect</span></button>
           </div>
@@ -685,12 +687,12 @@
 
 <!-- The dock's pop-outs, placed to its left level with the row that opened them (dock.js). -->
 <div class="ui-pop wide dk-pop dk-trash" id="sy-trash-pop" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Trash</span><button class="ui-btn icon" data-pop-close title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cp-adv-head"><span class="cp-adv-title">Trash</span><button class="ui-btn icon" data-pop-close title="Close"><i data-icon="x"></i></button></div>
   <div class="dk-trash-list" id="sy-trash"></div>
-  <div class="dk-trash-foot"><span class="cp-hint">Kept for 30 days</span><button id="sy-empty" class="ui-btn danger" title="Delete everything in the Trash for good."><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg><span>Empty now</span></button></div>
+  <div class="dk-trash-foot"><span class="cp-hint">Kept for 30 days</span><button id="sy-empty" class="ui-btn danger" title="Delete everything in the Trash for good."><i data-icon="trash"></i><span>Empty now</span></button></div>
 </div>
 <div class="ui-pop dk-pop" id="cp-pop-grid" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Grid colour</span><button class="ui-btn icon" data-pop-close title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cp-adv-head"><span class="cp-adv-title">Grid colour</span><button class="ui-btn icon" data-pop-close title="Close"><i data-icon="x"></i></button></div>
   <div class="cp-adv-body">
       <div class="cp-picker" data-picker="grid">
         <div class="cp-sv">
@@ -701,8 +703,7 @@
         <input type="range" id="grid-opacity" class="ev-slider cp-alpha" min="0" max="100" value="25" title="Grid opacity">
         <div class="ui-field cp-field">
           <span class="cp-swatch"></span>
-          <span class="cp-hash">#</span>
-          <input class="cp-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7">
+          <span class="cp-hexw"><span class="cp-hash">#</span><input class="cp-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7"></span>
           <span class="cp-fdiv"></span>
           <input id="grid-opacity-num" class="cp-alphanum" type="text" inputmode="numeric" value="25">
           <span class="ui-unit cp-pct">%</span>
@@ -713,7 +714,7 @@
 
 <!-- The minimap: what the TV shows, bottom left. Drag or wheel it to move the Player's view.
      tvControl.js fills #tv-ui (buttons, pill, states) and #tv-pop (the TV menu and the help box). -->
-<div id="minimap-panel">
+<div id="minimap-panel" class="ui-pic">
   <div id="tv-clip">
     <canvas id="minimap-canvas" width="300" height="169"></canvas>
     <div id="tv-ui"></div>
@@ -726,8 +727,8 @@
 <div id="shortcut-legend" style="display:none">
   <div class="sm-win w-l" id="legend-win">
     <div class="ui-whead sm-whead"><span class="ui-wtitle sm-wtitle">Help</span><span class="sm-sp"></span>
-      <button class="ui-btn icon" id="legend-close" title="Close (Esc)"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="sm-wbody lg-body">
+      <button class="ui-btn icon" id="legend-close" title="Close (Esc)"><i data-icon="x"></i></button></div>
+    <div class="sm-wbody ui-wbody lg-body">
       <div class="lg-cols">
       <div>
         <div class="ui-labelled"><div class="ui-sub sm-sub">Tools</div><div>
@@ -802,7 +803,7 @@
 </div>
 <!-- Licences, over Help's footer (about.js). The SRD credit is word for word: CC-BY 4.0 asks for it. -->
 <div class="ui-pop wide lic-pop" id="about-licences-pop" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Licences</span><button class="ui-btn icon" id="about-licences-close" title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cp-adv-head"><span class="cp-adv-title">Licences</span><button class="ui-btn icon" id="about-licences-close" title="Close"><i data-icon="x"></i></button></div>
   <div class="lic-list">
     <div class="ui-row still lic-row"><span class="nm" data-no-i18n>Evermist</span><span class="mt" data-no-i18n>MIT</span></div>
     <div class="ui-row still two lic-row"><span class="nm lic-two"><span>Rules and creatures</span><span class="lic-credit">Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0</span></span><span class="mt" data-no-i18n>CC-BY 4.0</span></div>
@@ -817,14 +818,9 @@
      intersection being aimed at, and #context-row is hidden while calibration holds the map.
      gridCalibrate.js places it and switches it on. -->
 <!-- The typed corner radius, opened by a double-click on a corner's circle. cornerRound.js places it. -->
-<div id="corner-field" class="ui-field cp-chip cp-chip-pre rp-radius">
-  <svg class="rp-radius-ico rp-ico-all" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <path d="M2 6V4.5A2.5 2.5 0 014.5 2H6"/><path d="M10 2h1.5A2.5 2.5 0 0114 4.5V6"/>
-    <path d="M14 10v1.5a2.5 2.5 0 01-2.5 2.5H10"/><path d="M6 14H4.5A2.5 2.5 0 012 11.5V10"/>
-  </svg>
-  <svg class="rp-radius-ico rp-ico-one" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
-    <path d="M2.5 14V6.5A4 4 0 016.5 2.5H14"/>
-  </svg>
+<div id="corner-field" class="ui-field float cp-chip cp-chip-pre rp-radius">
+  <i data-icon="cornerAll" class="rp-radius-ico rp-ico-all"></i>
+  <i data-icon="cornerOne" class="rp-radius-ico rp-ico-one"></i>
   <input type="text" id="corner-field-num" inputmode="numeric" spellcheck="false" autocomplete="off">
   <span class="ui-unit cp-pct">px</span>
 </div>
@@ -832,11 +828,11 @@
   <span id="gridcal-hint">Drag a square across the map’s own cells</span>
   <div class="ui-stepper cp-stepper" id="gridcal-count-wrap" title="Cells the square spans">
     <button class="ui-btn icon dense on-field" id="gridcal-count-dec" title="Fewer cells">
-      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="3" y1="7" x2="11" y2="7"/></svg>
+      <i data-icon="dash"></i>
     </button>
     <span class="cp-stepval"><input id="gridcal-count" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" value=""><span class="ui-unit cp-pct">cells</span></span>
     <button class="ui-btn icon dense on-field" id="gridcal-count-inc" title="More cells">
-      <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><line x1="7" y1="3" x2="7" y2="11"/><line x1="3" y1="7" x2="11" y2="7"/></svg>
+      <i data-icon="plus"></i>
     </button>
   </div>
   <button id="gridcal-done" class="ui-btn primary" title="Keep this fit and hand the map back"><span>Done</span></button>
@@ -863,10 +859,10 @@
   </div>
   <div id="wm-empty" class="ui-empty" hidden>
     <b>Add your maps</b>
-    <span>Any image or video of a map: a Dungeon Alchemist export, a scan, a photo of a sketch.</span>
+    <span class="ui-note">Any image or video of a map: a Dungeon Alchemist export, a scan, a photo of a sketch.</span>
     <div class="wm-empty-acts">
-      <button id="wm-empty-add" class="ui-btn dk-addb" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Add maps</span></button>
-      <button id="wm-empty-example" class="ui-btn primary" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Open the example</span></button>
+      <button id="wm-empty-add" class="ui-btn dk-addb" type="button"><i data-icon="plus"></i><span>Add maps</span></button>
+      <button id="wm-empty-example" class="ui-btn primary" type="button"><i data-icon="open"></i><span>Open the example</span></button>
     </div>
   </div>
 </div>
@@ -883,11 +879,11 @@
 <div id="map-progress">
   <div class="mp-shade"></div>
   <div class="sm-win w-s">
-    <div class="sm-wbody mp-body">
+    <div class="sm-wbody ui-wbody"><div class="mp-body">
       <div class="mp-top"><span class="ui-wtitle sm-wtitle" id="map-progress-label">Saving animated map…</span><span class="sm-sp"></span><span class="sm-num" id="map-progress-count"></span></div>
       <div class="sm-track" id="map-progress-track"><i id="map-progress-bar"></i></div>
       <div class="sm-dim mp-file" id="map-progress-file" data-no-i18n></div>
-    </div>
+    </div></div>
     <div class="ui-wfoot sm-wfoot" id="map-progress-foot"><button type="button" class="ui-btn" id="map-progress-stop"><span>Cancel</span></button></div>
   </div>
 </div>
@@ -896,11 +892,11 @@
      notice, floor plan and update toasts are built into it there and in their own modules. -->
 <div id="sm-toasts" class="sm-toasts">
   <!-- A key that was heard and had nothing to do; undo.js fills and fades it. -->
-  <div id="key-hint" class="ui-toast sm-toast solo"><svg class="i-undo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span class="m"></span></div>
+  <div id="key-hint" class="ui-toast sm-toast solo"><i data-icon="undo" data-size="16"></i><span class="m"></span></div>
   <div id="scene-undo-toast" class="ui-toast sm-toast" style="display:none">
-    <svg class="i-trash" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg><span class="m undo-msg"></span>
+    <i data-icon="trash" data-size="16"></i><span class="m undo-msg"></span>
     <button class="ui-btn accent undo-btn"><span>Undo</span></button>
-    <button class="ui-btn icon undo-x" title="Dismiss"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="ui-btn icon undo-x" title="Dismiss"><i data-icon="x"></i></button>
     <i class="timer undo-bar"></i>
   </div>
 </div>
@@ -911,13 +907,13 @@
 <div id="mt-anchor">
 <div id="mt-modal" class="sm-win w-m" style="display:none" tabindex="-1">
   <div class="ui-whead sm-whead">
-    <span class="ui-wtitle sm-wtitle">Module text</span><span class="sm-wcount" id="mt-count"></span>
+    <span class="ui-wtitle sm-wtitle">Module text<span class="sm-wcount" id="mt-count"></span></span>
     <span class="sm-sp"></span>
-    <button id="btn-mt-close" class="ui-btn icon" title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="btn-mt-close" class="ui-btn icon" title="Close"><i data-icon="x"></i></button>
   </div>
-  <div class="sm-wbody" id="mt-body">
-    <div class="ui-row still sm-row mt-filerow">
-      <svg class="i-file" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+  <div class="sm-wbody ui-wbody" id="mt-body">
+    <div class="ui-row still ink sm-row mt-filerow">
+      <i data-icon="file" data-size="16"></i>
       <span id="mt-file-name" class="mt-file-name" data-no-i18n></span>
       <button id="btn-mt-file" class="ui-btn"><span id="mt-file-label">Choose file</span></button>
     </div>
@@ -925,7 +921,7 @@
     <div id="mt-list" class="ui-labelled mt-list" style="display:none"></div>
   </div>
   <div class="ui-wfoot sm-wfoot" id="mt-foot" style="display:none">
-    <button id="btn-mt-remove" class="ui-btn danger"><svg class="i-trash" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg><span>Remove module text</span></button>
+    <button id="btn-mt-remove" class="ui-btn danger"><i data-icon="trash"></i><span>Remove module text</span></button>
   </div>
 </div>
 </div><!-- /#mt-anchor -->
@@ -936,31 +932,31 @@
 <div id="mu-modal" class="sm-win w-m" tabindex="-1">
   <div class="ui-whead sm-whead" id="mu-head">
     <span class="ui-wtitle sm-wtitle">Add from YouTube</span><span class="sm-sp"></span>
-    <button id="btn-mu-close" class="ui-btn icon" title="Close"><svg class="i-x" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="btn-mu-close" class="ui-btn icon" title="Close"><i data-icon="x"></i></button>
   </div>
 
   <!-- No Look up button: a paste is looked up at once, typing after 400ms of quiet. The spinner
        only appears once a read passes a second, so a fast one never flickers. -->
-  <div class="sm-wbody mu-urlrow">
-    <label class="ui-field sm-field"><svg class="i-link" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1"/></svg>
+  <div class="sm-wbody ui-wbody mu-urlrow"><div class="mu-urlin">
+    <label class="ui-field sm-field"><i data-icon="link"></i>
       <input id="mu-url" type="text" spellcheck="false" placeholder="Paste a YouTube video or playlist link">
-      <span id="mu-spin" class="mu-spin" style="display:none"></span>
+      <span id="mu-spin" class="ui-spin" style="display:none"></span>
     </label>
     <div id="mu-status" class="mt-status"></div>
-  </div>
+  </div></div>
 
-  <div class="sm-ltb" id="mu-ltb" style="display:none">
+  <div class="ui-bar head sm-ltb" id="mu-ltb" style="display:none">
     <span class="sm-tick" id="mu-tickall" title="Select all"></span>
     <span class="cnt" id="mu-selcount"></span>
     <span class="end" id="mu-ltb-end" data-no-i18n></span>
   </div>
-  <div id="mu-picklist" class="sm-wbody mu-picklist" data-no-i18n></div>
+  <div id="mu-picklist" class="sm-wbody ui-wbody mu-picklist" data-no-i18n></div>
 
   <!-- Update downloader shows only when a newer yt-dlp release exists. Nothing installs without
        this button being pressed. -->
   <div class="ui-wfoot sm-wfoot" id="mu-foot" style="display:none">
     <button id="btn-mu-updater" class="ui-btn" style="display:none"><span>Update downloader</span></button>
-    <button id="btn-mu-get" class="ui-btn primary"><svg class="i-download" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="mu-getlabel">Download</span></button>
+    <button id="btn-mu-get" class="ui-btn primary"><i data-icon="download"></i><span id="mu-getlabel">Download</span></button>
   </div>
 </div>
 </div><!-- /#mu-anchor -->
@@ -1237,8 +1233,11 @@
 <script src="src/combat/statBlockImport.js"></script>
 <script src="src/combat/spellcasting.js"></script>
 <script src="src/combat/limitedUses.js"></script>
+<script src="src/combat/entryMarks.js"></script>
 <script src="src/combat/bestiaryPage.js"></script>
 <script src="src/combat/pf2Edit.js"></script>
+<script src="src/combat/entryEditor.js"></script>
+<script src="src/combat/entryDrag.js"></script>
 <script src="src/combat/pf2HazardPage.js"></script>
 <script src="src/combat/bestiaryCopy.js"></script>
 <script src="src/ui/freeWindow.js"></script>
@@ -1340,9 +1339,6 @@ mapCanvas.style.display = 'none';
 fogCanvas.style.display = 'none';
 initPixiRenderer(container);
 if (isPlayer) {
-  // Fill viewport with fog colour outside the map rect via CSS — keeps PixiJS canvas transparent
-  // so the video DOM element can show through for video maps.
-  container.style.background = 'var(--fog-base)';
   // ⚠ NEVER PUT THIS IN THE DOM. A DOM canvas sits above #pixi-canvas, which now carries the fog,
   // and the grid would draw over unexplored ground on the players' screen.
   playerGridCanvas = document.createElement('canvas');

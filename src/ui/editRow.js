@@ -64,13 +64,13 @@ function initEditRow() {
   const glyph = id => document.getElementById(id).querySelector('svg').outerHTML;
   document.querySelectorAll('#er-well .mode-btn').forEach(b => {
     const k = b.dataset.etool;
-    b.innerHTML = k === 'select' ? glyph('btn-select') : uiIcon(k, 18, 1.5);
+    b.innerHTML = k === 'select' ? glyph('btn-select') : uiIcon(k, 18);
     b.title = t(ER_TOOLS.find(r => r[0] === k)[1]);
     b.onclick = () => { b.blur(); _erPickTool(k); };
   });
   document.querySelectorAll('#edit-row .er-op').forEach(b => {
     const row = ER_OPS.find(r => r[0] === b.dataset.op);
-    b.innerHTML = document.getElementById(row[1]) ? glyph(row[1]) : uiIcon(row[1], 17, 1.5);
+    b.innerHTML = document.getElementById(row[1]) ? glyph(row[1]) : uiIcon(row[1], 18);
     b.title = t(row[2]);
     b.onclick = () => {
       b.blur();
@@ -123,13 +123,13 @@ function refreshEditRow() {
   _erKey = key;
   document.querySelectorAll('#er-well .mode-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.etool === lit);
-    b.disabled = many && b.dataset.etool !== 'select';
+    uiDisable(b, many && b.dataset.etool !== 'select' && 'Pick only one shape');
   });
   document.querySelectorAll('#edit-row .er-op').forEach(b => {
     if (b.dataset.op === 'split') return;
     const tip = t(ER_OPS.find(r => r[0] === b.dataset.op)[2]);
-    b.disabled = !many;
-    b.title = many ? tip : tip + ' - ' + t('pick one more: Shift+click');
+    b.title = tip;
+    uiDisable(b, !many && tip + ' - ' + t('pick one more: Shift+click'));
   });
 }
 

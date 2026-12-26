@@ -15,9 +15,9 @@ function initRoomSwitcher() {
   const el = document.getElementById('room-fog');
   if (!el) return;
   el.innerHTML = fogCloudsHtml(RF_TIPS) +
-    '<i class="tb-mdiv"></i>' +
-    '<button type="button" class="ui-tool rf-door">' + uiIcon('door', 18, 1.5) + '</button>' +
-    '<button type="button" class="ui-tool rf-sky">' + uiIcon('sky', 18, 1.6) + '</button>';
+    '<i class="ui-sep v tb-mdiv"></i>' +
+    '<span class="tb-group"><button type="button" class="ui-tool rf-door">' + uiIcon('door', 18) + '</button>' +
+    '<button type="button" class="ui-tool rf-sky">' + uiIcon('sky', 18) + '</button></span>';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.querySelectorAll('.fx-dir').forEach(b => b.onclick = () => _rfSetMode(b.dataset.dir));
   el.querySelector('.rf-door').onclick = () => setShape(shape === 'door' ? 'select' : 'door');

@@ -6,40 +6,42 @@
 <link rel="stylesheet" href="src/css/components.css">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; height: 100%; -webkit-user-select: none; user-select: none; cursor: var(--cur-arrow); }
+  /* A window: 16 inside on every side; two groups, the brand and the loading line, laid by the scale's gaps; the fade is a
+     window's way in. */
   #card {
     position: absolute; inset: 0;
-    border-radius: 18px;
+    border-radius: var(--rad-frame);
     background:
-      radial-gradient(120% 90% at 50% 32%, #26272b 0%, #1e1e21 55%, #141416 100%);
-    border: 1px solid #2c2d31;
+      radial-gradient(120% 90% at 50% 32%, var(--g-raised) 0%, var(--g-bg) 55%, #141416 100%);
+    border: 1px solid var(--g-field);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    opacity: 0; animation: fadeIn 0.45s ease forwards;
+    gap: var(--sp-xl); padding: var(--sp-xl); box-sizing: border-box;
+    transition: opacity var(--m-window-in) linear;
   }
-  @keyframes fadeIn { to { opacity: 1; } }
+  @starting-style { #card { opacity: 0; } }
+  #brand { display: flex; flex-direction: column; align-items: center; gap: var(--sp-xl); }
+  #words, #load { display: flex; flex-direction: column; align-items: center; gap: var(--sp-s); }
   #mark { width: 132px; height: 132px; filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.45)); }
-  #wordmark { color: #e4e6ea; font-size: 30px; font-weight: 300; letter-spacing: 0.42em; margin-left: 0.42em; }
-  #tagline { color: #8b9099; font-size: 12.5px; letter-spacing: 0.12em; margin-top: -8px; }
-  #loader { width: 168px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 6px; }
-  #fill { height: 100%; width: 100%; border-radius: 3px; background: #8b9099; transform-origin: left center; transform: scaleX(0); }
-  #why { color: #6c717a; font-size: 11.5px; letter-spacing: 0.02em; margin-top: -8px; min-height: 1.3em; }
-  /* No WebGL (main.js): the card grows to hold the message under the whole brand; the bar and tagline go. */
-  #card.err { gap: 0; }
-  #card.err #wordmark { margin-top: 18px; }
-  #card.err #tagline, #card.err #loader, #card.err #why { display: none; }
-  #card.err .ui-message { margin-top: 24px; }
+  /* The brand mark (design-system.md, "The domain set"): the word, tracked, set in by its tracking so it centres. */
+  #wordmark { color: var(--g-text); font: var(--brand-word-font); letter-spacing: var(--brand-word-track); margin-left: var(--brand-word-track); }
+  #tagline { color: var(--g-dim); font: var(--t-meta); letter-spacing: var(--brand-tag-track); }
+  #loader { width: 168px; height: 3px; border-radius: var(--rad-pill); background: var(--g-field); overflow: hidden; }
+  #fill { height: 100%; width: 100%; border-radius: var(--rad-pill); background: var(--g-dim); transform-origin: left center; transform: scaleX(0); }
+  #why { color: var(--g-dim); font: var(--t-meta); min-height: 1.3em; }
+  /* No WebGL (main.js): the message takes the loading line's place under the brand. */
+  #card.err { gap: var(--sp-xxl); }
+  #card.err #tagline, #card.err #load { display: none; }
 </style>
 </head>
 <body>
 <div id="card">
+<div id="brand">
   <svg id="mark" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs><clipPath id="spk"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z"/></clipPath><mask id="spf" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M512 262L295.5 637M295.5 637L728.5 637M728.5 637L512 262M512 262L512 12M512 262L79 262M512 262L945 262M295.5 637L79 262M295.5 637L79 762M295.5 637L512 1012M728.5 637L945 262M728.5 637L945 762M728.5 637L512 1012M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g transform="translate(512 512) scale(1.024) translate(-512 -512)"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z" fill="#0c1834"/><g clip-path="url(#spk)"><g mask="url(#spf)"><path d="M512 262L295.5 637L728.5 637Z" fill="#2f62bd"/><path d="M512 262L512 12L79 262Z" fill="#4a80d6"/><path d="M512 262L945 262L512 12Z" fill="#3d72cc"/><path d="M512 262L79 262L295.5 637Z" fill="#346ac2"/><path d="M512 262L728.5 637L945 262Z" fill="#2858a8"/><path d="M295.5 637L79 262L79 762Z" fill="#2e60b4"/><path d="M295.5 637L79 762L512 1012Z" fill="#1f4890"/><path d="M295.5 637L512 1012L728.5 637Z" fill="#24509c"/><path d="M728.5 637L512 1012L945 762Z" fill="#1a3f80"/><path d="M728.5 637L945 762L945 262Z" fill="#1f4790"/><path d="M295.5 637L79 762L187.2 824.5Z" fill="#5a82c4"/><path d="M728.5 637L836.8 824.5L945 762Z" fill="#5a82c4"/></g><g mask="url(#spm)"><path d="M512 262L187.2 824.5L512 1012Z" fill="#d6e3f6"/><path d="M512 262L512 1012L836.8 824.5Z" fill="#1d3566"/><path d="M512 262L295.5 637L512 637Z" fill="#ffffff"/></g></g></g>
   </svg>
-  <div id="wordmark">EVERMIST</div>
-  <div id="tagline">PREPARE LESS, PLAY BETTER</div>
-  <div id="loader"><div id="fill"></div></div>
-  <div id="why"></div>
+  <div id="words"><div id="wordmark">EVERMIST</div><div id="tagline">PREPARE LESS, PLAY BETTER</div></div>
+</div>
+<div id="load"><div id="loader"><div id="fill"></div></div><div id="why"></div></div>
 </div>
 <script src="src/cursor/cursorPack.js"></script>
 <script>

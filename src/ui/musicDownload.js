@@ -190,7 +190,7 @@ function _muRenderLookup() {
     const done = entry.have || entry.done;
     const picked = _muPicked.has(entry.id);
     const row = document.createElement('div');
-    row.className = 'ui-row sm-row mu-pick' + (done ? ' still mu-pick-have' : '') + (picked ? ' sel' : '');
+    row.className = 'ui-row ink sm-row mu-pick' + (done ? ' still mu-pick-have' : '') + (picked ? ' sel' : '');
 
     const box = document.createElement('span');
     box.className = 'sm-tick' + (done ? ' done' : picked ? ' on' : '');
@@ -246,7 +246,7 @@ function _muRenderActionBar() {
 
   const go = _muEl('btn-mu-get');
   const label = _muEl('mu-getlabel');
-  if (go) go.disabled = _muBusy || !n;
+  uiDisable(go, _muBusy ? 'Wait for the download to finish' : !n && 'Tick the tracks to download');
   if (label) {
     let bytes = 0;
     if (_muLookup) for (const e of _muLookup.entries) if (_muPicked.has(e.id)) bytes += e.size || 0;
@@ -335,7 +335,7 @@ async function _muCheckDownloaderVersion() {
 
 function _muUpdateDownloader() {
   const btn = _muEl('btn-mu-updater');
-  if (btn) btn.disabled = true;
+  uiDisable(btn, 'Updating the downloader…');
   _muSetStatus('Updating the downloader…');
   window.electronAPI.musicYtdlpUpdate()
     .then(msg => {
@@ -343,5 +343,5 @@ function _muUpdateDownloader() {
       _muCheckDownloaderVersion();
     })
     .catch(err => _muSetStatus((err && err.message) || String(err), true))
-    .then(() => { if (btn) btn.disabled = false; });
+    .then(() => uiDisable(btn, null));
 }

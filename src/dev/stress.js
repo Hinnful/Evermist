@@ -232,10 +232,10 @@ function _showStressBanner(text, bg) {
       'position:fixed', 'top:20px', 'left:50%', 'transform:translateX(-50%)',
       'z-index:99999', 'padding:16px 28px', 'border-radius:8px',
       'font:bold 18px/1.4 monospace', 'color:#fff', 'text-align:center',
-      'pointer-events:none', 'white-space:pre-line', 'box-shadow:0 4px 20px rgba(0,0,0,.6)'
+      'pointer-events:none', 'white-space:pre-line', 'box-shadow:0 4px 20px rgba(0,0,0,.6)', 'background:var(--bg)'
     ].join(';');
     document.body.appendChild(el);
   }
-  el.style.background = bg || '#c0392b';
+  el.style.setProperty('--bg', bg || '#c0392b');
   el.textContent = text;
 }

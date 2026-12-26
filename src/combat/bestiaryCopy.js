@@ -65,8 +65,8 @@ function _bcStripHtml(row, e) {
   if (d.ac) say.push(`<b>${_cbEsc(t('AC'))} ${v(d.ac[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.ac[1] || '—' }))}`);
   if (d.hp) say.push(`<b>${_cbEsc(t('HP'))} ${v(d.hp[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.hp[1] || '—' }))}`);
   const saved = _bcSavedRow === row.id && !row.sbChanged;
-  return `<span class="t" data-no-i18n>${say.join(' ')}</span><button class="ui-btn cb-save" data-save ${row.sbChanged ? '' : 'disabled'}>`
-    + `<span data-no-i18n>${_cbEsc(t(saved ? 'Saved' : 'Save to Bestiary'))}</span></button>`;
+  return `<span class="t" data-no-i18n>${say.join(' ')}</span>` + uiButtonHtml({ cls: 'cb-save', label: t(saved ? 'Saved' : 'Save to Bestiary'),
+    noI18n: true, disabled: !row.sbChanged && 'No changes to save', attrs: { 'data-save': true } });
 }
 
 function bcHtml(row) {
@@ -74,11 +74,11 @@ function bcHtml(row) {
   const head = bs.editing
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(cbRowBlock(row))}</div>
         <button class="ui-btn primary" data-c="edit">${BS_ICONS.done}<span>Done</span></button></div>`
-    : `<div class="bs-page-head"><div class="t">${name}</div><div class="bs-tools">${bpRestoreHtml('data-c')}
+    : `<div class="bs-page-head"><div class="t">${name}</div>${bpRestoreHtml('data-c')}<div class="bs-tools">
         <button class="ui-btn icon" data-c="edit" title="Edit">${BS_ICONS.edit}</button>${
-  e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('book')}</button>` : ''}</div></div>`;
+  e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('beast')}</button>` : ''}</div></div>`;
   // Editing types into the creature's own numbers; reading shows an elite or weak row's version (pf2Adjust.js).
-  return `${head}<div class="bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
+  return `${head}<div class="ui-bar head strip bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
 }
 
 function bcMount(page, row) {
@@ -145,7 +145,7 @@ function bcInit(page) {
     if (!r) return;
     if (c && c.dataset.c === 'edit') { bs.editing = !bs.editing; _bsRenderPage(); return; }
     if (c && c.dataset.c === 'restore') {
-      if (c.getAttribute('aria-disabled') !== 'true') { delete r.spent; cbSave(); _bsRenderPage(); }
+      if (!uiIsDisabled(c)) { delete r.spent; cbSave(); _bsRenderPage(); }
       return;
     }
     const en = c && c.dataset.c === 'book' && _bcEntry(r);

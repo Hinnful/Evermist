@@ -107,11 +107,8 @@ function _cdBuild() {
   root.innerHTML =
     '<div id="cd-backdrop"></div>' +
     '<div id="cd-modal" class="sm-win w-s" tabindex="-1" role="alertdialog" aria-modal="true">' +
-      '<div class="sm-wbody cd-body"><div class="ui-wtitle two sm-wtitle" id="cd-title"></div><div class="cd-msg" id="cd-msg"></div></div>' +
-      '<div class="ui-wfoot dialog sm-wfoot cd-foot">' +
-        '<button type="button" class="ui-btn" id="cd-cancel"></button>' +
-        '<button type="button" class="ui-btn primary" id="cd-ok"></button>' +
-      '</div>' +
+      '<div class="sm-wbody ui-wbody"><div class="cd-body"><div class="ui-wtitle two sm-wtitle" id="cd-title"></div><div class="cd-msg" id="cd-msg"></div></div></div>' +
+      uiFootHtml([{ label: '', attrs: { id: 'cd-cancel' } }, { kind: 'primary', label: '', attrs: { id: 'cd-ok' } }], { cls: 'dialog sm-wfoot cd-foot' }) +
     '</div>';
   document.body.appendChild(root);
   _cdRoot = root;

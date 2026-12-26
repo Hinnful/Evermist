@@ -168,7 +168,8 @@ function _muRenderPill() {
   const state = _muEl('mu-state');
   if (state) state.textContent = !_muPlaying ? t('Pick a track below') : t(_muPaused ? 'Paused' : 'Playing');
   const pause = _muEl('btn-mu-pause');
-  if (pause) pause.title = t(_muPaused ? 'Play' : 'Pause: fades out and keeps the place');
+  // With no track there is nothing to play: the button is disabled (40%) and says why.
+  if (pause) { pause.title = t(_muPaused ? 'Play' : 'Pause: fades out and keeps the place'); uiDisable(pause, !_muPlaying && 'Pick a track below'); }
   const icoPause = _muEl('mu-ico-pause');
   const icoPlay = _muEl('mu-ico-play');
   const showPlay = _muPaused || !_muPlaying;
@@ -203,8 +204,7 @@ function _muRenderRow(list, track) {
     bars.className = 'pl-bars sm';
     bars.innerHTML = '<i></i><i></i><i></i>';
     row.appendChild(bars);
-  } else row.insertAdjacentHTML('beforeend', '<svg class="ic lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>');
+  } else row.insertAdjacentHTML('beforeend', '<span class="ic">' + uiIcon('music', 12) + '</span>');
 
   const label = document.createElement('span');
   label.className = 'nm mu-row-name lib-name';

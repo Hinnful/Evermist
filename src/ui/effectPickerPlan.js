@@ -66,7 +66,7 @@ function fxPickerGlyph(tab, sign) {
     ? FXP_CLOUD + '<g transform="translate(8.7 9.6) scale(0.55)" stroke-width="2.3">' + FXP_SIGN[sign] + '</g>'
     : FXP_POOL + '<g transform="translate(6 2.6)">' + FXP_SIGN[sign] + '</g>';
   const d = air ? FXP_AIR_SHIFT : FXP_GROUND_SHIFT[sign];
-  return '<svg width="17" height="17" viewBox="' + d[0] + ' ' + d[1] + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+  return '<svg class="fx-glyph" width="17" height="17" viewBox="' + d[0] + ' ' + d[1] + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
 }
 
 // Every built mark and material as [key, record]: Light first only because the records follow it.

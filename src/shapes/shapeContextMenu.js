@@ -40,7 +40,7 @@ function _scShow(rows, e) {
   menu.className = 'ui-menu sm-menu shape-menu';
   menu.dataset.noI18n = '';
   for (const r of rows) {
-    if (r.sep) { menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
+    if (r.sep) { menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
     const b = uiMenuRow({ label: t(r.label), kind: r.danger ? 'danger' : '', key: r.key, cls: 'sm-mi' });
     b.addEventListener('click', () => { shapeContextMenuClose(); r.run(); });
     menu.appendChild(b);

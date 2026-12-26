@@ -25,8 +25,6 @@ let _wmPickSet = new Set();      // the scenes picked, as the last draw found th
 let _wmUz = 1;                   // the interface zoom, which the scene prints and names follow
 const _wmPlateMemo = new Map();  // place name → its plate, kept while its shape, text and zoom hold still
 
-const WM_ICON_ROAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c5-1 2-7 7-8s3-6 7-7" stroke-dasharray="3 2.5"/></svg>';
-const WM_ICON_PLACE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>';
 
 function worldMapInit() {
   _wm = document.getElementById('wm');

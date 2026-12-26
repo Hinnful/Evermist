@@ -30,7 +30,7 @@ function _wmSceneRows(id) {
   if (!worldPartyOn(id)) organise.push({ label: 'Put the marker here', run: () => worldPartyPlace({ scene: id }) });
   return _wmBlocks(
     [{ label: 'Open', run: () => worldMapOpenScene(id) },
-     { label: 'Rename', off: far && placed, run: () => _wmRenameStart(el, 'scene', id) },
+     { label: 'Rename', off: far && placed, hint: 'Zoom in to rename it', run: () => _wmRenameStart(el, 'scene', id) },
      { label: 'Show notes', run: () => _wmOpenNotes('scene') }],
     organise,
     [{ label: 'Export map…', run: () => worldBackupExport([id]) }].concat(
@@ -77,7 +77,7 @@ function _wmPlaceRows(name, at) {
   const rec = worldPlaceByName(name), ids = allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => s.id);
   return _wmBlocks(
     [{ label: 'Add maps…', run: () => { _wmAddIn = name; document.getElementById('wm-add').click(); } }],
-    [{ label: 'Rename', off: !_wmNameShown(name), run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
+    [{ label: 'Rename', off: !_wmNameShown(name), hint: 'Zoom out to rename the group', run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
      { label: 'Show notes', run: () => _wmOpenNotes('place') },
      { label: 'Edit points', run: () => { enterShapeEditMode(rec.id); _wmSyncSelection(); } }],
     [{ label: 'Put the marker here', run: () => worldPartyPlace(at) }],
@@ -98,7 +98,7 @@ function _wmRoadRows(uid) {
 // A corner of the open place under the pointer: the room code's own delete, which keeps three.
 function _wmCornerRows(flat) {
   const poly = findActiveShape();
-  return [{ label: 'Delete point', danger: true, off: poly.vertices.length <= 3,
+  return [{ label: 'Delete point', danger: true, off: poly.vertices.length <= 3, hint: 'A shape keeps at least three points',
            run: () => { selectedVertexIndex = flat; _wmWithCamera(deleteSelectedPart); } }];
 }
 
@@ -160,9 +160,9 @@ function _wmMenuShow(rows, e) {
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
+    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
     // The key sits at the right of its row, as in the bar's lists.
-    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', key: r.key, cls: 'sm-mi', disabled: !!r.off });
+    const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', key: r.key, cls: 'sm-mi', hint: r.off ? t(r.hint) : undefined, disabled: !!r.off });
     b.addEventListener('click', () => { worldMapMenuClose(); r.run(); });
     menu.appendChild(b);
   }

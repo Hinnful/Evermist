@@ -5,17 +5,14 @@
      icons. */
   .cp-segtab { flex: 1; }
 
-  /* Panes */
-  .cp-pane { padding: 18px 10px; display: flex; flex-direction: column; gap: 24px; }
-  .cp-pane[hidden] { display: none; }
-  .cp-group { display: flex; flex-direction: column; gap: 12px; }
+  .cp-group { display: flex; flex-direction: column; gap: var(--sp-l); }
 
   /* An icon well: its width follows its icons, not the full sidebar. */
   .cp-seg { align-self: flex-start; }
 
   /* HSV colour picker */
-  .cp-picker { display: flex; flex-direction: column; gap: 8px; }
-  .cp-sv { position: relative; border-radius: 6px; overflow: hidden; }
+  .cp-picker { display: flex; flex-direction: column; gap: var(--sp-m); }
+  .cp-sv { position: relative; border-radius: var(--rad-control); overflow: hidden; }
   .cp-sv-canvas { display: block; width: 100%; height: 130px; cursor: var(--cur-crosshair); }
   .cp-sv-cursor {
     position: absolute; left: 0; top: 0;
@@ -51,17 +48,18 @@
   }
 
   /* The colour field (.ui-field): swatch, #, hex, a line, alpha, %. */
-  .cp-swatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid rgba(255,255,255,0.16); }
-  .cp-hash { font: 500 12px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; color: var(--g-dim); flex: none; text-box: trim-both cap alphabetic; }
-  .cp-field .cp-hex { margin-left: -4px; letter-spacing: 0.02em; }
-  .cp-fdiv { width: 1px; align-self: stretch; background: var(--g-line); flex: none; }
+  .cp-swatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid rgba(255,255,255,0.16); background: var(--c); }
+  .cp-hash { font: var(--t-control); font-variant-numeric: tabular-nums; color: var(--g-dim); flex: none; text-box: trim-both cap alphabetic; }
+  /* The # stands 2 before the hex it heads. */
+  .cp-hexw { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: var(--sp-xxs); }
+  .cp-fdiv { width: 1px; align-self: stretch; background: var(--g-field); flex: none; }
   .cp-field .cp-alphanum { flex: none; width: 26px; text-align: right; }
 
   /* Buttons */
-  .cp-btnrow { display: flex; gap: 6px; }
+  .cp-btnrow { display: flex; gap: var(--sp-m); }
   .cp-btnrow .cp-btn { flex: 1; }
   /* Never put a button inside a .cp-seg / .cp-tabs well: that box means "pick one of these". */
-  .cp-row { display: flex; align-items: center; gap: 6px; }
+  .cp-row { display: flex; align-items: center; gap: var(--sp-m); }
 
   /* Sliders (the Custom movement dials, Settings' Half and Feather) */
   .cp-slider { position: relative; height: 16px; display: flex; align-items: center; }
@@ -85,13 +83,11 @@
 
   /* Floating Advanced Settings panel */
   .cp-adv-head {
-    padding: 9px 9px 2px 14px;
+    padding: var(--sp-m) var(--sp-xl);
     display: flex; align-items: center; justify-content: space-between;
   }
-  .cp-adv-title { font: 600 12px/1 system-ui, -apple-system, sans-serif; color: var(--g-text); text-box: trim-both cap alphabetic; }
-  .cp-adv-body { padding: 8px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-  .cp-advrow { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; column-gap: 8px; }
-  .cp-advlbl { font: 400 12px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
+  .cp-adv-title { font: var(--t-wtitle); color: var(--g-text); text-box: trim-both cap alphabetic; }
+  .cp-adv-body { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); }
 
   /* NOTHING styles the hidden #cp-legacy controls, and nothing should. They exist only so the
      fog / grid / player wiring in toolbar.js, grid.js and minimap.js keeps a real element to

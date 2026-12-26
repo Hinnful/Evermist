@@ -46,13 +46,13 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
   named exactly and everything around it is checked.
 - **DoD marks read `[rig: <scenario> "<check>"]`**, and `ship.js --accept <spec>` refuses an unmarked line.
 - **`/release` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
-  lint, size guards, and, when the change touches the app, the rig or the components page, the components page and the
-  blocker set at low priority, about four minutes); `ship.js` refuses a release whose app files changed since the last
+  lint, size guards, and, when the change touches the app, the rig or the catalog, the catalog and the
+  blocker set at low priority, about six minutes); `ship.js` refuses a release whose app files changed since the last
   clean run. **No check runs that the change cannot break.** **The blocker set runs only here.** CI checks what only
   the packaged app shows: on Windows, Linux and Mac it opens the installed app and walks its update back and forward.
 - **A check that fails while the app works is rewritten before it blocks a release.**
 - **The look is held by components, not by a sweep of the app.** Every detail is drawn by its component
-  (`design-system.md`, "Atoms"), and the gate checks the components page (`tools/specimen.html`) with
+  (`design-system.md`, "Atoms"), and the gate checks the catalog (`tools/catalog.html?all`, every view) with
   `board-check`, locally only. Every rig run carries a passive observer (`tools/rig/look.js`) whose `LOOK:` lines name clipped
   text, a surface at the window's edge, a covered control, a control with no component and a sub-header off its
   Labelled, and never fail a scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
@@ -71,6 +71,11 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **A board is checked on publish**: `guard-board.js` runs the alignment sweep on any page linking `src/css/` and
   refuses one with a misaligned row, naming it. Captions in `p` or headings are prose and left out; an option that
   shows today's look on purpose carries `data-as-is` and is left out too.
+- **The DM opens the design system's catalog with `npm start catalog`**; it reads the checkout's working files, so it
+  is always today's. «Открой каталог» from the DM still means the browser pane, for work not yet on main:
+  `preview_start` `evermist`, then `http://localhost:<port>/tools/catalog.html`.
+- **«Правки из каталога» means: read `.claude/private/catalog-edits.md`**, apply each line to the app, run the checks the
+  change can break, and show the DM what moved.
 - **Describe a change by what the DM sees at the table**, and ask only questions whose answers look different at
   the table.
 

@@ -59,7 +59,7 @@ function _cbFootPickHtml(r) {
   return `<span class="cb-fname side-${ally ? 'ally' : 'enemy'}" data-no-i18n>${_cbEsc(r.name || t('Name'))}</span><span class="cb-fsp"></span>` +
     uiWellHtml(['enemy', 'ally'].map(s => ({ label: t(s === 'ally' ? 'Ally' : 'Enemy'), on: ally === (s === 'ally'), attrs: { 'data-a': 'side', 'data-side': s } })), { cls: 'cb-fside' }) +
     _cbAdjWellHtml(r) +
-    uiButtonHtml({ kind: 'tertiary', icon: 'book', label: t('Stats'), attrs: { 'data-a': 'stat' } }) +
+    uiButtonHtml({ kind: 'tertiary', icon: 'beast', label: t('Stats'), attrs: { 'data-a': 'stat' } }) +
     uiButtonHtml({ kind: 'tertiary', icon: 'dup', label: t('Clone'), attrs: { 'data-a': 'dup' } }) +
     uiButtonHtml({ kind: 'tertiary danger', icon: 'trash', label: t('Delete'), attrs: { 'data-a': 'del' } });
 }
@@ -71,8 +71,8 @@ function _cbAdjWellHtml(r) {
   if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level) || r.sb.kind === 'hazard') return '';
   const weak = pf2CanWeaken(r.sb);
   return uiWellHtml(CB_ADJ.map(([k, key]) => ({ label: t(key).replace(/^PF2 version: /, ''), on: (r.adj || 'normal') === k,
-    title: k === 'weak' && !weak ? t('A creature of level 0 or lower has no weak version') : undefined,
-    attrs: Object.assign({ 'data-a': 'adj', 'data-adj': k }, k === 'weak' && !weak ? { 'aria-disabled': 'true' } : {}) })), { cls: 'cb-fadj' });
+    disabled: k === 'weak' && !weak && 'A creature of level 0 or lower has no weak version',
+    attrs: { 'data-a': 'adj', 'data-adj': k } })), { cls: 'cb-fadj' });
 }
 
 // The row's version, its name's prefix with it; the stored copy keeps the creature's own numbers.
@@ -140,7 +140,7 @@ function _cbFootAction(b) {
   if (!r) return;
   const a = b.dataset.a;
   if (a === 'side' && b.dataset.side !== (r.side === 'ally' ? 'ally' : 'enemy')) _cbSwitchSide(r);
-  if (a === 'adj' && b.getAttribute('aria-disabled') !== 'true') _cbSetAdj(r, b.dataset.adj);
+  if (a === 'adj' && !uiIsDisabled(b)) _cbSetAdj(r, b.dataset.adj);
   if (a === 'stat') bcOpen(r);
   if (a === 'dup') _cbDuplicateRow(r);
   if (a === 'del') { cbPickRow(null); _cbRemoveRow(r); }

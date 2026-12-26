@@ -92,7 +92,8 @@ ask once and are remembered, none opens a help box. While none is found the butt
 that screen in fullscreen. Live, the minimap's edge breathes blue and a pill reads "Live on TV" or
 "Live in a window", turning to "Stop showing" under the pointer; one blue outline runs round the pill and Send.
 The minimap keeps only what play uses many times: 1 inch and Sync side by side at its top left (each with its icon and
-word, shown only while live), "…", and Show on TV or the live pill with Send. 1 inch (`tvOneInch.js`) is one press, not a
+word, shown only while live), "…" (also only while live: off, it would lie under Show on TV, and the screen caption
+under Show on TV opens TV setup and takes its closing flight and glow), and Show on TV or the live pill with Send. 1 inch (`tvOneInch.js`) is one press, not a
 mode: it zooms the TV about its centre so a map square (the scene's cell size, grid lines shown or not) is 1.1 inches
 wide, sent by the wheel's own path, so Manual waits for Send and two maps scale the selected half. `tvInch.js` does the
 sum from the TV's diagonal and its full pixel width, never the work area a taskbar shrinks. With no size for this TV it

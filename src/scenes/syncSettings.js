@@ -39,11 +39,12 @@ function _ssStatus() {
     line.append(dot, pct);
   }
   line.title = st.state === 'error' ? st.message : line.textContent;
-  line.classList.toggle('on', st.state === 'idle' && !!st.last);
+  line.classList.toggle('live', st.state === 'idle' && !!st.last);
   const signed = _ssSigned !== false;
   _ssEl('sy-connect').hidden = signed;
   _ssEl('sy-disconnect').hidden = !signed;
-  _ssEl('sy-connect').disabled = _ssEl('sy-disconnect').disabled = _ssBusy;
+  uiDisable(_ssEl('sy-connect'), _ssBusy && 'Waiting for Google…');
+  uiDisable(_ssEl('sy-disconnect'), _ssBusy && 'Waiting for Google…');
   trashPanelDrive(signed);
   if (signed && st.state !== 'syncing' && st.last !== _ssTrashAt) { _ssTrashAt = st.last; trashPanelRefresh(); }
 }

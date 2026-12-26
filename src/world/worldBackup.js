@@ -11,7 +11,7 @@ function worldBackupSync() {
   if (!btn) return;
   const ids = _wbkIds();
   document.getElementById('wm-bk-export-label').textContent = ids.length ? t.plural(ids.length, 'Export {n} map', 'Export {n} maps') : t('Export');
-  btn.disabled = !allScenes.length;
+  uiDisable(btn, !allScenes.length && 'Add a map first');
 }
 
 // `ids` is a pick, or empty for the whole world. A pick that is every scene is the whole world too.

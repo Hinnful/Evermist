@@ -46,12 +46,12 @@ function refreshPaintAvailability() {
   const opPicked = shapeOp !== 'new' && !fogTrioRoom();
   ['reveal', 'half', 'shroud'].forEach(d => {
     const el = document.getElementById('btn-' + d);
-    if (el) el.disabled = opPicked;
+    uiDisable(el, opPicked && 'Merge, Cut out and Split take the rooms\' own fog');
   });
   const btn = document.getElementById('btn-half');
   if (!btn) return;
   const brushPicked = shape === 'brush';
-  btn.disabled = opPicked || brushPicked;
+  uiDisable(btn, opPicked ? 'Merge, Cut out and Split take the rooms\' own fog' : brushPicked && 'Half is for shapes only');
   if (brushPicked && tool === 'half') { setPaintDirection('shroud'); return; }
   refreshFogBar();   // the row's clouds grey and light from the same two values
 }

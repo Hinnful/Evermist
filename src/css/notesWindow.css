@@ -4,77 +4,73 @@
     position: fixed; left: 90px; top: 40px; width: 560px; height: 400px; min-width: 300px; min-height: 220px;
     zoom: var(--ui-zoom, 1.2); z-index: 120; resize: both; overflow: hidden;
     display: flex; flex-direction: column;
-    background: var(--g-bg); border: 1px solid var(--g-line); border-radius: 10px; box-shadow: var(--win-shadow);
-    color: var(--g-text); font: 400 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none;
+    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame); box-shadow: var(--win-shadow);
+    color: var(--g-text); font: var(--t-reading); user-select: none;
   }
   .nw[hidden] { display: none; }
   .nw input, .nw textarea { user-select: text; }
-  /* The header is the window header (.ui-whead.tools), moved by a drag. */
+  /* The header is the window header (.ui-whead), moved by a drag. */
   .nw-head { cursor: var(--cur-move); }
 
-  .nw-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; margin-left: 6px; overflow: hidden; white-space: nowrap; font: 500 12px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); }
+  .nw-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 var(--sp-s); overflow: hidden; white-space: nowrap; font: var(--t-control); color: var(--g-dim); }
   /* Crumbs trim to their capitals, so they share a baseline with the header's buttons. */
-  .nw-crumb { flex: 0 0 auto; padding: 6px 4px; border-radius: 6px; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
+  .nw-crumb { flex: 0 0 auto; padding: var(--sp-s) var(--sp-xs); border-radius: var(--rad-control); overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
   .nw-crumb[data-go], .nw-crumb.more { cursor: var(--cur-pointer); }
-  .nw-crumb[data-go]:hover, .nw-crumb.more:hover { color: var(--g-text); background: var(--g-field); }
-  .nw-crumb.last { flex: 0 1 auto; min-width: 40px; font-weight: 600; color: var(--g-text); }
+  .nw-crumb:is([data-go], .more):hover { color: var(--g-text); background: var(--g-field); }
+  .nw-crumb.last { flex: 0 1 auto; min-width: 40px; font: var(--t-strong); color: var(--g-text); }
   /* The separator is a drawn chevron, centred by its box: the › glyph's ink sits below the capitals. */
-  .nw-sep { flex: none; display: flex; padding: 0 1px; color: var(--g-mute); }
+  .nw-sep { flex: none; display: flex; padding: 0 var(--sp-xxs); color: var(--g-mute); }
   .nw-sep svg { rotate: -90deg; }
 
   .nw-body { display: flex; flex: 1; min-height: 0; }
-  .nw-tree { position: relative; width: 240px; flex: none; border-right: 1px solid var(--g-line); display: flex; flex-direction: column; min-height: 0; }
+  .nw-tree { position: relative; width: 240px; flex: none; border-right: 1px solid var(--g-field); display: flex; flex-direction: column; min-height: 0; }
   .nw-tree.hide { display: none; }
   .nw-tedge { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
   .nw-tedge:hover, .nw-tedge.drag { background: var(--b-tint); }
-  .nw-tl { position: relative; flex: 1; overflow: auto; padding: 6px 4px; outline: none; }
+  .nw-tl { position: relative; flex: 1; overflow: auto; padding: var(--sp-xxs) var(--sp-xs); outline: none; }
   /* A tree row is the list row's tree form (.ui-row.tree): .on picked, .lit what is shown; a section's title row is .still
      and its name the section title (.ui-stitle). */
-  .nw-row.sec { margin-top: 10px; }
-  .nw-tw { width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--g-dim); border-radius: 4px; }
+  .nw-tw { width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--g-dim); border-radius: var(--rad-small); }
   .nw-tw[data-tog]:hover { color: var(--g-text); background: var(--g-pick); }
   /* The one chevron (--chev) in place of the row's own glyph, turned 90° while shut. */
   .nw-tw > svg { display: none; }
-  .nw-tw::before { content: ''; width: 10px; height: 10px; background: currentColor; transition: transform .12s;
+  .nw-tw::before { content: ''; width: 10px; height: 10px; background: currentColor; transition: transform var(--m-hover);
     -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat; }
   .nw-tw.shut::before { transform: rotate(-90deg); }
   .nw-menu { position: fixed; }
   .nw-ti { width: 15px; }
-  .nw-ti svg { width: 12px; height: 12px; }
-  .nw-tn { margin-left: 5px; }
-  .nw-tn.ui-stitle { margin-left: 0; }
+  .nw-ti svg { --ic: var(--icon-12); }
+  .nw-tn { padding: 0 var(--sp-s); }
   /* Rename in place: the name plate's edit ring. */
-  .nw-tn input { width: 100%; font: inherit; color: var(--plate-text); background: var(--plate-edit-bg); border: 0; border-radius: var(--plate-radius); padding: 0 4px;
-                 outline: none; box-shadow: inset 0 0 0 1.5px var(--plate-edit-ring); }
-  .nw-ta { visibility: hidden; flex: none; width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--g-dim); }
+  .nw-tn input { width: 100%; font: inherit; color: var(--g-text); background: var(--g-field); border: 0; border-radius: var(--plate-radius); padding: 0 var(--sp-xs);
+                 outline: none; box-shadow: inset 0 0 0 1.5px var(--b-icon); }
+  .nw-ta { visibility: hidden; flex: none; width: 18px; height: 18px; border-radius: var(--rad-small); display: flex; align-items: center; justify-content: center; color: var(--g-dim); }
   .nw-row:hover .nw-ta { visibility: visible; }
   .nw-ta:hover { background: var(--g-pick); color: var(--g-text); }
   /* The shared list's drag (libraryList.js): the line runs the tree's width, a row a drop goes into lights blue. */
   /* The drop line stays inside the rows' rounded corners: their 4px inset plus a row's 6px radius. */
   .nw-tl .lib-line { left: 10px; right: 10px; }
   /* The tree's head, as every list's: the title, the group icon and New (the Add plate), the search under it. */
-  .nw-thead { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; box-sizing: border-box; padding: 8px 6px 0 12px; }
-  .nw-thead .ui-wtitle { flex: 1; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  .nw-thead > .ui-btn { flex: none; }
-  .nw-find { flex: none; display: flex; padding: 6px 6px 2px; }
+  .nw-thead .ui-wtitle { flex: 1; }
+  .nw-find { flex: none; display: flex; padding: var(--sp-s); }
 
-  .nw-note { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 12px 16px 12px; }
+  .nw-note { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .nw-meta { min-height: 20px; }
-  .nw-kind { font-size: 11px; color: var(--g-dim); }
+  .nw-kind { font: var(--t-meta); color: var(--g-dim); }
   .nw-title {
-    width: 100%; margin: 2px 0 6px -4px; padding: 1px 4px; border: 0; border-radius: 4px; background: transparent; outline: none;
-    color: var(--g-text); font: 600 14px/1.4 system-ui, -apple-system, sans-serif; text-overflow: ellipsis;
+    width: 100%; padding: var(--sp-xs); border: 0; border-radius: var(--rad-small); background: transparent; outline: none;
+    color: var(--g-text); font: var(--t-section); text-overflow: ellipsis;
   }
   .nw-title:hover:not(:read-only) { background: var(--g-hover); }
-  .nw-title:focus:not(:read-only) { background: var(--plate-edit-bg); border-radius: var(--plate-radius); box-shadow: inset 0 0 0 1.5px var(--plate-edit-ring); }
+  .nw-title:focus:not(:read-only) { background: var(--g-field); border-radius: var(--plate-radius); box-shadow: inset 0 0 0 1.5px var(--b-icon); }
   .nw-title[hidden], #np-field[hidden] { display: none; }
   /* The room's own name row and notes keep roomCard.css; here they sit flush in the window's padding. */
   .nw-note .dk-room { flex: none; overflow: visible; }
   .nw-note .dk-room[hidden] { display: none; }
   .nw-note .dk-rhead { padding: 0; }
-  .nw-note .dk-room { gap: 4px; }
-  .nw-note .rp-desc { padding: 4px 0 12px; margin: 0; }
-  #np-field { flex: 1 1 auto; min-height: 90px; overflow-y: auto; padding: 4px 0 12px; margin: 0; }
+  .nw-note .dk-room { gap: var(--sp-xs); }
+  .nw-note .rp-desc { padding: var(--sp-xs) 0; }
+  #np-field { flex: 1 1 auto; min-height: 90px; overflow-y: auto; padding: var(--sp-xs) 0; }
   .nw-tl::-webkit-scrollbar, .nw-note::-webkit-scrollbar, #np-field::-webkit-scrollbar { width: 8px; }
   .nw-tl::-webkit-scrollbar-thumb, .nw-note::-webkit-scrollbar-thumb, #np-field::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
   .nw-tl::-webkit-scrollbar-thumb:hover, .nw-note::-webkit-scrollbar-thumb:hover, #np-field::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
@@ -86,7 +82,7 @@
   .ne:empty::before { content: attr(placeholder); color: var(--g-dim); pointer-events: none; }
   .ne[contenteditable="false"] { opacity: 0.5; }
   /* A label split over two lines keeps its padding and ends on each piece. */
-  .ne .mn { color: var(--b-icon); background: var(--b-tint); border-radius: 999px; padding: 0 6px; cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .ne .mn { color: var(--b-icon); background: var(--b-tint); border-radius: var(--rad-pill); padding: 0 var(--sp-s); cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .ne .mn:hover { background: var(--b-tint-h); }
   /* A fight or a creature wears the enemy's colour. */
   .ne .mn:is([data-kind="fight"], [data-kind="monster"]):not(.miss) { color: var(--enemy); background: var(--enemy-tint); }
@@ -99,24 +95,25 @@
   .ne-pop, .ne-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }
   .ne-pop { max-width: 320px; }
   .ne-pop .ky { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-  .ne-pop .ui-labelled > .hd { margin: 10px 10px 0; }
-  /* "Keep typing a name" names no row: a message alone in the menu, with its own space under it. */
-  .ne-pop > .hd { margin: 10px 10px 6px; }
+  /* The sub-header over Create's kinds and "Keep typing a name" stand on the rows' words (components.css, Menu). */
   .ne-tip {
-    width: 230px; display: none; padding: 8px 10px; border: 1px solid var(--g-line); border-radius: 8px; background: var(--g-raised);
-    box-shadow: var(--pop-shadow); font: 400 12px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--g-text); pointer-events: none;
+    width: 230px; display: none; flex-direction: column; gap: var(--sp-xs); padding: var(--sp-m) var(--sp-l); border: 1px solid var(--g-field); border-radius: var(--rad-frame); background: var(--g-raised);
+    box-shadow: var(--pop-shadow); font: var(--t-plain); color: var(--g-text); pointer-events: none;
   }
-  .ne-tip p { margin: 4px 0 0; color: var(--g-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .ne-kind { font-size: 11px; color: var(--g-dim); background: var(--g-field); border-radius: 4px; padding: 1px 6px; }
-  .nw-appears { flex: none; }
+  .ne-tip p { color: var(--g-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ne-kind { font: var(--t-meta); color: var(--g-dim); background: var(--g-field); border-radius: var(--rad-small); padding: var(--sp-xxs) var(--sp-s); }
+  /* The note and "Appears in" are the window body's blocks, 16 apart; its title stands 12 over its rows. */
+  .nw-main { flex: 0 1 auto; display: flex; flex-direction: column; }
+  /* A note of its own (not a room's) fills the window, so "Appears in" sits at its foot. */
+  .nw-main:has(> #np-field:not([hidden])) { flex: 1 1 auto; }
+  .nw-appears { flex: none; display: flex; flex-direction: column; gap: var(--sp-l); }
   .nw-appears[hidden] { display: none; }
   /* "Appears in" is a section title (.ui-stitle) that folds, its count dim beside it. */
-  .nw-appears .aph { margin: 16px 0 12px; display: flex; cursor: var(--cur-pointer); }
-  .nw-appears .aph .n { font-weight: 500; color: var(--g-dim); }
+  .nw-appears .aph { display: flex; cursor: var(--cur-pointer); }
+  .nw-appears .aph .n { font: var(--t-field-large); color: var(--g-dim); }
   .nw-appears .aph .car { color: var(--g-dim); }
   .nw-appears .aph .car.shut { transform: rotate(-90deg); }
-  /* A row is a list row (.ui-row, notesAppears.js), its plate reaching past the text's edge; the kind and place give way to
-     a long name. */
-  .nw-appears .ap, .bp-ap .ap { margin: 0 -8px; }
+  /* A row is a list row (.ui-row.ink, notesAppears.js), its plate reaching past the text's edge; the kind and place give
+     way to a long name. */
   .nw-appears .ap > .mt, .bp-ap .ap > .mt { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-  .nw-appears .hint { color: var(--g-dim); font-size: 11px; }
+  .nw-appears .hint { color: var(--g-dim); font: var(--t-plain); }

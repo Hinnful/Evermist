@@ -9,7 +9,7 @@ function worldMapOpenBarInit() {
   _wmBar.id = 'wm-bar';
   _wmBar.dataset.noI18n = '';
   _wmBar.innerHTML =
-    uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14, 1.9), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
+    uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
     uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' });
   _wmBar.addEventListener('mousedown', e => e.stopPropagation());
   _wmBar.querySelector('.wm-bar-open').addEventListener('click', () => {

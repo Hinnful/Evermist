@@ -147,15 +147,17 @@ function _neAtQuery(el) {
 
 // A picker row is a menu row: the name, and its kind and place where the key would be.
 const _nePopRow = (text, small, i) => uiMenuRow({ label: text, key: small, attrs: { 'data-i': i } });
-const _nePopHead = text => { const h = document.createElement('div'); h.className = 'ui-sub hd'; h.textContent = text; return h; };
+const _nePopHead = text => { const h = document.createElement('div'); h.className = 'ui-sub'; h.textContent = text; return h; };
 
+// `el._neAt`, set by neAtInput, is another editor's source: its own candidates and insert, and no create rows.
 function _nePickerUpdate(el) {
-  const at = _neAtQuery(el);
+  const at = _neAtQuery(el), src = el._neAt;
   if (!at) { _neClosePicker(); return; }
-  const all = mxCandidates(el.dataset.neKey || '');
+  const all = src ? src.candidates() : mxCandidates(el.dataset.neKey || '');
   const hits = mpRank(all, at.q, NE_PICK_MAX);
-  const named = at.q.trim() && !all.some(c => c.name.toLowerCase() === at.q.trim().toLowerCase());
-  const items = hits.map(c => ({ label: c.name, small: t(c.word) + (c.where ? ', ' + c.where : ''), run: () => _neInsertMention(el, at, c.name, c.kind, c.id()) }));
+  const named = !src && at.q.trim() && !all.some(c => c.name.toLowerCase() === at.q.trim().toLowerCase());
+  const items = hits.map(c => ({ label: c.name, small: t(c.word) + (c.where ? ', ' + c.where : ''),
+    run: () => { if (src) { _neClosePicker(); src.insert(at, c); } else _neInsertMention(el, at, c.name, c.kind, c.id()); } }));
   const pop = _nePick ? _nePick.pop : document.createElement('div');
   pop.className = 'ui-menu ne-pop';
   pop.dataset.noI18n = '';
@@ -173,7 +175,7 @@ function _nePickerUpdate(el) {
       items.push(row);
     }
   }
-  if (!items.length) pop.append(_nePopHead(t('Keep typing a name')));
+  if (!items.length) { const h = document.createElement('div'); h.className = 'ui-note'; h.textContent = t('Keep typing a name'); pop.append(h); }
   _nePick = { el, ...at, items, at: 0, pop };
   const fresh = !pop.isConnected;
   if (fresh) {
@@ -301,7 +303,7 @@ function _neShowTip(label) {
   _neTip.append(head, p);
   const tip = _neTip;
   motionShow(tip, 'popup', { from: label, reveal: () => {
-    tip.style.display = 'block';
+    tip.style.display = 'flex';
     placeSurface(tip, label, { side: 'below', gap: 6 });
   } });
 }
@@ -313,16 +315,24 @@ function _neKey(el, e) {
     if (e.code === 'KeyZ') { e.preventDefault(); _neStep(el, e.shiftKey ? 1 : -1); return; }
     if (e.code === 'KeyY') { e.preventDefault(); _neStep(el, 1); return; }
   }
-  if (!_nePick || _nePick.el !== el) return;
+  if (neAtKey(el, e)) e.stopImmediatePropagation();
+}
+
+// The picker's keys in `el`: true when one was the picker's, its default prevented.
+function neAtKey(el, e) {
+  if (!_nePick || _nePick.el !== el) return false;
   const p = _nePick, n = p.items.length;
   if (e.key === 'Escape') _neClosePicker();
   else if (e.key === 'ArrowDown' && n) { p.at = (p.at + 1) % n; _nePickPaint(); }
   else if (e.key === 'ArrowUp' && n) { p.at = (p.at + n - 1) % n; _nePickPaint(); }
   else if ((e.key === 'Enter' || e.key === 'Tab') && n) p.items[p.at].run();
-  else return;
+  else return false;
   e.preventDefault();
-  e.stopImmediatePropagation();
+  return true;
 }
+
+// The @ picker for an editor that is not a note (a monster's entry, entryEditor.js): `src` is { candidates(), insert(at, c) }.
+function neAtInput(el, src) { el._neAt = src; _nePickerUpdate(el); }
 
 function _neCopy(el, e, cut) {
   const sel = getSelection();
@@ -349,7 +359,13 @@ function _nePaste(el, e) {
   }
 }
 
-// Makes `el` a notes editor. `value`, `disabled` and `placeholder` behave as a textarea's.
+// Greys a notes editor with its why, or gives it back with none: it takes no typing while grey.
+function neOff(el, why) {
+  el.setAttribute('contenteditable', why ? 'false' : 'plaintext-only');
+  uiDisable(el, why);
+}
+
+// Makes `el` a notes editor. `value` and `placeholder` behave as a textarea's; neOff greys it.
 function neInit(el) {
   if (el._neReady) return el;
   el._neReady = true;
@@ -359,10 +375,6 @@ function neInit(el) {
   Object.defineProperty(el, 'value', {
     get() { return _neValue(el); },
     set(v) { _neClosePickerOf(el); el._ne = null; _neRender(el, String(v == null ? '' : v)); },
-  });
-  Object.defineProperty(el, 'disabled', {
-    get() { return el.getAttribute('contenteditable') === 'false'; },
-    set(v) { el.setAttribute('contenteditable', v ? 'false' : 'plaintext-only'); },
   });
   Object.defineProperty(el, 'placeholder', {
     get() { return el.getAttribute('placeholder') || ''; },
@@ -407,3 +419,4 @@ function neInit(el) {
 }
 
 function _neClosePickerOf(el) { if (_nePick && _nePick.el === el) _neClosePicker(); }
+const neAtClose = _neClosePickerOf;

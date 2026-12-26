@@ -38,7 +38,7 @@ function _mtRenderModal(status, isError) {
     list.appendChild(rows);
     mtEntries.forEach(e => {
       const row = document.createElement('div');
-      row.className = 'ui-row still sm-row mt-row';
+      row.className = 'ui-row still ink sm-row mt-row';
       const num = document.createElement('span');
       num.className = 'tx sm-num mt-num';
       num.textContent = e.num;
@@ -258,7 +258,7 @@ function _mtBuildDropdown(identEl) {
   dd.innerHTML =
     '<div class="rp-mt-head" id="rp-mt-head"></div>' +
     '<div class="rp-mt-list" id="rp-mt-list"></div>' +
-    '<div class="rp-mt-foot"><button type="button" class="ui-menu-row" id="rp-mt-load"><span class="nm"></span></button></div>';
+    '<div class="rp-mt-foot">' + uiMenuRowHtml({ check: false, label: '', attrs: { id: 'rp-mt-load' } }) + '</div>';
   identEl.appendChild(dd);
 
   // ⚠ TWO listeners, and the split matters. mousedown only PREVENTS THE DEFAULT, or the pointer
@@ -341,7 +341,7 @@ function _mtRender() {
 
   if (mtEntries.length && !_mtShown.length) {
     const none = document.createElement('div');
-    none.className = 'rp-mt-none';
+    none.className = 'ui-empty rp-mt-none';
     none.textContent = 'No match. Press Enter to keep what you typed';
     list.appendChild(none);
   }

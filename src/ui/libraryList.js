@@ -190,7 +190,7 @@ function _llMenuEl(rows, extra) {
   menu.dataset.noI18n = '';
   for (const r of rows) {
     // A row left out can leave two lines together, or one at an end: a menu draws one line between groups only.
-    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="sm-msep"></div>'); continue; }
+    if (r.sep) { if (menu.lastElementChild && !menu.lastElementChild.matches('.sm-msep')) menu.insertAdjacentHTML('beforeend', '<div class="ui-sep sm-msep"></div>'); continue; }
     // A submenu's arrow has no capitals to centre on, so it is drawn as an icon, which centres by its box. A greyed row
     // says why in the row itself: a disabled button shows no tooltip.
     const b = uiMenuRow({ label: r.raw ? r.label : t(r.label), kind: r.danger ? 'danger' : '', on: r.on, icon: r.icon,
@@ -468,14 +468,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && _llMenu) {
 // ─── The parts each pane draws ───────────────────────────────────────────────
 
 function libMoreBtn() {
-  return uiButton({ kind: 'icon', dense: true, icon: 'more', title: t('More'), cls: 'lib-more' });
+  return uiButton({ kind: 'icon', dense: true, icon: 'more', title: t('More'), cls: 'lib-more peek' });
 }
 
 // The one empty state of every library: a title, one line, the Add plate (music.css .ui-empty).
 function libEmptyState(title, line, onAdd) {
   const el = document.createElement('div');
   el.className = 'ui-empty';
-  el.innerHTML = '<b></b><span></span>' + uiButtonHtml({ icon: uiIcon('plus', 14, 2), html: '', cls: 'dk-addb' });
+  el.innerHTML = '<b></b><span class="ui-note"></span>' + uiButtonHtml({ icon: uiIcon('plus', 14), html: '', cls: 'dk-addb' });
   el.querySelector('b').textContent = title;
   el.querySelector('span').textContent = line;
   el.querySelector('button > span').textContent = t('Add');

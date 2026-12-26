@@ -35,7 +35,7 @@ function _cpMakePicker(type, colorInputId) {
     cursor.style.top  = ((1 - p.v) * 100) + '%';
     if (document.activeElement !== hueEl) hueEl.value = Math.round(p.h);
     const hex = _cpHsvToHex(p.h, p.s, p.v);
-    swatch.style.background = hex;
+    swatch.style.setProperty('--c', hex);
     if (document.activeElement !== hexEl) hexEl.value = hex.slice(1).toUpperCase();
     if (alphaEl) {
       // ⚠ Two offset 45° linear-gradients for the checkerboard, never a conic gradient, which

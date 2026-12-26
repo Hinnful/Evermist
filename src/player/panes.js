@@ -140,14 +140,14 @@ function buildPaneRow() {
       row.appendChild(div);
     }
     const col = document.createElement('div');
-    col.className = 'pane-col';
+    col.className = 'ui-pic pane-col';
     col.dataset.pane = id;
     const frame = document.createElement('iframe');
     frame.className = 'pane-frame';
     frame.src = paneUrl(id, panes[id].sceneId);
     panes[id].frame = frame;
     col.appendChild(frame);
-    const close = uiButton({ kind: 'icon', over: true, icon: 'x', title: 'Close this map and keep the other', cls: 'pane-close',
+    const close = uiButton({ kind: 'icon', over: true, icon: 'x', title: 'Close this map and keep the other', cls: 'peek pane-close',
       onClick: () => closePaneColumn(id) });
     col.appendChild(close);
     row.appendChild(col);

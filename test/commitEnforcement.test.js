@@ -237,7 +237,7 @@ describe('the local gate stamp', () => {
     assert.equal(isApp('src/ui/changelogData.js'), false);
     assert.equal(isApp('tools/rig/run.js'), false);
     assert.equal(isApp('docs/BACKLOG.md'), false);
-    assert.equal(isApp('tools/specimen.html'), false);
+    assert.equal(isApp('tools/catalog.html'), false);
   });
   it('counts the main process, so a Drive sync change needs a clean local gate', () => {
     assert.equal(isApp('electron/x.js'), true);

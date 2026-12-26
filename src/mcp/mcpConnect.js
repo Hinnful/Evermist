@@ -7,7 +7,7 @@ function _mcPaint(st) {
   const on = !st.off && st.seen;
   const line = document.getElementById('mcp-line');
   line.textContent = t(on ? 'Connected' : 'Not connected');
-  line.classList.toggle('on', on);
+  line.classList.toggle('live', on);
   document.getElementById('mcp-connect').hidden = on;
   document.getElementById('mcp-disconnect').hidden = !on;
 }
@@ -20,17 +20,17 @@ function initMcpConnect() {
   const btn = document.getElementById('mcp-connect'), off = document.getElementById('mcp-disconnect');
   if (!btn || !window.electronAPI || !window.electronAPI.claudeState) return;
   btn.addEventListener('click', async () => {
-    btn.disabled = true;
+    uiDisable(btn, 'Opening Claude…');
     const err = await window.electronAPI.connectClaude();
-    btn.disabled = false;
+    uiDisable(btn, null);
     await _mcRead();
     if (!err) { noticeToast(t('Claude asks to install Evermist. Press Install there.')); return; }
     messageDialog({ title: 'Claude did not open', message: t('Install the Claude desktop app, then press Connect to Claude again.') + ' (' + err + ')' });
   });
   off.addEventListener('click', async () => {
-    off.disabled = true;
+    uiDisable(off, 'Disconnecting…');
     try { _mcPaint(await window.electronAPI.disconnectClaude()); } catch (err) { console.error('[mcp]', err); }
-    off.disabled = false;
+    uiDisable(off, null);
   });
   document.addEventListener('dockpane', e => { if (e.detail === 'settings') _mcRead(); });
   _mcRead();

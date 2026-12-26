@@ -4,50 +4,49 @@
 
   /* ===== THE PLAYER ===== */
   /* Players, not forms: Scene control's field rules stop here, and volume is always a slider. */
-  .dk-player { padding: 14px 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--g-line); }
-  .pl-top { display: flex; align-items: center; gap: 12px; }
-  .pl-play { flex: none; transition: transform var(--m-hover) var(--m-move), background .12s; }
-  .pl-play:hover { transform: scale(1.04); }
-  .mu-resting .pl-play { opacity: 0.35; cursor: var(--cur-arrow); transform: none; }
-  .pl-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  .pl-title { font: 600 14px/1.25 system-ui, -apple-system, sans-serif; color: var(--g-text);
+  .dk-player { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); border-bottom: 1px solid var(--g-field); }
+  .pl-top { display: flex; align-items: center; gap: var(--sp-l); }
+  .pl-play { flex: none; transition: transform var(--m-hover) var(--m-move), background var(--m-hover); }
+  .pl-play:hover:not(:disabled, [aria-disabled="true"]) { transform: scale(1.04); }
+  .pl-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--sp-xs); }
+  .pl-title { font: var(--t-section); color: var(--g-text);
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mu-resting .pl-title { color: var(--g-dim); font-weight: 500; }
-  .pl-sub { display: flex; align-items: center; gap: 6px; font: 400 11px/1 system-ui, sans-serif;
+  .mu-resting .pl-title { color: var(--g-dim); }
+  .pl-sub { display: flex; align-items: center; gap: var(--sp-s); font: var(--t-meta);
             color: var(--g-dim); }
-  .pl-sub > span:last-child { min-width: 0; line-height: 1.3; }
+  .pl-sub > span:last-child { min-width: 0; }
   .mu-resting .pl-sub .pl-bars { display: none; }
 
   /* Bars that say "sound is coming out"; paused flattens them rather than hiding them. */
-  .pl-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; flex: none; }
-  .pl-bars i { width: 2px; height: 3px; border-radius: 999px; background: var(--g-text); animation: plBar .9s ease-in-out infinite; }
+  .pl-bars { display: inline-flex; align-items: flex-end; gap: var(--sp-xxs); height: 10px; flex: none; }
+  .pl-bars i { width: 2px; height: 3px; border-radius: var(--rad-pill); background: var(--g-text); animation: plBar .9s ease-in-out infinite; }
   .pl-bars i:nth-child(2) { animation-delay: -.3s; }
   .pl-bars i:nth-child(3) { animation-delay: -.6s; }
   .pl-bars i:nth-child(4) { animation-delay: -.15s; }
   @keyframes plBar { 0%, 100% { height: 3px; } 50% { height: 10px; } }
   .mu-paused .pl-bars i { animation: none; background: var(--g-dim); }
-  .pl-bars.sm { margin-right: 2px; }
+  /* In a row the bars take the 12 of the icon they stand in for. */
+  .pl-bars.sm { width: calc(var(--icon-12) * 1px); }
 
-  .pl-vol { display: flex; align-items: center; gap: 8px; color: var(--g-dim); }
+  .pl-vol { display: flex; align-items: center; gap: var(--sp-m); color: var(--g-dim); }
   .pl-vol svg { flex: none; }
   .pl-vol .cp-slider { flex: 1; }
   .pl-vol .cp-slider-fill { background: var(--g-text); }
   .pl-vol .cp-slider-track { background: #3a3c42; }
-  .pl-pct { width: 22px; flex: none; text-align: right; font: 500 11px/1 system-ui, sans-serif;
+  .pl-pct { width: 22px; flex: none; text-align: right; font: var(--t-meta);
             color: var(--g-dim); font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
 
   /* ===== THE TRACK LIST ===== */
-  .mu-toprow { display: flex; align-items: center; gap: 8px; padding: 12px 12px 6px 14px; }
-  .mu-filterfield { flex: 1; min-width: 0; gap: 8px; color: var(--g-dim); }
+  .mu-toprow { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); }
+  .mu-filterfield { flex: 1; min-width: 0; }
   .mu-filterfield input {
     flex: 1; width: 0; min-width: 0;
     border: none; background: transparent; color: var(--g-text);
-    font: 500 12px/1 system-ui, -apple-system, sans-serif; align-self: stretch;
+    font: var(--t-control); align-self: stretch;
   }
   .mu-filterfield input:focus { outline: none; }
   .mu-filterfield input::placeholder { color: var(--g-dim); }
 
-  .mu-list { padding-bottom: 12px; }
   /* A track is a list row edge to edge (.ui-row.edge): the one playing is .play, a search's pick .on. */
   /* 11px count beside a 12px name, lifted onto the name's baseline as a row's meta is. */
   .sb-count { translate: 0 calc(1cap / 22); }
@@ -55,25 +54,18 @@
   .mu-row-on { cursor: var(--cur-arrow); }
 
   /* ===== THE LIBRARY: Music, Sounds and Pictures (libraryList.js) ===== */
-  /* The one empty state: a title, one line, the Add plate; the Campaign's callout wears it too. */
-  .ui-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px 16px; text-align: center; }
-  .ui-empty b { font: 600 14px/18px system-ui, -apple-system, sans-serif; color: var(--g-text); }
-  .ui-empty > span { max-width: 240px; font: 400 12px/16px system-ui, -apple-system, sans-serif; color: var(--g-dim); }
-  .ui-empty .dk-addb { margin-top: 8px; }
   .mu-list { position: relative; user-select: none; }
-  /* ⋯ shows on the item under the pointer only, so a list of a hundred is not a wall of buttons. */
-  .lib-more { flex: none; display: none; }
-  .lib-more.lit { display: inline-flex; }
-  [data-lib-key]:hover > .lib-more, .lib-gh:hover > .lib-more { display: inline-flex; }
+  /* ⋯ is a row's .peek (components.css); a drag shows none. */
+  .lib-more { flex: none; }
   .lib-dragging [data-lib-key]:hover > .lib-more { display: none; }
   /* Rename in place: the name plate's edit ring. */
-  .lib-edit { flex: 1; min-width: 0; height: 24px; margin-left: -4px; padding: 0 4px; border: 0; border-radius: var(--plate-radius);
-              background: var(--plate-edit-bg); color: var(--plate-text); font: inherit; box-shadow: inset 0 0 0 1.5px var(--plate-edit-ring); outline: none; }
-  .lib-gh .lib-edit { flex: none; min-width: 84px; field-sizing: content; font-weight: 600; }
+  .lib-edit { flex: 1; min-width: 0; height: 24px; padding: 0 var(--sp-xs); border: 0; border-radius: var(--plate-radius);
+              background: var(--g-field); color: var(--g-text); font: inherit; box-shadow: inset 0 0 0 1.5px var(--b-icon); outline: none; }
+  .lib-gh .lib-edit { flex: none; min-width: 84px; field-sizing: content; }
 
   /* Group headings (.ui-row.edge.head), the scene library's way: a click folds, ⋯ holds Rename and Ungroup. The 14
      heading sets a group apart on its own, with no gap over it, as the agreed board (BACKLOG 345, round 5) drew it. */
-  .lib-sec .car { flex: none; color: var(--g-dim); transition: transform .12s; }
+  .lib-sec .car { flex: none; color: var(--g-dim); transition: transform var(--m-hover); }
   .lib-sec.shut .car { transform: rotate(-90deg); }
   .lib-sec.shut .lib-body { display: none; }
   .lib-gh > .lib-name.nm { flex: 0 1 auto; }
@@ -83,28 +75,28 @@
 
   /* Drag: the row follows the pointer, the drop place is a thin blue line, a held target lights blue. */
   /* body >: .sb-row and .ga-tile set position: relative later in the cascade, which drops the ghost below the page. */
-  body > .lib-ghost { position: fixed; z-index: 600; pointer-events: none; opacity: .85; border-radius: 6px;
+  body > .lib-ghost { position: fixed; z-index: 600; pointer-events: none; opacity: .85; border-radius: var(--rad-control);
                background: var(--g-hover); box-shadow: 0 8px 20px rgba(0, 0, 0, .6); }
   .lib-faded { opacity: .3; }
-  .lib-line { position: absolute; left: 14px; right: 10px; height: 2px; border-radius: 999px; background: var(--b-icon); z-index: 2; pointer-events: none; }
+  .lib-line { position: absolute; left: 14px; right: 10px; height: 2px; border-radius: var(--rad-pill); background: var(--b-icon); z-index: 2; pointer-events: none; }
   .lib-line.up { right: auto; width: 3px; height: auto; box-shadow: 0 0 6px var(--b-icon); }
-  .lib-merge { background: var(--b-tint) !important; color: var(--b-icon); box-shadow: inset 0 0 0 1px var(--b-icon); border-radius: 6px; }
+  .lib-merge { background: var(--b-tint) !important; color: var(--b-icon); box-shadow: inset 0 0 0 1px var(--b-icon); border-radius: var(--rad-control); }
   .lib-filedrop { box-shadow: inset 0 0 0 2px var(--b-icon); }
   .lib-menu { position: fixed; z-index: 610; }
   .lib-menu .sm-mi .nm { max-width: 220px; }
 
   /* ===== SOUNDS: rows, as Music's ===== */
-  .sb-count { flex: none; font: 600 11px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+  .sb-count { flex: none; font: var(--t-meta); font-variant-numeric: tabular-nums;
                color: var(--g-text); opacity: .7; text-box: trim-both cap alphabetic; }
   .sb-row { position: relative; }
   .sb-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--g-text); }
   /* Stop every sound: the play button's shape on the field grey, greyed out while nothing plays. */
-  .sb-stop:disabled { transform: none; }
-  .sb-resting .pl-title { color: var(--g-dim); font-weight: 500; }
+  .sb-stop[aria-disabled="true"] { transform: none; }
+  .sb-resting .pl-title { color: var(--g-dim); }
   .sb-resting .pl-sub .pl-bars { display: none; }
   /* The resting hint runs to two lines; the line keeps their height while a sound plays, or the rows below jump up
      under the pointer between a double-click's two clicks. */
-  #sb-card .pl-sub { min-height: calc(2 * 1.3 * 11px); }
+  #sb-card .pl-sub { min-height: 32px; }
 
   /* ===== ADD FROM YOUTUBE (musicDownload.js): the .sm-win shell at the list width ===== */
   #mu-backdrop { position: fixed; inset: 0; background: var(--veil); z-index: 502; }
@@ -115,17 +107,10 @@
   }
   #mu-modal { display: none; pointer-events: all; outline: none; }
   .mu-urlrow { flex: none; overflow: visible; }
-  #mu-status { margin-top: 8px; }
-  #mu-ltb { border-top: 1px solid var(--g-line); }
+  .mu-urlin { display: flex; flex-direction: column; gap: var(--sp-m); }
+  #mu-ltb { border-top: 1px solid var(--g-field); }
   #mu-ltb-end { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 
-  /* Appears only once a read passes a second, so a fast lookup never flickers one in and out. */
-  .mu-spin {
-    flex: none; width: 13px; height: 13px; border-radius: 50%;
-    border: 2px solid var(--g-pick); border-top-color: var(--b-icon);
-    animation: muSpin .7s linear infinite;
-  }
-  @keyframes muSpin { to { transform: rotate(360deg); } }
 
   .mu-picklist { flex: 1; }
   .mu-pick-name { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }

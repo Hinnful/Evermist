@@ -10,7 +10,7 @@ const CB_COLS_OLD_KEY = 'evermist.combatCols';
 const CB_COL_MIN = { init: 36, name: 90, hp: 80, ac: 36, atk: 110 };
 // The table's margin from the window's edges, in window px.
 const CB_EDGE = 8;
-const CB_ICON_X = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>';
+const CB_ICON_X = uiIcon('x');
 
 let _cbSaveTimer = null;
 let _cbSaveFailed = false;
@@ -178,20 +178,20 @@ function _cbUndoDelete() {
 
 // ── Menus ────────────────────────────────────────────────────────────────────
 
-// items: [{ label, pick, key?, danger?, sep?, checked?, on?, icon? }]; `on` ticks a row, `icon` is html before the label. A menu of checkboxes stays open for
-// several picks; any other closes on its pick. owner is the element that opened it: a second click
-// there closes the menu rather than reopening it.
+// items: [{ label, pick, key?, danger?, sep?, head?, checked?, on?, icon? }]; `on` ticks a row, `icon` is html before the label, `head` heads
+// the rows after it. Checkboxes stay open for several picks; any other closes on its pick. A second click on `owner` closes
+// it. A `typing` menu is driven by the caret's field (entryEditor.js), keeps its focus and keys; `set` redraws it.
 let _cbMenuOwner = null, _cbClosedOn = null;
-function cbMenu(items, rect, owner) {
+function cbMenu(items, rect, owner, typing) {
   cbCloseMenu();
   const multi = items.some(it => it.checked), ticks = items.some(it => it.on !== undefined);
   const m = document.createElement('div');
   m.className = 'ui-menu cb-menu';
-  const draw = () => {
-    m.innerHTML = items.map((it, i) => it.sep ? '<hr>' : `<div data-i="${i}" class="ui-menu-row${it.danger ? ' danger' : ''}${it.on ? ' on' : ''}">${
-      ticks ? `<span class="ui-mk">${uiIcon('check', 12, 2)}</span>` : ''}${multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : ''}${it.icon || ''}<span class="nm lb">${_cbEsc(it.label)}</span>${
-      it.key ? `<span class="ky key">${it.key}</span>` : ''}${it.sub ? `<span class="ky sub">${uiIcon('next')}</span>` : ''}</div>`).join('');
-  };
+  const row = (it, i) => it.sep ? '<hr class="ui-sep">' : uiMenuRowHtml({ tag: 'div', check: ticks, kind: it.danger ? 'danger' : '', on: it.on,
+    icon: (multi ? `<span class="box${it.checked() ? ' on' : ''}"></span>` : '') + (it.icon || ''), label: it.label,
+    keyHtml: it.key || (it.sub ? uiIcon('next') : ''), attrs: { 'data-i': i } });
+  const draw = () => { let open = false; m.innerHTML = items.map((it, i) => !it.head ? row(it, i)
+    : `${open ? '</div></div>' : ''}<div class="ui-labelled"><div class="ui-sub">${_cbEsc(open = it.head)}</div><div>`).join('') + (open ? '</div></div>' : ''); };
   draw();
   m.addEventListener('click', e => {
     const d = e.target.closest('[data-i]');
@@ -201,11 +201,11 @@ function cbMenu(items, rect, owner) {
     cbCloseMenu();
     it.pick(rect);
   });
-  cbMenuShow(m, rect, owner);
+  cbMenuShow(m, rect, owner, typing); return { el: m, set(next) { items = next; draw(); } };
 }
-function cbMenuShow(m, rect, owner) {
-  m.id = 'cb-menu';
-  m.addEventListener('mousedown', e => e.stopPropagation()); m.addEventListener('contextmenu', e => e.preventDefault());
+function cbMenuShow(m, rect, owner, typing) {
+  m.id = 'cb-menu'; if (typing) m.dataset.keepsFocus = ''; // its click keeps the caret in the field (input.js)
+  m.addEventListener('mousedown', e => { e.stopPropagation(); if (typing) e.preventDefault(); }); m.addEventListener('contextmenu', e => e.preventDefault());
   document.body.appendChild(m);
   placeSurface(m, rect, { side: 'below', gap: 4 });
   _cbMenuOwner = owner || null;
@@ -217,7 +217,7 @@ function cbMenuShow(m, rect, owner) {
   setTimeout(() => {
     if (!m.isConnected) return;
     document.addEventListener('mousedown', _cbMenuOutside, true);
-    document.addEventListener('keydown', _cbMenuKey, true);
+    if (!typing) document.addEventListener('keydown', _cbMenuKey, true);
   });
 }
 function _cbMenuOutside(e) {
@@ -495,7 +495,7 @@ function initCombatTracker() {
     ${cbHeadHtml()}
     <div class="cb-colhdr">${_cbColHead('Init', 'init', ' sort c cb-initsort', ' title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
       _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' c')}<span class="ui-cell head"><span class="lbl">Attacks</span></span></div>
-    <div id="cb-list"></div><div id="cb-foot" class="cb-foot"></div>
+    <div id="cb-list"></div><div id="cb-foot" class="ui-bar foot cb-foot"></div>
     <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i></div>`;
   document.body.append(fight);
   _cbApplyCols(fight);
@@ -569,7 +569,7 @@ function initCombatTracker() {
       _cbTakeMax(r);
       const cell = e.target.closest('.cb-cell.hp');
       cell.classList.remove('wide');
-      cell.style.marginRight = '';
+      cell.style.removeProperty('--cb-over');
       const revived = combatReviveRows([r]);
       e.target.closest('.cb-row').classList.toggle('gone', combatIsDefeated(r));
       cbHeadRefresh();

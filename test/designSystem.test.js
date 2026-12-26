@@ -47,6 +47,7 @@ function readLists(md) {
     curves: table(md, 'Curve').map((r) => ({ name: ticks(r[0])[0], value: ticks(r[1])[0] })),
     loops: table(md, 'Loop').flatMap((r) => ticks(r[1])),
     exempt: table(md, 'Exempt').flatMap((r) => ticks(r[1])),
+    brand: table(md, 'Domain').filter((r) => r[0].startsWith('Brand mark')).flatMap((r) => ticks(r[2])),
   };
 }
 const LISTS = readLists(RULES);
@@ -156,7 +157,13 @@ function atomsOf(sel, list = LISTS.atoms) {
   });
 }
 const pxOf = (value) => (/var\(|calc\(/.test(value) ? null : (/^(-?\d*\.?\d+)px$/.exec(value) || [])[1]);
-const fontPx = (prop, value) => {
+// The Style table's values, `--t-…` on :root in base.css; `font: var(--t-…)` reads as the value it names.
+const TEXT_TOKENS = Object.fromEntries(Object.entries(tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8')))
+  .filter(([k]) => k.startsWith('--t-')));
+const STYLE_VAR = /^var\(\s*(--t-[\w-]+)\s*\)$/;
+const fontPx = (prop, value, toks = TEXT_TOKENS) => {
+  const named = prop === 'font' && STYLE_VAR.exec(value.trim());
+  if (named && toks[named[1]]) value = toks[named[1]].replace(/var\([^)]*\)/g, 'face');
   if (/var\(|calc\(/.test(value)) return null;
   if (prop === 'font-size') return pxOf(value);
   const m = /(\d*\.?\d+)px\s*(?:\/|\s)/.exec(value + ' ');
@@ -166,7 +173,6 @@ const fontOnScale = (n) => LISTS.fontSizes.includes(n) || LISTS.fontRanges.some(
 
 // A transition or animation rides the motion tokens, is the hover colour at 120ms, or plays a registered Loop.
 const MOTION_PROPS = /^(?:transition|transition-duration|transition-timing-function|animation|animation-name)$/;
-const HOVER_PROPS = new Set(['color', 'background', 'background-color', 'border-color', 'fill']);
 const TOKEN_TIME = /^var\(\s*--m-[\w-]+\s*\)$/;
 const TOKEN_CURVE = /^(?:var\(\s*--m-[\w-]+\s*\)|linear)$/;
 function motionOk(prop, value) {
@@ -181,9 +187,14 @@ function motionOk(prop, value) {
     const words = part.match(/var\([^)]*\)|cubic-bezier\([^)]*\)|\S+/g) || [];
     const [what, time, curve, ...rest] = words;
     if (what === 'none') return true;
-    if (TOKEN_TIME.test(time || '') && (curve === undefined || TOKEN_CURVE.test(curve)) && rest.length === 0) return true;
-    return HOVER_PROPS.has(what) && /^(?:0?\.12s|120ms)$/.test(time || '') && curve === undefined;
+    return TOKEN_TIME.test(time || '') && (curve === undefined || TOKEN_CURVE.test(curve)) && rest.length === 0;
   });
+}
+
+// Every time and shift of motion is one of a few steps (design-system.md, Motion).
+const MOTION_STEPS = ['40ms', '60ms', '90ms', '100ms', '150ms', '6px', '12px', '20px'];
+function motionStepFaults(map) {
+  return Object.entries(map).filter(([t, v]) => t.startsWith('--m-') && /^[\d.]+(?:ms|s|px)$/.test(v) && !MOTION_STEPS.includes(v)).map(([t, v]) => t + ' is ' + v);
 }
 
 // Script code moves only through motion.js; the Player's scene cover and the undo timer bar keep their own.
@@ -205,16 +216,24 @@ function motionInScripts(dir) {
   return faults;
 }
 
+// Each stylesheet as [file, css without comments]; with `splash`, the start-up splash's own <style> too.
+function sheets(dir, { skip, splash } = {}) {
+  const out = fs.readdirSync(dir).filter((f) => f.endsWith('.css') && f !== skip).sort()
+    .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]);
+  if (splash) out.push(['splash.html', [...fs.readFileSync(splash, 'utf8').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')]);
+  return out.map(([f, css]) => [f, css.replace(/\/\*[\s\S]*?\*\//g, '')]);
+}
+const SPLASH = path.join(ROOT, 'splash.html');
+
 // Every rule's breaks, by rule name and file.
-function scan(dir) {
+function scan(src) {
   const found = { colours: {}, radii: {}, heights: {}, fontSizes: {}, roles: {}, gaps: {}, uppercase: {}, borderLeft: {}, motion: {} };
   const where = {};
   const hit = (rule, file, what) => {
     found[rule][file] = (found[rule][file] || 0) + 1;
     (where[rule + ' ' + file] = where[rule + ' ' + file] || []).push(what);
   };
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css')).sort()) {
-    const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [file, css] of Array.isArray(src) ? src : sheets(src)) {
     for (const rule of parseCss(css, file)) {
       const label = rule.sels.join(', ');
       if (rule.sels[0].startsWith('@font-face')) continue;
@@ -268,7 +287,7 @@ function scan(dir) {
 const ENTRIES = table(RULES, 'Atom').flatMap((r) => [...ticks(r[1]), ...ticks(r[4] || '')].map((sel) => ({ sel, atom: r[0] })))
   .concat({ sel: 'button', atom: 'button' });
 const HOOKS = table(RULES, 'Atom').flatMap((r) => ticks(r[4] || ''));
-const OWNED = /^(?:height|min-height|padding(?:-(?:top|right|bottom|left|inline|block)(?:-start|-end)?)?|border(?:-(?:top|bottom)-(?:left|right))?-radius|background(?:-color|-image)?|color|font(?:-size|-weight|-family|-style)?|line-height|text-box(?:-trim|-edge)?|(?:row-|column-)?gap|align-items)$/;
+const OWNED = /^(?:height|min-height|padding(?:-(?:top|right|bottom|left|inline|block)(?:-start|-end)?)?|border(?:-(?:top|bottom)-(?:left|right))?-radius|background(?:-color|-image)?|color|font(?:-size|-weight|-family|-style)?|line-height|text-box(?:-trim|-edge)?|(?:row-|column-)?gap|align-items|border(?:-(?:top|right|bottom|left|inline|block)(?:-start|-end)?)?(?:-(?:width|style|color))?|box-shadow|outline(?:-(?:width|style|color|offset))?|opacity)$/;
 // Inside an atom, its label's trim and line height and its icon's size are the atom's too.
 const INNER = /^(?:line-height|text-box(?:-trim|-edge)?)$/;
 const single = ENTRIES.filter((e) => !/[\s>]/.test(e.sel) && e.sel !== 'button');
@@ -386,6 +405,307 @@ function nudgeScan(dir) {
   return { found, where };
 }
 
+// ── Screens: text comes from a component's Style role, space from a component, a molecule or a Gap-table gap ──
+// A screen selector (one that names no atom or hook; those are ownedScan's) keeps width and place.
+const TEXT_PROPS = /^(?:font(?:-size|-weight|-family|-style)?|line-height|letter-spacing)$/;
+// The system's own text: a Style value, what the element sits in, the Style table's face, no text at all (a glyph hidden
+// behind a mask), or text the Campaign scales with the map (--wz --iz --gs --uz) and the name plate's skin (--plate-…).
+const MAP_SCALED = /var\(\s*--(?:wz|iz|gs|uz|plate-[\w-]+)\b/;
+const styleValue = (prop, value) => {
+  const v = value.replace(/\s*!important$/, '').trim();
+  if (MAP_SCALED.test(v) || (prop === 'font-family' && v === 'var(--t-face)')) return true;
+  return prop === 'font' ? STYLE_VAR.test(v) || v === 'inherit' : prop === 'font-size' && /^0(?:px)?$/.test(v);
+};
+
+// Every font in components.css is a Style value (design-system.md, "One text style is one value"): `font: var(--t-…)`
+// naming a token base.css defines, `inherit`, a zero font-size, or a unitless line height for text that wraps.
+function fontValueFaults(css, toks = TEXT_TOKENS) {
+  const faults = [];
+  for (const rule of parseCss(css.replace(/\/\*[\s\S]*?\*\//g, ''), 'components.css')) {
+    if (rule.sels[0].startsWith('@')) continue;
+    for (const { prop, value } of rule.decls) {
+      if (!TEXT_PROPS.test(prop)) continue;
+      const v = value.replace(/\s*!important$/, '').trim(), at = rule.sels.join(', ') + ' { ' + prop + ': ' + v + ' }';
+      for (const m of v.matchAll(/var\(\s*(--t-[\w-]+)/g)) if (!toks[m[1]]) faults.push(at + ': base.css defines no ' + m[1]);
+      const ok = styleValue(prop, v) || (prop === 'line-height' && /^(?:\d*\.?\d+|inherit|normal)$/.test(v));
+      if (!ok) faults.push(at + ': a literal ' + prop);
+    }
+  }
+  return faults;
+}
+
+// Each Style row names its tokens, each is defined, and its size is the row's.
+function styleTokenFaults(rows, toks = TEXT_TOKENS) {
+  const faults = [];
+  for (const r of rows) {
+    const names = ticks(r[4] || '').filter((n) => n.startsWith('--t-'));
+    if (!names.length) faults.push(r[0] + ': no --t- token in its Token cell');
+    const sizes = ticks(r[1]).flatMap((x) => x.split('-').map(parseFloat));
+    for (const n of names) {
+      if (!toks[n]) { faults.push(r[0] + ': base.css defines no ' + n); continue; }
+      const px = parseFloat(fontPx('font', 'var(' + n + ')', toks));
+      if (!(px >= Math.min(...sizes) - 0.01 && px <= Math.max(...sizes) + 0.01)) faults.push(r[0] + ': ' + n + ' is ' + px + 'px');
+    }
+  }
+  return faults;
+}
+// ── Space, heights and radii: one token each (design-system.md, "Scales") ──
+// A gap, padding, margin or radius anywhere, and an atom's height, takes a token from :root in base.css; what stays a
+// literal is zero, a 1px hairline, and a size the Campaign scales with the map (--wz --iz --gs --uz). A ::before or ::after draws its own
+// (a hint's arrow, a mark).
+const SPACE_PROPS = /^(?:(?:row-|column-)?gap|padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|border(?:-[a-z]+-[a-z]+)?-radius)$/;
+const spaceLiterals = (value) => (/var\(\s*--(?:wz|iz|gs|uz)\s*\)/.test(value) ? [] :
+  (value.replace(/var\([^)]*\)/g, '').match(/-?\d*\.?\d+(?:px|%)/g) || []).filter((l) => !/^-?[01]px$/.test(l)));
+function spaceScan(src) {
+  const found = {}, where = {};
+  for (const [file, css] of src) {
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside) || touches(sel, LISTS.brand))) continue;
+      if (file === 'base.css' && rule.sels.length === 1 && rule.sels[0] === ':root') continue;
+      if (rule.sels.every((sel) => /::(?:before|after)/.test(sel))) continue;
+      const atom = rule.sels.some((sel) => atomsOf(sel).length);
+      for (const { prop, value } of rule.decls) {
+        const lits = SPACE_PROPS.test(prop) ? spaceLiterals(value)
+          : atom && /^(?:min-)?height$/.test(prop) && !/var\(|calc\(/.test(value) ? value.match(/\d*\.?\d+px/g) || [] : [];
+        if (!lits.length) continue;
+        found[file] = (found[file] || 0) + 1;
+        (where['spaces ' + file] = where['spaces ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+      }
+    }
+  }
+  return { found, where };
+}
+
+// A padding is one value or two (vertical, horizontal): never three or four different sides, never one side alone.
+function words(v) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const ch of v.replace(/\s*!important$/, '').trim()) {
+    if (/\s/.test(ch) && !depth) { if (cur) out.push(cur); cur = ''; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function padScan(src) {
+  const found = {}, where = {};
+  for (const [file, css] of src) {
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      for (const { prop, value } of rule.decls) {
+        const w = words(value);
+        const bad = /^padding-(?:top|right|bottom|left|(?:block|inline)-(?:start|end))$/.test(prop) ||
+          (/^padding-(?:block|inline)$/.test(prop) && w.length > 1 && w[0] !== w[1]) ||
+          (prop === 'padding' && (w.length === 3 ? w[0] !== w[2] : w.length === 4 && (w[0] !== w[2] || w[1] !== w[3])));
+        if (!bad) continue;
+        found[file] = (found[file] || 0) + 1;
+        (where['paddings ' + file] = where['paddings ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+      }
+    }
+  }
+  return { found, where };
+}
+
+// A spacer builds space a gap or padding should give: an empty pseudo-element in the flow that draws nothing (no fill,
+// line, mask or shadow) and only holds a width or height open, or any text-indent.
+const DRAWS = /^(?:background(?:-color|-image)?|border(?:-[a-z-]+)?|outline(?:-[a-z]+)?|box-shadow|(?:-webkit-)?mask(?:-[a-z-]+)?|filter)$/;
+function spacerScan(src) {
+  const found = {}, where = {};
+  const hit = (file, what) => { found[file] = (found[file] || 0) + 1; (where['spacers ' + file] = where['spacers ' + file] || []).push(what); };
+  for (const [file, css] of src) {
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@')) continue;
+      const label = rule.sels.join(', ');
+      const v = (p) => (rule.decls.filter((d) => d.prop === p).pop() || {}).value;
+      for (const { prop, value } of rule.decls) if (prop === 'text-indent' && setsSpace(value)) hit(file, label + ' { text-indent: ' + value + ' }');
+      if (!rule.sels.every((sel) => /::(?:before|after)/.test(sel)) || !/^(?:''|"")$/.test(v('content') || '')) continue;
+      if (/^(?:absolute|fixed)$/.test(v('position') || '')) continue;
+      const holds = rule.decls.some((d) => /^(?:min-)?(?:width|height)$/.test(d.prop) && setsSpace(d.value));
+      const draws = rule.decls.some((d) => DRAWS.test(d.prop) && !/^(?:none|0|transparent)$/.test(d.value));
+      if (holds && !draws) hit(file, label + ' { content: ' + v('content') + ' }');
+    }
+  }
+  return { found, where };
+}
+
+// Each Gap, Height and Radius row names its token in its last cell, defined on :root in base.css at the row's value; a
+// row of 0 needs none.
+function tokenTableFaults(rows, toks) {
+  const faults = [];
+  for (const r of rows) {
+    const value = ticks(r[0])[0], names = ticks(r[r.length - 1]).filter((n) => n.startsWith('--'));
+    if (!names.length) { if (parseFloat(value) !== 0) faults.push(value + ': no token in its Token cell'); continue; }
+    for (const n of names) {
+      const v = toks[n];
+      if (v === undefined) faults.push(value + ': base.css defines no ' + n);
+      else if (parseFloat(v) !== parseFloat(value) || v.endsWith('%') !== value.endsWith('%')) faults.push(value + ': ' + n + ' is ' + v);
+    }
+  }
+  return faults;
+}
+const setsSpace = (value) => value.replace(/\s*!important$/, '').split(/\s+/).some((v) => !/^(?:-?0(?:px)?|auto)$/.test(v));
+function screenScan(src) {
+  const found = { text: {}, margins: {}, padding: {} }, where = {};
+  const hit = (rule, file, what) => {
+    found[rule][file] = (found[rule][file] || 0) + 1;
+    (where[rule + ' ' + file] = where[rule + ' ' + file] || []).push(what);
+  };
+  for (const [file, css] of Array.isArray(src) ? src : sheets(src, { skip: 'components.css', splash: SPLASH })) {
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside) || touches(sel, LISTS.brand))) continue;
+      const screen = !rule.sels.some((sel) => atomsOf(sel, ENTRIES).length);
+      const label = rule.sels.join(', ');
+      for (const { prop, value } of rule.decls) {
+        if (screen && TEXT_PROPS.test(prop) && !styleValue(prop, value)) hit('text', file, label + ' { ' + prop + ': ' + value + ' }');
+        if (/^margin/.test(prop) && setsSpace(value)) hit('margins', file, label + ' { ' + prop + ': ' + value + ' }');
+        if (screen && /^padding/.test(prop) && value.split(/\s+/).some((v) => /^\d*\.?\d+px$/.test(v) && !LISTS.gaps.includes(parseFloat(v)))) {
+          hit('padding', file, label + ' { ' + prop + ': ' + value + ' }');
+        }
+      }
+    }
+  }
+  return { found, where };
+}
+
+// A component restyled under another class the markup puts on it: `.mu-filterfield` on a `ui-field` is the field.
+// Variant words of components.css, hooks (ownedScan sees those) and the Outside conventions are not other names.
+function coClasses(files, componentsCss) {
+  const co = {};
+  const note = (list) => {
+    const cls = list.split(/\s+/).filter((c) => /^[a-z][\w-]*$/.test(c));
+    const ui = cls.filter((c) => c.startsWith('ui-'));
+    if (ui.length) for (const c of cls) if (!c.startsWith('ui-')) (co[c] = co[c] || new Set()).add(ui[0]);
+  };
+  for (const [, text] of files) {
+    for (const m of text.matchAll(/class="([^"]*)"/g)) note(m[1]);
+    for (const m of text.matchAll(/["'`]([a-z][\w\s-]*)["'`]/g)) if (/(?:^|\s)ui-[\w-]+/.test(m[1])) note(m[1]);
+  }
+  const variant = (c) => new RegExp('\\.ui-[\\w-]+(?:\\.[\\w-]+)*\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])').test(componentsCss);
+  for (const c of Object.keys(co)) if (variant(c) || OUTSIDE_CLASSES.includes(c)) delete co[c];
+  return co;
+}
+function coClassScan(src, co) {
+  const found = {}, where = {};
+  for (const [file, css] of Array.isArray(src) ? src : sheets(src, { skip: 'components.css' })) {
+    for (const rule of parseCss(css, file)) {
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      for (const sel of rule.sels) {
+        if (atomsOf(sel, ENTRIES).length || /::/.test(sel)) continue;
+        const chain = sel.replace(/:[\w-]+(\([^)]*\))?/g, '').split(/\s*[\s>+~]\s*/).filter(Boolean);
+        const c = parts(chain[chain.length - 1] || '').map((p) => p.slice(1)).find((p) => co[p]);
+        if (!c) continue;
+        for (const { prop } of rule.decls) if (OWNED.test(prop)) {
+          found[file] = (found[file] || 0) + 1;
+          (where['coclass ' + file] = where['coclass ' + file] || []).push(sel + ' { ' + prop + ' } on ' + [...co[c]].join('/'));
+        }
+      }
+    }
+  }
+  return { found, where };
+}
+
+// A look a script sets inline: a property a stylesheet owns, written through .style, setProperty, cssText or a style
+// attribute. A value the DM picks (a swatch, an effect's colour) goes through a custom property the stylesheet reads.
+const LOOK_JS = /\.style\.(?:color|background|backgroundColor|font\w*|padding\w*|margin\w*|border\w*|boxShadow|outline\w*|lineHeight|letterSpacing|gap|rowGap|columnGap)\s*=(?!=)|setProperty\(\s*['"](?:color|background|font|padding|margin|border|box-shadow|outline|line-height|letter-spacing|gap)/;
+const LOOK_INLINE = /(?:cssText\s*[+]?=|style\s*=\s*\\?["'`])[^\n]*?(?<![\w-])(?:color|background(?:-color)?|font(?:-size|-weight)?|padding(?:-\w+)?|margin(?:-\w+)?|border(?:-\w+)*|box-shadow|line-height|letter-spacing|gap)\s*:/;
+function scriptStyleScan(files) {
+  const found = {}, where = {};
+  for (const [rel, text] of files) {
+    text.split('\n').forEach((line, i) => {
+      if (!LOOK_JS.test(line) && !LOOK_INLINE.test(line)) return;
+      if (OUTSIDE_CLASSES.some((c) => new RegExp('class="[^"]*\\b' + c + '\\b').test(line))) return;
+      found[rel] = (found[rel] || 0) + 1;
+      (where['scriptStyles ' + rel] = where['scriptStyles ' + rel] || []).push((i + 1) + ': ' + line.trim().slice(0, 80));
+    });
+  }
+  return { found, where };
+}
+// A menu row, a window footer, a thing or a pill written as a class string in a script, and a control disabled by hand
+// (`.disabled =`): each is built by its builder in components.js, which keeps its parts, its order and its why. A
+// selector (`.ui-thing`) only reads one.
+const BY_HAND = /(?<![.\w-])ui-(?:menu-row|wfoot|thing|pill)(?![\w-])|\.disabled\s*=(?!=)/g;
+function builderScan(files) {
+  const found = {}, where = {};
+  for (const [rel, text] of files) {
+    for (const m of text.matchAll(BY_HAND)) {
+      found[rel] = (found[rel] || 0) + 1;
+      (where['builders ' + rel] = where['builders ' + rel] || []).push(text.slice(0, m.index).split('\n').length + ': ' + m[0]);
+    }
+  }
+  return { found, where };
+}
+const pageFiles = () => appFiles().concat(['stage.html', 'splash.html'].map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+
+// ── Icons: every icon from icons.js at a size of the Icon size table (design-system.md, "Icons") ──
+const ICON_SIZES = table(RULES, 'Icon size').map((r) => parseFloat(ticks(r[0])[0]));
+const ICON_EXEMPT = table(RULES, 'Icon exempt').flatMap((r) => ticks(r[1]));
+const exemptFile = (rel) => ICON_EXEMPT.includes(rel);
+const exemptMark = (text) => ICON_EXEMPT.some((t) => /^[.#]/.test(t) && new RegExp('(?<![\\w-])' + t.slice(1) + '(?![\\w-])').test(text));
+const SVG_MADE = /<svg\b|createElementNS\([^)]*['"]svg['"]\s*\)/g;
+
+// An svg drawn outside icons.js, one marked by the Icon exempt table aside: its file, or a mark on its own line.
+function svgScan(files) {
+  const found = {}, where = {};
+  for (const [rel, text] of files) {
+    if (rel === 'src/ui/icons.js' || exemptFile(rel)) continue;
+    text.split('\n').forEach((line, i) => {
+      for (const m of line.matchAll(SVG_MADE)) {
+        if (exemptMark(line)) continue;
+        found[rel] = (found[rel] || 0) + 1;
+        (where['svgs ' + rel] = where['svgs ' + rel] || []).push((i + 1) + ': ' + line.slice(m.index, m.index + 60));
+      }
+    });
+  }
+  return { found, where };
+}
+
+// An icon sized off the table: a width or height on an svg or an icon outside the .ui-icon rule, an --ic that is no
+// size token, a uiIcon(k, n) or data-size off the table, and base.css's tokens against the table.
+function iconSizeFaults(css, files, base) {
+  const faults = [];
+  const ok = (v) => { const m = /^var\(--icon-(\d+)\)$/.exec(v); return !!m && ICON_SIZES.includes(+m[1]); };
+  for (const [file, text] of css) {
+    for (const rule of parseCss(text.replace(/\/\*[\s\S]*?\*\//g, ''), file)) {
+      if (rule.sels[0].startsWith('@')) continue;
+      for (const sel of rule.sels) {
+        if (exemptMark(sel)) continue;
+        const subject = sel.split(/\s*[\s>+~]\s*/).pop();
+        for (const { prop, value } of rule.decls) {
+          if (prop === '--ic' && !ok(value)) faults.push(file + ': ' + sel + ' { --ic: ' + value + ' }');
+          if (/^(?:width|height)$/.test(prop) && /svg|\.ui-icon/.test(subject) && value !== 'calc(var(--ic) * 1px)') {
+            faults.push(file + ': ' + sel + ' { ' + prop + ': ' + value + ' }');
+          }
+        }
+      }
+    }
+  }
+  for (const [rel, text] of files) {
+    for (const m of text.matchAll(/uiIcon\([^,()]+,\s*(\d+(?:\.\d+)?)\s*[,)]/g)) if (!ICON_SIZES.includes(+m[1])) faults.push(rel + ': ' + m[0]);
+    for (const m of text.matchAll(/data-icon="[^"]*" data-size="([\d.]+)"/g)) if (!ICON_SIZES.includes(+m[1])) faults.push(rel + ': ' + m[0]);
+  }
+  const map = tokens(base);
+  for (const n of ICON_SIZES) if (map['--icon-' + n] !== String(n)) faults.push('base.css: --icon-' + n + ' is ' + map['--icon-' + n] + ', the Icon size table says ' + n);
+  for (const k of Object.keys(map)) if (/^--icon-\d+$/.test(k) && !ICON_SIZES.includes(+k.slice(7))) faults.push('base.css: ' + k + ' is no row of the Icon size table');
+  return faults;
+}
+
+// The library itself: one drawing a thing, every line round at its ends and corners.
+function libraryFaults(src) {
+  const lib = require('vm').runInNewContext(src + ';({ UI_ICON_PATHS, uiIcon, uiWeatherIcon, UI_WEATHER_ICONS })', {});
+  const faults = [], seen = new Map();
+  for (const [k, d] of Object.entries(lib.UI_ICON_PATHS)) {
+    const n = d.replace(/\s+/g, ' ').trim();
+    if (seen.has(n)) faults.push(k + ' draws the same as ' + seen.get(n));
+    else seen.set(n, k);
+    if (/stroke-line(?:cap|join)="(?!round)/.test(d)) faults.push(k + ' sets a line end or corner that is not round');
+  }
+  const drawn = Object.keys(lib.UI_ICON_PATHS).map((k) => lib.uiIcon(k)).concat(Object.keys(lib.UI_WEATHER_ICONS).map(lib.uiWeatherIcon));
+  for (const svg of drawn) if (!/stroke-linecap="round" stroke-linejoin="round"/.test(svg)) faults.push('not round: ' + svg.slice(0, 60));
+  return faults;
+}
+
 const WHY = {
   colours: 'a colour comes from a token on :root in base.css; only near-black shadows and veils and white on a solid fill stay literal',
   radii: 'a radius comes from the Radius table',
@@ -430,6 +750,23 @@ function ratchet(rule, found, where, allowed = ALLOW[rule] || {}) {
     if (!found[file]) faults.push(file + ': clean - delete its ' + rule + ' entry in test/designSystem.allow.json');
   }
   return faults;
+}
+
+// The "Held by" table: each row's file-and-phrase pairs must resolve; a row with none is a rule nothing holds.
+function heldByFaults(rows, read) {
+  const faults = [];
+  let open = 0;
+  for (const [rule, cell] of rows) {
+    if (/^\*\*Open\*\*/.test(rule)) open++;
+    const pairs = [...cell.matchAll(/`([^`]+)`\s*"([^"]+)"/g)];
+    if (!pairs.length) faults.push(rule + ': names no check');
+    for (const [, rel, phrase] of pairs) {
+      const text = read(rel);
+      if (text === null) faults.push(rule + ': ' + rel + ' does not exist');
+      else if (!text.includes(phrase)) faults.push(rule + ': ' + rel + ' has no "' + phrase + '"');
+    }
+  }
+  return { faults, open };
 }
 
 // WCAG 2 relative luminance, as .claude/private/prototypes/design-system/contrast.py.
@@ -481,7 +818,7 @@ function contrastFaults(map, pairs, allowed) {
 }
 
 describe('design system: stylesheets', () => {
-  const { found, where } = scan(CSS_DIR);
+  const { found, where } = scan(sheets(CSS_DIR, { splash: SPLASH }));
   for (const rule of Object.keys(WHY)) {
     it('holds the ' + rule + ' rule, frozen exceptions aside', () => {
       assert.deepEqual(ratchet(rule, found[rule], where), [], WHY[rule]);
@@ -513,6 +850,12 @@ describe('design system: stylesheets', () => {
     assert.deepEqual(faults, []);
   });
 
+  it('moves in five times and three shifts, no more', () => {
+    assert.deepEqual(motionStepFaults(tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'))), []);
+    assert.deepEqual(motionStepFaults({ '--m-list': '180ms', '--m-hover': '100ms', '--m-pane-shift': '24px', '--m-scale': '0.96', '--sp-xl': '16px' }),
+      ['--m-list is 180ms', '--m-pane-shift is 24px']);
+  });
+
   it('moves script code only through motion.js', () => {
     assert.deepEqual(motionInScripts(path.join(ROOT, 'src')), [],
       'open or close a surface with motionShow / motionHide (motion.js), never .animate() or style.transition / style.animation');
@@ -521,6 +864,16 @@ describe('design system: stylesheets', () => {
   it('steps a list group heading at least 2px over its rows', () => {
     assert.deepEqual(headingStepFaults(fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8')), [],
       'a title is at least 2px larger than what sits under it, never only bolder: .ui-row.head over .ui-row');
+  });
+
+  it('holds every rule by a check that exists, open rows frozen', () => {
+    const { faults, open } = heldByFaults(table(RULES, 'Rule'), (rel) => {
+      try { return fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (_) { return null; }
+    });
+    const cap = ALLOW.heldBy || 0;
+    if (open > cap) faults.push(open + ' open rows, ' + cap + ' allowed: a new rule ships with its check');
+    else if (open < cap) faults.push('open rows down to ' + open + ' - lower heldBy in test/designSystem.allow.json');
+    assert.deepEqual(faults, [], 'each "Held by" cell names a file and a phrase in it (design-system.md, "Held by")');
   });
 
   it('meets each contrast pair in .claude/rules/design-system.md', () => {
@@ -560,6 +913,72 @@ describe('design system: components', () => {
       'translateY centres by hand; centre with align-items and the text trimmed to its capitals (design-system.md, "Alignment")');
   });
 
+  const screens = screenScan(CSS_DIR);
+  const SCREEN_WHY = {
+    text: 'a screen takes its text from a component\'s Style role (design-system.md, "Scales"); a new font, size, weight, ' +
+      'style, line height or letter spacing on a screen selector is a new role nobody picked',
+    margins: 'space between things comes from a component, a molecule or a gap from the Gap table on the parent ' +
+      '(design-system.md, "Molecules"); a margin places by hand what slips between two correct components',
+    padding: 'padding on a screen selector is a value from the Gap table',
+  };
+  for (const rule of Object.keys(SCREEN_WHY)) {
+    it('keeps screens\' own ' + rule + ' to the frozen count', () => {
+      assert.deepEqual(ratchet(rule, screens.found[rule], screens.where), [], SCREEN_WHY[rule]);
+    });
+  }
+
+  it('takes every font from a Style value', () => {
+    assert.deepEqual(fontValueFaults(fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8')), [],
+      'an atom writes `font: var(--t-…)` from the Style table and nothing of its own (design-system.md, "One text style ' +
+      'is one value"); a new style is a new row and a new --t- token in base.css');
+    assert.deepEqual(styleTokenFaults(table(RULES, 'Style')), [], 'each Style row names its --t- token, defined on :root in base.css at the row\'s size');
+  });
+
+  it('takes every space, height and radius from a token', () => {
+    const { found, where } = spaceScan(sheets(CSS_DIR, { splash: SPLASH }));
+    assert.deepEqual(ratchet('spaces', found, where), [], 'a gap, padding, margin, radius or an atom\'s height is a token ' +
+      '(--sp-, --h-, --rad- on :root in base.css): var(--sp-m), calc(-1 * var(--sp-l)) (design-system.md, "Scales")');
+  });
+
+  it('pads every part with one or two values', () => {
+    const { found, where } = padScan(sheets(CSS_DIR, { splash: SPLASH }));
+    assert.deepEqual(ratchet('paddings', found, where), [], 'a padding is one value or two (vertical, horizontal); a control ' +
+      'with no plate at an edge overhangs its frame by a negative margin from its own padding, written in components.css ' +
+      '(design-system.md, "Molecules")');
+  });
+
+  it('builds no space from an empty spacer', () => {
+    const { found, where } = spacerScan(sheets(CSS_DIR, { splash: SPLASH }));
+    assert.deepEqual(ratchet('spacers', found, where), [], 'an empty ::before or ::after that only holds space, or a ' +
+      'text-indent, is a gap or padding said another way: give the parent its gap or the part its padding, or draw a real ' +
+      'element (design-system.md, "Molecules")');
+  });
+
+  it('names a token in base.css for every Gap, Height and Radius row', () => {
+    const toks = tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'));
+    assert.deepEqual(['Gap', 'Height', 'Radius'].flatMap((t) => tokenTableFaults(table(RULES, t), toks)), [],
+      'each row\'s Token cell names its --sp-, --h- or --rad- token, defined on :root in base.css at the row\'s value');
+  });
+
+  it('restyles no component under another class name the markup puts on it', () => {
+    const co = coClasses(appFiles(), fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8'));
+    const { found, where } = coClassScan(CSS_DIR, co);
+    assert.deepEqual(ratchet('coclass', found, where), [], 'the class sits on a component\'s element, so it is the ' +
+      'component: draw the variant in components.css and give the element its variant word');
+  });
+
+  it('sets no look from a script', () => {
+    const { found, where } = scriptStyleScan(pageFiles());
+    assert.deepEqual(ratchet('scriptStyles', found, where), [], 'give the element a class; a value the DM picks goes ' +
+      'through a custom property (style.setProperty(\'--c\', …)) that the stylesheet reads');
+  });
+
+  it('builds menus, footers, things and pills only by their builders', () => {
+    const { found, where } = builderScan(appFiles().filter(([rel]) => rel.startsWith('src/')));
+    assert.deepEqual(ratchet('builders', found, where), [], 'build it with uiMenuRow, uiFoot, uiThingHtml or uiPillHtml and grey it ' +
+      'with uiDisable or a builder\'s disabled: why (src/ui/components.js)');
+  });
+
   it('names in the Hooks column only classes and ids the app still uses', () => {
     const app = appFiles().map(([, text]) => text).join('\n');
     const gone = HOOKS.filter((h) => !parts(h.split(/\s*[\s>]\s*/).pop()).every((p) => !/^[.#]/.test(p) ||
@@ -568,12 +987,44 @@ describe('design system: components', () => {
   });
 });
 
+describe('design system: icons', () => {
+  it('draws every icon from icons.js', () => {
+    const { found, where } = svgScan(pageFiles());
+    assert.deepEqual(ratchet('svgs', found, where), [], 'draw an icon with uiIcon (src/ui/icons.js), or write <i data-icon="key"> in ' +
+      'index.html; a new drawing is a new key there. Only the Icon exempt table in design-system.md draws its own');
+  });
+
+  it('sizes every icon from the Icon size table', () => {
+    const files = pageFiles().concat(['tools/catalog.html', 'tools/catalog/catalog.js', 'tools/catalog/draw.js']
+      .map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+    assert.deepEqual(iconSizeFaults(sheets(CSS_DIR), files, fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8')), [],
+      'a place sizes its icons with --ic: var(--icon-12|14|16|18) and nothing else; uiIcon(k, n) and data-size take a size ' +
+      'of the Icon size table (design-system.md, "Icons")');
+  });
+
+  it('draws each thing once, every line round at its ends and corners', () => {
+    assert.deepEqual(libraryFaults(fs.readFileSync(path.join(ROOT, 'src/ui/icons.js'), 'utf8')), [],
+      'one thing is one key of UI_ICON_PATHS, and every line ends and turns round');
+  });
+
+  it('sees an svg drawn by hand, a size off the table and a drawing twice, not an exempt mark', () => {
+    assert.deepEqual(svgScan([['a.js', 'x = \'<svg width="3">\';\ndocument.createElementNS(NS, \'svg\');\n\'<svg class="fx-glyph">\''],
+      ['src/world/worldParty.js', '<svg>'], ['src/ui/icons.js', '<svg>']]).found, { 'a.js': 2 });
+    const css = [['x.css', '.a svg { width: 13px; } .b svg { --ic: 15px; } .c .ui-icon { height: 2px; } .ui-btn svg { --ic: var(--icon-14); } .sp-pp > i svg.sp-gem { width: 9px; }']];
+    const faults = iconSizeFaults(css, [['a.js', "uiIcon('x', 17) uiIcon('x', 12) uiIcon(k) <i data-icon=\"x\" data-size=\"11\">"]], ':root { --icon-12: 12; --icon-14: 14; --icon-16: 16; --icon-18: 18; --icon-20: 20; }');
+    assert.equal(faults.length, 6, faults.join('\n'));
+    const lib = 'const UI_ICON_PATHS = { a: \'<path d="M1 1"/>\', b: \'<path d="M1  1"/>\', c: \'<path stroke-linecap="butt" d="M2 2"/>\' };\n' +
+      'function uiIcon(k) { return \'<svg stroke-linecap="round" stroke-linejoin="round">\' + UI_ICON_PATHS[k] + \'</svg>\'; }\nconst UI_WEATHER_ICONS = {};\nfunction uiWeatherIcon() {}';
+    assert.equal(libraryFaults(lib).length, 2);
+  });
+});
+
 describe('design system: the component scans bite', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-c-'));
   fs.writeFileSync(path.join(dir, 'components.css'), '.ui-btn { height: 28px; padding: 0 12px; }');
   fs.writeFileSync(path.join(dir, 'x.css'), [
     '.ui-btn.primary { width: 84px; margin-left: auto; }',
-    '.bs-f { padding: 0 10px; } .cb-head .ui-btn.icon { background: none; } .dk-card-acts button:first-child { border-bottom-left-radius: 6px; }',
+    '.bs-f { padding: 0 10px; } .cb-head .ui-btn.icon { background: none; } .undo-btn:first-child { border-bottom-left-radius: 6px; }',
     '.lib-more svg { width: 16px; } .tv-go > span { text-box: trim-both cap alphabetic; } .lib-more .x { color: red; }',
     '#tv-ui button { font-family: serif; } .dk-switch { height: 16px; }',
     '.mu-row:hover { background: var(--g-hover); } .cb-chip > span { text-box: trim-both cap alphabetic; } .lg-row .k { gap: 4px; }',
@@ -599,8 +1050,76 @@ describe('design system: the component scans bite', () => {
       ['b.html', '<button id="x">x</button><button class="tool-btn ui-btn primary"><button class="dk-switch" role="switch">']]);
     assert.deepEqual(found, { 'a.js': 3, 'b.html': 1 });
   });
+  it('sees a menu row, footer, thing or pill built by hand and a control disabled by hand, not a selector or a compare', () => {
+    const { found } = builderScan([['a.js', '`<div class="ui-menu-row two">` \'<span class="ui-thing warn">\' el.querySelector(\'.ui-menu-row\') b.disabled = true; b.disabled === x'],
+      ['b.js', '"<div class=\'ui-wfoot\'>" `<span class="ui-pill wrap">` "ui-thing-ctl" e.closest(".ui-pill")']]);
+    assert.deepEqual(found, { 'a.js': 3, 'b.js': 2 });
+  });
   it('sees a nudge of 0.5 to 4px, not a centring translate, a real offset, a keyframe or a convention\'s insides', () => {
     assert.deepEqual(nudgeScan(dir).found, { 'x.css': 4 });
+  });
+  it('sees a border, shadow, outline or opacity on a component outside components.css', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-b-'));
+    fs.writeFileSync(path.join(d, 'x.css'), '.ui-btn { border: 1px solid var(--g-line); box-shadow: none; outline-offset: 2px; opacity: .5; width: 4px; }');
+    assert.deepEqual(ownedScan(d).found, { 'Secondary button': { 'x.css': 4 } });
+  });
+  it('sees a screen\'s own text, a margin that sets space and padding off the Gap table, not an atom\'s, a zero, the map-scaled or the brand mark', () => {
+    const { found } = screenScan([['x.css', [
+      '.a { font: 600 13px/1.2 system-ui; letter-spacing: .02em; } .ui-btn { font-size: 12px; } .sw { font-size: 9px; }',
+      '.g { font: var(--t-plain); } .h input { font: inherit; } .i { font-size: 0; } .j { font-size: calc(11px * var(--iz)); font-weight: var(--plate-weight); }',
+      'body { font-family: var(--t-face); } #wordmark { font: 300 30px/1 serif; letter-spacing: .4em; margin-left: .4em; }',
+      '.b { margin: 0 auto; margin-top: 10px; } .c { margin: 0 0 -4px; } .ui-row { margin-left: 8px; }',
+      '.d { padding: 8px 12px; } .e { padding: 9px 0; } .ui-row.head { padding: 0 10px; } .f { padding: 1em; }',
+    ].join('\n')]]);
+    assert.deepEqual(found, { text: { 'x.css': 3 }, margins: { 'x.css': 3 }, padding: { 'x.css': 1 } });
+  });
+  it('sees a literal font, size, weight, line height or letter spacing in components.css, and a Style value nobody defined', () => {
+    const toks = { '--t-plain': '400 12px/16px var(--t-face)' };
+    const faults = fontValueFaults(['.a { font: 600 14px/16px sans-serif; } .b { font-weight: 600; } .c { line-height: 20px; }',
+      '.d { font: var(--t-nope); } .e { letter-spacing: .02em; } .f { font: var(--t-plain); line-height: 1.5; } .g { font-size: 0; }',
+      '.h input { font: inherit; } .i { line-height: inherit; }'].join('\n'), toks);
+    assert.equal(faults.length, 5, faults.join('\n'));
+    assert.equal(styleTokenFaults([['Plain', '`12`', '400', 'x', '`--t-plain`'], ['Big', '`20`', '700', 'x', '`--t-big`'],
+      ['Small', '`11`', '400', 'x', '`--t-plain`'], ['None', '`9`', '400', 'x', '']], toks).length, 3);
+  });
+  it('sees a space, radius or atom height written as a literal, not zero, a hairline, a token, the Campaign\'s --wz or an Outside convention', () => {
+    const { found } = spaceScan([['components.css', ['.ui-btn { padding: 0 12px; gap: var(--sp-s); border-radius: 6px; height: 28px; margin: -1px 0; }',
+      '.ui-icon { height: 14px; } .wm-x { padding: calc(5px * var(--wz)); } .dk-switch { border-radius: 9px; } .ui-btn::after { height: 4px; margin-left: -5px; }',
+      '.ui-row { min-height: var(--h-row); margin: 0 calc(-1 * var(--sp-m)); } .a { border-radius: 50%; margin-top: 10px; }'].join('\n')]]);
+    assert.deepEqual(found, { 'components.css': 5 });
+  });
+  it('sees a padding of three or four different sides or one side alone, not one or two values or an even pair', () => {
+    const { found } = padScan([['x.css', ['.a { padding: 4px 8px 6px; } .b { padding-left: 4px; } .c { padding: 2px 4px 2px; }',
+      '.d { padding: 1px 2px 3px 2px; } .e { padding-block: 2px 4px; } .f { padding-inline: 4px; } .g { padding: 0 var(--sp-s); }',
+      '.h { padding: 0 calc(var(--d) * 2px) 0 calc(var(--d) * 2px); } .dk-switch { padding-left: 2px; }'].join('\n')]]);
+    assert.deepEqual(found, { 'x.css': 4 });
+  });
+  it('sees an empty spacer and a text-indent, not a drawn mark, a placed bridge or a pseudo-element with words', () => {
+    const { found } = spacerScan([['x.css', ['.a::before { content: \'\'; flex: none; width: 10px; } .b::after { content: ""; display: block; height: var(--sp-l); }',
+      '.c { text-indent: var(--sp-l); } .d { text-indent: 0; } .e::before { content: \'\'; width: 6px; height: 6px; background: var(--live); }',
+      '.f::before { content: \'\'; position: absolute; height: 10px; } .g::after { content: "TV"; padding: 0 var(--sp-m); }',
+      '.h::after { content: \'\'; width: 8px; height: 4px; border: 2px solid var(--b-icon); } .i::before { content: \'\'; width: 10px; -webkit-mask: var(--chev); }'].join('\n')]]);
+    assert.deepEqual(found, { 'x.css': 3 });
+  });
+  it('fails a Gap, Height or Radius row with no token, an undefined one or one at another value', () => {
+    const toks = { '--sp-m': '8px', '--half': '50%', '--h-bar': '40px' };
+    const rows = [['`0`', 'x', ''], ['`8`', 'x', '`--sp-m`'], ['`50%`', 'x', '`--half`'], ['`12`', 'x', ''],
+      ['`16`', 'x', '`--sp-xl`'], ['`50%`', 'x', '`--sp-m`'], ['`36`', 'x', '`--h-bar`']];
+    assert.equal(tokenTableFaults(rows, toks).length, 4);
+  });
+  it('sees a component restyled under a class its markup carries, not a variant word, a hook or a pseudo-element', () => {
+    const co = coClasses([['a.js', '`<label class="ui-field mu-ff dense">` \'ui-row cb-r\' "plain words"']], '.ui-field.dense { height: 24px; }');
+    assert.deepEqual(Object.keys(co).sort(), ['cb-r', 'mu-ff']);
+    const { found } = coClassScan([['x.css', '.mu-ff { gap: 8px; color: red; width: 4px; } .p .cb-r:hover { background: none; } .cb-r::after { color: red; } .dense { height: 9px; }']], co);
+    assert.deepEqual(found, { 'x.css': 3 });
+  });
+  it('sees a look set from a script, not a custom property, a position or a convention\'s own colour', () => {
+    const { found } = scriptStyleScan([['a.js', [
+      'el.style.color = c;', 'el.style.setProperty(\'--c\', hex);', 'el.style.left = x + "px";', 'v.style.cssText = \'position:fixed;top:0\';',
+      'd.style.cssText = \'color:red;padding:4px\';', '`<span class="ui-ic" style="color:${c}">`', '<button class="dk-swatch" style="background:#fff">',
+      'if (a.style.background === b) {}',
+    ].join('\n')]]);
+    assert.deepEqual(found, { 'a.js': 3 });
   });
 });
 
@@ -616,11 +1135,11 @@ describe('design system: the scan bites', () => {
     '.side-enemy input { color: #f0937f; border-radius: calc(5px * 2); }',
     '.pop { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); background: #0b0b0d; border-color: #2a2b2f; }',
     '.go { background: var(--b-solid); color: #fff; } .x:hover { color: #fff; }',
-    '.ui-whead { height: 48px; } .ui-rail { height: 30px; } .ui-btn { height: 30px; }',
+    '.ui-toast { height: 40px; } .ui-swrow { height: 28px; } .ui-btn { height: 30px; }',
     '.row { gap: 5px 8px; font: 500 12.5px/1 sans-serif; } .col { row-gap: 16px; column-gap: var(--x); }',
     '.ui-wtitle { font: 600 14px/1 sans-serif; } .ui-sub { font-size: 11px; }',
     '.fade { transition: opacity .3s; } .ok { transition: opacity var(--m-menu-in) linear, transform var(--m-menu-in) var(--m-enter); }',
-    '.hov { transition: background .12s, color .12s; } .spin { animation: bsSpin .8s linear infinite; } .pop { animation: smPopIn .16s ease; }',
+    '.hov { transition: background var(--m-hover), color var(--m-hover); } .spin { animation: uiSpin .8s linear infinite; } .pop { animation: smPopIn .16s ease; }',
     '.car { transition: transform .12s; } .slow { transition: background .3s; }',
   ].join('\n'));
   const { found } = scan(dir);
@@ -645,7 +1164,7 @@ describe('design system: the scan bites', () => {
     assert.deepEqual(found.uppercase, { 'x.css': 1 });
     assert.deepEqual(found.borderLeft, { 'x.css': 1 });
   });
-  it('sees a transition or animation off the motion system, passing tokens, the hover colour, a Loop and an Exempt selector', () => {
+  it('sees a transition or animation off the motion system, passing tokens, a Loop and an Exempt selector', () => {
     assert.deepEqual(found.motion, { 'x.css': 3 });
   });
   it('sees an .animate() or a style.transition outside motion.js', () => {
@@ -661,6 +1180,13 @@ describe('design system: the scan bites', () => {
     assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 13px; }', 14).length, 1);
     assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 12).length, 1);
     assert.deepEqual(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 14), []);
+  });
+  it('fails a Held by row with no check, a missing file or a missing phrase, and counts open rows', () => {
+    const read = (rel) => (rel === 'a.js' ? 'function scan(' : null);
+    const { faults, open } = heldByFaults([['A', '`a.js` "function scan("'], ['B', 'care'], ['C', '`b.js` "x"'],
+      ['D', '`a.js` "gone"'], ['**Open**: E', '`a.js` "scan"']], read);
+    assert.equal(faults.length, 3);
+    assert.equal(open, 1);
   });
   it('fails a pair under its threshold and an allowance that now passes', () => {
     const map = { '--g-bg': '#1e1e21', '--g-dim': '#8b9099', '--g-text': '#e4e6ea' };

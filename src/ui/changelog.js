@@ -22,7 +22,7 @@ function _clBuild() {
         '<span class="ui-wtitle sm-wtitle">What\'s new</span><span class="sm-sp"></span>' +
         uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Close', attrs: { id: 'cl-close', 'aria-label': 'Close' } }) +
       '</div>' +
-      '<div id="cl-body" class="sm-wbody" data-no-i18n></div>' +
+      '<div id="cl-body" class="sm-wbody ui-wbody" data-no-i18n></div>' +
     '</div>';
   document.body.appendChild(_clRoot);
 

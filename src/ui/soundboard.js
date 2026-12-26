@@ -201,8 +201,7 @@ function _sbRow(key) {
   row.dataset.libKey = key;
   row.dataset.file = file;
   row.title = t('{name}: click plays one more', { name });
-  row.innerHTML = '<svg class="ic lib-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-    'stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="nm mu-row-name lib-name"></span><span class="sb-count"></span>';
+  row.innerHTML = '<span class="ic">' + uiIcon('sound', 12) + '</span><span class="nm mu-row-name lib-name"></span><span class="sb-count"></span>';
   row.querySelector('.lib-name').textContent = name;
   row.append(libMoreBtn());
   row.insertAdjacentHTML('beforeend', '<span class="sb-bar"></span>');
@@ -378,7 +377,7 @@ function soundsStopAll() {
 function _sbCard() {
   const files = Object.keys(_sbPlaying), n = files.reduce((a, f) => a + _sbPlaying[f].length, 0);
   _sbEl('sb-card').classList.toggle('sb-resting', !n);
-  _sbEl('btn-sb-stop').disabled = !n;
+  uiDisable(_sbEl('btn-sb-stop'), !n && 'Nothing playing');
   _sbEl('sb-now').textContent = n ? files.map(f => {
     const list = _sbPlaying[f], row = _sbEl('sb-cols').querySelector('[data-file="' + CSS.escape(f) + '"]');
     const name = row ? row.querySelector('.lib-name').textContent : list[list.length - 1].name;

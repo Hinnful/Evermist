@@ -29,6 +29,13 @@ const PF_RANK = /^(\d+(?:st|nd|rd|th)|Cantrips(?: \(\d+(?:st|nd|rd|th)\))?|Const
 // A pasted ability's name stops where a sentence opens.
 const PF_OPENER = /^(?:The|A|An|When|If|Each|This|That|It|Its|While|Once|As|At|In|On|Any|All|Until|After|Before|Whenever|You|Your|They|Their|He|She|His|Her|With|For|Every|Up|No|Only|Some|Most|Creatures?|Enemies|Allies|Unlike|Even|Instead|Whatever|Whoever)$/;
 
+// read_stat_block's marks written back: a heading entry `{@head Name}` on its own line, list ("- ") and table ("| a |")
+// lines kept apart by PF_NL until the text is cleaned.
+const PF_HEAD_MARK = /^\{@head ([^{}]+)\}$/;
+const PF_OWN_LINE = /^- |^\|.*\|$/;
+const PF_NL = '\u0004';
+const PF_NL_AT = /\s*\u0004\s*/g;
+
 const pfSign = s => String(s).replace(/[–−]/g, '-');
 
 // Split at ";" or "," outside brackets.
@@ -55,7 +62,7 @@ function _pfGuessName(t) {
   const words = t.split(' ');
   const name = [];
   for (const w of words) {
-    if (/^[[(]/.test(w) || name.length && (PF_OPENER.test(w) || PF_SUB.test(words.slice(name.length).join(' ')))) break;
+    if (/^[[({]/.test(w) || name.length && (PF_OPENER.test(w) || PF_SUB.test(words.slice(name.length).join(' ')))) break;
     if (!/^[A-Z0-9’'"-]/.test(w) && !/^(?:of|the|and|to|in|on|a|an|from|with|for|or|by)$/.test(w)) return null;
     name.push(w);
     if (name.length > 6) return null;
@@ -68,8 +75,9 @@ function pfEntry(t) {
   const cut = t.indexOf('\u0003');
   let n, rest;
   if (cut > 0) { n = t.slice(0, cut).trim(); rest = t.slice(cut + 1).replace(/\u0003/g, ' ').trim(); } else {
-    const m = t.match(/^([^[(]+?)\s*(?=[[(])/);
-    n = m && !/[.;:]/.test(m[1]) && m[1].split(' ').length <= 7 ? m[1] : _pfGuessName(t);
+    // A mark (entryMarks.js) is no glyph or trait list: the name before it is guessed as a pasted one is.
+    const m = t.match(/^([^[({]+?)\s*(?=[[(]|\{@)/);
+    n = m && t[m[0].length] !== '{' && !/[.;:]/.test(m[1]) && m[1].split(' ').length <= 7 ? m[1] : _pfGuessName(t);
     // A name printed alone refers to an ability given in full elsewhere: "Vampire Vulnerabilities".
     if (!n && /^[A-Z][\w’'-]*(?: [\w’'-]+){0,6}$/.test(t) && /[a-z]/.test(t)) return { n: t, cost: '', traits: [], t: '' };
     if (!n) return { n: '', cost: '', traits: [], t };
@@ -173,6 +181,7 @@ function _pfTop(b, t) {
 // Whether a line opens a field or an ability; otherwise it wraps the one above.
 function _pfOpens(l, prev, labelFont, next, field) {
   const t = l.t;
+  if (PF_HEAD_MARK.test(t)) return true;
   if (PF_WRAP.test(t)) return false;
   // A name with nothing after it opens an ability when the next line opens one too: "Vampire Vulnerabilities".
   if (labelFont) return l.lead === labelFont && !PF_SUB.test(t) && (/\u0003/.test(t) || !next || next.lead === labelFont);
@@ -181,8 +190,8 @@ function _pfOpens(l, prev, labelFont, next, field) {
   if (/^(?:Perception|Languages|Skills|Str|Items|AC|HP|Speed|Melee|Ranged)\b/.test(t) || PF_SPELLS.test(t)) return true;
   if (PF_SUB.test(t)) return false;
   // After a field, or a sentence that ended, a name that runs into a sentence opens an ability.
-  const after = /[.)]$/.test(prev || '') || field && field.kind !== 'entry';
-  return /^[A-Z]/.test(t) && (/^[A-Z][^.;:]{0,60}?\s*(?:\[[a-z-]+\]|\()/.test(t) || after && !!_pfGuessName(t));
+  const after = /[.)]$/.test(prev || '') || PF_HEAD_MARK.test(prev || '') || field && field.kind !== 'entry';
+  return /^[A-Z]/.test(t) && (/^[A-Z][^.;:]{0,60}?\s*(?:\[[a-z-]+\]|\(|\{@(?:as|counter) )/.test(t) || after && !!_pfGuessName(t));
 }
 
 // A hazard is read by pf2Hazard.js, which loads after this file and reads with its helpers.
@@ -218,9 +227,15 @@ function pf2FromLines(input) {
   for (; i < lines.length; i++) {
     const l = lines[i], t = l.t;
     // A compound broken at its hyphen keeps it: "off-" / "guard".
-    if (!_pfOpens(l, prev, labelFont, lines[i + 1], field) && field) { field.text += (/\p{L}-$/u.test(field.text) ? '' : ' ') + t; prev = t; continue; }
+    if (!_pfOpens(l, prev, labelFont, lines[i + 1], field) && field) {
+      // A list or table line keeps its own line (entryMarks.js), and so does the line after one.
+      const own = PF_OWN_LINE.test(t) || PF_OWN_LINE.test(prev);
+      field.text += (own ? PF_NL : /\p{L}-$/u.test(field.text) ? '' : ' ') + t;
+      prev = t; continue;
+    }
     const bare = t.replace(/\u0003/g, ' ');
-    if (/^AC\b/.test(bare)) { part = 'Defense'; field = { kind: 'ac', text: t }; }
+    if (PF_HEAD_MARK.test(bare)) field = { kind: 'head', part, text: t };
+    else if (/^AC\b/.test(bare)) { part = 'Defense'; field = { kind: 'ac', text: t }; }
     else if (/^HP\b/.test(bare)) field = { kind: 'hp', text: t };
     else if (/^Speed\b/.test(bare)) { part = 'Offense'; field = { kind: 'speed', text: t }; }
     else if (part === 'Top' && PF_TOP.test(bare) && !entries.some(e => e.part === 'Top')) field = { kind: 'top', text: t };
@@ -234,6 +249,7 @@ function pf2FromLines(input) {
     else if (e.kind === 'hp') _pfHealth(b, t);
     else if (e.kind === 'speed') b.speed = t.replace(/^Speed\s*\u0003?\s*/, '').replace(/\u0003/g, ' ');
     else if (e.kind === 'top') _pfTop(b, t);
+    else if (e.kind === 'head') b.secs[e.part].push({ n: t.match(PF_HEAD_MARK)[1].trim(), t: '', h: 1 });
     else {
       const bare = t.replace(/\s*\u0003\s*/g, ' ');
       const s = bare.match(/^(Melee|Ranged)\s+([^]*)$/);
@@ -246,7 +262,7 @@ function pf2FromLines(input) {
   if (b.alignment) b.edition = 'legacy';
   // A book marks where a spell or item is printed with a run-in "PC2" after its name.
   const unmark = x => x.replace(/([([])\s+/g, '$1').replace(/\s+([,;)\]])/g, '$1').replace(/(\p{Ll})(?:PC|PC1|PC2|GC|MC|MC2|NPC|HotW|RoE|WoI)(?=[\s,;)]|$)/gu, '$1');
-  for (const e of Object.values(b.secs).flat()) { e.t = unmark(e.t).replace(/[ \t]{2,}/g, ' '); if (e.ranks) for (const r of e.ranks) r.spells = r.spells.map(unmark); }
+  for (const e of Object.values(b.secs).flat()) { e.t = unmark(e.t).replace(/[ \t]{2,}/g, ' ').replace(PF_NL_AT, '\n'); if (e.ranks) for (const r of e.ranks) r.spells = r.spells.map(unmark); }
   b.items = unmark(b.items);
   for (const k of ['ac', 'hp', 'speed', 'senses', 'languages', 'skills', 'items', 'immune', 'vuln', 'resist', 'meta']) b[k] = pfSign(b[k]).replace(/\s*\u0003\s*/g, ' ').replace(/\s{2,}/g, ' ').replace(/\s+([,;)])/g, '$1').trim();
   return b;

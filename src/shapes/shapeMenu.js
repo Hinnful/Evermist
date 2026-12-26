@@ -65,7 +65,7 @@ function _tbRows() {
 
 // Opens a list over `anchor`, above it, below it when there is no room, kept inside the window. `kind` names it so a second click on
 // the same chevron closes it; `onPick(id)` is what a row does.
-function openBarList(kind, anchor, chevEl, rows, picked, onPick, shapeRows) {
+function openBarList(kind, anchor, chevEl, rows, picked, onPick) {
   _tbCloseList();
   document.querySelectorAll('#tb-dd').forEach(old => old.remove());   // one list replaces another at once
   _tbOpen = kind;
@@ -76,12 +76,11 @@ function openBarList(kind, anchor, chevEl, rows, picked, onPick, shapeRows) {
   // The menu skin; with nothing in the list picked it keeps no tick column (components.css).
   dd.className = 'ui-menu';
   for (const r of rows) {
-    if (r === null) { const sep = document.createElement('div'); sep.className = 'dd-sep'; dd.appendChild(sep); continue; }
-    if (typeof r === 'string') { const h = document.createElement('div'); h.className = 'dd-lbl'; h.textContent = t(r); dd.appendChild(h); continue; }
+    if (r === null) { const sep = document.createElement('div'); sep.className = 'ui-sep dd-sep'; dd.appendChild(sep); continue; }
     const [id, name, key, off, icon] = r;
     const row = uiMenuRow({ label: name, on: id === picked, icon: icon ? '<span class="ui-ic">' + icon + '</span>' : '',
-      keyHtml: '', cls: 'dd-it' + (off ? ' off' : ''), disabled: off, attrs: { 'data-dd': id } });
-    if (off && shapeRows && SHAPE_FAMILY.indexOf(id.slice(4)) >= 0) row.title = t('Effects only');
+      keyHtml: '', cls: 'dd-it' + (off ? ' off' : ''), attrs: { 'data-dd': id } });
+    if (off) uiDisable(row, 'Effects only');   // the one greyed row: a shape only an effect takes
     if (key) row.insertAdjacentHTML('beforeend', '<span class="ky" data-no-i18n></span>');
     if (key) row.lastChild.textContent = key;
     dd.appendChild(row);
@@ -97,8 +96,8 @@ function openBarList(kind, anchor, chevEl, rows, picked, onPick, shapeRows) {
 
 function _tbOpenShapeList() {
   const group = document.getElementById('tb-grp-shape');
-  const rows = _tbRows().map(r => (r && typeof r !== 'string') ? [r[0], t(r[1]), r[2], r[3], r[4]] : r);
-  openBarList('shape', group, group.querySelector('.tb-chev'), rows, _worn, _tbPick, true);
+  const rows = _tbRows().map(r => [r[0], t(r[1]), r[2], r[3], r[4]]);
+  openBarList('shape', group, group.querySelector('.tb-chev'), rows, _worn, _tbPick);
 }
 
 // A plain shape is a new room, so it drops an armed Merge or Cut out; on the Campaign setShape puts Road and Marker down.
@@ -136,7 +135,7 @@ function initShapeMenu() {
   }, true);
   document.addEventListener('click', e => {
     const row = e.target.closest('#tb-dd [data-dd]');
-    if (!row || row.disabled) return;
+    if (!row || uiIsDisabled(row)) return;
     const pick = _tbPickFn;
     _tbCloseList();
     if (pick) pick(row.dataset.dd);

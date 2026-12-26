@@ -47,6 +47,8 @@ function slkMark(root) {
 
 // The store was read again: the labels on screen, the search and the mentions follow.
 function slkIndexed() {
+  // A reading page names the Book's spells at their first mention (bestiaryPage.js): drawn again on the new list.
+  if (sbk.ready && !sbk.stale && bsIsOpen() && !bs.editing && document.querySelector('#bs-page .bp-read')) _bsRenderPage();
   slkMark(document.getElementById('bs-page'));
   searchRefresh();
   mxBump();
@@ -54,7 +56,7 @@ function slkIndexed() {
 
 // The store changed while the Book is shut: read it again only when something on screen shows its spells.
 function slkStale() {
-  if (document.querySelector('#bs-page [data-spell]') || searchIsOpen()) spellBookIndex();
+  if (document.querySelector('#bs-page [data-spell], #bs-page .bp-read') || searchIsOpen()) spellBookIndex();
 }
 
 // Already open, the Book stays where it is and turns to the spell; shut, it opens beside the Bestiary on it.

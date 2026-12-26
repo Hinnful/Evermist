@@ -14,7 +14,7 @@ function _moTokens() {
   if (_moVals) return _moVals;
   const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue('--m-' + n).trim();
   const ms = (n) => parseFloat(v(n)) || 0;
-  _moVals = { curve: { enter: v('enter'), exit: v('exit') }, scale: parseFloat(v('scale')) || 1,
+  _moVals = { curve: { enter: v('enter'), exit: v('move') }, scale: parseFloat(v('scale')) || 1,
     window: ms('window-shift'), pane: ms('pane-shift'), popup: ms('popup-shift'), toast: ms('toast-shift'), bar: ms('bar-shift') };
   _moVals.ms = {};
   for (const k of Object.keys(MOTION_KINDS)) _moVals.ms[k] = { in: ms(k + '-in'), out: ms(k + '-out') };

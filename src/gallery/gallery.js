@@ -345,8 +345,14 @@ function _gaRender() {
     tiles.className = 'ga-grid';
     tiles.append(...items.map(id => {
       const p = byId.get(id), tile = _gaTile(p);
-      tile.classList.toggle('on', p.id === _gaLive);
-      tile.classList.toggle('picked', p.id === _gaPicked);
+      const th = tile.firstChild, live = p.id === _gaLive;
+      th.classList.toggle('live', live);
+      th.classList.toggle('on', p.id === _gaPicked);
+      // On the TV: a status word over the picture, the dot and "TV".
+      if (live !== !!th.querySelector('.ui-status')) {
+        if (live) th.insertAdjacentHTML('beforeend', '<span class="ui-status live over" data-no-i18n>TV</span>');
+        else th.querySelector('.ui-status').remove();
+      }
       tile.querySelector('.ga-name').textContent = p.name;
       return tile;
     }));
@@ -359,7 +365,7 @@ function _gaRender() {
   }
   if (!any) {
     const none = document.createElement('div');
-    none.className = 'ga-none';
+    none.className = 'ui-empty ga-none';
     none.textContent = t('No picture has that name.');
     grid.replaceChildren(none);
   }
@@ -371,7 +377,7 @@ function _gaTile(p) {
   const tile = document.createElement('div');
   tile.className = 'ga-tile';
   const th = document.createElement('div');
-  th.className = 'ga-th';
+  th.className = 'ui-tile ui-pic ga-th';
   const img = document.createElement('img');
   img.src = _gaUrl(p);
   img.draggable = false;
@@ -379,7 +385,7 @@ function _gaTile(p) {
   name.className = 'ga-name lib-name';
   name.title = t('Double-click to rename');
   const more = libMoreBtn();
-  more.classList.add('over');
+  more.classList.add('over', 'peek');
   th.append(img, more, name);
   tile.append(th);
   tile.dataset.libKey = p.id;

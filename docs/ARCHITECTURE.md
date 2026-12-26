@@ -58,7 +58,7 @@ keys music and own sounds by content hash. A rename is a label, never the file. 
 The previous release never reads these keys, so it shows file names and every built-in sound.
 
 **Sounds** hold the thirty built-ins plus the DM's own (`soundFiles.js`, files in `userData/sounds`, over 10 MB refused),
-all as 30px rows that rename, move, group and delete the same way; the six built-in groups and "My sounds" are the starting
+all as 32px rows that rename, move, group and delete the same way; the six built-in groups and "My sounds" are the starting
 layout and follow the interface language until renamed. A left click plays one more copy, a right click stops the newest, and the
 card's round button stops every sound. A deleted sound goes to the Trash with Undo (a built-in is a `builtins` entry holding its
 file name). Sounds stay out of the backup zip.

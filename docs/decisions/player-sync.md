@@ -310,6 +310,9 @@ The ring was lost in 1.4.5 and is not coming back; its leftover code is removed.
 ### The effect popup and copy/paste work across the two columns · `SETTLED` (6.4.2, 2026-12-10)
 The effect popup opens in either column, and a shape copied in one column pastes in the other.
 
+### No TV setup button on the minimap while the TV is off · `SETTLED` (2026-12-22)
+The ··· lay under Show on TV. The caption under Show on TV already opens TV setup, so it takes the window's closing flight and glow; ··· shows while the TV is live.
+
 ## History
 
 Entries that no longer describe the app: reverted, or superseded, replaced or reversed as a whole by a later entry. Kept for the reasoning.

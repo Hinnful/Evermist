@@ -10,7 +10,7 @@
 
 // A material's line glyph: its ink in a 24 box, the box moved by `at` ("x y") so the ink sits on the middle.
 function _fxGlyph(at, ink) {
-  return '<svg width="17" height="17" viewBox="' + at + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + ink + '</svg>';
+  return '<svg class="fx-glyph" width="17" height="17" viewBox="' + at + ' 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + ink + '</svg>';
 }
 
 // Settings the template records share (effectTemplate.js reads them as uniforms).

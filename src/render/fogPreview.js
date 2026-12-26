@@ -6,7 +6,7 @@ let _fpFrame = null, _fpKind = null;
 
 function fogPreviewInit(reveal, outside, hide) {
   [[reveal, 'reveal'], [outside, 'outside'], [hide, 'hide']].forEach(([btn, kind]) => {
-    btn.addEventListener('mouseenter', () => { if (!btn.disabled) fogPreviewSet(kind); });
+    btn.addEventListener('mouseenter', () => { if (!uiIsDisabled(btn)) fogPreviewSet(kind); });
     ['mouseleave', 'mousedown', 'click'].forEach(ev => btn.addEventListener(ev, fogPreviewEnd));
   });
   // A key can open the world map under the pointer, and a blur can eat the mouseleave.

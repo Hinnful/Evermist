@@ -331,8 +331,8 @@ function refreshFloorPlanUI() {
   if (currentScene && currentScene.floorPlan) currentScene.floorPlan = compactPlanText(currentScene.floorPlan);
   const btn = document.getElementById('btn-floorplan');
   if (!btn) return;
-  btn.disabled = !hasFloorPlan();
-  document.getElementById('cp-src-plan').disabled = !currentScene;
+  uiDisable(btn, !hasFloorPlan() && 'The floor plan has no rooms');
+  uiDisable(document.getElementById('cp-src-plan'), !currentScene && 'Open a map first');
   refreshRoomsControlUI();
   refreshLightsControlUI();
 }

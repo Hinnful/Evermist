@@ -1,6 +1,6 @@
 'use strict';
 // worldMapColumns.js — the world map while two maps are on: a Left and a Right chip at the top, the active
-// one blue, each naming the scene its column holds. A double-click on a scene fills the active column and the map
+// one in the tint, each naming the scene its column holds. A double-click on a scene fills the active column and the map
 // closes on the columns. A scene a column holds wears an L or R on its print (worldMap.js).
 
 let _wmCols = null;              // the chips' bar, on the layer
@@ -10,9 +10,9 @@ function worldMapColumnsInit() {
   _wmCols.id = 'wm-cols';
   _wmCols.hidden = true;
   for (const id of PANE_IDS) {
-    const b = document.createElement('button');
-    b.dataset.pane = id;
-    b.innerHTML = '<span class="wm-col-side"></span><span class="wm-col-nm"></span>';
+    // The side word, then the map name as the button's dim part.
+    const b = uiButton({ over: true, html: '', attrs: { 'data-pane': id } });
+    b.innerHTML = '<span></span><span class="mt"></span>';
     b.addEventListener('mousedown', e => e.stopPropagation());
     b.addEventListener('click', () => { selectPane(id); worldMapColumnsSync(); });
     _wmCols.appendChild(b);
@@ -34,7 +34,7 @@ function worldMapColumnsSync() {
   if (!panesActive) return;
   for (const b of _wmCols.children) {
     const id = b.dataset.pane, s = allScenes.find(x => x.id === panes[id].sceneId);
-    b.classList.toggle('active', id === panesSelected);
+    b.classList.toggle('on', id === panesSelected);
     b.firstChild.textContent = _wmColSide(id);
     b.lastChild.textContent = s ? s.name : t('Empty');
     b.classList.toggle('none', !s);

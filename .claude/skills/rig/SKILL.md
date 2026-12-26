@@ -34,7 +34,7 @@ through `xvfb-run -a` as `release.yml`'s Linux job does.
 
 **THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `/release` runs it (`scenarios/blockers/`:
 example-map, keeps-work, launch, prep, table-session) on the working files at low priority, inside its local gate
-(`.claude/commit/gateStamp.js`), when the change touches the app, the rig or the components page; a change to tests,
+(`.claude/commit/gateStamp.js`), when the change touches the app, the rig or the catalog; a change to tests,
 docs or other tools skips it. CI runs `launch` alone, on the installed app, on Windows, Linux and Mac
 (`.github/workflows/release.yml`): a file missing from the installer shows only there.
 

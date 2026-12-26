@@ -118,7 +118,7 @@ function _cfDraw() {
   }
   if (words.length && !list.children.length) {
     const none = document.createElement('div');
-    none.className = 'cf-none';
+    none.className = 'ui-empty cf-none';
     none.textContent = t('No fight has that name.');
     list.appendChild(none);
   }
@@ -300,17 +300,17 @@ function _cfEdge(e) {
   window.addEventListener('mouseup', up, { once: true });
 }
 
-// The header's start: the column's button, then the open fight's name as the window title.
-function cbFightsHeadHtml() {
-  return `<button class="ui-btn icon" id="cf-list-btn">${FW_SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')}</button>
-    <span class="ui-wtitle cf-title" id="cf-title" data-no-i18n></span>`;
+// The header's start: the column's button, then the open fight's name as the window title and `after` beside it.
+function cbFightsHeadHtml(after) {
+  return `<button class="ui-btn icon" id="cf-list-btn">${uiIcon('sidebar')}</button>
+    <span class="cb-hl"><span class="ui-wtitle cf-title" id="cf-title" data-no-i18n></span>${after}</span>`;
 }
 
 function cbFightsColHtml() {
   return `<div class="cf-col" id="cf-col">
-      <div class="cf-head"><span class="ui-wtitle">Your fights</span>
-        <button class="ui-btn dk-addb" id="cf-new">${uiIcon('plus', 14, 2)}<span>New fight</span></button></div>
-      <div class="cf-findrow"><div class="ui-field cp-field mu-filterfield">${uiIcon('search', 12, 2)}
+      <div class="ui-whead list cf-head"><span class="ui-wtitle">Your fights</span>
+        <button class="ui-btn dk-addb" id="cf-new">${uiIcon('plus', 14)}<span>New fight</span></button></div>
+      <div class="cf-findrow"><div class="ui-field cp-field mu-filterfield">${uiIcon('search')}
         <input id="cf-find" type="text" spellcheck="false" placeholder="Find a fight"></div></div>
       <div class="mu-list cf-list" id="cf-list" data-no-i18n></div>
       <div class="cf-edge" id="cf-edge" title="Drag to resize"></div>

@@ -22,7 +22,7 @@ const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'P
 
 function _tpHead(id) {
   const el = document.createElement('div');
-  el.className = 'ui-stitle dk-trash-sec';
+  el.className = 'ui-stitle row dk-trash-sec';
   el.textContent = t(_TP_SECTIONS[id]);
   return el;
 }
@@ -88,10 +88,11 @@ async function trashPanelRefresh() {
   const list = trashRows(local, drive);
   _tpEl('sy-trash').replaceChildren(...trashSections(list).flatMap(sec => [_tpHead(sec.id), ...sec.rows.map(_tpRow)]));
   const open = _tpEl('sy-trash-open');
-  open.disabled = _tpEl('sy-empty').disabled = !list.length;
   _tpEl('sy-empty').title = t(_tpDrive ? 'Delete everything in the Trash for good, on every computer.' : 'Delete everything in the Trash for good.');
+  uiDisable(open, !list.length && 'The Trash is empty');
+  uiDisable(_tpEl('sy-empty'), !list.length && 'The Trash is empty');
   _tpEl('sy-trash-count').textContent = list.length ? String(list.length) : t(drive === null ? 'Offline' : 'Empty');
-  if (open.disabled && open.classList.contains('open')) dockClosePop();
+  if (uiIsDisabled(open) && open.classList.contains('open')) dockClosePop();
 }
 
 // One button's call at a time; the list catches up after it.

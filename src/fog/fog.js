@@ -673,7 +673,7 @@ function applyFogColor(pickedHex) {
     // Player: renderFog reads the colours itself; the container background is the outside-map
     // area.
     const container = document.getElementById('canvas-container');
-    if (container) container.style.background = base;
+    if (container) container.style.setProperty('--fog-ground', base);
     fogDirty = true;
     scheduleRender();
   }

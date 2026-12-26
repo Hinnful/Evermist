@@ -17,8 +17,7 @@
   }
   #mt-modal { pointer-events: all; outline: none; }
   /* The body scrolls and the footer does not, so Remove never scrolls away on a short screen. */
-  #mt-body { flex: 1; display: flex; flex-direction: column; gap: 16px; }
-  .mt-filerow { height: 32px; }
+  #mt-body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-xl); }
   .mt-filerow > svg { flex: none; color: var(--g-dim); }
   .mt-filerow > .mt-file-name { text-box: trim-both cap alphabetic; }
   .mt-file-name { flex: 1; min-width: 0; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
@@ -28,7 +27,6 @@
   .mt-status:empty { display: none; }
   .mt-status.mt-err { color: var(--r-text); }
   .mt-num { flex: none; min-width: 20px; }
-  .mt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A character count, not a snippet: the number says whether a room came through empty, which
      is what a bad parse produces. */
   .mt-chars { flex: none; }
@@ -44,10 +42,9 @@
   }
   #cd-backdrop { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
   #cd-modal { outline: none; pointer-events: auto; }
-  .cd-body { padding: 18px 18px 4px; }
-  #cd-title { margin-bottom: 8px; }
+  .cd-body { display: flex; flex-direction: column; gap: var(--sp-m); }
   /* pre-line keeps a caller's own line breaks. */
-  .cd-msg { color: var(--g-body); white-space: pre-line; }
+  .cd-msg { white-space: pre-line; }
   #cd-anchor.cd-solo #cd-cancel { display: none; }
 
   /* ===== SCENE FADE (player transition) ===== */
@@ -91,7 +88,7 @@
   }
   #tv-picture.up { opacity: 1; transition: opacity .5s ease-out; }
   #tv-picture img { max-height: 100vh; max-width: 50vw; object-fit: contain; }
-  #tv-picture img, #tv-picture canvas { grid-row: 1; border-radius: 4px; }
+  #tv-picture img, #tv-picture canvas { grid-row: 1; border-radius: var(--rad-small); }
   #tv-picture .tvp-l { grid-column: 1; }
   #tv-picture .tvp-r { grid-column: 2; transform: rotate(180deg); }
   #tv-picture img:not([src]) { display: none; }
@@ -108,20 +105,18 @@
   }
   .mp-shade { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
   #map-progress > .sm-win { pointer-events: auto; }
-  .mp-body { padding: 18px; }
-  .mp-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
-  #map-progress-label { line-height: 1.35; }
-  .sm-track { height: 4px; border-radius: 999px; background: var(--g-field); overflow: hidden; }
-  .sm-track i { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--b-solid); transition: width var(--m-hover) var(--m-move); }
-  .mp-file { margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-body { display: flex; flex-direction: column; gap: var(--sp-l); }
+  .mp-top { display: flex; align-items: baseline; gap: var(--sp-m); }
+  .sm-track { height: 4px; border-radius: var(--rad-pill); background: var(--g-field); overflow: hidden; }
+  .sm-track i { display: block; width: 0; height: 100%; border-radius: var(--rad-pill); background: var(--b-solid); transition: width var(--m-hover) var(--m-move); }
+  .mp-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mp-file:empty { display: none; }
   #map-progress-foot { display: none; }
   #map-progress.stoppable #map-progress-foot { display: flex; }
 
   /* ===== LANDING ===== */
-  /* ONE element, shown on BOTH screens — the empty state before any map is open. So it is a
-     brand surface, not DM chrome: the wordmark gets the splash's treatment (near-white,
-     light weight, wide tracking) rather than the #888 grey it wore from before the redesign. */
+  /* ONE element, shown on BOTH screens — the empty state before any map is open: the word in Page title type, the
+     line under it in Plain text. */
   #landing {
     position: absolute;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -129,23 +124,18 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: var(--sp-xl);
     pointer-events: none;
   }
-  /* Tracking is 0.06em — the app's widest, from .legend-title. The splash's 0.42em was
-     borrowed from a splash screen, where a wordmark is the only thing on the page; here it
-     read as a title screen, which nothing else in this app is. */
   #landing h2 {
     color: var(--g-text);
-    font: 300 30px/1.2 system-ui, -apple-system, sans-serif;
-    letter-spacing: 0.06em;
+    font: var(--t-page);
   }
   #landing p {
-    font: 400 14px/1.5 system-ui, -apple-system, sans-serif;
+    font: var(--t-plain);
     color: var(--g-dim);
-    letter-spacing: 0.02em;
   }
-  #landing p strong { color: var(--g-body); font-weight: 600; }
+  #landing p strong { color: var(--g-text); font: var(--t-strong); }
   /* The Player screen carries fog and map and nothing else, so the whole card's text goes:
      the instruction names a menu that screen does not have, and the wordmark in front of the
      players reads as a title screen. #landing-fog stays and is all they see until the map does. */
@@ -166,9 +156,8 @@
   #landing.loading #landing-fog { display: block; }
   #landing-loading {
     display: none;
-    font: 400 14px/1.5 system-ui, -apple-system, sans-serif;
+    font: var(--t-plain);
     color: var(--g-dim);
-    letter-spacing: 0.02em;
   }
   /* DM ONLY. The Player card carries no text at all, and this rule outranks that one on
      specificity, so the line came back on the TV the moment a map started loading. */

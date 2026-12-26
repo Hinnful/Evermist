@@ -23,16 +23,15 @@ const _pfeLineVal = (b, k) => k[0] === '=' ? pf2EditValue(b, k.slice(1), _pfeWor
 
 function _pfeLines(b, g, shown) {
   const list = PF2_LINES[g].filter(([k]) => _pfeLineVal(b, k).trim() || shown.has(k));
-  return list.map(([k, label]) => `<div class="bp-kv" data-pfline="${k}"><b>${t(label)}:</b> ${
-    k[0] === '=' ? _pfeEd(b, k.slice(1), '—') : _cbEd(k, b[k] || '', '—')}</div>`).join('')
+  return bpKvs(list.map(([k, label]) => `<div class="bp-kv" data-pfline="${k}"><b>${t(label)}:</b> ${
+    k[0] === '=' ? _pfeEd(b, k.slice(1), '—') : _cbEd(k, b[k] || '', '—')}</div>`))
     + (list.length < PF2_LINES[g].length ? `<button tabindex="-1" class="ui-btn bp-addline" data-pfe="addline" data-g="${g}">${uiIcon('plus')}<span>${t('Add line')}</span><span class="ui-chev"></span></button>` : '');
 }
 
-// The action glyph hangs in the name's left padding, as on the reading page; with no cost a dim one shows under the pointer.
+// The action glyph leads the name, as on the reading page; with no cost a dim one shows under the pointer.
 function _pfeName(p, e, field) {
   const parts = e.cost ? e.cost.split('-') : ['1'];
-  const w = parts.reduce((x, k) => x + (UI_ACTION_W[k] || 0), 0) + (parts.length - 1) * 10;
-  return `<span class="n" style="padding-left:${w + 8}px"><span class="pf-g pfe-cost${e.cost ? '' : ' none'}" data-pfe="cost" data-at="${p}" title="${_cbEsc(t('Actions'))}">${
+  return `<span class="n"><span class="pf-g pfe-cost${e.cost ? '' : ' none'}" data-pfe="cost" data-at="${p}" title="${_cbEsc(t('Actions'))}">${
     parts.map(uiAction).join('<span class="pf-to">–</span>')}</span>${field}</span>`;
 }
 
@@ -40,8 +39,9 @@ const _pfeX = p => `<button tabindex="-1" class="ui-btn icon bp-x" data-pfe="del
 
 function _pfeAbility(b, p) {
   const e = pf2EntryAt(b, p);
-  return `<div class="pf-ab bp-ent pfe-ent"><div class="pf-ah">${_pfeName(p, e, _cbEd(p + '.n', e.n, 'Entry name'))}${_pfeEd(b, p + '.traits', 'traits', 'pfe-tr')}</div>`
-    + `<p>${_cbEd(p + '.t', e.t, 'What it does', 'bp-t')}</p>${_pfeX(p)}</div>`;
+  if (e.h) return bpHeadEd(p, e, _pfeX(p));
+  return `<div class="bp-ent pfe-ent" data-ent="${p}">${emGripHtml()}<div class="bp-ent-t pf-ab"><div class="pf-ah">${_pfeName(p, e, _cbEd(p + '.n', e.n, 'Entry name'))}${_pfeEd(b, p + '.traits', 'traits', 'pfe-tr')}</div>`
+    + `<p>${emEdHtml(p + '.t', e.t, 'What it does', _bpRc)}</p></div>${bpXCell(_pfeX(p))}</div>`;
 }
 
 // The second and third bonus follow the first as it is typed.
@@ -51,17 +51,17 @@ function _pfeMap2(e) {
 
 function _pfeStrike(b, p) {
   const e = pf2EntryAt(b, p);
-  return `<div class="pf-ab bp-ent pfe-ent"><div class="pf-ah">${_pfeName(p, e, _pfeEd(b, p + '.n', 'Entry name'))}<span class="pf-map">${
+  return `<div class="bp-ent pfe-ent" data-ent="${p}">${emGripHtml()}<div class="bp-ent-t pf-ab"><div class="pf-ah">${_pfeName(p, e, _pfeEd(b, p + '.n', 'Entry name'))}<span class="pf-map">${
     _pfeEd(b, p + '.bonus', '+0', 'pfe-bn')}<span class="pfe-map2">${b.noMap ? '' : _pfeMap2(e)}</span></span>${_pfeEd(b, p + '.traits', 'traits', 'pfe-tr')}</div>`
-    + `<p><b>${t(e.effect && !e.damage ? 'Effect' : 'Damage')}</b> ${_pfeEd(b, p + '.damage', '1d6 piercing', 'pfe-dmg')}</p>${_pfeX(p)}</div>`;
+    + `<p><b>${t(e.effect && !e.damage ? 'Effect' : 'Damage')}</b> ${_pfeEd(b, p + '.damage', '1d6 piercing', 'pfe-dmg')}</p></div>${bpXCell(_pfeX(p))}</div>`;
 }
 
 function _pfeSpells(b, p) {
   const e = pf2EntryAt(b, p), m = (label, f) => `<span class="m">${_cbEsc(t(label))} ${_pfeEd(b, p + '.' + f, '—', 'pfe-num')}</span>`;
   const rows = e.ranks.map((r, j) => `<div class="pfE-k">${_pfeEd(b, `${p}.ranks.${j}.rank`, 'Rank')}</div><div class="pfE-v pfe-sv">${
     _pfeEd(b, `${p}.ranks.${j}.spells`, 'Spells, comma-separated', 'bp-t')}</div>`).join('');
-  return `<div class="pfE bp-ent pfe-ent"><div class="pfE-t">${_pfeEd(b, p + '.n', 'How it casts', 'n')}${m('DC', 'dc')}${m('attack', 'attack')}${m('focus points', 'focus')}</div>`
-    + `<div class="pfE-g">${rows}<div class="pfE-k"></div><div class="pfE-v"><button tabindex="-1" class="ui-btn bp-add" data-pfe="addrank" data-at="${p}">${uiIcon('plus')}<span>${t('Rank')}</span></button></div></div>${_pfeX(p)}</div>`;
+  return `<div class="bp-ent pfe-ent" data-ent="${p}">${emGripHtml()}<div class="bp-ent-t pfE"><div class="pfE-t">${_pfeEd(b, p + '.n', 'How it casts', 'n')}${m('DC', 'dc')}${m('attack', 'attack')}${m('focus points', 'focus')}</div>`
+    + `<div class="pfE-g">${rows}<div class="pfE-k"></div><div class="pfE-v"><button tabindex="-1" class="ui-btn bp-add" data-pfe="addrank" data-at="${p}">${uiIcon('plus')}<span>${t('Rank')}</span></button></div></div></div>${bpXCell(_pfeX(p))}</div>`;
 }
 
 // `list` is the page's sections: a creature's, or a hazard's (pf2HazardPage.js).
@@ -76,7 +76,7 @@ function _pfeSections(b, shown, list = PF2_EDIT_SECS) {
 
 // `ed.lines` holds the lines and sections Add put on the page while it is edited.
 function pf2EditHtml(b, noNotes, ed) {
-  const card = (k, html) => `<div class="bp-ab-c"><div class="k">${t(k)}</div>${html}</div>`;
+  const card = (k, html) => `<div class="bp-ab-c"><div class="bp-ab-in"><div class="k">${t(k)}</div>${html}</div></div>`;
   const big = (label, k) => `<div class="bp-big"><div class="k">${t(label)}</div>${_pfeEd(b, k + '.n', '—', 'v', 'div')}${_pfeEd(b, k + '.note', '', 'sub', 'div')}</div>`;
   return `<div class="bp-read pf2 bp-ed" data-no-i18n>
     <div class="bp-meta pfe-meta"><span class="pfe-lv">${_cbEsc(t('Level'))} ${_pfeEd(b, 'level', '0', 'pfe-num')}</span>${_pfeEd(b, 'traits', 'Rarity, size and traits, comma-separated', 'pfe-trl')}</div>
@@ -84,10 +84,8 @@ function pf2EditHtml(b, noNotes, ed) {
       <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_cbEd('perception', b.perception, '+0')}</b></div>
       <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${_cbEd('speed', b.speed, '—')}</b></div></div>
     <div class="bp-lines" data-pfgrp="0">${_pfeLines(b, 0, ed.lines)}</div>
-    <div class="bp-ab-cap"><span class="t">${t('Modifiers')}</span></div>
-    <div class="bp-ab pf-mods">${PF2_MODS.map((k, i) => card(k, _cbEd('abil.' + i, (b.abil || [])[i], '+0', 'm', 'div'))).join('')}</div>
-    <div class="bp-ab-cap"><span class="t">${t('Saving Throws')}</span></div>
-    <div class="bp-ab pf-saves">${[['Fortitude', 'fort'], ['Reflex', 'ref'], ['Will', 'will']].map(([k, s]) => card(k, _pfeEd(b, 'saves.' + s, '+0', 'm', 'div'))).join('')}</div>
+    <div class="ui-labelled"><span class="ui-sub">${t('Modifiers')}</span><div class="bp-ab pf-mods">${PF2_MODS.map((k, i) => card(k, _cbEd('abil.' + i, (b.abil || [])[i], '+0', 'm', 'div'))).join('')}</div></div>
+    <div class="ui-labelled"><span class="ui-sub">${t('Saving Throws')}</span><div class="bp-ab pf-saves">${[['Fortitude', 'fort'], ['Reflex', 'ref'], ['Will', 'will']].map(([k, s]) => card(k, _pfeEd(b, 'saves.' + s, '+0', 'm', 'div'))).join('')}</div></div>
     <div class="bp-lines" data-pfgrp="1">${_pfeLines(b, 1, ed.lines)}</div>
     ${_pfeSections(b, ed.lines)}
     ${_bpLore(b, true)}

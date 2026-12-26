@@ -334,8 +334,8 @@ function _npShowLevel(m) {
   title.hidden = room;
   title.readOnly = !m.rename;
   _npEl('nw-kind').textContent = t(m.word);
-  _npEl('rp-delete').disabled = room && !m.tg.own;
-  _npEl('rp-delete').title = room && !m.tg.own ? t('Open the map to delete') : t('Delete room (Del)');
+  _npEl('rp-delete').title = t('Delete room (Del)');
+  uiDisable(_npEl('rp-delete'), room && !m.tg.own && 'Open the map to delete');
 }
 
 function notesPanelSync(room) {
@@ -384,10 +384,10 @@ function notesPanelSync(room) {
   if (m.notes === null) {   // a map's notes still being read: nothing to edit, nothing to write
     _npAim = null;
     field.value = '';
-    field.disabled = true;
+    neOff(field, 'Reading the map…');
     return;
   }
-  field.disabled = false;
+  neOff(field, null);
   field.dataset.neKey = m.key;
   if (moved) field.placeholder = t({ campaign: 'Notes for the whole campaign…', place: 'Notes for this group…', road: 'Notes for this road…', map: 'Notes for this map…' }[m.tg.kind] || 'Write here…');
   _npAim = aim;

@@ -64,17 +64,15 @@ function refreshEffectsTool() {
   if (label) label.textContent = t('Effects');
   const glyph = btn.querySelector('.tb-shape-glyph');
   if (glyph) glyph.innerHTML = effectGlyph(currentMaterial);
-  const off = [document.getElementById('btn-brush'), document.getElementById('btn-shape'),
-               document.querySelector('#tb-grp-shape .tb-chev')];
-  off.forEach(el => {
+  const brush = document.getElementById('btn-brush'), chev = document.querySelector('#tb-grp-shape .tb-chev');
+  if (brush) brush.title = t('Brush (B) - paint to reveal or hide');
+  if (chev) chev.title = t('Shapes');
+  [[brush, 'Brush - leave Effects to paint fog'], [document.getElementById('btn-shape'), 'Room - leave Effects to draw a room'],
+   [chev, 'Room - leave Effects to draw a room']].forEach(([el, why]) => {
     if (!el) return;
     el.classList.toggle('tb-off', fx);
-    el.setAttribute('aria-disabled', fx ? 'true' : 'false');
+    uiDisable(el, fx && why);
   });
-  const brush = document.getElementById('btn-brush');
-  if (brush) brush.title = t(fx ? 'Brush - leave Effects to paint fog' : 'Brush (B) - paint to reveal or hide');
-  const chev = document.querySelector('#tb-grp-shape .tb-chev');
-  if (chev) chev.title = t(fx ? 'Room - leave Effects to draw a room' : 'Shapes');
   refreshFxShapeWell();
 }
 

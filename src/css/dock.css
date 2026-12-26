@@ -4,7 +4,7 @@
     position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
     zoom: var(--ui-zoom, 1.2);
     display: flex; flex-direction: row-reverse;
-    border-left: 1px solid var(--g-line);
+    border-left: 1px solid var(--g-field);
     color: var(--g-text);
   }
   /* The rail and the pane carry the grey each, so the pane slides out from the rail on its own (motion.js); open,
@@ -14,21 +14,20 @@
 
   /* ===== THE RAIL ===== */
   .dk-rail {
-    width: 60px; flex: none; padding: 10px 0;
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    width: 60px; flex: none; padding: var(--sp-l) 0;
+    display: flex; flex-direction: column; align-items: center; gap: var(--sp-l);
     overflow-y: auto; scrollbar-width: none;   /* a short window scrolls the rail rather than clipping its end */
     background: var(--g-bg);
     border-left: 1px solid transparent;   /* always there, or opening the pane widens the rail and shifts the toolbar */
   }
-  #dock.open .dk-rail { border-left-color: var(--g-line); }
+  #dock.open .dk-rail { border-left-color: var(--g-field); }
   /* Each button is the rail square (.ui-rail, components.css); the fight table and the Bestiary are free windows (.free). */
-  #dock [inert] { opacity: 0.4; }
-  .rail-sep { align-self: stretch; height: 1px; background: var(--g-line); margin: 0; flex: none; }
+  .rail-sep { align-self: stretch; height: 1px; background: var(--g-field); margin: 0; flex: none; }
   .rail-end { margin-top: auto; }
 
   /* ===== THE PANE ===== */
-  .dk-pw { position: relative; width: var(--dock-pane-w, 230px); display: flex; flex-direction: column; min-height: 0;
-           background: var(--g-bg); box-shadow: -1px 0 0 var(--g-line); }
+  .dk-pw { position: relative; width: var(--dock-pane-w, 238px); display: flex; flex-direction: column; min-height: 0;
+           background: var(--g-bg); box-shadow: -1px 0 0 var(--g-field); }
   #dock:not(.open) .dk-pw { display: none; }
   .dk-sec { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .dk-sec[hidden] { display: none; }
@@ -38,35 +37,31 @@
 
   /* The pane's header is the window header's dock form (.ui-whead.dock), its title at the left and its buttons at the right. */
   .dk-head { justify-content: space-between; }
-  .dk-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .dk-scroll { flex: 1; overflow-y: auto; }
   .dk-scroll::-webkit-scrollbar { width: 0; }
 
   /* ===== THE SKIN: the app's stock controls, grey and borderless inside the dock ===== */
-  .dk-head .cp-row { gap: 2px; }
-  .dk-scene { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .dk-head .cp-row { gap: var(--sp-xxs); }
+  .dk-scene { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
 
-  #dock .cp-group { padding: 10px 10px 14px 14px; gap: 16px; border-bottom: 1px solid var(--g-line); }
+  #dock .cp-group { padding: var(--sp-xl); gap: var(--sp-xl); border-bottom: 1px solid var(--g-field); }
   /* A section's title is the header row (.ui-hrow) round the section title (.ui-stitle). Blocks of a section stand 16
-     apart, the title 12 from the first; a block is a Labelled (.ui-labelled, components.css). */
-  .dk-sh { margin: 0 -2px -4px 0; }
-  .dk-secbody { display: flex; flex-direction: column; gap: 16px; }
-  .dk-dim > * { opacity: 0.4; }
+     apart, the title 12 from the first (the header row's own overhang); a block is a Labelled (.ui-labelled, components.css). */
+  .dk-secbody { display: flex; flex-direction: column; gap: var(--sp-xl); }
 
-  #dock .cp-btnrow { gap: 6px; flex-wrap: wrap; }
+  #dock .cp-btnrow { flex-wrap: wrap; }
   #dock .cp-btnrow .cp-btn { flex: 1 1 auto; width: auto; }
 
   #dock .cp-seg { align-self: stretch; }
   #dock .cp-seg .cp-iconbtn { flex: 1; }
 
   #dock .cp-swatch, .dk-pop .cp-swatch { width: 14px; height: 14px; border-radius: 3px; }
-  #dock .cp-hint, .dk-pop .cp-hint { color: var(--g-dim); }
 
   #dock .cp-slider-fill, .dk-pop .cp-slider-fill { background: var(--g-text); }
   #dock .cp-slider-track, .dk-pop .cp-slider-track { background: #3a3c42; }
-  #dock .cp-advrow { grid-template-columns: max-content 1fr 42px; }
 
   /* A row of fields side by side; the row's own action is a 24px icon at its right end. */
-  .dk-r { display: flex; align-items: center; gap: 6px; }
+  .dk-r { display: flex; align-items: center; gap: var(--sp-m); }
   .dk-r > :not(.ui-btn.icon) { flex: 1; min-width: 0; }
 
   /* A source: what is loaded, a list row on a plate (.ui-row.plate), with its one action at the right. */
@@ -78,23 +73,21 @@
   .dk-switch { position: relative; width: 26px; height: 14px; flex: none; padding: 0; margin-right: 5px;
                border: 0; border-radius: 7px; background: var(--g-field); cursor: var(--cur-pointer); }
   .dk-switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px;
-                      border-radius: 50%; background: var(--g-dim); transition: left .12s; }
+                      border-radius: 50%; background: var(--g-dim); transition: left var(--m-hover); }
   .dk-switch[aria-checked="true"] { background: var(--b-tint); }
   .dk-switch[aria-checked="true"]::after { left: 14px; background: var(--b-icon); }
 
   /* A file card: the loaded file's name and what it holds, its trash, and actions under a divider. */
-  .dk-card { border-radius: 6px; background: var(--g-field); }
-  .dk-card-head { display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 9px; border-radius: 6px; cursor: var(--cur-pointer); }
+  .dk-card { border-radius: var(--rad-control); background: var(--g-field); }
+  .dk-card-head { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m); border-radius: var(--rad-control); cursor: var(--cur-pointer); }
   .dk-card-head:hover { background: var(--g-hover); }
-  .dk-card:has(.dk-card-acts) .dk-card-head { border-radius: 6px 6px 0 0; }
+  .dk-card:has(.dk-card-acts) .dk-card-head { border-radius: var(--rad-control) var(--rad-control) 0 0; }
   .dk-card-head .ic { color: var(--g-dim); display: flex; flex: none; }
-  .dk-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .dk-card-txt .nm { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  .dk-card-txt .mt { font: 400 11px/1 system-ui, sans-serif; color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+  .dk-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+  .dk-card-txt .nm { font: var(--t-control); color: var(--g-text); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+  .dk-card-txt .mt { font: var(--t-meta); color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-card .ui-btn.icon, .dk-file .ui-btn.icon { flex: none; }
-  .dk-card-acts { display: flex; border-top: 1px solid var(--g-line); }
-  .dk-card-acts button { flex: 1; min-width: 0; }
-  .dk-card-acts button + button { border-left: 1px solid var(--g-line); }
+  /* Its actions under a divider are the split row (.ui-split, components.css). */
 
   /* ===== SETTINGS ===== */
   #dock-pane-settings [hidden] { display: none !important; }
@@ -103,43 +96,35 @@
   /* A loaded file is a list row on a plate (.ui-row.plate): its icon, its name and a trash that asks first. A line that
      opens a pop-out (.ui-row.flush) is its name, then its state and a chevron turned to the side. */
   /* An integration: logo, name, status under it, one button at the right. */
-  .dk-int { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-  .dk-logo { width: 22px; height: 22px; flex: none; border-radius: 6px; background: var(--g-field);
+  .dk-int { display: flex; align-items: center; gap: var(--sp-m); min-height: 30px; }
+  .dk-logo { width: 22px; height: 22px; flex: none; border-radius: var(--rad-control); background: var(--g-field);
              display: flex; align-items: center; justify-content: center; }
-  .dk-int-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .dk-int-tx .nm { font: 500 12px/1 system-ui, sans-serif; color: var(--g-text); }
-  .dk-int-tx .mt { font: 400 11px/1.2 system-ui, sans-serif; color: var(--g-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-int-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+  .dk-int-tx .nm { font: var(--t-control); color: var(--g-text); }
+  /* The status under the name is a status word (.ui-status, green while connected), clipped sideways only. */
+  .dk-int-tx .ui-status { overflow-x: clip; text-overflow: ellipsis; }
   /* How full the Drive is, after the status: amber from 70%, red from 90%. */
-  .dk-int-tx .mt .dim { color: var(--g-dim); }
-  .dk-int-tx .mt .sp.y { color: var(--y-text); }
-  .dk-int-tx .mt .sp.r { color: var(--r-text); }
-  /* A status is a dot and its word: grey while off, green while on. */
-  .dk-int .dk-int-tx .mt::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
-                                   background: var(--g-mute); vertical-align: 1px; }
-  .dk-int-tx .mt.on::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%;
-                              background: var(--live); vertical-align: 1px; }
+  .dk-int-tx .ui-status .dim { color: var(--g-dim); }
+  .dk-int-tx .ui-status .sp.y { color: var(--y-text); }
+  .dk-int-tx .ui-status .sp.r { color: var(--r-text); }
   .dk-int > .ui-btn, .dk-trash-row > .ui-btn { flex: none; }
   /* Recently deleted's pop-out: each deleted thing with its days left and Restore, by kind, then the 30 days and Empty now. */
-  .dk-trash-list { padding: 6px; max-height: 320px; overflow-y: auto; }
+  .dk-trash-list { padding: var(--sp-s); max-height: 320px; overflow-y: auto; }
   /* A row is a list row (.ui-row.two): the name over the days left, Restore on the right. */
   .dk-trash-row { cursor: var(--cur-arrow); }
-  /* A section title per kind, 16 from the rows above it; the pop-out's own title stands a step above it. */
-  .dk-trash-sec { display: flex; padding: 16px 8px 8px; }
-  .dk-trash-sec:first-child { padding-top: 6px; }
-  .dk-pop.dk-trash .cp-adv-title { font-size: 16px; }
   /* Clipped sideways only: a 1-line-high name cut at its box would lose the tails of р and у. */
   .dk-trash-row .dk-int-tx .nm { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
   .dk-trash-foot > * { white-space: nowrap; }
   .dk-trash-foot > .cp-hint { text-box: trim-both cap alphabetic; }
-  .dk-trash-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 10px 14px;
-                   border-top: 1px solid var(--g-line); }
+  .dk-trash-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl);
+                   border-top: 1px solid var(--g-field); }
 
   /* ===== MAP SETTINGS ===== */
-  .dk-hr { display: flex; align-items: center; gap: 6px; }
+  .dk-hr { display: flex; align-items: center; gap: var(--sp-m); }
   /* A sub-header with its value at the right, always in the dim colour. */
-  .dk-subrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .dk-subval { font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--g-dim); white-space: nowrap; }
-  .dk-cellrow { display: flex; gap: 6px; }
+  .dk-subrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-m); }
+  .dk-subval { font: var(--t-meta); color: var(--g-dim); white-space: nowrap; text-box: trim-both cap alphabetic; }
+  .dk-cellrow { display: flex; gap: var(--sp-m); }
   .dk-stepper { flex: 1; min-width: 0; }
   .dk-cellrow > .ui-btn { flex: none; }
   /* Colour presets: fixed squares, a fixed gap, never stretched; the pick wears a blue ring. */
@@ -148,7 +133,8 @@
   .dk-swatch-dark { box-shadow: inset 0 0 0 1px #444; }
   .dk-swatch-any { background: conic-gradient(#f55, #fd5, #5e6, #5df, #56f, #e5f, #f55); }
   .dk-swatch.on { outline: 2px solid var(--b-icon); outline-offset: 2px; }
-  .dk-fogthemes .cp-iconbtn svg { display: block; opacity: 0.75; }
+  /* Each theme's icon in its door-light colour (controlPanel.js sets --c). */
+  .dk-fogthemes .cp-iconbtn svg { display: block; opacity: 0.75; fill: currentColor; fill-opacity: 0.28; color: var(--c); }
   .dk-fogthemes .cp-iconbtn.active svg { opacity: 1; }
   .dk-swlist { display: flex; flex-direction: column; gap: 0; }
   /* Weather: a pick field across the pane, its list over the window (controlPanel.js). */
@@ -160,13 +146,12 @@
   /* Each is a popover (.ui-pop). */
   .dk-pop { position: fixed; z-index: 110; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
   .dk-pop[hidden] { display: none; }
-  .dk-pop .cp-adv-title { font: 600 12px/1 system-ui, sans-serif; color: var(--g-text); }
   .dk-pop .cp-sv-canvas { height: 130px; }
 
   /* ===== THE MINIMAP: bottom left, the TV's shape; minimap.js sets its width and height ===== */
   #minimap-panel {
     position: fixed; left: 16px; bottom: 16px; z-index: 100; zoom: var(--ui-zoom, 1.2);
-    width: 240px; height: 135px; border-radius: 10px; background: #0d0e12;
+    width: 240px; height: 135px; border-radius: var(--rad-frame); background: #0d0e12;
     --tv-halo: 0 12px 34px 6px rgba(0, 0, 0, 0.72), 0 0 70px 26px rgba(0, 0, 0, 0.45);
     pointer-events: all; user-select: none; transition: box-shadow var(--m-window-in) var(--m-move);
   }

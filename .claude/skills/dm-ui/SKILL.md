@@ -21,7 +21,7 @@ One dock on the right edge holds every control that is not on the map or the too
   icons. Three groups split by dividers: Campaign, Notes and Bestiary (windows), Map settings alone
   (the one map-bound pane), then Music, Sounds, Pictures and Fights. Settings and Help sit at the bottom.
 - **The rail is 60px with 12px between items; each button is the whole hit area, and the ONLY
-  highlight is a 34x30 rounded square (radius 8) behind the 17px icon**, so hover and the open tint
+  highlight is a 28px rounded square (radius 6) behind the 18px icon**, so hover and the open tint
   have one shape. The label sits 4px below it, 9.5px on one line trimmed to its capitals
   (`text-box`); Map settings alone breaks onto two lines (`width: min-content`, so it survives
   translation). The open pane's tab tints the indicator and turns icon and label blue; a window open
@@ -46,7 +46,7 @@ Three sections in this order: Grid, Weather and Fog (capital F, deliberate), Roo
 so a first-time DM reads it without learning icons; these rules bind every section:
 
 1. **A section title carries words, not icons**: at most a frameless "Reset" and a knob switch. The switch is the
-   section's on/off (the grid, `#btn-grid`); off dims the body (`dk-dim`). There are no eyes in this pane.
+   section's on/off (the grid, `#btn-grid`); off leaves its settings at full strength, every one still live. There are no eyes in this pane.
 2. **Every group has an 11px dim sub-header**, and a value it shows sits at the sub-header's right in `--g-dim`
    ("31 × 22 squares", "25%"). Kinds (weather, fog theme) show no value.
 3. **A pick-one is an icon segment (`cp-seg`) with the names as tooltips**: grid type, line style, thickness 1/2/4,
@@ -144,7 +144,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   and `input.js` stands down on `worldMapOpen`. A field and a dialog keep their own keys.
 - **Esc, M and the button return to the open scene. With none open they do nothing; with two maps on they close the map.**
 - **With two maps on the world map shows a Left and a Right chip** (`worldMapColumns.js`): the active one wears the tint, the other
-  is solid black. A double-click fills the active column and closes the map.
+  is the grey plate of a button over a picture. A double-click fills the active column and closes the map.
 - **The Notes window follows the world map's pick** (a group, a road or a map), and works with no scene open.
 - **Add a scene adds and never opens**: the open scene and the TV stay as they are.
 - **A place is a room-shaped record, and the polygons decide membership.** A scene belongs to the smallest
@@ -265,12 +265,12 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
 - **Order**: Select, Brush, Room ▾, Effects, a divider, Reveal all, Reveal outside rooms, Hide all, a divider, Find. There is no Fog / Effects switch on the
   screen: Effects is a tool beside Room (below). Every old button id stays, as the hidden back end the new controls drive
   (Merge, Cut out, Split, Door, the fog trio, and `#btn-place-rooms` / `#btn-place-effects` in the hidden `.tb-seg`).
-- **Sizes**: a 28px box (34px on screen) around an 18.5px icon. A button and its chevron form one group,
+- **Sizes**: a 28px box (34px on screen) around an 18px icon. A button and its chevron form one group,
   2px apart; groups sit 8px apart.
 - **Each chevron opens Figma's list** (`openBarList`, `shapeMenu.js`): a check on the current pick,
   the icon, the name, the key; the row under the pointer wears the tint; an Effects-only shape is
   greyed in the Room list. A right-click on the Room button opens its list.
-- **A labelled button** (Room, Group, + Map: `.tb-labeled`) is as tall as the others, padding 0 11px 0 9px, 6px
+- **A labelled button** (Room, Group, + Map: `.tb-labeled`) is as tall as the others, padding 0 12px, 6px
   between a 16px block icon and a 12px word trimmed to its capitals, so both centre on the button.
 - **The Room list holds room shapes only, and the Room button always wears the room shape you draw with.**
   The Effects button has no list: its shapes are the row's shape button and its arrow, Square, Circle, Cone, Line (one square
@@ -340,7 +340,7 @@ A floating row over the map, borrowing the app's controls.
 - **`pointer-events` sit on the children, never the box.** A box straddling the shape would
   eat the drag that moves it.
 - It opens and closes as a popup (`motion.js`), shown only once placed: the placer measures the box every
-  frame, so a pan inside the 130ms entry lands a scale's few px off until the next draw places it.
+  frame, so a pan inside the 90ms entry lands a scale's few px off until the next draw places it.
 
 **Arming calibration puts the dock pane, the Notes window and the minimap card away, and gives them back.** The card
 hides in both modes (`body.gridcal`, as `body.world` hides it), so the HUD's hint never lands under it. The pane

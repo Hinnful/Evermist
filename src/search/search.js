@@ -6,21 +6,8 @@
 //
 // ⚠ NAMES AND NOTES REACH THE DOM THROUGH textContent ONLY: they are the DM's own text.
 
-const SR_SVG = d => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
-const SR_ICON = {
-  room: SR_SVG('<path d="M4 4h16v16H4z"/><path d="M4 12h7v8"/>'),
-  place: SR_SVG('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
-  road: SR_SVG('<path d="M5 21C8 14 9 9 7 3M19 21c-3-7-4-12-2-18"/><path d="M12 4v3M12 11v3M12 18v2"/>'),
-  campaign: SR_SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>'),
-  monster: SR_SVG('<path d="M5 11c0-4 3-6 7-6s7 2 7 6v5l-3 3H8l-3-3z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/>'),
-  fight: SR_SVG('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>'),
-  music: SR_SVG('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
-  sound: SR_SVG('<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'),
-  spell: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 11.75l6.5-6.5"/><path d="M10.25 1.6l.55 1.5 1.5.55-1.5.55-.55 1.5-.55-1.5-1.5-.55 1.5-.55z" fill="currentColor" stroke-width="0.6"/></svg>',
-  ...Object.fromEntries(NE_KINDS.map(k => [k.id, SR_SVG(k.icon)])),
-  picture: SR_SVG('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>'),
-  warn: SR_SVG('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>'),
-};
+// A kind's icon from icons.js: a group is the pin, a monster the horned head.
+const SR_ICON_KEY = { place: 'pin', monster: 'beast' };
 
 let _srList = null, _srInput = null;
 let _srRows = [];                 // the picks on screen, in key order: { entry, rank }
@@ -129,7 +116,7 @@ function _srRow(row, q, i) {
   el.dataset.i = i;
   const pic = _srEl('span', e.kind === 'map' ? 'sr-thumb' : 'sr-ti');
   if (e.kind === 'map') { const u = thumbURLs.get(e.id); if (u) pic.style.backgroundImage = 'url("' + u + '")'; }
-  else pic.innerHTML = SR_ICON[e.kind === 'road' ? 'road' : e.kind];
+  else pic.innerHTML = uiIcon(SR_ICON_KEY[e.kind] || e.kind, 12);
   const tx = _srEl('span', 'sr-tx'), l1 = _srEl('span', 'sr-l1'), nm = _srEl('span', 'sr-nm');
   _srBold(nm, e.label || e.name, q && wfRank(e.name, q) >= 0 ? q : '');
   l1.append(nm);
@@ -150,7 +137,7 @@ function _srRow(row, q, i) {
 function _srWarn(cls, text, retry) {
   const w = _srEl('div', 'sr-warn ' + cls);
   const ic = _srEl('span', 'sr-wi');
-  if (cls === 'y') ic.innerHTML = SR_ICON.warn;
+  if (cls === 'y') ic.innerHTML = uiIcon('warn');
   w.append(ic, _srEl('span', '', text));
   if (retry) { const r = _srEl('span', 'sr-lnk', t('Try again')); r.dataset.retry = '1'; w.append(r); }
   return w;
@@ -166,14 +153,14 @@ function _srShow(keep) {
   const add = row => { const el = _srRow(row, q, _srRows.length); _srRows.push(row); return el; };
   if (!q) {
     const rec = spRecentRows(searchRecentKeys(), all);
-    if (!rec.length) _srList.append(_srEl('div', 'sr-msg', t('Type a name or words from a note')));
-    else { _srList.append(_srEl('div', 'sr-gh', t('Recent'))); rec.forEach(en => _srList.append(add({ entry: en, rank: 0 }))); }
+    if (!rec.length) _srList.append(_srEl('div', 'ui-empty sr-msg', t('Type a name or words from a note')));
+    else { _srList.append(_srEl('div', 'ui-stitle row sr-gh', t('Recent'))); rec.forEach(en => _srList.append(add({ entry: en, rank: 0 }))); }
   } else {
     const found = spSearch(q, all, _srOpenGroups);
-    if (!found.total) _srList.append(_srEl('div', 'sr-msg', t('No results')));
+    if (!found.total) _srList.append(_srEl('div', 'ui-empty sr-msg', t('No results')));
     found.groups.forEach((g, n) => {
-      if (n) _srList.append(_srEl('div', 'sr-sep'));
-      const h = _srEl('div', 'sr-gh', t(g.label));
+      if (n) _srList.append(_srEl('div', 'ui-sep sr-sep'));
+      const h = _srEl('div', 'ui-stitle row sr-gh', t(g.label));
       if (g.more) { const m = _srEl('span', 'sr-more', t('{n} more', { n: g.more })); m.dataset.more = g.id; h.append(m); }
       _srList.append(h);
       g.rows.forEach(r => _srList.append(add(r)));

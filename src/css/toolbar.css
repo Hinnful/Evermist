@@ -13,7 +13,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: var(--sp-l);
     pointer-events: none; /* pass-through; children opt back in */
   }
 
@@ -23,11 +23,11 @@
     pointer-events: all;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border-radius: var(--panel-radius);
-    background: var(--panel-bg);
-    border: var(--panel-border);
+    gap: var(--sp-m);
+    padding: var(--sp-s) var(--sp-m);
+    border-radius: var(--rad-frame);
+    background: var(--g-bg);
+    border: 1px solid var(--g-field);
   }
   /* The Merge, Cut out and Split buttons and the Door button are the back end the shape list and a
      room's switcher drive; the bar never shows them. */
@@ -43,30 +43,25 @@
      tall as #toolbar-bottom. Same surface as the bar, so the two read as one control area.
      ⚠ IT DOES RENDER EMPTY - Select and Split have nothing to put here - and it is hidden with
      `visibility`, never `display`. A hidden box still holds its place, so the bar below does not
-     jump up by this row plus the wrapper's gap every time the DM picks Select. The explicit
-     min-height is what stops the box collapsing to its padding once every child is hidden; it
-     is the 6px padding on 28px children this row already computed to. A floor rather than a
-     fixed size, so a control taller than 28px grows the row instead of being clipped by it. */
+     jump up by this row plus the wrapper's gap every time the DM picks Select. The bar's min-height
+     (.ui-bar, 40) is what stops the box collapsing to its padding once every child is hidden. A
+     floor rather than a fixed size, so a control taller than 28px grows the row instead of being
+     clipped by it. */
   #context-row {
     position: relative;
-    min-height: 40px;
     zoom: var(--ui-zoom, 1.2);
     pointer-events: all;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px;
-    border-radius: var(--panel-radius);
-    background: var(--panel-bg);
-    border: var(--panel-border);
+    padding: var(--sp-s);
+    border-radius: var(--rad-frame);
+    background: var(--g-bg);
+    border: 1px solid var(--g-field);
   }
   /* A group of related controls sitting bare in the row. Carries no background, border or
      radius on purpose; see the warning above. */
-  /* A field that is also a group keeps its component's gap: at 2px the material's arrow touched its name. */
-  .tb-group:not(.ui-field) {
+  .tb-group {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--sp-xxs);
   }
   /* ⚠ ONLY THESE FOUR HIDE THEMSELVES, and only until init. updateContextPanels() writes an
      inline display on exactly this list; a group not on it must not start hidden, because
@@ -78,17 +73,17 @@
   #context-row.mf-fx { border-color: var(--frame-fx); }
   #context-row.mf-edit { border-color: var(--frame-edit); }
   /* The edit row: the well's pick in the blue tint, then the actions at the row's 8px gap, then Done. */
-  #edit-row { gap: 8px; }
+  #edit-row { gap: var(--sp-m); }
   #edit-row > .tb-mdiv { display: block; }
 
   /* Snap and Straight walls: an icon each, the name in the tooltip. */
-  #fx-aids { gap: 2px; }
+  #fx-aids { gap: var(--sp-xxs); }
 
   /* ===== ONE SYSTEM for every pick-one control and divider =====
      A well: 28px tall, field grey, 8px radius, 2px padding, 24px items with a 6px radius, the pick lifted
      with a soft shadow. A bare icon is an action or a tool. Every gap between groups is 8px, and a divider
-     sits in the middle of one: 8px clear on each side, the full height of its strip. */
-  .tb-mdiv { display: none; flex: none; width: 1px; align-self: stretch; margin: -6px 0; background: var(--g-line); }
+     sits in the middle of one: 8px clear on each side, the full height of its strip (.ui-sep.v, components.css). */
+  .tb-mdiv { display: none; }
   #toolbar-bottom > .tb-mdiv { display: block; }
 
   /* The material field and the size field are one control in two halves (.ui-field, components.css). */
@@ -96,6 +91,7 @@
   .sz-scrub { display: inline-flex; cursor: var(--cur-ew); }
   .sz-field .sz-in { flex: none; width: 38px; }
   .sz-handv { display: inline-flex; align-items: center; width: 38px; }
+  .sz-handv svg { stroke-dasharray: 2.6 2.4; }
   .sz-field.hand .sz-in, .sz-field.hand .sz-unit { display: none; }
   .sz-field:not(.hand) .sz-handv { display: none; }
   /* The effect picker wears the menu skin: the find field, three tabs across its width, then two columns of rows. It
@@ -103,20 +99,21 @@
   #mat-pal { position: absolute; left: 0; top: 0; width: max-content; min-width: 320px; z-index: 5; display: flex; flex-direction: column; }
   #mat-pal[hidden] { display: none; }
   #mat-find, #mat-tabs { flex: none; width: 100%; }
-  #mat-tabs { margin: 6px 0; }
+  .mt-tabs { flex: none; padding: var(--sp-s) 0; }
   #mat-tabs > .ui-well-item { flex: 1; }
   /* Each column as wide as its longest name, so no name clips in any language; the kernel places every row. */
-  #mat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 2px; overflow-y: auto; }
+  #mat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 var(--sp-xxs); overflow-y: auto; }
   #mat-grid .mt-tile { overflow: hidden; }
+  /* An effect's glyph in its own colour, in the picker's rows only (effectsRow.js sets --c). */
+  #mat-pal .ui-ic { color: var(--c); }
   /* The other game system's name after a search hit's own: plain dim text on the name's line. */
-  #mat-grid .mt-alt { color: var(--g-dim); font-weight: 400; }
+  #mat-grid .mt-alt { color: var(--g-dim); }
   #mat-grid .mt-gap { grid-column: 1 / -1; height: 8px; }
-  /* A search hit stands under its tab's name, the name in line with the rows' icons. */
-  #mat-grid .mt-head { grid-column: 1 / -1; padding: 10px 6px 6px; color: var(--g-text); font: 600 14px/1 system-ui, -apple-system, sans-serif; text-box: trim-both cap alphabetic; }
-  #mat-grid .mt-head:first-child { padding-top: 6px; }
-  #mat-grid .mt-none { grid-column: 1 / -1; padding: 10px 6px; color: var(--g-dim); font: 400 12px/1 system-ui, -apple-system, sans-serif; }
+  /* A search hit stands under its tab's name, a section title among the rows (.ui-stitle.row). */
+  #mat-grid .mt-head { grid-column: 1 / -1; }
+  #mat-grid .mt-none { grid-column: 1 / -1; }
 
-  #ctx-door { gap: 6px; }
+  #ctx-door { gap: var(--sp-m); }
   /* The door fields are stock .cp-chip-pre, which is flex:1 because the control panel gives it a
      column to fill. Nothing does here, and its input is width:0, so the chip needs its own size. */
   #ctx-door .cp-chip-pre { flex: none; width: 74px; }
@@ -124,12 +121,12 @@
      cannot be mistaken for something to press. */
   .tb-hint {
     color: var(--g-dim);
-    font-size: 11px;
+    font: var(--t-plain);
     white-space: nowrap;
   }
   /* Brush size is a second group in the same pill, so it needs the wider gap to read as its own
      thing rather than as more of the trio beside it. */
-  #panel-brush-bottom { gap: 12px; }
+  #panel-brush-bottom { gap: var(--sp-l); }
   /* The calibration HUD: the app's floating surface, placed over the map beside the square by
      gridCalibrate.js. Same fixed + zoom pair as the room card, so style px are pre-zoom px and
      _rpScreenToStyle is the only correct way to write left/top. It never takes the map's mouse
@@ -139,10 +136,10 @@
     position: fixed; left: 0; top: 0; z-index: 150;
     display: none;                /* gridCalRefreshUI() switches this to flex */
     zoom: var(--ui-zoom, 1.2);
-    align-items: center; gap: 8px;
-    padding: 6px 10px;
-    background: var(--panel-bg); border: var(--panel-border); border-radius: var(--panel-radius);
-    box-shadow: var(--panel-shadow);
+    align-items: center; gap: var(--sp-m);
+    padding: var(--sp-s) var(--sp-l);
+    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
+    box-shadow: var(--pop-shadow);
     pointer-events: none;
   }
   #gridcal-hud > * { pointer-events: auto; }
@@ -150,7 +147,7 @@
      to its contents, so the stepper needs a width of its own. */
   #gridcal-hud .cp-stepper { flex: none; width: 106px; }
   #gridcal-hud #gridcal-hint {
-    color: var(--g-dim); font: 500 11px/1 system-ui, -apple-system, sans-serif; white-space: nowrap;
+    color: var(--g-dim); font: var(--t-meta); white-space: nowrap;
   }
   #gridcal-hud #gridcal-hint { text-box: trim-both cap alphabetic; }
   #gridcal-done { flex: none; min-width: 62px; }
@@ -158,11 +155,11 @@
   /* The typed corner radius floats beside a corner's circle, the Room tab's old field lifted onto
      the map. ⚠ position:fixed + zoom, so only _rpScreenToStyle() places it. The blue one-corner
      icon says a single corner takes the number. */
+  /* A field floating over the map (.ui-field.float). */
   #corner-field {
     position: fixed; left: 0; top: 0; z-index: 150; display: none; zoom: var(--ui-zoom, 1.2);
-    width: auto; min-width: 84px; box-shadow: var(--pop-shadow);
+    width: auto; min-width: 84px;
   }
-  #corner-field:focus-within { box-shadow: inset 0 0 0 1px var(--b-icon), var(--pop-shadow); }
   #corner-field input { flex: 1 0 auto; text-align: left; }
   #corner-field .rp-ico-one { display: none; }
   #corner-field.rp-per-vertex .rp-radius-ico { color: var(--b-icon); }
@@ -188,21 +185,23 @@
   #btn-effects.fx-on, #btn-effects.fx-on:hover { background: var(--b-tint); color: var(--b-icon); }
 
   /* Reveal all and Hide all: bare eyes after a divider, tools like any other. */
-  #tb-whole { gap: 2px; }
+  #tb-whole { gap: var(--sp-xxs); }
 
   /* The selected room's own fog and door buttons, on the map just above it. Zoomed like every floating
      surface here, so only _rpScreenToStyle places it. Over the minimap (100) and the hints (105), since it answers
      the DM's last click; under the Notes window (120) and the fight windows. */
   #room-fog, #fx-pop {
-    position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none; padding: 6px; gap: 0; align-items: center;
-    border-radius: var(--panel-radius); background: var(--panel-bg); border: var(--panel-border); box-shadow: var(--panel-shadow);
+    position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none; padding: var(--sp-s); gap: 0; align-items: center;
+    border-radius: var(--rad-frame); background: var(--g-bg); border: 1px solid var(--g-field); box-shadow: var(--pop-shadow);
   }
-  #room-fog .tb-mdiv { display: block; margin: -6px 8px; }
-  #room-fog .rf-door { margin-right: 2px; }   /* the door and the open sky: two bare buttons, as the bar's whole-map clouds */
+  /* The clouds, a divider 8 clear on each side, then the door and the open sky: two bare buttons, as the bar's whole-map
+     clouds. */
+  #room-fog { gap: var(--sp-m); }
+  #room-fog .tb-mdiv { display: block; }
   body.player-mode #room-fog, body.world #room-fog, body.players-view #room-fog { display: none !important; }
   /* A picked effect's popup: its material and size fields at the row's 8px gap. By hand greys the size, and a
      light's material opens nothing. */
-  #fx-pop { gap: 8px; }
+  #fx-pop { gap: var(--sp-m); }
   .shape-menu { position: fixed; z-index: 120; }
   #fxp-size .sz-hand { display: none; white-space: nowrap; }
   #fxp-size .sz-field.off .sz-hand { display: inline; }
@@ -212,8 +211,8 @@
   /* The players' view: the DM's map as the TV shows it, inside a blue frame while it is on. */
   #pv-frame { position: fixed; top: 0; left: 0; bottom: 0; right: 0; z-index: 50; pointer-events: none; display: none; box-shadow: inset 0 0 0 3px var(--b-icon); }
   #pv-frame span {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); zoom: var(--ui-zoom, 1.2); padding: 6px 12px;
-    border-radius: 6px; background: var(--b-solid); color: #fff; font: 600 12px/1 system-ui, -apple-system, sans-serif; white-space: nowrap;
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); zoom: var(--ui-zoom, 1.2); padding: var(--sp-s) var(--sp-l);
+    border-radius: var(--rad-control); background: var(--b-solid); color: #fff; font: var(--t-strong); white-space: nowrap;
   }
   body.players-view #pv-frame { display: block; }
   /* The editing chrome and the labels ride the cursor canvas, so the TV's view has neither. */
@@ -221,7 +220,7 @@
 
   /* ===== THE TWO LISTS ===== */
   /* A button and its chevron are one group, 2px apart; the bar's gap sits between groups. */
-  .tb-grp, .tb-shape-wrap { display: flex; align-items: center; gap: 2px; }
+  .tb-grp, .tb-shape-wrap { display: flex; align-items: center; gap: var(--sp-xxs); }
   .tb-shape-glyph { display: flex; }
   /* A labelled tool (Room, Effects, Map: .ui-tool.labeled) shows its word; the others keep it hidden. */
   .tb-shape-label { display: none; }
@@ -232,9 +231,6 @@
      A shape this mode lacks is greyed. */
   #tb-dd { position: fixed; left: 0; top: 0; z-index: 220; zoom: var(--ui-zoom, 1.2); display: flex; flex-direction: column; }
   #tb-dd > * { flex: none; }
-  .dd-lbl { padding: 6px 10px 4px 28px; color: var(--g-dim); font: 500 11px/1 system-ui, -apple-system, sans-serif; }
-  #tb-dd:not(:has(.ui-menu-row.on)) .dd-lbl { padding-left: 10px; }
-  #tb-dd .dd-sep { height: 1px; margin: 4px -4px; background: var(--g-line); }
   body.player-mode #tb-dd { display: none !important; }
 
   /* Brush size — a group inside #context-row, shown when the Brush is picked. Its surface,
@@ -265,20 +261,20 @@
   #panel-brush-bottom .brush-chip {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px 7px;
-    border-radius: 6px;
+    gap: var(--sp-xs);
+    padding: var(--sp-xs) var(--sp-m);
+    border-radius: var(--rad-control);
     background: var(--g-field);
-    border: 1px solid var(--g-line);
+    border: 1px solid var(--g-field);
   }
   #panel-brush-bottom .brush-val {
     color: var(--g-text);
-    font: 500 12px/1 system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+    font: var(--t-control); font-variant-numeric: tabular-nums;
     min-width: 20px;
     text-align: right;
   }
   #panel-brush-bottom .brush-unit {
-    font: 500 11px/1 system-ui, -apple-system, sans-serif;
+    font: var(--t-meta);
     color: var(--g-dim);
   }
 

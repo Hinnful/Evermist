@@ -4,8 +4,8 @@
 // close); and the bestiary suggestions the field and a row's Name field share.
 
 function cbHeadHtml() {
-  return `<div class="ui-whead tools cb-head" data-drag>${cbFightsHeadHtml()}
-      <label class="ui-field sm-field cb-search">${uiIcon('plus', 12, 2)}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>
+  return `<div class="ui-whead cb-head" data-drag>${cbFightsHeadHtml(
+      `<label class="ui-field sm-field cb-search">${uiIcon('plus')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>`)}
       <span class="cb-sp"></span>
       <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span></span></button>
       <button class="ui-btn icon" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
@@ -79,7 +79,8 @@ function _cbSuggestOpen(input, items, at, pick) {
   el.className = 'ui-menu cb-menu';
   el.id = 'cb-suggest';
   el.dataset.noI18n = ''; el.dataset.keepsFocus = '';
-  el.innerHTML = items.map((b, i) => `<div data-i="${i}" class="ui-menu-row${i === at ? ' hot' : ''}${b.isNew ? ' new' : ''}">${b.isNew ? uiIcon('plus') : ''}<span class="nm lb">${_cbEsc(b.label)}</span>${b.src ? `<span class="ky src">${_cbEsc(b.src)}</span>` : ''}</div>`).join('');
+  el.innerHTML = items.map((b, i) => uiMenuRowHtml({ tag: 'div', check: false, cls: [i === at ? 'hot' : '', b.isNew ? 'new' : ''].join(' ').trim(),
+    icon: b.isNew ? uiIcon('plus') : '', label: b.label, key: b.src, attrs: { 'data-i': i } })).join('');
   // mousedown, not click: the field's blur would close the list first.
   el.addEventListener('mousedown', e => {
     e.preventDefault(); e.stopPropagation();

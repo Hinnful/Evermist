@@ -151,8 +151,8 @@ function _nwStep(d) {
 }
 
 function _nwButtons() {
-  document.getElementById('nw-back').disabled = _nwHi <= 0;
-  document.getElementById('nw-fwd').disabled = _nwHi >= _nwHist.length - 1;
+  uiDisable(document.getElementById('nw-back'), _nwHi <= 0 && 'Nothing to go back to');
+  uiDisable(document.getElementById('nw-fwd'), _nwHi >= _nwHist.length - 1 && 'Nothing to go forward to');
 }
 
 // ─── Breadcrumbs ─────────────────────────────────────────────────────────────
@@ -170,7 +170,7 @@ function _nwCrumbEl(c, last) {
 function _nwSep() {
   const s = document.createElement('span');
   s.className = 'nw-sep';
-  s.innerHTML = uiIcon('chev', 12, 2);
+  s.innerHTML = uiIcon('chev', 12);
   return s;
 }
 

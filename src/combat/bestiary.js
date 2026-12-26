@@ -44,7 +44,7 @@ function _bsQueueHtml() {
   return cbImportQueue.map(q => q.state === 'failed'
     ? _bsQRow(`<span class="nm">${_cbEsc(q.url)}<span class="why">${_cbEsc(t(q.why))}</span></span>
         <button class="ui-btn link" data-q="retry" data-qid="${q.id}"><span>Retry</span></button><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>Remove</span></button>`, true)
-    : _bsQRow(`<span class="bs-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
+    : _bsQRow(`<span class="ui-spin ${q.state === 'waiting' ? 'idle' : ''}"></span>
         <span class="nm">${t(q.state === 'waiting' ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(q.host) })}</span><button class="ui-btn link" data-q="drop" data-qid="${q.id}"><span>Cancel</span></button>`)).join('');
 }
 
@@ -63,11 +63,11 @@ function _bsImportButtons() {
 function _bsCrTitle(cr) {
   const r = bsCrTable(cr);
   if (!r) return '';
-  return ` title="${_cbEsc(t('Challenge {cr} · {xp} XP · proficiency bonus +{pb}', { cr, xp: new Intl.NumberFormat(I18N_LANG).format(r.xp), pb: r.pb }))}"`;
+  return t('Challenge {cr} · {xp} XP · proficiency bonus +{pb}', { cr, xp: new Intl.NumberFormat(I18N_LANG).format(r.xp), pb: r.pb });
 }
 
 function _bsCell(b, k) {
-  if (k === 'cr') return `<td class="ui-cell num"><span class="ui-thing bs-crb"${gsOf(b) === GS_PF2 ? '' : _bsCrTitle(bsCr(b))}><span>${_cbEsc(bsRank(b))}</span></span></td>`;
+  if (k === 'cr') return `<td class="ui-cell num">${uiThingHtml({ cls: 'bs-crb', title: gsOf(b) === GS_PF2 ? '' : _bsCrTitle(bsCr(b)), label: bsRank(b) })}</td>`;
   if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(b.name)}${bs.fresh.has(b.id) ? '<span class="ui-status on bs-new">' + t('New') + '</span>' : ''}</td>`;
   const pf = gsOf(b) === GS_PF2;
   if (k === 'size') return `<td class="ui-cell">${_cbEsc(pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b)))}</td>`;
@@ -78,11 +78,11 @@ function _bsCell(b, k) {
 
 function _bsTableHtml(list) {
   if (!list.length && !_bsAll().length && gameSystemNow() !== GS_DND) {
-    return `<div class="bs-empty" data-no-i18n><b>${_cbEsc(t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }))}</b><span>${
+    return `<div class="ui-empty bs-empty" data-no-i18n><b>${_cbEsc(t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }))}</b><span>${
       _cbEsc(t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }))}</span></div>`;
   }
   if (!list.length) {
-    return `<div class="bs-empty"><b>${_bsAll().length ? 'Nothing matches' : 'No monsters yet'}</b><span>${
+    return `<div class="ui-empty bs-empty"><b>${_bsAll().length ? 'Nothing matches' : 'No monsters yet'}</b><span>${
       _bsAll().length ? 'Loosen a filter, or <button class="ui-btn link" data-a="clear"><span>clear them all</span></button>.' : 'Import from a link or a PDF book, or add a new one.'}</span></div>`;
   }
   const cols = bswdCols();
@@ -93,11 +93,7 @@ function _bsTableHtml(list) {
       <td class="ui-cell tick cbc"><span class="bs-cb ${bs.picked.has(b.id) ? 'on' : ''}" data-tick></span></td>${cols.map(([k]) => _bsCell(b, k)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
-// The pencil's ink, stroke included, spans 3.8 to 20.2 of its 24 box: centred, so it stands on a name's capitals by its box.
-const BS_ICONS = {
-  edit: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.31h4L19 8.31a2.1 2.1 0 00-3-3L5 16.31z"/></svg>',
-  done: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.25l4.5 4.5L19 7.25"/></svg>',
-};
+const BS_ICONS = { edit: uiIcon('edit'), done: uiIcon('check') };
 
 // Reading, the head carries the page's three actions as one group; editing, it becomes a strip
 // that says so and holds Done, as Figma's mode bar does.
@@ -106,7 +102,7 @@ function _bsPageHtml(b) {
     ? `<div class="bs-page-head editing"><div class="t">${bpEditHead(b)}</div>
         <button class="ui-btn primary" data-a="edit">${BS_ICONS.done}<span>Done</span></button></div>`
     : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(b.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(b.source || t('no source'))}</div></div>
-        <div class="bs-tools">${bpRestoreHtml('data-a')}<button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
+        ${bpRestoreHtml('data-a')}<div class="bs-tools"><button class="ui-btn icon" data-a="edit" title="Edit">${BS_ICONS.edit}</button>
           <button class="ui-btn icon" data-a="dup-open" title="Duplicate (Ctrl+D)">${uiIcon('dup')}</button>
           <button class="ui-btn icon danger" data-a="del-open" title="Delete (Del)">${uiIcon('trash')}</button></div>
         <span class="bs-div"></span><button class="ui-btn icon" data-a="unpage" title="Close the page (Esc)">${uiIcon('collapse')}</button></div>`;
@@ -133,7 +129,7 @@ function bestiaryRender() {
     + (bsFiltered(bs.f) ? '<button class="ui-btn link" data-a="clear"><span>Clear all</span></button>' : '');
   panel.querySelector('.bs-shown').textContent = t('{shown} of {all} {system} monsters', { shown: list.length, all: _bsAll().length, system: gsLabel(gameSystemNow()) });
   const queue = _bsEl('bs-queue');
-  queue.innerHTML = (cbBookReading ? _bsQRow(`<span class="bs-spin"></span><span class="nm">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span>`) : '') + _bsQueueHtml();
+  queue.innerHTML = (cbBookReading ? _bsQRow(`<span class="ui-spin"></span><span class="nm">${t('Reading {host}…', { host: _cbEsc(cbBookReading) })}</span>`) : '') + _bsQueueHtml();
   queue.style.display = cbImportQueue.length || cbBookReading ? '' : 'none';
   bswdQueueFit();
   _bsImportButtons();
@@ -193,7 +189,7 @@ function _bsFilterPop(anchor, k) {
   _bsClosePop();
   if (same) return;
   const F = bsFilters(bs.f.system).find(x => x.k === k), el = document.createElement('div');
-  el.className = 'ui-menu bs-pop' + (F.search ? ' bs-pop-tall' : '');
+  el.className = 'ui-menu flush bs-pop' + (F.search ? ' bs-pop-tall' : '');
   el.dataset.k = k;
   if (F.range) {
     const pf = bs.f.system === GS_PF2, steps = pf ? BS_PF2_LEVELS : BS_CRS;
@@ -212,8 +208,9 @@ function _bsFilterPop(anchor, k) {
     const list = () => bsOptions(_bsAll(), bs.f, k, v => _bsName(F, v));
     const draw = () => {
       el.querySelector('.opts').innerHTML = list().filter(o => !query || _bsName(F, o.value).toLowerCase().includes(query)).map((o, i, all) => `${
-        o.after && i && !all[i - 1].after ? '<div class="sm-msep"></div>' : ''}<div class="ui-menu-row o" data-v="${_cbEsc(o.value)}">
-        <span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span><span class="nm">${_cbEsc(_bsName(F, o.value))}</span><span class="ky c">${o.count}</span></div>`).join('');
+        o.after && i && !all[i - 1].after ? '<div class="ui-sep sm-msep"></div>' : ''}${uiMenuRowHtml({ tag: 'div', check: false, cls: 'o',
+        icon: `<span class="bs-cb ${bs.f[k].includes(o.value) ? 'on' : ''}"></span>`, label: _bsName(F, o.value), keyHtml: String(o.count),
+        attrs: { 'data-v': o.value } })}`).join('');
     };
     draw();
     el.addEventListener('input', e => { if (e.target.closest('.bs-pfind')) { query = e.target.value.trim().toLowerCase(); draw(); } });
@@ -241,9 +238,9 @@ function _bsImportMenu(anchor) {
   _bsClosePop();
   const el = document.createElement('div');
   el.className = 'ui-menu bs-pop bs-menu';
-  el.innerHTML = `<div class="ui-menu-row two it" data-m="links">Paste links<small>One or many monster pages, from any site</small></div>
-    <div class="ui-menu-row two it" data-m="file">From a file<small>An Evermist export (.json) or a PDF book</small></div>${
-    cbBookJob && !cbBookJob.stop ? '<div class="sm-msep"></div><div class="ui-menu-row it" data-m="stop">Stop import</div>' : ''}`;
+  el.innerHTML = uiMenuRowHtml({ tag: 'div', cls: 'it', label: 'Paste links', hint: 'One or many monster pages, from any site', attrs: { 'data-m': 'links' } }) +
+    uiMenuRowHtml({ tag: 'div', cls: 'it', label: 'From a file', hint: 'An Evermist export (.json) or a PDF book', attrs: { 'data-m': 'file' } }) +
+    (cbBookJob && !cbBookJob.stop ? '<div class="ui-sep sm-msep"></div>' + uiMenuRowHtml({ tag: 'div', check: false, cls: 'it', label: 'Stop import', attrs: { 'data-m': 'stop' } }) : '');
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
@@ -269,8 +266,8 @@ function _bsNewMenu(anchor) {
   if (same) return;
   const el = document.createElement('div');
   el.className = 'ui-menu bs-pop bs-menu bs-newmenu';
-  el.innerHTML = `<div class="ui-menu-row two it" data-m="creature">Creature<small>An empty creature page</small></div>
-    <div class="ui-menu-row two it" data-m="hazard">Hazard<small>A trap, a haunt or an environmental hazard</small></div>`;
+  el.innerHTML = uiMenuRowHtml({ tag: 'div', cls: 'it', label: 'Creature', hint: 'An empty creature page', attrs: { 'data-m': 'creature' } }) +
+    uiMenuRowHtml({ tag: 'div', cls: 'it', label: 'Hazard', hint: 'A trap, a haunt or an environmental hazard', attrs: { 'data-m': 'hazard' } });
   el.addEventListener('click', e => {
     const m = e.target.closest('[data-m]');
     if (!m) return;
@@ -460,6 +457,8 @@ function _bsKey(e) {
   if (e.target.closest('input, textarea, select, [contenteditable]')) return;
   const mod = e.ctrlKey || e.metaKey, del = e.code === 'Delete' || e.code === 'Backspace';
   if (bs.copy !== null && (del || (mod && (e.code === 'KeyC' || e.code === 'KeyD')))) return;
+  // Editing, a Backspace that misses the text must not delete the page being typed into.
+  if (bs.editing && del) return;
   if (mod && e.code === 'KeyA') { e.preventDefault(); _bsShown().forEach(b => bs.picked.add(b.id)); bestiaryRender(); }
   else if (mod && e.code === 'KeyC') _bsClip = _bsTargets().map(combatSnapshot);
   else if (mod && e.code === 'KeyV') _bsAdd(_bsClip);
@@ -483,7 +482,7 @@ function _bsClick(e) {
   if (act === 'export') return _bsExport();
   if (act === 'edit') { bs.editing = !bs.editing; return _bsRenderPage(); }
   if (act === 'restore') {
-    if (a.getAttribute('aria-disabled') !== 'true') { _bpSetEntrySpent(cbState.blocks[bs.open], {}); _bsRenderPage(); }
+    if (!uiIsDisabled(a)) { _bpSetEntrySpent(cbState.blocks[bs.open], {}); _bsRenderPage(); }
     return;
   }
   if (act === 'unpage') { bs.open = null; bs.editing = false; return _bsRenderPage(); }
@@ -537,7 +536,7 @@ function initBestiary() {
       <div class="col"><button class="ui-btn primary" data-a="go"><span>Import</span></button><button class="ui-btn" data-a="no-import"><span>Cancel</span></button></div>
     </div>
     <div class="bsw-top" id="bs-top">
-    <div class="sm-ltb bs-filters">
+    <div class="ui-bar head sm-ltb bs-filters">
       <span class="sm-tick" id="bs-tickall"></span>
       <span class="bs-fbtns"></span>
       <span class="bs-acts"><span class="cnt on bs-picked"></span>

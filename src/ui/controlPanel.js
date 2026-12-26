@@ -70,7 +70,7 @@ function _cpInitCalibrate() {
 function _cpInitFogTheme() {
   document.querySelectorAll('#cp-fogtheme-row [data-fogtheme]').forEach(btn => {
     const c = fogThemeRecord(btn.dataset.fogtheme).doorLight.map(v => Math.round(v * 255));
-    btn.querySelector('svg').style.color = 'rgb(' + c.join(',') + ')';
+    btn.style.setProperty('--c', 'rgb(' + c.join(',') + ')');
     btn.addEventListener('click', () => setFogTheme(btn.dataset.fogtheme));
   });
 }
@@ -194,7 +194,6 @@ function setGridTypeUI() {
   const type = m && m.id.endsWith('hptop') ? 'hex-pointy' : 'square';
   row.querySelectorAll('[data-gtype]').forEach(b => b.classList.toggle('active', b.dataset.gtype === type));
   const on = _cpOn('btn-grid');
-  _cpEl('cp-grid-body').classList.toggle('dk-dim', !on);
   _cpSwitch('cp-grid-switch', on);
   _cpPaintGridCount();
 }
@@ -287,7 +286,7 @@ function _cpPaintPlan() {
   const s = paneScope(), rooms = s.planRooms, lights = s.planLights;
   const src = _cpEl('cp-src-plan');
   src.hidden = !!s.hasPlan;
-  src.disabled = !(panesActive || currentScene);
+  uiDisable(src, !(panesActive || currentScene) && 'Open a map first');
   _cpEl('cp-plan-card').hidden = !s.hasPlan;
   // A plan stored before its file name was kept reads "Floor plan".
   const nm = _cpEl('cp-plan-name'), file = s.planName;
@@ -297,8 +296,8 @@ function _cpPaintPlan() {
     rooms: t.plural(rooms, '{n} room', '{n} rooms'),
     lights: lights ? t.plural(lights, '{n} light', '{n} lights') : t('no lights'),
   });
-  _cpEl('btn-floorplan').disabled = !rooms;
-  _cpEl('btn-lights-redraw').disabled = !lights;
+  uiDisable(_cpEl('btn-floorplan'), !rooms && 'The floor plan has no rooms');
+  uiDisable(_cpEl('btn-lights-redraw'), !lights && 'The floor plan has no lights');
 }
 
 // From toggleRoomLabels, refreshFloorPlanUI and every module-text load or removal.
@@ -367,7 +366,7 @@ function _cpInitResets() {
     danger: true,
     onConfirm: run,
   });
-  for (const id of ['cp-grid-reset', 'cp-fog-reset']) _cpEl(id).insertAdjacentHTML('afterbegin', uiIcon('reset', 13));
+  for (const id of ['cp-grid-reset', 'cp-fog-reset']) _cpEl(id).insertAdjacentHTML('afterbegin', uiIcon('reset', 14));
 
   _cpEl('cp-grid-reset').addEventListener('click', () => {
     ask('Grid type, size, line style, thickness, colour and opacity go back to their defaults.', () => {
