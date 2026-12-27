@@ -1,6 +1,6 @@
 # Evermist's notes
 
-What Evermist adds to the harness plugin's notes rules (`skills/release/notes.md`, which `/release` reads first). The
+What Evermist adds to the axiom plugin's notes rules (`skills/release/notes.md`, which `/release` reads first). The
 notes are a short message from whoever builds Evermist to a DM who just updated it, and they land on a public
 release page for good. `check-notes.js` and CI read the four word blocks below; each must stay.
 

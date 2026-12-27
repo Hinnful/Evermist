@@ -64,7 +64,7 @@ them to re-test correctness is asking them to do your job.
 - **How something looks or feels.** That is the DM's call, always. A scenario that reaches a
   visual question marks it `rig.byEye(...)` and the report lists it as unchecked.
 - **Performance at the table.** The stutter lives on their hardware, their 40MB maps and a TV,
-  and comparing cost between runs on this machine is worthless (`docs/DECISIONS.md`). The tools
+  and comparing cost between runs on this machine is worthless (`axiom:evermist/testing-and-the-rig`). The tools
   there are the diagnostic logs the app writes on every playback, and `npm run stress`. Use the
   rig to reach the state, those to say what happened in it.
 - **Backup, export and restore still get the DM's own hand test**, whatever the rig reports. Its
@@ -203,7 +203,7 @@ script, a synthetic event or an old `__rig*` mouse or key helper. `fakeInput.all
 still fake, and a count may only go down. A real-input rewrite of the blockers found clicks the old ones made on
 buttons the DM never sees, and points under the tool bar or off the window. Reading a `title`, a
 dataset or a store in place of the action proves nothing about it: a hover once shipped
-unchecked that way (`docs/decisions/process.md`). A part the OS draws (a native tooltip, a save dialog) is named as unreachable and
+unchecked that way (`axiom:evermist/process`). A part the OS draws (a native tooltip, a save dialog) is named as unreachable and
 everything up to it is checked.
 
 **A UI change is checked as the DM meets it before it is called ready.** Run the probe in Russian
@@ -405,7 +405,7 @@ Each of these cost a debugging round, and most of them make a scenario **pass** 
 - **No app-side changes to serve the rig.** Nothing in `src/`, nothing in `index.html`.
   Everything it needs is already reachable as a bare global, and a test hook inside the app would
   ship in the build. The one exception is `--offscreen` in `main.js`, which only places windows;
-  `docs/decisions/testing-and-the-rig.md` says why.
+  `axiom:evermist/testing-and-the-rig` says why.
 - **No dependency, dev or runtime.** Node has global `fetch` and `WebSocket`; that is the whole
   CDP client.
 - **No rig output inside the working tree.** Screenshots, generated maps and the profile all go

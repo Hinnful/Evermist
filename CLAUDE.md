@@ -1,20 +1,19 @@
 # CLAUDE.md
 
 The technical rulebook: what you must never do to the code, the build and the DM's machine. Rules only,
-imperative, one clause of reason at most. How we work is the harness plugin's process plus `.claude/rules/process.md`,
+imperative, one clause of reason at most. How we work is the axiom plugin's process plus `.claude/rules/process.md`,
 Evermist's own part; their tables say which other document to read, and when. A test keeps each file under
 200 lines.
 
 **A doc grows only by a decision.** Add a rule here only after trying to tighten or relocate an existing one;
-if it still does not fit, raise `maxBytes` in `.claude/hooks/claudemd-baseline.json` by hand and say so. **The
-ledgers are meant to grow**: when one gets too big to read whole, move its largest `##` section to its own
-file and leave a pointer, never delete an entry.
+if it still does not fit, raise `maxBytes` in `.claude/hooks/claudemd-baseline.json` by hand and say so. An
+`axiom:evermist/<topic>` address opens with the `read` tool of the brain, the DM's knowledge base of decisions.
 
 ## What this is
 
 **Evermist** - a desktop app that shows D&D maps on a TV with fog of war and runs the DM's prep and fights on
 the DM's screen. No backend. No tokens or dice on either screen; what reaches the TV is listed in
-`docs/PRODUCT.md`. One or two maps at a time.
+`axiom:evermist/продукт`. One or two maps at a time.
 
 ## Tech constraints
 

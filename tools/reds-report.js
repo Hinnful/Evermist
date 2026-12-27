@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Reads `.harness/test-reds.jsonl` (written by `tools/test-reds-reporter.js`) and prints the unit-test review
+ * Reads `.axiom/test-reds.jsonl` (written by `tools/test-reds-reporter.js`) and prints the unit-test review
  * of BACKLOG 335: real catches per test file, and the test files that caught nothing while their code changed.
  * Read-only. `node tools/reds-report.js [--since=YYYY-MM-DD] [--log=path]`.
  *
@@ -9,7 +9,7 @@
  * the run was repeated. An episode is `confirmed` when a later `fixed` line says the app code changed,
  * `test-only` when only tests changed, `open` when no green run followed, and `legacy` when the red predates
  * the `fixed` lines. Reds on a test file with uncommitted edits, or restored after the fact, are not catches.
- * Sessions to drop (a failure from the machine, not the code) go in `.harness/test-reds-ignore.json` as
+ * Sessions to drop (a failure from the machine, not the code) go in `.axiom/test-reds-ignore.json` as
  * `[{"session": "...", "file": "test/x.test.js"}]`; a missing `file` drops the whole session.
  */
 
@@ -24,10 +24,10 @@ function git(args) {
 }
 
 const root = path.dirname(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim());
-const logPath = arg('log') || path.join(root, '.harness', 'test-reds.jsonl');
+const logPath = arg('log') || path.join(root, '.axiom', 'test-reds.jsonl');
 const readJson = (p, fb) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return fb; } };
 const rows = fs.readFileSync(logPath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-const ignore = readJson(path.join(root, '.harness', 'test-reds-ignore.json'), []);
+const ignore = readJson(path.join(root, '.axiom', 'test-reds-ignore.json'), []);
 const ignored = (r) => ignore.some((i) => i.session === r.session && (!i.file || i.file === r.file));
 const since = arg('since') || rows[0].time.slice(0, 10);
 

@@ -1,7 +1,7 @@
 'use strict';
 
 // shipRules.js - the pure verdicts behind ship.js and check-notes.js, and the run folder they share with the
-// harness plugin. Each verdict returns an error string, or null when the rule holds. No disk, no git, no clock.
+// axiom plugin. Each verdict returns an error string, or null when the rule holds. No disk, no git, no clock.
 
 const { execFileSync } = require('child_process');
 const crypto = require('crypto');
@@ -40,8 +40,8 @@ function sessionCheckout(cwd) {
   }
 }
 
-// The harness plugin's run folder for a session: it writes last-user-message, notes.txt and notes-passed.json there.
-const runDir = (root, id) => path.join(root, '.harness', 'runs', String(id || 'local').replace(/[^\w-]/g, ''));
+// The axiom plugin's run folder for a session: it writes last-user-message, notes.txt and notes-passed.json there.
+const runDir = (root, id) => path.join(root, '.axiom', 'runs', String(id || 'local').replace(/[^\w-]/g, ''));
 
 // The DM's yes: notes that passed the checker unchanged, then a message of theirs after that.
 // An amend touching nothing that ships carries a fix, not new news, so it needs no yes. Nor does an amend that keeps
@@ -58,13 +58,6 @@ function yesCheck({ stamp, currentHash, lastUserMs, amend, paths, isPackaged, ge
   const passedMs = Date.parse(stamp.time);
   if (!(lastUserMs > passedMs)) return 'the DM has not sent a message since the notes passed. ' + how;
   return null;
-}
-
-// An amend keeps the backlog the first commit carried, so only a fresh release is held to it.
-function backlogCheck({ branch, paths, noBacklog, amend }) {
-  if (noBacklog || amend || !branch.startsWith('release/')) return null;
-  if (paths.some((p) => norm(p) === 'docs/BACKLOG.md')) return null;
-  return 'a release must carry docs/BACKLOG.md (close what shipped, file what was deferred). Add it to the paths, or pass --no-backlog when the backlog truly has nothing to change.';
 }
 
 // The Definition of Done's numbered lines, each with its continuation lines joined.
@@ -166,4 +159,4 @@ function macReport({ release, runs, jobsOf }) {
 // branch is still on origin, so main has not moved. ship.js finishes them without Mac instead of waiting for hours.
 const macPending = (busy, tagged) => busy.filter((b) => /^release\/\d+\.\d+\.\d+$/.test(b) && tagged(b.slice('release/'.length)));
 
-module.exports = { macReport, macPending, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, sessionCheckout, runDir, yesCheck, backlogCheck, disclosureCheck, isTestEdit };
+module.exports = { macReport, macPending, renumber, bumpKind, bump, dodLines, acceptCheck, updatesElectron, withLock, lockedElectron, prStep, prCreateCommand, notesHash, sessionCheckout, runDir, yesCheck, disclosureCheck, isTestEdit };

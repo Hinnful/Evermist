@@ -10,10 +10,11 @@ const fs = require('fs');
 const path = require('path');
 const lib = require('../.claude/hooks/guard-lib.js');
 const ALLOW = require('./houseRules.allow.json');
-// The harness plugin's skill hint reads `skillHints` and the DECISIONS.md table; CI cannot reach the plugin, so the
-// table's reading (`docsFor` in its hooks/skill-hint.js) is copied here.
-const SKILL_HINTS = require('../.claude/harness.json').skillHints;
+// The axiom plugin's skill hint reads `skillHints` and the table in docs/ARCHITECTURE.md; CI cannot reach the plugin,
+// so the table's reading (`docsFor` in its hooks/skill-hint.js) is copied here.
+const SKILL_HINTS = require('../.claude/axiom.json').skillHints;
 function docsFor(rel, text) {
+  const topics = (cell) => [...String(cell || '').matchAll(/axiom:[\p{L}\p{N}_/-]+/gu)].map((m) => m[0]);
   const docs = (cell) => [...String(cell || '').matchAll(/\]\(([^)#\s]+)[^)]*\)/g)].map((m) => path.posix.join('docs', m[1]));
   let best = null;
   for (const line of String(text).split('\n')) {
@@ -22,7 +23,7 @@ function docsFor(rel, text) {
     for (const m of cells[1].matchAll(/`([^`]+)`/g)) {
       const p = m[1].replace(/^\.\//, '');
       const hit = p.endsWith('/') ? rel.startsWith(p) : rel === p;
-      if (hit && (!best || p.length > best.len)) best = { len: p.length, how: docs(cells[2]), why: docs(cells[3]) };
+      if (hit && (!best || p.length > best.len)) best = { len: p.length, how: docs(cells[2]), why: topics(cells[3]) };
     }
   }
   return best && { how: best.how, why: best.why };
@@ -36,11 +37,8 @@ const MAX_COMMENT_BLOCK = 8;
 const MAX_FILE_LINES = 600;
 // The Russian dictionary is data and grows with every label, so the line cap skips it.
 const LINE_CAP_EXEMPT = new Set(['src/i18n/ru.js']);
-const MAX_BACKLOG_BYTES = 30000;
-const MAX_LEDGER_ENTRY_LINES = 14;
-const LEDGER_TAGS = ['SETTLED', 'REJECTED', 'REVERTED', 'PARKED', "WON'T FIX", 'SHIPPED', 'REOPENED'];
 
-// History belongs in git and the decisions ledger. These markers have no present-tense use.
+// History belongs in git and the brain. These markers have no present-tense use.
 const HISTORY = /\b\d{4}-\d{2}-\d{2}\b|\ban earlier version\b|\b(?:was|were) (?:tried|rejected|reverted)\b|\b(?:in|since|until|before) v?\d+\.\d+\.\d+\b/i;
 
 const shipped = lib.shippedJs().filter((rel) => rel !== 'src/ui/changelogData.js');
@@ -95,7 +93,7 @@ describe('house rules: shipped code', () => {
 
   it('keeps change history out of comments', () => {
     const faults = overLimit(files.map((f) => [f.rel, f.history.length]), 0, ALLOW.historyComments);
-    assert.deepEqual(faults, [], 'a comment tells the story of a change; that belongs in git or docs/DECISIONS.md');
+    assert.deepEqual(faults, [], 'a comment tells the story of a change; that belongs in git or the brain');
   });
 
   it('keeps comment blocks to ' + MAX_COMMENT_BLOCK + ' lines', () => {
@@ -168,24 +166,31 @@ describe('house rules: docs and maps', () => {
     assert.deepEqual(faults, [], 'point the link at the file as it is now');
   });
 
-  it('maps every code folder to its docs in DECISIONS.md, and lists every decisions file', () => {
-    const table = read('docs/DECISIONS.md');
+  it('maps every code folder to its docs and its topic in ARCHITECTURE.md', () => {
+    const table = read('docs/ARCHITECTURE.md');
     const faults = [];
     const folders = fs.readdirSync(path.join(ROOT, 'src'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => 'src/' + e.name + '/x.js');
     for (const rel of [...folders, 'electron/x.js', 'main.js', 'tools/rig/x.js', '.github/workflows/x.yml', 'site/x.html']) {
       const found = docsFor(rel, table);
-      if (!found || !found.why.length || !found.how.length) faults.push(rel + ' has no row in the DECISIONS.md table');
+      if (!found || !found.why.length || !found.how.length) faults.push(rel + ' has no row in the table');
     }
-    for (const f of fs.readdirSync(path.join(ROOT, 'docs/decisions'))) if (!table.includes('](decisions/' + f + ')')) faults.push('docs/DECISIONS.md does not list decisions/' + f);
-    assert.deepEqual(faults, [], 'add the row or the link to docs/DECISIONS.md');
+    assert.deepEqual(faults, [], 'add the row to "Where to read before changing code" in docs/ARCHITECTURE.md');
   });
 
   it('gives a file named in its own row that row, over its folder\'s', () => {
-    const table = '| Code | How | Why |\n|---|---|---|\n| `src/render/` | [fog.md](architecture/fog.md) | [rendering-and-fog.md](decisions/rendering-and-fog.md) |\n' +
-      '| `src/render/effects.js` | [rooms.md](architecture/rooms.md) | [map-effects.md](decisions/map-effects.md) |\n';
-    assert.deepEqual(docsFor('src/render/effects.js', table).why, ['docs/decisions/map-effects.md']);
-    assert.deepEqual(docsFor('src/render/grid.js', table).why, ['docs/decisions/rendering-and-fog.md']);
+    const table = '| Code | How | Why |\n|---|---|---|\n| `src/render/` | [fog.md](architecture/fog.md) | `axiom:evermist/rendering-and-fog` |\n' +
+      '| `src/render/effects.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/map-effects` |\n';
+    assert.deepEqual(docsFor('src/render/effects.js', table).why, ['axiom:evermist/map-effects']);
+    assert.deepEqual(docsFor('src/render/grid.js', table).why, ['axiom:evermist/rendering-and-fog']);
     assert.equal(docsFor('src/rendering/x.js', table), null);
+  });
+
+  it('points at a decision by its address, never at a document that moved to the brain', () => {
+    const faults = [];
+    for (const rel of ['CLAUDE.md', 'README.md', 'CONTRIBUTING.md', ...markdownIn('docs'), ...markdownIn('.claude')]) {
+      for (const m of read(rel).matchAll(/\bdocs\/decisions\b|\b(?:DECISIONS|PRODUCT|BACKLOG)\.md\b/g)) faults.push(rel + ' names ' + m[0]);
+    }
+    assert.deepEqual(faults, [], 'write axiom:evermist/<topic> instead');
   });
 
   it('keeps the load order in modules.md the same as index.html', () => {
@@ -209,14 +214,14 @@ describe('house rules: docs and maps', () => {
       if (!glob.startsWith('**/')) continue;
       const base = glob.slice(3).toLowerCase();
       owners[base] = slug;
-      if (!present.has(base)) faults.push('harness.json skillHints maps ' + glob + ', which no longer exists');
+      if (!present.has(base)) faults.push('axiom.json skillHints maps ' + glob + ', which no longer exists');
     }
     for (const slug of fs.readdirSync(path.join(ROOT, '.claude/skills'))) {
       const head = read('.claude/skills/' + slug + '/SKILL.md').split('\n').find((l) => l.startsWith('description:')) || '';
       const claimed = head.split(/Also load/)[0].match(/(?:src|electron)\/[\w/.-]+\.(?:js|css)/g) || [];
       for (const rel of claimed) {
         const base = rel.split('/').pop().toLowerCase();
-        if (owners[base] !== slug) faults.push(slug + ' claims ' + rel + ', but harness.json skillHints does not map it there');
+        if (owners[base] !== slug) faults.push(slug + ' claims ' + rel + ', but axiom.json skillHints does not map it there');
       }
     }
     assert.deepEqual(faults, []);
@@ -254,12 +259,6 @@ describe('house rules: docs and maps', () => {
     assert.deepEqual(faults, [], 'a failed save of campaign data must reach the DM: call notesSaveFailed(kind, err)');
   });
 
-  it('keeps the backlog under ' + MAX_BACKLOG_BYTES / 1000 + ' KB', () => {
-    const bytes = Buffer.byteLength(read('docs/BACKLOG.md'));
-    assert.ok(bytes <= MAX_BACKLOG_BYTES,
-      'docs/BACKLOG.md is ' + bytes + ' bytes. It holds open items only; closed work goes to the decisions ledger or nowhere.');
-  });
-
   // Both load into every session and every agent; past 200 lines a memory file is followed less reliably.
   it('keeps CLAUDE.md and the process rules under 200 lines each', () => {
     for (const rel of ['CLAUDE.md', '.claude/rules/process.md']) {
@@ -268,31 +267,10 @@ describe('house rules: docs and maps', () => {
     }
   });
 
-  it('keeps every ledger entry tagged and short', () => {
-    const ledgers = ['docs/DECISIONS.md', 'docs/PRODUCT.md',
-      ...fs.readdirSync(path.join(ROOT, 'docs/decisions')).map((f) => 'docs/decisions/' + f)];
-    const faults = [];
-    for (const rel of ledgers) {
-      const { entries } = lib.analyze(read(rel));
-      for (const e of lib.findUntagged(entries, LEDGER_TAGS)) faults.push(rel + ':' + e.line + ' has no status tag');
-      for (const e of entries) {
-        if (e.lines > MAX_LEDGER_ENTRY_LINES && !ALLOW.longLedgerEntries.includes(e.name)) {
-          faults.push(rel + ':' + e.line + ' runs ' + e.lines + ' lines, over ' + MAX_LEDGER_ENTRY_LINES);
-        }
-      }
-    }
-    assert.deepEqual(faults, []);
-  });
-
   it('reports nobody\'s words in the docs', () => {
-    const files = ['CLAUDE.md', ...markdownIn('docs'), ...markdownIn('.claude')];
-    const ledger = /^docs\/(?:DECISIONS|PRODUCT)\.md$|^docs\/decisions\//;
     const faults = [];
-    for (const rel of files) {
-      let text = read(rel);
-      // A ledger's preamble quotes the banned phrasing to rule it out, so only its entries are read.
-      if (ledger.test(rel)) text = lib.analyze(text).entries.map((e) => [e.heading, ...e.body.map((l) => l.text)].join('\n')).join('\n');
-      for (const h of reportedSpeech(text)) faults.push(rel + ': "' + h + '"');
+    for (const rel of ['CLAUDE.md', ...markdownIn('docs'), ...markdownIn('.claude')]) {
+      for (const h of reportedSpeech(read(rel))) faults.push(rel + ': "' + h + '"');
     }
     assert.deepEqual(faults, [], 'write the decision ("rejected on product grounds: ..."), not who said it');
   });
@@ -304,17 +282,11 @@ describe('house rules: docs and maps', () => {
   });
 
   it('names nobody in the public docs', () => {
-    const prose = ['CLAUDE.md', 'README.md', 'docs/ARCHITECTURE.md', '.claude/rules/process.md', 'docs/BACKLOG.md',
+    const prose = ['CLAUDE.md', 'README.md', 'docs/ARCHITECTURE.md', '.claude/rules/process.md',
       ...fs.readdirSync(path.join(ROOT, 'docs/architecture')).map((f) => 'docs/architecture/' + f)];
-    // A ledger's preamble quotes the banned phrasing to rule it out, so only its entries are read.
-    const ledgers = ['docs/DECISIONS.md', 'docs/PRODUCT.md',
-      ...fs.readdirSync(path.join(ROOT, 'docs/decisions')).map((f) => 'docs/decisions/' + f)];
     const faults = [];
     for (const rel of prose) {
       for (const h of lib.findPersonRefsInText(read(rel))) faults.push(rel + ':' + h.line + ' ' + h.text);
-    }
-    for (const rel of ledgers) {
-      for (const h of lib.findPersonRefs(lib.analyze(read(rel)).entries)) faults.push(rel + ':' + h.line + ' ' + h.text);
     }
     for (const h of lib.findNarrative(read('.claude/rules/process.md'), [])) faults.push('.claude/rules/process.md:' + h.line + ' tells a story: ' + h.text);
     assert.deepEqual(faults, [], 'these files are public. Call the person "the DM" and state the step, not who said it');

@@ -1,7 +1,7 @@
 'use strict';
 
 // check-notes.js - refuses release notes that break a rule a machine can check.
-// Usage: node .claude/commit/check-notes.js [notes-file]   (default: this session's .harness/runs/<id>/notes.txt)
+// Usage: node .claude/commit/check-notes.js [notes-file]   (default: this session's .axiom/runs/<id>/notes.txt)
 // With no file (a session, not CI) a pass is stamped for ship.js's yes-check,.
 
 const fs = require('fs');

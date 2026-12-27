@@ -7,12 +7,11 @@ Claude desktop app (see "The Claude connection").
 
 **Where to look for what.** This page gives the big picture and lists the subsystems; each one's
 workings sit in its own file in [architecture/](architecture/), in the present tense, and nothing else. [CLAUDE.md](../CLAUDE.md) is the rulebook: the constraints you must obey when
-changing something. [DECISIONS.md](DECISIONS.md) is the ledger of settled calls, including
-everything that was tried and rejected - check there first if you're about to redesign
-something, along with its topic files in [decisions/](decisions/). [PRODUCT.md](PRODUCT.md)
-says what the app is for and what it will never do.
+changing something. Why the app has this shape, what was tried and rejected, and what it
+will never do are kept in the DM's own knowledge base, not in this repository. An address such as
+`axiom:evermist/map-effects` names a topic there; the last table on this page says which topic covers which code.
 
-A sentence here that explains *why* belongs in one of those. This page says what is.
+A sentence that explains *why* belongs there. This page says what is.
 
 ## The big picture
 
@@ -254,5 +253,31 @@ what a release asks of them.
 
 ---
 
-Rules for changing any of this: [CLAUDE.md](../CLAUDE.md). Whether an idea was already tried:
-[DECISIONS.md](DECISIONS.md). Whether it belongs in the app at all: [PRODUCT.md](PRODUCT.md).
+## Where to read before changing code
+
+Every `src/` folder sits in exactly one row. A file named in another row belongs to that row instead.
+
+| Code | How it works now | Why it is this shape |
+|---|---|---|
+| `src/combat/`, `electron/statBlockFetch.js`, `electron/pageKind.js` | [fight-table.md](architecture/fight-table.md) | `axiom:evermist/combat` |
+| `src/spells/` | [spell-book.md](architecture/spell-book.md) | `axiom:evermist/combat` |
+| `src/world/`, `src/notes/`, `src/search/` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/campaigns` |
+| `src/ui/`, `src/i18n/`, `src/cursor/`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/interface` |
+| `src/css/`, `src/ui/components.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/catalog.html`, `tools/catalog/`, `tools/board-check.js` | [design-system.md](../.claude/rules/design-system.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | `axiom:evermist/look` |
+| `src/gallery/`, `src/ui/music.js`, `src/ui/musicDownload.js`, `src/ui/musicGroups.js`, `src/ui/musicPlan.js`, `src/ui/soundboard.js`, `src/ui/soundList.js`, `src/ui/libraryList.js`, `src/ui/libraryPlan.js`, `electron/music.js`, `electron/musicHashes.js`, `electron/sounds.js`, `electron/soundFiles.js`, `tools/fetch-ytdlp.js` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/libraries` |
+| `src/mcp/`, `electron/mcpBridge.js`, `electron/mcpConfig.js`, `electron/mcpShim.js` | [claude-connection.md](architecture/claude-connection.md) | `axiom:evermist/claude-connection` |
+| `src/shapes/`, `src/rooms/`, `src/ui/editRow.js`, `src/ui/editRowPane.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/rooms-and-room-card` |
+| `src/rooms/vttPlan.js`, `src/rooms/vttHoles.js`, `src/rooms/floorPlan.js`, `src/shapes/doorGeometry.js`, `electron/floorPlan.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/floor-plan` |
+| `src/render/effects.js`, `src/render/effectFlame.js`, `src/render/effectBolts.js`, `src/render/effectCloud.js`, `src/render/effectMaterials.js`, `src/render/effectShaderKinds.js`, `src/render/effectTemplate.js`, `src/render/effectTemplateUniforms.js`, `src/render/effectKinds/`, `src/ui/effectsRow.js`, `src/ui/effectsTool.js`, `src/ui/effectPopup.js`, `src/ui/effectPickerPlan.js` | [sync.md](architecture/sync.md), [rooms.md](architecture/rooms.md) | `axiom:evermist/map-effects` |
+| `src/content/`, `electron/pdfText.js` | [module-text.md](architecture/module-text.md) | `axiom:evermist/module-text` |
+| `src/render/video.js`, `src/render/videoDiag.js`, `electron/videoFiles.js` | [animated-maps.md](architecture/animated-maps.md) | `axiom:evermist/video` |
+| `src/player/`, `src/ui/seatAlignment.js`, `stage.html`, `electron/displays.js`, `electron/tvSize.js` | [sync.md](architecture/sync.md), [two-maps.md](architecture/two-maps.md) | `axiom:evermist/player-sync` |
+| `src/fog/`, `src/render/` | [fog.md](architecture/fog.md), [render-loop.md](architecture/render-loop.md), [weather.md](architecture/weather.md) | `axiom:evermist/rendering-and-fog` |
+| `src/scenes/`, `electron/`, `main.js`, `preload.js`, `src/ui/updater.js` | [export-import.md](architecture/export-import.md), [drive-sync.md](architecture/drive-sync.md), [map-folders.md](architecture/map-folders.md) | `axiom:evermist/storage-and-packaging` |
+| `.github/workflows/`, `tools/check-release.js`, `tools/check-update-metadata.js`, `tools/ci-jobs.js`, `tools/release-page.js`, `tools/build-changelog.js`, `tools/release-notes.js`, `tools/rollback.js` | [releases.md](architecture/releases.md) | `axiom:evermist/storage-and-packaging` |
+| `src/dev/`, `tools/rig/`, `test/` | [testing.md](architecture/testing.md) | `axiom:evermist/testing-and-the-rig` |
+| `src/state.js`, `src/undo.js`, `index.html` | [module-map.md](architecture/module-map.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/docs-and-guards` |
+| `site/` | [listings.md](architecture/listings.md) | `axiom:evermist/discoverability` |
+
+Rules for changing any of this: [CLAUDE.md](../CLAUDE.md). Whether it belongs in the app at all:
+`axiom:evermist/продукт`.

@@ -2,7 +2,7 @@
 
 Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the Spell Book, its spells and how a creature's spell reaches it, in
 the present tense. The module rows are in [module-map.md](module-map.md); why it is this shape is in
-[decisions/combat.md](../decisions/combat.md).
+`axiom:evermist/combat`.
 
 **The window.** The rail's «Заклинания», under the Bestiary, opens the same window as the Bestiary's
 (`ui/catalogue.js` over `ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs. `spellBook.js` lists the picked game system's spells only, with

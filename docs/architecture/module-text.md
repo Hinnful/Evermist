@@ -32,7 +32,7 @@ dialogs, or any window. The parse is forked per import and killed as soon as it 
 
 The parser itself is full of rules that look arbitrary and aren't. Every one of them exists
 because a real 255-page book broke the previous version. Read them in the `module-text` skill
-(`.claude/skills/module-text/SKILL.md`) before touching the parser, and read the method warning in DECISIONS.md before trusting a green
+(`.claude/skills/module-text/SKILL.md`) before touching the parser, and read the method warning in `axiom:evermist/module-text` before trusting a green
 test suite: synthetic fixtures validated the wrong parser twice.
 
 **How the PDF becomes lines.** `pdfLayout` joins runs into lines and drops words wholly outside the body's edges on

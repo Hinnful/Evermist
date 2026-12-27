@@ -10,7 +10,7 @@ const run = (o) => judge(Object.assign({}, base, o));
 describe('the release branch rules', () => {
 
   it('lands a docs or tooling change on change/** with no bump', () => {
-    assert.deepEqual(run({ branch: 'change/docs', changed: ['docs/DECISIONS.md', 'tools/rig/run.js'] }), []);
+    assert.deepEqual(run({ branch: 'change/docs', changed: ['docs/ARCHITECTURE.md', 'tools/rig/run.js'] }), []);
   });
 
   it('refuses a change/** branch that touches the shipped app', () => {
@@ -41,7 +41,7 @@ describe('the release branch rules', () => {
 
   it('refuses a bump that touches only its own files', () => {
     const out = run({ branch: 'release/3.11.0', bump: true, subject: '3.11.0 - Nothing',
-      changed: ['package.json', 'package-lock.json', 'src/ui/changelogData.js', 'docs/PRODUCT.md'] });
+      changed: ['package.json', 'package-lock.json', 'src/ui/changelogData.js', 'docs/ARCHITECTURE.md'] });
     assert.equal(out.length, 1);
     assert.match(out[0], /touches no shipped file/);
   });

@@ -80,7 +80,7 @@ the app produces rooms, they are just wrong.
   projecting onto a wall's mid-span. Tightening the base ceiling must tighten the pair
   ceiling with it, or `closeGapMax: 0` stops meaning "no closing".
 - **A derived door carries no size**, only `{edge, t}`. Never add a per-door width field; what it
-  would reach is in DECISIONS.
+  would reach is in `axiom:evermist/floor-plan`.
 - **No room naming from module text.** Nothing in the file to match on. Rooms arrive as
   `Room 1`..`Room N` and the name-field dropdown fills them.
 

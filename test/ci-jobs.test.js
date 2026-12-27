@@ -116,12 +116,12 @@ describe('the table above the run', () => {
 
 describe('which changes run the platform jobs', () => {
   it('runs them for a release and for what CI itself runs, and not for docs or the app\'s own tests', () => {
-    assert.equal(platformsNeeded(['docs/BACKLOG.md'], true), true);
+    assert.equal(platformsNeeded(['docs/ARCHITECTURE.md'], true), true);
     for (const f of ['.github/workflows/release.yml', 'tools/rig/run.js', 'tools/rig/scenarios/blockers/launch.js',
       'tools/win-update-proof.js', 'tools/ci-jobs.js', 'tools/upload-release.js']) {
       assert.equal(platformsNeeded([f], false), true, f);
     }
-    for (const f of ['docs/BACKLOG.md', 'test/fog.test.js', 'tools/comment-density.js', 'site/index.html']) {
+    for (const f of ['docs/ARCHITECTURE.md', 'test/fog.test.js', 'tools/comment-density.js', 'site/index.html']) {
       assert.equal(platformsNeeded([f], false), false, f);
     }
   });

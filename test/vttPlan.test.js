@@ -20,7 +20,7 @@ const {
 
 // ⚠ THE FIXTURE IS A REAL DUNGEON ALCHEMIST EXPORT, and that is the point. Synthetic
 // fixtures let a wrong module-text parser pass 77 green tests here once already
-// (docs/DECISIONS.md), so the kernel is pinned against real data first and synthetic
+// (axiom:evermist/floor-plan), so the kernel is pinned against real data first and synthetic
 // cases only cover edges the real file happens not to contain.
 //
 // It is the deliberately awkward map: a plain square room, a quarter-circle room, a

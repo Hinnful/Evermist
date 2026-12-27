@@ -14,8 +14,6 @@
     "notesCheck": "node .claude/commit/check-notes.js",
     "ship": "node .claude/commit/ship.js"
   },
-  "filingGuide": ".claude/commit/docs.md",
-  "specsDir": "~/.local/share/harness/Evermist/specs",
   "acceptanceMark": "rig",
   "claudemd": {
     "baseline": ".claude/hooks/claudemd-baseline.json",

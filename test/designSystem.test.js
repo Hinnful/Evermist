@@ -761,6 +761,7 @@ function heldByFaults(rows, read) {
     const pairs = [...cell.matchAll(/`([^`]+)`\s*"([^"]+)"/g)];
     if (!pairs.length) faults.push(rule + ': names no check');
     for (const [, rel, phrase] of pairs) {
+      if (rel.startsWith('axiom:')) continue;                 // a decision in the brain, checked by the axiom plugin's gate
       const text = read(rel);
       if (text === null) faults.push(rule + ': ' + rel + ' does not exist');
       else if (!text.includes(phrase)) faults.push(rule + ': ' + rel + ' has no "' + phrase + '"');

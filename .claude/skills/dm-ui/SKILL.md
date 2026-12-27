@@ -201,7 +201,7 @@ partial erase can't re-fog ground already clear, i.e. the room the party just le
   fog canvas with no third value, so the row's Half cloud (and `#btn-half`) is absent while the
   brush is picked and a live `tool === 'half'` falls back to `'shroud'` - the highlight moving
   is the DM's only signal, so never make that fallback silent.
-- **Reverting this feature requires a data sweep**, not just a code revert. See DECISIONS.md.
+- **Reverting this feature requires a data sweep**, not just a code revert. See `axiom:evermist/interface`.
 
 ## The fog on the bar, the room's popup and the one system
 
@@ -390,7 +390,7 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
 - **Selection is Gmail's.** The header never changes. A list's `.sm-ltb` toolbar starts with the
   all/none `.ui-tick`: with nothing ticked it selects what the list shows, with anything ticked
   it clears, and a partial selection shows a dash. The count and the actions take the toolbar
-  while anything is ticked (decisions/interface.md, "Selection follows Gmail").
+  while anything is ticked (`axiom:evermist/interface`, "Selection follows Gmail").
 - **No footer button only closes its window.** A footer exists for an action; the cross closes.
 - **Every toast goes in `#sm-toasts`**, built by `toastEl` (`confirmDialog.js`): an icon, the
   message, at most a blue-text action and a close. The stack sits above every veil, so the update

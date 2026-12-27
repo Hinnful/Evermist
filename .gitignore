@@ -33,9 +33,10 @@ evermist-data/
 # Claude Code machine-local settings
 .claude/settings.local.json
 
-# The harness plugin's per-session run state (the notes awaiting a yes, the gate stamp) and its test-reds log
+# The axiom plugin's per-session run state (the notes awaiting a yes, the gate stamp) and its test-reds log
+.axiom/
 .harness/
-# The run folders from before the harness plugin owned them, kept on disk as an archive
+# The run folders from before the plugin owned them, kept on disk as an archive
 .claude/commit/runs/
 
 # Private working files: specs, design prototypes, personal fixtures, archived memory

@@ -567,8 +567,8 @@ may only shrink (`heldBy` in `test/designSystem.allow.json`). An accepted gap na
 | No capitals, no coloured stripe on the left | `test/designSystem.test.js` "uppercase:" `test/designSystem.test.js` "borderLeft:" |
 | Five motion times, three shifts | `test/designSystem.test.js` "function motionStepFaults" |
 | Motion on the tokens | `test/designSystem.test.js` "motion:" `test/designSystem.test.js` "function motionInScripts" |
-| Motion timing on live screens | `docs/decisions/testing-and-the-rig.md` "Accepted gaps" |
-| A surface stands off the window's edge | `tools/rig/look.js` "surface at the window edge" `docs/decisions/testing-and-the-rig.md` "Accepted gaps" |
+| Motion timing on live screens | `axiom:evermist/testing-and-the-rig` "Accepted gaps" |
+| A surface stands off the window's edge | `tools/rig/look.js` "surface at the window edge" `axiom:evermist/testing-and-the-rig` "Accepted gaps" |
 | Hover and pressed: contrast, plates, states, the keyboard row, peek parts, no shift | `tools/board-check.js` "stateSweep" `tools/rig/states.js` "keyboard row" `tools/rig/states.js` "shows with the pointer off its row" |
 | Contrast of the token pairs | `test/designSystem.test.js` "function contrastFaults" |
 | No text cut, no control covered | `tools/rig/look.js` "text cut" `tools/rig/look.js` "control covered" |

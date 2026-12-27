@@ -1,8 +1,8 @@
 'use strict';
 
 // ship.js - Evermist's release path: commit, the branch rules, push, pull request. The plugin's `/release` runs it on
-// the DM's yes, as `release.ship` in .claude/harness.json, with the arguments it was given.
-// Usage: node .claude/commit/ship.js [--slug <name>] [--amend] [--no-backlog] [--accept <spec>]... -- <path>...
+// the DM's yes, as `release.ship` in .claude/axiom.json, with the arguments it was given.
+// Usage: node .claude/commit/ship.js [--slug <name>] [--amend] [--accept <spec>]... -- <path>...
 // An untagged version goes to release/<version>; anything else to change/<slug>.
 // Every stage checks whether it is already done, so a re-run after a stop repeats nothing.
 
@@ -36,7 +36,7 @@ function parseArgs(argv) {
   const paths = sep < 0 ? [] : argv.slice(sep + 1);
   const si = flags.indexOf('--slug');
   const accept = flags.flatMap((f, i) => (f === '--accept' && flags[i + 1] ? [flags[i + 1]] : []));
-  return { slug: si >= 0 ? flags[si + 1] : '', amend: flags.includes('--amend'), noBacklog: flags.includes('--no-backlog'), accept, paths };
+  return { slug: si >= 0 ? flags[si + 1] : '', amend: flags.includes('--amend'), accept, paths };
 }
 
 // The version on disk may be another session's uncommitted bump; it counts only when this commit carries it.
@@ -327,7 +327,6 @@ function main() {
     ['base', () => stageBase(opts, notes)],
     ['branch', () => { opts.branch = branchFor(opts.slug, opts.paths, opts.amend); return opts.branch; }],
     ['yes', () => stageYes(opts, notes)],
-    ['backlog', () => must(rules.backlogCheck(opts), 'carried')],
     ['acceptance', () => must(rules.acceptCheck({ ...opts, accept: opts.accept.map((f) => ({ file: f, text: readText(path.resolve(ROOT, f)) })) }), 'every DoD line proven')],
     ['gate', () => stageGate(opts)],
     ['disclosure', () => must(rules.disclosureCheck({ ...opts, disclosure: readText(path.join(RUN, 'disclosure.txt')) }), 'none needed')],

@@ -21,9 +21,5 @@
     "src/fog/fog.js": 695,
     "src/fog/fogGeometry.js": 757,
     "src/rooms/vttPlan.js": 621
-  },
-  "longLedgerEntries": [
-    "A repair carries the curve, the radius and the door · `SETTLED` (2026-09-17)",
-    "The landing card is the Player's loading state, not a hidden window · `SETTLED` (2026-08-30, replaced a hold)"
-  ]
+  }
 }

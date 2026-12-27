@@ -89,7 +89,7 @@ ever seen a pass, which is not the same as working.
 
 | Check | Runs | Enforces |
 |---|---|---|
-| Guard hooks in `.claude/hooks/` and the harness plugin's | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill and docs-map hints (`docs/DECISIONS.md`), the screen, rig sets while building, stashes |
+| Guard hooks in `.claude/hooks/` and the axiom plugin's | On every edit in a Claude session | Doc size and shape, the inline script, comment share, repeated sentences, module size, skill and docs-map hints (the table in `docs/ARCHITECTURE.md`), the screen, rig sets while building, stashes |
 | `tools/check-guards.js` | CI, every push | The blocking guards over the whole tree, whoever edited it |
 | `npm test` | CI, every push; `/release` | App logic, packaging, and the prose rules in `test/rules.test.js` |
 | `tools/check-release.js` | CI, `decide` | Branch, version and release-title agreement |

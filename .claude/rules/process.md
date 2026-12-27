@@ -1,10 +1,10 @@
 # Process
 
-How work on Evermist gets done, on top of the harness plugin's process, which the plugin loads at session start
-(settings in `.claude/harness.json`). This file holds only what is Evermist's own; a change to the shared process
-goes to the harness's own folder. Loaded into every session and every agent, with `CLAUDE.md`; a test keeps each
+How work on Evermist gets done, on top of the axiom plugin's process, which the plugin loads at session start
+(settings in `.claude/axiom.json`). This file holds only what is Evermist's own; a change to the shared process
+goes to the plugin's own folder. Loaded into every session and every agent, with `CLAUDE.md`; a test keeps each
 under 200 lines. Present tense, public, and naming nobody. Why the process has this shape:
-[docs/decisions/process.md](../../docs/decisions/process.md).
+`axiom:evermist/process`.
 
 ## Who decides
 
@@ -22,12 +22,12 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 | Editing a file | the skill and the docs the plugin's skill hint names | That area's rules, why it is this shape, how it works |
 | A step of `/release` | `.claude/commit/release.md`, at that step | Evermist's release path |
 | Changing or diagnosing a subsystem | its file in `docs/architecture/` (list: `docs/ARCHITECTURE.md`) | How it works now |
-| A scope call, or text a user reads | `docs/PRODUCT.md` | What Evermist is and will never be |
-| A pick about the workflow itself | `docs/decisions/process.md` | What was settled about the process |
+| A scope call, or text a user reads | `axiom:evermist/продукт` | What Evermist is and will never be |
+| A pick about the workflow itself | `axiom:evermist/process` | What was settled about the process |
 
 - **Everything tracked is public and names nobody.** The DM is "the DM": no name, chat quote, map or campaign
-  detail. Specs (`specsDir` in `.claude/harness.json`, outside the checkout so every
-  worktree shares them), the `/voice` samples and Claude's memory stay on this machine.
+  detail. Decisions, the backlog and specs live in the brain; the
+  `/voice` samples and Claude's memory stay on this machine.
 
 ## The loop
 
@@ -37,6 +37,10 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 
 ## Building
 
+- **Changed behaviour goes to the subsystem's file in `docs/architecture/`**, in the same change. A new, moved or renamed
+  module fails `npm test` until both module maps and the table in `docs/ARCHITECTURE.md` name it.
+- **A record in the brain is a decision, written in English**, with the rejected options and why. A file here points at it
+  as `axiom:evermist/<topic>`.
 - **A builder gets two rig runs**, then stops and reports; one rig run goes at a time (`guard-rig.js`).
 
 ## Proving it works
@@ -57,7 +61,7 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
   text, a surface at the window's edge, a covered control, a control with no component and a sub-header off its
   Labelled, and never fail a scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
   only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
-  line in `docs/decisions/audit-misses.md`.
+  line in `axiom:evermist/audit-misses`.
 - **A capped measurement uses software rendering** under `systemd-run --user --scope`. Judge speed from the work
   per pixel and per frame and from weak-machine reports.
 - **Never ask the DM to open Chrome.** Backup, export and restore are the one hand check: their save dialog is

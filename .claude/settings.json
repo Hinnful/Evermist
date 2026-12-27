@@ -50,6 +50,9 @@
   "permissions": {
     "deny": [
       "mcp__claude-in-chrome"
+    ],
+    "additionalDirectories": [
+      "~/Vault/gold/life/evermist/specs"
     ]
   },
   "outputStyle": "Steering",
@@ -58,6 +61,6 @@
     "pr": ""
   },
   "enabledPlugins": {
-    "harness@ivan-harness": true
+    "axiom@axiom": true
   }
 }

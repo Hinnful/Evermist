@@ -8,8 +8,9 @@ Open an [issue](../../issues/new/choose). There is a form for a bug and one for 
 works too. For a bug, the system and the Evermist version save a round of questions. If the bug happens
 with one map or floor plan, attach the file.
 
-Before you suggest a big feature, read [PRODUCT.md](docs/PRODUCT.md). It says what Evermist is for and what it
-will never be: it shows maps on a TV at a real table, and it is not a virtual tabletop with tokens or dice.
+Before you suggest a big feature, know what Evermist is for: it shows maps on a TV at a real table and helps the DM
+prepare and run the session. It will never be a virtual tabletop with tokens or dice, and it never runs the game for
+the DM.
 
 ## Code
 

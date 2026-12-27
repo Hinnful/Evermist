@@ -2,18 +2,18 @@
 
 /*
  * A `node --test` reporter that runs beside the usual one and prints nothing: it appends every failing test to
- * `.harness/test-reds.jsonl` in the main checkout, one JSON line each. It reads the runner's own events, so a run
+ * `.axiom/test-reds.jsonl` in the main checkout, one JSON line each. It reads the runner's own events, so a run
  * piped through tail or grep is still counted. A red caught during work is a mistake the suite stopped before it
  * reached CI; `testEdited` marks a red on a test file with uncommitted edits, which is a test being written or a
  * red-first proof, not a catch. Silent in CI. Fail-open.
  *
  * It also records the fix. The first later run in the same worktree where that test file passes appends a
  * `{fixed: true}` line with the files that changed since the red (`changed`) and `kind`: `app` when any of them is
- * not under `test/`, `test` when only tests changed. Open reds wait in `.harness/open-reds.json`.
+ * not under `test/`, `test` when only tests changed. Open reds wait in `.axiom/open-reds.json`.
  * A run counts only when it goes through this reporter: `npm test -- test/x.test.js` for one file, since a bare
  * `node --test` loads no reporter.
  *
- * Copied into the project by the harness `setup` skill. package.json:
+ * Copied into the project by the axiom `setup` skill. package.json:
  *   "test": "node --test --test-reporter=spec --test-reporter-destination=stdout
  *            --test-reporter=./tools/test-reds-reporter.js --test-reporter-destination=stderr"
  */
@@ -44,7 +44,7 @@ function numstat(cwd, base) {
 
 function untracked(cwd) {
   return git(cwd, ['status', '--porcelain']).split('\n').filter((l) => l.startsWith('??')).map((l) => l.slice(3).trim())
-    .filter((f) => !f.startsWith('.harness/'));
+    .filter((f) => !f.startsWith('.axiom/'));
 }
 
 function readJson(file, fallback) {
@@ -55,7 +55,7 @@ function record(reds, passed) {
   if (process.env.CI) return;
   const cwd = process.cwd();
   const root = mainCheckout(cwd);
-  const dir = path.join(root, '.harness');
+  const dir = path.join(root, '.axiom');
   const statePath = path.join(dir, 'open-reds.json');
   const open = readJson(statePath, {});
   const worktree = path.relative(root, cwd) || '.';

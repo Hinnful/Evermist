@@ -49,7 +49,7 @@ for (const record of git(['log', '--pretty=format:%ad' + UNIT + '%s' + UNIT + '%
 // from the pending notes. CI skips this: there the commit exists, and a missing one is a fault.
 if (!process.env.CI && !entries.some(e => e.version === version)) {
   // The pending notes sit in this checkout's run folders.
-  const runsDir = path.join(require('../.claude/commit/shipRules').sessionCheckout(ROOT) || ROOT, '.harness', 'runs');
+  const runsDir = path.join(require('../.claude/commit/shipRules').sessionCheckout(ROOT) || ROOT, '.axiom', 'runs');
   const runs = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).map(r => path.join(runsDir, r, 'notes.txt')) : [];
   const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').replace(/\r/g, '').trim().split('\n') : [];
   const lines = runs.map(read)

@@ -40,7 +40,7 @@ const NOTE =
   'Max bytes for CLAUDE.md. Auto-ratchets DOWN as the file shrinks. Raise only ' +
   'for a genuinely new RULE that cannot be stated in the space freed by ' +
   'tightening an existing one - explanation belongs in docs/ARCHITECTURE.md, ' +
-  'reasoning in docs/DECISIONS.md.';
+  'reasoning in the brain (remember).';
 
 function readStdin() {
   try {
@@ -100,7 +100,7 @@ function main() {
         'CLAUDE.md is rules only, and it is in every session\'s context, so every byte ' +
         'is charged to every task. Move what you just added:\n' +
         '  - explanation of how something works -> docs/ARCHITECTURE.md\n' +
-        '  - why a thing is shaped this way, what was tried, what was rejected -> docs/DECISIONS.md\n' +
+        '  - why a thing is shaped this way, what was tried, what was rejected -> the brain (remember)\n' +
         '  - dated fix logs and debugging narrative -> nowhere (the commit message has it)\n' +
         '  - a rule that binds to named files -> a skill in .claude/skills/\n' +
         'GROWTH IS ALLOWED, and a system that genuinely gained a rule is the case it is ' +
@@ -128,7 +128,7 @@ function main() {
         'justifying a rule with its history, and that is the exact failure this file is ' +
         'famous for. The size ratchet cannot see it: narrative passes silently as long as ' +
         'some other section shrank by more.\n' +
-        'Keep the rule and at most one clause of why. The story goes to docs/DECISIONS.md, ' +
+        'Keep the rule and at most one clause of why. The story goes to the brain (remember), ' +
         'and dated fix logs go nowhere - the commit message already has them.\n'
     );
   }

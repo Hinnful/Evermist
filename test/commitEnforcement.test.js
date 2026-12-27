@@ -8,16 +8,7 @@ const assert = require('node:assert/strict');
 const rules = require('../.claude/commit/shipRules.js');
 const { notesFaults, namesFromCampaign } = require('../.claude/commit/check-notes.js');
 
-describe('ship.js backlog and disclosure checks', () => {
-  it('refuses a new release without the backlog, and passes with it or the flag', () => {
-    const a = { branch: 'release/4.15.0', paths: ['package.json'], noBacklog: false, amend: false };
-    assert.match(rules.backlogCheck(a), /BACKLOG/);
-    assert.equal(rules.backlogCheck({ ...a, paths: ['package.json', 'docs/BACKLOG.md'] }), null);
-    assert.equal(rules.backlogCheck({ ...a, noBacklog: true }), null);
-    assert.equal(rules.backlogCheck({ ...a, branch: 'change/docs' }), null);
-    assert.equal(rules.backlogCheck({ ...a, amend: true }), null);
-  });
-
+describe('ship.js disclosure check', () => {
   it('refuses an amend that edits a test or scenario unless disclosure.txt names it', () => {
     const a = { amend: true, paths: ['tools/rig/scenarios/acceptance/fog.js', 'test/fog.test.js', 'tools/rig/run.js'], disclosure: '' };
     assert.match(rules.disclosureCheck(a), /fog\.js, test\/fog\.test\.js without/);
@@ -67,8 +58,8 @@ describe('ship.js Electron update', () => {
     assert.equal(rules.updatesElectron({ branch: 'change/docs', committed: false }), false);
   });
   it('stages the lock only when it changed, and never twice', () => {
-    const paths = ['package.json', 'docs/BACKLOG.md'];
-    assert.deepEqual(rules.withLock(paths, true), ['package.json', 'docs/BACKLOG.md', 'package-lock.json']);
+    const paths = ['package.json', 'docs/ARCHITECTURE.md'];
+    assert.deepEqual(rules.withLock(paths, true), ['package.json', 'docs/ARCHITECTURE.md', 'package-lock.json']);
     assert.deepEqual(rules.withLock(paths, false), paths);
     assert.deepEqual(rules.withLock(['package-lock.json'], true), ['package-lock.json']);
   });
@@ -162,8 +153,8 @@ describe('ship.js Mac installer report', () => {
 
 describe('ship.js pull request', () => {
   it('hands the session a pull request command that survives quotes in the Summary', () => {
-    assert.equal(rules.prCreateCommand('change/x', "The DM's map", '.harness\\runs\\a\\pr-body.md'),
-      "gh pr create --base main --head 'change/x' --title 'The DM'\\''s map' --body-file '.harness/runs/a/pr-body.md'");
+    assert.equal(rules.prCreateCommand('change/x', "The DM's map", '.axiom\\runs\\a\\pr-body.md'),
+      "gh pr create --base main --head 'change/x' --title 'The DM'\\''s map' --body-file '.axiom/runs/a/pr-body.md'");
   });
 
   it('keeps a pull request only when this session pushed its branch, so the monitor can be armed', () => {
@@ -236,7 +227,7 @@ describe('the local gate stamp', () => {
     assert.equal(isApp('index.html'), true);
     assert.equal(isApp('src/ui/changelogData.js'), false);
     assert.equal(isApp('tools/rig/run.js'), false);
-    assert.equal(isApp('docs/BACKLOG.md'), false);
+    assert.equal(isApp('docs/ARCHITECTURE.md'), false);
     assert.equal(isApp('tools/catalog.html'), false);
   });
   it('counts the main process, so a Drive sync change needs a clean local gate', () => {

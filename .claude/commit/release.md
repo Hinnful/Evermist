@@ -1,6 +1,6 @@
 # Evermist's release path
 
-The `release.guide` of `.claude/harness.json`: the harness plugin's `/release` reads each section at its step, and
+The `release.guide` of `.claude/axiom.json`: the axiom plugin's `/release` reads each section at its step, and
 a section here wins where it differs. **`/release` pushes the change; a version bump makes that push a release**:
 `.github/workflows/release.yml` fires on a push to `release/**` or `change/**`. When `package.json` holds a version
 with no tag, it runs the unit tests, lint and the size guards, and on Windows, Linux and Mac one machine each builds
@@ -38,8 +38,8 @@ map, road and fight names in it. CI runs the same checker on the commit before a
 - **A shipping commit is a release, and its message is the public release note.** `ship.js` (`release.ship`) picks
   `release/<version>` for an untagged version and `change/<slug>` otherwise.
 - **Pass `--accept <spec>` for every item the change ships**; a `release/**` push needs at least one. Pass
-  `--slug <name>` for a `change/**` push, and `--no-backlog` when a change that bumps nothing leaves the backlog
-  untouched (the plugin asks for `docs/BACKLOG.md` on every push).
+  `--slug <name>` for a `change/**` push, and `--task "<title>"` for every task it closes: the plugin checks that the
+  task is open in the brain and closes it after the push.
 - **While another release or change is in CI, `ship.js` stops with `WAIT`** and prints a wait loop: run it with the
   Monitor tool, then run `/release`'s tail again. A release that waits only for its Mac does not hold this one:
   `ship.js` starts "Finish a release without Mac" for it first. It then moves this work onto the new main, replays the bump on

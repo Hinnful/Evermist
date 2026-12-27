@@ -12,4 +12,4 @@ The sites that list Evermist, what each carries, and what a release asks of them
 - **A notable feature updates the descriptions.** Each listing's text follows the README's
   opening; when the README's first paragraphs change, the listings change with it.
 - **New screenshots come from the README's animations**, one still frame each, PNG.
-- Why each listing has its shape is in [decisions/discoverability.md](../decisions/discoverability.md).
+- Why each listing has its shape is in `axiom:evermist/discoverability`.
