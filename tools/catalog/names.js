@@ -163,7 +163,7 @@ const CAT_SECTIONS = [
   ['menus', 'Меню и всплывающее', 'То, что открывается поверх: меню, панель рядом с кнопкой, сообщение внизу.',
     ['Menu', 'Menu row', 'Menu divider', 'Popover', 'Toast']],
   ['windows', 'Окна и панели', 'Из чего собраны окна, панели дока и их разделы.',
-    ['Window header', 'Window title', 'Window footer', 'Window body', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row',
+    ['Free window', 'Window header', 'Window title', 'Window footer', 'Window body', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row',
       'Switch row label', 'Dock section', 'Bar', 'Split', 'Message', 'Empty state', 'Rail square', 'Add']],
   ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.',
     ['Thing', 'Pill', 'Thing control', 'Status word', 'Key', 'Picture tile', 'Over a picture', 'Rename in place']],
@@ -285,6 +285,7 @@ const CAT_OUTSIDE = {
 
 // Every molecule of the Molecules section, with the marks its creation sites carry.
 const CAT_MOLECULES = {
+  'Free window': { ru: 'Свободное окно', use: 'Заметки, Бестиарий, Заклинания и таблица боя: стоят над картой, их двигают за шапку', marks: ['.cb-panel'], builders: ['NotesWindow', 'CatalogueWindow'] },
   'Window header': { ru: 'Шапка окна', use: 'заголовок, кнопки-иконки, закрыть последним', marks: ['.ui-whead'] },
   'Window footer': { ru: 'Подвал окна', use: 'вторичные кнопки, основная справа, одна', marks: ['.ui-wfoot'], builders: ['uiFootHtml', 'uiFoot'] },
   'Menu': { ru: 'Меню', use: 'одна обёртка каждого меню: строки 28, галочки, клавиши, опасная последней', marks: ['.ui-menu'] },

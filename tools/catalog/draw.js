@@ -258,6 +258,8 @@ const _cdGlyph = '<span class="ui-pill cb-pill"><span class="ui-thing pn"><span 
 const _cdPfPill = '<span class="ui-pill wrap cb-pill"><span class="ui-thing pn"><span>Палица</span></span><span class="ui-thing lift ph pf"><span>+12</span>' + _cdI('slash', 12) +
   '<span class="lo">7</span>' + _cdI('slash', 12) + '<span class="lo">2</span></span><span class="ui-thing dmg weapon" style="--c:#e3dfd7"><span>2к10+7</span></span><span class="ui-thing warn pg"><span>Сбивание</span></span></span>';
 const CAT_DRAW_MOLECULES = {
+  'Free window': () => _cdSurf('<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'back' }) + _cdB({ kind: 'icon', icon: 'next' }) + '<div class="nw-crumbs"><span class="nw-crumb">Заметки</span><span class="nw-sep">' + _cdI('chev', 12) +
+    '</span><span class="nw-crumb last">Таверна</span></div>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div><div class="ui-wbody blocks"><span class="ui-stitle">Таверна</span><span class="cx-say">Хозяин знает, где погреб.</span></div>', 'win'),
   'Window header': () => _cdSurf('<div class="ui-whead"><span class="ui-wtitle">Текст модуля<span class="sm-wcount">24</span></span><span class="cx-sp"></span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>' +
     '<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'collapse' }) + _cdB({ kind: 'icon', icon: 'next' }) +
     '<div class="nw-crumbs"><span class="nw-crumb">Кампания</span><span class="nw-sep">' + _cdI('chev', 12) + '</span><span class="nw-crumb last">Баровия</span></div>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>', 'win'),

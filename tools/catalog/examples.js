@@ -124,6 +124,7 @@ const CAT_EXAMPLES = {
   'Popover': () => '<div class="cx-pair">' + _xScene(_xGrid) + '<div class="dk-pop cx-pop"><div class="ui-pop"><div class="cp-adv-head"><span class="cp-adv-title">Цвет сетки</span>' +
     _xB({ kind: 'icon', icon: 'x' }) + '</div><div class="cp-adv-body">' + _xSwatches + _xB({ label: 'Сбросить' }) + '</div></div></div></div>',
   'Toast': () => _xToasts('<div class="ui-toast sm-toast solo">' + _xI('info', 16) + '<span class="m">Нечего отменять</span></div>'),
+  'Free window': () => _xNotes,
   'Window header': () => _xStage(_xNotes, _xWin('w-s', _xHead('Текст модуля', '24'), '')),
   'Window title': () => _xStage(_xWin('w-s', _xHead('Корзина'), ''), _xAsk('Удалить бой «Засада в лесу у старой мельницы»?', 'Бой уйдёт в корзину.', { kind: 'danger', solid: true, label: 'Удалить' })),
   'Window footer': () => _xAsk('Показать «Склеп» на телевизоре?', 'Игроки увидят открытые комнаты.', { kind: 'primary', label: 'Показать на ТВ' }),

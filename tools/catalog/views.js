@@ -112,6 +112,26 @@ function catSectionView(sec) {
   return '<div class="pg-hd"><span class="ui-wtitle">' + title + '</span><span class="ui-note">' + note + '</span></div><div class="tls">' + keys.map((k) => catTileHtml(CAT.byKey[k])).join('') + '</div>';
 }
 
+// ── How it behaves ──
+// The live example (stage.html, a page of its own in a frame, so its keys and edges are not the catalog's) with its
+// rules beside it (behaviour.js). The stage tells which rule it saw happen, and that rule takes its tick.
+function catBehaviourHtml(it) {
+  const { id, rules } = CAT_BEHAVIOUR[it.key];
+  return '<div class="bh"><div class="bh-hd"><span class="ui-stitle">Как ведёт себя</span><span class="k bh-n">' + _vTried(0, rules.length) + '</span></div><div class="bh-cols"><div class="bh-stage"><iframe src="catalog/stage.html#' + id +
+    '" title="Живой пример"></iframe></div><div class="bh-side">' + rules.map((r) => '<div class="rl" data-rule="' + id + '.' + r.id + '"><span class="mk">' + uiIcon('check', 14) + '</span><span class="do">' + _ve(r.do) +
+    '</span><span class="so">' + _ve(r.see) + '</span></div>').join('') + '</div></div></div>';
+}
+const _vTried = (n, of) => 'Попробовано ' + n + ' из ' + of;
+function catRuleSeen(e) {
+  const frame = [...document.querySelectorAll('.bh-stage > iframe')].find((f) => f.contentWindow === e.source), bh = frame && frame.closest('.bh');
+  const row = bh && e.data && bh.querySelector('[data-rule="' + CSS.escape(e.data.stage + '.' + e.data.rule) + '"]');
+  if (!row) return;
+  row.classList.add('done', 'now');
+  clearTimeout(row._now);
+  row._now = setTimeout(() => row.classList.remove('now'), 1200);
+  bh.querySelector('.bh-n').textContent = _vTried(bh.querySelectorAll('.rl.done').length, bh.querySelectorAll('.rl').length);
+}
+
 // ── One item's page ──
 function catItemView(it, all) {
   const sec = CAT_SECTIONS.find((s) => s[0] === it.sec), id = 'i-' + catSlug(it.key);
@@ -131,7 +151,9 @@ function catItemView(it, all) {
   }
   return '<div class="el" data-item="' + _ve(it.key) + '"><div class="crumb">' + uiButtonHtml({ kind: 'link', label: sec[1], attrs: { 'data-go': '#s-' + sec[0] } }) +
     '<span class="crumb-sep">' + uiIcon('next', 12) + '</span><span class="k">' + _ve(it.ru) + '</span></div>' +
-    '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + CAT_EXAMPLES[it.key]() + '</div>' +
+    // The still example gives its place to a live one, and stays with every view stacked, where board-check measures it.
+    (CAT_BEHAVIOUR[it.key] ? catBehaviourHtml(it) : '') +
+    (CAT_BEHAVIOUR[it.key] && !all ? '' : '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + CAT_EXAMPLES[it.key]() + '</div>') +
     '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + catCountHtml(it.places, id) + '</div><div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places) : '') + '</div>' +
     '<div class="el-use">' + _ve(it.use[0].toUpperCase() + it.use.slice(1)) + '.</div>' + body + catNoteFormHtml(it) + '</div>';
 }

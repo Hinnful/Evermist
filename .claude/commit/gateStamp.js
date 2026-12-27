@@ -2,12 +2,13 @@
 
 // The local gate, stamped with the app's files it ran on. `/release` runs it as `release.gate`; it runs the same
 // checks the release gate runs in CI, here on the working files: `npm test`, lint, the size guards, the components
-// catalog (tools/catalog.html) through board-check, and the rig's blocker set at low priority. A clean run writes the stamp, and ship.js
+// catalog (tools/catalog.html) through board-check, its live examples' rules through behaviour-check, and the rig's blocker
+// set at low priority. A clean run writes the stamp, and ship.js
 // refuses a release whose app files changed since. CI adds the packaged app and the other platforms.
 //
 //   node .claude/commit/gateStamp.js [--full]
 //
-// The catalog and the blocker set run only when the change touches what they check: the app, the rig,
+// The catalog, its rules and the blocker set run only when the change touches what they check: the app, the rig,
 // or the catalog itself. A change to tests, docs or other tools runs unit tests, lint and size guards
 // alone. `--full` runs all of them anyway.
 //
@@ -67,7 +68,8 @@ function changedPaths(root) {
   return [...new Set([...run('diff', '--name-only', base), ...run('ls-files', '--others', '--exclude-standard')])];
 }
 
-const checkedByBoardOrRig = (p) => isApp(p) || p.startsWith('tools/rig/') || p === 'tools/catalog.html' || p.startsWith('tools/catalog/') || p === 'tools/board-check.js';
+const checkedByBoardOrRig = (p) => isApp(p) || p.startsWith('tools/rig/') || p === 'tools/catalog.html' || p.startsWith('tools/catalog/') ||
+  ['tools/board-check.js', 'tools/behaviour-check.js', 'tools/headless.js'].includes(p);
 
 function main() {
   const root = path.join(__dirname, '..', '..');
@@ -81,10 +83,11 @@ function main() {
     ['size guards', ...node('tools/check-guards.js')],
     ...(full ? [
       ['catalog', ...node('tools/board-check.js', path.join(root, 'tools', 'catalog.html') + '?all')],
+      ['behaviour', ...node('tools/behaviour-check.js')],
       ['blockers', npm, ['run', 'rig', '--', 'blockers', '--low-priority']],
     ] : []),
   ];
-  if (!full) console.log('gate: the change touches no app, rig or catalog file; catalog and blockers skipped');
+  if (!full) console.log('gate: the change touches no app, rig or catalog file; catalog, behaviour and blockers skipped');
   const times = [];
   try {
     for (const [name, cmd, args] of steps) {

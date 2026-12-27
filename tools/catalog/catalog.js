@@ -189,6 +189,7 @@ function catReviewView() {
 function catWire() {
   const field = document.getElementById('cat-find'), main = document.getElementById('cat-main');
   addEventListener('hashchange', () => { if (!CAT_CHECK) catRoute(); });
+  addEventListener('message', catRuleSeen);
   field.addEventListener('input', () => {
     const q = field.value.trim().toLowerCase();
     if (!q) { catRoute(); return; }

@@ -96,7 +96,7 @@ The room card's module renders into the Notes window's room level; there is no f
 ## The Notes window (`notesWindow.js`, `notesTree.js`, `notesPanel.js`, `notesWindow.css`)
 
 - **A free window, never a dock pane.** Notes on the rail (right after Campaign) opens and shuts it and wears the dot
-  while it is open; Esc shuts it. The DM moves it by its header and resizes it by its corner; its place, size, tree
+  while it is open. The DM moves it by its header and resizes it by its corner; its place, size, tree
   width and hidden tree persist under `evermist.notesWin`, a viewing setting. It opens with no map open, on the
   Campaign map and at launch, and works on an empty library.
 - **The header holds hide-tree, back, forward and the breadcrumbs** (the tree's path to what is shown, a crumb
@@ -375,11 +375,9 @@ Notes, the Bestiary, the Spell Book and the fight table are free windows. The fi
 (`freeWindow.js`): a header with a list toggle, back/forward, crumbs and close, moved by the header, resized by its
 corner, kept 8px inside the app during a drag too, each with its place and size under its own key.
 Every free window stops left of the rail (`dockFreeRight`), never over it.
-**One front rule for all four**: the one last opened, asked to show something or pressed is on top. The open function
-raises it (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
-and grid calibration gives the windows back in the order they stood in. A window's rail button brings it up while another
-one covers part of it, and shuts it in full view (`fwWanted`). Alt+Left and Alt+Right are Back and Forward from
-anywhere in a window with history, its text included; on a Mac they stay a word's step in text. The Bestiary switches by its own width (`catalogue.js`:
+Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-system.md`, "Behaviour". The open function
+raises a window (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
+and grid calibration gives the windows back in the order they stood in. The Bestiary switches by its own width (`catalogue.js`:
 wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bestiaryCopy.js`). Backup Export and Import are in Settings' Campaign section.
 
 - **Every window is built from the parts in `sceneManager.css`**: `.sm-win` with `.w-s`
@@ -399,11 +397,10 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
 
 ## Menus
 
-- **Every menu, list and pop-out closes in `menu.js`, never by a listener of its own.** An outside press or Esc closes
-  only the topmost; the wheel outside closes a menu and never a pop-out that holds content (`wheel: false`). A press on
-  the map or the Campaign that closes a menu does nothing else there, and no key reaches them while one is open.
+- **Every menu, list and pop-out closes in `menu.js`, never by a listener of its own.** What closes one and what it keeps
+  from the map: `design-system.md`, "Behaviour".
 - **An action menu is rows given to `uiMenuOpen`.** The button that opens it is its `owner`, a function, so a second
-  press shuts it even after a redraw.
+  press finds it even after a redraw.
 
 ## Destructive actions
 

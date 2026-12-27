@@ -3,12 +3,15 @@ paths:
   - "src/**"
   - "index.html"
   - "stage.html"
+  - "tools/catalog/**"
+  - "tools/behaviour-check.js"
 ---
 
 # The design system
 
 Loaded when you work on the interface. It holds every look rule: shape, fill, colour, line, tokens, sizes,
-contrast, which selector is which atom. Layout and behaviour per screen stay in the `dm-ui` skill.
+contrast, which selector is which atom, and how a shared part answers a press and a key ("Behaviour"). Layout and what
+is one screen's own stay in the `dm-ui` skill.
 `test/designSystem.test.js` reads the tables below whose first column is Radius, Height, Style, Gap, Atom,
 Outside, Text, Motion, Curve, Loop, Exempt, Icon size or Icon exempt, so each list lives here once. `test/designSystem.allow.json` holds what the CSS may still
 break, counted per file (and per atom for an owned property outside `components.css`), with the `<button>`s still made
@@ -419,6 +422,8 @@ control with no plate at rest at a frame's edge (a tertiary, accent, link or ico
 first row) lines up by its ink: the frame keeps its one padding and the control overhangs into it by a negative margin
 from its own padding token, written once per component in `components.css` (the callout's action, the menu's check).
 
+- **Free window** (`FreeWindow`, `freeWindow.js`): the window header over its page, standing over the map: Notes, the Bestiary
+  and the Spell Book; the fight table keeps the same front rule on a window of its own.
 - **Window header** (`.ui-whead`, its title `.ui-wtitle`): the title, tertiary icon buttons, close last.
 - **Window footer** (`.ui-wfoot`, `uiFoot` where a script builds one): secondary, then the primary or destructive one; the
   main one always on the right, and one only.
@@ -542,6 +547,58 @@ The rules:
 | Chevrons | `.car` `.sm-chev` `.nw-tw` | a fold's chevron turns |
 | Column frame | `.pane-col::after` | the toolbar's column highlight |
 
+## Behaviour
+
+How a shared part answers a press, a key and the wheel, the same on every screen. Each rule carries its id. The catalog's
+pages of the menu, the free window, the rail square and the list row show theirs live (`tools/catalog/behaviour.js`), and
+`node tools/behaviour-check.js` performs them there; the `esc` and `keys` rules are held in the app.
+
+Menus and lists (`uiMenuOpen`, `uiSurfaceOpen` in `menu.js`). A pop-out that holds content the DM scrolls (`wheel: false`) closes the
+same on Esc, a press outside and its button; the wheel leaves it open, the press also does what it lands on, and other keys
+still reach the map:
+
+- `menu.out`: a press outside closes only the menu. On the map or the Campaign it does nothing else, and the pick stays.
+- `menu.esc`: Esc closes only the menu on top.
+- `menu.wheel`: the wheel outside closes the menu, and the same turn scrolls what is under it.
+- `menu.again`: a second press on the button that opened it closes it, and it does not open again.
+- `menu.keys`: no key reaches the map or the Campaign while a menu is open, and the menu stays.
+- `menu.pick`: a press on a row closes the menu and does what the row says.
+
+Free windows (`FreeWindow` in `freeWindow.js`):
+
+- `window.front`: the window last opened, asked to show something or pressed is in front.
+- `window.edge`: a window stops 8 from every edge of the app and from the rail, during the drag too.
+- `window.back`: Alt+Left opens the page looked at before, whatever in the window has the keys, its text included. A press on
+  a blank part of Notes leaves the keys with the map.
+- `window.forward`: Alt+Right returns to the page Back left. On a Mac both stay a word's step in text.
+- `window.raise`, `window.shut`, `window.open`: its rail button, below.
+
+A free window's rail button (`fwWanted`):
+
+- `rail.raise`: it brings the window up while another one covers part of it.
+- `rail.shut`: it shuts the window when the window is in full view.
+- `rail.open`: it opens a shut window where the window stood, over the others.
+
+Keys. The shell has no Esc of its own: Notes and the catalogue window (`catalogue.js`) each keep theirs, so a new free window needs
+its Esc decided here first:
+
+- `esc.notes`: Esc leaves the field being typed in, then shuts Notes.
+- `esc.bestiary`, `esc.spells`: Esc steps back one thing a press (the import, the picks, editing, the page), then shuts the
+  window.
+- `esc.fight`: Esc drops the picked row and leaves the fight table open, the one exception
+  (`axiom:evermist/controls`).
+- `keys.backspace`: Delete or Backspace off the text deletes nothing while a page is being edited.
+
+Rename in place (`libEditName` in `libraryList.js`):
+
+- `row.enter`: Enter keeps the new name.
+- `row.elsewhere`: a press elsewhere keeps it too.
+- `row.esc`: Esc puts the old name back, and nothing else closes or loses its pick.
+- `row.delete`: Delete and Backspace edit only the text.
+
+**Nothing in `src/` closes a surface on its own.** A new Esc handler, or a press listener on the document or the window that
+closes something, is one of the shared parts above or a decision for this file.
+
 ## Held by
 
 Every rule here is held by a check, never by care. Each cell names a file and a phrase in it; the test fails a row
@@ -575,6 +632,12 @@ may only shrink (`heldBy` in `test/designSystem.allow.json`). An accepted gap na
 | Every icon from icons.js, each thing drawn once, round lines | `test/designSystem.test.js` "draws every icon from icons.js" `test/designSystem.test.js` "draws each thing once" `tools/rig/look.js` "icon outside the set" |
 | Icon sizes from the Icon size table, one line width | `test/designSystem.test.js` "sizes every icon from the Icon size table" `tools/rig/look.js` "icon off its size" |
 | Contrast of text on a screen's real ground | `tools/rig/look.js` "text on its ground" |
+| How a menu closes and keeps the keys | `tools/behaviour-check.js` "'menu.out'" `tools/behaviour-check.js` "'menu.esc'" `tools/behaviour-check.js` "'menu.wheel'" `tools/behaviour-check.js` "'menu.again'" `tools/behaviour-check.js` "'menu.keys'" `tools/behaviour-check.js` "'menu.pick'" |
+| A free window's front, edges and history | `tools/behaviour-check.js` "'window.front'" `tools/behaviour-check.js` "'window.edge'" `tools/behaviour-check.js` "'window.back'" `tools/behaviour-check.js` "'window.forward'" |
+| A free window's rail button | `tools/behaviour-check.js` "'window.raise'" `tools/behaviour-check.js` "'window.shut'" `tools/behaviour-check.js` "'window.open'" `tools/behaviour-check.js` "'rail.raise'" `tools/behaviour-check.js` "'rail.shut'" `tools/behaviour-check.js` "'rail.open'" |
+| Esc in each window, Backspace beside an edited page | `tools/rig/scenarios/blockers/prep.js` "esc.notes" `tools/rig/scenarios/blockers/prep.js` "esc.bestiary" `tools/rig/scenarios/blockers/prep.js` "esc.spells" `tools/rig/scenarios/blockers/prep.js` "esc.fight" `tools/rig/scenarios/blockers/prep.js` "keys.backspace" |
+| Rename in place | `tools/behaviour-check.js` "'row.enter'" `tools/behaviour-check.js` "'row.elsewhere'" `tools/behaviour-check.js` "'row.esc'" `tools/behaviour-check.js` "'row.delete'" |
+| Every closing in the shared modules, every rule with its check | `test/designSystem.test.js` "function closingScan" `test/catalog.test.js` "performs every rule of the Behaviour section" |
 | Menus, footers, disabled tooltips and pills built only by their builders | `test/designSystem.test.js` "builds menus, footers, things and pills only by their builders" `tools/rig/look.js` "disabled with no why" `tools/rig/look.js` "destructive row not last" `tools/rig/look.js` "footer main button" |
 
 ## Building a screen
@@ -584,3 +647,8 @@ may only shrink (`heldBy` in `test/designSystem.allow.json`). An accepted gap na
 3. For an action, pick a tier; one primary per area of the screen.
 4. Take states from the state table and values only from the tokens.
 5. A repeated set of atoms is a molecule; take it whole.
+6. What opens, closes, moves or is renamed takes the shared part of "Behaviour": `uiMenuOpen` for a menu, `uiSurfaceOpen` for a
+   pop-out, `FreeWindow` for a window, `libEditName` for a name. Never write its Esc, outside press, drag or front order again.
+7. A new or changed rule of behaviour lands in one change: its line under "Behaviour", its row in "Held by", its entry in
+   `tools/catalog/behaviour.js` with what the stage tells (`tools/catalog/stage.js`), and its steps in
+   `tools/behaviour-check.js`, seen red once on a broken copy. A rule only the app can show is a check in the `prep` blocker.

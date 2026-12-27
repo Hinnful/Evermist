@@ -738,6 +738,45 @@ function headingStepFaults(css, type = LISTS.atoms.find((a) => a.sel === '.ui-ro
   return faults;
 }
 
+// A closing written by hand: an Esc handler, and a press listener on the document, the window or the body whose handler,
+// inline or named in the same file, closes something. menu.js and freeWindow.js are where closings live.
+const CLOSINGS = new Set(['src/ui/menu.js', 'src/ui/freeWindow.js']);
+const PRESS = /(?:\b(?:document|window|globalThis|document\.body|document\.documentElement)\.|(?<![\w$.)\]]))addEventListener\(\s*['"`](?:mousedown|pointerdown|touchstart|click|contextmenu)['"`]\s*,\s*/g;
+const SHUTS = /\b\w*(?:close(?!st\b)|hide|shut|dismiss)\w*\s*\(|\.hidden\s*=\s*true|\.remove\(\)|\.display\s*=\s*['"]none/i;
+// The text of `text` from `at` to where the brackets it opens are closed again, or to `stop` outside them.
+function balanced(text, at, stop) {
+  let depth = 0;
+  for (let i = at; i < text.length; i++) {
+    if ('([{'.includes(text[i])) depth++;
+    else if (')]}'.includes(text[i])) { if (!depth) return text.slice(at, i); depth--; if (!depth && text[i] === '}' && !stop) return text.slice(at, i + 1); }
+    else if (stop && !depth && text[i] === stop) return text.slice(at, i);
+  }
+  return text.slice(at);
+}
+function closingScan(files) {
+  const found = {}, where = {};
+  for (const [rel, raw] of files) {
+    if (CLOSINGS.has(rel)) continue;
+    // Comments blanked, their lines kept.
+    const text = raw.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`\\])\/\/.*$/gm, (m, before) => (before || '') + m.slice((before || '').length).replace(/[^\n]/g, ' '));
+    const hit = (at, what) => {
+      found[rel] = (found[rel] || 0) + 1;
+      (where['closings ' + rel] = where['closings ' + rel] || []).push(text.slice(0, at).split('\n').length + ': ' + what);
+    };
+    for (const m of text.matchAll(/(?<=['"`(|^])Escape(?=['"`)|$])|\b(?:keyCode|which)\s*===?\s*27\b/g)) hit(m.index, 'an Esc handler');
+    for (const m of text.matchAll(PRESS)) {
+      let handler = balanced(text, m.index + m[0].length, ',');
+      const name = /^[\w$]+$/.test(handler.trim()) && handler.trim();
+      if (name) {
+        const def = new RegExp('(?:function\\s+' + name.replace(/\$/g, '\\$&') + '\\s*\\(|\\b' + name.replace(/\$/g, '\\$&') + '\\s*=\\s*)').exec(text);
+        handler = def ? balanced(text, text.indexOf('{', def.index)) : '';
+      }
+      if (SHUTS.test(handler)) hit(m.index, 'a press listener that closes: ' + handler.replace(/\s+/g, ' ').slice(0, 60));
+    }
+  }
+  return { found, where };
+}
+
 // Counts held against the frozen allowance: no growth, no slack, no stale entry.
 function ratchet(rule, found, where, allowed = ALLOW[rule] || {}) {
   const faults = [];
@@ -980,6 +1019,13 @@ describe('design system: components', () => {
       'with uiDisable or a builder\'s disabled: why (src/ui/components.js)');
   });
 
+  it('closes menus and windows only in the shared modules', () => {
+    const { found, where } = closingScan(appFiles().filter(([rel]) => rel.startsWith('src/')));
+    assert.deepEqual(ratchet('closings', found, where), [], 'a menu or a list closes through uiMenuOpen, a pop-out through ' +
+      'uiSurfaceOpen (src/ui/menu.js), a free window is a FreeWindow (src/ui/freeWindow.js): none has an Esc handler or a press ' +
+      'listener of its own; a new window\'s Esc is decided in design-system.md, "Behaviour", first. Today\'s are closings in test/designSystem.allow.json, and only shrink');
+  });
+
   it('names in the Hooks column only classes and ids the app still uses', () => {
     const app = appFiles().map(([, text]) => text).join('\n');
     const gone = HOOKS.filter((h) => !parts(h.split(/\s*[\s>]\s*/).pop()).every((p) => !/^[.#]/.test(p) ||
@@ -1056,6 +1102,19 @@ describe('design system: the component scans bite', () => {
       ['b.js', '"<div class=\'ui-wfoot\'>" `<span class="ui-pill wrap">` "ui-thing-ctl" e.closest(".ui-pill")']]);
     assert.deepEqual(found, { 'a.js': 3, 'b.js': 2 });
   });
+  it('sees an Esc handler and a press on the page that closes something, not another key, a drag\'s end or a press that shuts nothing', () => {
+    const count = (text, rel = 'src/a.js') => closingScan([[rel, text]]).found[rel] || 0;
+    assert.equal(count("window.addEventListener('keydown', e => { if (e.key === 'Escape') hideMine(); });"), 1);
+    assert.equal(count("if (/^(Escape|Enter)$/.test(e.code)) shutMine();"), 1);
+    assert.equal(count("if (e.keyCode === 27) done();"), 1);
+    assert.equal(count("document.addEventListener('mousedown', e => { if (!pop.contains(e.target)) closePop(); }, true);"), 1);
+    assert.equal(count("window.addEventListener('pointerdown', _away, true);\nfunction _away(e) {\n  if (out(e)) { pop.hidden = true; }\n}"), 1);
+    assert.equal(count("const _away = e => { pop.remove(); };\naddEventListener('click', _away);"), 1);
+    assert.equal(count("// if (e.key === 'Escape') hide();\nif (e.key === 'Enter') hide();\nconst s = 'Escape the crypt';"), 0);
+    assert.equal(count("window.addEventListener('mouseup', () => { dragging = false; });\npop.addEventListener('mousedown', () => hidePop());\nclosePop();"), 0);
+    assert.equal(count("if (e.key === 'Escape') uiSurfaceClose(el);", 'src/ui/menu.js'), 0);
+  });
+
   it('sees a nudge of 0.5 to 4px, not a centring translate, a real offset, a keyframe or a convention\'s insides', () => {
     assert.deepEqual(nudgeScan(dir).found, { 'x.css': 4 });
   });

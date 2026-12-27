@@ -12,6 +12,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const N = require('../tools/catalog/names.js');
 const { catalogUsage, _cuWinners } = require('../tools/catalog/usage.js');
+const { CAT_BEHAVIOUR } = require('../tools/catalog/behaviour.js');
+const { PERFORM } = require('../tools/behaviour-check.js');
 const RULES = read('.claude/rules/design-system.md');
 const BASE = read('src/css/base.css');
 const ROOT_BLOCK = (BASE.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1];
@@ -110,7 +112,7 @@ describe('the catalog: everything in it, by its Russian name', () => {
       ...Object.values(N.CAT_ATOMS).flatMap((a) => [a.ru, a.use, ...Object.values(a.variants)]), ...Object.values(N.CAT_OUTSIDE).flatMap((o) => [o.ru, o.use]),
       ...N.CAT_SECTIONS.flatMap(([, t, note]) => [t, note]),
       ...Object.values(N.CAT_MOLECULES).flatMap((m) => [m.ru, m.use]), ...Object.values(N.CAT_MOTION).flat(), ...N.CAT_OPACITY, ...Object.values(N.CAT_LOOPS),
-      ...N.CAT_GROUPS.flatMap(([, t, g]) => [t, ...g.map(([, n]) => n)]),
+      ...N.CAT_GROUPS.flatMap(([, t, g]) => [t, ...g.map(([, n]) => n)]), ...Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.flatMap((r) => [r.do, r.see])),
     ];
     assert.deepEqual(words.filter((w) => w && (!RU.test(w) && !/^[\d ]+$/.test(w) || TECH.test(w))), [], 'a shown word is no Russian or carries a code name');
   });
@@ -120,6 +122,20 @@ describe('the catalog: everything in it, by its Russian name', () => {
     const files = walk('src').filter((f) => /\.(js|css)$/.test(f)).concat(['index.html', 'stage.html', 'splash.html']);
     assert.deepEqual(files.filter((f) => !N.catScreenOf(f)), [], 'a source file has no screen name in names.js');
     assert.deepEqual(files.map(N.catScreenOf).filter((s) => !RU.test(s) || TECH.test(s)), []);
+  });
+});
+
+describe('the catalog: how it behaves', () => {
+  it('performs every rule of the Behaviour section, on the page or in the app', () => {
+    const section = RULES.split('\n## Behaviour\n')[1].split('\n## ')[0];
+    const written = section.split('\n').filter((l) => l.startsWith('- `')).flatMap((l) => ticks(l.slice(0, l.indexOf(':'))));
+    const shown = Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.map((r) => p.id + '.' + r.id));
+    const pages = new Set(Object.values(CAT_BEHAVIOUR).map((p) => p.id));
+    assert.deepEqual(written.filter((id) => pages.has(id.split('.')[0])).sort(), shown.slice().sort(), 'design-system.md\'s "Behaviour" and tools/catalog/behaviour.js name different rules');
+    assert.deepEqual(Object.keys(PERFORM).sort(), shown.slice().sort(), 'a rule of tools/catalog/behaviour.js that tools/behaviour-check.js never performs, or one it performs that is gone');
+    const held = table('Rule').flatMap((r) => [...r[1].matchAll(/"'?([a-z]+\.[a-z]+)'?"/g)].map((m) => m[1]));
+    assert.deepEqual(written.filter((id) => !held.includes(id)), [], 'a rule of "Behaviour" with no check in "Held by"');
+    for (const k of Object.keys(CAT_BEHAVIOUR)) assert.ok(N.catItems().some((it) => it.key === k), k + ' is no page of the catalog');
   });
 });
 

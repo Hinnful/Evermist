@@ -6,7 +6,8 @@
 <!-- The design system's catalog: every component of .claude/rules/design-system.md by task, each with an example from
      the app, and every value in its role table, drawn by the app's components on its own stylesheets in index.html's
      order, with how many places use each (tools/catalog/). Outside the build; `npm start catalog` opens it.
-     `node tools/board-check.js "tools/catalog.html?all"` holds every view to "Alignment", "States" and "Contrast". -->
+     `node tools/board-check.js "tools/catalog.html?all"` holds every view to "Alignment", "States" and "Contrast",
+     and `node tools/behaviour-check.js` performs every rule of the live examples (catalog/stage.html). -->
 <link rel="stylesheet" href="../src/css/base.css">
 <link rel="stylesheet" href="../src/css/components.css">
 <link rel="stylesheet" href="../src/css/controlPanel.css">
@@ -32,6 +33,7 @@
 <script src="../src/ui/motionPlan.js" defer></script>
 <script src="../src/ui/motion.js" defer></script>
 <script src="catalog/names.js" defer></script>
+<script src="catalog/behaviour.js" defer></script>
 <script src="catalog/usage.js" defer></script>
 <script src="catalog/draw.js" defer></script>
 <script src="catalog/examples.js" defer></script>
