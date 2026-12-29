@@ -5,12 +5,9 @@
 let _wmBar = null;
 
 function worldMapOpenBarInit() {
-  _wmBar = document.createElement('div');
-  _wmBar.id = 'wm-bar';
-  _wmBar.dataset.noI18n = '';
-  _wmBar.innerHTML =
+  _wmBar = _uiNode(uiToolsHtml({ id: 'wm-bar', kind: ['over', 'above', 'dense'], attrs: { 'data-no-i18n': true }, html:
     uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
-    uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' });
+    uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' }) }));
   _wmBar.addEventListener('mousedown', e => e.stopPropagation());
   _wmBar.querySelector('.wm-bar-open').addEventListener('click', () => {
     const id = worldMapPicked()[0];
@@ -20,8 +17,8 @@ function worldMapOpenBarInit() {
   _wmBar.querySelector('.wm-bar-more').addEventListener('click', e => {
     const card = _wmPickedCard();
     if (!card) return;
-    const btn = e.currentTarget, r = btn.getBoundingClientRect();
-    worldMapMenuOpen({ target: card, clientX: r.left, clientY: r.bottom + 6, preventDefault() {}, stopPropagation() {} }, () => btn);
+    const btn = e.currentTarget;
+    worldMapMenuOpen({ target: card, clientX: btn.getBoundingClientRect().left, clientY: _wmBar.getBoundingClientRect().bottom + 10, preventDefault() {}, stopPropagation() {} }, () => btn);
   });
   _wm.appendChild(_wmBar);
 }

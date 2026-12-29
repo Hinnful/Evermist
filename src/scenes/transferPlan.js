@@ -316,14 +316,13 @@ function tpMergePlaces(local, incoming, moment, gone) {
 // `local` and `incoming` are { key: { rec, note } }. A road is `shape` (its line, ends and scenes) and
 // `text` (its name and note). `gone` is as for places, keyed by the road's key; `remove` answers keys.
 function tpMergeRoads(local, incoming, moment, gone) {
-  const own = (m, k) => Object.prototype.hasOwnProperty.call(m, k);
   const dead = _tpGone(gone, Object.keys(local).map(k => [k, local[k].rec.edits]), Object.keys(incoming).map(k => [k, incoming[k].rec.edits]), moment);
   const remove = [...dead.remove];
   const add = [], update = [];
   const rep = { added: [], updated: [], kept: [], overwritten: [], removed: remove };
   for (const key of Object.keys(incoming)) {
     if (dead.skip.has(key) || dead.remove.has(key)) continue;
-    const inc = incoming[key], l = own(local, key) ? local[key] : null;
+    const inc = incoming[key], l = Object.hasOwn(local, key) ? local[key] : null;
     if (!l) { add.push({ key, ...inc }); rep.added.push(inc.rec.name); continue; }
     const label = l.rec.name || 'road';
     const pick = _tpPick(l.rec.edits, inc.rec.edits, [

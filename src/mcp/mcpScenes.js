@@ -70,7 +70,7 @@ async function _mcpCreateScene(args) {
   if (read.error) return _mcpNo(read.error);
   if (!read.files.length) return _mcpNo('No map was made: ' + read.skipped.map(s => '"' + s.name + '" ' + s.reason).join(' '));
   // ⚠ ONE MAP CROSSES IPC AND SITS IN THIS WINDOW AT A TIME. A folder's maps in one message froze the page and
-  // killed it past about 500 MB (docs/decisions/storage-and-packaging.md).
+  // killed it past about 500 MB.
   const dropAt = wmSideBySide(0, 0, read.files.length);
   const done = { ids: [], failures: [] };
   for (let i = 0; i < read.files.length; i++) {

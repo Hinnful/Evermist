@@ -78,7 +78,7 @@ function releasePlayerFogTheme() {
 // goes to it and the column runs this again.
 function setFogTheme(id, fromUndo) {
   const next = fogThemeNormalize(id);
-  if (paneForward('fog-theme', { id: next })) return;
+  if (paneForward('fog-theme', { id: next })) { refreshFogThemeUI(next); return; }
   if (next === fogTheme && !fromUndo) return;
   applyFogThemeLook(next);
   syncFogThemeToPlayer();

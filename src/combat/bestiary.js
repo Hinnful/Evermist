@@ -22,9 +22,9 @@ function _bsCrTitle(cr) {
 function _bsCell(b, k) {
   const pf = gsOf(b) === GS_PF2;
   if (k === 'cr') return uiThingHtml({ cls: 'bs-crb', title: pf ? '' : _bsCrTitle(bsCr(b)), label: bsRank(b) });
-  if (k === 'size') return _cbEsc(pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b)));
-  if (k === 'type') return _cbEsc(pf ? _bsPf2F('type').of(b).map(v => _bsName(_bsPf2F('type'), v)).join(', ') : t(bsType(b)));
-  return _cbEsc(combatFirstNum(b[k]) || '—');
+  if (k === 'size') return _uiEsc(pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b)));
+  if (k === 'type') return _uiEsc(pf ? _bsPf2F('type').of(b).map(v => _bsName(_bsPf2F('type'), v)).join(', ') : t(bsType(b)));
+  return _uiEsc(combatFirstNum(b[k]) || '—');
 }
 
 const BS_RANGE = { steps: BS_CRS, from: 'From 0', to: 'Up to 30' };
@@ -33,8 +33,8 @@ const BS_RANGE_PF2 = { steps: BS_PF2_LEVELS, from: 'From −1', to: 'Up to 25' }
 // No Pathfinder monster yet: the list says where the D&D ones went.
 function _bsEmpty(q, any) {
   if (any || gameSystemNow() === GS_DND) return null;
-  return [t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }),
-    _cbEsc(t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }))];
+  return { title: t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }),
+    label: t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }) };
 }
 
 const _bsCat = new Catalogue({
@@ -46,7 +46,6 @@ const _bsCat = new Catalogue({
     start: 'Import from a link or a PDF book, or add a new one.', ticked: 'Creatures with every ticked trait',
     paste: 'Paste one or more monster page links, one per line', linksHint: 'One or many monster pages, from any site',
     file: 'From a file', fileHint: 'An Evermist export (.json) or a PDF book', fresh: () => t('New'),
-    gone: n => t.plural(n, '{n} monster moved to Trash', '{n} monsters moved to Trash'),
   },
   setOpen: on => bestiarySetOpen(on),
   all: system => Object.values(gsBlocksOf(cbState.blocks, system)), get: id => cbState.blocks[id],
@@ -67,16 +66,11 @@ const _bsCat = new Catalogue({
     { label: 'Creature', hint: 'An empty creature page', run: () => _bsNew(false, false) },
     { label: 'Hazard', hint: 'A trap, a haunt or an environmental hazard', run: () => _bsNew(false, true) },
   ],
-  acts: `<button class="ui-btn" data-a="export" title="Export">${uiIcon('export')}<span>Export</span></button>`,
-  imp: {
-    queue: cbImportQueue, job: () => (cbBookJob && !cbBookJob.stop ? cbBookJob : null), reading: () => cbBookReading,
-    links: links => cbImportLinks(links, _bsImported), retry: id => cbImportRetry(id, _bsImported), drop: cbImportDrop,
-    stop: () => cbImportStop(_bsImported), file: _bsFile, accept: '.json,.pdf,application/json,application/pdf',
-  },
+  acts: uiButtonHtml({ icon: 'export', label: 'Export', title: 'Export', attrs: { 'data-a': 'export' } }),
+  imp: { ...cbImport, file: _bsFile, accept: '.json,.pdf,application/json,application/pdf' },
 });
 const bs = _bsCat.s;
 
-function bsHasFocus() { return _bsCat.hasFocus(); }
 // A page being edited holds a synced bestiary back until the DM is done.
 function bsEditing() { return _bsCat.typing(); }
 function bestiaryRender() { _bsCat.render(); }
@@ -90,8 +84,7 @@ function bestiaryMarkNew(ids) {
   bestiaryRender();
 }
 
-// ⚠ One argument: the import hands it to forEach, whose index would read as `fromList`.
-function _bsImported(id) { _bsCat.landed(id); }
+function bestiaryLanded(id, fromList) { _bsCat.landed(id, fromList); }
 
 function _bsAdd(blocks) {
   const added = blocks.map(b => combatAddEntry(cbState.blocks, b));
@@ -101,12 +94,11 @@ function _bsAdd(blocks) {
 
 // Each goes to the Trash whole first, then leaves the bestiary. Fights already built keep their own copies.
 async function _bsRemove(list) {
-  let tids;
-  try { tids = await sceneTrash.putItems(list.map(b => ({ kind: 'monster', key: b.uid || b.id, name: b.name, rec: b })), Date.now()); }
-  catch (err) { console.error('[trash]', err); return null; }
+  const back = await trashItems(list.map(b => ({ kind: 'monster', key: b.uid || b.id, name: b.name, rec: b })));
+  if (!back) return null;
   for (const b of list) if (cbState.blocks[b.id] === b) delete cbState.blocks[b.id];
   cbSave();
-  return msg => showItemsUndo(tids, msg);
+  return back;
 }
 
 // Back from the Trash under its old id unless a new monster took it; the save stamps it an edit now.
@@ -131,7 +123,7 @@ function _bsExport() {
 async function _bsImportFile(file) {
   const monsters = bsReadFile(await file.text());
   if (!monsters) {
-    messageDialog({ title: 'That file is not a bestiary', message: 'Evermist can import a file that its own Export wrote. Nothing was added.' });
+    uiFailed('The bestiary could not be read', null, 'Evermist can import a file that its own Export wrote. Nothing was added.');
     return;
   }
   _bsAdd(monsters);
@@ -139,7 +131,7 @@ async function _bsImportFile(file) {
 
 // One input for both kinds: the extension says whether it is an export or a book.
 function _bsFile(file) {
-  if (/\.pdf$/i.test(file.name)) cbImportBook(file, bestiaryRender); else _bsImportFile(file);
+  if (/\.pdf$/i.test(file.name)) cbImportBook(file); else _bsImportFile(file);
 }
 
 // `listed` for one made from Notes: the AI assistant lists it with the creatures that have a note.
@@ -170,7 +162,6 @@ function bestiarySetOpen(open, fromFight) {
   if (open && !bswShow(fromFight)) return false;
   if (!!open === was) return was;
   if (!open) bswHide();
-  document.getElementById('btn-bestiary').classList.toggle('active', !!open);
   dockRefreshRail();
   uiMenuClose();
   if (open) _bsCat.opened(fromFight); else { _bsCat.closed(); cbRender(); }

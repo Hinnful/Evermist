@@ -32,7 +32,8 @@ function snapVertex(mapX, mapY) {
 }
 
 // Straighten the point being placed against the one just placed. AXIS_LOCK_PX over zoom keeps
-// the slack constant on screen; docs/DECISIONS.md carries the rest of the rule.
+// the slack constant on screen. Only the nearer axis snaps, and only when the wall is nearly
+// straight, so a diagonal can still be drawn.
 function axisLockDraw(pos) {
   if (!axisLock || !activePolygon || !activePolygon.vertices.length) return pos;
   const prev = activePolygon.vertices[activePolygon.vertices.length - 1];

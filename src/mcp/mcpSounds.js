@@ -20,9 +20,7 @@ function _mcpSoundsBack(before) {
 }
 
 async function _mcpListSounds(args) {
-  const q = String(args.query || '').trim().toLocaleLowerCase();
-  const all = await _mcpSoundItems();
-  const rows = all.filter(x => !q || x.label.toLocaleLowerCase().includes(q));
+  const has = uiFind(args.query), rows = (await _mcpSoundItems()).filter(x => has(x.label));
   return _mcpOk({ total: rows.length, groups: soundsGroups().map(g => g.name),
     sounds: rows.slice(0, 300).map(x => ({ name: x.label, group: x.group, builtIn: x.builtin, file: x.file || undefined })) });
 }
@@ -74,7 +72,7 @@ async function _mcpCreateSoundGroup(args) {
   if (_mcpSoundGroup(name)) return _mcpNo('There is already a sound group called "' + name + '".');
   const many = mcpLibMany(await _mcpSoundItems(), args.sounds, ..._mcpSoundNoun);
   if (many.error) return _mcpNo(many.error + ' A group is made with at least one sound in it.');
-  const before = soundsLayoutNow(), gk = soundsNewGroupKey();
+  const before = soundsLayoutNow(), gk = libGroupKey();
   const L = libClone(before);
   L.groups[gk] = { name, members: [] };
   L.groupOrder.unshift(gk);
@@ -109,13 +107,10 @@ async function _mcpDeleteSound(args) {
   if (found.error) return _mcpNo(found.error);
   const { key, label, builtin } = found.item;
   if (args.confirmed !== true) return _mcpOk(mcpSoundsWouldDelete(label, builtin));
-  const id = await soundsDelete(key);
+  const id = await soundsDelete(key).catch(() => null);
   if (!id) return _mcpNo('Not deleted: "' + label + '" could not be moved to the Trash.');
-  const { hash } = builtin ? {} : (await sceneTrash.trackHashes('sounds')).find(x => x.id === id) || {};
   return mcpDone('deleted the sound "' + label + '"', async () => {
-    if (builtin) { if (!await sceneTrash.restoreBuiltin(id)) throw new Error('"' + label + '" is no longer in the Trash.'); return; }
-    const back = syncIndex.isOn() ? await syncSounds.restoreHere(hash, () => sceneTrash.restoreTrack(id)) : await sceneTrash.restoreTrack(id);
-    if (!back) throw new Error('"' + label + '" is no longer in the Trash.');
+    if (!await soundsBack(id)) throw new Error('"' + label + '" is no longer in the Trash.');
   }, 'Moved the sound "' + label + '" to the Trash in Settings, where the DM can restore it for 30 days.');
 }
 

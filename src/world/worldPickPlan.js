@@ -3,7 +3,6 @@
 // toggled, which scenes a Shift-dragged box touches, and which places and roads travel with the scenes
 // picked for an export. No DOM.
 
-const _wpOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // Shift-click: the scene leaves the pick when it is in it, else it joins at the end.
 function wpToggle(list, id) {
@@ -34,16 +33,9 @@ function wpSubset(ids, scenes, shapes, roads, placeNotes, roadNotes) {
   for (const k of Object.keys(roads || {})) {
     if (!(roads[k].scenes || []).some(s => picked.has(s.id))) continue;
     out.roads[k] = roads[k];
-    if (roadNotes && _wpOwn(roadNotes, k)) out.roadNotes[k] = roadNotes[k];
+    if (roadNotes && Object.hasOwn(roadNotes, k)) out.roadNotes[k] = roadNotes[k];
   }
   return out;
 }
 
-// The counts for Settings' line: everything when `ids` is empty, else what wpSubset keeps.
-function wpCounts(ids, scenes, shapes, roads) {
-  if (!ids || !ids.length) return { scenes: scenes.length, places: Object.keys(shapes || {}).length, roads: Object.keys(roads || {}).length };
-  const sub = wpSubset(ids, scenes, shapes, roads, null, null);
-  return { scenes: ids.length, places: Object.keys(sub.shapes).length, roads: Object.keys(sub.roads).length };
-}
-
-if (typeof module !== 'undefined' && module.exports) module.exports = { wpToggle, wpMarqueeHits, wpSubset, wpCounts };
+if (typeof module !== 'undefined' && module.exports) module.exports = { wpToggle, wpMarqueeHits, wpSubset };

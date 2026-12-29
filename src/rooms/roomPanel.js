@@ -171,9 +171,6 @@ function rpPlateSkin() {
   });
 }
 
-function _rpUiZoom() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
-}
 
 function _rpLabelFont(px) {
   const k = rpPlateSkin();
@@ -207,7 +204,7 @@ function _rpEffectMainPlate() {
   const poly = findActiveShape();
   if (!poly || !poly.vertices || poly.vertices.length < 3) return;
   const ctx = cursorCtx, skin = rpPlateSkin();
-  const fontPx = roomLabelFontPx(zoom, _rpUiZoom());
+  const fontPx = roomLabelFontPx(zoom, uiZoom());
   const pm = plateMetrics(fontPx, 0, skin);
   ctx.save();
   ctx.font = _rpLabelFont(fontPx);
@@ -231,7 +228,7 @@ function drawRoomLabels() {
 
   const ctx = cursorCtx;
   const skin = rpPlateSkin();
-  const fontPx = roomLabelFontPx(zoom, _rpUiZoom());
+  const fontPx = roomLabelFontPx(zoom, uiZoom());
   ctx.save();
   ctx.font         = _rpLabelFont(fontPx);
   ctx.textAlign    = 'left';
@@ -313,6 +310,7 @@ function drawRoomLabels() {
 }
 
 function toggleRoomLabels() {
+  if (!panesActive) undoSettingsPush();   // with two maps the history is a column's
   showRoomLabels = !showRoomLabels;
   refreshRoomsControlUI();
   paneBroadcast('room-labels', { on: showRoomLabels });

@@ -5,9 +5,6 @@
 
 const TI_SAFE_ID = /^[0-9a-zA-Z_-]+$/;
 
-function _tiMint() {
-  return (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
 
 function _tiRestoredPos(raw, shift) {
   const p = wmCleanPos(raw);
@@ -71,7 +68,7 @@ async function _tiAdoptCampaign(raw, readFailed, plans, shift, items, noNotes, s
   if (entries.broken) parts.push(t('The factions and lore in this file could not be read, so they are left out.'));
   if (b.placeNotes) parts.push(t('Some group notes in this file could not be read, so those groups came without them.'));
   if (mentions.skipped()) parts.push(t.plural(mentions.skipped(), '{n} link in the imported notes still points at the old map or group, because its note is full.', '{n} links in the imported notes still point at the old map or group, because their notes are full.'));
-  if (parts.length) say({ title: 'Some notes were not imported', message: parts.join(nl + nl) });
+  if (parts.length) say({ title: 'Some notes could not be imported', message: parts.join(nl + nl) });
 }
 
 // The places, roads and party marker of a campaign.json, as Import and sync both take them in. `sceneMap` is { id: id }
@@ -148,7 +145,7 @@ async function _tiPlan(zipPath, manifest) {
     readFailed = true;
   }
   const existing = allScenes, noNotes = [];
-  const items = tpSceneIds(manifest, new Set(existing.map(s => s.id)), id => TI_SAFE_ID.test(id), _tiMint);
+  const items = tpSceneIds(manifest, new Set(existing.map(s => s.id)), id => TI_SAFE_ID.test(id), esMintId);
   const { mentions, plans } = tiWorldPlan(raw, items, moment);
   for (const x of items) {
     const local = x.matched ? await sceneStore.loadScene(x.id) : null;
@@ -404,11 +401,8 @@ async function restoreFromZipPath(zipPath, say) {
     console.error('Import failed:', err);
     if (!committed) await undo();
     else await reattach();
-    say({
-      title: 'Import failed',
-      message: (committed ? t('The maps came in, but Evermist stopped before the rest of the file.')
-                          : t('Evermist stopped partway through the file and put your maps back as they were.')) + '\n\n' + (err.message || err),
-    });
+    uiFailed('The import could not be finished', err, committed ? 'The maps came in, but Evermist stopped before the rest of the file.'
+      : 'Evermist stopped partway through the file and put your maps back as they were.', say);
   } finally {
     // Ended either way: undone, failed or in. Only a close before this leaves the journal for the next start.
     await importJournal.clear().catch(err => console.error('[import] journal', err));

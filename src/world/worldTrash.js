@@ -76,5 +76,5 @@ function worldTrashMoves(was) {
     .concat(was.roads.filter(r => !roads.has(r.key) && rg[r.key]).map(r => ({ ...r, at: rg[r.key] })));
   const had = new Set(was.groups.map(g => g.key).concat(was.roads.map(r => r.key)));
   const back = [...places].filter(u => !had.has(u)).map(u => 'group:' + u).concat([...roads].filter(u => !had.has(u)).map(u => 'road:' + u));
-  sceneTrash.putItems(items, Date.now()).then(() => sceneTrash.dropItems(back)).catch(err => console.error('[trash]', err));
+  sceneTrash.moves(items, back);
 }

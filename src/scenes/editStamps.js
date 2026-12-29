@@ -6,7 +6,7 @@
 const ES_SCENE_PARTS = ['name', 'grid', 'map', 'fog', 'notes', 'fogSettings', 'weather', 'timeOfDay', 'lights', 'tvFit', 'place', 'order'];
 const ES_ROOM_OWN = ['id', 'uid', 'name', 'desc', 'mode', 'modeWithHoles'];
 // Deletion records kept per kind: several whole imported books. A trim drops only whole deletes, oldest first, and
-// never the newest one, so one delete past the bound is kept whole (docs/decisions/storage-and-packaging.md).
+// never the newest one, so one delete past the bound is kept whole.
 const ES_GONE_MAX = 5000;
 
 // A stable text of any JSON value: object keys sorted, so equal data compares equal.
@@ -63,6 +63,11 @@ function esOrderMoved(a, b) {
 function esLegacyUid(item) { return item.uid || 'legacy-' + item.id; }
 
 function esWithUids(list) { return (list || []).map(x => (x.uid ? x : { ...x, uid: esLegacyUid(x) })); }
+
+// A new record's own id: a map, a faction or lore entry.
+function esMintId() {
+  return (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
 
 function esRandomUid(rand) {
   const r = rand || Math.random;

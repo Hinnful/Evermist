@@ -1,7 +1,6 @@
 // vttPlan.js — pure geometry kernel: a Universal VTT floor plan → room polygons.
 // Dungeon Alchemist writes a `.dd2vtt` beside the map it exports, holding the walls as vector
-// data. Argument-in / value-out, no DOM and no globals. See the `floor-plan` skill for the rules,
-// docs/DECISIONS.md for why the shape is this shape.
+// data. Argument-in / value-out, no DOM and no globals. See the `floor-plan` skill for the rules.
 // ⚠ EVERYTHING HERE WORKS IN GRID SQUARES, the file's own unit (1 square = 5 ft). Every tolerance is therefore
 // resolution-independent; applied in pixels they would need re-tuning per map. Pixels appear once, in the final conversion.
 'use strict';

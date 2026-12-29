@@ -7,34 +7,14 @@
 
 let _clRoot = null;
 let _clVersion = '';
-let _clFrom = null;   // the button it opened from, which it leaves back to
 
 function _clBuild() {
   if (_clRoot) return;
 
-  _clRoot = document.createElement('div');
-  _clRoot.id = 'cl-anchor';
-  _clRoot.style.display = 'none';
-  _clRoot.innerHTML =
-    '<div id="cl-backdrop"></div>' +
-    '<div id="cl-modal" class="sm-win w-m" tabindex="-1">' +
-      '<div class="ui-whead sm-whead">' +
-        '<span class="ui-wtitle sm-wtitle">What\'s new</span><span class="sm-sp"></span>' +
-        uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Close', attrs: { id: 'cl-close', 'aria-label': 'Close' } }) +
-      '</div>' +
-      '<div id="cl-body" class="sm-wbody ui-wbody" data-no-i18n></div>' +
-    '</div>';
+  _clRoot = _uiNode(uiOverHtml({ id: 'cl-anchor', win: { id: 'cl-modal', kind: 'w-m', title: 'What\'s new', close: { attrs: { id: 'cl-close', 'aria-label': 'Close' } },
+    body: { id: 'cl-body', attrs: { 'data-no-i18n': true } } } }));
   document.body.appendChild(_clRoot);
-
-  document.getElementById('cl-backdrop').addEventListener('click', closeChangelog);
   document.getElementById('cl-close').addEventListener('click', closeChangelog);
-}
-
-// ⚠ CAPTURE, AT THE DOCUMENT. The map shortcuts hang off a document keydown with no idea a panel
-// is up, so Delete pressed while the DM reads would take out the room they had selected.
-function _clKeys(e) {
-  e.stopPropagation();
-  if (e.code === 'Escape') closeChangelog();
 }
 
 // A body of "* " points under an intro reads as both, in order, and a major's "### " lines head its sections; an
@@ -51,18 +31,13 @@ function _clBodyEl(body) {
         continue;
       }
       const head = l.startsWith('### ');
-      const el = box.appendChild(document.createElement('div'));
-      el.className = head ? 'ui-stitle cl-sub' : 'cl-text';
-      el.textContent = head ? l.slice(4) : l;
+      box.appendChild(head ? uiSection({ tag: 'div', label: l.slice(4) }) : uiNote({ tag: 'div', kind: 'read', label: l }));
       ul = null;
     }
     return box;
   }
   if (lines.some(l => /^[a-z]/.test(l))) {
-    const text = document.createElement('div');
-    text.className = 'cl-text';
-    text.textContent = body;
-    return text;
+    return uiNote({ tag: 'div', kind: 'read', label: body });
   }
   const ul = document.createElement('ul');
   for (const l of lines) { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); }
@@ -75,24 +50,7 @@ function _clFill() {
   const day = new Intl.DateTimeFormat(I18N_LANG, { day: 'numeric', month: 'short' });
 
   for (const entry of (typeof CHANGELOG !== 'undefined' ? CHANGELOG : [])) {
-    const row = document.createElement('div');
-    row.className = 'cl-entry';
-
-    // The whole row is the control: a chevron alone is a 10px target in a list of 68 rows.
-    const head = uiRow({ tag: 'button', cls: 'cl-row', html: '<span class="tx v"></span><span class="nm n"></span>', attrs: { 'aria-expanded': 'false' } });
-    head.querySelector('.v').textContent = entry.version;
-    head.querySelector('.n').textContent = entry.note;
-    if (entry.version === _clVersion) {
-      const chip = document.createElement('span');
-      chip.className = 'ui-status on';
-      chip.textContent = t('Installed');
-      head.appendChild(chip);
-    }
-    const date = document.createElement('span');
-    date.classList.add('tx', 'd');
-    const when = new Date(entry.date + 'T00:00:00');
-    date.textContent = isNaN(when) ? entry.date : day.format(when);
-    head.appendChild(date);
+    const row = _uiNode(uiCardHtml({ kind: 'fold', html: '' }));
 
     const full = document.createElement('div');
     full.className = 'cl-body';
@@ -101,17 +59,20 @@ function _clFill() {
 
     // Only a tagged version has a page to open; the rest released nothing.
     if (entry.tag && window.electronAPI && window.electronAPI.openReleasePage) {
-      const link = uiButton({ icon: 'external', label: t('View on GitHub'), onClick: () => window.electronAPI.openReleasePage(entry.tag) });
+      const link = uiButton({ layer: true, icon: 'external', label: t('View on GitHub'), onClick: () => window.electronAPI.openReleasePage(entry.tag) });
       full.appendChild(link);
     }
 
-    // A chevron on a release with nothing under it opens an empty box, so a bare entry gets none.
-    if (full.childElementCount) {
-      head.insertAdjacentHTML('beforeend', '<span class="sm-chev"></span>');
+    // The whole row is the control: an arrow alone is a 10px target in a list of 68 rows. An arrow on a release with
+    // nothing under it opens an empty box, so a bare entry gets none.
+    const when = new Date(entry.date + 'T00:00:00'), more = full.childElementCount > 0;
+    const head = uiRow({ tag: 'button', cls: 'cl-row', num: entry.version, numCls: 'strong', label: entry.note, nmCls: 'n', fold: more ? false : undefined, foldEnd: true,
+      status: entry.version === _clVersion && { kind: 'on', label: t('Installed') }, meta: isNaN(when) ? entry.date : day.format(when) });
+    if (more) {
       head.addEventListener('click', () => {
         full.hidden = !full.hidden;
         head.setAttribute('aria-expanded', full.hidden ? 'false' : 'true');
-        row.classList.toggle('cl-open', !full.hidden);
+        row.classList.toggle('open', !full.hidden);
         head.classList.toggle('open', !full.hidden);
       });
     } else {
@@ -132,22 +93,10 @@ function openChangelog(from) {
 }
 
 function _clOpen(from) {
-  _clFrom = from;
   _clBuild();
   _clFill();
-  const root = _clRoot;
-  motionShow(document.getElementById('cl-modal'), 'window', { from,
-    veil: document.getElementById('cl-backdrop'), reveal: () => { root.style.display = ''; } });
+  uiVeilOpen(document.getElementById('cl-modal'), closeChangelog, { from });
   document.getElementById('cl-body').scrollTop = 0;
-  document.getElementById('cl-modal').focus();
-  document.addEventListener('keydown', _clKeys, true);
 }
 
-function closeChangelog() {
-  document.removeEventListener('keydown', _clKeys, true);
-  const root = _clRoot;
-  if (root) {
-    motionHide(document.getElementById('cl-modal'), 'window', { from: _clFrom, glow: true,
-      veil: document.getElementById('cl-backdrop'), done: () => { root.style.display = 'none'; } });
-  }
-}
+function closeChangelog() { if (_clRoot) uiVeilShut(document.getElementById('cl-modal')); }

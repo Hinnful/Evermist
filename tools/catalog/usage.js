@@ -1,7 +1,7 @@
 'use strict';
 // usage.js — where each value, icon, atom and molecule is used, counted from the source at open. Pure: files in as
 // [path, text] pairs and the catalog's names (names.js), places out as { file, count, atom? } per item, an atom set where
-// the place is a component of components.css or components.js.
+// the place is a component of components.css, components.js or controls.js.
 
 const _CU_STR = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
 const _cuStrings = (text) => (text.match(_CU_STR) || []).map((s) => s.slice(1, -1));
@@ -14,6 +14,8 @@ function _cuMark(sel) {
   for (let i = last.length - 1; i >= 0; i--) {
     const words = (last[i].match(/[.#][\w-]+/g) || []).map((w) => w.slice(1));
     if (words.length) return { words };
+    const attr = /^\[([\w-]+)\]$/.exec(last[i]);
+    if (attr) return { attr: attr[1] };
     if (i === last.length - 1 && last.length === 1) return { tag: last[i] };
   }
   return null;
@@ -101,7 +103,7 @@ function catMarks(names) {
     if (atom) return { atom };
     const molecule = _cuAtomsOf(words, molMarks)[0];
     if (molecule) return { molecule };
-    const base = atomMarks.filter((m) => m.sel && m.words.length === 1 && words.some((w) => w.startsWith(m.words[0] + '-')));
+    const base = atomMarks.filter((m) => m.sel && m.words && m.words.length === 1 && words.some((w) => w.startsWith(m.words[0] + '-')));
     return base.length ? { atom: base[0].item } : undefined;
   };
   return { atomMarks, molMarks, partOf };
@@ -109,21 +111,17 @@ function catMarks(names) {
 
 function catalogUsage(files, names) {
   const tokens = Object.keys(names.CAT_TOKENS), icons = Object.keys(names.CAT_ICONS);
-  const res = { tokens: {}, icons: {}, atoms: {}, molecules: {}, outside: {} };
+  const res = { tokens: {}, icons: {}, atoms: {}, molecules: {} };
   for (const t of tokens) res.tokens[t] = [];
   for (const k of icons) res.icons[k] = [];
   for (const a of Object.keys(names.CAT_ATOMS)) res.atoms[a] = [];
   for (const a of Object.keys(names.CAT_MOLECULES)) res.molecules[a] = [];
-  for (const a of Object.keys(names.CAT_OUTSIDE || {})) res.outside[a] = [];
   const put = (bucket, key, file, n, part) => {
     if (!n) return;
     const list = bucket[key], at = list.find((p) => p.file === file && p.atom === (part && part.atom) && p.molecule === (part && part.molecule));
     if (at) at.count += n; else list.push(Object.assign({ file, count: n }, part));
   };
   const { atomMarks, molMarks, partOf } = catMarks(names);
-  // Outside atoms: a class in markup, a range input, a scroll bar rule.
-  const outMarks = [];
-  for (const [name, o] of Object.entries(names.CAT_OUTSIDE || {})) for (const s of o.sel) { const m = _cuMark(s); if (m && m.words) outMarks.push(Object.assign({ item: name, sel: true }, m)); }
   const KINDS = {};
   for (const [name, a] of Object.entries(names.CAT_ATOMS)) for (const k of a.kinds || []) KINDS[k] = name;
 
@@ -133,7 +131,6 @@ function catalogUsage(files, names) {
     if (isCss) {
       const comp = file.endsWith('components.css');
       for (const [sel, body] of _cuRules(text)) {
-        if (/::-webkit-scrollbar(?![\w-])/.test(sel) && res.outside.Scrollbar) put(res.outside, 'Scrollbar', file, 1);
         for (const m of body.matchAll(/var\(\s*(--[\w-]+)/g)) if (res.tokens[m[1]]) put(res.tokens, m[1], file, 1, comp ? partOf(sel) : undefined);
       }
     } else {
@@ -148,7 +145,7 @@ function catalogUsage(files, names) {
       }
     }
     if (isCss) continue;
-    const comp = file.endsWith('components.js');
+    const comp = /\/(?:components|controls|pageParts)\.js$/.test(file);
     // Icons: uiIcon('k'), icon: 'k', data-icon="k".
     const iconHits = {};
     for (const re of [/(?:uiIcon|_uiIconHtml|uiIconHtml)\(\s*['"]([\w]+)['"]/g, /\bicon\s*:\s*['"]([\w]+)['"]/g, /data-icon=\\?["']([\w]+)/g]) {
@@ -188,9 +185,8 @@ function catalogUsage(files, names) {
       if (!g.length || g.length > 12) continue;
       for (const a of _cuAtomsOf(g, atomMarks)) put(res.atoms, a, file, 1);
       for (const a of _cuAtomsOf(g, molMarks)) put(res.molecules, a, file, 1);
-      for (const a of _cuAtomsOf(g, outMarks)) put(res.outside, a, file, 1);
     }
-    if (res.outside.Slider) put(res.outside, 'Slider', file, (text.match(/type=\\?["']?range\b/g) || []).length);
+    for (const m of atomMarks.filter((k) => k.attr)) put(res.atoms, m.item, file, (text.match(new RegExp('<[^<>]*\\s' + m.attr + '(?=[\\s>=])', 'g')) || []).length);
     for (const m of atomMarks.filter((k) => k.tag)) put(res.atoms, m.item, file, (text.match(new RegExp('<' + m.tag + '[\\s>]', 'g')) || []).length);
   }
   return res;

@@ -11,7 +11,6 @@ let _mgOrder = [];   // group names in display order; Ungrouped is not one of th
 let _mgShut = {};    // group name, '' for Ungrouped → folded shut
 let _mgAt = 0;       // when a track's group, a name or the order last changed here
 let _mo = null;      // evermist.musicOrder, or null until the folder was first read
-let _mgList = null;  // the libraryList on #mu-list
 const _mgBlank = new Set();  // groups made with nothing in them yet: shown, never stored, gone when the pane shuts
 
 function loadMusicGroups() {
@@ -31,14 +30,14 @@ function loadMusicGroups() {
 function _mgSave(edited) {
   if (edited) _mgAt = Date.now();
   const order = _mgOrder.filter(n => !_mgBlank.has(n));
-  try { localStorage.setItem(MU_GROUPS_KEY, JSON.stringify({ order, shut: _mgShut, of: _mgOf, at: _mgAt })); } catch (err) { notesSaveFailed('music', err); }
+  try { localStorage.setItem(MU_GROUPS_KEY, JSON.stringify({ order, shut: _mgShut, of: _mgOf, at: _mgAt })); } catch (err) { uiSaveFailed('music', err); }
   if (edited) syncNoteMusic();
 }
 
 // `edited`: the DM changed the order or a name now; otherwise the time stays what it was.
 function _moSave(edited) {
   if (edited) _mo.at = Date.now();
-  try { localStorage.setItem(LIB_MUSIC_KEY, JSON.stringify(_mo)); } catch (err) { notesSaveFailed('music', err); }
+  try { localStorage.setItem(LIB_MUSIC_KEY, JSON.stringify(_mo)); } catch (err) { uiSaveFailed('music', err); }
   syncNoteLocal(LIB_MUSIC_KEY);
 }
 
@@ -78,7 +77,7 @@ function musicOwnLabel(file) { return (_mo && _mo.labels[file]) || ''; }
 
 // The tracks present, in the order the pane shows them: Ungrouped first, then each group.
 function musicOrdered() {
-  return libSections(musicLib(), _mgPresent()).flatMap(s => s.items);
+  return _mgLp.sections().flatMap(s => s.items);
 }
 
 function musicGroupOf(name) { return sanitizeGroupName(_mgOf[name]); }
@@ -170,10 +169,8 @@ function _mgRename(from, to) {
 
 // ─── The pane's calls back from the list ─────────────────────────────────────
 
-function _mgRow(file) { return [..._muEl('mu-list').querySelectorAll('.mu-row')].find(r => r.dataset.track === file); }
-
 function _mgRenameTrack(file) {
-  const row = _mgRow(file);
+  const row = _muEl('mu-list').querySelector('[data-lib-key="' + CSS.escape(file) + '"]');
   if (row) libEditName(row.querySelector('.lib-name'), musicLabel(file), text => { if (text) { _mgLp.mark(); setMusicLabel(file, text); } });
 }
 
@@ -182,6 +179,9 @@ function _mgRenameTrack(file) {
 const _mgLp = libraryPane({
   pane: 'music', root: () => _muEl('mu-list'), lib: () => musicLib(), nameOf: g => g, keyOf: name => name,
   get: () => _mo, put: mo => { _mo = mo; }, save: edited => _moSave(edited), render: () => _muRenderList(),
+  // By the name shown, so letters of a video id cannot pull up a track.
+  present: () => _mgPresent(), query: () => _muEl('mu-filter').value, label: musicLabel, rows: files => files.map(_muRow),
+  empty: () => libEmptyState(t('No music yet'), t('Add files, or add from YouTube.'), () => _muEl('btn-mu-add').click()),
   shut: () => _mgShut, shutSave: () => _mgSave(),
   commit: L => _mgCommit(L),
   snap: () => JSON.parse(JSON.stringify({ mo: _mo, of: _mgOf, order: _mgOrder, blank: [..._mgBlank] })),
@@ -207,39 +207,12 @@ const _mgLp = libraryPane({
 
 function musicListInit() {
   libNewGroupBtn(_muEl('btn-mu-add'), () => _mgLp.newGroup(null));
-  _mgList = libraryList(_muEl('mu-list'), {
+  libraryList(_muEl('mu-list'), {
     scroller: _muEl('mu-list').closest('.dk-scroll'),
-    redraw: _muRenderList,
-    filtering: () => !!_muEl('mu-filter').value.trim(),
-    groups: () => libSections(musicLib(), _mgPresent()).filter(s => s.key).map(s => ({ key: s.key, name: s.key })),
     rename: _mgRenameTrack,
-    del: files => libTrashAll(files, file => { const x = _muTracks.find(y => y.name === file); return x && _muDelete(x, true); }),
-    moveTo: (files, g) => _mgCommit(libMove(musicLib(), files, g, null)),
-    move: (files, g, before) => _mgCommit(libMove(musicLib(), files, g, before)),
-    hold: _mgLp.hold,
-    newGroup: _mgLp.newGroup,
+    del: files => _mgLp.trash('music', files, _muDelete),
     playing: file => file === _muPlaying && !_muPaused,
     stop: () => { if (!_muPaused) _muTogglePause(); },
-    groupRename: _mgLp.renameGroup,
-    ungroup: g => _mgCommit(libUngroup(musicLib(), g)),
-    fold: _mgLp.fold,
     pane: _mgLp,
   });
-}
-
-// The sections as drawn: Ungrouped first, with no heading while there are no groups. A filter opens every group and
-// leaves out the ones with no match. Ungrouped with nothing in it shows only while a drag is on, as a place to drop.
-function musicRenderSections(list, shown, filtering) {
-  const sections = libSections(musicLib(), _mgPresent());
-  const want = new Set(shown.map(x => x.name)), byName = new Map(shown.map(x => [x.name, x]));
-  if (sections.length === 1) { sections[0].items.filter(k => want.has(k)).forEach(k => _muRenderRow(list, byName.get(k))); return; }
-  for (const sec of sections) {
-    const items = sec.items.filter(k => want.has(k));
-    if (filtering && !items.length) continue;
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), !filtering && _mgLp.shut(sec.key));
-    if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
-    else if (!items.length) el.classList.add('lib-empty');
-    for (const k of items) _muRenderRow(el.querySelector('.lib-body'), byName.get(k));
-    list.appendChild(el);
-  }
 }

@@ -83,6 +83,12 @@ function commitDrawnShape(verts, mode = tool) {
   if (placeMode === 'effects') {
     rec = currentMaterial === 'light' ? addLightShape(verts) : addEffect(verts);
     effectArmRemember(shape, null);
+    // As one placed by its size: back to Select with it picked.
+    setShape('select');
+    selectedPolygonId = rec.id;
+    extraPickedIds = [];
+    reportPaneTool();
+    return rec;
   } else {
     pushUndo();
     fogModifiedThisStroke = true;

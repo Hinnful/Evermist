@@ -17,10 +17,7 @@ let _neTipTimer = 0;
 // ─── Stored form ↔ DOM ───────────────────────────────────────────────────────
 
 function _neLabel(p) {
-  const s = document.createElement('span');
-  s.className = 'mn';
-  s.contentEditable = 'false';
-  s.dataset.noI18n = '';
+  const s = _uiNode(uiMentionHtml({ cls: 'mn', attrs: { contenteditable: 'false', 'data-no-i18n': true } }));
   s.dataset.kind = p.kind;
   s.dataset.id = p.id;
   s.dataset.name = p.name;
@@ -130,10 +127,8 @@ function _neStep(el, d) {
 
 // ─── The @ picker ────────────────────────────────────────────────────────────
 
-function nePickerOpen() { return !!_nePick; }
-
 function _neClosePicker() {
-  if (_nePick) { const pop = _nePick.pop; motionHide(pop, 'menu', { done: () => pop.remove() }); _nePick = null; }
+  if (_nePick) { const pop = _nePick.pop; uiTypeListShut(_nePick.el); motionHide(pop, 'menu', { done: () => pop.remove() }); _nePick = null; }
 }
 
 // The "@words" before the caret, in the text node it sits in; null when there is none.
@@ -146,28 +141,23 @@ function _neAtQuery(el) {
 }
 
 // A picker row is a menu row: the name, and its kind and place where the key would be.
-const _nePopRow = (text, small, i) => uiMenuRow({ label: text, key: small, attrs: { 'data-i': i } });
-const _nePopHead = text => { const h = document.createElement('div'); h.className = 'ui-sub'; h.textContent = text; return h; };
+const _nePopRow = (text, small, i) => uiMenuRow({ check: false, label: text, key: small, attrs: { 'data-i': i } });
 
 // `el._neAt`, set by neAtInput, is another editor's source: its own candidates and insert, and no create rows.
 function _nePickerUpdate(el) {
   const at = _neAtQuery(el), src = el._neAt;
   if (!at) { _neClosePicker(); return; }
   const all = src ? src.candidates() : mxCandidates(el.dataset.neKey || '');
-  const hits = mpRank(all, at.q, NE_PICK_MAX);
-  const named = !src && at.q.trim() && !all.some(c => c.name.toLowerCase() === at.q.trim().toLowerCase());
+  const hits = uiFindFirst(all, at.q).slice(0, NE_PICK_MAX);
+  const named = !src && at.q.trim() && !all.some(c => uiFold(c.name) === uiFold(at.q));
   const items = hits.map(c => ({ label: c.name, small: t(c.word) + (c.where ? ', ' + c.where : ''),
     run: () => { if (src) { _neClosePicker(); src.insert(at, c); } else _neInsertMention(el, at, c.name, c.kind, c.id()); } }));
-  const pop = _nePick ? _nePick.pop : document.createElement('div');
-  pop.className = 'ui-menu ne-pop';
-  pop.dataset.noI18n = '';
+  const pop = _nePick ? _nePick.pop : uiMenu({ cls: 'ne-pop', attrs: { 'data-no-i18n': true } });
   pop.textContent = '';
   items.forEach((it, i) => pop.append(_nePopRow(it.label, it.small, i)));
   if (named) {
     // The heading names the kinds under it: a Labelled, the kinds in one box so they keep touching.
-    const kinds = document.createElement('div'), grp = document.createElement('div');
-    grp.className = 'ui-labelled';
-    grp.append(_nePopHead(t('Create “{name}” in', { name: at.q.trim() })), kinds);
+    const grp = uiLabelled({ sub: { tag: 'div', label: t('Create “{name}” in', { name: at.q.trim() }) }, html: '<div></div>' }), kinds = grp.lastChild;
     pop.append(grp);
     for (const [kind, word] of NE_CREATE) {
       const row = { label: t(word), small: '', run: () => { const m = _neCreate(kind, at.q.trim()); if (m) _neInsertMention(el, at, m.name, m.kind, m.id); } };
@@ -175,8 +165,9 @@ function _nePickerUpdate(el) {
       items.push(row);
     }
   }
-  if (!items.length) { const h = document.createElement('div'); h.className = 'ui-note'; h.textContent = t('Keep typing a name'); pop.append(h); }
+  if (!items.length) pop.append(uiNote({ tag: 'div', label: t('Keep typing a name') }));
   _nePick = { el, ...at, items, at: 0, pop };
+  uiTypeListOpen(el, _neClosePicker, _nePickKey);
   const fresh = !pop.isConnected;
   if (fresh) {
     document.body.appendChild(pop);
@@ -186,6 +177,7 @@ function _nePickerUpdate(el) {
       const row = e.target.closest('[data-i]');
       if (row && _nePick) _nePick.items[+row.dataset.i].run();
     });
+    uiMenuPoint(pop, i => { if (_nePick) { _nePick.at = i; _nePickPaint(); } });
   }
   _nePickPaint();
   const r = document.createRange();
@@ -246,8 +238,8 @@ function _neInsertMention(el, at, name, kind, id, replacing) {
   _neClosePicker();
   _neSnap(el, true);
   el.dispatchEvent(new Event('input', { bubbles: true }));
-  // A menu row took the focus before it ran, so the commit that hangs off the blur is sent again.
-  if (document.activeElement !== el) el.dispatchEvent(new FocusEvent('blur'));
+  // A menu row took the focus before it ran, so the note was saved without this link.
+  if (document.activeElement !== el) uiFieldSave(el);
 }
 
 // ─── Opening, the dashed label's menu, the hover preview ─────────────────────
@@ -280,29 +272,19 @@ function _neMissMenu(el, label) {
 function _neHideTip() {
   clearTimeout(_neTipTimer);
   const tip = _neTip;
-  if (tip) motionHide(tip, 'popup', { done: () => { tip.style.display = 'none'; } });
+  if (tip) motionHide(tip, 'popup', { done: () => { tip.hidden = true; } });
 }
 
 function _neShowTip(label) {
   if (!label.isConnected) return;   // re-rendered meanwhile: a detached label measures at the corner
   const r = mxResolve(label.dataset.kind, label.dataset.id);
-  if (!_neTip) {
-    _neTip = document.createElement('div');
-    _neTip.className = 'ne-tip';
-    _neTip.dataset.noI18n = '';
-    document.body.appendChild(_neTip);
-  }
-  _neTip.textContent = '';
-  const head = document.createElement('div'), b = document.createElement('b'), kind = document.createElement('span'), p = document.createElement('p');
-  b.textContent = r && r.name != null ? r.name : label.dataset.name;
-  kind.className = 'ne-kind';
-  kind.textContent = r ? t(r.word) : t('Not found');
-  p.textContent = r ? (mpPlain(r.note).trim().split('\n').slice(0, 4).join('\n').slice(0, 200) || t('No note yet.')) : t('Nothing by this name exists any more.');
-  head.append(b, ' ', kind);
-  _neTip.append(head, p);
-  const tip = _neTip;
+  const tip = _uiNode(uiTipHtml({ cls: 'ne-tip', title: r && r.name != null ? r.name : label.dataset.name, kindWord: r ? t(r.word) : t('Not found'),
+    label: r ? (mpPlain(r.note).trim().split('\n').slice(0, 4).join('\n').slice(0, 200) || t('No note yet.')) : t('Nothing by this name exists any more.'),
+    attrs: { hidden: true, 'data-no-i18n': true } }));
+  if (_neTip) _neTip.remove();
+  document.body.appendChild(_neTip = tip);
   motionShow(tip, 'popup', { from: label, reveal: () => {
-    tip.style.display = 'flex';
+    tip.hidden = false;
     placeSurface(tip, label, { side: 'below', gap: 6 });
   } });
 }
@@ -312,21 +294,17 @@ function _neShowTip(label) {
 function _neKey(el, e) {
   if (e.ctrlKey || e.metaKey) {
     if (e.code === 'KeyZ') { e.preventDefault(); _neStep(el, e.shiftKey ? 1 : -1); return; }
-    if (e.code === 'KeyY') { e.preventDefault(); _neStep(el, 1); return; }
+    if (e.code === 'KeyY') { e.preventDefault(); _neStep(el, 1); }
   }
-  if (neAtKey(el, e)) e.stopImmediatePropagation();
 }
 
-// The picker's keys in `el`: true when one was the picker's, its default prevented.
-function neAtKey(el, e) {
-  if (!_nePick || _nePick.el !== el) return false;
+// The open picker's keys: true for one it took.
+function _nePickKey(e) {
   const p = _nePick, n = p.items.length;
-  if (e.key === 'Escape') _neClosePicker();
-  else if (e.key === 'ArrowDown' && n) { p.at = (p.at + 1) % n; _nePickPaint(); }
+  if (e.key === 'ArrowDown' && n) { p.at = (p.at + 1) % n; _nePickPaint(); }
   else if (e.key === 'ArrowUp' && n) { p.at = (p.at + n - 1) % n; _nePickPaint(); }
   else if ((e.key === 'Enter' || e.key === 'Tab') && n) p.items[p.at].run();
   else return false;
-  e.preventDefault();
   return true;
 }
 

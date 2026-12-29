@@ -153,7 +153,8 @@ function unquarantine(file) {
   try { execFileSync('/usr/bin/xattr', ['-d', 'com.apple.quarantine', file], { stdio: 'ignore' }); } catch (_) { /* no mark */ }
 }
 
-// ⚠ THE APP RUNS THE COPY IN userData, never the one inside the install - see DECISIONS.
+// ⚠ THE APP RUNS THE COPY IN userData, never the one inside the install, which could not rewrite itself when
+// YouTube changes and yt-dlp needs its update.
 function ensureYtdlp() {
   const dir = path.join(app.getPath('userData'), 'bin');
   const dest = path.join(dir, YTDLP_ASSET);
@@ -174,7 +175,7 @@ function ensureYtdlp() {
 
 // ⚠ ONLY AN ADDRESS THIS FUNCTION BUILT reaches yt-dlp's argv, or a pasted string starting with
 // `-` is command execution from the main process. Each call also carries `--ignore-config` and a
-// `--`. See DECISIONS.
+// `--`.
 function ytdlpTarget(kind, id, raw) {
   if (kind === 'video' && /^[A-Za-z0-9_-]{11}$/.test(id || '')) {
     return 'https://www.youtube.com/watch?v=' + id;
@@ -324,8 +325,7 @@ ipcMain.handle('music-ytdlp-latest', async () => {
   return { current: current, latest: latest };
 });
 
-// ⚠ NEVER AUTOMATIC — PRODUCT.md's rule that nothing installs without the button covers a
-// tool the app spawns too.
+// ⚠ NEVER AUTOMATIC: nothing installs without the button, a tool the app spawns included.
 ipcMain.handle('music-ytdlp-update', async () => {
   const out = await runYtdlp(['--ignore-config', '--no-warnings', '-U']);
   return String(out).trim().split(/\r?\n/).slice(-2).join(' ').slice(0, 200);

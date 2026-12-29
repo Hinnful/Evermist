@@ -34,10 +34,7 @@ function worldBackupInit() {
   file.addEventListener('change', () => { const f = file.files && file.files[0]; file.value = ''; if (f) restorePickedZip(f); });
   document.addEventListener('dockpane', e => { if (e.detail === 'settings') worldBackupSync(); });
 
-  const veil = document.createElement('div');
-  veil.id = 'wm-dropveil';
-  veil.textContent = t('Drop to import this file');
-  _wm.appendChild(veil);
+  _wm.appendChild(_uiNode(uiDropzoneHtml({ id: 'wm-dropveil', kind: 'large', label: t('Drop to import this file') })));
   _wm.addEventListener('dragover', e => {
     if (!_wbkMayBeZip(e)) return;
     e.preventDefault();

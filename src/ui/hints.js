@@ -36,10 +36,11 @@ function _hintQuiet() { return hintQuietOver({ now: Date.now(), lastClosedAt: _h
 function _hintTip(el) {
   const r = el.getBoundingClientRect(), a = parseFloat(el.style.getPropertyValue('--a')) * (el.currentCSSZoom || 1);
   const along = (lo, size) => lo + (Number.isFinite(a) ? a : size / 2);
-  if (el.classList.contains('hc-below')) return { x: along(r.left, r.width), y: r.top };
-  if (el.classList.contains('hc-right')) return { x: r.left, y: along(r.top, r.height) };
-  if (el.classList.contains('hc-left') || /hintcall-(seat|next-map|music|sounds)\b/.test(el.className)) return { x: r.right, y: along(r.top, r.height) };
-  if (el.classList.contains('hc-above')) return { x: along(r.left, r.width), y: r.bottom };
+  const at = c => el.classList.contains(c);
+  if (at('below')) return { x: along(r.left, r.width), y: r.top };
+  if (at('right')) return { x: r.left, y: along(r.top, r.height) };
+  if (at('left')) return { x: r.right, y: along(r.top, r.height) };
+  if (at('above')) return { x: along(r.left, r.width), y: r.bottom };
   return { x: r.left + r.width / 2, y: r.bottom };
 }
 
@@ -60,13 +61,8 @@ function hintClose(id) {
 // `blink` is the id of a button that pulses while the toast is up, or null.
 function _hintShow(id, title, body, blink, place) {
   if (!_hintsMayShow(id)) return;
-  const el = document.createElement('div');
-  el.className = 'ui-toast callout hintcall hintcall-' + id;
-  el.innerHTML = '<b></b><span></span><button type="button" class="ui-btn accent hintcall-ok" tabindex="-1"><span></span></button>';
-  el.children[0].textContent = t(title);
-  el.children[1].textContent = t(body);
+  const el = _uiNode(uiToastHtml({ title: t(title), label: t(body), cls: 'hintcall hintcall-' + id, action: { label: t('Got it'), cls: 'hintcall-ok', attrs: { tabindex: '-1' } } }));
   const ok = el.querySelector('.hintcall-ok');
-  ok.firstChild.textContent = t('Got it');
   // Only Got it starts the quiet gap. Screen-read hints are checked on a repaint, so one is forced when the gap ends.
   ok.onclick = () => { _hintClosedAt = Date.now(); hintClose(id); setTimeout(refreshRoomPanel, _hintQuietMs + 50); };
   el.addEventListener('mousedown', e => e.preventDefault());   // a hint never takes focus
@@ -82,15 +78,31 @@ function _hintShow(id, title, body, blink, place) {
     b.classList.add('hintcall-blink');
     b.addEventListener('animationend', () => b.classList.remove('hintcall-blink'), { once: true });
   }
+  toastPlace();
   motionShow(el, 'popup', { from: _hintTip(el) });
 }
 
+// Where the hint on screen stands, for the toasts to keep off (toastPlace). ⚠ Closing one does not bring them down at once:
+// the second press of a double click on Got it would land on a toast's own button.
+function hintBox() {
+  if (!_hintCur) return null;
+  if (motionOpen(_hintCur.el)) motionSettle(_hintCur.el);   // measured at rest, as _hfPlace
+  return _hintCur.el.getBoundingClientRect();
+}
+
+// The window resized, or a row over the toolbar opened or shut.
 function _hintReplace() { if (_hintCur) _hintCur.place(_hintCur.el); }
 
 // ─── Beside a button, on any side ────────────────────────────────────────────
 
-// The button's box in client px, or null while it is missing or not laid out.
-const _hintRectOf = id => () => { const el = document.getElementById(id), r = el && el.getBoundingClientRect(); return r && r.width ? r : null; };
+// The button's box in client px, or null while it is missing or not laid out. A tool's reaches up to the top of the bars, so
+// a hint over it stands clear of the row that is open there.
+const _hintRectOf = id => () => {
+  const el = document.getElementById(id), r = el && el.getBoundingClientRect();
+  if (!r || !r.width) return null;
+  const top = el.closest('#tools-wrapper') ? Math.min(r.top, ...toolBars().map(b => b.top)) : r.top;
+  return { left: r.left, right: r.right, top, bottom: r.bottom, width: r.width, height: r.bottom - top };
+};
 
 // The toast on `side` of the box `rectOf` returns, kept inside the window, its arrow sliding to the box's centre.
 function _hintNear(rectOf, side) {
@@ -105,11 +117,9 @@ function _hintNear(rectOf, side) {
     // A box too wide for either side (a Campaign card the camera flies into) gets a capped width the toast cannot
     // take, so it stays inside the window instead, over the box.
     const x = Math.max(8, Math.min(innerWidth - 8 - W, p.left)), y = Math.max(8, Math.min(innerHeight - 8 - H, p.top));
-    el.classList.remove('hc-above', 'hc-below', 'hc-right', 'hc-left');
-    el.classList.add('hintcall-at', 'hc-' + p.side);
     el.style.left = x / z + 'px';
     el.style.top = y / z + 'px';
-    el.style.setProperty('--a', Math.max(12, Math.min((vert ? W : H) - 12, vert ? cx - x : cy - y)) / z + 'px');
+    uiToastSide(el, p.side, Math.max(12, Math.min((vert ? W : H) - 12, vert ? cx - x : cy - y)) / z);
   };
 }
 
@@ -119,11 +129,13 @@ function _hintNear(rectOf, side) {
 // btn-rect only feeds the Shape list and is never shown.
 function _hintPlaceOver(buttonId) {
   return el => {
-    const a = document.getElementById(buttonId).getBoundingClientRect();
-    if (!a.width) return false;
+    const a = _hintRectOf(buttonId)();
+    if (!a) return false;
     const z = parseFloat(getComputedStyle(el).zoom) || 1;
     el.style.left = (a.left + a.width / 2) / z + 'px';
     el.style.top = (a.top - 14) / z + 'px';
+    el.classList.add('hc-over');
+    uiToastSide(el, 'above');
   };
 }
 const _hintPlaceRooms = _hintPlaceOver('btn-shape');
@@ -147,14 +159,19 @@ function _hintPlaceBeside(id, onRail) {
   return el => {
     const sec = document.getElementById(id), dock = document.getElementById('dock');
     if (!sec || !dock || !sec.getBoundingClientRect().height) return false;
-    sec.scrollIntoView({ block: 'nearest' });
+    // Placed again beside a toast or a window it leaves the pane where the DM scrolled it, and itself where it stood once
+    // what it points at is scrolled away.
+    const pane = el.classList.contains('hc-beside') && sec.closest('.dk-scroll');
+    if (!pane) sec.scrollIntoView({ block: 'nearest' });
+    else if (sec.getBoundingClientRect().bottom < pane.getBoundingClientRect().top) return true;
     const r = sec.getBoundingClientRect(), H = el.getBoundingClientRect().height;
     const z = parseFloat(getComputedStyle(el).zoom) || 1;
     // Level with the target, but kept inside the window: the world map button sits at its very top. The arrow slides.
     const cy = r.top + r.height / 2, top = Math.max(8, Math.min(innerHeight - H - 8, cy - H / 2));
     el.style.left = ((onRail ? r.left : dock.getBoundingClientRect().left) - 12) / z + 'px';
     el.style.top = top / z + 'px';
-    el.style.setProperty('--a', Math.max(12, Math.min(H - 12, cy - top)) / z + 'px');
+    el.classList.add('hc-beside');
+    uiToastSide(el, 'left', Math.max(12, Math.min(H - 12, cy - top)) / z);
   };
 }
 const _hintPlaceSeat = _hintPlaceBeside('cp-sec-seat-align');
@@ -169,24 +186,16 @@ function _hintSeat() {
 function _hintsInitSwitch() {
   const host = document.getElementById('settings-hints');
   if (!host) return;
-  host.innerHTML = '<div class="ui-swrow dk-swrow" data-no-i18n><span></span>' +
-    '<button type="button" class="dk-switch" role="switch" aria-checked="false"></button></div>';
-  const row = host.firstChild, sw = row.querySelector('.dk-switch');
-  row.firstChild.textContent = t('Hints');
-  sw.setAttribute('aria-label', t('Hints'));
-  const paint = () => sw.setAttribute('aria-checked', String(!_hintsOff()));
-  row.addEventListener('click', () => {
-    try { if (_hintsOff()) localStorage.removeItem(HINTS_OFF_KEY); else localStorage.setItem(HINTS_OFF_KEY, '1'); } catch (_) {}
-    if (_hintsOff()) hintClose();
-    paint();
-  });
-  paint();
+  host.innerHTML = uiSwitchRowHtml({ label: t('Hints'), attrs: { 'data-no-i18n': true } });
+  uiSwitchWire(host.firstChild, { get: () => !_hintsOff(), set: on => {
+    try { if (on) localStorage.removeItem(HINTS_OFF_KEY); else localStorage.setItem(HINTS_OFF_KEY, '1'); } catch (_) {}
+    if (!on) hintClose();
+  } });
 }
 
 function initHints() {
   _hintsInitSwitch();
   document.addEventListener('dockpane', e => { if (e.detail === 'settings') _hintSeat(); else hintClose('seat'); });
-  window.addEventListener('resize', _hintReplace);
   hintsNextMapInit();
   hintsCuesInit();
   const seat = document.getElementById('cp-sec-seat-align');

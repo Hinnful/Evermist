@@ -1,6 +1,5 @@
 # Normalize line endings on the way in, so a script that reads a checked-out file and writes
-# it back cannot commit a third line ending on top of the two it started with. Why:
-# axiom:evermist/storage-and-packaging.
+# it back cannot commit a third line ending on top of the two it started with.
 #
 # The repo already stores LF (core.autocrlf on Windows checkouts converts on the way out),
 # so eol=lf matches what is already committed - this does not rewrite history, it stops

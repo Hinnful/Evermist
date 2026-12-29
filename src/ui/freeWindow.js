@@ -1,7 +1,7 @@
 'use strict';
 // freeWindow.js — the shell of every free window with a list beside its page (Notes, the Bestiary, the Spell Book):
-// open and shut, the header drag, the corner resize, 8px inside the app, the list's edge, back and forward, the
-// crumbs, and which free window, the fight table included, is in front. What a window shows is its own module's; its
+// open and shut, back and forward, the crumbs, the list's edge. The drag by the header, the resize by a handle, the place 8px
+// inside the app, Esc and which window is in front are functions of their own, the fight table's too. What a window shows is its own module's; its
 // ids are `<p>-panel`, `<p>-head` and so on.
 //
 // A viewing setting under the window's own key. Opened beside another window (`aside`) it keeps that place's size
@@ -11,7 +11,26 @@
 // window keeps its place here, and opening it fronts it. ⚠ ALL BELOW 165, the first-use hints over the fight table,
 // and over 106, the map's own popups.
 const _fwOrder = [];
+
+// What Esc closes while nothing is picked: the window opened or pressed last, the dock's pane among them, which takes no
+// part in the front order: the keys in it are the map's, whose own things Esc puts down first.
+const _fwUsed = [], _fwSteps = new Map();
+function fwLast(el) {
+  const at = _fwUsed.indexOf(el);
+  if (at >= 0) _fwUsed.splice(at, 1);
+  _fwUsed.push(el);
+}
+function fwCloses(w, step) { _fwSteps.set(w, step); }
+// A column has no window of its own: the DM window closes its last one (panes.js).
+function fwCloseTop() {
+  if (isPane) { if (parent !== window) parent.postMessage({ type: 'pane-window-close', pane: paneId }, '*'); return parent !== window; }
+  const w = _fwUsed.filter(motionOpen).pop();
+  if (!w) return false;
+  _fwSteps.get(w)();
+  return true;
+}
 function fwFront(el) {
+  fwLast(el);
   const at = _fwOrder.indexOf(el);
   if (at >= 0) _fwOrder.splice(at, 1);
   _fwOrder.push(el);
@@ -25,6 +44,71 @@ function fwWanted(el) {
   const r = el.getBoundingClientRect();
   return _fwOrder.slice(_fwOrder.indexOf(el) + 1).filter(motionOpen).map(w => w.getBoundingClientRect())
     .some(o => o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top);
+}
+
+// A window dragged by its header, wherever no control stands: place(left, top), in its own px, puts it there and holds it
+// inside; done() keeps the place.
+function fwDrag(w, e, place, done) {
+  if (e.button !== 0 || e.target.closest('button, input, label, .ui-field, [contenteditable]')) return;
+  e.preventDefault();
+  const z = w.currentCSSZoom || 1, left = parseFloat(w.style.left) || 0, top = parseFloat(w.style.top) || 0;
+  uiPull(e, (dx, dy) => place(left + dx / z, top + dy / z), done);
+}
+
+// A resize handle (`ed`, uiEdgeHtml) dragged: the same move and done, the handle lit all the way.
+function fwEdge(ed, e, move, done) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  ed.classList.add('drag');
+  uiPull(e, move, () => { ed.classList.remove('drag'); done(); });
+}
+
+// A window's place held 8px inside the app and left of the rail; `keepH` is the height, in screen px, that must stay in
+// view, the whole window's without it. One that keeps its size only moves.
+const FW_MARGIN = 8;
+function fwHold(w, left, top, keepH) {
+  const z = w.currentCSSZoom || 1, r = w.getBoundingClientRect();
+  const f = placeWindowFit({ left, top, width: r.width / z, height: (keepH === undefined ? r.height : keepH) / z },
+    { left: 0, top: 0, right: dockFreeRight() / z, bottom: innerHeight / z }, { margin: FW_MARGIN / z });
+  w.style.left = f.left + 'px';
+  w.style.top = f.top + 'px';
+}
+
+// step() goes back one thing, and shuts the window once nothing is left: Esc with the keys in the window, or anywhere else
+// while it is the last one used (fwCloseTop). A field typed in has taken its own Esc before (field.js).
+function fwEscape(w, step) {
+  fwCloses(w, step);
+  w.addEventListener('keydown', _fwAppKey, true);
+  w.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault();
+    e.stopPropagation();
+    step();
+  });
+}
+
+// A control pressed in a window can go with the redraw it asked for, and the keys would fall to the map, where Delete takes
+// a room: the window takes them. Notes leaves them with the map (uiWinFocus).
+function fwKeepKeys(w) {
+  let at = null;
+  document.addEventListener('focusin', e => { at = w.contains(e.target) ? e.target : null; });
+  document.addEventListener('mousedown', e => { if (!w.contains(e.target)) at = null; }, true);
+  new MutationObserver(() => {
+    if (!at || at.isConnected || document.activeElement !== document.body) return;
+    at = null;
+    if (motionOpen(w)) w.focus({ preventScroll: true });
+  }).observe(w, { childList: true, subtree: true });
+}
+
+// Ctrl+F and ? open the search and Help from any window, which keeps every other key from the map. Caught on the way down:
+// the fields stop every key they get, and ? typed in one is a word's.
+function _fwAppKey(e) {
+  const find = (e.ctrlKey || e.metaKey) && !e.altKey && e.code === 'KeyF', help = e.shiftKey && e.code === 'Slash' && !uiTyping(e.target);
+  if (!find && !help) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (find) searchOpen(); else toggleLegend();
 }
 
 // `widths` are the crumbs' own widths, `sep` one separator's and `ell` the "…" crumb's. Answers how many middle
@@ -52,7 +136,6 @@ class FreeWindow {
 
   $(id) { return document.getElementById(this.o.p + '-' + id); }
   el() { return document.getElementById(this.o.id); }
-  zoom() { return typeof cbZoom === 'function' ? cbZoom() : 1; }
   listHidden() { return this.s.aside ? this.s.asideListHidden : this.s.listHidden; }
   listWidth(mode) { return this.s.listW[mode] || this.s.listW.medium; }
   isOpen() { return motionOpen(this.el()); }
@@ -76,9 +159,9 @@ class FreeWindow {
 
   // 8px inside the app window, moved and resized alike; the max size keeps the native corner drag inside too.
   clamp() {
-    const w = this.el(), z = this.zoom();
+    const w = this.el(), z = uiZoom();
     const f = placeWindowFit({ left: parseFloat(w.style.left) || 0, top: parseFloat(w.style.top) || 0, width: w.offsetWidth, height: w.offsetHeight },
-      { left: 0, top: 0, right: dockFreeRight() / z, bottom: innerHeight / z }, { margin: 8 / z, minWidth: this.o.min.width, minHeight: this.o.min.height });
+      { left: 0, top: 0, right: dockFreeRight() / z, bottom: innerHeight / z }, { margin: FW_MARGIN / z, minWidth: this.o.min.width, minHeight: this.o.min.height });
     for (const k of Object.keys(f)) w.style[k] = f[k] + 'px';
   }
 
@@ -94,7 +177,7 @@ class FreeWindow {
   }
 
   atLastPlace() {
-    const g = this.load(), first = this.o.first, z = this.zoom(), iw = dockFreeRight() / z, ih = innerHeight / z, n = v => Number.isFinite(v);
+    const g = this.load(), first = this.o.first, z = uiZoom(), iw = dockFreeRight() / z, ih = innerHeight / z, n = v => Number.isFinite(v);
     this.listFrom(g);
     const width = n(g.width) ? g.width : Math.min(first.width, iw - 16), height = n(g.height) ? g.height : Math.min(first.height, ih - 16);
     const left = n(first.left) ? first.left : (iw - width) / 2, top = n(first.top) ? first.top : (ih - height) / 2;
@@ -118,6 +201,7 @@ class FreeWindow {
 
   hide() {
     const w = this.el();
+    uiFieldSettle(w);
     // A size still settling is kept, under the place it was made in.
     if (this.s.saveSoon) this.saveNow();
     this.s.aside = false;
@@ -196,51 +280,27 @@ class FreeWindow {
     this.s.crumbs = sig;
     this._crumbsDraw(box, path, 0);
     if (path.length < 3) return;
-    const widths = [...box.querySelectorAll('.nw-crumb')].map(c => c.scrollWidth);
-    const sep = this._crumbSep(), ell = this._crumb('…', ' more');
-    box.append(sep, ell);
-    this._crumbsDraw(box, path, _fwCrumbFold(widths, box.clientWidth, sep.offsetWidth, ell.offsetWidth));
-  }
-
-  _crumb(name, cls) {
-    const s = document.createElement('span');
-    s.className = 'nw-crumb' + cls;
-    s.textContent = s.title = name;
-    s.dataset.noI18n = '';
-    return s;
-  }
-
-  _crumbSep() {
-    const s = document.createElement('span');
-    s.className = 'nw-sep';
-    s.innerHTML = uiIcon('chev', 12);
-    return s;
+    const widths = [...box.querySelectorAll('.ui-crumb')].map(c => c.scrollWidth);
+    box.insertAdjacentHTML('beforeend', uiChevHtml({ side: true }) + uiCrumbHtml({ kind: 'more', label: '…', press: {} }));
+    const ell = box.lastChild, gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+    this._crumbsDraw(box, path, _fwCrumbFold(widths, box.clientWidth, ell.previousSibling.offsetWidth + 2 * gap, ell.offsetWidth));
   }
 
   _crumbsDraw(box, path, folded) {
-    box.textContent = '';
-    path.forEach((c, i) => {
-      if (i > 1 && i <= folded) return;
-      if (i) box.appendChild(this._crumbSep());
-      if (i === 1 && folded) {
-        const more = this._crumb('…', ' more');
-        more.title = t('More');
-        more.addEventListener('click', () => uiMenuOpen(() => box.querySelector('.more'), path.slice(1, folded + 1).filter(x => x.go)
-          .map(x => ({ label: x.name, raw: true, run: () => this.s.go(x.key) })), { gap: 2 }));
-        box.appendChild(more);
-        return;
-      }
-      const last = i === path.length - 1, el = this._crumb(c.name, last ? ' last' : '');
-      if (c.go && !last) { el.dataset.go = c.key; el.addEventListener('click', () => this.s.go(c.key)); }
-      box.appendChild(el);
-    });
+    const shown = path.filter((c, i) => !(i > 1 && i <= folded)), last = path[path.length - 1];
+    box.innerHTML = uiCrumbsInner(shown.map((c, i) => (i === 1 && folded ? { kind: 'more', label: '…', title: t('More'), press: {} }
+      : { kind: c === last ? 'last' : '', label: c.name, press: c.go && c !== last ? { 'data-go': c.key } : undefined })));
+    for (const b of box.querySelectorAll('[data-go]')) b.addEventListener('click', () => this.s.go(b.dataset.go));
+    const more = box.querySelector('.more');
+    if (more) more.addEventListener('click', () => uiMenuOpen(() => box.querySelector('.more'), path.slice(1, folded + 1).filter(x => x.go)
+      .map(x => ({ label: x.name, raw: true, run: () => this.s.go(x.key) })), { gap: 2 }));
   }
 
   // Alt+Left and Alt+Right are Back and Forward from anywhere in the window. Caught on the way down, since a list folds
   // on the arrows and a note's fields stop every key they get. In a Mac's text they move by a word.
   keys(e) {
     const d = !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ? 0 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
-    const field = e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])');
+    const field = uiTyping(e.target) && e.target;
     if (!d || (field && /^Mac/i.test(navigator.platform))) return;
     e.preventDefault();
     e.stopPropagation();
@@ -249,49 +309,48 @@ class FreeWindow {
     this.step(d);
   }
 
-  // Notes takes the focus only here: a press on its blank parts leaves the keys with the map.
-  focus() {
-    const w = this.el();
-    if (!w.hasAttribute('tabindex')) { w.tabIndex = -1; w.addEventListener('blur', () => w.removeAttribute('tabindex'), { once: true }); }
-    w.focus();
-  }
+  focus() { uiWinFocus(this.el()); }
 
   // ─── Wiring ────────────────────────────────────────────────────────────────
 
   drag(e) {
-    const w = this.el(), z = this.zoom();
-    const sx = e.clientX / z - parseFloat(w.style.left || 0), sy = e.clientY / z - parseFloat(w.style.top || 0);
-    const mv = m => { w.style.maxWidth = w.style.maxHeight = ''; w.style.left = (m.clientX / z - sx) + 'px'; w.style.top = (m.clientY / z - sy) + 'px'; this.clamp(); };
-    const up = () => { window.removeEventListener('mousemove', mv); this.save(); };
-    window.addEventListener('mousemove', mv);
-    window.addEventListener('mouseup', up, { once: true });
+    const w = this.el();
+    fwDrag(w, e, (left, top) => { Object.assign(w.style, { maxWidth: '', maxHeight: '', left: left + 'px', top: top + 'px' }); this.clamp(); }, () => this.save());
   }
 
   edge(e, redraw) {
-    e.preventDefault();
-    e.stopPropagation();
-    const ed = e.currentTarget, w = this.el(), z = this.zoom(), x0 = e.clientX / z, mode = this.s.mode, w0 = this.listWidth(mode);
-    ed.classList.add('drag');
-    const mv = m => {
-      this.s.listW[mode] = Math.max(this.o.listMin, Math.min(w.offsetWidth - this.o.pageMin, w0 + m.clientX / z - x0));
+    const w = this.el(), z = uiZoom(), mode = this.s.mode, w0 = this.listWidth(mode);
+    fwEdge(e.currentTarget, e, dx => {
+      this.s.listW[mode] = Math.max(this.o.listMin, Math.min(w.offsetWidth - this.o.pageMin, w0 + dx / z));
       redraw();
-    };
-    const up = () => { window.removeEventListener('mousemove', mv); ed.classList.remove('drag'); this.save(); };
-    window.addEventListener('mousemove', mv);
-    window.addEventListener('mouseup', up, { once: true });
+    }, () => this.save());
   }
 
-  // The shell's markup around the parts the window's module puts in its slots.
-  html(tools, top, list, page) {
-    const p = this.o.p;
-    return `<div class="ui-whead bsw-head" id="${p}-head">
-      <button class="ui-btn icon" id="${p}-list-btn">${uiIcon('sidebar')}</button>
-      ${uiButtonHtml({ kind: 'icon', icon: 'back', title: 'Back (Alt+Left)', disabled: 'Nothing to go back to', attrs: { id: p + '-back' } })}
-      ${uiButtonHtml({ kind: 'icon', icon: 'next', title: 'Forward (Alt+Right)', disabled: 'Nothing to go forward to', attrs: { id: p + '-fwd' } })}
-      <div class="nw-crumbs" id="${p}-crumbs"></div>${tools}
-      <button class="ui-btn icon" data-a="close" title="Close (Esc)">${uiIcon('x')}</button>
-    </div>${top}
-    <div class="bsw-body"><div class="bsw-list" id="${p}-list">${list}<div class="bsw-edge" id="${p}-edge" title="Drag to resize"></div></div>${page}</div>`;
+  // By its corner; the size follows the pointer as far as the app's edges, and the observer (init) lays the rest out.
+  resize(e) {
+    const w = this.el(), z = uiZoom(), w0 = w.offsetWidth, h0 = w.offsetHeight, min = this.o.min;
+    fwEdge(e.currentTarget, e, (dx, dy) => {
+      w.style.width = Math.max(min.width, Math.round(w0 + dx / z)) + 'px';
+      w.style.height = Math.max(min.height, Math.round(h0 + dy / z)) + 'px';
+    }, () => this.keepSize());
+  }
+
+  // What the drag asked for past an edge is cut to what is drawn.
+  keepSize() {
+    const w = this.el();
+    w.style.width = w.offsetWidth + 'px';
+    w.style.height = w.offsetHeight + 'px';
+    this.clamp();
+  }
+
+  // The shell's markup around the parts the window's module puts in its slots, as uiWinHtml makes a window's inside.
+  html(tools, top, side, page) {
+    const p = this.o.p, icon = (a, i, title, off) => uiButtonHtml({ kind: 'icon', icon: i, title, disabled: off, attrs: { id: p + a } });
+    return uiHeadHtml({ id: p + '-head', html: icon('-list-btn', 'sidebar') + icon('-back', 'back', 'Back (Alt+Left)', 'Nothing to go back to') +
+      icon('-fwd', 'next', 'Forward (Alt+Right)', 'Nothing to go forward to') + uiCrumbsHtml([], { id: p + '-crumbs' }) + tools +
+      uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Close (Esc)', attrs: { 'data-a': 'close' } }) }) + top +
+      '<div class="ui-win-row">' + uiSideHtml(Object.assign({ id: p + '-list', edge: { id: p + '-edge', attrs: { title: 'Drag to resize' } } }, side)) + page + '</div>' +
+      uiEdgeHtml({ kind: 'in corner', attrs: { title: 'Drag to resize' } });
   }
 
   // `go(key)` shows a history entry and answers whether it still exists; `redraw()` lays the widths out again and
@@ -299,21 +358,21 @@ class FreeWindow {
   init(go, redraw, render) {
     const w = this.el();
     this.s.go = go;
+    Object.assign(w.style, { minWidth: this.o.min.width + 'px', minHeight: this.o.min.height + 'px' });
     w.addEventListener('mousedown', () => fwFront(w), true);
     w.addEventListener('mousedown', e => {
-      if (e.target.closest('#' + this.o.p + '-head') && !e.target.closest('button, input, label, .sm-field, [data-go], .more')) { e.preventDefault(); this.drag(e); }
+      if (e.target.closest('#' + this.o.p + '-head')) this.drag(e);
     });
     w.addEventListener('keydown', e => this.keys(e), true);
     this.$('edge').addEventListener('mousedown', e => this.edge(e, redraw));
+    w.querySelector(':scope > .ui-edge').addEventListener('mousedown', e => this.resize(e));
     this.$('back').addEventListener('click', () => this.step(-1));
     this.$('fwd').addEventListener('click', () => this.step(1));
     window.addEventListener('resize', () => { if (this.isOpen()) this.clamp(); });
-    // The native corner drag writes the size; it is kept inside, the width class follows, and the size is saved once it settles.
+    // A drag of the corner writes the size; it is kept inside, the width class follows, and the size is saved once it settles.
     new ResizeObserver(() => {
       if (!this.isOpen()) return;
-      w.style.width = w.offsetWidth + 'px';
-      w.style.height = w.offsetHeight + 'px';
-      this.clamp();
+      this.keepSize();
       if (redraw()) render();
       clearTimeout(this.s.saveSoon);
       this.s.saveSoon = setTimeout(() => this.saveNow(), 300);

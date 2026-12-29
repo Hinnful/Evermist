@@ -22,23 +22,26 @@ function cbRowBlock(row) {
   return row.sb;
 }
 
-function _cbEsc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-}
+// The values Enter breaks a line in; any other ends on it.
+const CB_LINES = /^(?:lore|text|higher|.*\.t)$/;
 
-// plaintext-only keeps a paste from a website from bringing its markup in with it.
-function _cbEd(path, val, ph, cls, tag) {
-  const tg = tag || 'span';
-  return `<${tg} class="${cls || ''}" contenteditable="plaintext-only" spellcheck="false" data-p="${path}" data-ph="${_cbEsc(ph ? t(ph) : '')}">${_cbEsc(val)}</${tg}>`;
+// A value typed in place (uiEditHtml), `path` in the record, in a box of the page's own class when it has one. 'long'
+// lights the whole paragraph it runs on through.
+function _cbEd(path, val, ph, cls, tag = 'span') {
+  const long = cls === 'long', ed = uiEditHtml({ value: val, ph: ph ? t(ph) : '', long, one: long && !CB_LINES.test(path), attrs: { 'data-p': path } });
+  return cls && !long ? `<${tag} class="${cls}">${ed}</${tag}>` : ed;
 }
 
 // The page's typing and its add and remove buttons, wherever it sits. `ed.block()` is what it edits,
 // `ed.edited(field)` hears every change, and `ed.redraw()` draws the page again after one.
+// AC and max HP take no letters: such a number is not saved, and the value goes back as it is left.
+const _cbBadBig = el => /^=?(?:ac|hp)\.n$/.test(el.dataset.p || '') && /\p{L}/u.test(el.textContent);
+
 function cbWireEditor(el, ed) {
   el.addEventListener('input', e => {
     const p = e.target.dataset.p, b = ed.block();
     // A value a Pathfinder page derives is pf2Edit.js's.
-    if (!p || !b || p[0] === '=') return;
+    if (!p || !b || p[0] === '=' || _cbBadBig(e.target)) return;
     const parts = p.split('.');
     // Emptied, the browser leaves a <br> behind, and the dim placeholder shows only on a value with nothing in it.
     if (!e.target.textContent && e.target.firstChild && !e.target.querySelector('[contenteditable="false"], .em-bk')) e.target.replaceChildren();
@@ -58,17 +61,13 @@ function cbWireEditor(el, ed) {
     ed.edited(parts[0]);
     cbSaveSoon();
   });
-  el.addEventListener('keydown', e => {
-    // Enter ends a one-line value; an entry's text and the lore keep their line breaks.
-    const p = e.target.dataset && e.target.dataset.p;
-    if (e.key === 'Enter' && p && !/\.t$/.test(p) && p !== 'lore') { e.preventDefault(); e.target.blur(); }
-  });
   // A line emptied and left goes, once the focus has landed wherever it was going.
   el.addEventListener('focusout', e => {
+    if (e.target.dataset && _cbBadBig(e.target) && ed.block()) e.target.textContent = combatFirstNum(ed.block()[e.target.dataset.p.replace(/^=|\.n$/g, '')]);
     const line = e.target.closest && e.target.closest('[data-line]'), b = ed.block();
     if (!line || !b || e.target.textContent.trim()) return;
     bpAddedLines.delete(line.dataset.line);
-    setTimeout(() => { if (ed.block() === b) bpLinesRedraw(el, b); });
+    uiAfterPress(() => { if (ed.block() === b) bpLinesRedraw(el, b); });
   });
   el.addEventListener('click', e => {
     const tg = e.target, b = ed.block();
@@ -93,7 +92,7 @@ function cbWireEditor(el, ed) {
         b.secs[s] = [{ n: '', t: '' }];
         changed();
         const f = el.querySelector(`[data-p="secs.${s}.0.n"]`);
-        if (f) f.focus();
+        if (f) { bpUnfold(f); f.focus(); }
       } })), () => addsec);
       return;
     }
@@ -102,7 +101,7 @@ function cbWireEditor(el, ed) {
       cbMenu(BP_EDIT_LINES.filter(([k]) => !el.querySelector(`[data-line="${k}"]`)).map(([k, label]) => ({ label, run: () => {
         bpAddedLines.add(k);
         bpLinesRedraw(el, b, k);
-      } })), () => addline);
+      } })), () => el.querySelector('[data-addline]'));
     }
   });
   pf2EditWire(el, ed);

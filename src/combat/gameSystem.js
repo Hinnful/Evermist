@@ -23,7 +23,7 @@ function _gsRead() {
 }
 
 function _gsStore() {
-  try { localStorage.setItem(GAME_SYSTEM_KEY, JSON.stringify(_gsPick)); } catch (err) { console.error('Saving the game system failed:', err); }
+  try { localStorage.setItem(GAME_SYSTEM_KEY, JSON.stringify(_gsPick)); } catch (err) { uiSaveFailed('gameSystem', err); }
 }
 
 function _gsPaint() {

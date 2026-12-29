@@ -51,12 +51,12 @@ function placePlan(anchor, size, view, opts) {
 // { left, top, width, height, maxWidth, maxHeight }: the maxes keep a corner drag inside from where it stands.
 function placeWindowFit(box, view, opts) {
   const o = opts || {}, m = o.margin == null ? 8 : o.margin;
-  const roomW = view.right - view.left - 2 * m, roomH = view.bottom - view.top - 2 * m;
+  const roomW = Math.max(0, view.right - view.left - 2 * m), roomH = Math.max(0, view.bottom - view.top - 2 * m);
   const width = Math.min(Math.max(box.width, Math.min(o.minWidth || 0, roomW)), roomW);
   const height = Math.min(Math.max(box.height, Math.min(o.minHeight || 0, roomH)), roomH);
   const left = Math.max(view.left + m, Math.min(view.right - m - width, box.left));
   const top = Math.max(view.top + m, Math.min(view.bottom - m - height, box.top));
-  return { left, top, width, height, maxWidth: view.right - m - left, maxHeight: view.bottom - m - top };
+  return { left, top, width, height, maxWidth: Math.max(0, view.right - m - left), maxHeight: Math.max(0, view.bottom - m - top) };
 }
 
 if (typeof module !== 'undefined' && module.exports) {

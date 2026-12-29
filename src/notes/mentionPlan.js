@@ -126,19 +126,6 @@ function mpRemap(text, maps, groups, cap) {
 // True when `add` still fits after `text` under `cap`: the check before a mention is written into a note.
 function mpFits(text, add, cap) { return String(text || '').length + String(add || '').length <= cap; }
 
-// The entries a picker lists for `query`: names that start with it first, then names that hold it, each group in
-// the order given, at most `limit`. `list` is [{ name, ... }].
-function mpRank(list, query, limit) {
-  const q = String(query || '').trim().toLowerCase();
-  const starts = [], holds = [];
-  for (const e of list) {
-    const n = String(e.name || '').toLowerCase();
-    if (!q || n.startsWith(q)) starts.push(e);
-    else if (n.includes(q)) holds.push(e);
-  }
-  return starts.concat(holds).slice(0, limit);
-}
-
 // Group uids: a map of group name to uid, kept beside the place notes. Null-prototype and own-key only, since a
 // group may be called "constructor".
 function mpGroupUidsNew() { return Object.create(null); }
@@ -179,10 +166,9 @@ function mpGroupNameOf(map, uid) {
 function mpGroupUidsMerge(local, incoming, renames) {
   const keep = mpGroupUidsClean(local), remap = Object.create(null);
   const inc = mpGroupUidsClean(incoming);
-  const own = (m, k) => Object.prototype.hasOwnProperty.call(m, k);
   for (const name of Object.keys(inc)) {
     const r = (renames || []).find(x => x.to === name);
-    const there = own(keep, name) ? keep[name] : r && own(keep, r.from) ? keep[r.from] : null;
+    const there = Object.hasOwn(keep, name) ? keep[name] : r && Object.hasOwn(keep, r.from) ? keep[r.from] : null;
     if (there) { if (there !== inc[name]) remap[inc[name]] = there; } else keep[name] = inc[name];
   }
   return { keep, remap };
@@ -190,7 +176,7 @@ function mpGroupUidsMerge(local, incoming, renames) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    MP_KINDS, mpToken, mpParse, mpPlain, mpMentions, mpRef, mpFindRef, mpRefresh, mpRemap, mpRank, mpFits,
+    MP_KINDS, mpToken, mpParse, mpPlain, mpMentions, mpRef, mpFindRef, mpRefresh, mpRemap, mpFits,
     mpGroupUidsNew, mpGroupUidsClean, mpParseGroupUids, mpGroupUidsRename, mpGroupNameOf, mpGroupUidsMerge,
   };
 }

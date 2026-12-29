@@ -5,7 +5,7 @@ html, body { height: 100%; overflow: hidden; background: transparent; user-selec
 .sg { height: 100%; display: flex; gap: var(--sp-xl); padding: var(--sp-xl); align-items: flex-start; }
 
 /* The map: larger than its frame, so the wheel scrolls it. */
-.sg-map { flex: 1; align-self: stretch; min-width: 96px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; border-radius: var(--rad-frame); background: var(--g-raised); }
+.sg-map { flex: 1; align-self: stretch; min-width: 96px; overflow: auto; overscroll-behavior: contain; border-radius: var(--rad-frame); background: var(--g-raised); }
 .sg-ground { position: relative; height: 160%; }
 .sg-room { position: absolute; border: 1.5px solid var(--g-mute); background: var(--g-hover); cursor: var(--cur-pointer); }
 .sg-room.on { border-color: var(--b-icon); background: var(--b-tint); }
@@ -15,5 +15,22 @@ html, body { height: 100%; overflow: hidden; background: transparent; user-selec
 /* The rail stands on the right edge, as in the app, and the windows stop left of it. */
 .sg.win { padding: 0; justify-content: flex-end; }
 .sg.win .sg-map { display: none; }
-.sg.win > .dk-rail { height: 100%; }
-.bsw { min-width: 240px; min-height: 150px; }
+.sg.win > .ui-dock-rail { height: 100%; }
+
+/* The fields in one column beside the map. */
+.sg-fields { width: 260px; max-height: 100%; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--sp-xl); }
+.sg-fields .ui-text { height: 56px; }
+
+/* The common controls (stageControls.js). */
+.sc-list { border-radius: var(--rad-frame); background: var(--g-bg); }
+.sc-list > .ui-bar { padding: 0 var(--sp-m); }
+.sc-scroll { height: 160px; padding: 0 var(--sp-m); overflow-y: auto; }
+#sc-pop { width: 100%; }
+
+/* The windows, the pop-out and the toast over the toolbar (stageWindows.js). */
+.sw-open { flex: none; }
+#tools-wrapper[hidden], #context-row[hidden] { display: none; }
+.sw-size { width: 120px; }
+#minimap-panel { width: 240px; height: 90px; display: grid; place-items: start end; }
+#minimap-panel[hidden] { display: none; }
+#sw-setup { height: 78vh; }

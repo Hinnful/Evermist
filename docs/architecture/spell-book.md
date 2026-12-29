@@ -1,8 +1,7 @@
 # Architecture - the Spell Book
 
 Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the Spell Book, its spells and how a creature's spell reaches it, in
-the present tense. The module rows are in [module-map.md](module-map.md); why it is this shape is in
-`axiom:evermist/combat`.
+the present tense. The module rows are in [module-map.md](module-map.md).
 
 **The window.** The rail's «Заклинания», under the Bestiary, opens the same window as the Bestiary's
 (`ui/catalogue.js` over `ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs. `spellBook.js` lists the picked game system's spells only, with
@@ -16,7 +15,7 @@ targets, duration, traditions; then the description, higher levels or heightened
 «Упоминается в», the notes that mention the spell. Edit is the same page, typeable in place. Text is stored and drawn
 as plain text.
 
-**Import.** `spellImport.js` takes pasted links as the Bestiary's import does. `electron/statBlockFetch.js` opens each
+**Import.** Pasted links go through the import queue the Bestiary uses (`importQueue.js`); `spellImport.js` turns a page into a spell. `electron/statBlockFetch.js` opens each
 in a hidden window, `electron/pageKind.js` says when a spell page is drawn and whether the page is a list, `spellParse.js`
 reads a spell page (dnd.su, next.dnd.su, ttg.club 2014 and 2024, Archives of Nethys, pf2.ru) and `spellList.js` a list.
 A single page that never answered within its time is read once more before it is named as failed (`pageRetry`).

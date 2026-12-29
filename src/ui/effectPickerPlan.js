@@ -110,9 +110,8 @@ function fxPickerTabOf(material) {
 // Every tab's entries whose name holds the query, in English or as `tr` shows the entry, in either game system's name,
 // grouped by tab in tab order.
 function fxPickerSearch(q, tr, system) {
-  const s = String(q || '').trim().toLowerCase(), say = tr || (e => e.name);
-  if (!s) return [];
-  const has = e => e.name.toLowerCase().includes(s) || String(say(e)).toLowerCase().includes(s);
+  if (!String(q || '').trim()) return [];
+  const find = (typeof uiFind === 'function' ? uiFind : require('./find.js').uiFind)(q), has = e => find(e.name) || (!!tr && find(tr(e)));
   const out = [];
   for (const [tab] of FXP_TABS) {
     const hits = fxPickerBlocks(tab, system).flat().filter(e => has(e) || (!!e.other && has(e.other)));

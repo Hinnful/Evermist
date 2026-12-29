@@ -1,51 +1,23 @@
 /* overlays.css — full-screen overlays: module text modal, confirm dialog, scene fade,
    map progress, landing. Loads last. */
-  /* ===== MODULE TEXT (moduleTextPanel.js) =====
-     The .sm-win shell at the list width. The backdrop and the centring anchor stay. */
-  #mt-backdrop {
-    position: fixed; inset: 0;
-    background: var(--veil);
-    z-index: 502;
-  }
-  #mt-anchor {
-    position: fixed; inset: 0;
-    z-index: 503;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-  #mt-modal { pointer-events: all; outline: none; }
+  /* ===== WINDOWS OVER A VEIL (.ui-over, components.css) =====
+     Which stands over which: a window that opens another lies under it, and the question over all. */
+  #shortcut-legend { z-index: 300; }
+  #sr-veil { z-index: 450; }
+  #mt-anchor, #mu-anchor { z-index: 503; }
+  #cl-anchor { z-index: 520; }
+  #cd-anchor { z-index: 620; }
+  #map-progress { z-index: 10000; }
+
+  /* ===== MODULE TEXT (moduleTextPanel.js) ===== */
   /* The body scrolls and the footer does not, so Remove never scrolls away on a short screen. */
   #mt-body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-xl); }
-  .mt-filerow > svg { flex: none; color: var(--g-dim); }
-  .mt-filerow > .mt-file-name { text-box: trim-both cap alphabetic; }
-  .mt-file-name { flex: 1; min-width: 0; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-
-  /* The status line wraps: the parser's errors are sentences. */
-  .mt-status { color: var(--g-dim); }
-  .mt-status:empty { display: none; }
-  .mt-status.mt-err { color: var(--r-text); }
-  .mt-num { flex: none; min-width: 20px; }
-  /* A character count, not a snippet: the number says whether a room came through empty, which
-     is what a bad parse produces. */
-  .mt-chars { flex: none; }
+  .mt-filerow > .ui-note { flex: 1; }
 
   /* ===== CONFIRM DIALOG (confirmDialog.js) =====
-     The .sm-win shell at the question width. Above #mt-modal's 502/503, because the import
-     panel's own Remove asks through this. The title asks, the body says what is lost, and the
-     footer ends on the button that names the action. No close: Esc means Cancel. */
-  /* Clicks reach only the backdrop and the question, so neither takes one while it leaves (motion.js). */
-  #cd-anchor {
-    position: fixed; inset: 0; z-index: 620;
-    display: flex; align-items: center; justify-content: center; pointer-events: none;
-  }
-  #cd-backdrop { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
-  #cd-modal { outline: none; pointer-events: auto; }
+     The title asks, the body says what is lost, and the footer ends on the button that names the action. No close: Esc
+     means Cancel. */
   .cd-body { display: flex; flex-direction: column; gap: var(--sp-m); }
-  /* pre-line keeps a caller's own line breaks. */
-  .cd-msg { white-space: pre-line; }
-  #cd-anchor.cd-solo #cd-cancel { display: none; }
 
   /* ===== SCENE FADE (player transition) ===== */
   /* THE PLAYERS SEE NOTHING BUT FOG DURING A SWITCH. What hides the map swap is the FOG —
@@ -93,24 +65,10 @@
   #tv-picture .tvp-r { grid-column: 2; transform: rotate(180deg); }
   #tv-picture img:not([src]) { display: none; }
 
-  /* ===== MAP PROGRESS (mapLoader.js): the .sm-win shell at the question width, over its veil ===== */
-  #map-progress {
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-  .mp-shade { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
-  #map-progress > .sm-win { pointer-events: auto; }
+  /* ===== MAP PROGRESS (mapLoader.js) ===== */
   .mp-body { display: flex; flex-direction: column; gap: var(--sp-l); }
   .mp-top { display: flex; align-items: baseline; gap: var(--sp-m); }
-  .sm-track { height: 4px; border-radius: var(--rad-pill); background: var(--g-field); overflow: hidden; }
-  .sm-track i { display: block; width: 0; height: 100%; border-radius: var(--rad-pill); background: var(--b-solid); transition: width var(--m-hover) var(--m-move); }
-  .mp-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mp-file:empty { display: none; }
+  .mp-top > .ui-wtitle { flex: 1; }
   #map-progress-foot { display: none; }
   #map-progress.stoppable #map-progress-foot { display: flex; }
 
@@ -127,15 +85,6 @@
     gap: var(--sp-xl);
     pointer-events: none;
   }
-  #landing h2 {
-    color: var(--g-text);
-    font: var(--t-page);
-  }
-  #landing p {
-    font: var(--t-plain);
-    color: var(--g-dim);
-  }
-  #landing p strong { color: var(--g-text); font: var(--t-strong); }
   /* The Player screen carries fog and map and nothing else, so the whole card's text goes:
      the instruction names a menu that screen does not have, and the wordmark in front of the
      players reads as a title screen. #landing-fog stays and is all they see until the map does. */
@@ -156,8 +105,6 @@
   #landing.loading #landing-fog { display: block; }
   #landing-loading {
     display: none;
-    font: var(--t-plain);
-    color: var(--g-dim);
   }
   /* DM ONLY. The Player card carries no text at all, and this rule outranks that one on
      specificity, so the line came back on the TV the moment a map started loading. */

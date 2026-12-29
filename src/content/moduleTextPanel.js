@@ -15,42 +15,25 @@ function _mtRenderModal(status, isError) {
   _mtEl('mt-count').textContent = n ? t.plural(n, '{n} room', '{n} rooms') : '';
   const name = _mtEl('mt-file-name');
   name.textContent = n ? (mtSourceName || t('Module text')) : t('No module text loaded.');
-  name.classList.toggle('sm-dim', !n);
+  name.classList.toggle('read', !!n);
 
   const st = _mtEl('mt-status');
-  if (st) {
-    st.textContent = status != null ? status : '';
-    st.classList.toggle('mt-err', !!isError);
-  }
+  if (st) uiNoteSet(st, status, isError);
 
   const list = _mtEl('mt-list');
   if (list) {
     list.innerHTML = '';
     list.style.display = n ? '' : 'none';
     if (n) {
-      const sub = document.createElement('div');
-      sub.className = 'ui-sub sm-sub';
-      sub.textContent = t('Rooms found');
-      list.appendChild(sub);
+      list.appendChild(_uiNode(uiSubHtml({ label: t('Rooms found') })));
     }
     // The rows go in one box under the sub-header, so the Labelled's 6 stands only between the two.
     const rows = document.createElement('div');
     list.appendChild(rows);
     mtEntries.forEach(e => {
-      const row = document.createElement('div');
-      row.className = 'ui-row still ink sm-row mt-row';
-      const num = document.createElement('span');
-      num.className = 'tx sm-num mt-num';
-      num.textContent = e.num;
-      const nm = document.createElement('span');
-      nm.className = 'nm mt-name';
-      nm.dataset.noI18n = '';
-      nm.textContent = e.name;
-      const ch = document.createElement('span');
-      ch.className = e.body ? 'tx sm-num mt-chars' : 'ui-status mt-chars mt-empty';
-      ch.textContent = e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : t('Empty');
-      row.appendChild(num); row.appendChild(nm); row.appendChild(ch);
-      rows.appendChild(row);
+      // A character count, not a snippet: the number says whether a room came through empty, which is what a bad parse produces.
+      rows.appendChild(uiRow({ still: true, ink: true, num: e.num, label: e.name, noI18n: true, status: !e.body && { label: t('Empty') },
+        meta: e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : undefined }));
     });
   }
 
@@ -63,18 +46,10 @@ function _mtRenderModal(status, isError) {
 
 function openModuleTextModal() {
   _mtRenderModal();
-  const veil = _mtEl('mt-backdrop'), modal = _mtEl('mt-modal');
-  motionShow(modal, 'window', { from: _mtEl('dock-tab-settings'), veil,
-    reveal: () => { veil.style.display = ''; modal.style.display = ''; } });
-  // Focus the panel itself (tabindex="-1") so Escape has somewhere to land.
-  modal.focus();
+  uiVeilOpen(_mtEl('mt-modal'), closeModuleTextModal, { from: _mtEl('dock-tab-settings') });
 }
 
-function closeModuleTextModal() {
-  const veil = _mtEl('mt-backdrop'), modal = _mtEl('mt-modal');
-  motionHide(modal, 'window', { from: _mtEl('dock-tab-settings'), glow: true, veil,
-    done: () => { veil.style.display = 'none'; modal.style.display = 'none'; } });
-}
+function closeModuleTextModal() { uiVeilShut(_mtEl('mt-modal')); }
 
 // Bytes → text, UTF-8 first and Windows-1251 second. `fatal: true` turns silent mojibake into a
 // signal, and UTF-8 goes first because UTF-8 bytes are also valid-looking CP1251 — the ORDER is
@@ -156,19 +131,7 @@ function mtBytesToText(buf) {
 }
 
 function _mtInitModal() {
-  const backdrop = _mtEl('mt-backdrop');
-  if (!backdrop) return;   // markup absent (player mode strips nothing, but be safe)
-
-  backdrop.addEventListener('click', closeModuleTextModal);
   _mtEl('btn-mt-close').addEventListener('click', closeModuleTextModal);
-
-  // Floats over the map: a click or keystroke inside must never reach the canvas handlers.
-  const modal = _mtEl('mt-modal');
-  modal.addEventListener('mousedown', e => e.stopPropagation());
-  modal.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (e.key === 'Escape') closeModuleTextModal();
-  });
 
   // ⚠ Clear the input BEFORE opening the dialog, every time. A file input fires no `change` when
   // the same file is picked again, so without this the second pick is silently dead.
@@ -237,7 +200,7 @@ function _mtInitModal() {
 // #rp-name keeps working EXACTLY as before when nothing matches or nothing is loaded. The list is
 // additive: it opens on focus, filters as the DM types, and picking fills name and description.
 //
-// ⚠ It lives INSIDE the card (absolutely positioned in .rp-ident), never floating over the page, so
+// ⚠ It lives INSIDE the card (absolutely positioned in its head, .dk-rhead), never floating over the page, so
 // #panel-room's `zoom: var(--ui-zoom)` applies and it cannot be orphaned when the card moves.
 //
 // The FOOTER ROW is the only entry point to the import panel.
@@ -249,16 +212,13 @@ let _mtShown = [];       // entries currently listed, in displayed order
 let _mtActive = -1;      // keyboard-highlighted row
 
 function _mtBuildDropdown(identEl) {
-  const dd = document.createElement('div');
-  dd.className = 'ui-menu flush rp-mt-dd';
-  dd.id = 'rp-mt-dd';
+  // Its head says how many are placed: the one number that tells a DM mid-prep how much of the dungeon is left. Its foot is
+  // the import panel's way in from here, the one moment a DM wants the module.
+  const dd = uiMenu({ kind: 'flush', id: 'rp-mt-dd', cls: 'rp-mt-dd', head: { html: uiNoteHtml({ kind: 'line', id: 'rp-mt-head', label: '' }) }, rows: { id: 'rp-mt-list', cls: 'rp-mt-list' },
+    foot: uiMenuRowHtml({ check: false, label: '', attrs: { id: 'rp-mt-load' } }) });
   dd.style.display = 'none';
   // input.js blurs a focused field on any mousedown outside it, in the capture phase, before the list's own handler.
   dd.dataset.keepsFocus = '';
-  dd.innerHTML =
-    '<div class="rp-mt-head" id="rp-mt-head"></div>' +
-    '<div class="rp-mt-list" id="rp-mt-list"></div>' +
-    '<div class="rp-mt-foot">' + uiMenuRowHtml({ check: false, label: '', attrs: { id: 'rp-mt-load' } }) + '</div>';
   identEl.appendChild(dd);
 
   // ⚠ TWO listeners, and the split matters. mousedown only PREVENTS THE DEFAULT, or the pointer
@@ -318,33 +278,17 @@ function _mtRender() {
   const isExisting = poly && q === (poly.name != null ? poly.name : '');
   _mtShown = mtFilterEntries(mtEntries, isExisting ? '' : q);
 
+  // With no location to pick, the field keeps its own keys and one Esc leaves it.
+  if (_mtShown.length) uiTypeListOpen(_mtNameEl, mtCloseDropdown, _mtListKey); else uiTypeListShut(_mtNameEl);
   const list = _mtEl('rp-mt-list');
   list.innerHTML = '';
   _mtShown.forEach((e, i) => {
-    const b = uiMenuRow({ label: e.name, noI18n: true, attrs: { 'data-idx': String(i) },
-      cls: 'rp-mt-opt' + (i === _mtActive ? ' hot' : '') + (placed.has(e.title) ? ' placed' : '') });
-    const num = document.createElement('span');
-    num.className = 'rp-mt-num';
-    num.textContent = e.num ? e.num + '.' : '';
-    const nm = b.querySelector('.nm');
-    nm.classList.add('rp-mt-name');
-    b.insertBefore(num, nm);
-    // Marked but still selectable — one heading can legitimately serve several polygons.
-    if (placed.has(e.title)) {
-      const dot = document.createElement('span');
-      dot.className = 'rp-mt-dot';
-      dot.title = t('Already on this map');
-      b.appendChild(dot);
-    }
-    list.appendChild(b);
+    // Placed is marked and still selectable: one heading can legitimately serve several polygons (a kitchen and its pantry).
+    list.appendChild(uiMenuRow({ num: e.num ? e.num + '.' : '', label: e.name, noI18n: true, used: placed.has(e.title) && t('Already on this map'),
+      attrs: { 'data-idx': String(i) }, cls: 'rp-mt-opt' + (i === _mtActive ? ' hot' : '') }));
   });
 
-  if (mtEntries.length && !_mtShown.length) {
-    const none = document.createElement('div');
-    none.className = 'ui-empty rp-mt-none';
-    none.textContent = 'No match. Press Enter to keep what you typed';
-    list.appendChild(none);
-  }
+  if (mtEntries.length && !_mtShown.length) list.append(uiNoMatch({ label: t('Press Enter to keep what you typed') }));
 
   _mtEl('rp-mt-load').firstChild.textContent = mtEntries.length
     ? 'Replace module text…' : 'Load module text…';
@@ -356,7 +300,7 @@ function mtOpenDropdown() {
   if (!_mtOpen) {
     _mtOpen = true;
     _mtActive = -1;
-    _mtDD.style.display = 'block';
+    _mtDD.style.display = '';
     _mtRender();
     motionShow(_mtDD, 'menu', { from: _mtNameEl });
     return;
@@ -368,6 +312,7 @@ function mtCloseDropdown() {
   if (!_mtDD || !_mtOpen) return;
   _mtOpen = false;
   _mtActive = -1;
+  uiTypeListShut(_mtNameEl);
   const dd = _mtDD;
   motionHide(dd, 'menu', { done: () => { dd.style.display = 'none'; } });
 }
@@ -377,13 +322,10 @@ function _mtScrollActiveIntoView() {
   if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
 }
 
-// True when the key was consumed. Escape closes the LIST first, reverting only on a second press.
-function mtNameKeyDown(e) {
-  if (!_mtDD) return false;
+// The open list's own keys, true for one it took: the arrows walk it, and Enter picks the lit row.
+function _mtListKey(e) {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    if (!_mtOpen) mtOpenDropdown();
     if (!_mtShown.length) return true;
-    e.preventDefault();
     const n = _mtShown.length;
     const d = e.key === 'ArrowDown' ? 1 : -1;
     // Nothing highlighted yet: Down enters at the top, Up at the bottom. After that it wraps.
@@ -392,17 +334,16 @@ function mtNameKeyDown(e) {
     _mtScrollActiveIntoView();
     return true;
   }
-  if (e.key === 'Enter' && _mtOpen && _mtActive >= 0 && _mtActive < _mtShown.length) {
-    e.preventDefault();
-    _mtPick(_mtActive);
-    return true;
-  }
-  if (e.key === 'Escape' && _mtOpen) {
-    e.preventDefault();
-    mtCloseDropdown();
-    return true;
-  }
-  return false;
+  if (e.key !== 'Enter' || _mtActive < 0 || _mtActive >= _mtShown.length) return false;
+  _mtPick(_mtActive);
+  return true;
+}
+
+// The room name's keys while its list is shut: an arrow opens it.
+function mtNameKeyDown(e) {
+  if (!_mtDD || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return false;
+  mtOpenDropdown();
+  return _mtListKey(e);
 }
 
 // Called once from initRoomPanel(). DM-only: that init returns early in player mode.

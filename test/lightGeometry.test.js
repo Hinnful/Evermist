@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { planLights, lightShapeFor, seedLightShapes, dropCoveredLights } = require('../src/fog/lightGeometry.js');
+const { planLights, lightShapeFor, seedLightShapes, _coveredFlags } = require('../src/fog/lightGeometry.js');
 const { vttDerivePlan, vttScaleRooms } = require('../src/rooms/vttPlan.js');
 
 const fixture = name => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8');
@@ -89,16 +89,16 @@ describe('lightShapeFor', () => {
   });
 });
 
-describe('dropCoveredLights', () => {
+describe('_coveredFlags', () => {
   it('drops a light that lies wholly inside another', () => {
     const bigRing = box(0, 0, 100, 100), small = box(20, 20, 40, 40);
-    assert.deepEqual(dropCoveredLights([small, bigRing]), [bigRing]);
-    assert.deepEqual(dropCoveredLights([bigRing, small]), [bigRing]);
+    assert.deepEqual(_coveredFlags([small, bigRing]), [false, true]);
+    assert.deepEqual(_coveredFlags([bigRing, small]), [true, false]);
   });
 
   it('keeps two lights that only overlap, or sit apart', () => {
-    assert.equal(dropCoveredLights([box(0, 0, 60, 60), box(40, 40, 100, 100)]).length, 2);
-    assert.equal(dropCoveredLights([box(0, 0, 10, 10), box(50, 50, 60, 60)]).length, 2);
+    assert.deepEqual(_coveredFlags([box(0, 0, 60, 60), box(40, 40, 100, 100)]), [true, true]);
+    assert.deepEqual(_coveredFlags([box(0, 0, 10, 10), box(50, 50, 60, 60)]), [true, true]);
   });
 
 });

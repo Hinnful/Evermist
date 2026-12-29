@@ -79,14 +79,14 @@ async function _mcpDeleteSpell(args) {
 
 // Each link read once: a spell's own page as { rec, href }, a list as { list, href }, else { why }.
 async function _mcpSpellLink(url) {
-  const got = await _sbiFetch(url);
+  const got = await impFetch(url);
   if (got.why) return { why: got.why };
   const href = got.url.href;
   let list = null;
   try { list = spellListOfPage(got.html, href); } catch (err) { console.error('Reading the list failed:', err); }
   if (list) return list.items.length ? { list, href } : { why: 'No spells on that list page.' };
   const read = _sbiRead(got.html, href);
-  return read.why ? { why: read.why } : { rec: Object.assign(read.rec, { source: read.rec.source || _sbiHost(href) }), href };
+  return read.why ? { why: read.why } : { rec: Object.assign(read.rec, { source: read.rec.source || impHost(href) }), href };
 }
 
 async function _mcpImportSpells(args) {
@@ -113,10 +113,10 @@ async function _mcpImportSpells(args) {
     if (l.rec) { saved.push(...await spellStore.save([l.rec])); mcpCallProgress(args, ++done, fresh); continue; }
     const pace = spellListPace(l.href);
     for (const item of l.items) {
-      const got = await _sbiFetch(item.url);
+      const got = await impFetch(item.url);
       const read = got.why ? got : _sbiRead(got.html, got.url.href);
       if (read.why) failed.push((item.name || item.url) + ': ' + read.why);
-      else saved.push(...await spellStore.save([Object.assign(read.rec, { source: read.rec.source || item.book || _sbiHost(item.url) })]));
+      else saved.push(...await spellStore.save([Object.assign(read.rec, { source: read.rec.source || item.book || impHost(item.url) })]));
       mcpCallProgress(args, ++done, fresh);
       if (done < fresh) await new Promise(r => setTimeout(r, pace));
     }

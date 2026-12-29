@@ -2,7 +2,7 @@
   #dock-pane-gallery { position: relative; }
   .ga-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--sp-l) var(--sp-m); padding: var(--sp-s) var(--sp-xl); }
   .ga-tile { min-width: 0; position: relative; }
-  .ga-tile.lib-ghost { padding: 0; background: none; box-shadow: none; }
+  .ga-tile.ui-ghost { padding: 0; background: none; box-shadow: none; }
   /* A tile is the Picture tile (.ui-tile, components.css): its rings, its ⋯ shown under the pointer (.ui-pic), and on the
      TV its status word over the picture. */
   .ga-th { aspect-ratio: 1; }
@@ -11,18 +11,9 @@
   /* ⋯ sits where the trash was: the tile's top right corner. */
   .ga-th .lib-more { position: absolute; top: 5px; right: 5px; display: inline-flex; }
   .lib-dragging .ga-th:hover .lib-more { display: none; }
-  .ga-tile.lib-merge { box-shadow: none !important; background: none !important; }
   .ga-list .lib-sec .ga-grid { padding: var(--sp-xs) var(--sp-xl); }
   /* A picture's name is a Small plate inside the tile at its bottom left. The dock's own zoom already scales it. */
-  .ga-name, .ga-name-edit { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); font: var(--t-meta); font-weight: var(--plate-weight); line-height: var(--plate-leading); }
-  .ga-name { overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-arrow); }
-  .ga-name-edit { min-width: 0; field-sizing: content; text-overflow: ellipsis; }
-  .ga-none { grid-column: 1 / -1; }
+  .ga-name { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); cursor: var(--cur-arrow); }
 
-  .ga-list.ga-empty { display: block; }
-
-  .ga-drop { position: absolute; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center;
-             padding: var(--sp-xxl); text-align: center; pointer-events: none;
-             background: var(--b-tint); box-shadow: inset 0 0 0 2px var(--b-icon); color: var(--b-icon);
-             font: var(--t-strong); }
+  .ga-drop { position: absolute; inset: 0; z-index: 3; }
   #dock-pane-gallery.ga-dragging .ga-drop { display: flex; }

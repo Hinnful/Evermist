@@ -54,7 +54,7 @@ const CAT_CHECK = new URLSearchParams(location.search).has('all');
 
 function catalogBuild() {
   const cs = getComputedStyle(document.documentElement), files = catSources();
-  const names = { CAT_TOKENS, CAT_ICONS, CAT_ATOMS, CAT_MOLECULES, CAT_OUTSIDE };
+  const names = { CAT_TOKENS, CAT_ICONS, CAT_ATOMS, CAT_MOLECULES };
   CAT.use = catalogUsage(files, names);
   CAT.marks = catMarks(names);
   CAT.declared = {};
@@ -65,7 +65,7 @@ function catalogBuild() {
   const comp = (files.find((f) => f[0] === 'src/css/components.css') || ['', ''])[1];
   CAT.rules = _cuRules(comp).flatMap(([sel, body]) => _catSplit(sel).map((s) => ({ sel: s, part: CAT.marks.partOf(s), vars: new Set(_catVars(body)),
     decls: body.split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), _catVars(d)]).filter(([p]) => p) })));
-  CAT.items = catItems().map((it) => Object.assign(it, { places: it.atom ? CAT.use.atoms[it.key] : it.mol ? CAT.use.molecules[it.key] : CAT.use.outside[it.key] }));
+  CAT.items = catItems().map((it) => Object.assign(it, { places: it.atom ? CAT.use.atoms[it.key] : CAT.use.molecules[it.key] }));
   for (const it of CAT.items) it.count = it.places.reduce((a, p) => a + p.count, 0);
   CAT.byKey = Object.fromEntries(CAT.items.map((it) => [it.key, it]));
   CAT.bySlug = Object.fromEntries(CAT.items.map((it) => [catSlug(it.key), it]));

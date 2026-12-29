@@ -24,7 +24,7 @@ function mcpFightsListed() {
 // Answers the layout to put back on undo, or an error.
 function _mcpFightGroup(id, group) {
   if (group === undefined) return { was: null };
-  const was = cbFightsLayout(), r = mcpFightToGroup(was, id, group, cbFightsGroupKey());
+  const was = cbFightsLayout(), r = mcpFightToGroup(was, id, group, libGroupKey());
   if (r.error) return r;
   cbFightsCommit(r.L);
   return { was };

@@ -2,7 +2,7 @@
 // combatFooter.js — the bar under the fight table. At rest it shows the open fight's difficulty for the party, or a
 // Pathfinder fight's threat (difficultyPlan.js), and the party's two fields, kept in `evermist.party` for every fight;
 // with a row picked it shows that creature's name and its actions. A click in a row picks it; a click outside the
-// rows or Esc puts it back.
+// rows or Esc in the table puts it back.
 
 let _cbPick = null;    // the picked row's id
 let _cbParty = null;   // evermist.party, cleaned
@@ -17,9 +17,13 @@ function _cbPartyLoad() {
 }
 
 function _cbPartySave(count, level) {
-  _cbParty = cleanParty({ count, level, at: Date.now() });
-  try { localStorage.setItem(PARTY_KEY, JSON.stringify(_cbParty)); } catch (err) { console.error('Saving the party failed:', err); }
+  _cbPartyStore(cleanParty({ count, level, at: Date.now() }));
   syncNoteLocal(PARTY_KEY);
+}
+
+function _cbPartyStore(party) {
+  _cbParty = party;
+  try { localStorage.setItem(PARTY_KEY, JSON.stringify(party)); } catch (err) { uiSaveFailed('partySize', err); }
 }
 
 // What a backup carries, null before the DM typed a party.
@@ -29,8 +33,7 @@ function cbPartyBackup() { return _cbParty && (_cbParty.count || _cbParty.level)
 function cbPartyAdopt(raw) {
   const theirs = cleanParty(raw);
   if (!theirs || (_cbParty && theirs.at <= _cbParty.at)) return;
-  _cbParty = theirs;
-  try { localStorage.setItem(PARTY_KEY, JSON.stringify(theirs)); } catch (_) {}
+  _cbPartyStore(theirs);
   _cbPartyFields(true);
   cbFootRefresh();
 }
@@ -40,8 +43,8 @@ function _cbPartyHtml() {
   const tip = { count: t('How many characters are in the party'), level: t('The characters\' level') };
   return t('Party {count} characters, level {level}').split(/(\{count\}|\{level\})/).map((p, i) => {
     const k = p.slice(1, -1);
-    if (tip[k]) return `<input class="ui-field cb-pnum" data-p="${k}" inputmode="numeric" spellcheck="false" autocomplete="off" title="${_cbEsc(tip[k])}">`;
-    return p.trim() ? `<span class="t${i ? '' : ' lb'}" data-no-i18n>${_cbEsc(p.trim())}</span>` : '';
+    if (tip[k]) return uiFieldHtml({ cls: 'cb-pnum', number: true, title: tip[k], attrs: { 'data-p': k } });
+    return p.trim() ? `<span class="w${i ? '' : ' mt'}" data-no-i18n>${_uiEsc(p.trim())}</span>` : '';
   }).join('');
 }
 
@@ -56,8 +59,8 @@ function _cbPartyFields(all) {
 
 function _cbFootPickHtml(r) {
   const ally = r.side === 'ally';
-  return `<span class="cb-fname side-${ally ? 'ally' : 'enemy'}" data-no-i18n>${_cbEsc(r.name || t('Name'))}</span><span class="cb-fsp"></span>` +
-    uiWellHtml(['enemy', 'ally'].map(s => ({ label: t(s === 'ally' ? 'Ally' : 'Enemy'), on: ally === (s === 'ally'), attrs: { 'data-a': 'side', 'data-side': s } })), { cls: 'cb-fside' }) +
+  return uiSectionHtml({ kind: ally ? 'side-ally' : 'side-enemy', cls: 'cb-fname', label: r.name || t('Name'), attrs: { 'data-no-i18n': true } }) + '<span class="cb-fsp"></span>' +
+    uiWellHtml(['enemy', 'ally'].map(s => ({ label: t(s === 'ally' ? 'Ally' : 'Enemy'), on: ally === (s === 'ally'), attrs: { 'data-a': 'side', 'data-side': s } }))) +
     _cbAdjWellHtml(r) +
     uiButtonHtml({ kind: 'tertiary', icon: 'beast', label: t('Stats'), attrs: { 'data-a': 'stat' } }) +
     uiButtonHtml({ kind: 'tertiary', icon: 'dup', label: t('Clone'), attrs: { 'data-a': 'dup' } }) +
@@ -72,7 +75,7 @@ function _cbAdjWellHtml(r) {
   const weak = pf2CanWeaken(r.sb);
   return uiWellHtml(CB_ADJ.map(([k, key]) => ({ label: t(key).replace(/^PF2 version: /, ''), on: (r.adj || 'normal') === k,
     disabled: k === 'weak' && !weak && 'A creature of level 0 or lower has no weak version',
-    attrs: { 'data-a': 'adj', 'data-adj': k } })), { cls: 'cb-fadj' });
+    attrs: { 'data-a': 'adj', 'data-adj': k } })));
 }
 
 // The row's version, its name's prefix with it; the stored copy keeps the creature's own numbers.
@@ -93,7 +96,7 @@ function _cbXpHtml() {
   if (pf2 && !level) return '';
   const xp = pf2 ? pf2FightXp(cbState.rows, level) : diffFightXp(cbState.rows);
   const word = pf2 ? pf2ThreatWord(xp, _cbParty) : diffWord(xp, _cbParty);
-  return (word ? `<span class="w">${_cbEsc(t(word))}</span>` : '') + `<span class="n">${_cbEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
+  return (word ? `<span class="w">${_uiEsc(t(word))}</span>` : '') + `<span class="w mt">${_uiEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
 }
 
 // Called on every redraw of the rows and on a fight switch: the open fight's XP, or the picked row's actions.
@@ -158,7 +161,6 @@ function initCombatFooter() {
     cbFootRefresh();
   });
   foot.addEventListener('focusout', e => { if (e.target.dataset.p) _cbPartyFields(true); });
-  foot.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.p) e.target.blur(); });
   foot.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) _cbFootAction(b); });
   list.addEventListener('click', e => {
     const row = e.target.closest('.cb-row');
@@ -169,8 +171,6 @@ function initCombatFooter() {
   document.addEventListener('mousedown', e => {
     if (_cbPick !== null && !e.target.closest('#cb-list .cb-row, #cb-foot, .ui-menu-pop')) cbPickRow(null);
   }, true);
-  // On the document: a click on a row's plain cell leaves the focus wherever it was.
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && _cbPick !== null) cbPickRow(null); });
   // A column or window resize changes the room the actions have.
   new ResizeObserver(_cbFitPick).observe(foot);
   cbFootRefresh();

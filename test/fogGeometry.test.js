@@ -18,8 +18,6 @@ const {
   wrapOffset,
   cloudBlendIndices,
   cloudBlendElapsedSec,
-  animLogScale,
-  animSliderFromVal,
   fogDirtyRegion,
 } = require('../src/fog/fogGeometry.js');
 
@@ -237,23 +235,6 @@ describe('cloudBlendElapsedSec', () => {
 
 });
 
-
-describe('animLogScale / animSliderFromVal', () => {
-  const base = 0.5;
-
-  it('animSliderFromVal is the inverse of animLogScale at slider=250', () => {
-    const val = animLogScale(250, base);
-    assert.ok(Math.abs(animSliderFromVal(val, base) - 250) < 1e-8);
-  });
-
-  it('animSliderFromVal returns 0 when baseVal is 0', () => {
-    assert.strictEqual(animSliderFromVal(0.5, 0), 0);
-  });
-
-  it('animSliderFromVal returns 0 when currentVal is 0', () => {
-    assert.strictEqual(animSliderFromVal(0, base), 0);
-  });
-});
 
 describe('snapToAxis', () => {
   const ref = { x: 100, y: 100 };

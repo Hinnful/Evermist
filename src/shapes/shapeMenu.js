@@ -1,12 +1,7 @@
 'use strict';
 // shapeMenu.js — the bar's chevron lists. One list component serves them all: the shapes (this file)
 // and the Effects shape and size lists (effectsRow.js) each hand it rows and what a pick
-// does. A chevron beside a button opens its list, and so does a right-click on the Shape button
-// (dm-ui skill).
-//
-// ⚠ THE RIGHT CLICK MUST SUPPRESS ITS OWN CONTEXT MENU. Nothing upstream does: index.html's
-// handler is inside `if (isPlayer)` and input.js's covers #canvas-container, a sibling of
-// #tools-wrapper.
+// does. A press on a control's chevron opens its list, and a right-click anywhere on the control does too (menu.js).
 
 // The shapes are MODE_SHAPES filtered to SHAPE_FAMILY, the drawable ones, with SHAPE_ROWS their name and key, all
 // read off the tool rows (tools.js), so the list and the bar can never disagree about what a mode offers. The
@@ -41,7 +36,6 @@ function refreshShapeButton() {
   const text = btn.querySelector('.tb-shape-label');
   if (text) text.textContent = worldMapOpen ? t('Group') : t('Room');
   btn.title = worldMapOpen ? t('Group - gathers maps together: a kingdom, a village or one tavern. The arrow picks the shape')
-    : placeMode === 'effects' ? t('Room - leave Effects to draw a room')
     : t('Room - hides part of the map from the players until you reveal it. The arrow picks the shape');
   btn.classList.toggle('active', worldMapOpen ? items.indexOf(shape) >= 0 : (inRooms && (items.indexOf(shape) >= 0 || shape === 'cut')));
 }
@@ -72,8 +66,10 @@ function _tbOpenShapeList() {
   openBarList(group, group.querySelector('.tb-chev'), rows, _worn, _tbPick);
 }
 
-// A plain shape is a new room, so it drops an armed Merge or Cut out; on the Campaign setShape puts Road and Marker down.
+// A plain shape is a new room, so it drops an armed Merge or Cut out and leaves Effects; on the Campaign setShape puts
+// Road and Marker down.
 function _tbPick(id) {
+  if (placeMode === 'effects' && !worldMapOpen) effectsToolLeave();
   if (shapeOp !== 'new') setShapeOp('new');
   setShape(id.slice(4));
 }
@@ -81,9 +77,14 @@ function _tbPick(id) {
 function initShapeMenu() {
   const btn = document.getElementById('btn-shape');
 
-  btn.onclick = () => {
-    if (placeMode === 'effects') return;   // greyed: Room does nothing while Effects is the mode
-    if (btn.classList.contains('active') && shape !== 'cut') return;   // already the tool in hand
+  btn.onclick = e => {
+    if (e.target.closest('.tb-chev')) { _tbOpenShapeList(); return; }
+    if (btn.classList.contains('active') && shape !== 'cut') {   // a second press puts it down
+      if (shapeOp !== 'new') setShapeOp('new');
+      setShape('select');
+      return;
+    }
+    if (placeMode === 'effects' && !worldMapOpen) effectsToolLeave();
     const items = shapeMenuItems();
     const want = modeShape(placeMode);
     if (shapeOp !== 'new') setShapeOp('new');
@@ -92,12 +93,6 @@ function initShapeMenu() {
   SHAPE_FAMILY.forEach(s => {
     document.getElementById('btn-' + s).onclick = () => setShape(s);
   });
-
-  document.querySelector('#tb-grp-shape .tb-chev').addEventListener('click', e => {
-    e.stopPropagation();
-    if (placeMode !== 'effects') _tbOpenShapeList();
-  });
-  btn.addEventListener('contextmenu', e => { e.preventDefault(); if (placeMode !== 'effects') _tbOpenShapeList(); });
 
   refreshShapeButton();
 }

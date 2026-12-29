@@ -31,15 +31,14 @@ function initUpdater() {
   if (!slot || !api || !api.onUpdateStatus) return;
 
   function showDownloading(status) {
-    slot.textContent = typeof status.percent === 'number'
+    slot.replaceChildren(uiNote({ kind: 'line', label: typeof status.percent === 'number'
       ? t('Downloading update {pct}%', { pct: status.percent })
-      : 'Downloading update';
+      : 'Downloading update' }));
   }
 
   function showReady(status) {
     slot.textContent = '';
-    const label = document.createElement('span');
-    label.textContent = t('Version {v} is ready', { v: status.version });
+    const label = uiNote({ kind: 'line', label: t('Version {v} is ready', { v: status.version }) });
 
     const btn = uiButton({ kind: 'primary', dense: true, label: 'Restart to update', cls: 'about-update-btn', onClick: installUpdateAfterSave });
 
@@ -50,8 +49,7 @@ function initUpdater() {
 
   function showManual() {
     slot.textContent = '';
-    const label = document.createElement('span');
-    label.textContent = 'Updates are manual on this platform';
+    const label = uiNote({ kind: 'line', label: 'Updates are manual on this platform' });
 
     const btn = uiButton({ kind: 'primary', dense: true, label: 'Open releases page', cls: 'about-update-btn', onClick: () => api.openReleasesPage() });
 
@@ -62,8 +60,7 @@ function initUpdater() {
   // About line keeps offering it.
   function showMove() {
     slot.textContent = '';
-    const label = document.createElement('span');
-    label.textContent = 'Move to Applications to get updates';
+    const label = uiNote({ kind: 'line', label: 'Move to Applications to get updates' });
 
     const btn = uiButton({ kind: 'primary', dense: true, label: 'Move and restart', cls: 'about-update-btn', onClick: () => api.moveToApplications() });
 

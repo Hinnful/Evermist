@@ -9,8 +9,7 @@
 function initEffectPopup() {
   const el = document.getElementById('fx-pop');
   if (!el) return;
-  el.innerHTML = '<span class="ui-field pick" id="fxp-mat"><button type="button" class="ui-field-value mt-btn"><span class="ui-ic fxp-glyph"></span><span class="fxp-name"></span></button>' +
-    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 12) + '</button></span>' +
+  el.innerHTML = uiPickHtml({ id: 'fxp-mat', cls: 'mt-btn', html: '<span class="ui-ic fxp-glyph"></span><span class="fxp-name"></span>', chevTitle: t('Every material') }) +
     '<span id="fxp-size"></span>';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.querySelectorAll('#fxp-mat button').forEach(b => b.onclick = e => {
@@ -47,6 +46,13 @@ function _fxpMaxFt(p) { return presetMaxFt(p.kind, mapWidth, mapHeight, p.pxPerF
 function _fxpStep(dir) {
   const p = _fxpPreset(_fxpRec());
   if (p) _fxpResize(stepPresetSize(p.kind, p.s, dir, false, _fxpMaxFt(p)));
+}
+
+// [ and ] resize the picked effect; false with none, or one with no size.
+function effectPopupStep(dir) {
+  if (!_fxpPreset(_fxpRec())) return false;
+  _fxpStep(dir);
+  return true;
 }
 
 // One undo step: the outline rebuilt at size `s`, its corners' rounding kept (the count does not change).
@@ -93,7 +99,7 @@ function refreshEffectPopup() {
   field.classList.toggle('off', !p);
   field.title = t('Size in feet - drag the arrows, type, or scroll; one step is one grid square');
   uiDisable(field, !p && 'Drawn or reshaped by hand, so it has no size to change');
-  const input = field.querySelector('.sz-in');
+  const input = field.querySelector('input');
   input.readOnly = !p;
   input.tabIndex = p ? 0 : -1;
   sizeFieldShow(field, p && p.s);

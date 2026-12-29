@@ -20,8 +20,7 @@ function fogPreviewSet(kind) {
   _fpKind = kind;
   dmFogView(kind);
   if (!_fpFrame) {
-    _fpFrame = document.createElement('div');
-    _fpFrame.id = 'fp-frame';
+    _fpFrame = _uiNode(uiFrameHtml({ id: 'fp-frame', kind: 'glow' }));
     document.body.appendChild(_fpFrame);
   }
   _fpFrame.style.right = dockMapInset() + 'px';

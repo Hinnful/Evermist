@@ -63,6 +63,7 @@ function chooseWeather(id) {
 }
 
 function applyWeatherChoice(id) {
+  if (weatherNormalize(id) !== weatherId) undoSettingsPush();
   if (setWeather(id, false)) scheduleAutoSave();
   if (typeof refreshWeatherUI === 'function') refreshWeatherUI();
 }
@@ -105,7 +106,6 @@ function _wxPaintRooms(cvs, rooms) {
   const ctx = cvs.getContext('2d');
   ctx.clearRect(0, 0, cvs.width, cvs.height);
   ctx.fillStyle = '#fff';
-  const scale = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
   // In fog order, index 0 last, so the front room wins: an open-sky room erases what lies under it.
   for (let i = rooms.length - 1; i >= 0; i--) {
     const p = rooms[i];
@@ -114,7 +114,7 @@ function _wxPaintRooms(cvs, rooms) {
     const cr = (p.cornerRadius || 0) / FOG_SCALE;
     const pv = p.cornerRadii ? p.cornerRadii.map(r => (r != null ? r : (p.cornerRadius || 0)) / FOG_SCALE) : null;
     ctx.beginPath();
-    buildRoundedPolyPath(ctx, scale(p.vertices), cr, pv, polyHoleRings(p).map(scale), scaleHandles(p.handles, 1 / FOG_SCALE));
+    buildRoundedPolyPath(ctx, fogRing(p.vertices), cr, pv, polyHoleRings(p).map(fogRing), scaleHandles(p.handles, 1 / FOG_SCALE));
     ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';

@@ -43,6 +43,8 @@ function _i18nText(node) {
   const v = node.nodeValue;
   const k = i18nKey(v);
   if (!k || !Object.prototype.hasOwnProperty.call(I18N_DICT.words, k)) return;
+  // ⚠ A letter to press is the key's own name: 'L' and 'R' are also the words Left and Right.
+  if (k.length === 1 && node.parentNode.closest('.ui-key, .ky')) return;
   const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
   node.nodeValue = lead + I18N_DICT.words[k] + trail;
 }
@@ -82,11 +84,9 @@ function buildLanguageSwitch() {
   box.className = 'about-lang';
   const names = Object.assign({ en: 'English' }, ...Object.keys(I18N_DICTS).map(k => ({ [k]: I18N_DICTS[k].name })));
   box.innerHTML =
-    '<div class="ui-well cp-tabs" data-no-i18n>' +
-      Object.keys(names).map(k => '<button type="button" class="ui-well-item cp-segtab" data-lang="' + k + '"><span>' + names[k] + '</span></button>').join('') +
-    '</div>' +
-    '<div class="about-lang-note" style="display:none">' + t('Applies after restart') + '</div>';
-  const note = box.querySelector('.about-lang-note');
+    uiWellHtml(Object.keys(names).map(k => ({ cls: 'cp-segtab', label: names[k], attrs: { 'data-lang': k } })), { cls: 'cp-tabs', attrs: { 'data-no-i18n': true } }) +
+    uiNoteHtml({ label: t('Applies after restart') });
+  const note = box.lastChild;
   const show = pick => {
     box.querySelectorAll('.cp-segtab').forEach(b => b.classList.toggle('active', b.dataset.lang === pick));
     note.style.display = pick === I18N_LANG ? 'none' : '';

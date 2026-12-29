@@ -115,11 +115,11 @@ function notesTreePath(root, key) {
 // takes no step of indent. With a search (`query`), only the rows whose name holds it stay, with every group, map and
 // section above them opened whatever was folded; a section title and the campaign match nothing themselves.
 function notesTreeRows(root, open, query) {
-  const q = typeof query === 'string' ? query.trim().toLocaleLowerCase() : '';
-  const keep = q ? new Set() : null;
+  const has = (typeof uiFind === 'function' ? uiFind : require('../ui/find.js').uiFind)(query);
+  const keep = String(query || '').trim() ? new Set() : null;
   if (keep) {
     const mark = n => {
-      let hit = n.kind !== 'section' && n.key !== 'campaign' && String(n.name || '').toLocaleLowerCase().includes(q);
+      let hit = n.kind !== 'section' && n.key !== 'campaign' && has(n.name);
       for (const c of n.children) if (mark(c)) hit = true;
       if (hit) keep.add(n);
       return hit;

@@ -5,7 +5,8 @@
 const MCP_OUTLINE_MIN_W = 150, MCP_OUTLINE_MIN_H = 110, MCP_OUTLINE_MAX = 400;
 const MCP_BG_SCALE = [5, 400], MCP_BG_ALPHA = [0.05, 1];   // percent, and 0 to 1: the backdrop controls' ranges
 
-function _mwCross(a, b, c, d) {
+// Whether the stretch a-b crosses c-d.
+function mcpSegCross(a, b, c, d) {
   const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
@@ -33,7 +34,7 @@ function mcpOutlineArg(raw) {
   for (let i = 0; i < n; i++) {
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
-      if (_mwCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return { error: 'The outline crosses itself. List the points in order around the edge.' };
+      if (mcpSegCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return { error: 'The outline crosses itself. List the points in order around the edge.' };
     }
   }
   return { points: pts };
@@ -88,5 +89,5 @@ function mcpWouldDeleteRoad(d) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { mcpOutlineArg, mcpSpotArg, mcpBackdropArgs, mcpFindRoad, mcpWouldDeleteRoad };
+  module.exports = { mcpSegCross, mcpOutlineArg, mcpSpotArg, mcpBackdropArgs, mcpFindRoad, mcpWouldDeleteRoad };
 }

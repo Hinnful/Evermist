@@ -90,11 +90,7 @@ function initPlayerContextLoss() {
 // F11 and a double-click toggle the window's fullscreen, and Esc leaves it. The Player shows no UI,
 // so these are the only way to reach it from the TV's own keyboard and mouse.
 function initPlayerFullscreenKeys() {
-  const toggle = () => {
-    if (window.electronAPI) window.electronAPI.toggleFullscreen();
-    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen().catch(() => {});
-  };
+  const toggle = PLAYER_INBOX.fullscreen;
   document.addEventListener('keydown', e => {
     if (e.code === 'F11') { e.preventDefault(); toggle(); }
     else if (e.code === 'Escape' && (playerIsFullscreen || document.fullscreenElement)) toggle();

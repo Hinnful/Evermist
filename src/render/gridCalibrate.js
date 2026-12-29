@@ -398,6 +398,7 @@ function gridCalRefreshUI() {
   const num  = document.getElementById('gridcal-count');
   const hint = document.getElementById('gridcal-hint');
   if (num)  num.value = gridCalSpan ? gridCalSpan.n : '';
+  if (num && gridCalSpan) num.nextElementSibling.textContent = t.plural(gridCalSpan.n, 'cell', 'cells');
   if (wrap) wrap.style.display = gridCalSpan ? '' : 'none';
   if (hint) hint.style.display = gridCalSpan ? 'none' : '';
   if (!hud) return;
@@ -563,7 +564,7 @@ function drawGridCalibration() {
     const label = (s.n != null ? gridSize : gridCalCellOf(gridCalSpanReach(s), n)).toFixed(1) + ' px';
     // The name plate's skin (rpPlateSkin, roomPanel.js), as the size and radius labels wear it.
     const k = rpPlateSkin();
-    cursorCtx.font = '600 12px system-ui, -apple-system, sans-serif';
+    cursorCtx.font = _rpLabelFont(12);
     const tw = cursorCtx.measureText(label).width;
     cursorCtx.save();
     uprightAt(cursorCtx, x + w, y);

@@ -10,7 +10,7 @@ settled, and **the commit message becomes the release notes verbatim**. Nothing 
 are green. The rig's blocker set runs only in the local gate. How the pipeline runs: `docs/architecture/releases.md`.
 
 The gate is `node .claude/commit/gateStamp.js` (`release.gate`): unit tests, lint, the size guards, the catalog
-(`tools/catalog.html?all`, every view) through `board-check`, the rules of its live examples through `behaviour-check`, and the rig's blocker set at low priority, about six minutes. A clean run stamps the
+(`tools/catalog.html?all`, every view) through `board-check`, the rules of its live examples through `behaviour-check`, and the rig's blocker set at low priority: over a quarter of an hour, some twelve minutes of it `board-check`. A clean run stamps the
 app's files in the run folder, and `ship.js` refuses a release whose files changed since. A fault in the catalog is fixed
 in its component. **The gate runs only what the change can break**: the catalog, its behaviour and the blocker
 set run only when the change touches the app, the rig or the catalog; a change to tests, docs or other tools

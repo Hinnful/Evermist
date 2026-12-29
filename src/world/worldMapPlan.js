@@ -357,7 +357,7 @@ function wmPlateSpot(outline, w, h, gap, minW) {
 
 // ─── The count and the hand of maps ──────────────────────────────────────────
 // The count after a place's name: its type is WM_PILL.size of the plate's and the gap before it WM_PILL.gap of its own
-// (worldMap.css .wm-hc), so the plate's width must include them.
+// (.ui-plate > .mt), so the plate's width must include them.
 const WM_PILL = { size: 0.72, gap: 0.5 };
 
 function wmPillWidth(countTextW, plateFontPx) {
@@ -492,12 +492,6 @@ function wmFreeSpot(anchor, taken, beside) {
   return best ? best.p : { x: Math.round(anchor.x + 13 * WM_STEP_X), y: Math.round(anchor.y) };
 }
 
-function wmMatches(query, sceneName, groupName) {
-  const q = String(query || '').trim().toLowerCase();
-  if (!q) return true;
-  return String(sceneName || '').toLowerCase().includes(q) || String(groupName || '').toLowerCase().includes(q);
-}
-
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     WM_CARD_W, WM_CARD_H, WM_PAD, WM_LABEL, WM_SPLIT, WM_FRAME_FILL, WM_FRAME_MAX, WM_STEP_X, WM_STEP_Y,
@@ -505,6 +499,6 @@ if (typeof module !== 'undefined' && module.exports) {
     wmCardRect, wmGroupRectAt, wmPointInPoly, wmRectInPoly, wmPolyArea, wmPolyBounds, wmPolyCentre, wmRectShape, wmCircleShape,
     wmCleanShape, wmCleanEdits, wmUnknownFields, wmCleanPlace, wmOutline, wmPlaceOf, wmParseShapes, wmSlotInPoly, wmSpotInOutline, wmPairPlace,
     wmPlateSpot, WM_PILL, wmPillWidth, WM_FAN, WM_FAN_SCALES, wmFanCards, wmFanSize, wmFanSpot, wmExtent, wmZoomFloor, wmClampCamera,
-    wmContentBox, wmFrameCamera, wmPlaceCamera, wmLevelFor, wmZoomAround, wmSideBySide, wmFreeSpot, wmMatches,
+    wmContentBox, wmFrameCamera, wmPlaceCamera, wmLevelFor, wmZoomAround, wmSideBySide, wmFreeSpot,
   };
 }

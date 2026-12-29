@@ -20,7 +20,7 @@ function _cbCondChips(r) {
   if (!r.conds.length) return '';
   const pf2 = gameSystemOfOpenFight() === GS_PF2, name = c => pf2 ? pf2CondText(c, r.condVals || {}, t) : t(c);
   const all = r.conds.map(name).join(', ');
-  return uiThingHtml({ kind: 'warn', clip: true, cls: 'cb-chip', title: all, inner: _cbEsc(pf2 ? name(r.conds[0]) : r.conds[0]),
+  return uiThingHtml({ kind: 'warn', clip: true, cls: 'cb-chip', title: all, inner: _uiEsc(pf2 ? name(r.conds[0]) : r.conds[0]),
     attrs: { 'data-cond': true, 'data-no-i18n': pf2 } }) + (r.conds.length > 1
     ? uiThingHtml({ clip: true, cls: 'cb-chip more', title: all, inner: '+' + (r.conds.length - 1), attrs: { 'data-cond': true, 'data-no-i18n': true } }) : '');
 }
@@ -30,8 +30,8 @@ function _cbHpClass(r, hp) { return combatIsDown(r) ? 'dead' : hp.bloodied ? 'lo
 // The DM's own line once written, else what the stat block's actions or a Pathfinder creature's strikes read as.
 // `view` is the copy as the row shows it, elite or weak.
 function _cbAtkCell(sb, view) {
-  if (sb.quick !== undefined) return `<span class="cb-atk own" data-no-i18n>${_cbEsc(sb.quick)}</span>`;
-  return `<span class="cb-atk pills" data-no-i18n>${(gsOf(sb) === GS_PF2 ? pf2Strikes(view) : combatAttacks(sb)).map(cbAttackPill).join('')}</span>`;
+  if (sb.quick !== undefined) return `<span class="cb-atk" data-no-i18n>${_uiEsc(sb.quick)}</span>`;
+  return uiPillsHtml((gsOf(sb) === GS_PF2 ? pf2Strikes(view) : combatAttacks(sb)).map(cbAttackPill).join(''), { cls: 'cb-atk', attrs: { 'data-no-i18n': true } });
 }
 
 // A hazard's hardness (pf2Hazard.js) as a shield at the Name cell's right edge; the add-condition square stands left of
@@ -39,7 +39,7 @@ function _cbAtkCell(sb, view) {
 function _cbAddCond(sb) {
   const add = uiThingHtml({ tag: 'button', kind: 'add', peek: true, cls: 'cb-addcond', title: 'Add condition', icon: uiIcon('plus', 12), attrs: { 'data-b': 'cond' } });
   const n = sb && sb.kind === 'hazard' && combatFirstNum(sb.hardness);
-  return n ? `<span class="cb-hard">${add}${uiThingHtml({ cls: 'cb-chip cb-shield', title: t('Hardness {n}: each hit loses {n} damage', { n }),
+  return n ? `<span class="cb-hard">${add}${uiThingHtml({ cls: 'cb-chip', title: t('Hardness {n}: each hit loses {n} damage', { n }),
     icon: uiIcon('shield', 12), label: String(n), attrs: { 'data-no-i18n': true } })}</span>` : add;
 }
 
@@ -49,13 +49,14 @@ function _cbRowHtml(r, shown, ex) {
   const hp = combatRowHpState(max, r.hp), hint = max || ac || (sb && sb.kind === 'hazard') ? combatInitMod(view) : '';
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
-  return `<div class="${cls}" data-id="${r.id}">
-      <div class="ui-cell field raised ruled cb-cell num init"><input data-f="init" value="${_cbEsc(r.init)}" placeholder="${_cbEsc(hint)}" inputmode="numeric" spellcheck="false"></div>
-      <div class="ui-cell field things ruled cb-cell name"><input data-f="name" value="${_cbEsc(r.name)}" placeholder="Name" spellcheck="false"><span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}</div>
-      <div class="ui-cell field ruled cb-cell hp">${max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : ''}<input data-f="hp" value="${_cbEsc(r.hp)}" spellcheck="false"${ex.includes(r) ? ` class="ex" placeholder="${t(ex[0] === r ? '-12 damage' : '+5 healing')}"` : ''}><span class="sum">${_cbSumHtml(hp.value)}</span></div>
-      <div class="ui-cell field ruled cb-cell num ac"><input data-f="ac" value="${_cbEsc(r.adj && !r.acOwn ? ac : r.ac || ac)}" inputmode="numeric" spellcheck="false"${ac ? ' class="sbn"' : ''}></div>
-      <div class="ui-cell wrap cb-cell atk" title="Double-click to write your own line">${_cbAtkCell(sb, view)}</div>
-    </div>`;
+  const cell = (kind, f, input, html, before) => uiCellHtml({ kind: ['field', 'ruled'].concat(kind), cls: 'cb-cell ' + f, input: Object.assign({ attrs: { 'data-f': f } }, input), html, before });
+  return uiTrowHtml({ cls, attrs: { 'data-id': r.id }, html: `
+      ${cell(['raised', 'num'], 'init', { value: r.init, ph: hint, number: true })}
+      ${cell('things', 'name', { value: r.name, ph: 'Name' }, `<span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}`)}
+      ${cell('calc', 'hp', { value: r.hp, ph: ex.includes(r) ? t(ex[0] === r ? '-12 damage' : '+5 healing') : undefined, state: ex.includes(r) ? 'sample' : null },
+    `<span class="sum">${_cbSumHtml(hp.value)}</span>`, max ? `<span class="max" title="Max HP, from the stat block">${max}</span>` : '')}
+      ${cell('num', 'ac', { value: r.adj && !r.acOwn ? ac : r.ac || ac || '', number: true, state: ac ? 'strong' : null })}
+      ${uiCellHtml({ kind: 'wrap', cls: 'cb-cell atk', html: _cbAtkCell(sb, view), attrs: { title: 'Double-click to write your own line' } })}` });
 }
 
 // Live rows in their order, then the Defeated line with the cleaned rows, folded until the DM opens it.
@@ -69,9 +70,8 @@ function _cbDraw(list) {
   if (combatReviveRows(cbState.rows)) cbSaveSoon();
   const shown = bcRowId(), ex = cbState.rows.filter(r => r.side !== 'ally' && !String(r.hp || '').trim() && combatFirstNum(cbRowBlock(r).hp)).slice(0, 2);   // the HP line's sample
   const { live, gone } = combatRenderOrder(cbState.rows);
-  list.innerHTML = (cbState.rows.length ? '' : '<div class="ui-empty lined cb-empty">No creatures yet.</div>') + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
-    (gone.length ? uiRowHtml({ head: true, edge: true, cls: 'cb-fold lined' + (_cbFoldOpen ? ' fold-open' : ''), attrs: { 'data-fold': true },
-      html: `<span class="sm-chev"></span><span class="nm">${t('Defeated')}</span><span class="mt" data-no-i18n>${gone.length}</span>` }) +
+  list.innerHTML = (cbState.rows.length ? '' : uiEmptyHtml({ kind: 'lined', label: 'No creatures yet.' })) + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
+    (gone.length ? uiRowHtml({ head: true, edge: true, lined: true, cls: 'cb-fold', fold: _cbFoldOpen, label: t('Defeated'), meta: gone.length, attrs: { 'data-fold': true } }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
   _cbFitPills(list);
@@ -129,7 +129,7 @@ function cbHpWiden(input) {
   cell.classList.remove('wide');
   cell.style.removeProperty('--cb-over');
   if (input.scrollWidth <= input.clientWidth) return;
-  const z = cbZoom(), over = ['.ac', '.atk'].reduce((w, c) => w + row.querySelector('.cb-cell' + c).getBoundingClientRect().width / z, 0);
+  const z = uiZoom(), over = ['.ac', '.atk'].reduce((w, c) => w + row.querySelector('.cb-cell' + c).getBoundingClientRect().width / z, 0);
   cell.classList.add('wide');
   cell.style.setProperty('--cb-over', over + 'px');
 }
@@ -172,7 +172,7 @@ function _cbRowItems(r) {
     { sep: true },
     ..._cbTableItems(),
     { sep: true },
-    { label: 'Delete', danger: true, run: () => _cbRemoveRow(r) },
+    { label: 'Delete', key: 'Del', danger: true, run: () => _cbRemoveRow(r) },
   ];
 }
 
@@ -210,32 +210,31 @@ function _cbCondMenu(r, at) {
 // its 1-4 well. It stays open for several picks, as the D&D one does.
 function _cbPf2CondMenu(r, at) {
   const name = c => pf2CondText(c, null, t), byName = list => list.slice().sort((a, b) => name(a).localeCompare(name(b), I18N_LANG));
-  const m = document.createElement('div');
-  m.className = 'ui-menu cb-pfmenu';
-  m.innerHTML = `<div class="cb-pffind"><input class="ui-field" placeholder="${_cbEsc(t('Find a condition'))}" spellcheck="false" autocomplete="off"></div><div class="cb-pflist"></div>`;
+  const m = uiMenu({ cls: 'cb-pfmenu', rows: `<div class="cb-pffind">${uiFieldHtml({ ph: t('Find a condition') })}</div><div class="cb-pflist"></div>` });
   const find = m.querySelector('input'), list = m.querySelector('.cb-pflist');
   const row = c => {
     const on = r.conds.includes(c), v = on && pf2IsValued(c) ? pf2CondValue((r.condVals || {})[c]) || 1 : null;
-    return uiMenuRowHtml({ tag: 'div', check: false, cls: 'cb-pfrow', icon: `<span class="ui-tick${on ? ' on' : ''}"></span>`, label: name(c), attrs: { 'data-c': c },
+    return uiMenuRowHtml({ tag: 'div', check: false, cls: 'cb-pfrow', icon: uiTickHtml({ on, mark: true }), label: name(c), attrs: { 'data-c': c },
       end: v ? uiWellHtml([1, 2, 3, 4].map(n => ({ label: String(n), on: n === v, attrs: { 'data-v': n } })), { dense: true, cls: 'cb-pfval' }) : '' });
   };
-  const group = (title, conds) => `<div class="ui-labelled cb-pfgrp"><div class="ui-sub cb-pfsub">${_cbEsc(t(title))}</div><div>${byName(conds).map(row).join('')}</div></div>`;
+  const group = (title, conds) => uiLabelledHtml({ cls: 'cb-pfgrp', sub: { label: t(title), cls: 'cb-pfsub' }, html: '<div>' + byName(conds).map(row).join('') + '</div>' });
   // A row stays only while its name holds what is typed; a group with none left goes, and the line with it.
   const filter = () => {
-    const q = find.value.trim().toLocaleLowerCase(I18N_LANG);
-    list.querySelectorAll('.cb-pfrow').forEach(el => el.classList.toggle('off', !!q && !name(el.dataset.c).toLocaleLowerCase(I18N_LANG).includes(q)));
+    const has = uiFind(find.value);
+    list.querySelectorAll('.cb-pfrow').forEach(el => el.classList.toggle('off', !has(name(el.dataset.c))));
     const shown = [...list.querySelectorAll('.cb-pfgrp')].map(g => { g.hidden = !g.querySelector('.cb-pfrow:not(.off)'); return !g.hidden; });
-    list.querySelectorAll('hr').forEach((hr, i) => { hr.hidden = !shown[i] || !shown.slice(i + 1).some(Boolean); });
+    list.lastChild.hidden = shown.some(Boolean);
+    list.querySelectorAll('.ui-sep').forEach((hr, i) => { hr.hidden = !shown[i] || !shown.slice(i + 1).some(Boolean); });
   };
   // A condition ticked from D&D's list before this fight was Pathfinder's keeps a row of its own, so it can be unticked.
   const other = () => r.conds.filter(c => !PF2_COND_VALUED.includes(c) && !PF2_COND_PLAIN.includes(c));
   const draw = () => {
     const rest = other();
-    list.innerHTML = group('With a value', PF2_COND_VALUED) + '<hr class="ui-sep">' + group('Without a value', PF2_COND_PLAIN) + (rest.length ? '<hr class="ui-sep">' + group('Other', rest) : '');
+    list.innerHTML = group('With a value', PF2_COND_VALUED) + uiSepHtml() + group('Without a value', PF2_COND_PLAIN) + (rest.length ? uiSepHtml() + group('Other', rest) : '') + uiNoMatchHtml();
     filter();
   };
   draw();
-  find.addEventListener('input', filter);
+  uiSearchWire(find, filter);
   m.addEventListener('click', e => {
     const el = e.target.closest('.cb-pfrow');
     if (!el) return;

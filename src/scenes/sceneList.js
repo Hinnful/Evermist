@@ -8,10 +8,6 @@ let switchGeneration = 0;     // monotone counter; each switchScene call capture
 
 const thumbURLs = new Map(); // scene id → blob URL for thumbnail display
 
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
 function generateThumbnail(bitmap, w, h) {
   const W = 400, H = Math.round(W * h / w);
   const c = document.createElement('canvas');
@@ -67,11 +63,7 @@ async function _initScenes() {
   catch (err) {
     // ⚠ REPORTED, NEVER JUST LOGGED. Every save and every import fails from here on, and a DM
     // who is told nothing finds out when a session's reveals are gone.
-    messageDialog({
-      title: 'Evermist cannot reach its saved maps',
-      message: t('The map library would not open, so maps cannot be saved or loaded this ' +
-                 'session. Restarting the app usually clears it.') + ' (' + ((err && err.message) || err) + ')',
-    });
+    uiFailed('The saved maps could not be opened', err, 'Maps cannot be saved or opened until this clears. Restarting the app usually does it.');
     return;
   }
   if (!isPane) await importJournal.recover();
@@ -88,5 +80,3 @@ async function _initScenes() {
   if (lastId && !appInBackground && allScenes.find(s => s.id === lastId)) await switchScene(lastId);
   else if (!isPane && !appInBackground) worldMapShow();   // no last map opens the Campaign; the hidden background window never does, so first-use hints cannot fire unseen
 }
-
-if (typeof module !== 'undefined') module.exports = { escHtml };

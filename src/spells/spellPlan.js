@@ -6,6 +6,7 @@
 
 const _SPN_NODE = typeof module !== 'undefined' && module.exports;
 const _SPN_GS = _SPN_NODE ? require('../combat/gameSystemPlan.js') : { gsStamp, gsOf };
+const _SPN_F = _SPN_NODE ? require('../ui/find.js') : { uiFold, uiFind };
 const _SPN_SC = _SPN_NODE ? require('../combat/spellcasting.js') : { spellcastingRead };
 
 // The deletion records, this computer's and synced in the Campaign record: { uid: when deleted }. The previous release
@@ -85,7 +86,7 @@ function spellsMerge(mine, theirs) {
 
 // Each system's filters, in the row's order: `of(spell)` its values; Traits keep the spells with every ticked one.
 const _spnList = v => (Array.isArray(v) ? v : String(v || '').split(/\s*,\s*/)).map(x => String(x).trim()).filter(Boolean);
-const _spnCap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const _spnCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 const SPELL_FILTERS = {
   dnd: [{ k: 'level', of: r => [String(r.level)] }, { k: 'school', of: r => _spnList(r.school).map(_spnCap) }, { k: 'source', of: r => _spnList([r.source]) }],
   pf2: [{ k: 'level', of: r => [String(r.level)] }, { k: 'tradition', of: r => _spnList(r.traditions).map(_spnCap) },
@@ -100,7 +101,6 @@ function spellNoFilter(system) {
 }
 const spellFiltered = f => spellFilters(f.system).some(F => f[F.k].length);
 
-const _spnFold = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 // An alias that names a page (a link key) points at another version of the spell; any other alias is an old name.
 const _spnIsLink = a => /^[^\s/]+\.[^\s/]+\//.test(a);
 
@@ -119,15 +119,14 @@ function spellSearchNames(spells) {
   for (const r of spells) {
     const names = [r.name, r.nameEn, ...(r.aliases || []).filter(a => !_spnIsLink(a))];
     for (const o of linked.get(r)) names.push(o.name, o.nameEn);
-    out.set(r, [...new Set(names.map(_spnFold).filter(Boolean))]);
+    out.set(r, [...new Set(names.map(_SPN_F.uiFold).filter(Boolean))]);
   }
   return out;
 }
 
 // `names` from spellSearchNames; `skip` leaves one filter out, so its own list can count what picking each would show.
 function spellMatches(r, f, names, skip) {
-  const q = _spnFold(f.q);
-  if (q && !(names.get(r) || [_spnFold(r.name)]).some(n => n.includes(q))) return false;
+  if (!(names.get(r) || [r.name]).some(_SPN_F.uiFind(f.q))) return false;
   for (const F of spellFilters(f.system)) {
     if (F.k === skip || !f[F.k].length) continue;
     const vals = F.of(r);
@@ -151,8 +150,8 @@ function spellOptions(spells, f, k, names) {
   return [...counts.entries()].sort((a, b) => cmp(a[0], b[0])).map(([value, count]) => ({ value, count }));
 }
 
-const SPELL_SORT = { level: r => (Number.isInteger(r.level) ? r.level : 99), name: r => _spnFold(r.name),
-  school: r => _spnFold(r.school), tradition: r => _spnFold(_spnList(r.traditions).join(', ')), source: r => _spnFold(r.source) };
+const SPELL_SORT = { level: r => (Number.isInteger(r.level) ? r.level : 99), name: r => _SPN_F.uiFold(r.name),
+  school: r => _SPN_F.uiFold(r.school), tradition: r => _SPN_F.uiFold(_spnList(r.traditions).join(', ')), source: r => _SPN_F.uiFold(r.source) };
 function spellSorted(spells, key, dir) {
   const val = SPELL_SORT[key] || SPELL_SORT.name;
   return spells.slice().sort((a, b) => {
@@ -186,7 +185,7 @@ function spellEditionOf(b) {
   return casts('Actions') ? '2024' : casts('Traits') ? '2014' : '';
 }
 
-const _spnKey = s => _spnFold(s).replace(/\*/g, '').trim();
+const _spnKey = s => _SPN_F.uiFold(s).replace(/\*/g, '').trim();
 
 // The Book's spells by the names a creature's label is matched on: English, Russian, and every other name a search
 // finds the spell by (`names` from spellSearchNames). Built once per read of the store.

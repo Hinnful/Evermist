@@ -45,7 +45,7 @@ function setPreset(p) {
 // A column that changed its own preset tells the shell, which repaints its row and the other column.
 function reportPaneTool() {
   if (typeof isPane === 'undefined' || !isPane || parent === window) return;
-  parent.postMessage({ type: 'pane-tool', pane: paneId, shape, preset: presetArmed, placeMode }, '*');
+  parent.postMessage({ type: 'pane-tool', pane: paneId, shape, op: shapeOp, preset: presetArmed, placeMode }, '*');
 }
 
 // One grid square a step, stopping at the smallest and at the largest the map holds. A shape with a hand tool

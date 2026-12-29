@@ -17,18 +17,7 @@
     pointer-events: none; /* pass-through; children opt back in */
   }
 
-  /* A 28px control (34px on screen: the bar is zoomed, so CSS px are screen px over --ui-zoom). Flat grey. */
-  #toolbar-bottom {
-    zoom: var(--ui-zoom, 1.2);
-    pointer-events: all;
-    display: flex;
-    align-items: center;
-    gap: var(--sp-m);
-    padding: var(--sp-s) var(--sp-m);
-    border-radius: var(--rad-frame);
-    background: var(--g-bg);
-    border: 1px solid var(--g-field);
-  }
+  #toolbar-bottom { zoom: var(--ui-zoom, 1.2); pointer-events: all; }
   /* The Merge, Cut out and Split buttons and the Door button are the back end the shape list and a
      room's switcher drive; the bar never shows them. */
   #tb-grp-ops, #btn-door, .tb-backend { display: none !important; }
@@ -39,23 +28,14 @@
      corner radius in Effects mode, brush size alongside either.
      ⚠ ONE PILL, AND THE GROUPS INSIDE GET NO SURFACE OF THEIR OWN. Each group used to carry its
      own rounded box inside this row, which put a pill inside a pill at two different heights.
-     The row is the pill; the padding here and the 28px buttons in it are what make it exactly as
-     tall as #toolbar-bottom. Same surface as the bar, so the two read as one control area.
+     The row is the pill; both are the floating bar (.ui-tools), so they are exactly as tall. Same surface as the bar, so the two read as one control area.
      ⚠ IT DOES RENDER EMPTY - Select and Split have nothing to put here - and it is hidden with
      `visibility`, never `display`. A hidden box still holds its place, so the bar below does not
      jump up by this row plus the wrapper's gap every time the DM picks Select. The bar's min-height
-     (.ui-bar, 40) is what stops the box collapsing to its padding once every child is hidden. A
+     (.ui-tools, 40) is what stops the box collapsing to its padding once every child is hidden. A
      floor rather than a fixed size, so a control taller than 28px grows the row instead of being
      clipped by it. */
-  #context-row {
-    position: relative;
-    zoom: var(--ui-zoom, 1.2);
-    pointer-events: all;
-    padding: var(--sp-s);
-    border-radius: var(--rad-frame);
-    background: var(--g-bg);
-    border: 1px solid var(--g-field);
-  }
+  #context-row { position: relative; zoom: var(--ui-zoom, 1.2); pointer-events: all; }
   /* A group of related controls sitting bare in the row. Carries no background, border or
      radius on purpose; see the warning above. */
   .tb-group {
@@ -70,8 +50,6 @@
   /* Every row sits centred over the bar (#tools-wrapper centres both) and points at no tool. Effects mode and an open
      edit frame it (modeFrame.js): a canvas under the row and the bar, and the row's border in the frame's colour. */
   #mode-frame { position: absolute; z-index: -1; pointer-events: none; display: none; }
-  #context-row.mf-fx { border-color: var(--frame-fx); }
-  #context-row.mf-edit { border-color: var(--frame-edit); }
   /* The edit row: the well's pick in the blue tint, then the actions at the row's 8px gap, then Done. */
   #edit-row { gap: var(--sp-m); }
   #edit-row > .tb-mdiv { display: block; }
@@ -88,13 +66,12 @@
 
   /* The material field and the size field are one control in two halves (.ui-field, components.css). */
   :is(#fx-sizes, #fxp-size) { display: flex; align-items: center; }
-  .sz-scrub { display: inline-flex; cursor: var(--cur-ew); }
-  .sz-field .sz-in { flex: none; width: 38px; }
+  .sz-field input { flex: none; width: 38px; }
   /* Drawn by hand: the row shows the shape's glyph in the number's place, a popup the words. */
   .sz-hand { white-space: nowrap; }
   #fx-sizes .hand > .sz-hand { display: inline-flex; align-items: center; width: 38px; }
   #fx-sizes .sz-hand svg { stroke-dasharray: 2.6 2.4; }
-  .sz-field.hand :is(.sz-in, .sz-unit), .sz-field:not(.hand) > .sz-hand { display: none; }
+  .sz-field.hand :is(input, .ui-unit), .sz-field:not(.hand) > .sz-hand { display: none; }
   /* The effect picker wears the menu skin: the find field, three tabs across its width, then two columns of rows. It
      keeps one width and height on every tab (effectsRow.js), so the tabs never move. */
   #mat-pal { position: absolute; left: 0; top: 0; width: max-content; min-width: 320px; z-index: 5; display: flex; flex-direction: column; }
@@ -105,10 +82,6 @@
   /* Each column as wide as its longest name, so no name clips in any language; the kernel places every row. */
   #mat-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 var(--sp-xxs); overflow-y: auto; }
   #mat-grid .mt-tile { overflow: hidden; }
-  /* An effect's glyph in its own colour, in the picker's rows only (effectsRow.js sets --c). */
-  #mat-pal .ui-ic { color: var(--c); }
-  /* The other game system's name after a search hit's own: plain dim text on the name's line. */
-  #mat-grid .mt-alt { color: var(--g-dim); }
   #mat-grid .mt-gap { grid-column: 1 / -1; height: 8px; }
   /* A search hit stands under its tab's name, a section title among the rows (.ui-stitle.row). */
   #mat-grid .mt-head { grid-column: 1 / -1; }
@@ -118,13 +91,6 @@
   /* The door fields are stock .cp-chip-pre, which is flex:1 because the control panel gives it a
      column to fill. Nothing does here, and its input is width:0, so the chip needs its own size. */
   #ctx-door .cp-chip-pre { flex: none; width: 74px; }
-  /* A read-only line, not a control: it says where the Door tool takes its size from. Muted so it
-     cannot be mistaken for something to press. */
-  .tb-hint {
-    color: var(--g-dim);
-    font: var(--t-plain);
-    white-space: nowrap;
-  }
   /* Brush size is a second group in the same pill, so it needs the wider gap to read as its own
      thing rather than as more of the trio beside it. */
   #panel-brush-bottom { gap: var(--sp-l); }
@@ -137,20 +103,12 @@
     position: fixed; left: 0; top: 0; z-index: 150;
     display: none;                /* gridCalRefreshUI() switches this to flex */
     zoom: var(--ui-zoom, 1.2);
-    align-items: center; gap: var(--sp-m);
-    padding: var(--sp-s) var(--sp-l);
-    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
-    box-shadow: var(--pop-shadow);
     pointer-events: none;
   }
   #gridcal-hud > * { pointer-events: auto; }
   /* The Player pane's stepper is `flex: 1` inside a fixed-width pane; here the HUD sizes itself
      to its contents, so the stepper needs a width of its own. */
   #gridcal-hud .cp-stepper { flex: none; width: 106px; }
-  #gridcal-hud #gridcal-hint {
-    color: var(--g-dim); font: var(--t-meta); white-space: nowrap;
-  }
-  #gridcal-hud #gridcal-hint { text-box: trim-both cap alphabetic; }
   #gridcal-done { flex: none; min-width: 62px; }
 
   /* The typed corner radius floats beside a corner's circle, the Room tab's old field lifted onto
@@ -163,9 +121,8 @@
   }
   #corner-field input { flex: 1 0 auto; text-align: left; }
   #corner-field .rp-ico-one { display: none; }
-  #corner-field.rp-per-vertex .rp-radius-ico { color: var(--b-icon); }
-  #corner-field.rp-per-vertex .rp-ico-one { display: block; }
-  #corner-field.rp-per-vertex .rp-ico-all { display: none; }
+  #corner-field.part .rp-ico-one { display: block; }
+  #corner-field.part .rp-ico-all { display: none; }
 
   /* ===== THE BAR'S ROW ===== */
   /* Layout only: no surface and no zoom, because the bar carries its own and a zoom here as well
@@ -181,10 +138,6 @@
      two buttons still sets it. */
   .tb-seg { display: none !important; }
 
-  /* The Effects switch: the Room button's twin. Off, its glyph is the current material's in the bar's grey (effectsTool.js);
-     on, the button wears the blue tint of a switch that is on, as Two maps and Lock do. */
-  #btn-effects.fx-on, #btn-effects.fx-on:hover { background: var(--b-tint); color: var(--b-icon); }
-
   /* Reveal all and Hide all: bare eyes after a divider, tools like any other. */
   #tb-whole { gap: var(--sp-xxs); }
 
@@ -192,25 +145,18 @@
      surface here, so only _rpScreenToStyle places it. Over the minimap (100) and the hints (105), since it answers
      the DM's last click; under the free windows (freeWindow.js). */
   #room-fog, #fx-pop {
-    position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none; padding: var(--sp-s); gap: 0; align-items: center;
-    border-radius: var(--rad-frame); background: var(--g-bg); border: 1px solid var(--g-field); box-shadow: var(--pop-shadow);
+    position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom, 1.2); display: none;
   }
   /* The clouds, a divider 8 clear on each side, then the door and the open sky: two bare buttons, as the bar's whole-map
      clouds. */
-  #room-fog { gap: var(--sp-m); }
   #room-fog .tb-mdiv { display: block; }
   body.player-mode #room-fog, body.world #room-fog, body.players-view #room-fog { display: none !important; }
   /* A picked effect's popup: its material and size fields at the row's 8px gap. By hand greys the size, and a
      light's material opens nothing. */
-  #fx-pop { gap: var(--sp-m); }
   body.player-mode #fx-pop, body.world #fx-pop, body.players-view #fx-pop { display: none !important; }
 
   /* The players' view: the DM's map as the TV shows it, inside a blue frame while it is on. */
-  #pv-frame { position: fixed; top: 0; left: 0; bottom: 0; right: 0; z-index: 50; pointer-events: none; display: none; box-shadow: inset 0 0 0 3px var(--b-icon); }
-  #pv-frame span {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%); zoom: var(--ui-zoom, 1.2); padding: var(--sp-s) var(--sp-l);
-    border-radius: var(--rad-control); background: var(--b-solid); color: #fff; font: var(--t-strong); white-space: nowrap;
-  }
+  #pv-frame { display: none; }
   body.players-view #pv-frame { display: block; }
   /* The editing chrome and the labels ride the cursor canvas, so the TV's view has neither. */
   body.players-view #cursor-canvas { visibility: hidden; }
@@ -218,66 +164,19 @@
   /* ===== THE TWO LISTS ===== */
   /* A button and its chevron are one group, 2px apart; the bar's gap sits between groups. */
   .tb-grp, .tb-shape-wrap { display: flex; align-items: center; gap: var(--sp-xxs); }
-  .tb-shape-glyph { display: flex; }
-  /* A labelled tool (Room, Effects, Map: .ui-tool.labeled) shows its word; the others keep it hidden. */
-  .tb-shape-label { display: none; }
-  .ui-tool.labeled .tb-shape-label { display: block; }
   /* The shapes are never shown; a .click() on one still picks it. */
   #shape-menu { display: none; }
 
-  /* Brush size — a group inside #context-row, shown when the Brush is picked. Its surface,
-     zoom and shadow belong to that pill now; only the slider's own styling lives here. */
-  #panel-brush-bottom input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 120px;
-    height: 16px;
-    background: transparent;
-    cursor: var(--cur-pointer);
-  }
-  #panel-brush-bottom input[type="range"]::-webkit-slider-runnable-track {
-    height: 3px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.12);
-  }
-  #panel-brush-bottom input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 11px;
-    height: 11px;
-    margin-top: -4px;
-    border-radius: 50%;
-    background: #e6e7e9;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-  }
-  #panel-brush-bottom .brush-chip {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-xs);
-    padding: var(--sp-xs) var(--sp-m);
-    border-radius: var(--rad-control);
-    background: var(--g-field);
-    border: 1px solid var(--g-field);
-  }
-  #panel-brush-bottom .brush-val {
-    color: var(--g-text);
-    font: var(--t-control); font-variant-numeric: tabular-nums;
-    min-width: 20px;
-    text-align: right;
-  }
-  #panel-brush-bottom .brush-unit {
-    font: var(--t-meta);
-    color: var(--g-dim);
-  }
+  #panel-brush-bottom .ui-slider { width: 120px; }
+  .brush-size { flex: none; width: 58px; }
+  .brush-size input { text-align: right; }
 
   /* The bottom-left #panel-brush and bottom-right #panel-player that used to sit here are
      gone with their markup — the brush slider moved into #panel-brush-bottom above the
-     toolbar, and the player controls into the dock's Scene control. The brush READOUT is
-     styled by .brush-val, not by an id rule. */
+     toolbar, and the player controls into the dock's Scene control. */
 
 /* Hovering Reveal all or Hide all: a frame in the result's colour, ending at the dock (fogPreview.js). */
-#fp-frame { position: fixed; top: 0; left: 0; bottom: 0; right: 0; z-index: 50; pointer-events: none; box-sizing: border-box;
-  opacity: 0; transition: opacity var(--m-dialog-in) linear; border: 2px solid var(--fp-c); box-shadow: inset 0 0 22px var(--fp-glow); }
+#fp-frame { opacity: 0; transition: opacity var(--m-dialog-in) linear; }
 #fp-frame.on { opacity: 1; }
 #fp-frame[data-kind="reveal"] { --fp-c: var(--cloud-reveal); --fp-glow: var(--cloud-reveal-glow); }
 #fp-frame[data-kind="hide"] { --fp-c: var(--cloud-hide); --fp-glow: var(--cloud-hide-glow); }

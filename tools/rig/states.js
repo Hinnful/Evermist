@@ -55,7 +55,7 @@ const PAGE = (merge, words, heldOpen) => `(() => {
   };
   // Disabled and spent stay dim on purpose (design-system.md, "Contrast"), and an as-is option is today's look.
   // A faint control over a picture at rest only shows it is there, and a peek one is hidden until the pointer comes.
-  const off = (e) => e.closest(':disabled, [aria-disabled=true], .disabled, .off, .tb-off, .done, .gone, [data-as-is], .ui-btn.over.faint:not(.on, .active, .hot), .ui-pic .ui-btn.over.peek');
+  const off = (e) => e.closest(':disabled, [aria-disabled=true], .disabled, .off, .done, .gone, [data-as-is], .ui-btn.over.faint:not(.on, .active, .hot), .ui-pic .ui-btn.over.peek');
   const name = (e) => e.tagName.toLowerCase() + [...e.classList].slice(0, 3).map((c) => '.' + c).join('');
   const words = (e) => ' "' + (e.textContent || e.getAttribute('title') || '').trim().replace(/\\s+/g, ' ').slice(0, 24) + '"';
   // Where on the page: the caption over the row it sits in, as the catalog and a board write one.
@@ -133,7 +133,11 @@ const PAGE = (merge, words, heldOpen) => `(() => {
         const sib = [...c.parentElement.children].find((s) => s !== c && s.matches('.ui-menu-row:not(.hot, .on, .danger, .off, :disabled)') &&
           s.classList.contains('two') === c.classList.contains('two') && s.hasAttribute('data-ss'));
         if (!sib) return;
-        const a = hot.get(i), b = look(sib), same = a[2].length === b[2].length && a[2].every((n, k) => n[0] === b[2][k][0]);
+        // While the keys are on a row the pointer lights no other, so its sibling is read with the keys away.
+        c.classList.remove('hot');
+        let b;
+        try { b = look(sib); } finally { c.classList.add('hot'); }
+        const a = hot.get(i), same = a[2].length === b[2].length && a[2].every((n, k) => n[0] === b[2][k][0]);
         const parts = [differ(a[0], b[0]), !near(a[1], b[1]), same && a[2].some((n, k) => !near(n[1], b[2][k][1]) || !near(n[2], b[2][k][2]))];
         if (parts.some(Boolean)) faults.push('rest: keyboard row ' + name(c) + words(c) + ' is not as its row under the pointer: ' +
           PART.filter((p, k) => parts[k]).join(' and ') + ' differ from' + words(sib) + at(c));
@@ -177,7 +181,9 @@ async function stateSweep(session) {
   const { root } = await session.send('DOM.getDocument', { depth: -1 });
   const { nodeIds } = await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-ss]' });
   const outer = new Set((await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-ss]:not([data-ss] [data-ss])' })).nodeIds);
-  const force = async (pick) => { for (const nodeId of nodeIds) await session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: pick(nodeId) }); };
+  // ⚠ SENT TOGETHER, never one after another: between two sent apart the page draws itself, and over the whole catalog one state
+  // took from half a minute to two and a half, past the launcher's limit.
+  const force = (pick) => Promise.all(nodeIds.map((nodeId) => session.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: pick(nodeId) })));
   const settle = () => ev('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
   const STATES = [
     ['rest', () => []],
@@ -209,9 +215,4 @@ async function stateSweep(session) {
   return { faults: [...new Set(faults)], components: nodeIds.length, measured, unmeasured };
 }
 
-// A fault with its words, figures, colours and caption taken out: the kind of fault on the kind of element, which
-// the frozen allowance (states in test/designSystem.allow.json) counts.
-const stateKey = (fault) => fault.replace(/ under "[^"]*"$/, '').replace(/ \(rgb\([^)]*\) on rgb\([^)]*\)\)/, '').replace(/ "[^"]*"/g, '')
-  .replace(/ [\d.]+:1, under [\d.]+,/, '').replace(/, [\d.]+:1,/, ',').replace(/, rgb\(.*$/, '').replace(/ \([-\d. ]+\)$/, '');
-
-module.exports = { stateSweep, stateKey };
+module.exports = { stateSweep };

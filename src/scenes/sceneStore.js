@@ -66,9 +66,9 @@ const sceneStore = (() => {
   }
 
   // ⚠ REPORTED, NEVER JUST LOGGED: every caller only logs a failed write, and a full disk would lose a
-  // session's reveals unseen. Once per launch, through the notes' own dialog.
+  // session's reveals unseen. Once per launch, as every save (uiSaveFailed).
   function _writeFailed(err) {
-    if (typeof notesSaveFailed === 'function') notesSaveFailed('maps', err);
+    uiSaveFailed('maps', err);
     return err;
   }
 

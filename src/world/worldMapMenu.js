@@ -21,12 +21,12 @@ function _wmSceneRows(id) {
   if (!worldPartyOn(id)) organise.push({ label: 'Put the marker here', run: () => worldPartyPlace({ scene: id }) });
   return _wmBlocks(
     [{ label: 'Open', run: () => worldMapOpenScene(id) },
-     { label: 'Rename', off: far && placed, hint: far && placed && 'Zoom in to rename it', run: () => _wmRenameStart(el, 'scene', id) },
+     { label: 'Rename', key: 'Ctrl+R', off: far && placed, hint: far && placed && 'Zoom in to rename it', run: () => _wmRenameStart(el, 'scene', id) },
      { label: 'Show notes', run: () => _wmOpenNotes('scene') }],
     organise,
     [{ label: 'Export map…', run: () => worldBackupExport([id]) }].concat(
       _wmKeptPics.has(id) ? [{ label: 'Restore previous picture', run: () => _wmRestoreKept(_wmKeptPics.get(id)) }] : []),
-    [{ label: 'Delete map', danger: true, run: () => _wmDeletePicked([id]) }]);
+    [{ label: 'Delete map', key: 'Del', danger: true, run: () => _wmDeletePicked([id]) }]);
 }
 
 // The newest map picture a sync replaced, per map, read ahead because the menu builds at once (sync.js keeps them).
@@ -68,7 +68,7 @@ function _wmPlaceRows(name, at) {
   const rec = worldPlaceByName(name), ids = allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => s.id);
   return _wmBlocks(
     [{ label: 'Add maps…', run: () => { _wmAddIn = name; document.getElementById('wm-add').click(); } }],
-    [{ label: 'Rename', off: !_wmNameShown(name), hint: !_wmNameShown(name) && 'Zoom out to rename the group', run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
+    [{ label: 'Rename', key: 'Ctrl+R', off: !_wmNameShown(name), hint: !_wmNameShown(name) && 'Zoom out to rename the group', run: () => _wmRenameStart(_wmEls.get('h' + name), 'place', name) },
      { label: 'Show notes', run: () => _wmOpenNotes('place') },
      { label: 'Edit points', run: () => { enterShapeEditMode(rec.id); _wmSyncSelection(); } }],
     [{ label: 'Put the marker here', run: () => worldPartyPlace(at) }],
@@ -80,18 +80,14 @@ function _wmPlaceRows(name, at) {
 function _wmRoadRows(uid) {
   const rec = worldRoadByUid(uid);
   return _wmBlocks(
-    [{ label: 'Rename', run: () => _wmRenameStart(_wmEls.get('r' + uid), 'road', uid) },
+    [{ label: 'Rename', key: 'Ctrl+R', run: () => _wmRenameStart(_wmEls.get('r' + uid), 'road', uid) },
      { label: 'Show notes', run: () => _wmOpenNotes('road') },
      { label: 'Edit points', run: () => { worldMapSelect({ sceneId: null, place: '', road: uid }); enterShapeEditMode(rec.id); worldMapRefresh(); } }],
-    [{ label: 'Delete road', danger: true, run: () => worldMapRoadDelete(uid) }]);
+    [{ label: 'Delete road', key: 'Del', danger: true, run: () => worldMapRoadDelete(uid) }]);
 }
 
-// A corner of the open place under the pointer: the room code's own delete, which keeps three.
-function _wmCornerRows(flat) {
-  const few = findActiveShape().vertices.length <= 3;
-  return [{ label: 'Delete point', danger: true, off: few, hint: few && 'A shape keeps at least three points',
-           run: () => { selectedVertexIndex = flat; _wmWithCamera(deleteSelectedPart); } }];
-}
+// A corner of the open place or road under the pointer (shapeContextMenu.js).
+const _wmCornerRows = flat => shapeCornerRows(flat, run => _wmWithCamera(run));
 
 // The Notes window on what the menu was opened on, which is already picked and so is what the window follows.
 function _wmOpenNotes() { notesShow(null); }
@@ -115,11 +111,11 @@ function _wmGroundRows(at) {
 function worldMapMenuOpen(e, owner) {
   e.preventDefault();
   e.stopPropagation();
-  if (_wmAnim || _wmEditing || e.target.isContentEditable) return;
+  if (_wmAnim || _wmEditing || uiTyping(e.target)) return;
   const g = _wmGrab(e);
   const at = _wmToWorld(e.clientX, e.clientY);
   // The ground is the room code's: a corner of the open place, or the inside of a place.
-  const under = g.kind !== 'none' ? null : _wmWithCamera(() => {
+  const under = g.kind !== 'none' && !(g.kind === 'road' && shapeEditMode) ? null : _wmWithCamera(() => {
     const poly = findActiveShape();
     const corner = poly && shapeEditMode ? findVertexAt(poly, at.x, at.y) : -1;
     return { corner, place: corner >= 0 ? null : findPolygonAt(at.x, at.y) };
@@ -128,12 +124,22 @@ function worldMapMenuOpen(e, owner) {
   const held = g.kind === 'card' || g.kind === 'lm' ? worldMapPicked() : [];
   if (held.length > 1 && held.includes(g.id)) rows = _wmPickRows(held);
   else if (g.kind === 'card' || g.kind === 'lm') { worldMapSelect({ sceneId: g.id, place: '' }); rows = _wmSceneRows(g.id); }
-  else if (g.kind === 'road') { worldMapSelect({ sceneId: null, place: '', road: g.uid }); rows = _wmRoadRows(g.uid); }
   else if (under && under.corner >= 0) rows = _wmCornerRows(under.corner);
+  else if (g.kind === 'road') { worldMapSelect({ sceneId: null, place: '', road: g.uid }); rows = _wmRoadRows(g.uid); }
   else if (under && under.place) { worldMapSelect({ sceneId: null, place: under.place.name }); rows = _wmPlaceRows(under.place.name, at); }
   else if (g.kind === 'place') { worldMapSelect({ sceneId: null, place: g.name }); rows = _wmPlaceRows(g.name, at); }
   else rows = _wmGroundRows(at);
   uiMenuOpen({ x: e.clientX, y: e.clientY }, rows, { owner });
+}
+
+// Ctrl+R renames what is under the pointer, else the one picked, as its menu's Rename does.
+function worldMapRenameHere() {
+  if (_wmAnim || _wmEditing) return;
+  const under = [..._wm.querySelectorAll(':hover')].pop(), g = under ? _wmGrab({ target: under }) : { kind: 'none' }, sel = worldMapSel, one = worldMapPicked();
+  const id = g.kind === 'card' || g.kind === 'lm' ? g.id : g.kind === 'none' && one.length === 1 && one[0];
+  const road = g.kind === 'road' ? g.uid : g.kind === 'none' && sel.road, place = g.kind === 'place' ? g.name : g.kind === 'none' && sel.place;
+  const rename = (id ? _wmSceneRows(id) : road ? _wmRoadRows(road) : place ? _wmPlaceRows(place) : []).find(r => r.label === 'Rename');
+  if (rename && !rename.off) rename.run();
 }
 
 // The marker's own menu holds one row: remove it.
@@ -141,5 +147,6 @@ function worldMapPartyMenuOpen(e) {
   e.preventDefault();
   e.stopPropagation();
   if (_wmAnim || _wmEditing) return;
-  uiMenuOpen({ x: e.clientX, y: e.clientY }, [{ label: 'Remove the marker', run: worldPartyRemove }]);
+  worldMapSelect({ sceneId: null, place: '', party: true });
+  uiMenuOpen({ x: e.clientX, y: e.clientY }, [{ label: 'Remove the marker', key: 'Del', danger: true, run: worldPartyRemove }]);
 }

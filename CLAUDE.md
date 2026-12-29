@@ -6,14 +6,14 @@ Evermist's own part; their tables say which other document to read, and when. A 
 200 lines.
 
 **A doc grows only by a decision.** Add a rule here only after trying to tighten or relocate an existing one;
-if it still does not fit, raise `maxBytes` in `.claude/hooks/claudemd-baseline.json` by hand and say so. An
-`axiom:evermist/<topic>` address opens with the `read` tool of the brain, the DM's knowledge base of decisions.
+if it still does not fit, raise `maxBytes` in `.claude/hooks/claudemd-baseline.json` by hand and say so. Decisions
+live in the brain, the DM's private knowledge base; its `read` tool opens a topic.
 
 ## What this is
 
 **Evermist** - a desktop app that shows D&D maps on a TV with fog of war and runs the DM's prep and fights on
-the DM's screen. No backend. No tokens or dice on either screen; what reaches the TV is listed in
-`axiom:evermist/продукт`. One or two maps at a time.
+the DM's screen. No backend. No tokens or dice on either screen; what reaches the TV is listed on
+the brain's product page. One or two maps at a time.
 
 ## Tech constraints
 
@@ -75,7 +75,7 @@ separate OS window, and closing one desyncs the page's focus beyond any in-page 
 
 `confirmDialog` answers **asynchronously** via `onConfirm`/`onCancel`, so a caller that used to write on
 `if (confirm(…))` must split into "what happens regardless" and "what happens on yes" - see
-`applyModuleEntryToRoom`. `messageDialog` is its one-button variant; every error goes through it.
+`applyModuleEntryToRoom`. `messageDialog` is its one-button variant; errors take `uiFailed`.
 
 ## Rooms are polygons
 

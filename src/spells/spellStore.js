@@ -31,14 +31,20 @@ const spellStore = (() => {
   }
 
   // One transaction over `stores`; `fn(tx)` may answer a request whose result the call resolves.
-  async function run(stores, mode, fn) {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(stores, mode);
-      const req = fn(tx);
-      tx.oncomplete = () => resolve(req ? req.result : undefined);
-      tx.onerror = tx.onabort = () => reject(tx.error);
-    });
+  // `quiet`: who asked tells the DM itself.
+  async function run(stores, mode, fn, quiet) {
+    try {
+      const db = await open();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(stores, mode);
+        const req = fn(tx);
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+    } catch (err) {
+      if (mode === 'readwrite' && !quiet) uiSaveFailed('spells', err);
+      throw err;
+    }
   }
 
   const _listeners = [];
@@ -55,7 +61,7 @@ const spellStore = (() => {
     try {
       if (Object.keys(gone).length) localStorage.setItem(SPELLS_GONE_KEY, JSON.stringify(spellsGoneClean(gone)));
       else localStorage.removeItem(SPELLS_GONE_KEY);
-    } catch (err) { console.error('[spells] the deletion records were not saved', err); }
+    } catch (err) { uiSaveFailed('spellsGone', err); }
     if (typeof syncNoteLocal === 'function') syncNoteLocal(SPELLS_GONE_KEY);
   }
 
@@ -79,7 +85,7 @@ const spellStore = (() => {
     const want = [].concat(uids);
     const recs = (await Promise.all(want.map(get))).filter(Boolean);
     if (!recs.length) return [];
-    await _toTrash(recs, at);
+    await _toTrash(recs, at, true);
     const gone = goneRead();
     for (const r of recs) gone[r.uid] = at;
     _goneWrite(gone);
@@ -87,11 +93,11 @@ const spellStore = (() => {
     _trashChanged();
     return recs.map(r => r.uid);
   }
-  function _toTrash(recs, at) {
+  function _toTrash(recs, at, quiet) {
     return run([SPELLS, TRASH], 'readwrite', tx => {
       const s = tx.objectStore(SPELLS), t = tx.objectStore(TRASH);
       for (const r of recs) { t.put({ uid: r.uid, at, rec: r }); s.delete(r.uid); }
-    });
+    }, quiet);
   }
 
   // ⚠ A RESTORED SPELL IS SAVED AS AN EDIT NOW, so it beats its own deletion record on every computer. False when it is
@@ -101,7 +107,7 @@ const spellStore = (() => {
     if (!e) return false;
     if (await get(uid)) { await purge([uid]); return false; }
     const rec = spellClean({ ...e.rec, edited: Date.now() });
-    await run([SPELLS, TRASH], 'readwrite', tx => { tx.objectStore(SPELLS).put(rec); tx.objectStore(TRASH).delete(uid); });
+    await run([SPELLS, TRASH], 'readwrite', tx => { tx.objectStore(SPELLS).put(rec); tx.objectStore(TRASH).delete(uid); }, true);
     const gone = goneRead();
     delete gone[uid];
     _goneWrite(gone);

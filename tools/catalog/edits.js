@@ -13,6 +13,7 @@ function catKind(t, v) {
   if (g === 'text') return 'text';
   if (g === 'curve') return 'curve';
   if (g === 'shadow' && t !== '--veil') return 'shadow';
+  if (g === 'picker') return 'other:picker';
   if (_edColour.test(v)) return 'colour';
   if (/^-?[\d.]+px$/.test(v)) return 'size';
   if (/^-?[\d.]+ms$/.test(v)) return 'time';

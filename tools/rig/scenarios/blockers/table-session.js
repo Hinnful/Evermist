@@ -30,7 +30,8 @@
 //  12. A fight: open the fight table, add two monsters from the bestiary through its search, change an HP.
 //      (The fight table has no turn to advance, so "next turn" is left to the eye.)
 //  13. In Manual, a reveal stays off the TV until Send, and Send shows it.
-//  14. Two maps: the second map opens beside the first, and the TV shows both, each with its own fog.
+//  14. Two maps: the second map opens beside the first, and the TV shows both, each with its own fog. A tool put down by Esc in
+//      a column goes off the bar.
 //
 // ⚠ NO TIMING CLAIMS AND NO PIXEL TOLERANCES. Every wait is a bounded state; the TV's fog is read as fogged
 // (above 200) or clear (below 128), and the view as "the same place" to within a quarter of what the DM sees.
@@ -74,7 +75,7 @@ globalThis.__gaPick = files => {
 globalThis.__gaTile = name => Array.from(document.querySelectorAll('#ga-grid .ga-tile'))
   .find(t => t.querySelector('.ga-name').textContent === name);
 globalThis.__srUp = () => document.body.classList.contains('searching') && getComputedStyle(document.getElementById('sr-veil')).display !== 'none';
-globalThis.__srRows = () => [...document.querySelectorAll('#sr-list .sr-row')].map(r => r.querySelector('.sr-nm').textContent);
+globalThis.__srRows = () => [...document.querySelectorAll('#sr-list .sr-row')].map(r => r.querySelector('.nm').textContent);
 globalThis.__cbRow = name => [...document.querySelectorAll('#cb-list .cb-row')].find(r => r.querySelector('[data-f=name]').value === name);
 0`;
 
@@ -455,7 +456,7 @@ module.exports = async function tableSession(rig) {
       }
       cbSave(); return 0; })()`);
     await u.click('#btn-combat');
-    const open = await lib.settle(dm, 'document.getElementById("cb-fight").style.display !== "none"', 15000);
+    const open = await lib.settle(dm, '!document.getElementById("cb-fight").hidden', 15000);
     rig.check(open, '12: the Combat button did not open the fight table');
     // The bestiary search: typed, what it offers read, its first offer clicked.
     const pickTyped = async typed => {
@@ -481,7 +482,7 @@ module.exports = async function tableSession(rig) {
     rig.check(hp.typed === '-3' && /^4$/.test(hp.sum), '12: an HP typed into a row was not kept and summed: ' + JSON.stringify(hp));
     rig.byEye('12: next turn - the fight table has no turn to advance, so there is nothing to automate');
     await u.click('#btn-combat');
-    await lib.settle(dm, 'document.getElementById("cb-fight").style.display === "none"', 8000);
+    await lib.settle(dm, 'document.getElementById("cb-fight").hidden', 8000);
   });
   await secrecy('12');
 
@@ -500,7 +501,7 @@ module.exports = async function tableSession(rig) {
       const name = n => n ? n.tagName + '#' + n.id + '.' + String(n.className).replace(/ +/g, '.') + ' "' + (n.textContent || '').trim().slice(0, 20) + '"' : 'nothing';
       return (e.classList.contains('active') ? 'tab picked' : 'tab not picked') + ', ' + t.length + ' tab(s), under it ' + name(h) +
         ', the click at ${Math.round(at.x)},${Math.round(at.y)} landed on ' + name(c) + ', the tab at ' + [r.left, r.top, r.right, r.bottom].map(Math.round) +
-        ', setup windows ' + document.querySelectorAll('#tv-setup .sm-win').length + ', moving ' + document.getAnimations().length +
+        ', setup windows ' + document.querySelectorAll('#tv-setup .ui-win').length + ', moving ' + document.getAnimations().length +
         ', mode ' + placeMode + ', row ' + row.style.visibility + (row._ctxLeaving ? ' leaving' : '') + ', frame ' + (typeof _mfShown === 'undefined' ? '-' : _mfShown) +
         ', autoSync ' + autoSync; })()`);
     await u.press('Escape');
@@ -548,6 +549,19 @@ module.exports = async function tableSession(rig) {
         rig.check(await lib.tvFog(h, r.cx, r.cy) > 200, '14: a half of the TV shows ground inside "' + r.name + '", a room that must stay hidden');
       }
     }
+    // esc.order with two maps: the column has the keys, and what its Esc puts down goes off the bar.
+    await lib.closePane(dm);
+    await u.click('#btn-select');
+    await u.press('p');
+    // The tool reaches the column by a message: an Esc sent before it lands puts down nothing.
+    rig.check(await lib.settle(dm, "panes.A.frame.contentWindow.eval('shape') === 'poly'", 5000), '14: the polygon did not reach the column');
+    const col = await dm.evaluate(`(() => { const r = document.querySelector('.pane-col[data-pane="A"]').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 140 }; })()`);
+    await u.click(col);
+    await lib.settle(dm, 'document.activeElement === panes.A.frame', 5000);
+    await u.press('Escape');
+    await u.press('Escape');
+    rig.check(await lib.settle(dm, "document.getElementById('btn-select').classList.contains('active')", 5000), '14: esc.order: a tool put down by Esc in a column is still lit on the bar');
+    await lib.openPane(dm, 'scene');
     await u.click('#btn-two-maps');
     await lib.settle(dm, '!panesActive', 60000);
   });

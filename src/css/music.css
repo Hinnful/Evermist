@@ -1,55 +1,16 @@
 /* music.css — the dock's Music and Sounds panes, and the Add from YouTube window. Loads after about.css
-   and before dock.css: it borrows .cp-field, .cp-slider and the window parts in sceneManager.css rather than
+   and before dock.css: it borrows the window parts in sceneManager.css rather than
    restyling any of them. */
 
   /* ===== THE PLAYER ===== */
   /* Players, not forms: Scene control's field rules stop here, and volume is always a slider. */
-  .dk-player { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); border-bottom: 1px solid var(--g-field); }
-  .pl-top { display: flex; align-items: center; gap: var(--sp-l); }
   .pl-play { flex: none; transition: transform var(--m-hover) var(--m-move), background var(--m-hover); }
   .pl-play:hover:not(:disabled, [aria-disabled="true"]) { transform: scale(1.04); }
-  .pl-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: var(--sp-xs); }
-  .pl-title { font: var(--t-section); color: var(--g-text);
-              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mu-resting .pl-title { color: var(--g-dim); }
-  .pl-sub { display: flex; align-items: center; gap: var(--sp-s); font: var(--t-meta);
-            color: var(--g-dim); }
-  .pl-sub > span:last-child { min-width: 0; }
-  .mu-resting .pl-sub .pl-bars { display: none; }
-
-  /* Bars that say "sound is coming out"; paused flattens them rather than hiding them. */
-  .pl-bars { display: inline-flex; align-items: flex-end; gap: var(--sp-xxs); height: 10px; flex: none; }
-  .pl-bars i { width: 2px; height: 3px; border-radius: var(--rad-pill); background: var(--g-text); animation: plBar .9s ease-in-out infinite; }
-  .pl-bars i:nth-child(2) { animation-delay: -.3s; }
-  .pl-bars i:nth-child(3) { animation-delay: -.6s; }
-  .pl-bars i:nth-child(4) { animation-delay: -.15s; }
-  @keyframes plBar { 0%, 100% { height: 3px; } 50% { height: 10px; } }
-  .mu-paused .pl-bars i { animation: none; background: var(--g-dim); }
-  /* In a row the bars take the 12 of the icon they stand in for. */
-  .pl-bars.sm { width: calc(var(--icon-12) * 1px); }
-
-  .pl-vol { display: flex; align-items: center; gap: var(--sp-m); color: var(--g-dim); }
-  .pl-vol svg { flex: none; }
-  .pl-vol .cp-slider { flex: 1; }
-  .pl-vol .cp-slider-fill { background: var(--g-text); }
-  .pl-vol .cp-slider-track { background: #3a3c42; }
-  .pl-pct { width: 22px; flex: none; text-align: right; font: var(--t-meta);
-            color: var(--g-dim); font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
-
   /* ===== THE TRACK LIST ===== */
   .mu-toprow { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); }
   .mu-filterfield { flex: 1; min-width: 0; }
-  .mu-filterfield input {
-    flex: 1; width: 0; min-width: 0;
-    border: none; background: transparent; color: var(--g-text);
-    font: var(--t-control); align-self: stretch;
-  }
-  .mu-filterfield input:focus { outline: none; }
-  .mu-filterfield input::placeholder { color: var(--g-dim); }
 
   /* A track is a list row edge to edge (.ui-row.edge): the one playing is .play, a search's pick .on. */
-  /* 11px count beside a 12px name, lifted onto the name's baseline as a row's meta is. */
-  .sb-count { translate: 0 calc(1cap / 22); }
   /* A click on the track playing does nothing. */
   .mu-row-on { cursor: var(--cur-arrow); }
 
@@ -58,67 +19,31 @@
   /* ⋯ is a row's .peek (components.css); a drag shows none. */
   .lib-more { flex: none; }
   .lib-dragging [data-lib-key]:hover > .lib-more { display: none; }
-  /* Rename in place: the name plate's edit ring. */
-  .lib-edit { flex: 1; min-width: 0; height: 24px; padding: 0 var(--sp-xs); border: 0; border-radius: var(--plate-radius);
-              background: var(--g-field); color: var(--g-text); font: inherit; box-shadow: inset 0 0 0 1.5px var(--b-icon); outline: none; }
-  .lib-gh .lib-edit { flex: none; min-width: 84px; field-sizing: content; }
-
   /* Group headings (.ui-row.edge.head), the scene library's way: a click folds, ⋯ holds Rename and Ungroup. The 14
      heading sets a group apart on its own, with no gap over it, as the agreed board (BACKLOG 345, round 5) drew it. */
-  .lib-sec .car { flex: none; color: var(--g-dim); transition: transform var(--m-hover); }
-  .lib-sec.shut .car { transform: rotate(-90deg); }
   .lib-sec.shut .lib-body { display: none; }
   .lib-gh > .lib-name.nm { flex: 0 1 auto; }
-  .lib-sec .sp { flex: 1; }
+  .lib-gh > .lib-more { margin-left: auto; }
   .lib-sec.lib-empty { display: none; }
   .lib-dragging .lib-sec.lib-empty { display: block; }
 
-  /* Drag: the row follows the pointer, the drop place is a thin blue line, a held target lights blue. */
-  /* body >: .sb-row and .ga-tile set position: relative later in the cascade, which drops the ghost below the page. */
-  body > .lib-ghost { position: fixed; z-index: 600; pointer-events: none; opacity: .85; border-radius: var(--rad-control);
-               background: var(--g-hover); box-shadow: 0 8px 20px rgba(0, 0, 0, .6); }
+  /* Drag: what is carried, where it lands and what it joins are the drag's own components (components.css, DRAG). */
   .lib-faded { opacity: .3; }
-  .lib-line { position: absolute; left: 14px; right: 10px; height: 2px; border-radius: var(--rad-pill); background: var(--b-icon); z-index: 2; pointer-events: none; }
-  .lib-line.up { right: auto; width: 3px; height: auto; box-shadow: 0 0 6px var(--b-icon); }
-  .lib-merge { background: var(--b-tint) !important; color: var(--b-icon); box-shadow: inset 0 0 0 1px var(--b-icon); border-radius: var(--rad-control); }
-  .lib-filedrop { box-shadow: inset 0 0 0 2px var(--b-icon); }
   .lib-menu .nm { max-width: 220px; }
 
   /* ===== SOUNDS: rows, as Music's ===== */
-  .sb-count { flex: none; font: var(--t-meta); font-variant-numeric: tabular-nums;
-               color: var(--g-text); opacity: .7; text-box: trim-both cap alphabetic; }
+  /* How much of its newest copy is left runs along the row's foot. */
   .sb-row { position: relative; }
-  .sb-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--g-text); }
+  .sb-row > .ui-progress { position: absolute; left: 0; right: 0; bottom: 0; }
   /* Stop every sound: the play button's shape on the field grey, greyed out while nothing plays. */
   .sb-stop[aria-disabled="true"] { transform: none; }
-  .sb-resting .pl-title { color: var(--g-dim); }
-  .sb-resting .pl-sub .pl-bars { display: none; }
   /* The resting hint runs to two lines; the line keeps their height while a sound plays, or the rows below jump up
      under the pointer between a double-click's two clicks. */
-  #sb-card .pl-sub { min-height: 32px; }
+  #sb-card .state { min-height: 32px; }
 
-  /* ===== ADD FROM YOUTUBE (musicDownload.js): the .sm-win shell at the list width ===== */
-  #mu-backdrop { position: fixed; inset: 0; background: var(--veil); z-index: 502; }
-  #mu-anchor {
-    position: fixed; inset: 0; z-index: 503;
-    display: flex; align-items: center; justify-content: center;
-    pointer-events: none;
-  }
-  #mu-modal { display: none; pointer-events: all; outline: none; }
+  /* ===== ADD FROM YOUTUBE (musicDownload.js) ===== */
   .mu-urlrow { flex: none; overflow: visible; }
   .mu-urlin { display: flex; flex-direction: column; gap: var(--sp-m); }
-  #mu-ltb { border-top: 1px solid var(--g-field); }
-  #mu-ltb-end { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 
 
   .mu-picklist { flex: 1; }
-  .mu-pick-name { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
-  .mu-pick-meta { flex: none; }
-  /* A track already on disk is shown rather than hidden: pasting the same playlist before the
-     next session is how the next ten get picked, so which ten are left has to be obvious. */
-  .mu-pick-have { color: var(--g-dim); cursor: var(--cur-arrow); }
-
-  /* The Player window is served from this same file, so the bubble has to be taken out there.
-     It sits beside the other player-mode overrides' logic, not in a file of its own. */
-  body.player-mode #mu-anchor,
-  body.player-mode #mu-backdrop { display: none !important; }

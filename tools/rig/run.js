@@ -33,7 +33,7 @@ const path = require('path');
 const cdp = require('./cdp');
 const { fakeVerdict } = require('./fakeInput');
 const look = require('./look');
-const { user } = require('./user');
+const { user, proved } = require('./user');
 const host = require('./host');
 const { scenarioVerdict } = require('./rerun');
 
@@ -233,6 +233,9 @@ function pruneOldRuns(now) {
   }
 }
 
+// Where an app's stand-in openers and the record of what it asked of the desktop live: beside its profile (host.js).
+const desktopDir = profileDir => path.join(path.dirname(profileDir), 'desktop');
+
 // ─── Launching the app ───────────────────────────────────────────────────────
 
 function freePort() {
@@ -381,8 +384,8 @@ async function startHiddenDisplay(args, budgetMs) {
 
 // ⚠ NO GOOGLE CLIENT FROM THE SHELL. A dev run reads GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, so an app the
 // rig starts gets a client only from the build or from `extra`, the scenario's own; a null there removes a variable.
-function appEnv(extra) {
-  const env = Object.assign({}, process.env);
+function appEnv(extra, desktop) {
+  const env = Object.assign({}, process.env, host.noDesktop(desktop));
   delete env.GOOGLE_CLIENT_ID;
   delete env.GOOGLE_CLIENT_SECRET;
   if (hiddenDisplay) { env.WAYLAND_DISPLAY = hiddenDisplay; delete env.DISPLAY; }
@@ -460,7 +463,7 @@ function assertPreloadRan(dm) {
 // size. It is windowed now (see showPlayer), which would leave every Player check reading a
 // 1200x800 canvas the table never sees — and Player rendering is size-dependent: its fog is a
 // Canvas-2D layer composited over the PixiJS map with an edge margin, and that seam took a long
-// time to settle (docs/DECISIONS.md).
+// time to settle.
 //
 // Emulation.setDeviceMetricsOverride resizes the RENDERER only. The OS window stays parked
 // off-screen, so this costs nothing back. Best-effort: a Player at the wrong size is worth less
@@ -530,7 +533,7 @@ async function startInstance(args, profileDir, expectEmptyLibrary = true, swap =
   // NOT the default: a build per run is minutes, and a rig that slow stops being used.
   const exe = swap ? swap.exe : args.exe;
   const bin = exe ? path.resolve(exe) : require(path.join(ROOT, 'node_modules', 'electron'));
-  const argv = (exe ? [] : ['.'])
+  const argv = (exe ? [] : ['-r', path.join(__dirname, 'noDialogs.js'), '.'])
     .concat(KEEP_PAINTING)
     .concat(STAY_SILENT)
     .concat(PIN_LANGUAGE)
@@ -543,7 +546,7 @@ async function startInstance(args, profileDir, expectEmptyLibrary = true, swap =
     .concat(['--remote-debugging-port=' + port, '--user-data-dir=' + profileDir]);
   const proc = spawn(bin, argv, {
     cwd: ROOT,
-    env: appEnv(env),
+    env: host.walled(appEnv(env, desktopDir(profileDir))),
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',   // so the whole group can be killed at once
   });
@@ -754,22 +757,13 @@ function makeRig(inst, dirs, tally, args) {
       fs.writeFileSync(path.join(dir, 'token.json'), JSON.stringify({ refreshToken: 'rt-rig' }));
     },
 
-    // ⚠ THE SYSTEM BROWSER, CAUGHT. Connect hands Google's consent page to `shell.openExternal`, which on Linux
-    // runs `xdg-open` by PATH: an app restarted with `env` finds a stand-in first that writes the address to a file,
-    // and `opened()` reads them back. The dead session bus keeps a real browser from being reached any other way.
-    // Null elsewhere: Windows and the Mac open the browser in the OS, beyond any reach of the rig.
+    // What this app asked of the DM's desktop, none of which reached it (host.noDesktop): each link, folder or native
+    // dialog as { what, arg }.
+    desktop: () => host.asked(desktopDir(dirs.profile)),
+    // The links Connect hands to the system browser. Null off Linux.
     catchBrowser() {
       if (process.platform !== 'linux') return null;
-      const dir = path.join(dirs.scenario, 'browser');
-      const log = path.join(dir, 'opened.txt');
-      const bin = path.join(dir, 'xdg-open');
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(bin, '#!/bin/sh\nprintf \'%s\\n\' "$1" >> ' + JSON.stringify(log) + '\n');
-      fs.chmodSync(bin, 0o755);
-      return {
-        env: { PATH: dir + path.delimiter + process.env.PATH, BROWSER: bin, DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + path.join(dir, 'no-bus') },
-        opened: () => { try { return fs.readFileSync(log, 'utf8').split('\n').filter(Boolean); } catch (_) { return []; } },
-      };
+      return { env: {}, opened: () => rig.desktop().filter(r => r.what === 'xdg-open').map(r => r.arg) };
     },
 
     fixtures: require('./fixtures'),
@@ -785,7 +779,7 @@ function makeRig(inst, dirs, tally, args) {
     check(condition, message) {
       if (muted) return !!condition;
       tally.checked++;
-      if (!condition) tally.fails.push(message);
+      if (condition) proved(); else tally.fails.push(message);
       return !!condition;
     },
     // A criterion nobody can automate. It stays in the scenario file and the report lists it as

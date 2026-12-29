@@ -2,6 +2,15 @@
 // toolBrush.js — the fog brush: the strokes queued while the pointer moves, and the one pass that
 // paints them into the fog canvases.
 
+// The brush's size across, in screen px: the slider, the number beside it and [ ] all set it here.
+const BRUSH_SIZE = { min: 5, max: 300 };
+function setBrushSize(n) {
+  brushSize = Math.max(BRUSH_SIZE.min, Math.min(BRUSH_SIZE.max, n));
+  uiSliderSet(document.getElementById('brush-size'), brushSize);
+  document.getElementById('brush-size-num').value = brushSize;
+  paneBroadcast('brush-size', { size: brushSize });
+}
+
 // The brush's ring under the pointer, with the dot where it paints (render.js set the stroke).
 function toolBrushPreview(screenX, screenY) {
   cursorCtx.beginPath();

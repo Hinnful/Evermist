@@ -13,6 +13,8 @@ const _gaTiles = {};
 const GA_SHUT_KEY = 'evermist.picturesShut';
 let _gaL = null;            // evermist.picturesLayout, null until the pictures were first read
 
+const _gaById = id => _gaPics.find(p => p.id === id);
+
 function _gaUrl(p) {
   if (!_gaUrls[p.id]) _gaUrls[p.id] = URL.createObjectURL(p.blob);
   return _gaUrls[p.id];
@@ -83,7 +85,7 @@ function _gaGoneRead() {
 function _gaGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(GA_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(GA_GONE_KEY);
-  } catch (err) { notesSaveFailed('pictures', err); }
+  } catch (err) { uiSaveFailed('pictures', err); }
   syncNoteLocal(GA_GONE_KEY);
 }
 
@@ -111,7 +113,7 @@ async function _gaAdd(files) {
   const parts = [];
   if (failed.length) parts.push(t('Evermist could not read these as pictures:') + '\n\n' + failed.join('\n'));
   if (unsaved.length) parts.push(t('Evermist could not save these. The disk may be full:') + '\n\n' + unsaved.join('\n'));
-  messageDialog({ title: t.plural(n, 'One picture was not added', '{n} pictures were not added'), message: parts.join('\n\n') });
+  uiFailed(t.plural(n, 'One picture could not be added', '{n} pictures could not be added'), parts.join('\n\n'));
 }
 
 // The name is shown only once it is saved: a failed write puts the old name back and rejects.
@@ -134,21 +136,17 @@ async function _gaRename(p, name) {
   const was = p.name;
   try { await _gaPutName(p, name); }
   catch (err) {
-    console.error('Renaming a picture failed:', err);
-    messageDialog({ title: t('The picture was not renamed'),
-      message: t('Evermist could not save the new name, so the picture keeps its old name "{name}". The disk may be full.', { name: was }) });
+    uiFailed('The picture could not be renamed', err, t('The picture keeps its old name “{name}”. The disk may be full.', { name: was }));
   }
 }
 
-// No question: the whole picture goes to the Trash first, then leaves Pictures, and keeps its place for a restore. A
-// picture on the TV comes down.
-// `quiet`: no toast; it answers what the one toast for several needs (libTrashAll).
-async function _gaRemove(p, quiet) {
-  if (_gaLive === p.id) galleryTakeDown();
-  const id = await sceneTrash.putPicture(p, Date.now());
-  await galleryDrop(p.id);
-  if (quiet) return id && { id, kind: 'picture', label: p.name };
-  await showTrackUndo(id, 'picture', p.name);
+// No question: the whole picture goes to the Trash first, then leaves Pictures and the TV, and keeps its place for a
+// restore. Answers what brings it back.
+async function _gaRemove(id) {
+  const tid = await sceneTrash.putPicture(_gaById(id), Date.now());
+  if (_gaLive === id) galleryTakeDown();
+  await galleryDrop(id);
+  return () => sceneTrash.restorePicture(tid);
 }
 
 // What Claude's picture tools (src/mcp/mcpGallery.js) use. None of them touches the TV: a picture on the TV is
@@ -175,7 +173,7 @@ async function galleryAddFile(f) {
 
 // Rejects when the name could not be saved; the picture then keeps its old one.
 async function galleryRenameTo(id, name) {
-  const p = _gaPics.find(x => x.id === id);
+  const p = _gaById(id);
   if (!p) return;
   const done = _gaPutName(p, name);
   _gaRender();
@@ -184,7 +182,7 @@ async function galleryRenameTo(id, name) {
 
 // A picture taken out, and the whole entry back for an undo.
 async function galleryDrop(id) {
-  const p = _gaPics.find(x => x.id === id);
+  const p = _gaById(id);
   if (!p) return null;
   await galleryStore.remove(id);
   _gaGoneWrite(esGoneNote(_gaGoneRead(), [id], [], Date.now()));
@@ -198,8 +196,8 @@ async function galleryDrop(id) {
 // A restored picture is an edit now, so a deletion made earlier does not take it out again.
 async function galleryRestore(p) {
   p.named = Date.now();
-  _gaGoneWrite(esGoneNote(_gaGoneRead(), [], [p.id], Date.now()));
   await galleryStore.put(p);
+  _gaGoneWrite(esGoneNote(_gaGoneRead(), [], [p.id], Date.now()));
   _gaPics = [..._gaPics.filter(x => x.id !== p.id), p].sort((a, b) => b.added - a.added);
   _gaRender();
 }
@@ -301,58 +299,31 @@ function _gaEditName(p, label) {
   libEditName(label, p.name, text => {
     if (text) { _gaLp.mark(); _gaRename(p, text); }
     _gaRender();
-  }, { cls: 'ga-name-edit' }).style.minWidth = least + 'px';
+  }).style.minWidth = least + 'px';
 }
 
 function _gaRender() {
-  const grid = document.getElementById('ga-grid');
-  if (!grid || libHold(grid)) return;
-  grid.textContent = '';
   document.getElementById('ga-top').style.display = _gaPics.length ? '' : 'none';
-  if (!_gaPics.length) {
-    grid.className = 'ga-list ga-empty';
-    grid.appendChild(libEmptyState(t('No pictures yet'), t('Portraits, monsters, letters. A click shows one on the TV.'),
-      () => document.getElementById('ga-input').click()));
-    return;
-  }
-  grid.className = 'ga-list mu-list';
-  const words = _gaQuery.toLowerCase().split(/\s+/).filter(Boolean);
-  const byId = new Map(_gaPics.map(p => [p.id, p]));
-  const match = id => words.every(w => byId.get(id).name.toLowerCase().includes(w));
-  const sections = libSections(_gaLib(), _gaPics.map(p => p.id));
-  let any = false;
-  for (const sec of sections) {
-    const items = sec.items.filter(match);
-    if (words.length && !items.length) continue;
-    any = any || items.length > 0;
-    const tiles = document.createElement('div');
-    tiles.className = 'ga-grid';
-    tiles.append(...items.map(id => {
-      const p = byId.get(id), tile = _gaTile(p);
-      const th = tile.firstChild, live = p.id === _gaLive;
-      th.classList.toggle('live', live);
-      th.classList.toggle('on', p.id === _gaPicked);
-      // On the TV: a status word over the picture, the dot and "TV".
-      if (live !== !!th.querySelector('.ui-status')) {
-        if (live) th.insertAdjacentHTML('beforeend', '<span class="ui-status live over" data-no-i18n>TV</span>');
-        else th.querySelector('.ui-status').remove();
-      }
-      tile.querySelector('.ga-name').textContent = p.name;
-      return tile;
-    }));
-    if (sections.length === 1) { grid.appendChild(tiles); continue; }
-    const el = libSection(sec.key, sec.key ? sec.name : t('Ungrouped'), !words.length && _gaLp.shut(sec.key));
-    if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
-    else if (!items.length) el.classList.add('lib-empty');
-    el.querySelector('.lib-body').appendChild(tiles);
-    grid.appendChild(el);
-  }
-  if (!any) {
-    const none = document.createElement('div');
-    none.className = 'ui-empty ga-none';
-    none.textContent = t('No picture has that name.');
-    grid.replaceChildren(none);
-  }
+  _gaLp.draw();
+}
+
+// The tiles of these pictures as the one grid of their group.
+function _gaRows(ids) {
+  const tiles = document.createElement('div');
+  tiles.className = 'ga-grid';
+  tiles.append(...ids.map(id => {
+    const p = _gaById(id), tile = _gaTile(p), th = tile.firstChild, live = id === _gaLive;
+    th.classList.toggle('live', live);
+    th.classList.toggle('on', id === _gaPicked);
+    // On the TV: a status word over the picture, the dot and "TV".
+    if (live !== !!th.querySelector('.ui-status')) {
+      if (live) th.insertAdjacentHTML('beforeend', uiStatusHtml({ kind: 'live over', label: I18N_LANG === 'ru' ? t('TV short') : 'TV', attrs: { 'data-no-i18n': true } }));
+      else th.querySelector('.ui-status').remove();
+    }
+    tile.querySelector('.ga-name').textContent = p.name;
+    return tile;
+  }));
+  return [tiles];
 }
 
 // Built once per picture and reused: a rebuilt <img> paints blank for a frame on every keystroke.
@@ -360,14 +331,11 @@ function _gaTile(p) {
   if (_gaTiles[p.id]) return _gaTiles[p.id];
   const tile = document.createElement('div');
   tile.className = 'ga-tile';
-  const th = document.createElement('div');
-  th.className = 'ui-tile ui-pic ga-th';
+  const th = _uiNode(uiTileHtml({ pic: true, cls: 'ga-th' }));
   const img = document.createElement('img');
   img.src = _gaUrl(p);
   img.draggable = false;
-  const name = document.createElement('div');
-  name.className = 'ga-name lib-name';
-  name.title = t('Double-click to rename');
+  const name = _uiNode(uiPlateHtml({ cls: 'ga-name lib-name', attrs: { title: t('Double-click to rename') } }));
   const more = libMoreBtn();
   more.classList.add('over', 'peek');
   th.append(img, more, name);
@@ -393,12 +361,7 @@ async function initGallery() {
     if (files.length) _gaAdd(files);
   };
   _gaListInit();
-  filter.oninput = () => { _gaQuery = filter.value; _gaPicked = null; _gaRender(); };
-  filter.onkeydown = e => {
-    e.stopPropagation();
-    if (e.key === 'Escape') { filter.value = ''; _gaQuery = ''; _gaRender(); filter.blur(); }
-  };
-  document.addEventListener('dockpane', e => { if (e.detail === 'gallery' && _gaPics.length) filter.focus(); });
+  uiSearchWire(filter, q => { _gaQuery = q; _gaPicked = null; _gaRender(); });
   // Every file goes in: one that will not read as a picture is named in the same message as the picker's.
   libDropFiles(pane, _gaAdd, { cls: 'ga-dragging', files: true });
 
@@ -410,7 +373,7 @@ async function initGallery() {
 // `edited`: the DM changed it now; otherwise the time stays what it was.
 function _gaSave(edited) {
   if (edited) _gaL.at = Date.now();
-  try { localStorage.setItem(LIB_PICTURES_KEY, JSON.stringify(Object.assign({}, _gaL, libStored(_gaL)))); } catch (err) { notesSaveFailed('pictures', err); }
+  try { localStorage.setItem(LIB_PICTURES_KEY, JSON.stringify(Object.assign({}, _gaL, libStored(_gaL)))); } catch (err) { uiSaveFailed('pictures', err); }
   syncNoteLocal(LIB_PICTURES_KEY);
 }
 
@@ -419,6 +382,8 @@ const _gaLib = () => libNormalize(_gaL || libEmpty(), _gaPics.map(p => p.id));
 const _gaLp = libraryPane({
   pane: 'gallery', shutKey: GA_SHUT_KEY, root: () => document.getElementById('ga-grid'), lib: () => _gaLib(), nameOf: gk => _gaGroupName(gk),
   get: () => _gaL, put: L => { _gaL = L; }, seed: () => picturesSeed(_gaPics), save: edited => _gaSave(edited), render: () => _gaRender(),
+  present: () => _gaPics.map(p => p.id), query: () => _gaQuery, label: id => _gaById(id).name, rows: _gaRows,
+  empty: () => libEmptyState(t('No pictures yet'), t('Portraits, monsters, letters. A click shows one on the TV.'), () => document.getElementById('ga-input').click()),
   // A picture's name lives on the picture, so a step keeps the names beside the layout.
   snap: () => ({ L: _gaL && JSON.parse(JSON.stringify({ order: _gaL.order, groups: _gaL.groups, groupOrder: _gaL.groupOrder })),
     names: Object.fromEntries(_gaPics.map(p => [p.id, p.name])) }),
@@ -437,19 +402,9 @@ function _gaListInit() {
   const root = document.getElementById('ga-grid');
   libraryList(root, {
     grid: true,
-    redraw: _gaRender,
     scroller: root.closest('.dk-scroll'),
-    filtering: () => !!_gaQuery.trim(),
-    groups: () => libSections(_gaLib(), _gaPics.map(p => p.id)).filter(s => s.key).map(s => ({ key: s.key, name: s.name })),
-    rename: id => { const tile = _gaTiles[id], p = _gaPics.find(x => x.id === id); if (tile && p) _gaEditName(p, tile.querySelector('.ga-name')); },
-    del: ids => libTrashAll(ids, id => { const p = _gaPics.find(x => x.id === id); return p && _gaRemove(p, true); }),
-    moveTo: (ids, g) => _gaLp.commit(libMove(_gaLib(), ids, g, null)),
-    move: (ids, g, before) => _gaLp.commit(libMove(_gaLib(), ids, g, before)),
-    hold: _gaLp.hold,
-    newGroup: _gaLp.newGroup,
-    groupRename: _gaLp.renameGroup,
-    ungroup: g => _gaLp.commit(libUngroup(_gaLib(), g)),
-    fold: _gaLp.fold,
+    rename: id => { const tile = _gaTiles[id], p = _gaById(id); if (tile && p) _gaEditName(p, tile.querySelector('.ga-name')); },
+    del: ids => _gaLp.trash('picture', ids, _gaRemove),
     pane: _gaLp,
   });
 }
@@ -458,4 +413,3 @@ function _gaListInit() {
 function galleryLayoutNow() { return _gaLib(); }
 function galleryCommit(L) { _gaLp.commit(L); }
 function galleryGroupName(gk) { return _gaGroupName(gk); }
-function galleryNewGroupKey() { return libGroupKey(Date.now(), Math.random()); }

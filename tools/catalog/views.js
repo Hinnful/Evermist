@@ -32,7 +32,7 @@ function catPlacesHtml(places) {
 function catTileDraw(it) {
   if (CAT_TILES[it.key]) return CAT_TILES[it.key]();
   if (it.atom) return CAT_DRAW_ATOMS[it.key](Object.keys(it.atom.variants)[0], 'rest');
-  return it.out ? CAT_DRAW_OUTSIDE[it.key]() : CAT_DRAW_MOLECULES[it.key]();
+  return CAT_DRAW_MOLECULES[it.key]();
 }
 const _vTpl = new Map();
 // One drawing parsed once, to ask which of the atom's rules it meets.
@@ -79,6 +79,7 @@ function catTokenSample(t, g) {
   if (g === 'radius' || t === '--plate-radius') return '<span class="cx-rad" style="border-radius:var(' + t + ')"></span>';
   if (g === 'icon') return '<span class="cx-ic" style="--ic:var(' + t + ')">' + uiIcon('beast') + '</span>';
   if (g === 'line') return '<span class="cx-ic cx-big">' + uiIcon('map') + '</span>';
+  if (g === 'picker') return '<span class="cx-sw" style="background:' + (t === '--hues' ? 'linear-gradient(to right, var(--hues))' : 'var(--shades), var(--b-solid)') + '"></span>';
   if (g === 'chev') return '<span class="ui-chev cx-chev"></span>';
   if (g === 'text') return '<span class="cx-txt" style="font:var(' + t + ')">' + (CAT_SAMPLES[t] || 'Гоблин') + '</span>';
   if (g === 'face') return '<span class="cx-txt" style="font:var(--t-section)">Аа Бб 123</span>';
@@ -92,7 +93,7 @@ const CAT_SAMPLES = { '--t-rail': 'Музыка', '--t-meta': '12 комнат',
 // A value in words: sizes and times as numbers, a font by its size and weight, never a code name.
 function catValue(tok, v) {
   v = String(v || '').trim();
-  if (tok === '--chev') return 'рисунок';
+  if (/^--(?:chev|hues|shades)$/.test(tok)) return 'рисунок';
   if (/^--t-|font$/.test(tok) && tok !== '--t-face') {
     const m = v.match(/(italic\s+)?(\d+)\s+([\d.]+)px(?:\/([\d.]+(?:px)?))?/);
     return m ? m[3] + ' / ' + m[2] + (m[1] ? ', курсив' : '') + (m[4] ? ', строка ' + m[4].replace('px', '') : '') : v;
@@ -143,7 +144,7 @@ function catItemView(it, all) {
     body += block('Варианты', vr(vs.map(([v, n]) => [draw(v, 'rest'), n]).concat(it.mol ? [[CAT_DRAW_MOLECULES[it.key](), 'Целиком']] : [])));
     const states = CAT_STATES.map(([s, n]) => [draw(main, s), n]).filter(([h]) => h !== null);
     if (states.length > 1) body += block('Состояния', vr(states));
-  } else body += block('Как выглядит', vr([[it.out ? CAT_DRAW_OUTSIDE[it.key]() : CAT_DRAW_MOLECULES[it.key](), it.out ? 'Знакома по другим программам: система её не перерисовывает' : 'Целиком']]));
+  } else body += block('Как выглядит', vr([[CAT_DRAW_MOLECULES[it.key](), 'Целиком']]));
   body += block('Из чего сделана', '<div class="pts">' + catPartsHtml(it) + '</div>');
   if (it.atom) {
     body += '<div class="el-acts">' + uiButtonHtml({ kind: 'tertiary', icon: 'table', label: 'Все сочетания', chevron: true, cls: all ? 'open' : '', attrs: { 'data-matrix': id } }) + '</div>' +

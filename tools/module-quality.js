@@ -16,7 +16,8 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { extractPdfText } = require('../src/content/pdfExtract.js');
-const { parseModuleText, mtFold, mtCanonPrefix } = require('../src/content/moduleText.js');
+const { parseModuleText, mtCanonPrefix } = require('../src/content/moduleText.js');
+const { uiFold } = require('../src/ui/find.js');
 
 const BOOKS_DIR = path.join(os.homedir(), '.local/share/evermist-module-books');
 // The app cuts a room's notes past this length without a word (ROOM_DESC_MAX in roomPanel.js).
@@ -53,7 +54,7 @@ async function placeMarks(bytes, build) {
 }
 
 const keyOf = t => { const m = KEY_RE.exec(t); return m ? m[1] : ''; };
-const nameOf = t => { const m = KEY_RE.exec(t); return mtFold(m ? m[2] : t).replace(/[’']/g, "'"); };
+const nameOf = t => { const m = KEY_RE.exec(t); return uiFold(m ? m[2] : t).replace(/[’']/g, "'"); };
 
 // Keys missing inside a run: K1, K2, K4 lacks K3. Only runs of three or more, keyed from 1 or A.
 function keyGaps(entries) {
@@ -82,8 +83,8 @@ async function readBook(book, build) {
 // Lines set in the type of this book's place headings, shaped like a key or ending in a threat, that
 // did not become a place. The check for a book with no bookmarks.
 function leftOut(lines, sizes, entries) {
-  const isHead = l => entries.some(e => mtFold(l).startsWith(mtFold(e.title)) ||
-    (mtFold(l).includes(mtFold(e.name)) && l.length < e.name.length + 25));
+  const isHead = l => entries.some(e => uiFold(l).startsWith(uiFold(e.title)) ||
+    (uiFold(l).includes(uiFold(e.name)) && l.length < e.name.length + 25));
   const chars = new Map();
   lines.forEach((l, i) => chars.set(sizes[i], (chars.get(sizes[i]) || 0) + l.length));
   const body = [...chars].sort((a, b) => b[1] - a[1])[0][0];

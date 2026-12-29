@@ -14,15 +14,16 @@ const _sbkWin = new CatalogueWindow({ p: 'sb', key: 'evermist.spellBookWin', rai
 
 function _sbkCell(r, k) {
   if (k === 'level') return uiThingHtml({ cls: 'bs-crb', label: r.level == null ? '—' : String(r.level) });
-  return _cbEsc(k === 'school' ? _spgCap(r.school) : _spgList(r.traditions).join(', '));
+  return _uiEsc(k === 'school' ? _spnCap(r.school) : _spgList(r.traditions).join(', '));
 }
 
 // A name the Book has no spell by is offered as an import.
 function _sbkEmpty(q, any) {
   if (q) {
-    return [t('Nothing matches'), `${_cbEsc(t('This spell is not in the Book. Import it from a link to its page.'))}</span><button class="ui-btn primary bk-empty-imp" data-a="import-links"><span>${_cbEsc(t('Import'))}</span></button><span>`];
+    return { label: t('This spell is not in the Book. Import it from a link to its page.'),
+      action: { kind: 'primary', label: t('Import'), attrs: { 'data-a': 'import-links' } } };
   }
-  return any ? null : [t('No {system} spells yet', { system: gsLabel(gameSystemNow()) }), _cbEsc(t('Import from a link, or add a new one.'))];
+  return any ? null : { title: t('No {system} spells yet', { system: gsLabel(gameSystemNow()) }), label: t('Import from a link, or add a new one.') };
 }
 
 const _sbkCat = new Catalogue({
@@ -33,7 +34,6 @@ const _sbkCat = new Catalogue({
     title: 'Spell Book', add: 'New spell', shown: '{shown} of {all} {system} spells', ticked: 'Spells with every ticked trait',
     paste: 'Paste spell page links or a spell list link, one per line', linksHint: 'One or many spell pages, or a list of them',
     file: 'From a PDF book', fileHint: 'Player\'s Handbook, Player Core or another book with spells', fresh: () => _spgW('Spell: New'),
-    gone: n => t.plural(n, '{n} spell moved to Trash', '{n} spells moved to Trash'),
   },
   setOpen: on => spellBookSetOpen(on),
   // A draft outlives its spell: one deleted elsewhere is still being typed into here.
@@ -47,17 +47,12 @@ const _sbkCat = new Catalogue({
   valueName: (F, v) => (F.k === 'level' && v === '0' && sbk.f.system !== 'pf2' ? t('Cantrip') : v),
   empty: _sbkEmpty, body: spgBody, mount: spgMount,
   leave: () => { _sbkEndEdit(); }, edit: on => { if (on) sbk.draft = _sbkCat.o.get(sbk.open); else _sbkEndEdit(); },
-  create: _sbkNew, duplicate: _sbkDuplicate, remove: _sbkRemove,
-  imp: {
-    queue: sbiQueue, job: () => (sbiJob && !sbiJob.stop ? sbiJob : null), reading: () => sbiBookReading,
-    links: links => sbiLinks(links, _sbkImported), retry: id => sbiRetry(id, _sbkImported), drop: sbiDrop,
-    stop: () => sbiStop(() => spellBookRender()), file: file => sbiImportBook(file, _sbkImported), accept: '.pdf,application/pdf',
-  },
+  create: _sbkNew, duplicate: _sbkDuplicate, remove: _sbkRemove, key: _sbkKey,
+  imp: { ...sbiImport, file: sbiImportBook, accept: '.pdf,application/pdf' },
 });
 const sbk = _sbkCat.s;
 
 function spellBookIsOpen() { return _sbkWin.isOpen(); }
-function sbkHasFocus() { return _sbkCat.hasFocus(); }
 function spellBookRender() { _sbkCat.render(); }
 function spellBookHoldForCalibration(on) { _sbkWin.holdForCalibration(on); }
 function spellBookGameSystem() { _sbkCat.systemChanged(); }
@@ -67,11 +62,11 @@ function spellBookOpenOn(uid, editing) { return _sbkCat.openOn(uid, editing); }
 async function _sbkLoad() {
   sbk.stale = false;
   const all = await spellStore.all();
-  if (sbk.draft) { const at = all.findIndex(r => r.uid === sbk.draft.uid); if (at >= 0) all[at] = sbk.draft; }
-  sbk.all = all;
-  sbk.byUid = new Map(all.map(r => [r.uid, r]));
-  sbk.names = spellSearchNames(all);
-  sbk.links = spellLinkIndex(all, sbk.names);
+  const mine = new Map([..._sbkUnsaved, sbk.draft].filter(Boolean).map(r => [r.uid, r]));
+  sbk.all = all.map(r => mine.get(r.uid) || r);
+  sbk.byUid = new Map(sbk.all.map(r => [r.uid, r]));
+  sbk.names = spellSearchNames(sbk.all);
+  sbk.links = spellLinkIndex(sbk.all, sbk.names);
   sbk.ready = true;
 }
 
@@ -89,13 +84,14 @@ async function spellBookReadNow() { await _sbkLoad(); return sbk.all; }
 
 // ─── Saving ──────────────────────────────────────────────────────────────────
 
+// The spells typed into since the last save. One the disk refused stays here and on screen, and the next save writes it.
+const _sbkUnsaved = new Set();
 let _sbkSaveSoon = 0;
 function _sbkFlush() {
   clearTimeout(_sbkSaveSoon);
-  const d = sbk.draft;
-  if (!d || !d._dirty) return Promise.resolve();
-  delete d._dirty;
-  return spellStore.save([d]).catch(err => console.error('[spells] the spell was not saved', err));
+  const list = [..._sbkUnsaved];
+  _sbkUnsaved.clear();
+  return spellStore.save(list).catch(() => list.forEach(r => _sbkUnsaved.add(r)));
 }
 // Done, another page or the window shut: what was typed is saved and the store's copy is shown again.
 function _sbkEndEdit() {
@@ -130,16 +126,24 @@ async function _sbkDuplicate(list) {
   _sbkCat.added(saved);
 }
 
+// Ctrl+C takes the ticked spells, else the open one, and Ctrl+V adds their copies, as the Bestiary's do.
+let _sbkClip = [];
+function _sbkKey(e, mod) {
+  if (mod && e.code === 'KeyC') _sbkClip = _sbkCat.targets().slice();
+  else if (mod && e.code === 'KeyV' && _sbkClip.length) _sbkDuplicate(_sbkClip);
+}
+
 async function _sbkRemove(list) {
   if (sbk.draft && list.some(r => r.uid === sbk.draft.uid)) { await _sbkEndEdit(); sbk.editing = false; }
   let gone;
-  try { gone = await spellStore.remove(list.map(r => r.uid)); } catch (err) { console.error('[trash] spells', err); return null; }
+  try { gone = await spellStore.remove(list.map(r => r.uid)); } catch (err) { uiTrashRefused(list.map(r => r.name), err); return null; }
+  list.forEach(r => _sbkUnsaved.delete(r));
   await _sbkLoad();
-  return msg => showItemsUndo(gone, msg, async () => { for (const uid of gone) await spellStore.restore(uid); });
+  return async () => { for (const uid of gone) await spellStore.restore(uid); };
 }
 
 // The import saves to the store; its rows are here only once that is read again.
-async function _sbkImported(uid, fromList, had) {
+async function spellBookLanded(uid, fromList, had) {
   await _sbkLoad();
   _sbkCat.landed(uid, fromList, had);
 }
@@ -153,7 +157,6 @@ function spellBookSetOpen(open, place) {
   if (!!open === was) return was;
   uiMenuClose();
   if (!open) { _sbkWin.hide(); _sbkCat.closed(); }
-  document.getElementById('btn-spells').classList.toggle('active', !!open);
   dockRefreshRail();
   if (!open) return false;
   if (sbk.stale) _sbkLoad().then(() => _sbkCat.opened(!!place)); else _sbkCat.opened(!!place);
@@ -178,7 +181,7 @@ function initSpellBook() {
       if (!sbk.draft) sbk.draft = _sbkCat.o.get(sbk.open);
       const d = sbk.draft;
       if (!d) return;
-      d._dirty = true;
+      _sbkUnsaved.add(d);
       clearTimeout(_sbkSaveSoon);
       _sbkSaveSoon = setTimeout(_sbkFlush, 400);
       if (field === 'name') _sbkWin.names([t('Spell Book'), d.name]);

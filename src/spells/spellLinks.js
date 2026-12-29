@@ -22,7 +22,7 @@ function _slkAsideSize() {
 // Beside the Bestiary, left of it where it fits, else right; with room on neither side, over the Bestiary's list left of
 // the creature's page, and only failing that over the page, in front either way.
 function _slkBeside() {
-  const z = cbZoom(), g = _slkAsideSize(), b = document.getElementById('bs-panel').getBoundingClientRect();
+  const z = uiZoom(), g = _slkAsideSize(), b = document.getElementById('bs-panel').getBoundingClientRect();
   const page = document.getElementById('bs-page').getBoundingClientRect();
   const w = (Number.isFinite(g.width) ? g.width : 440) * z, h = Number.isFinite(g.height) ? g.height * z : b.height;
   let left = b.left - w - 10;

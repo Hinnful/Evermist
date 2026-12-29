@@ -2,6 +2,8 @@
 
 // ─── Fog constants ────────────────────────────────────────────────────────────
 const FOG_SCALE          = 4;
+// A room's ring in the fog canvas's own pixels.
+const fogRing = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
 // The fog canvases are read back on every TV push (sendToPlayer), and a GPU canvas stalls the shared DM/TV thread ~65 ms per read.
 const FOG_CTX_OPTS = { willReadFrequently: true };
 const FOG_BLUR_RADIUS    = 8;   // px at 1/4 scale — tuned for ~6000px-wide maps
@@ -89,11 +91,10 @@ function applyPolygonToFog(poly, out = fogDataCtx) {
   const crFog = (poly.cornerRadius || 0) / FOG_SCALE;
   const pvRFog = poly.cornerRadii ? poly.cornerRadii.map(rv => (rv != null ? rv : (poly.cornerRadius || 0)) / FOG_SCALE) : null;
   // Every path below carries the holes, so a courtyard stays shrouded inside a revealed keep.
-  const scale = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
   // The handles are offsets, so they take the same scale as the points they hang off.
   const fogH = scaleHandles(poly.handles, 1 / FOG_SCALE);
-  const fogScaledVerts = scale(verts);
-  const fogHoles = polyHoleRings(poly).map(scale);
+  const fogScaledVerts = fogRing(verts);
+  const fogHoles = polyHoleRings(poly).map(fogRing);
 
   if (poly.mode === 'shroud') {
     out.save();
@@ -227,10 +228,9 @@ function applyDoorsToFog(poly, out = fogDataCtx) {
   if (!open.length) return;
 
   // Holes included, so a door on an inner wall carves its notch there.
-  const scaleRing = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
   // The handles ride along, or a notch on a bent wall lands on the chord instead of the curve.
-  const fogVerts = { vertices: scaleRing(poly.vertices),
-                     holes: polyHoleRings(poly).map(scaleRing),
+  const fogVerts = { vertices: fogRing(poly.vertices),
+                     holes: polyHoleRings(poly).map(fogRing),
                      handles: scaleHandles(poly.handles, 1 / FOG_SCALE) };
   // ⚠ Capped against the notch's own depth. The fog feather is tuned for a room-sized edge, and
   // against a door it is wider than the shape it softens, which rounds the rectangle into a blob.
@@ -388,8 +388,7 @@ function _fogRoomBox(poly, feather, size) {
   const box = { x0: Math.floor(bb.minX / FOG_SCALE) - pad, y0: Math.floor(bb.minY / FOG_SCALE) - pad,
                 x1: Math.ceil(bb.maxX / FOG_SCALE) + pad, y1: Math.ceil(bb.maxY / FOG_SCALE) + pad };
   if (!poly.doors || !poly.doors.length || !(size.width > 0) || !(size.depth > 0)) return box;
-  const sc = ring => ring.map(v => ({ x: v.x / FOG_SCALE, y: v.y / FOG_SCALE }));
-  const fv = { vertices: sc(poly.vertices), holes: polyHoleRings(poly).map(sc), handles: scaleHandles(poly.handles, 1 / FOG_SCALE) };
+  const fv = { vertices: fogRing(poly.vertices), holes: polyHoleRings(poly).map(fogRing), handles: scaleHandles(poly.handles, 1 / FOG_SCALE) };
   const inward = Math.max(size.depth, feather * 1.5 + 3);
   for (const d of poly.doors) {
     const c = doorNotchCorners(fv, d, size.width, size.depth, inward);

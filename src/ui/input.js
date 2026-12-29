@@ -5,7 +5,6 @@
 
 // ─── Shape tool helpers ───────────────────────────────────────────────────────
 
-let legendVisible = false;
 // Where the pointer last was over the map, in client pixels; null once it leaves, so Q pings only what it is over.
 let mapPointerClient = null;
 
@@ -72,6 +71,7 @@ function updateContextPanels() {
     }
     refreshModeFrame(edit ? 'edit' : fx ? 'fx' : null);   // the row's blue or magenta frame (modeFrame.js)
   }
+  toolsMoved();
   const cellLabel = document.getElementById('door-cell-label');
   if (cellLabel) cellLabel.textContent = Math.round(gridSize);
 }
@@ -116,16 +116,18 @@ function setShape(s) {
 }
 
 function pickShapeByKey(s) {
-  if (shapeInMode(s, placeMode)) setShape(s);
+  if (s === 'brush' && placeMode === 'effects') effectsToolLeave();   // as its button
+  if (!shapeInMode(s, placeMode)) return;
+  // The key of the tool in hand puts it down, as its button does.
+  if (s === shape && s !== 'select') { if (shapeOp !== 'new') setShapeOp('new'); setShape('select'); } else setShape(s);
+  reportPaneTool();
 }
 
+// Help. `?` closes it too, and the Licences pop-out never outlives it.
 function toggleLegend() {
-  legendVisible = !legendVisible;
-  const root = document.getElementById('shortcut-legend'), veil = document.getElementById('legend-backdrop');
-  const win = document.getElementById('legend-win'), btn = document.getElementById('btn-help');
-  const show = on => () => { root.style.display = on ? '' : 'none'; veil.style.display = on ? '' : 'none'; };
-  if (legendVisible) motionShow(win, 'window', { from: btn, veil, reveal: show(true) });
-  else { aboutLicencesClose(); motionHide(win, 'window', { from: btn, glow: true, veil, done: show(false) }); }
+  const win = document.getElementById('legend-win');
+  if (motionOpen(win)) { aboutLicencesClose(); uiVeilShut(win); return; }
+  uiVeilOpen(win, toggleLegend, { from: document.getElementById('btn-help'), again: e => e.code === 'Slash' && e.shiftKey });
 }
 
 // ─── Input registration ───────────────────────────────────────────────────────
@@ -137,7 +139,9 @@ function initInput() {
     // fields stop this bubbling, and it puts their commit ahead of the clicked control.
     document.addEventListener('mousedown', (e) => {
       const focused = document.activeElement;
-      if (!focused || (focused.tagName !== 'INPUT' && focused.tagName !== 'TEXTAREA' && !focused.isContentEditable)) return;
+      // A window keeps the keys only while the DM works in it (Esc in it steps it back).
+      const win = focused && focused.closest('.ui-win.free:not(#notes-window)');
+      if (!uiTyping(focused) && !(win && !win.contains(e.target) && !e.target.closest('.ui-menu, .sm-toasts, .ui-over'))) return;
       // A list that answers the field it hangs off (the fight's name suggestions) keeps its focus.
       if (focused.contains(e.target) || e.target.closest('[data-keeps-focus]')) return;
       focused.blur();
@@ -215,6 +219,7 @@ function initInput() {
       // The window mouseup owns every release — a stroke, a shape and a pan alike.
     });
 
+    uiDragWire(() => !worldMapOpen && selectDragWrote(), selectDragCancel);
     window.addEventListener('mouseup', () => {
       if (worldMapOpen) return;   // the world map releases its own drags
       if (gridCalArmed) { gridCalMouseUp(); if (isPanning) isPanning = false; return; }
@@ -267,26 +272,23 @@ function initInput() {
       // A cut path has no closing vertex to click, so the double-click IS its finish. The two
       // mousedowns underneath it have already placed the last point.
       if (shape === 'cut' || (activePolygon && activePolygon.cut)) { commitCutPath(); return; }
+      if (shape === 'poly' && activePolygon) { polyDblClick(); return; }
       if (shape !== 'select') return;
       const raw = screenToMap(e.clientX, e.clientY);
       if (editRowDblClick(e)) return;
       selectDblClick(raw);
     });
 
-    document.getElementById('legend-backdrop').addEventListener('click', () => {
-      if (legendVisible) toggleLegend();
-    });
-    document.getElementById('legend-close').addEventListener('click', () => {
-      if (legendVisible) toggleLegend();
-    });
+    document.getElementById('legend-close').addEventListener('click', toggleLegend);
+    uiEscSteps(_mapEsc, { when: e => !worldMapOpen && !uiTyping(e.target) && !e.ctrlKey && !e.metaKey });
   }
 
   // ⚠ e.code, THE PHYSICAL KEY - never e.key, which is the character a layout produced.
   document.addEventListener('keydown', e => {
-    // A FOCUSED FIELD OWNS ITS OWN UNDO, so it takes every key including the modifiers. A slider or
-    // a tick box is no field: it has no undo and no use for letters, so keys still reach the map.
-    const tg = e.target;
-    if ((tg.tagName === 'INPUT' && !/^(range|checkbox|radio|button|color)$/.test(tg.type)) || tg.tagName === 'TEXTAREA' || tg.isContentEditable) return;
+    // A FOCUSED FIELD OWNS ITS OWN UNDO, so it takes every key including the modifiers. A slider is none, and Enter
+    // on one is the map's.
+    const tg = e.target.type === 'range' ? document.body : e.target;
+    if (uiTyping(tg)) return;
     if (isPlayer) {
       if (e.code === 'KeyF') {
         if (window.electronAPI) window.electronAPI.toggleFullscreen();
@@ -296,10 +298,8 @@ function initInput() {
     }
     // The world map covers this scene, so none of its keys may reach it (worldMap.js catches them first).
     if (worldMapOpen) return;
-    // Ahead of the shape shortcuts: while calibration holds the map, Escape means leave it.
-    if (gridCalArmed && e.code === 'Escape') { e.preventDefault(); armGridCalibration(false); return; }
     // Two maps: while the selected column's edit is open, its keys go to that column (editRowPane.js).
-    if (e.code !== 'Escape' && paneEditRowKey(e)) { e.preventDefault(); return; }
+    if (paneEditRowKey(e)) { e.preventDefault(); return; }
     // Figma's boolean keys on the picked, by the physical key so a Russian layout works. ⚠ RETURNS, so
     // KeyS never sends the map to the TV and KeyE never toggles Effects.
     if (e.altKey && e.shiftKey && EDIT_ALT_SHIFT[e.code]) {
@@ -322,7 +322,7 @@ function initInput() {
       else if (e.code === 'KeyD') { e.preventDefault(); duplicateSelectedShape(); }
       else if (e.code === 'KeyX') { e.preventDefault(); cutSelectedShape(); }
       // A column has no search of its own: the DM window opens it (panes.js).
-      else if (e.code === 'KeyF' && !e.target.isContentEditable) {
+      else if (e.code === 'KeyF') {
         e.preventDefault();
         if (isPane && parent !== window) parent.postMessage({ type: 'pane-search-key', pane: paneId }, '*');
         else searchOpen();
@@ -340,9 +340,10 @@ function initInput() {
       // ⚠ A KEY FOR A SHAPE THIS MODE DOES NOT OFFER DOES NOTHING - no switch, no fallback, no
       // message, because the bar carries no button for it either. Reveal and Shroud have no key
       // at all: a bare letter means a tool.
-      case 'KeyV': if (!editRowSelectKey()) setShape('select'); break;
-      case 'KeyE': effectsToolToggle(); break;
-      case 'KeyN': document.getElementById('btn-snap').click(); break;
+      case 'KeyV': if (!editRowSelectKey()) pickShapeByKey('select'); break;
+      case 'KeyE': if (!e.repeat) effectsToolToggle(); break;
+      // Snap is both columns', so the DM window turns it.
+      case 'KeyN': if (isPane && parent !== window) parent.postMessage({ type: 'pane-snap-key', pane: paneId }, '*'); else document.getElementById('btn-snap').click(); break;
       case 'KeyM':
         if (isPane && parent !== window) parent.postMessage({ type: 'pane-world-key', pane: paneId }, '*');
         else if (!isPane) worldMapToggle();
@@ -365,42 +366,11 @@ function initInput() {
       case 'Backspace':   // a MacBook's delete key
         if (!editPieceBackspace()) deleteSelectedPart();
         break;
-      // One press drops one thing, most local first, then puts the bar back to rest - an armed
-      // Merge, Trim or Cut has no other way out from the keyboard.
-      case 'Escape':
-        if (legendVisible) { toggleLegend(); break; }
-        if (galleryTakeDown()) break;
-        if (dropPreset()) break;
-        if (paneEditRowKey(e)) { e.preventDefault(); break; }
-        // Door is a tool the room's switcher armed, and Esc ends it before it drops the room.
-        if (shape === 'door') { setShape('select'); break; }
-        // A Split on the picked ends whole, line and limit, so no later line cuts past the pick.
-        if (shape === 'cut' && cutOnlyIds) { setShape('select'); reportPaneTool(); break; }
-        if (activePolygon) {
-          activePolygon = null;
-          drawCursor(null, null);
-        } else if (escapeShapeSelection()) {
-          // one level per press, handled in shapeSelect.js
-        } else {
-          const hadOp = shapeOp !== 'new';
-          if (hadOp) setShapeOp('new');
-          if (shape !== 'select') setShape('select');
-          else if (placeMode === 'effects' && !hadOp) effectsToolLeave();   // Select in hand: the next Esc leaves the mode
-        }
-        break;
       case 'KeyT':
         if (selectedPolygonId != null) toggleSelectedPolygon();
         break;
-      case 'BracketLeft':  if (stepPresetKey(-1)) break;
-                brushSize = Math.max(5, brushSize - 10);
-                document.getElementById('brush-size').value = brushSize;
-                document.getElementById('brush-size-label').textContent = brushSize;
-                paneBroadcast('brush-size', { size: brushSize }); break;
-      case 'BracketRight': if (stepPresetKey(1)) break;
-                brushSize = Math.min(300, brushSize + 10);
-                document.getElementById('brush-size').value = brushSize;
-                document.getElementById('brush-size-label').textContent = brushSize;
-                paneBroadcast('brush-size', { size: brushSize }); break;
+      case 'BracketLeft':  if (!stepPresetKey(-1) && !effectPopupStep(-1)) setBrushSize(brushSize - 10); break;
+      case 'BracketRight': if (!stepPresetKey(1) && !effectPopupStep(1)) setBrushSize(brushSize + 10); break;
       // With two maps the Player is the selected column's, as for the Send button.
       case 'KeyS': if (e.shiftKey) { e.preventDefault(); if (!paneForward('send')) sendToPlayerNow(); } break;
       // Space is the live Send at the table, so it must mean one thing wherever focus sits. A
@@ -413,12 +383,51 @@ function initInput() {
         }
         if (!paneForward('send')) sendToPlayerNow();
         break;
-      case 'Slash': if (e.shiftKey) toggleLegend(); break;
+      case 'Slash':
+        if (!e.shiftKey) break;
+        if (isPane && parent !== window) parent.postMessage({ type: 'pane-help-key', pane: paneId }, '*'); else toggleLegend();
+        break;
       // A tool's own letter, from its row (TOOL_KEYS, tools.js).
       default: {
         const letter = /^Key([A-Z])$/.exec(e.code);
-        if (letter && TOOL_KEYS[letter[1]]) pickShapeByKey(TOOL_KEYS[letter[1]]);
+        if (letter && TOOL_KEYS[letter[1]] && !e.repeat) pickShapeByKey(TOOL_KEYS[letter[1]]);
       }
     }
   });
 }
+
+// ─── Esc on the map ──────────────────────────────────────────────────────────
+
+// Each answers true when it put something down; which goes first is escape.js's list.
+const _mapEsc = {
+  calibration: () => gridCalArmed && (armGridCalibration(false), true),
+  picture: () => galleryTakeDown(),
+  size: () => dropPreset(),
+  column: e => !!paneEditRow() && paneEditRowSend('key', { code: e.code, shift: e.shiftKey }),
+  drawing() {
+    if (!activePolygon || _splitPicked()) return false;
+    activePolygon = null;
+    drawCursor(null, null);
+    return true;
+  },
+  // Door is a tool the room's switcher armed, and Esc ends it before it drops the room. A Split on the picked ends whole,
+  // line and limit, so no later line cuts past the pick.
+  armed() {
+    const split = _splitPicked();
+    if (shape !== 'door' && !split) return false;
+    setShape('select');
+    reportPaneTool();
+    return true;
+  },
+  pick: e => (paneSelectedRoom() ? paneKeySend(e) : escapeShapeSelection()),
+  tool() {
+    if (shapeOp === 'new' && shape === 'select') return false;
+    if (shapeOp !== 'new') setShapeOp('new');
+    if (shape !== 'select') setShape('select');
+    reportPaneTool();
+    return true;
+  },
+  mode: () => placeMode === 'effects' && (effectsToolLeave(), true),
+  window: () => fwCloseTop(),
+};
+const _splitPicked = () => shape === 'cut' && !!cutOnlyIds;

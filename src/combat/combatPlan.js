@@ -343,13 +343,8 @@ function combatNewBlocks(blocks, existing, source) {
 
 // Name matches first, then names that merely contain the query; each group alphabetical.
 function combatSearchBlocks(blocks, query) {
-  const q = String(query || '').trim().toLowerCase();
-  const all = Object.values(blocks);
-  const byName = (a, b) => a.name.localeCompare(b.name) || (a.source || '').localeCompare(b.source || '');
-  if (!q) return all.sort(byName);
-  const starts = all.filter(b => b.name.toLowerCase().startsWith(q)).sort(byName);
-  const has = all.filter(b => !b.name.toLowerCase().startsWith(q) && b.name.toLowerCase().includes(q)).sort(byName);
-  return starts.concat(has);
+  const all = Object.values(blocks).sort((a, b) => a.name.localeCompare(b.name) || (a.source || '').localeCompare(b.source || ''));
+  return (typeof uiFindFirst === 'function' ? uiFindFirst : require('../ui/find.js').uiFindFirst)(all, query);
 }
 
 // The entry a fight row's copy came from: by uid, else by base name and source for a copy older than uids. Null for a

@@ -13,10 +13,7 @@ function loadMapFromFile(file, onMapLoaded, onFail) {
   const fail = reason => {
     hideMapProgress();
     if (onFail) onFail(reason);
-    else messageDialog({
-      title: 'Map would not open',
-      message: 'Evermist could not read this image. It may be damaged, or saved in a format the app does not handle.',
-    });
+    else uiFailed('The map could not be opened', null, 'Evermist could not read this image. It may be damaged, or saved in a format the app does not handle.');
   };
   if (!file) { fail(t('is not a file Evermist can read.')); return; }
   if (!file.type.startsWith('image/') && !/\.(jpe?g|png|gif|bmp|webp|svg)$/i.test(file.name)) {
@@ -102,9 +99,9 @@ function mapJobStopped() { return !!(_mapJob && _mapJob.stopped); }
 
 // ⚠ The overlay sits above every dialog, so it steps aside while the question is up.
 function _mapProgressPaint() {
-  const el = document.getElementById('map-progress'), win = el.querySelector('.sm-win'), veil = el.querySelector('.mp-shade');
-  if (_mapProgressUp && !_mapProgressAsking) motionShow(win, 'toast', { veil, reveal: () => { el.style.display = 'flex'; } });
-  else motionHide(win, 'toast', { veil, done: () => { el.style.display = 'none'; } });
+  const el = document.getElementById('map-progress'), win = el.querySelector('.ui-win'), up = _mapProgressUp && !_mapProgressAsking;
+  // It waits for the work, so neither Esc nor a press beside it does anything.
+  if (up !== motionOpen(win)) { if (up) uiVeilOpen(win, () => {}, { kind: 'toast' }); else uiVeilShut(win); }
   el.classList.toggle('stoppable', !!(_mapJob && !_mapJob.stopped));
 }
 
@@ -147,16 +144,16 @@ async function mapProgressRelease(minMs) {
 
 function showMapProgress(label) {
   if (_mapProgressHeld) return;
-  document.getElementById('map-progress-label').textContent = t(mapJobStopped() ? 'Stopping…' : label || 'Saving...');
+  document.getElementById('map-progress-label').textContent = t(mapJobStopped() ? 'Stopping…' : label || 'Saving…');
   document.getElementById('map-progress-count').textContent = _mapProgressCount;
   document.getElementById('map-progress-file').textContent = _mapProgressFile;
-  document.getElementById('map-progress-bar').style.width = '0%';
+  uiProgressSet(document.getElementById('map-progress-bar'), 0);
   _mapProgressUp = true;
   _mapProgressPaint();
   companionBusy('map', true);
 }
 function updateMapProgress(pct) {
-  document.getElementById('map-progress-bar').style.width = Math.min(100, pct) + '%';
+  uiProgressSet(document.getElementById('map-progress-bar'), pct);
 }
 function hideMapProgress() {
   if (_mapProgressHeld) return;

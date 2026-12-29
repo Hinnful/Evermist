@@ -31,15 +31,14 @@ function initSoundboard() {
   const saved = parseFloat(localStorage.getItem(SB_VOL_KEY));
   if (isFinite(saved) && saved >= 0 && saved <= 1) _sbVolume = saved;
   const vol = _sbEl('sb-vol');
-  vol.value = String(Math.round(_sbVolume * 100));
-  _sbSyncSlider();
-  vol.addEventListener('input', () => { _sbSetVolume(Number(vol.value) / 100); _sbSyncSlider(); });
+  uiSliderSet(vol, Math.round(_sbVolume * 100));
+  _sbPaintVolume();
+  uiSliderWire(vol, v => { _sbSetVolume(v / 100); _sbPaintVolume(); });
 
   _sbEl('btn-sb-add').addEventListener('click', _sbPickFiles);
   libNewGroupBtn(_sbEl('btn-sb-add'), () => _sbLp.newGroup(null));
   _sbEl('btn-sb-stop').addEventListener('click', soundsStopAll);
-  _sbEl('sb-filter').addEventListener('input', () => { _sbSearchPick = null; _sbRender(); });
-  _sbEl('sb-filter').addEventListener('keydown', e => e.stopPropagation());
+  uiSearchWire(_sbEl('sb-filter'), () => { _sbSearchPick = null; _sbRender(); });
   libDropFiles(_sbEl('dock-pane-sounds'), _sbAddFiles);
   _sbListInit();
   _sbRender();
@@ -67,7 +66,7 @@ async function soundboardRefreshOwn() {
 // `edited`: the DM changed it now; otherwise the time stays what it was.
 function _sbSave(edited) {
   if (edited) _sbL.at = Date.now();
-  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(Object.assign({}, _sbL, libStored(_sbL)))); } catch (err) { notesSaveFailed('sounds', err); }
+  try { localStorage.setItem(LIB_SOUNDS_KEY, JSON.stringify(Object.assign({}, _sbL, libStored(_sbL)))); } catch (err) { uiSaveFailed('sounds', err); }
   syncNoteLocal(LIB_SOUNDS_KEY);
 }
 
@@ -99,6 +98,8 @@ const _sbLib = () => libNormalize(_sbL || libEmpty(), _sbPresent());
 const _sbLp = libraryPane({
   pane: 'sounds', shutKey: SB_SHUT_KEY, root: () => _sbEl('sb-cols'), lib: () => _sbLib(), nameOf: gk => _sbGroupName(gk),
   get: () => _sbL, put: L => { _sbL = L; }, save: edited => _sbSave(edited), render: () => _sbRender(),
+  present: () => _sbPresent(), query: () => _sbEl('sb-filter').value, label: soundLabel, rows: keys => keys.map(_sbRow),
+  empty: () => libEmptyState(t('No sounds yet'), t('Short effects: a door, thunder, a sword. A click plays one.'), () => _sbEl('btn-sb-add').click()),
 });
 
 const _sbPlayId = key => libBuiltinOf(key) || SB_OWN + key;
@@ -128,7 +129,7 @@ function soundsUnhide(file) {
 async function _sbPickFiles() {
   let paths;
   try { paths = await window.electronAPI.pickMusicFiles(); } catch (err) {
-    messageDialog({ title: 'Sounds could not be added', message: (err && err.message) || String(err) });
+    uiFailed('Sounds could not be added', err);
     return;
   }
   if (paths && paths.length) await _sbAddFiles(paths);
@@ -137,30 +138,16 @@ async function _sbPickFiles() {
 async function _sbAddFiles(paths) {
   let res;
   try { res = await window.electronAPI.copyOwnSounds(paths); } catch (err) {
-    messageDialog({ title: 'Sounds could not be added', message: (err && err.message) || String(err) });
+    uiFailed('Sounds could not be added', err);
     return null;
   }
   await soundboardRefreshOwn();
-  const big = res.failed.filter(f => f.tooBig), bad = res.failed.filter(f => !f.tooBig);
-  if (big.length) {
-    messageDialog({
-      title: 'That sound is too long',
-      message: big.map(f => f.name).join('\n') + '\n\n' + t('A sound can be up to 10 MB. Add long tracks in the Music pane.'),
-    });
-  } else if (bad.length) {
-    messageDialog({ title: 'Sounds could not be added', message: bad.map(f => f.name + ': ' + f.message).join('\n') });
-  }
+  if (res.failed.length) uiFailed('Sounds could not be added', res.failed.map(f => f.name + (f.tooBig ? '' : ': ' + f.message)).join('\n'),
+    res.failed.some(f => f.tooBig) && 'A sound can be up to 10 MB. Add long tracks in the Music pane.');
   return res;
 }
 
-function _sbSyncSlider() {
-  const range = _sbEl('sb-vol');
-  const wrap = range.closest('.cp-slider');
-  const pct = Math.min(100, Math.max(0, Number(range.value) || 0));
-  wrap.querySelector('.cp-slider-fill').style.width = pct + '%';
-  wrap.querySelector('.cp-slider-knob').style.left = pct + '%';
-  _sbEl('sb-vol-pct').textContent = String(Math.round(pct));
-}
+function _sbPaintVolume() { _sbEl('sb-vol-pct').textContent = String(Math.round(_sbVolume * 100)); }
 
 function _sbSetVolume(v) {
   _sbVolume = Math.min(1, Math.max(0, v));
@@ -171,40 +158,17 @@ function _sbSetVolume(v) {
 // ─── The list ────────────────────────────────────────────────────────────────
 
 function _sbRender() {
-  const list = _sbEl('sb-cols');
-  if (!list || !_sbL || libHold(list)) return;
-  const q = _sbEl('sb-filter').value.trim().toLocaleLowerCase();
-  const sections = libSections(_sbLib(), _sbPresent());
-  list.textContent = '';
-  if (!_sbPresent().length) {
-    list.appendChild(libEmptyState(t('No sounds yet'), t('Short effects: a door, thunder, a sword. A click plays one.'), () => _sbEl('btn-sb-add').click()));
-    return;
-  }
-  const groups = sections.length > 1;
-  for (const sec of sections) {
-    const items = sec.items.filter(k => !q || soundLabel(k).toLocaleLowerCase().includes(q));
-    if (q && !items.length) continue;
-    if (!groups) { items.forEach(k => list.appendChild(_sbRow(k))); continue; }
-    const el = libSection(sec.key, sec.key ? _sbGroupName(sec.key) : t('Ungrouped'), !q && _sbLp.shut(sec.key));
-    if (sec.blank && !items.length) el.querySelector('.lib-body').appendChild(libBlankRow());
-    else if (!items.length) el.classList.add('lib-empty');
-    for (const k of items) el.querySelector('.lib-body').appendChild(_sbRow(k));
-    list.appendChild(el);
-  }
+  if (!_sbL) return;
+  _sbLp.draw();
   for (const file of Object.keys(_sbPlaying)) _sbPaint(file);
 }
 
 function _sbRow(key) {
   const file = _sbPlayId(key), name = soundLabel(key);
-  const row = document.createElement('div');
-  row.className = 'ui-row edge mu-row sb-row' + (key === _sbSearchPick ? ' on' : '');
-  row.dataset.libKey = key;
-  row.dataset.file = file;
-  row.title = t('{name}: click plays one more', { name });
-  row.innerHTML = '<span class="ic">' + uiIcon('sound', 12) + '</span><span class="nm mu-row-name lib-name"></span><span class="sb-count"></span>';
-  row.querySelector('.lib-name').textContent = name;
+  const row = uiRow({ edge: true, on: key === _sbSearchPick, cls: 'mu-row sb-row', icon: 'sound', label: name, nmCls: 'mu-row-name lib-name', meta: '',
+    attrs: { title: t('{name}: click plays one more', { name }), 'data-lib-key': key, 'data-file': file } });
   row.append(libMoreBtn());
-  row.insertAdjacentHTML('beforeend', '<span class="sb-bar"></span>');
+  row.insertAdjacentHTML('beforeend', uiProgressHtml({ kind: 'line', at: 0 }));
   // A double-click's second click is a rename's, never a second copy.
   row.addEventListener('click', e => { if (e.detail < 2) _sbPlay({ file, name: soundLabel(key) }); });
   return row;
@@ -214,26 +178,13 @@ function _sbListInit() {
   const root = _sbEl('sb-cols');
   libraryList(root, {
     scroller: root.closest('.dk-scroll'),
-    redraw: _sbRender,
-    filtering: () => !!_sbEl('sb-filter').value.trim(),
-    groups: () => libSections(_sbLib(), _sbPresent()).filter(s => s.key).map(s => ({ key: s.key, name: _sbGroupName(s.key) })),
     rename: key => {
       const row = root.querySelector('[data-lib-key="' + CSS.escape(key) + '"]');
       if (row) libEditName(row.querySelector('.lib-name'), soundLabel(key), text => { if (text) { _sbLp.mark(); _sbRename(key, text); } });
     },
-    del: keys => libTrashAll(keys, async key => {
-      const label = soundLabel(key), id = await _sbDelete(key, true);
-      return id && { id, kind: libBuiltinOf(key) ? 'builtin' : 'sounds', label };
-    }),
-    moveTo: (keys, g) => _sbLp.commit(libMove(_sbLib(), keys, g, null)),
-    move: (keys, g, before) => _sbLp.commit(libMove(_sbLib(), keys, g, before)),
-    hold: _sbLp.hold,
-    newGroup: _sbLp.newGroup,
+    del: keys => _sbLp.trash('sound', keys, async key => { const id = await soundsDelete(key); return id && (() => soundsBack(id)); }),
     playing: key => !!_sbPlaying[_sbPlayId(key)],
     stop: key => _sbStopNewest(_sbPlayId(key)),
-    groupRename: _sbLp.renameGroup,
-    ungroup: g => _sbLp.commit(libUngroup(_sbLib(), g)),
-    fold: _sbLp.fold,
     pane: _sbLp,
   });
 }
@@ -246,44 +197,35 @@ function _sbRename(key, text) {
   _sbRender();
 }
 
-// No question: an own sound's file goes to the Trash, a built-in is hidden and its entry goes there; either keeps its
-// place, so Undo or Restore puts it back where it was.
-// `quiet`: Claude's delete, which shows its own toast. Answers the Trash entry's id, or null.
-async function _sbDelete(key, quiet) {
-  const file = _sbPlayId(key), label = soundLabel(key), builtin = libBuiltinOf(key);
+// No question: an own sound's file goes to the Trash, a built-in's entry goes there and it is hidden; either keeps its
+// place, so Undo or Restore puts it back where it was. Answers the Trash entry's id, null when the file did not move.
+// Claude's delete comes here too.
+async function soundsDelete(key) {
+  const file = _sbPlayId(key), builtin = libBuiltinOf(key);
   while (_sbPlaying[file]) _sbStopNewest(file);
-  let id = null;
   if (builtin) {
+    const id = await sceneTrash.putBuiltin(builtin, Date.now(), soundLabel(key));
     _sbL.hidden = _sbL.hidden.concat([builtin]);
     _sbSave(true);
     _sbRender();
-    id = await sceneTrash.putBuiltin(builtin, Date.now(), label);
-    if (id && !quiet) await showTrackUndo(id, 'builtin', label);
     return id;
   }
   delete _sbBuffers[file];
-  try { id = await sceneTrash.trashSound(key); } catch (err) {
-    messageDialog({ title: 'Could not delete that sound', message: (err && err.message) || String(err) });
-  }
-  await soundboardRefreshOwn();
-  if (id && !quiet) await showTrackUndo(id, 'sounds', label);
-  return id;
+  try { return await sceneTrash.trashSound(key); } finally { await soundboardRefreshOwn(); }
 }
+const soundsBack = id => (id.startsWith('builtin:') ? sceneTrash.restoreBuiltin(id) : sceneTrash.bringTrack(id));
 
 // What Claude's sound tools read and change (mcpSounds.js): every sound shown, built-in and own.
 function soundsList() {
-  const L = _sbLib();
-  return libSections(L, _sbPresent()).flatMap(s => s.items.map(key => ({ key, label: soundLabel(key), builtin: libIsBuiltin(key),
+  return _sbLp.sections().flatMap(s => s.items.map(key => ({ key, label: soundLabel(key), builtin: libIsBuiltin(key),
     group: s.key ? _sbGroupName(s.key) : null, groupKey: s.key })));
 }
-function soundsGroups() { return _sbLib().groupOrder.filter(g => libSections(_sbLib(), _sbPresent()).some(s => s.key === g)).map(g => ({ key: g, name: _sbGroupName(g) })); }
+function soundsGroups() { return _sbLp.groups(); }
 function soundsLayoutNow() { return _sbLib(); }
 function soundsCommit(L) { _sbLp.commit(L); }
 function soundsRename(key, text) { _sbRename(key, text); }
 function soundsOwnLabel(key) { return (_sbL && _sbL.labels[key]) || ''; }
-function soundsNewGroupKey() { return libGroupKey(Date.now(), Math.random()); }
 function soundsPresent() { return _sbPresent(); }
-function soundsDelete(key) { return _sbDelete(key, true); }
 
 // ─── The search's pick ───────────────────────────────────────────────────────
 // Marked and scrolled to, never played; typing in the filter drops the mark (`_sbRow` reads it).
@@ -294,7 +236,7 @@ function soundsPickSound(key) {
   if (!root) return;
   _sbSearchPick = key;
   _sbEl('sb-filter').value = '';
-  const sec = libSections(_sbLib(), _sbPresent()).find(s => s.items.includes(key));
+  const sec = _sbLp.sections().find(s => s.items.includes(key));
   if (sec && sec.key && _sbLp.shut(sec.key)) _sbLp.fold(sec.key); else _sbRender();
   const row = root.querySelector('.sb-row[data-lib-key="' + CSS.escape(key) + '"]');
   if (row) row.scrollIntoView({ block: 'center' });
@@ -330,7 +272,7 @@ async function _sbPlay(s) {
   _sbEnsureCtx();
   let buf;
   try { buf = await _sbBuffer(s.file); } catch (_) {
-    messageDialog({ title: 'That sound will not play', message: s.name });
+    uiFailed('The sound could not be played', s.name);
     return;
   }
   const gain = _sbCtx.createGain();
@@ -376,7 +318,7 @@ function soundsStopAll() {
 // The card names what plays, ×N for copies, and how many in all; with nothing playing its button greys out.
 function _sbCard() {
   const files = Object.keys(_sbPlaying), n = files.reduce((a, f) => a + _sbPlaying[f].length, 0);
-  _sbEl('sb-card').classList.toggle('sb-resting', !n);
+  _sbEl('sb-card').classList.toggle('rest', !n);
   uiDisable(_sbEl('btn-sb-stop'), !n && 'Nothing playing');
   _sbEl('sb-now').textContent = n ? files.map(f => {
     const list = _sbPlaying[f], row = _sbEl('sb-cols').querySelector('[data-file="' + CSS.escape(f) + '"]');
@@ -402,6 +344,6 @@ function _sbPaint(file) {
   row.classList.toggle('play', n > 0);
   const newest = n ? list[n - 1] : null;
   const left = newest ? Math.max(0, 1 - (performance.now() - newest.start) / newest.dur) : 0;
-  row.querySelector('.sb-bar').style.width = (left * 100) + '%';
-  row.querySelector('.sb-count').textContent = n > 1 ? '×' + n : '';
+  uiProgressSet(row.querySelector('.ui-progress'), left * 100);
+  row.querySelector('.mt').textContent = n > 1 ? '×' + n : '';
 }

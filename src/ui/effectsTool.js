@@ -2,7 +2,7 @@
 // effectsTool.js — the Effects switch on the bar, the Room button's twin. A click or E turns Effects mode on with
 // the row's own Select in hand; another click, E, the bar's Select (unlit in the mode) or Esc with nothing picked
 // turns it off (Fog, Select). While it is on the button wears the blue tint, the options row stays up with every
-// tool, Brush and Room grey in place and do nothing, and the row wears its magenta frame (modeFrame.js). The button wears the
+// tool, a press on Brush or Room leaves the mode with that tool, and the row wears its magenta frame (modeFrame.js). The button wears the
 // current material's glyph in the bar's own grey; only the picker's rows are in colour. The shapes are the row's well (effectsRow.js).
 
 const FX_SHAPE_ORDER = fxShapeOrder(s => !!PRESET_MIN[s]);   // tools.js; a shape with a size has a minimum (presetGeometry.js)
@@ -46,12 +46,11 @@ function effectsToolToggle() {
 // A material's colour in the picker's rows: its edge colour, and the light's own outline colour.
 function effectsMaterialColor(m) { return m === 'light' ? LIGHT_RGB : effectEdgeColor(m); }
 
-// Brush and Room (and Room's arrow) grey while Effects is the mode; the tips say why.
 function refreshEffectsTool() {
   const fx = placeMode === 'effects';
   const btn = document.getElementById('btn-effects');
   if (!btn) return;
-  btn.classList.toggle('fx-on', fx);
+  btn.classList.toggle('on', fx);
   btn.title = t(!fx ? 'Effects (E) - fire, acid, light and more on the map. Its options appear above'
     : 'Effects (E) - click again to leave Effects');
   // The row's Select is the one lit in the mode; the bar's leaves it.
@@ -64,15 +63,6 @@ function refreshEffectsTool() {
   if (label) label.textContent = t('Effects');
   const glyph = btn.querySelector('.tb-shape-glyph');
   if (glyph) glyph.innerHTML = effectGlyph(currentMaterial);
-  const brush = document.getElementById('btn-brush'), chev = document.querySelector('#tb-grp-shape .tb-chev');
-  if (brush) brush.title = t('Brush (B) - paint to reveal or hide');
-  if (chev) chev.title = t('Shapes');
-  [[brush, 'Brush - leave Effects to paint fog'], [document.getElementById('btn-shape'), 'Room - leave Effects to draw a room'],
-   [chev, 'Room - leave Effects to draw a room']].forEach(([el, why]) => {
-    if (!el) return;
-    el.classList.toggle('tb-off', fx);
-    uiDisable(el, fx && why);
-  });
   refreshFxShapeWell();
 }
 

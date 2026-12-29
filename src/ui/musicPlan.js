@@ -62,20 +62,6 @@ function displayName(fileName) {
   return name.trim() || fileName;
 }
 
-// The filter box. It matches the DISPLAY name, so four characters of a video id cannot pull up
-// a track whose title has nothing to do with them. `toLocaleLowerCase` because a title can be
-// Cyrillic and the app already claims a Russian audience.
-function filterTracks(tracks, query) {
-  if (!Array.isArray(tracks)) return [];
-  const q = typeof query === 'string' ? query.trim().toLocaleLowerCase() : '';
-  if (!q) return tracks.slice();
-  return tracks.filter(t => {
-    const shown = t && typeof t.display === 'string' ? t.display
-                : t && typeof t.name === 'string' ? t.name : '';
-    return shown.toLocaleLowerCase().indexOf(q) !== -1;
-  });
-}
-
 // Equal-power fade. Two LINEAR ramps dip audibly in the middle of a crossfade, because power
 // goes as the square of amplitude; two phases that sum to 1 keep a² + b² === 1 throughout.
 function fadeLevel(phase) {
@@ -100,12 +86,12 @@ function formatDuration(seconds) {
   return h > 0 ? h + ':' + pad(m) + ':' + pad(sec) : m + ':' + pad(sec);
 }
 
+// In the interface's language: 1.5 GB, «1,5 ГБ».
 function formatBytes(bytes) {
-  const b = Number(bytes);
-  if (!isFinite(b) || b <= 0) return '';
-  if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
-  if (b < 1024 * 1024 * 1024) return Math.round(b / (1024 * 1024)) + ' MB';
-  return (b / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+  const kb = bytes / 1024;
+  if (!(kb > 0)) return '';
+  const [n, words] = kb < 1024 ? [Math.round(kb), '{n} KB'] : kb < 1048576 ? [Math.round(kb / 1024), '{n} MB'] : [kb / 1048576, '{n} GB'];
+  return t(words, { n: n.toLocaleString(I18N_LANG, { maximumFractionDigits: 1 }) });
 }
 
 // A name for a file copied into the flat music folder: the file's own name, or "Name (2).ext" when
@@ -135,7 +121,7 @@ function musicFailedTitles(batch) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    parseMusicUrl, videoIdFromFileName, displayName, filterTracks,
+    parseMusicUrl, videoIdFromFileName, displayName,
     fadeLevel, ytdlpOutdated, formatDuration, formatBytes,
     uniqueMusicName, musicQueueMore, musicFailedTitles,
   };

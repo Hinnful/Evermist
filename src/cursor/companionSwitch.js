@@ -11,17 +11,9 @@ function companionStoredOn() {
 function companionSwitchInit() {
   const host = document.getElementById('settings-companion');
   if (!host) return;
-  host.innerHTML = '<div class="ui-swrow dk-swrow" data-no-i18n><span></span>' +
-    '<button type="button" class="dk-switch" role="switch" aria-checked="false"></button></div>';
-  const row = host.firstChild, sw = row.querySelector('.dk-switch');
-  row.firstChild.textContent = t('Crystal companion');
-  sw.setAttribute('aria-label', t('Crystal companion'));
-  const paint = () => sw.setAttribute('aria-checked', String(companionStoredOn()));
-  row.addEventListener('click', () => {
-    const on = !companionStoredOn();
+  host.innerHTML = uiSwitchRowHtml({ label: t('Crystal companion'), attrs: { 'data-no-i18n': true } });
+  uiSwitchWire(host.firstChild, { get: companionStoredOn, set: on => {
     try { if (on) localStorage.removeItem(COMPANION_OFF_KEY); else localStorage.setItem(COMPANION_OFF_KEY, '1'); } catch (_) {}
     companionSetOn(on);
-    paint();
-  });
-  paint();
+  } });
 }

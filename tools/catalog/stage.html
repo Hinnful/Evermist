@@ -12,26 +12,37 @@
 <link rel="stylesheet" href="../../src/css/sceneManager.css">
 <link rel="stylesheet" href="../../src/css/music.css">
 <link rel="stylesheet" href="../../src/css/combat.css">
+<link rel="stylesheet" href="../../src/css/toolbar.css">
 <link rel="stylesheet" href="../../src/css/dock.css">
 <link rel="stylesheet" href="../../src/css/notesWindow.css">
 <link rel="stylesheet" href="catalog.css">
 <link rel="stylesheet" href="stage.css">
 <script src="stage.js" defer></script>
+<script src="stageControls.js" defer></script>
+<script src="stageWindows.js" defer></script>
 <script src="../../src/i18n/ru.js" defer></script>
 <script src="../../src/ui/icons.js" defer></script>
 <script src="../../src/ui/components.js" defer></script>
+<script src="../../src/ui/controls.js" defer></script>
+<script src="../../src/ui/pageParts.js" defer></script>
 <script src="../../src/ui/motionPlan.js" defer></script>
 <script src="../../src/ui/motion.js" defer></script>
 <script src="../../src/ui/placePlan.js" defer></script>
 <script src="../../src/ui/place.js" defer></script>
 <script src="../../src/ui/wheelPlan.js" defer></script>
 <script src="../../src/ui/menu.js" defer></script>
+<script src="../../src/ui/field.js" defer></script>
+<script src="../../src/ui/escape.js" defer></script>
 <script src="../../src/ui/freeWindow.js" defer></script>
+<script src="../../src/ui/confirmDialog.js" defer></script>
+<script src="../../src/ui/colorPicker.js" defer></script>
 <script src="../../src/ui/libraryList.js" defer></script>
 <script src="draw.js" defer></script>
 <script src="examples.js" defer></script>
 </head>
 <body>
 <div class="sg" id="sg"><div class="sg-map" id="sg-map"></div></div>
+<div id="tools-wrapper" hidden><div class="ui-tools" id="context-row" hidden></div><div class="ui-tools" id="toolbar-bottom"></div></div>
+<div id="sm-toasts" class="sm-toasts"></div>
 </body>
 </html>

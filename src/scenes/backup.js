@@ -197,10 +197,7 @@ async function doExport(selectedIds, opts) {
     hideMapProgress();
     if (job.stopped) return;
     console.error('Export failed:', err);
-    messageDialog({
-      title: 'Export failed',
-      message: t('The export file is incomplete, so delete it and try again.') + '\n\n' + (err.message || err),
-    });
+    uiFailed('The export could not be finished', err, 'The export file is incomplete, so delete it and try again.');
   } finally {
     // A stopped or failed export is abandoned, and main deletes the unfinished file.
     if (opened && !finishing) await window.electronAPI.backupZipFinish(null).catch(() => {});
@@ -215,7 +212,7 @@ async function doExport(selectedIds, opts) {
 // Merges rather than asks, because the module-text question may already be on screen: a stat
 // block the DM has keeps theirs, and the backup's fight lands only on an empty table. `say` stands in for
 // messageDialog when Claude imports (mcpImport.js).
-async function adoptCombatFromZip(zipPath, say = messageDialog, remap) {
+async function adoptCombatFromZip(zipPath, say, remap) {
   let json = null;
   try {
     json = await window.electronAPI.readBackupCombat(zipPath);
@@ -237,7 +234,7 @@ async function adoptCombatFromZip(zipPath, say = messageDialog, remap) {
     }
   } catch (_) { /* cbMergePayload reports a file that does not parse */ }
   const st = cbMergePayload(json);
-  if (!st.ok) say({ title: 'Fight table not imported', message: t('The maps came in, but the fight table did not.') + '\n\n' + st.error });
+  if (!st.ok) uiFailed('The fight table could not be imported', st.error, 'The maps came in, but the fight table did not.', say);
   // The merge keeps every fight's id, so the file's layout names the fights it added as they are here.
   else { cbFightsAdoptBackup(layout, st.added); cbPartyAdopt(party); gameSystemAdopt(system); }
 }
@@ -268,10 +265,7 @@ async function adoptModuleTextFromZip(zipPath, say) {
     const st = mtRestorePayload(json);
     if (st.ok) return;
     // The scenes are already saved, so this is a footnote and not a failure.
-    (say || messageDialog)({
-      title: 'Module text not imported',
-      message: t('The maps came in, but the module text did not.') + '\n\n' + st.error,
-    });
+    uiFailed('The module text could not be imported', st.error, 'The maps came in, but the module text did not.', say);
   };
 
   if (!current) { adopt(); return; }
@@ -287,7 +281,7 @@ async function adoptModuleTextFromZip(zipPath, say) {
                'Evermist holds one module at a time, so one of them goes.\n\nRoom names and ' +
                'descriptions already written to your maps stay as they are either way.',
                { incoming: incomingName, current: current }),
-    confirmLabel: 'Use the file’s',
+    confirmLabel: 'Use the file\'s',
     cancelLabel: 'Keep what I have',
     onConfirm: adopt,
   });

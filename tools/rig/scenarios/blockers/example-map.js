@@ -164,7 +164,7 @@ module.exports = async function exampleMap(rig) {
   await lib.step(rig, '16: Giant Spider and Mimic', async () => {
     await u.click('#btn-bestiary');
     await lib.settle(dm, 'bsIsOpen()', 8000);
-    const list = `[...document.querySelectorAll('#bs-table td.nm')].filter(e => e.offsetParent).map(e => e.firstChild ? e.firstChild.textContent : '')`;
+    const list = `[...document.querySelectorAll('#bs-table td.nm')].filter(e => e.offsetParent).map(e => (e.querySelector('.nm') || e).textContent)`;
     if (!await lib.settle(dm, `${list}.length > 0`, 3000)) await u.click('#bs-list-btn');
     const listed = await dm.evaluate(list);
     rig.check(listed.includes(EN.spider) && listed.includes(EN.mimic), '16: the Bestiary does not list "' + EN.spider + '" and "' + EN.mimic + '": ' + JSON.stringify(listed));

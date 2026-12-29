@@ -154,24 +154,21 @@ function editRowEnter() {
   return true;
 }
 
-// A piece being drawn into the open edit, the Pen's or the Polygon tool's: Delete and Enter are its own.
-function _erPieceDrawing() {
-  if (!activePolygon || activePolygon.cut) return false;
-  return activePolygon.pen ? editRowOpen() : shape === 'poly' && !!editedRoom();
-}
-
-// Delete or Backspace takes the piece's last point, and the piece with its first; never the room. True when it acted.
+// Delete or Backspace takes the last point of whatever is being drawn, a Split's line and a new room's outline too, and the
+// whole of it with its first; never the room. True when it acted.
 function editPieceBackspace() {
-  if (!_erPieceDrawing()) return false;
+  if (!activePolygon) return false;
   activePolygon.vertices.pop();
   if (!activePolygon.vertices.length) activePolygon = null;
   drawCursor(lastScreenX, lastScreenY);
   return true;
 }
 
-// Enter joins a piece of three points or more as its closing click would; a shorter one waits. True when it acted.
+// Enter finishes what is being drawn as its closing click would: a Split's line from two points, a room or a piece from
+// three; a shorter one waits. True when it acted.
 function editPieceEnter() {
-  if (!_erPieceDrawing()) return false;
+  if (!activePolygon) return false;
+  if (activePolygon.cut) { if (activePolygon.vertices.length > 1) commitCutPath(); return true; }
   if (activePolygon.vertices.length < 3) return true;
   if (activePolygon.pen) _erPenFinish(null);
   else closeActivePolygon(null);

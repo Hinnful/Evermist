@@ -4,23 +4,18 @@
 // close); and the bestiary suggestions the field and a row's Name field share.
 
 function cbHeadHtml() {
-  return `<div class="ui-whead cb-head" data-drag>${cbFightsHeadHtml(
-      `<label class="ui-field sm-field cb-search">${uiIcon('plus')}<input id="cb-search" placeholder="Add creature" spellcheck="false" autocomplete="off"></label>`)}
-      <button class="ui-btn primary" id="cb-clean" title="Clean up: move the defeated to the end" hidden>${uiIcon('broom')}<span></span></button>
-      <button class="ui-btn icon" id="cb-close" title="Close">${uiIcon('x')}</button></div>`;
+  return uiHeadHtml({ cls: 'cb-head', attrs: { 'data-drag': true }, html: cbFightsHeadHtml(
+    uiFieldHtml({ icon: 'plus', id: 'cb-search', ph: 'Add creature', cls: 'sm-field' })) +
+    uiButtonHtml({ kind: 'primary', icon: 'broom', label: '', title: 'Clean up: move the defeated to the end', attrs: { id: 'cb-clean', hidden: true } }) +
+    uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Close (Esc)', attrs: { id: 'cb-close' } }) });
 }
 
 function initCombatHead() {
   const input = document.getElementById('cb-search');
-  input.addEventListener('input', () => _cbSearch(input));
-  input.addEventListener('keydown', e => {
-    if (_cbSuggestKey(e)) return;
-    // With the list shut (Esc), Enter adds what the open list's first row would have.
-    if (e.key === 'Enter') _cbSearch(input, true);
-  });
+  // With the list shut (Esc), Enter adds what the open list's first row would have.
+  uiSearchWire(input, () => _cbSearch(input), { enter: () => _cbSearch(input, true) });
   input.addEventListener('blur', _cbSuggestClose);
   document.getElementById('cb-clean').addEventListener('click', cbCleanUp);
-  _cbHeadPress(document.getElementById('cb-fight'));
   cbHeadRefresh();
 }
 
@@ -38,16 +33,11 @@ function cbHeadRefresh() {
 // A button or a name that widens the header widens the window: it is put back at its saved place, pulled left of the
 // rail when it must be. ⚠ Never while the mouse is down: leaving the HP field brings Clean up in mid-press, and the
 // window would move from under the DM's click.
-let _cbHeadW = 0, _cbPressed = false;
+let _cbHeadW = 0;
 function cbHeadFit() {
   const el = document.getElementById('cb-fight');
-  if (_cbPressed || !el || !cbIsOpen() || el.offsetWidth === _cbHeadW) return;
-  _cbPlaceFight(el);
-}
-
-function _cbHeadPress(el) {
-  el.addEventListener('mousedown', () => { _cbPressed = true; }, true);
-  window.addEventListener('mouseup', () => setTimeout(() => { _cbPressed = false; cbHeadFit(); }), true);
+  if (!el || !cbIsOpen() || el.offsetWidth === _cbHeadW) return;
+  if (_uiPressed) uiAfterPress(cbHeadFit); else _cbPlaceFight(el);
 }
 
 function cbCleanUp() {
@@ -91,27 +81,19 @@ let _cbSug = null;   // { items, at, el, pick }
 function _cbSuggestOpen(input, items, at, pick) {
   _cbSuggestClose();
   if (!items.length) return;
-  const el = document.createElement('div');
-  el.className = 'ui-menu ui-menu-pop';
-  el.id = 'cb-suggest';
-  el.dataset.noI18n = ''; el.dataset.keepsFocus = '';
-  el.innerHTML = items.map((b, i) => uiMenuRowHtml({ tag: 'div', check: false, cls: [i === at ? 'hot' : '', b.isNew ? 'new' : ''].join(' ').trim(),
-    icon: b.isNew ? uiIcon('plus') : '', label: b.label, key: b.src, attrs: { 'data-i': i } })).join('');
+  const el = uiMenu({ cls: 'ui-menu-pop', id: 'cb-suggest', attrs: { 'data-no-i18n': true, 'data-keeps-focus': true }, rows: items.map((b, i) => uiMenuRowHtml({ tag: 'div', check: false, cls: [i === at ? 'hot' : '', b.isNew ? 'new' : ''].join(' ').trim(),
+    icon: b.isNew ? uiIcon('plus') : '', label: b.label, key: b.src, attrs: { 'data-i': i } })).join('') });
   // mousedown, not click: the field's blur would close the list first.
   el.addEventListener('mousedown', e => {
     e.preventDefault(); e.stopPropagation();
     const d = e.target.closest('[data-i]');
     if (d) _cbSuggestPick(+d.dataset.i);
   });
-  el.addEventListener('mousemove', e => {
-    const d = e.target.closest('[data-i]');
-    if (!d || !_cbSug) return;
-    _cbSug.at = +d.dataset.i;
-    el.querySelectorAll('[data-i]').forEach((x, i) => x.classList.toggle('hot', i === _cbSug.at));
-  });
+  uiMenuPoint(el, _cbSuggestAt);
   document.body.appendChild(el);
   placeSurface(el, input, { side: 'below', gap: 4 });
-  _cbSug = { items, at, el, pick };
+  _cbSug = { input, items, at, el, pick };
+  uiTypeListOpen(input, _cbSuggestClose, _cbSuggestKey);
 }
 
 // A row's Name field: a pick replaces the row with a fresh copy of the entry, dropping whatever the row held.
@@ -130,21 +112,26 @@ function _cbSuggest(input, row) {
 }
 
 function _cbSuggestClose() {
-  if (_cbSug) _cbSug.el.remove();
+  if (!_cbSug) return;
+  uiTypeListShut(_cbSug.input);
+  _cbSug.el.remove();
   _cbSug = null;
 }
 
+function _cbSuggestAt(at) {
+  if (!_cbSug) return;
+  _cbSug.at = at;
+  _cbSug.el.querySelectorAll('[data-i]').forEach((d, i) => d.classList.toggle('hot', i === at));
+}
+
 function _cbSuggestKey(e) {
-  if (!_cbSug) return false;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    _cbSug.at = ((_cbSug.at < 0 && e.key === 'ArrowUp' ? 0 : _cbSug.at) + (e.key === 'ArrowDown' ? 1 : -1) + _cbSug.items.length) % _cbSug.items.length;
-    _cbSug.el.querySelectorAll('[data-i]').forEach((d, i) => d.classList.toggle('hot', i === _cbSug.at));
+    _cbSuggestAt(((_cbSug.at < 0 && e.key === 'ArrowUp' ? 0 : _cbSug.at) + (e.key === 'ArrowDown' ? 1 : -1) + _cbSug.items.length) % _cbSug.items.length);
     return true;
   }
-  if (e.key === 'Enter' && _cbSug.at >= 0) { e.preventDefault(); _cbSuggestPick(_cbSug.at); return true; }
-  if (e.key === 'Escape') { e.stopPropagation(); _cbSuggestClose(); return true; }
-  return false;
+  if (e.key !== 'Enter' || _cbSug.at < 0) return false;
+  _cbSuggestPick(_cbSug.at);
+  return true;
 }
 
 function _cbSuggestPick(i) {

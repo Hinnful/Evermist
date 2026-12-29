@@ -21,7 +21,7 @@ vec3 fireRamp(float t){
   return mix(c, mix(uRamp[4], uRamp[5], uWarm), smoothstep(0.78, 1.0, t));
 }
 // The toon flames' field. ⚠ THE SWAY IS A NOISE FIELD, NEVER A SINE OF HEIGHT OR TIME ALONE, and THE CLUMPS LOWER THE
-// THRESHOLD, NEVER GATE IT (docs/decisions/map-effects.md, "Acid joined Fire").
+// THRESHOLD, NEVER GATE IT: gated, a small zone stood empty for seconds whenever the clumps' gap drifted over it.
 float toonField(vec2 p){
   float t = uTime*uSpeed;
   vec2 q = vec2(p.x/(uG*0.6), p.y/(uG*1.15));

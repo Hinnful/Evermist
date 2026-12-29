@@ -16,13 +16,10 @@ function initFogControls() {
   doorFields.forEach(([id, set]) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.onchange = function() {
-      const v = Math.max(0, Math.min(300, Math.round(+this.value) || 0));
-      this.value = v;
-      if (paneBroadcast('door-size', { id, value: v })) return;
+    uiNumberWire(el, { min: 0, max: 300, get: () => (id === 'door-width-num' ? doorWidthPct : doorDepthPct), set: v => {
       set(v);
-      applyDoorSize();
-    };
+      if (!paneBroadcast('door-size', { id, value: v })) applyDoorSize();
+    } });
   });
   // A garbage entry parses to NaN and is skipped, leaving the markup's defaults.
   try {

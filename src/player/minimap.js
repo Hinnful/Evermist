@@ -44,9 +44,6 @@ let _snapPending = false;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function _uiZoom() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
-}
 
 // Two maps: the left column's share of the Player screen, as the DM's divider has it.
 function _mmSplit() {
@@ -111,7 +108,7 @@ function _mmRegion(half) {
 // (the backing store) and never getBoundingClientRect() (the layout box, while clientX/Y are
 // zoomed — the trap documented in controlPanel.js). offsetWidth × --ui-zoom is engine-agnostic.
 function _canvasScreenSize() {
-  const z = _uiZoom();
+  const z = uiZoom();
   return {
     w: (_canvas.offsetWidth  || 1) * z,
     h: (_canvas.offsetHeight || 1) * z,
@@ -190,7 +187,7 @@ function minimapLayout() {
   const tv = _mmTv();
   const turned = seatTurn % 180 !== 0;
   let w = MINIMAP_W, h = w * tv.h / tv.w;
-  const z = _uiZoom();
+  const z = uiZoom();
   const room = (window.innerWidth / 2 - _dockBarW() / 2 - DOCK_TOOLBAR_GAP) / z - MINIMAP_EDGE;
   const across = turned ? h : w;
   if (across > room) {

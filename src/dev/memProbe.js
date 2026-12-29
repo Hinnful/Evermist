@@ -12,7 +12,7 @@
 // app.getAppMetrics() gives per-process workingSetSize, the number Task Manager shows.
 // The canvas inventory walks known references and sums w×h×4, so a budget reconciles against it.
 //
-// ⚠ Cross-run comparison on this machine is worthless (DECISIONS.md). Every figure worth trusting
+// ⚠ Cross-run comparison on this machine is worthless: one configuration read 9.3% and 24.1% minutes apart. Every figure worth trusting
 // comes from two samples inside ONE run, which is why the sequencer works in a single instance.
 
 var _mpActive     = false;
@@ -69,10 +69,6 @@ function _mpApplyStubs() {
 function _mpLog(msg) {
   if (typeof _diagAppend === 'function') _diagAppend(msg);
   else if (window.console) console.log(msg);
-}
-
-function _mpSleep(ms) {
-  return new Promise(function(resolve) { setTimeout(resolve, ms); });
 }
 
 // ── Canvas inventory ──────────────────────────────────────────────────────────
@@ -274,7 +270,7 @@ function _mpSample(label) {
 // Player, toggle a polygon — at fast pace rather than table pace. This is not a soak.
 
 async function _mpRunSequence() {
-  await _mpSleep(3000);              // let init settle
+  await _sleep(3000);              // let init settle
   await _mpSample('01-idle-startup');
 
   var metas = [];
@@ -303,7 +299,7 @@ async function _mpRunSequence() {
   if (img) {
     _mpLog('memprobe: switching to image scene "' + img.name + '"');
     await switchScene(img.id);
-    await _mpSleep(4000);
+    await _sleep(4000);
     await _mpSample('02-image-loaded-dm-only');
   }
 
@@ -311,7 +307,7 @@ async function _mpRunSequence() {
   // side of this line are under DIFFERENT texture sizes — do not average across it.
   _mpLog('memprobe: opening Player');
   document.getElementById('btn-player').click();
-  await _mpSleep(9000);
+  await _sleep(9000);
   await _mpSample('03-image-player-open');
 
   // Reveals: the Select-tool path, same call the DM makes at the table.
@@ -319,7 +315,7 @@ async function _mpRunSequence() {
     for (var r = 0; r < 4; r++) {
       selectedPolygonId = polygons[r % polygons.length].id;
       toggleSelectedPolygon();
-      await _mpSleep(2500);
+      await _sleep(2500);
     }
     await _mpSample('04-image-after-4-reveals');
   } else {
@@ -329,14 +325,14 @@ async function _mpRunSequence() {
   if (vid) {
     _mpLog('memprobe: switching to video scene "' + vid.name + '"');
     await switchScene(vid.id);
-    await _mpSleep(12000);
+    await _sleep(12000);
     await _mpSample('05-video-loaded-both-windows');
 
     if (typeof polygons !== 'undefined' && polygons.length && typeof toggleSelectedPolygon === 'function') {
       for (var v = 0; v < 4; v++) {
         selectedPolygonId = polygons[v % polygons.length].id;
         toggleSelectedPolygon();
-        await _mpSleep(2500);
+        await _sleep(2500);
       }
       await _mpSample('06-video-after-4-reveals');
     }
@@ -439,14 +435,14 @@ async function _mpRunVideoBranch() {
     scheduleRender();
     await video.play().then(function() { startVideoLoop(); }).catch(function() {});
 
-    await _mpSleep(10000);
+    await _sleep(10000);
     await _mpSample('10-video-dm-playing');
 
     // In-memory only — never saved. Gives sendToPlayer its file:// video branch, which is
     // what the Player uses at the table.
     currentScene = { id: pick.id, name: 'memprobe-video', mapPath: 'maps/' + pick.id + '.' + pick.ext, mapType: 'video' };
     sendToPlayer();
-    await _mpSleep(15000);
+    await _sleep(15000);
     await _mpSample('11-video-both-windows');
 
     // Reveals on the video path. The scene carries no saved rooms, so draw two the way the
@@ -456,7 +452,7 @@ async function _mpRunVideoBranch() {
     for (var i = 0; i < 4 && polygons.length; i++) {
       selectedPolygonId = polygons[i % polygons.length].id;
       toggleSelectedPolygon();
-      await _mpSleep(3000);
+      await _sleep(3000);
     }
     await _mpSample('12-video-after-reveals');
 
@@ -492,13 +488,13 @@ async function _mpRunMinimizeBranch() {
   // Ticker pause only: the real handler no longer flushes the texture pool, and simulating a call
   // the app does not make would measure the wrong thing.
   if (typeof pixiApp !== 'undefined' && pixiApp) pixiApp.ticker.stop();
-  await _mpSleep(4000);
+  await _sleep(4000);
   await _mpSample('08-while-minimized');
 
   if (typeof pixiApp !== 'undefined' && pixiApp) pixiApp.ticker.start();
   viewportDirty = true;
   if (typeof scheduleRender === 'function') scheduleRender();
-  await _mpSleep(4000);
+  await _sleep(4000);
   await _mpSample('09-after-restore');
 
   _mpLog('memprobe: SEQUENCE COMPLETE — window is now usable; minimize by hand to compare');

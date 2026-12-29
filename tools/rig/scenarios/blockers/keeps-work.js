@@ -7,7 +7,8 @@
 // THE CRITERIA ARE THIS HEADER. Each line has its check beneath it.
 //
 //   A. After the app is closed and started again, it opens the same map at its size, with its three rooms and the
-//      room that was revealed still revealed, the other two still fogged, and the grid the DM turned on, at its size.
+//      room that was revealed still revealed, the other two still fogged, and the grid the DM turned on, at its size. A note
+//      still being typed as the app is closed is kept too (keys.kept).
 //   B. A backup zip of the library, restored into an empty library, brings the map and its rooms back, with the
 //      map's video file on disk.
 //
@@ -49,7 +50,19 @@ module.exports = async function keepsWork(rig) {
 
   // ── A. A restart keeps the map, its rooms and its fog ─────────────────────
   // RED ON: the stored scene's rooms emptied and sceneStore/doAutoSave writes neutered before the restart — 2026-11-05
-  dm = await rig.restart();
+  // The app is closed as the DM closes it, with the caret still in the campaign's note.
+  const shown = (sel) => `(() => { const e = document.querySelector('${sel}'); return !!e && e.getClientRects().length > 0; })()`;
+  const campaignNote = async () => {
+    await user(dm).click('#dock-tab-notes');
+    await lib.settle(dm, shown('#nw-tree-btn'), 8000);
+    if (!await dm.evaluate(shown('#nw-find'))) await user(dm).click('#nw-tree-btn');
+    await user(dm).click({ sel: '#nw-tl .nw-row .nw-tn', nth: 0 });
+    await lib.settle(dm, shown('#np-field'), 8000);
+  };
+  await campaignNote();
+  await user(dm).click('#np-field');
+  await user(dm).type('Не дописано');
+  dm = await rig.restart({ quit: 'os' });
   await lib.installHelpers(dm);
   await lib.settle(dm, 'currentScene && fogCoverT === 0 && mapWidth > 0', 120000);
   const back = await dm.evaluate(`({ id: currentScene && currentScene.id, name: currentScene && currentScene.name,
@@ -58,6 +71,9 @@ module.exports = async function keepsWork(rig) {
   rig.check(back.w === lib.DM_MAP.w && back.h === lib.DM_MAP.h && back.type === 'video',
             'A: the map came back at the wrong size or no longer animated: ' + JSON.stringify(back));
   rig.check(back.rooms.length === 3, 'A: the rooms did not come back: ' + JSON.stringify(back.rooms));
+  await campaignNote();
+  rig.check(await lib.settle(dm, `/Не дописано/.test(document.getElementById('np-field').value)`, 8000), 'A: keys.kept: the note being typed as the app was closed is lost');
+  await user(dm).click('#nw-x');
   const gridBack = await dm.evaluate('({ on: gridEnabled, size: gridSize })');
   rig.check(gridBack.on && gridBack.size === grid.size, 'A: the grid did not come back as it was: ' + JSON.stringify({ before: grid, after: gridBack }));
   const sees = await lib.poll(async () => {

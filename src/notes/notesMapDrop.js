@@ -140,12 +140,15 @@ function nmUndoCard(card) {
   if (worldMapOpen) worldMapRefresh();
 }
 
-// Move to group for a map: every group of the Campaign, and No group while it is in one.
-function nmMoveRows(n) {
-  const here = _ndParent(n), places = [];
+// Move to group for maps: every group of the Campaign, and No group while one is in one. A new group takes one map: its
+// outline is drawn around that card.
+function nmMoveRows(ns) {
+  const here = ns.length === 1 ? _ndParent(ns[0]) : null, places = [], keys = ns.map(n => n.key);
   const walk = x => { for (const c of x.children) if (c.kind === 'place') { if (c !== here) places.push(c); walk(c); } };
   walk(_ntRoot);
-  const rows = places.map(p => ({ label: p.name, raw: true, run: () => nmDrop(n, p, 'in') }));
-  if (here && here.kind === 'place') rows.push({ sep: true }, { label: 'No group', run: () => nmDrop(n, _ntRoot, 'in') });
-  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: () => { worldUndoSeal(); notesPanelFlush(); _nmAlone(n); } });
+  const into = key => () => ndEach(keys, n => { const to = key ? _ntNode(key) : _ntRoot; if (_ndParent(n) !== to) nmDrop(n, to, 'in'); });
+  const rows = places.map(p => ({ label: p.name, raw: true, run: into(p.key) }));
+  if (ns.some(n => _ndParent(n).kind === 'place')) rows.push({ sep: true }, { label: 'No group', run: into(null) });
+  if (ns.length > 1) return rows;
+  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: () => { worldUndoSeal(); notesPanelFlush(); _nmAlone(ns[0]); } });
 }

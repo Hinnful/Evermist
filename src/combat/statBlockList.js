@@ -6,9 +6,10 @@
 const SBL_DECODE = (typeof module !== 'undefined' && module.exports) ? require('./statBlockParse.js').statBlockDecode
   : statBlockDecode;
 
-const _sblText = s => SBL_DECODE(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-const _sblHref = (href, base) => { try { return new URL(SBL_DECODE(href), base).href; } catch (_) { return null; } };
-const _sblPath = u => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch (_) { return ''; } };
+const sblText = s => SBL_DECODE(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+const sblHref = (href, base) => { try { return new URL(SBL_DECODE(href), base).href; } catch (_) { return null; } };
+const sblHolds = (r, k, v) => [r[k], r[k + '_search']].some(f => f != null && String(f).toLowerCase().includes(v.toLowerCase()));
+const sblPath = u => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch (_) { return ''; } };
 
 // dnd.su: the tiles, the filter JSON keyed by id with `source` ids, the source filter's labels; `?source=` keeps a book.
 function _sblDndSu(html, base) {
@@ -31,7 +32,7 @@ function _sblDndSu(html, base) {
     const used = new Set(Object.values(filters).flatMap(f => ((f || {}).source || []).map(String)));
     for (const block of html.split(/class=["']if-dropdown-block\b/).slice(1)) {
       const named = {};
-      for (const [, v, title] of block.matchAll(/<li class=["']if-list__item[^"']*["'] data-value=["']([^"']+)["']><div class=["']if-list__item-title["']>([\s\S]*?)<\/div>/g)) named[v] = _sblText(title);
+      for (const [, v, title] of block.matchAll(/<li class=["']if-list__item[^"']*["'] data-value=["']([^"']+)["']><div class=["']if-list__item-title["']>([\s\S]*?)<\/div>/g)) named[v] = sblText(title);
       if (used.size && [...used].every(id => id in named)) { Object.assign(labels, named); break; }
     }
   }
@@ -41,7 +42,7 @@ function _sblDndSu(html, base) {
     const src = ((filters[id] || {}).source || []).map(String);
     if (want.length && !src.some(s => want.includes(s))) continue;
     const pick = src.find(s => want.includes(s)) || src[0];
-    items.push({ url: _sblHref(href, base), name: _sblText(name), book: (pick && labels[pick]) || '' });
+    items.push({ url: sblHref(href, base), name: sblText(name), book: (pick && labels[pick]) || '' });
   }
   return items;
 }
@@ -56,10 +57,9 @@ function _sblPf2Ru(html, base) {
     try { rows.push(...JSON.parse(SBL_DECODE(m[1] !== undefined ? m[1] : m[2]))); } catch (_) { /* a table that is not JSON holds nothing */ }
   }
   const params = [...new URL(base).searchParams].filter(([k, v]) => v && rows.some(r => r && k in r));
-  const holds = (r, k, v) => [r[k], r[k + '_search']].some(f => f != null && String(f).toLowerCase().includes(v.toLowerCase()));
-  return rows.filter(r => r && r.item_url && params.every(([k, v]) => holds(r, k, v))).map(r => {
+  return rows.filter(r => r && r.item_url && params.every(([k, v]) => sblHolds(r, k, v))).map(r => {
     const book = String(r.original_source || '').match(/\[\[[^|\]]*\|([^\]]+)\]\]/);
-    return { url: _sblHref(r.item_url, base), name: String(r.rus_name || r.name || '').trim(), book: book ? book[1].trim() : String(r.source || '').trim() };
+    return { url: sblHref(r.item_url, base), name: String(r.rus_name || r.name || '').trim(), book: book ? book[1].trim() : String(r.source || '').trim() };
   });
 }
 
@@ -75,11 +75,11 @@ function _sblAon(html, base) {
   for (const part of inner.split(/<(?=tr[\s>]|article[\s>])/i)) {
     const link = part.match(/<a href="(\/(?:Monsters|NPCs|Hazards)\.aspx\?ID=\d+)"[^>]*>([\s\S]*?)<\/a>/);
     if (!link) continue;
-    const url = _sblHref(link[1], base);
+    const url = sblHref(link[1], base);
     if (seen.has(url)) continue;
     seen.add(url);
     const src = part.match(/<a href="\/Sources\.aspx\?ID=\d+"[^>]*>([\s\S]*?)<\/a>/);
-    items.push({ url, name: _sblText(link[2]), book: src ? _sblText(src[1]) : one.length === 1 ? one[0].trim() : '' });
+    items.push({ url, name: sblText(link[2]), book: src ? sblText(src[1]) : one.length === 1 ? one[0].trim() : '' });
   }
   return items;
 }
@@ -89,7 +89,7 @@ function _sblAon(html, base) {
 function _sblTtg(html, base) {
   const whole = html.match(/<script type="application\/json" id="evermist-list">([\s\S]*?)<\/script>/);
   if (whole) {
-    return JSON.parse(whole[1]).map(r => ({ url: _sblHref(r.url, base), name: String(r.name || '').trim(),
+    return JSON.parse(whole[1]).map(r => ({ url: sblHref(r.url, base), name: String(r.name || '').trim(),
       book: String(r.book || '').trim() }));
   }
   const tiles = [...html.matchAll(/<a href="([^"]+)" class="[^"]*\blazy-render-tile\b[^"]*">([\s\S]*?)<\/a>/g)];
@@ -97,7 +97,7 @@ function _sblTtg(html, base) {
   return tiles.map(([, href, body]) => {
     const name = body.match(/class="[^"]*\btext-highlighted\b[^"]*">([^<]*)/);
     const badge = body.match(/class="_badge_[^"]*">([^<]*)</);
-    return { url: _sblHref(href, base), name: _sblText(name ? name[1] : ''), book: badge ? _sblText(badge[1]) : '' };
+    return { url: sblHref(href, base), name: sblText(name ? name[1] : ''), book: badge ? sblText(badge[1]) : '' };
   });
 }
 
@@ -109,7 +109,7 @@ function statListOfPage(html, url) {
     const found = read(src, url);
     if (!found) continue;
     const items = found.filter(i => i.url && i.name);
-    if (items.some(i => _sblPath(i.url) === _sblPath(url))) return null;
+    if (items.some(i => sblPath(i.url) === sblPath(url))) return null;
     return { items };
   }
   return null;
@@ -134,5 +134,5 @@ function statListPace(url) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { statListOfPage, statListFresh, statListPace };
+  module.exports = { statListOfPage, statListFresh, statListPace, sblText, sblHref, sblPath, sblHolds };
 }

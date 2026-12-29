@@ -320,9 +320,9 @@ function applyGridConfig(cfg) {
   if (!isPlayer) {
     document.getElementById('btn-grid').classList.toggle('active', gridEnabled);
     document.getElementById('grid-size').value                = gridSize;
-    document.getElementById('grid-size-num').value            = gridSize;
+    document.getElementById('grid-size-num').value            = Math.round(gridSize);   // gridSize itself keeps its fraction: the grid stands by it
     document.getElementById('grid-color').value               = gridColor;
-    document.getElementById('grid-opacity').value             = Math.round(gridOpacity * 100);
+    uiSliderSet(document.getElementById('grid-opacity'), Math.round(gridOpacity * 100));
     document.getElementById('grid-opacity-num').value         = Math.round(gridOpacity * 100);
     document.getElementById('grid-thickness').value           = gridLineWidth;
     document.querySelectorAll('.grid-mode-btn').forEach(b => b.classList.remove('active'));

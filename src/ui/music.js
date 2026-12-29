@@ -37,15 +37,14 @@ function initMusic() {
 
   const vol = _muEl('mu-vol');
   if (vol) {
-    vol.value = String(Math.round(_muVolume * 100));
-    _muSyncSlider();
-    vol.addEventListener('input', () => { _muSetVolume(Number(vol.value) / 100); _muSyncSlider(); });
+    uiSliderSet(vol, Math.round(_muVolume * 100));
+    _muPaintVolume();
+    uiSliderWire(vol, v => { _muSetVolume(v / 100); _muPaintVolume(); });
   }
 
   const bind = (id, ev, fn) => { const el = _muEl(id); if (el) el.addEventListener(ev, fn); };
   bind('btn-mu-pause', 'click', _muTogglePause);
-  bind('mu-filter', 'input', () => { _muSearchPick = null; _muRenderList(); });
-  bind('mu-filter', 'keydown', e => e.stopPropagation());
+  uiSearchWire(_muEl('mu-filter'), () => { _muSearchPick = null; _muRenderList(); });
   bind('btn-mu-add', 'click', () => uiMenuOpen(() => _muEl('btn-mu-add'), [
     { label: 'From files…', icon: 'export', run: _muPickFiles },
     { label: 'From YouTube…', icon: 'play', run: () => openMusicDownload() }], { gap: 2, align: 'end' }));
@@ -62,20 +61,7 @@ function initMusic() {
   initMusicDownload();
 }
 
-// The app's own slider: a div track with an invisible range over it, fill and knob set by hand.
-function _muSyncSlider() {
-  const range = _muEl('mu-vol');
-  if (!range) return;
-  const wrap = range.closest('.cp-slider');
-  if (!wrap) return;
-  const pct = Math.min(100, Math.max(0, Number(range.value) || 0));
-  const fill = wrap.querySelector('.cp-slider-fill');
-  const knob = wrap.querySelector('.cp-slider-knob');
-  if (fill) fill.style.width = pct + '%';
-  if (knob) knob.style.left = pct + '%';
-  const shown = _muEl('mu-vol-pct');
-  if (shown) shown.textContent = String(Math.round(pct));
-}
+function _muPaintVolume() { _muEl('mu-vol-pct').textContent = String(Math.round(_muVolume * 100)); }
 
 // The folder is the library, so this read is the only source of truth.
 async function _muRefreshTracks() {
@@ -85,7 +71,7 @@ async function _muRefreshTracks() {
     musicOrderSeen(_muTracks.map(x => x.name));
   } catch (err) {
     _muTracks = [];
-    messageDialog({ title: 'Music folder unreadable', message: (err && err.message) || String(err) });
+    uiFailed('The music folder could not be read', err);
   }
   _muRenderList();
   _muScanDurations();
@@ -100,7 +86,7 @@ async function _muPickFiles() {
     const paths = await window.electronAPI.pickMusicFiles();
     if (paths && paths.length) await _muAddFiles(paths);
   } catch (err) {
-    messageDialog({ title: 'Music files could not be added', message: (err && err.message) || String(err) });
+    uiFailed('Music files could not be added', err);
   }
 }
 
@@ -109,16 +95,11 @@ async function _muAddFiles(paths) {
   try {
     res = await window.electronAPI.copyMusicFiles(paths);
   } catch (err) {
-    messageDialog({ title: 'Music files could not be added', message: (err && err.message) || String(err) });
+    uiFailed('Music files could not be added', err);
     return null;
   }
   await _muRefreshTracks();
-  if (res && res.failed && res.failed.length) {
-    messageDialog({
-      title: 'Music files could not be added',
-      message: res.failed.map(f => f.name + ': ' + f.message).join('\n'),
-    });
-  }
+  if (res && res.failed && res.failed.length) uiFailed('Music files could not be added', res.failed.map(f => f.name + ': ' + f.message).join('\n'));
   return res;
 }
 
@@ -126,7 +107,7 @@ async function _muAddFiles(paths) {
 const _muDeckOf = track => (_muDecks && _muDecks.find(d => d.el.getAttribute('src') === track.url)) || null;
 
 // Durations come off the files rather than a store, because a store means a database.
-// ⚠ A track a deck holds is never opened by the probe (see _muRenderRow): its length is the deck's, or waits for the
+// ⚠ A track a deck holds is never opened by the probe (see _muRow): its length is the deck's, or waits for the
 // next scan.
 function _muScanDurations() {
   const pending = _muTracks.filter(t => _muDurations[t.name] === undefined);
@@ -160,8 +141,8 @@ function _muScanDurations() {
 function _muRenderPill() {
   const bubble = _muEl('music-bubble');
   if (bubble) {
-    bubble.classList.toggle('mu-resting', !_muPlaying);
-    bubble.classList.toggle('mu-paused', !!_muPaused);
+    bubble.classList.toggle('rest', !_muPlaying);
+    bubble.classList.toggle('paused', !!_muPaused);
   }
   const name = _muEl('mu-pill-name');
   if (name) name.textContent = _muPlaying ? musicLabel(_muPlaying) : t('Nothing playing');
@@ -177,52 +158,20 @@ function _muRenderPill() {
   if (icoPlay) icoPlay.style.display = showPlay ? '' : 'none';
 }
 
-function _muRenderList() {
-  const list = _muEl('mu-list');
-  if (!list || libHold(list)) return;
-  const filter = _muEl('mu-filter');
-  const shown = filterTracks(
-    _muTracks.map(x => ({ name: x.name, group: musicGroupOf(x.name), display: musicLabel(x.name), url: x.url, size: x.size })),
-    filter ? filter.value : ''
-  );
+const _muRenderList = () => _mgLp.draw();
 
-  list.innerHTML = '';
-  if (!_muTracks.length) {
-    list.appendChild(libEmptyState(t('No music yet'), t('Add files, or add from YouTube.'), () => _muEl('btn-mu-add').click()));
-    return;
-  }
-  musicRenderSections(list, shown, !!(filter && filter.value.trim()));
-}
-
-function _muRenderRow(list, track) {
-  const row = document.createElement('div');
-  row.className = 'ui-row edge mu-row' + (track.name === _muPlaying ? ' play mu-row-on' : '') + (track.name === _muSearchPick ? ' on' : '');
-  row.dataset.track = track.name;
-  row.dataset.libKey = track.name;
-  if (track.name === _muPlaying) {
-    const bars = document.createElement('span');
-    bars.className = 'pl-bars sm';
-    bars.innerHTML = '<i></i><i></i><i></i>';
-    row.appendChild(bars);
-  } else row.insertAdjacentHTML('beforeend', '<span class="ic">' + uiIcon('music', 12) + '</span>');
-
-  const label = document.createElement('span');
-  label.className = 'nm mu-row-name lib-name';
-  label.textContent = track.display;
-  label.title = track.display;
-  row.appendChild(label);
-
-  const meta = document.createElement('span');
-  meta.className = 'mt mu-row-meta';
-  const secs = _muDurations[track.name];
-  meta.textContent = secs ? formatDuration(secs) : formatBytes(track.size);
-  row.append(meta, libMoreBtn());
+function _muRow(file) {
+  const track = _muTracks.find(x => x.name === file), name = musicLabel(file), playing = file === _muPlaying, secs = _muDurations[file];
+  const row = uiRow({ edge: true, play: playing, on: file === _muSearchPick, cls: 'mu-row' + (playing ? ' mu-row-on' : ''),
+    icon: playing ? uiLevelHtml() : 'music', label: name, nmTitle: name, nmCls: 'mu-row-name lib-name',
+    meta: secs ? formatDuration(secs) : formatBytes(track.size), metaCls: 'mu-row-meta', attrs: { 'data-track': file, 'data-lib-key': file } });
+  row.append(libMoreBtn());
 
   // ⚠ The row IS the play control, and a click on the row already playing does NOTHING.
   // Opening a second element on one file starves Chromium's media pipeline - the same
   // landmine that makes the Player buffer its own copy of a video map.
-  row.addEventListener('click', () => { if (track.name !== _muPlaying) _muPlay(track); });
-  list.appendChild(row);
+  row.addEventListener('click', () => { if (file !== _muPlaying) _muPlay(track); });
+  return row;
 }
 
 // ─── Playback ────────────────────────────────────────────────────────────────
@@ -283,11 +232,7 @@ function _muPlay(track) {
     if ((err && err.name === 'AbortError') || incoming.el.src !== src) return;
     incoming.el.onerror = null;
     incoming.target = 0;
-    messageDialog({
-      title: 'That track will not play',
-      message: musicLabel(track.name) + '\n\n' + t('The file may be incomplete, or in a format this ' +
-               'app cannot decode. Delete it and download it again.'),
-    });
+    uiFailed('The track could not be played', musicLabel(track.name), 'The file may be incomplete, or in a format this app cannot decode. Delete it and download it again.');
     _muPlaying = null;
     _muPaused = false;
     _muRenderPill();
@@ -334,16 +279,15 @@ function _muSetVolume(v) {
   if (_muDecks) for (const d of _muDecks) d.el.volume = fadeLevel(d.phase) * _muVolume;
 }
 
-// No question: the track goes to the Trash, and the toast's Undo brings it back where it was. `quiet`: no toast; it answers
-// what the one toast for several needs (libTrashAll).
+// No question: the track goes to the Trash, and what this answers brings it back where it was.
 // ⚠ THE DECK LETS GO OF THE FILE BEFORE IT MOVES, fade or no fade: Windows refuses to move a file a media element has open.
-async function _muDelete(track, quiet) {
-  if (track.name === _muPlaying) {
+async function _muDelete(name) {
+  if (name === _muPlaying) {
     _muPlaying = null;
     _muPaused = false;
     _muRenderPill();
   }
-  const deck = _muDeckOf(track);
+  const deck = _muDeckOf(_muTracks.find(x => x.name === name));
   if (deck) {
     clearInterval(deck.timer);
     Object.assign(deck, { timer: 0, phase: 0, target: 0 });
@@ -351,19 +295,15 @@ async function _muDelete(track, quiet) {
     deck.el.removeAttribute('src');
     deck.el.load();
   }
-  const group = musicGroupOf(track.name);
-  let id = null;
+  const group = musicGroupOf(name);
   try {
-    id = await sceneTrash.trashTrack(track.name);
-  } catch (err) {
-    messageDialog({ title: 'Could not delete that track', message: (err && err.message) || String(err) });
+    const id = await sceneTrash.trashTrack(name);
+    // The track keeps its place, group and name, so an Undo or a Restore puts it back there.
+    return id && (async () => { const back = await sceneTrash.bringTrack(id); if (back && group && back !== name) setMusicGroup([back], group); });
+  } finally {
+    delete _muDurations[name];
+    _muRefreshTracks();
   }
-  delete _muDurations[track.name];
-  _muRefreshTracks();
-  // The track keeps its place, group and name, so an Undo or a Restore puts it back there.
-  const onBack = back => { if (group && back !== track.name) setMusicGroup([back], group); };
-  if (quiet) return id && { id, kind: 'music', label: musicLabel(track.name), onBack };
-  if (id) await showTrackUndo(id, 'music', musicLabel(track.name), onBack);
 }
 
 // A track a deck still holds, playing, paused or fading out: sync neither removes nor replaces it.

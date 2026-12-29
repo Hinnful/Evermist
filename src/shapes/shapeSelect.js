@@ -361,6 +361,14 @@ function selectMouseUp() {
   return true;
 }
 
+// Esc: the drag lands as at a release, and the step it made is taken straight back.
+function selectDragWrote() { return cornerRoundDragging() ? cornerRoundWrote() : selectDragging() && _dragUndoPushed; }
+function selectDragCancel() {
+  const wrote = selectDragWrote();
+  selectMouseUp();
+  if (wrote) undoDropStep();
+}
+
 // A double-click is the way IN to edit mode, and once inside it is the way a wall gains a vertex.
 function selectDblClick(raw) {
   if (cornerRoundDblClick(findActiveShape(), raw)) return;

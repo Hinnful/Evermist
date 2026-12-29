@@ -131,6 +131,8 @@ function lightShapeFor(light, rooms) {
 
 function _allRooms(rooms) { return rooms.map(_geom); }
 
+// Which of these rings survive once any ring lying wholly inside another is dropped. Of two rings
+// covering each other, the first stays.
 function _coveredFlags(rings) {
   const covers = (outer, inner) =>
     _clipArea(lightClip.difference(_geom(inner), _geom(outer))) <= _area(inner) * LIGHT_COVER_SLIVER;
@@ -144,13 +146,6 @@ function _coveredFlags(rings) {
     }
   }
   return keep;
-}
-
-// Which of these rings survive once any ring lying wholly inside another is dropped. Of two rings
-// covering each other, the first stays.
-function dropCoveredLights(rings) {
-  const keep = _coveredFlags(rings);
-  return rings.filter((_, i) => keep[i]);
 }
 
 function _sharesEnough(a, b) {
@@ -193,7 +188,7 @@ function seedLightShapes(lights, rooms) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    planLights, lightShapeFor, lightRoomIndex, seedLightShapes, lightCircle, dropCoveredLights,
+    planLights, lightShapeFor, lightRoomIndex, seedLightShapes, lightCircle, _coveredFlags,
     LIGHT_CIRCLE_STEPS, LIGHT_DEFAULT_RANGE, LIGHT_BLOB_SHARE, LIGHT_ROOM_FILL, LIGHT_COVER_SLIVER,
   };
 }

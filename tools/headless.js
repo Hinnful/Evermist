@@ -10,6 +10,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { noDesktop, walled } = require('./rig/host');
 
 // From Node: starts Electron on `script` with `arg` and ends this process with its verdict.
 function relaunch(script, arg) {
@@ -19,11 +20,15 @@ function relaunch(script, arg) {
     console.error(name + ': could not run: Electron is not installed (' + e.message.split('\n')[0] + ')');
     process.exit(3);
   }
-  const env = Object.assign({}, process.env);
+  const desktop = fs.mkdtempSync(path.join(os.tmpdir(), 'evermist-desktop-'));
+  const env = Object.assign({}, process.env, noDesktop(desktop));
   // No display to reach: Chromium cannot open a connection to the desktop it was never told about.
   for (const k of ['ELECTRON_RUN_AS_NODE', 'WAYLAND_DISPLAY', 'DISPLAY']) delete env[k];
-  const run = require('child_process').spawnSync(electron, ['--ozone-platform=headless', script, arg],
-    { env, stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8', timeout: 900000 });
+  // ⚠ ROOM FOR EVERY LINE OF stderr: Chromium logs each try at the dead session bus, and past the default 1 MB, some four
+  // minutes in, spawnSync ended a check that had found nothing wrong.
+  const run = require('child_process').spawnSync(electron, ['-r', path.join(__dirname, 'rig', 'noDialogs.js'), '--ozone-platform=headless', script, arg],
+    { env: walled(env), stdio: ['ignore', 'inherit', 'pipe'], encoding: 'utf8', timeout: 1500000, maxBuffer: 256 * 1024 * 1024 });
+  fs.rmSync(desktop, { recursive: true, force: true });
   // 0 and 1 are verdicts, and 3 has said why already.
   if (run.status === 0 || run.status === 1 || run.status === 3) process.exit(run.status);
   const why = run.error ? run.error.message : run.signal ? 'killed by ' + run.signal : 'exit ' + run.status;

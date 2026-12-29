@@ -11,7 +11,7 @@ if (typeof module !== 'undefined' && module.exports) {
 // Sizes follow the grid: one step is one square, 5 ft, from each shape's smallest up to the largest that fits
 // the map. `s` is a square's side, a circle's radius, a cone's, line's or wall's length and a ring's width
 // across; `w` is the line's width (one square), the wall's and the ring's thickness (1 ft). Shape and
-// size only, never a spell (PRODUCT.md). EFFECT_PRESETS holds the usual sizes the size list offers, not a limit.
+// size only, never a spell. EFFECT_PRESETS holds the usual sizes the size list offers, not a limit.
 const GRID_FT = 5;
 const PRESET_RANGE = { rect: [5, 30], circle: [5, 60], cone: [5, 90], line: [5, 120], wall: [5, 60], ring: [10, 60] };
 const PRESET_MIN = { rect: 5, circle: 5, cone: 5, line: 5, wall: 5, ring: 5 };

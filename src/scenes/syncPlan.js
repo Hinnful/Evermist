@@ -162,11 +162,6 @@ function syGoneWins(entry, editedAt, now) {
   return at >= editedAt;
 }
 
-function syGoneNote(gone, id, now) {
-  const prev = gone[id];
-  return { ...gone, [id]: { ...(prev || {}), at: Math.max(now, prev ? prev.at || 0 : 0) } };
-}
-
 // A restored map counts as an edit at `now`. A purged one cannot be restored.
 function syRestore(gone, id, now) {
   const e = gone[id];
@@ -385,7 +380,7 @@ function syFinalScene(last, cur, built, rebuild) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     SY_FORMAT, SY_TRASH_MS, SY_SCENE_BLOBS, syRecordBody, syBlobName, syBlobNameOk, syKeyOk, syToUpload, syNewRemote,
-    syBlobsToUpload, syBlobsUnreferenced, syHeld, sySceneMerge, syFirstTick, sySceneEditedAt, syGonePurged, syGoneWins, syGoneNote, syRestore, syGoneRevived, syGoneFirstKept, syGoneMerge,
+    syBlobsToUpload, syBlobsUnreferenced, syHeld, sySceneMerge, syFirstTick, sySceneEditedAt, syGonePurged, syGoneWins, syRestore, syGoneRevived, syGoneFirstKept, syGoneMerge,
     syTrashIds, syTrashDue, syPurge, syMissingScenes, syGoneClean, syGoneText, syGoneParse, syRestored, syRestoreFrom, syPurgedHeld, syNewestRecord,
     syPurgeFiles, syPicFilesGone, syCampaignText, syBackdropMetaText, syStatusLine, syDriveCounts, syKeptName, syKeptDue,
     syKeptParse, syKeptList, syDriveSpace, syIndexAt, syFinalScene,

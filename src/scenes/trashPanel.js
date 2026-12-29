@@ -20,22 +20,13 @@ function trashPanelDrive(on) {
 const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'Pictures', fight: 'Fights', monster: 'Monsters and NPCs',
   spell: 'Spells', entry: 'Notes', campaign: 'Campaign' };
 
-function _tpHead(id) {
-  const el = document.createElement('div');
-  el.className = 'ui-stitle row dk-trash-sec';
-  el.textContent = t(_TP_SECTIONS[id]);
-  return el;
-}
+const _tpHead = id => uiSection({ tag: 'div', kind: 'row', label: t(_TP_SECTIONS[id]) });
 
 function _tpRow(item) {
-  const row = uiRow({ two: true, cls: 'dk-trash-row', html: '<span class="dk-int-tx"><span class="nm"></span><span class="mt"></span></span>' +
-    uiButtonHtml({ layer: true, label: '' }) });
-  row.querySelector('.nm').textContent = item.name || t('Unnamed map');
-  row.querySelector('.mt').textContent = t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left');
-  const back = row.querySelector('button');
-  back.firstChild.textContent = t('Restore');
-  back.dataset.restore = item.id;
-  back.addEventListener('click', () => _tpRun(() => _tpRestore(item)));
+  const name = item.name || t('Unnamed map');
+  const row = uiRow({ two: true, still: true, lines: true, cls: 'dk-trash-row', label: name, sub: _uiEsc(t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left')),
+    end: uiButtonHtml({ layer: true, label: t('Restore'), attrs: { 'data-restore': item.id } }) });
+  row.querySelector('button').addEventListener('click', () => _tpRun(() => _tpRestore(item), err => uiTrashRefused([name], err, true)));
   return row;
 }
 
@@ -45,26 +36,12 @@ function _tpRow(item) {
 async function _tpRestore(item) {
   if (!item.local) { await syncEngine.restore(item.id); return; }
   const synced = syncIndex.isOn(), kind = trashKindOf(item.id);
-  // A spell comes back from the Spell Book's own trash, never the map restore below.
-  if (kind === 'spell') {
-    await spellStore.restore(item.id.slice(6));
-    if (synced) syncEngine.now().catch(() => {});
-    return;
-  }
-  // Each comes back as an edit made now, which the next tick carries to every computer.
-  if (kind === 'picture' || kind === 'builtin' || TRASH_ITEM_KINDS.includes(kind)) {
-    await (kind === 'picture' ? sceneTrash.restorePicture(item.id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(item.id) : sceneTrash.restoreItem(item.id));
-    if (synced) syncEngine.now().catch(() => {});
-    return;
-  }
-  if (kind === 'track') {
-    const back = () => sceneTrash.restoreTrack(item.id);
-    const folder = item.kind === 'sounds' ? syncSounds : syncMusic;
-    if (synced) { await folder.restoreHere(item.hash, back); syncEngine.now().catch(() => {}); } else await back();
-    return;
-  }
-  if (synced) await syncEngine.markRestored(item.id);
-  await sceneTrash.restore(item.id);
+  if (synced && kind === 'map') await syncEngine.markRestored(item.id);
+  // A spell comes back from the Spell Book's own trash, never the map restore. Each comes back as an edit made now, which
+  // the next tick carries to every computer.
+  await (kind === 'spell' ? spellStore.restore(item.id.slice(6)) : kind === 'track' ? sceneTrash.bringTrack(item.id)
+    : kind === 'picture' ? sceneTrash.restorePicture(item.id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(item.id)
+    : kind === 'map' ? sceneTrash.restore(item.id) : sceneTrash.restoreItem(item.id));
   if (synced) syncEngine.now().catch(() => {});
 }
 
@@ -96,10 +73,10 @@ async function trashPanelRefresh() {
 }
 
 // One button's call at a time; the list catches up after it.
-async function _tpRun(fn) {
+async function _tpRun(fn, refused) {
   if (_tpBusy) return;
   _tpBusy = true;
-  try { await fn(); } catch (err) { console.error('[trash]', err); }
+  try { await fn(); } catch (err) { refused(err); }
   _tpBusy = false;
   trashPanelRefresh();
 }
@@ -112,7 +89,7 @@ function _tpEmpty() {
       ? 'Everything in the Trash is deleted for good, on every computer. This cannot be undone.'
       : 'Everything in the Trash is deleted for good. This cannot be undone.',
     confirmLabel: 'Empty now', danger: true,
-    onConfirm: () => _tpRun(async () => { await sceneTrash.emptyAll(); if (_tpDrive) await syncEngine.emptyNow(); }),
+    onConfirm: () => _tpRun(async () => { await sceneTrash.emptyAll(); if (_tpDrive) await syncEngine.emptyNow(); }, err => uiFailed('The Trash could not be emptied', err)),
   });
 }
 

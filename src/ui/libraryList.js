@@ -15,14 +15,15 @@ let _llDrag = null;
 let _llSwallow = -1e9;   // when the drop's mouseup came: its own click is never a play or a show
 let _llActive = null;    // the library pane in use: the last press landed inside it
 
-// `o`: grid (tiles side by side), filtering(), scroller, redraw(), groups() [{ key, name }], and the pane's calls back:
+// `o`, a library pane's own part of it from its libraryPane: grid (tiles side by side), filtering(), scroller, redraw(), groups() [{ key, name }], and the pane's calls back:
 // rename(key), del(keys), moveTo(keys, group), move(keys, group, before), hold(keys, target), newGroup(keys), groupRename(gk),
 // ungroup(gk), fold(gk), and pane, its libraryPane, which turns on picking and Ctrl+Z; a player adds playing(key) and
 // stop(key), which put Stop first in a playing item's menu; duplicate(key) puts Duplicate under Rename. A tree of rows
 // (the Notes window) passes its own rules instead of sections: menu(key) the ⋯ rows, canDrag(key), aim(drag, over,
-// zone) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
-// drop(drag, { key, zone }) with zone 'before', 'after', 'in' or 'hold'.
+// zone, keys) answering 'line', 'in', 'hold' or null for the zone 'before', 'middle' or 'after' of a row, and
+// drop(drags, { key, zone }) with zone 'before', 'after', 'in' or 'hold'; canPick(key) lets several rows be picked, del(keys) is Delete's, and undo() Ctrl+Z's while canUndo().
 function libraryList(root, o) {
+  if (o.pane) o = Object.assign({}, o.pane, o);
   const list = { root, o, picked: new Set(), anchor: null };
   _llLists.push(list);
   root.addEventListener('mouseover', e => {
@@ -48,13 +49,14 @@ function libraryList(root, o) {
     if (head && !e.target.closest('input')) o.fold(_llGroupOf(head));
   }, true);
   root.addEventListener('mousedown', e => _llDown(list, e));
-  if (o.pane) {
+  if (_llPicks(list)) {
     // A pick, as the Bestiary's: Ctrl toggles, Shift adds the run from the last pick, neither plays, adds or shows. A
     // plain click drops the picks and does what it always did.
     root.addEventListener('click', e => {
       const item = e.target.closest('[data-lib-key]');
       if (!item || !root.contains(item) || e.target.closest('input, .lib-more')) return;
       const key = item.dataset.libKey;
+      if (o.canPick && !o.canPick(key)) return;
       if (!(e.ctrlKey || e.metaKey || e.shiftKey)) { if (list.picked.size) libPickClear(list); list.anchor = key; return; }
       e.stopPropagation();
       e.preventDefault();
@@ -86,7 +88,7 @@ function libraryList(root, o) {
 // ⚠ A LIST IS NEVER REDRAWN UNDER A DRAG OR AN OPEN NAME FIELD: a redraw (a track's length read, a sound ending)
 // would take the dragged row or the field away. The pane asks here first; the redraw it skipped runs when they end.
 function libHold(root) {
-  const d = _llDrag, busy = !!(d && d.on && d.list.root === root) || motionGliding(root) || !!root.querySelector('.lib-edit, .ga-name-edit');
+  const d = _llDrag, busy = !!(d && d.on && d.list.root === root) || motionGliding(root) || !!root.querySelector('.ui-field.name');
   root._libStale = busy;
   return busy;
 }
@@ -99,9 +101,12 @@ function _llFresh(root) {
 // ─── Picking several ─────────────────────────────────────────────────────────
 
 const _llRows = list => [...list.root.querySelectorAll('[data-lib-key]')];
-const _llShownKeys = list => _llRows(list).filter(el => el.checkVisibility()).map(el => el.dataset.libKey);
+const _llPicks = list => !!(list.o.pane || list.o.canPick);
+const _llShownKeys = list => _llRows(list).filter(el => el.checkVisibility()).map(el => el.dataset.libKey).filter(k => !list.o.canPick || list.o.canPick(k));
 
+// While something is picked, the open row steps back to grey, so what Delete takes is plain.
 function _llPaint(list) {
+  list.root.classList.toggle('lib-picking', list.picked.size > 0);
   for (const el of _llRows(list)) el.classList.toggle('lib-pick', list.picked.has(el.dataset.libKey));
 }
 
@@ -109,6 +114,9 @@ function libPickClear(list) {
   list.picked.clear();
   _llPaint(list);
 }
+
+// A window or a pane that shuts drops the picks of the lists in it, as the Bestiary does.
+function libPicksDrop(box) { for (const l of _llLists) if (box.contains(l.root)) libPickClear(l); }
 
 // What an action on `key` acts on: every pick in the order shown when it is one of them, else that item alone.
 function _llTargets(list, key) {
@@ -122,55 +130,36 @@ function _llInUse() {
   return l && l.root.isConnected && l.root.checkVisibility() ? l : null;
 }
 
-// Ctrl+Z, Ctrl+A and Esc while a library pane is in use, ahead of the map's keys (input.js). A text field keeps its own.
+// The pane a key is for.
+const _llHasKeys = e => (uiTyping(e.target) || (_llDrag && _llDrag.on) ? null : _llInUse());
+
+// Delete of the picks, Ctrl+Z and Ctrl+A while a list is in use, ahead of the map's keys (input.js). A text field keeps its own.
 function _llPaneKey(e) {
-  const l = _llInUse(), tg = e.target;
-  if (!l || (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) || (_llDrag && _llDrag.on)) return false;
+  const l = _llHasKeys(e);
+  if (!l) return false;
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.code === 'KeyZ' && !e.shiftKey) l.o.pane.undo();
+  if ((e.code === 'Delete' || e.code === 'Backspace') && l.picked.size) _llDelete(l, _llRows(l).map(el => el.dataset.libKey).filter(k => l.picked.has(k)));
+  else if (mod && e.code === 'KeyZ' && !e.shiftKey && (l.o.pane || l.o.canUndo())) (l.o.pane || l.o).undo();
   else if (mod && e.code === 'KeyA') { _llShownKeys(l).forEach(k => l.picked.add(k)); _llPaint(l); }
-  else if (e.key === 'Escape' && l.picked.size) libPickClear(l);
   else return false;
   e.preventDefault();
   e.stopImmediatePropagation();
   return true;
 }
 
+function _llDelete(list, keys) {
+  libPickClear(list);
+  list.o.del(keys);
+}
+
 const _llGroupOf = el => { const s = el.closest('[data-lib-group]'); return s && s.dataset.libGroup ? s.dataset.libGroup : null; };
 
 // ─── Renaming in place ───────────────────────────────────────────────────────
 
-// The name turns into a field: Enter or a click elsewhere keeps the text, Esc puts the old one back. `done(text)`
-// hears the kept text, trimmed, or null when it stays as it was. `o.max`: the longest name; `o.cls`: the field's own
-// class in place of `.lib-edit`. Answers the field.
-function libEditName(el, value, done, o = {}) {
-  const input = document.createElement('input');
-  input.className = o.cls || 'lib-edit';
-  if (o.max) input.maxLength = o.max;
-  input.spellcheck = false;
-  input.value = value;
-  el.replaceWith(input);
-  input.focus();
-  input.select();
-  let over = false;
-  const finish = keep => {
-    if (over) return;
-    over = true;
-    const text = input.value.replace(/\s+/g, ' ').trim();
-    const list = _llLists.find(x => x.root.contains(input));
-    if (input.isConnected) input.replaceWith(el);
-    done(keep && text && text !== value ? text : null);
-    if (list) _llFresh(list.root);
-  };
-  input.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
-  });
-  input.addEventListener('blur', () => finish(true));
-  input.addEventListener('mousedown', e => e.stopPropagation());
-  input.addEventListener('click', e => e.stopPropagation());
-  return input;
+// A row's name typed where it stands (uiNameEdit, field.js), and the list drawn again if a redraw waited for it.
+function libEditName(el, value, done, o) {
+  const list = _llLists.find(x => x.root.contains(el));
+  return uiNameEdit(el, value, text => { done(text); if (list) _llFresh(list.root); }, o);
 }
 
 function _llRename(list, el) {
@@ -199,7 +188,7 @@ function _llItemRows(list, item) {
   const stop = o.playing && o.playing(key) ? [{ label: 'Stop', run: () => o.stop(key) }, { sep: true }] : [];
   const dup = o.duplicate ? [{ label: 'Duplicate', run: () => { _llMark(list); o.duplicate(key); } }] : [];
   return stop.concat({ label: 'Rename', key: 'Ctrl+R', run: () => o.rename(key) }, dup, { label: 'Move to group', sub: move },
-    { sep: true }, { label: 'Delete', icon: 'trash', danger: true, run: () => { libPickClear(list); o.del(keys); } });
+    { sep: true }, { label: 'Delete', key: 'Del', danger: true, run: () => _llDelete(list, keys) });
 }
 
 function _llGroupRows(list, gk) {
@@ -217,7 +206,8 @@ function _llDown(list, e) {
   if (e.button !== 0 || !item || e.target.closest('input, .lib-more, button.lib-more') || list.o.filtering()) return;
   if (list.o.canDrag && !list.o.canDrag(item.dataset.libKey)) return;
   const key = item.dataset.libKey;
-  _llDrag = { list, item, key, keys: list.o.pane ? _llTargets(list, key) : [key], x: e.clientX, y: e.clientY, on: false, ghost: null, line: null, at: null, hold: null, timer: 0, raf: 0 };
+  _llDrag = { list, item, key, keys: _llTargets(list, key), x: e.clientX, y: e.clientY, on: false, ghost: null, line: null, at: null, hold: null, timer: 0, raf: 0 };
+  uiPull(e, _llMove, _llUp, () => _llStart(_llDrag));
 }
 
 function _llStart(d) {
@@ -225,8 +215,7 @@ function _llStart(d) {
   uiMenuClose();
   window.getSelection().removeAllRanges();
   const r = d.item.getBoundingClientRect();
-  d.ghost = d.item.cloneNode(true);
-  d.ghost.classList.add('lib-ghost');
+  d.ghost = uiGhost(d.item.cloneNode(true));
   d.ghost.setAttribute('data-no-i18n', '');
   // The dock is zoomed and the body is not, so the ghost wears the same zoom and its numbers are divided by it.
   d.z = r.width / (d.item.offsetWidth || r.width) || 1;
@@ -242,9 +231,7 @@ function _llStart(d) {
   // at the top it pushed every row down and the hold the DM aimed landed on a heading.
   d.list.root.querySelectorAll(':scope > .lib-sec.lib-empty').forEach(s => d.list.root.appendChild(s));
   d.list.root.classList.add('lib-dragging');
-  d.line = document.createElement('div');
-  d.line.className = 'lib-line' + (d.list.o.grid ? ' up' : '');
-  d.line.hidden = true;
+  d.line = _uiNode(uiInsertHtml({ up: d.list.o.grid }));
   d.list.root.appendChild(d.line);
   d.raf = requestAnimationFrame(() => _llScroll(d));
 }
@@ -259,13 +246,8 @@ function _llScroll(d) {
   d.raf = requestAnimationFrame(() => _llScroll(d));
 }
 
-function _llMove(e) {
+function _llMove(dx, dy, e) {
   const d = _llDrag;
-  if (!d) return;
-  if (!d.on) {
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) return;
-    _llStart(d);
-  }
   d.cx = e.clientX;
   d.cy = e.clientY;
   d.ghost.style.left = (e.clientX - d.dx) / d.z + 'px';
@@ -303,7 +285,7 @@ function _llAim(d) {
   // A hold already aimed survives a hand's drift past the middle third; a reset there kept a group from forming.
   const held = d.hold === item && f > 0.15 && f < 0.85;
   const zone = held || (f > 0.3 && f < 0.7) ? 'middle' : f >= 0.7 ? 'after' : 'before';
-  const how = d.list.o.aim ? d.list.o.aim(d.key, item.dataset.libKey, zone) : zone === 'middle' ? 'hold' : 'line';
+  const how = d.list.o.aim ? d.list.o.aim(d.key, item.dataset.libKey, zone, d.keys) : zone === 'middle' ? 'hold' : 'line';
   if (!how) { _llClearHold(d); d.line.hidden = true; d.at = null; return; }
   if (how === 'in') {
     _llClearHold(d);
@@ -336,10 +318,11 @@ function _llAim(d) {
   }
 }
 
-function _llUp(e) {
+function _llUp(e, moved, cancelled) {
   const d = _llDrag;
   _llDrag = null;
-  if (!d || !d.on) return;
+  if (!moved) return;
+  if (cancelled) d.at = null;
   cancelAnimationFrame(d.raf);
   _llClearHold(d);
   d.ghost.remove();
@@ -364,7 +347,7 @@ function _llDrop(d, at) {
   const o = d.list.o;
   if (o.drop) {
     const el = at.into || at.hold || at.item;
-    o.drop(d.key, { key: el.dataset.libKey, zone: at.into ? 'in' : at.hold ? 'hold' : at.after ? 'after' : 'before' });
+    o.drop(d.keys, { key: el.dataset.libKey, zone: at.into ? 'in' : at.hold ? 'hold' : at.after ? 'after' : 'before' });
     return;
   }
   if (at.hold) { o.hold(d.keys, at.hold.dataset.libKey); return; }
@@ -380,23 +363,22 @@ function _llDrop(d, at) {
 function _llKey(e) {
   if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyR' || !_llHover || !_llHover.el.isConnected) return;
   const tg = e.target;
-  if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+  if (uiTyping(tg)) return;
   e.preventDefault();
   e.stopPropagation();
   _llRename(_llHover.list, _llHover.el);
 }
 
-window.addEventListener('mousemove', _llMove);
-window.addEventListener('mouseup', _llUp);
 // Only the real click that same mouseup makes, a moment later; a click the page itself sends is never one.
 window.addEventListener('click', e => { if (e.isTrusted && e.timeStamp - _llSwallow < 50) { _llSwallow = -1e9; e.stopPropagation(); e.preventDefault(); } }, true);
 // A new press is a new click, so a drop whose own click never came cannot eat it.
 window.addEventListener('mousedown', e => {
   _llSwallow = -1e9;
   // A press in a menu, a dialog or a toast answers the pane, so it stays in use.
-  if (!e.target.closest('.ui-menu-pop, #cd-anchor, #sm-toasts')) _llActive = _llLists.find(l => l.o.pane && (l.root.closest('[id^="dock-pane-"]') || l.root).contains(e.target)) || null;
+  if (!e.target.closest('.ui-menu-pop, #cd-anchor, #sm-toasts')) _llActive = _llLists.find(l => _llPicks(l) && (l.root.closest('[id^="dock-pane-"]') || l.root).contains(e.target)) || null;
 }, true);
 document.addEventListener('keydown', e => { if (!_llPaneKey(e)) _llKey(e); }, true);
+uiEscSteps({ picks: () => { const l = _llInUse(); if (!l.picked.size) return false; libPickClear(l); return true; } }, { early: true, when: e => !!_llHasKeys(e) });
 
 // ─── The parts each pane draws ───────────────────────────────────────────────
 
@@ -404,14 +386,9 @@ function libMoreBtn() {
   return uiButton({ kind: 'icon', dense: true, icon: 'more', title: t('More'), cls: 'lib-more peek' });
 }
 
-// The one empty state of every library: a title, one line, the Add plate (music.css .ui-empty).
+// The one empty state of every library: a title, one line, the Add plate.
 function libEmptyState(title, line, onAdd) {
-  const el = document.createElement('div');
-  el.className = 'ui-empty';
-  el.innerHTML = '<b></b><span class="ui-note"></span>' + uiButtonHtml({ icon: uiIcon('plus', 14), html: '', cls: 'dk-addb' });
-  el.querySelector('b').textContent = title;
-  el.querySelector('span').textContent = line;
-  el.querySelector('button > span').textContent = t('Add');
+  const el = uiEmpty({ title, label: line, action: { icon: 'plus', label: t('Add'), cls: 'dk-addb' } });
   el.querySelector('button').addEventListener('click', onAdd);
   return el;
 }
@@ -431,10 +408,7 @@ function libSection(gk, name, shut) {
   const sec = document.createElement('div');
   sec.className = 'lib-sec' + (shut ? ' shut' : '');
   sec.dataset.libGroup = gk || '';
-  const h = document.createElement('div');
-  h.className = 'ui-row edge head lib-gh';
-  h.innerHTML = '<span class="car sm-chev"></span><span class="nm lib-name"></span><span class="sp"></span>';
-  h.querySelector('.lib-name').textContent = name;
+  const h = uiRow({ edge: true, head: true, cls: 'lib-gh', fold: !shut, label: name, nmCls: 'lib-name' });
   if (gk) h.appendChild(libMoreBtn());
   const body = document.createElement('div');
   body.className = 'lib-body';

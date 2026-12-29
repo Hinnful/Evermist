@@ -28,36 +28,6 @@ function _npEl(id) { return document.getElementById(id); }
 
 // A save that failed leaves the text here, so the field and the next read still hold it and the next save writes it.
 let _npPending = { campaign: null, places: null, roads: null };
-const _npSaveReported = new Set();
-
-const _NP_SAVE_WORDS = {
-  campaignNotes: () => [t('The campaign notes are not being saved'), t('Evermist could not write the campaign notes to disk, so they will be gone after a restart.')],
-  placeNotes: () => [t('The place notes are not being saved'), t('Evermist could not write the place notes to disk, so they will be gone after a restart.')],
-  roadNotes: () => [t('The road notes are not being saved'), t('Evermist could not write the road notes to disk, so they will be gone after a restart.')],
-  places: () => [t('The places are not being saved'), t('Evermist could not write the places to disk, so your last change will be gone after a restart.')],
-  roads: () => [t('The roads are not being saved'), t('Evermist could not write the roads to disk, so your last change will be gone after a restart.')],
-  party: () => [t('The party marker is not being saved'), t('Evermist could not write the party marker to disk, so it will be back where it was after a restart.')],
-  entries: () => [t('The factions and lore are not being saved'), t('Evermist could not write the factions and lore to disk, so your last change will be gone after a restart.')],
-  groupUids: () => [t('The links to groups are not being saved'), t('Evermist could not write the links to groups to disk, so a note that names a group may lose it after a restart.')],
-  maps: () => [t('Your maps are not being saved'), t('Evermist could not write a map to disk, so changes to it since the last save will be gone after a restart. Freeing disk space usually clears it.')],
-  notesOrder: () => [t('The order in Notes is not being saved'), t('Evermist could not write the order of the Notes tree to disk, so your last change will be gone after a restart.')],
-  groups: () => [t('The order of the groups is not being saved'), t('Evermist could not write the order of the groups to disk, so it will be gone after a restart.')],
-  music: () => [t('Music is not being saved'), t('Evermist could not write the order, names and groups of your music to disk, so your last change will be gone after a restart.')],
-  sounds: () => [t('Sounds are not being saved'), t('Evermist could not write the order, names and groups of your sounds to disk, so your last change will be gone after a restart.')],
-  fights: () => [t('The fights\' order is not being saved'), t('Evermist could not write the order and groups of your fights to disk, so your last change will be gone after a restart.')],
-  pictures: () => [t('Pictures are not being saved'), t('Evermist could not write the order, names and groups of your pictures to disk, so your last change will be gone after a restart.')],
-  backdrop: () => [t('The background picture is not being saved'), t('Evermist could not write the background picture\'s place to disk, so your last change will be gone after a restart.')],
-};
-
-// Every writer of campaign data reports a failed save here, once per launch per kind. Always false, for `return`.
-function notesSaveFailed(kind, err) {
-  console.warn('Saving ' + kind + ' failed:', err);
-  if (!notesSaveReportDue(kind, _npSaveReported)) return false;
-  _npSaveReported.add(kind);
-  const w = _NP_SAVE_WORDS[kind]();
-  messageDialog({ title: w[0], message: w[1] + '\n\n' + ((err && err.message) || err) });
-  return false;
-}
 
 function notesCampaignGet() {
   if (_npPending.campaign != null) return _npPending.campaign;
@@ -66,7 +36,7 @@ function notesCampaignGet() {
 
 // `at` is an import's or an undo's: the time the text already carries. Every other write is an edit now.
 function notesCampaignSet(text, at) {
-  try { localStorage.setItem(NOTES_CAMPAIGN_KEY, text); } catch (err) { _npPending.campaign = text; return notesSaveFailed('campaignNotes', err); }
+  try { localStorage.setItem(NOTES_CAMPAIGN_KEY, text); } catch (err) { _npPending.campaign = text; return uiSaveFailed('campaignNotes', err); }
   _npPending.campaign = null;
   try { localStorage.setItem(NOTES_CAMPAIGN_AT_KEY, String(at === undefined ? Date.now() : at)); } catch (_) { /* the text is saved; only its time is not */ }
   syncNoteLocal(NOTES_CAMPAIGN_KEY); syncNoteLocal(NOTES_CAMPAIGN_AT_KEY);
@@ -86,7 +56,7 @@ function notesPlacesAll() {
 }
 
 function notesPlacesWrite(map) {
-  try { localStorage.setItem(NOTES_PLACES_KEY, JSON.stringify(map)); } catch (err) { _npPending.places = map; return notesSaveFailed('placeNotes', err); }
+  try { localStorage.setItem(NOTES_PLACES_KEY, JSON.stringify(map)); } catch (err) { _npPending.places = map; return uiSaveFailed('placeNotes', err); }
   _npPending.places = null;
   syncNoteLocal(NOTES_PLACES_KEY);
   if (typeof worldPlacesSave === 'function') worldPlacesSave();
@@ -114,7 +84,7 @@ function notesRoadsAll() {
 }
 
 function notesRoadsWrite(map) {
-  try { localStorage.setItem(NOTES_ROADS_KEY, JSON.stringify(map)); } catch (err) { _npPending.roads = map; return notesSaveFailed('roadNotes', err); }
+  try { localStorage.setItem(NOTES_ROADS_KEY, JSON.stringify(map)); } catch (err) { _npPending.roads = map; return uiSaveFailed('roadNotes', err); }
   _npPending.roads = null;
   syncNoteLocal(NOTES_ROADS_KEY);
   if (typeof worldRoadsSave === 'function') worldRoadsSave();
@@ -309,7 +279,6 @@ function _npForeignFill(m, refill) {
     _rpFieldPid = null;
     _rpTabKey = null;
     rpFill(nameEl, name); rpFill(descEl, m.room.desc || '');
-    _rpFitNotes();
     return;
   }
   if (refill || nameEl !== document.activeElement) rpFill(nameEl, name);
@@ -413,8 +382,8 @@ function notesPanelSettle() {
   _npRefill = true;
 }
 
-// The field the cursor is still in, committed before a save that would otherwise miss it: those
-// fields commit on blur, and closing the app or switching the scene fires none.
+// The note or name the cursor is still in, committed before a change that reads it. A name being typed in a list is left
+// alone, where uiFieldSettle (field.js) would end it.
 function notesPanelFlush() {
   const a = document.activeElement;
   if (!a) return;
@@ -453,12 +422,9 @@ function initNotesPanel() {
   const field = _npEl('np-field');
   if (!field) return;
   neInit(field);
-  _rpWireField(field, { commit: _npCommit, enterCommits: false });
-  _rpWireField(_npEl('nw-title'), { commit: _npTitleCommit, enterCommits: true, escapeReverts: true });
+  uiFieldWire(field, { commit: _npCommit });
+  uiFieldWire(_npEl('nw-title'), { commit: _npTitleCommit });
   nwInit();
   ntInit();
   naInit();
-  // ⚠ REGISTERED BEFORE index.html's own listeners, which save: the commit has to land first.
-  window.addEventListener('beforeunload', notesPanelFlush);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) notesPanelFlush(); });
 }

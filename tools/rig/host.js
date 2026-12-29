@@ -110,4 +110,40 @@ async function hiddenDisplay({ width, height, outputs, seconds }) {
   throw new Error('the hidden KWin screen never came up, so the run stopped before any window opened');
 }
 
-module.exports = { onLinuxDesktop, takeTurn, confine, hiddenDisplay };
+// ─── No way out to the DM's desktop ──────────────────────────────────────────
+// ⚠ A HIDDEN SCREEN IS NOT ENOUGH. A native file dialog is drawn by the desktop's own portal and a link by xdg-open, both
+// reached past the display, so a press on Sounds' Add once opened the DM's file manager. Every app a tool starts gets
+// this environment: a dead session bus, and stand-ins found ahead of the real openers that only write down what was
+// asked. `dir` holds them and the record; `asked()` reads it, one { what, arg } a request.
+const OPENERS = ['xdg-open', 'xdg-email', 'gio', 'gdbus', 'dbus-send', 'gnome-open', 'kde-open', 'nautilus', 'dolphin'];
+const asked = (dir) => { try { return fs.readFileSync(path.join(dir, 'asked.txt'), 'utf8').split('\n').filter(Boolean)
+  .map(l => { const [what, ...arg] = l.split('\t'); return { what, arg: arg.join('\t') }; }); } catch (_) { return []; } };
+function noDesktop(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const log = path.join(dir, 'asked.txt'), env = { EVERMIST_RIG_ASKED: log };
+  if (process.platform !== 'linux') return env;
+  for (const name of OPENERS) {
+    fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nprintf \'' + name + '\\t%s\\n\' "$*" >> "$EVERMIST_RIG_ASKED"\n');
+    fs.chmodSync(path.join(dir, name), 0o755);
+  }
+  return Object.assign(env, { PATH: dir + path.delimiter + process.env.PATH, BROWSER: path.join(dir, 'xdg-open'),
+    DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + path.join(dir, 'no-bus') });
+}
+
+// ⚠ THE LAST WORD BEFORE EVERY START: the environment as the app gets it, or an error and no app. It stands at the spawn,
+// after a scenario's own variables, since one PATH or one bus address laid over noDesktop's opens the way out again.
+function walled(env) {
+  const log = env.EVERMIST_RIG_ASKED, no = (why) => { throw new Error('the app was not started: it could reach the DM\'s desktop (' + why + '). Give it host.noDesktop\'s environment'); };
+  if (!log) no('nothing writes down what it asks for');
+  if (process.platform !== 'linux') return env;
+  const dir = path.dirname(log);
+  for (const name of OPENERS) {
+    const first = String(env.PATH || '').split(path.delimiter).find((d) => fs.existsSync(path.join(d, name)));
+    if (first !== dir) no(name + ' is the real one, from ' + first);
+  }
+  const bus = /^unix:path=([^,;]+)$/.exec(env.DBUS_SESSION_BUS_ADDRESS || '');
+  if (!bus || path.dirname(bus[1]) !== dir || fs.existsSync(bus[1])) no('its session bus is live');
+  return env;
+}
+
+module.exports = { noDesktop, walled, asked, onLinuxDesktop, takeTurn, confine, hiddenDisplay };

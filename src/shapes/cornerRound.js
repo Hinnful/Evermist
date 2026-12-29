@@ -102,7 +102,7 @@ function cornerRoundHover(poly, pos, e) {
 }
 
 function cornerRoundDown(poly, raw, e) {
-  if (cornerField) cornerFieldClose(true);
+  if (cornerField) cornerFieldClose();
   cornerAlt = !!(e && e.altKey);
   const h = poly ? _cornerHitAt(poly, raw) : null;
   if (!h) return false;
@@ -137,6 +137,7 @@ function cornerRoundUp() {
 }
 
 function cornerRoundDragging() { return !!cornerDrag; }
+function cornerRoundWrote() { return !!cornerDrag && cornerDrag.wrote; }
 
 // `flats` null writes every corner.
 function _cornerWrite(poly, flats, r) {
@@ -161,14 +162,11 @@ function cornerRoundDblClick(poly, raw) {
   const all = Array.from({ length: flatVertexCount(poly) }, (_, i) => i);
   const vals = new Set((flats || all).map(f => cornerRadiusAt(poly, f)));
   const el = document.getElementById('corner-field'), num = document.getElementById('corner-field-num');
-  cornerField = {
-    id: poly.id, flat: h.flat, flats, pushed: false,
-    before: { r: poly.cornerRadius, radii: poly.cornerRadii ? poly.cornerRadii.slice() : null },
-  };
+  cornerField = { id: poly.id, flat: h.flat, flats, pushed: false };
   num.value = vals.size === 1 ? [...vals][0] : '';
   num.placeholder = vals.size === 1 ? '' : t('Mixed');
   num.style.width = Math.max(4, num.placeholder.length + 1) + 'ch';
-  el.classList.toggle('rp-per-vertex', one);
+  el.classList.toggle('part', one);
   el.style.display = 'flex';
   _cornerPlaceField(poly);
   motionShow(el, 'popup', { from: _cornerFieldAt });
@@ -180,7 +178,7 @@ function cornerRoundDblClick(poly, raw) {
 let _cornerFieldAt = null;   // the circle it was placed beside: it grows from there and goes back into it
 function _cornerPlaceField(poly) {
   if (!cornerField) return;
-  if (!poly || poly.id !== cornerField.id) { cornerFieldClose(true); return; }
+  if (!poly || poly.id !== cornerField.id) { cornerFieldClose(); return; }
   const h = _cornerAt(poly, cornerField.flat);
   if (!h) return;
   // On the far side of the circle from its corner, so the corner's own dot stays in sight.
@@ -206,30 +204,19 @@ function _cornerFieldInput(num) {
   num.value = num.value.replace(/[^0-9]/g, '');
   const poly = _cornerFieldPoly();
   if (!poly || num.value === '') return;
-  // pushUndo empties the redo history; Escape gives it back (cornerFieldClose).
-  if (!cornerField.pushed) { cornerField.redo = worldMapOpen ? worldRedoTake() : redoStack.slice(); pushUndo(); cornerField.pushed = true; }
+  if (!cornerField.pushed) { pushUndo(); cornerField.pushed = true; }
   _cornerWrite(poly, cornerField.flats, parseInt(num.value, 10));
   drawCursor(lastScreenX, lastScreenY);
 }
 
-// `keep` false puts the radii back as the field found them, and takes back the undo step it spent.
-function cornerFieldClose(keep) {
+// What was typed is on the corner already; leaving the field saves it.
+function cornerFieldClose() {
   if (!cornerField) return;
   const f = cornerField, poly = _cornerFieldPoly();
   cornerField = null;
   const el = document.getElementById('corner-field');
   motionHide(el, 'popup', { from: _cornerFieldAt, done: () => { el.style.display = 'none'; } });
-  if (poly && f.pushed) {
-    if (!keep) {
-      if (f.before.r === undefined) delete poly.cornerRadius; else poly.cornerRadius = f.before.r;
-      if (f.before.radii) poly.cornerRadii = f.before.radii; else delete poly.cornerRadii;
-      if (worldMapOpen) worldUndoDropLast(f.redo); else { undoStack.pop(); redoStack.push(...f.redo); }
-      shapeGeometryChanged();
-      fogDirty = true;
-      scheduleRender();
-    }
-    persistShapeEdit();
-  }
+  if (poly && f.pushed) persistShapeEdit();
   drawCursor(lastScreenX, lastScreenY);
 }
 
@@ -237,12 +224,7 @@ function initCornerField() {
   const num = document.getElementById('corner-field-num');
   if (!num) return;
   num.addEventListener('input', () => _cornerFieldInput(num));
-  num.addEventListener('keydown', e => {
-    e.stopPropagation();   // keep the map shortcuts out of a field being typed in
-    if (e.key === 'Enter') { e.preventDefault(); cornerFieldClose(true); }
-    if (e.key === 'Escape') { e.preventDefault(); cornerFieldClose(false); }
-  });
-  num.addEventListener('blur', () => cornerFieldClose(true));
+  uiFieldWire(num, { commit: cornerFieldClose });
   container.addEventListener('mouseleave', () => {
     if (!cornerHover && cornerHot < 0) return;
     cornerHover = false; cornerHot = -1;

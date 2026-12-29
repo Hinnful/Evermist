@@ -2,13 +2,14 @@
 // moduleText.js — the published module's text, put inside the room name field.
 //
 // Called once from initRoomPanel() (DM only). What it must never do, and every parser rule, are
-// in the module-text skill; rejected designs in docs/DECISIONS.md.
+// in the module-text skill.
 
 // ─── Pure kernel: everything above "Storage" is argument-in / value-out, DOM-free ──
 
 // Which lines are headings is moduleHeadings.js, loaded first in the browser and required here.
 var mtHeadingCandidate, mtHeadingCandidates, mtPickHeadings, mtCanonPrefix, mtCanonLetter,
   mtJoinWrappedHeadings, mtSpacedCandidates, mtRoomParts;
+var { uiFold } = typeof module !== 'undefined' && module.exports ? require('../ui/find.js') : window;
 if (typeof module !== 'undefined' && module.exports) {
   ({ mtHeadingCandidate, mtHeadingCandidates, mtPickHeadings, mtCanonPrefix, mtCanonLetter,
     mtJoinWrappedHeadings, mtSpacedCandidates, mtRoomParts } = require('./moduleHeadings.js'));
@@ -62,7 +63,7 @@ function mtFurniturePart(line) {
 
 // A running head's page numbers CLIMB through the document, one or two a sighting on facing pages.
 // "Armor Class 16" under one room and "Armor Class 17" under the next is a stat line, not a head.
-// Judged in document order, like the stat block finder's own head rule (docs/DECISIONS.md).
+// Judged in document order, like the stat block finder's own head rule.
 const MT_FURNITURE_STEP = 30;
 function mtClimbs(nums) {
   if (nums.length === 2) return nums[1] - nums[0] >= 1 && nums[1] - nums[0] <= 2;
@@ -183,7 +184,7 @@ function mtReflow(lines, wrapWidth) {
 // a paragraph. Reflow last, per entry, so a heading is never absorbed into the paragraph above it.
 //
 // KNOWN AND ACCEPTED: a sidebar between two headings is absorbed into the preceding room, and there
-// is deliberately no sidebar classifier — see DECISIONS.
+// is deliberately no sidebar classifier.
 //
 // `sizes` is a PDF's type size per line. A room ends at the first line set larger than its own
 // heading, or the last room of a chapter takes the appendix with it. A .txt has none.
@@ -231,34 +232,18 @@ function parseModuleText(raw, sizes) {
 // An unkeyed scene has no key, so no ". " before its name.
 const mtTitle = (num, name) => (num ? num + '. ' : '') + name;
 
-// Case- and diacritic-insensitive fold for matching.
-//
-// ⚠ Keep the diacritic strip scoped to LATIN base letters. A blanket "NFD then drop combining
-// marks" also decomposes Cyrillic, where й is и + breve, silently merging two letters that
-// distinguish real words (мой / мои).
-//
-// ё → е is folded explicitly, because ё is routinely typed as е.
-function mtFold(s) {
-  return String(s == null ? '' : s)
-    .normalize('NFD')
-    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
-    .normalize('NFC')
-    .replace(/[ёЁ]/g, 'е')
-    .toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
 // Filter + rank for the dropdown. Every query token must appear in the title, so "гл холл"
 // finds "Главный холл". Returns entries, not indices — the caller has no business knowing the
 // storage order.
 function mtFilterEntries(entries, query) {
   const list = Array.isArray(entries) ? entries : [];
-  const q = mtFold(query);
+  const q = uiFold(query);
   if (!q) return list.slice();
   const toks = q.split(' ').filter(Boolean);
   const hits = [];
   list.forEach((e, i) => {
     // The key is FOLDED before comparing, or its capital prefix makes an exact match unrankable.
-    const name = mtFold(e.name), title = mtFold(e.title), num = mtFold(e.num);
+    const name = uiFold(e.name), title = uiFold(e.title), num = uiFold(e.num);
     if (!toks.every(t => title.includes(t) || num.startsWith(t))) return;
     let score = 3;
     if (num === q) score = 0;
@@ -274,10 +259,10 @@ function mtFilterEntries(entries, query) {
 // SELECTABLE: one heading legitimately serves several polygons, so "already used" is
 // information, not a lock.
 function mtPlacedTitles(entries, roomNames) {
-  const have = new Set((Array.isArray(roomNames) ? roomNames : []).map(mtFold).filter(Boolean));
+  const have = new Set((Array.isArray(roomNames) ? roomNames : []).map(uiFold).filter(Boolean));
   const placed = new Set();
   (Array.isArray(entries) ? entries : []).forEach(e => {
-    if (have.has(mtFold(e.title))) placed.add(e.title);
+    if (have.has(uiFold(e.title))) placed.add(e.title);
   });
   return placed;
 }
@@ -336,8 +321,8 @@ function mtLoadStored() {
 function mtStore(entries, sourceName) {
   const json = mtSerialize(entries, sourceName);
   if (json.length > MT_MAX_CHARS) {
-    return { ok: false, error: t('That module text is too large to store ({kb} KB, limit {max} KB). ' +
-      'Import one chapter at a time.', { kb: Math.round(json.length / 1024), max: Math.round(MT_MAX_CHARS / 1024) }) };
+    return { ok: false, error: t('That module text is too large to store ({size}, limit {max}). ' +
+      'Import one chapter at a time.', { size: formatBytes(json.length), max: formatBytes(MT_MAX_CHARS) }) };
   }
   try {
     localStorage.setItem(MT_KEY, json);
@@ -394,7 +379,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mtPickHeadings,
     mtFurniturePart, mtDropFurniture,
     mtWrapWidth, mtEndsParagraph, mtReflow,
-    parseModuleText, mtFold, mtFilterEntries, mtPlacedTitles, mtProgress,
+    parseModuleText, mtFilterEntries, mtPlacedTitles, mtProgress,
     mtSerialize, mtDeserialize,
     MT_HEADING_MAX_NAME: require('./moduleHeadings.js').MT_HEADING_MAX_NAME, MT_FURNITURE_MIN_WORDS, MT_FURNITURE_MAX_LEN, MT_MAX_CHARS,
     MT_PARA_LINE_FRACTION, MT_WRAP_PERCENTILE,

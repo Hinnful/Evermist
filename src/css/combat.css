@@ -1,43 +1,22 @@
 /* combat.css — the fight table and its fight column, the bestiary window, and the stat block editor they share. */
 
-  body.player-mode .cb-panel, body.pane-mode .cb-panel { display: none !important; }
-
-  .cb-panel {
-    position: fixed; left: 0; top: 0; display: none;
-    zoom: var(--ui-zoom, 1.2);
-    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
-    box-shadow: var(--win-shadow); overflow: hidden;
-    color: var(--g-text);
-    user-select: none;
-  }
-  .cb-panel input, .cb-panel [contenteditable] { user-select: text; }
   /* The columns decide the panel's width, so a wider column widens it; the header's own width is its floor, and
-     Attacks takes whatever the header leaves over. The rows add nothing to the width themselves. */
+     Attacks takes whatever the header leaves over. The rows add nothing to the width themselves. At the widest the app has
+     room for (_cbOver, combatTracker.js) the header gives way instead: its field, then its name. */
   /* The fight column on the left, the table on the right; the window is as wide as the two. */
-  #cb-fight { width: max-content; outline: none; flex-direction: row; }
+  #cb-fight { left: 0; top: 0; width: max-content; flex-direction: row; }
   /* A column: the list takes any height the window has over its rows, so the bar under it stays at the bottom. */
-  .cb-main { position: relative; flex: none; display: flex; flex-direction: column; min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px)); }
+  .cb-main { position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-width: calc(var(--cb-init, 64px) + var(--cb-name, 180px) + var(--cb-hp, 130px) + var(--cb-ac, 52px) + var(--cb-atk, 250px)); }
   #cb-fight .cb-colhdr, #cb-list { contain: inline-size; }
-
-  /* One header row (combatHead.js), the window header (.ui-whead): the picker, a fixed search, the actions pushed
-     right; moved by a drag. */
-  .cb-head { cursor: var(--cur-move); }
 
   /* ===== The fight column (combatFights.js): the shared list's head, search and rows, as the Notes tree's =====
      Its own size never sets the window's height: it takes the table's, and the window is never under 400 tall with
      it shown, so a short fight still leaves room for the list. */
-  .cf-col { position: relative; flex: none; contain: size; display: flex; flex-direction: column; border-right: 1px solid var(--g-field); }
-  .cf-col[hidden] { display: none; }
+  .cf-col { contain: size; }
   #cb-fight.cf-on { min-height: 400px; }
-  .cf-head .ui-wtitle { flex: 1; }
-  .cf-findrow { flex: none; display: flex; padding: var(--sp-s); }
-  .cf-findrow .mu-filterfield { flex: 1; }
   .cf-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--sp-s); position: relative; }
-  .cf-edge { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
-  .cf-edge:hover, .cf-edge.drag { background: var(--b-tint); }
-  .cf-row .cf-tv, .lib-gh .cf-tv { flex: none; }
   /* The window's title, the open fight's name, 12 after the column's button, and «+ Add creature» 16 after it, in all the
-     room the buttons leave: the name grows whole first, then the field from 200 to 340. ⚠ The name asks the window for
+     room the buttons leave: the name grows whole first, then the field from 200 to 340 (96 where the window can grow no more). ⚠ The name asks the window for
      220 at most (its width), so a long name never widens it; its max-width lets it take what is free past that. */
   .cb-hl { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-xl); padding: 0 var(--sp-s); }
   .cb-head .cf-title { flex: 100 1 auto; width: 220px; min-width: 0; max-width: max-content; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
@@ -46,17 +25,12 @@
   /* Attacks has no floor of its own here: #cb-fight's min-width holds it, and a floor would push the rows past the
      list's scrollbar into a sideways scroll. */
   .cb-colhdr, .cb-row {
-    display: grid;
     grid-template-columns: var(--cb-init, 64px) var(--cb-name, 180px) var(--cb-hp, 130px) var(--cb-ac, 52px) minmax(0, 1fr);
   }
   /* Each column's title is a table cell's head (.ui-cell.head); Init sorts. */
-  .cb-colhdr { border-bottom: 1px solid var(--g-field); }
   .cb-colhdr > span { position: relative; display: flex; min-width: 0; white-space: nowrap; }
   .cb-colhdr .lbl { display: block; min-width: 0; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
-  /* The grab strip for a column's width sits on its right-hand divider. Attacks has none: the panel's right edge resizes it. */
-  .cb-colsize { position: absolute; right: -4px; top: 0; bottom: 0; width: 8px; z-index: 1; cursor: var(--cur-col); }
-  .cb-colsize:hover { background: linear-gradient(90deg, transparent 3px, var(--b-icon) 3px, var(--b-icon) 5px, transparent 5px); }
-  .cb-colhdr > span + span { border-left: 1px solid var(--g-field); }
+  /* Each column but Attacks has a resize handle (.ui-edge.col) on its divider; the window's right edge resizes Attacks. */
   .cb-colhdr .c { justify-content: center; }
   .cb-colhdr .cb-initsort { cursor: var(--cur-pointer); }
 
@@ -64,58 +38,14 @@
      the room down to the window's bottom, set live by _cbFitList (combatTracker.js). */
   #cb-list { height: var(--cb-list-h, auto); flex: 1 1 auto; overflow-y: auto; }
   .cb-main > .cb-head, .cb-main > .cb-colhdr { flex: none; }
-  .cb-rs { position: absolute; z-index: 4; }
-  .cb-rs[data-rs="r"] { top: 0; right: 0; bottom: 8px; width: 6px; cursor: var(--cur-ew); }
-  .cb-rs[data-rs="b"] { left: 0; right: 8px; bottom: 0; height: 6px; cursor: var(--cur-ns); }
-  .cb-rs[data-rs="br"] { right: 0; bottom: 0; width: 12px; height: 12px; cursor: var(--cur-nwse); }
-  .cb-row { position: relative; align-items: stretch; border-bottom: 1px solid var(--g-field); }
-  .cb-row:hover { background: var(--g-raised); }
+  .cb-row { position: relative; }
   .cb-row.dragging { opacity: 0.4; }
-  .cb-row.drop-above { box-shadow: inset 0 2px 0 var(--b-icon); }
-  .cb-row.drop-below { box-shadow: inset 0 -2px 0 var(--b-icon); }
 
   /* Every cell is a table cell (.ui-cell): Init, Name, HP and AC are fields (.field), Attacks a cell of things (.wrap). */
   .cb-cell { position: relative; min-width: 0; }
-  /* Every number weighs the same, except the two the stat block fixes: AC and max HP. */
-  .cb-cell input {
-    width: 100%; height: 100%; box-sizing: border-box; padding: 0 var(--sp-m);
-    border: none; outline: none; background: transparent; color: var(--g-text); text-overflow: ellipsis;
-    font-variant-numeric: tabular-nums;
-  }
-  .cb-cell input::placeholder { color: var(--g-dim); }
-  .cb-cell.num input { text-align: center; padding: 0 var(--sp-xxs); }
-  .cb-cell.name input { font: var(--t-strong); }
-  .cb-row.side-enemy .cb-cell.name input { color: var(--enemy); }
-  .cb-row.side-ally .cb-cell.name input { color: var(--ally); }
-  .cb-row.shown .cb-cell.name input { text-decoration: underline; text-underline-offset: 3px; }
-  /* The HP cell lays out in a row, so a long line of damage never runs under the total. */
-  /* The HP cell's parts stand 12 from its edges through a spacer, so each part keeps one padding. */
-  .cb-cell.hp { display: flex; }
-  .cb-cell.hp input { flex: 1; min-width: 0; width: auto; padding: 0 var(--sp-xs); }
-  .cb-cell.hp .max { flex: none; padding: 0 var(--sp-xs); color: var(--g-text); font-variant-numeric: tabular-nums; }
-  .cb-cell.hp .sum { flex: none; padding: 0 var(--sp-s); pointer-events: none; color: var(--g-text); font-variant-numeric: tabular-nums; }
-  .cb-cell.hp .sum:not(:empty) { display: inline-flex; align-items: center; gap: var(--sp-xs); }
-  .cb-cell.hp .sum svg { flex: none; color: var(--g-dim); }
-  .cb-row .sum > span { text-box: trim-both cap alphabetic; }
-  .cb-row.low .cb-cell.hp .sum { color: var(--y-text); }
-  .cb-row.dead .cb-cell.hp .sum { color: var(--r-text); }
   .cb-cell.atk { display: flex; cursor: var(--cur-arrow); }
-  .cb-atk { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--g-dim); }
-  .cb-atk.own { color: var(--g-text); }
-  .cb-atk.editing { display: block; width: 100%; min-height: 1.4em; outline: none; cursor: var(--cur-text); user-select: text; }
-  .cb-atk.editing:empty::before { content: attr(data-ph); color: var(--g-dim); }
-  /* An attack is a pill of things (.ui-pill); tints alone separate its segments: no outline, no divider. A damage type
-     keeps its own colour. */
-  .cb-atk.pills:not(.editing) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); white-space: normal; }
-  .cb-pill .px { color: var(--g-dim); }
-  /* A Pathfinder strike's three bonuses, «+12/7/2»: the first bold, a dim slash centred by its box and closed up to the
-     digits between them. */
-  .cb-pill .ph.pf .lo { font: var(--t-control); }
-  .cb-grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs); padding: var(--sp-xxs); border: 1px solid var(--g-pick); border-radius: var(--rad-frame); }
-  .cb-grp .gx { padding: 0 var(--sp-s); color: var(--g-text); font-variant-numeric: tabular-nums; }
-  .cb-grp .gor { color: var(--g-dim); font: var(--t-meta); }
-  .cb-grp .cb-grp { border-color: var(--g-field); }
-  .cb-grp .gsw { display: inline-flex; align-items: center; gap: var(--sp-xs); padding: 0 var(--sp-s); color: var(--g-dim); font: var(--t-meta); white-space: nowrap; }
+  .cb-atk { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* An attack is a pill of things (.ui-pill) in a row of them (.ui-pills). */
   .cb-atk { min-width: 0; overflow: hidden; }
   .cb-row:hover { z-index: 2; }
 
@@ -132,207 +62,97 @@
   .cb-save { margin-left: auto; }
 
   /* ===== The bestiary: a free window (bestiaryWindow.js), a table, and a page beside it ===== */
-  /* Which free window is in front is freeWindow.js's. The corner resizes it as the Notes window's does. The Spell Book
-     wears the same shell. */
-  .bsw {
-    position: fixed; left: 90px; top: 40px; width: 900px; height: 600px; min-width: 320px; min-height: 260px; box-sizing: border-box;
-    zoom: var(--ui-zoom, 1.2); resize: both; overflow: hidden; display: flex; flex-direction: column; outline: none;
-    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame); box-shadow: var(--win-shadow);
-    color: var(--g-text); user-select: none;
-  }
-  .bsw[hidden] { display: none; }
-  body.player-mode .bsw, body.pane-mode .bsw { display: none !important; }
-  .bsw input, .bsw textarea, .bsw [contenteditable] { user-select: text; }
+  /* Which free window is in front is freeWindow.js's. The Spell Book wears the same shell. */
   .bsw * { box-sizing: border-box; }
 
-  .bs-importbar { flex: none; display: flex; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); border-bottom: 1px solid var(--g-field); background: var(--g-raised); }
-  .bs-importbar textarea {
-    flex: 1; height: 66px; resize: none; padding: var(--sp-m) var(--sp-m); border-radius: var(--rad-control); border: 1.5px solid var(--g-field); outline: none;
-    background: var(--g-field); color: var(--g-text); font: var(--t-control);
-  }
-  .bs-importbar textarea:focus { border-color: var(--b-icon); }
+  .bs-importbar textarea { flex: 1; height: 66px; }
   .bs-importbar .col { flex: none; display: flex; flex-direction: column; gap: var(--sp-s); }
   .bs-importbar .col .ui-btn { width: 84px; }
 
-  .bs-fbtns { display: contents; }
   /* A filter's value inside its label, in the blue of the pick. */
-  .bs-f .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--b-icon); font: var(--t-strong); }
-  .bs-shown { margin-left: auto; color: var(--g-dim); }
+  .bs-f .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .bs-pop { width: 230px; max-height: 360px; display: flex; flex-direction: column; }
-  .bs-pop .top { display: flex; }
-  .top > .lbl { color: var(--g-dim); font: var(--t-strong); text-box: trim-both cap alphabetic; }
-  .bs-pop .opts { overflow-y: auto; }
-  .bs-pop .range { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xl); color: var(--g-dim); }
+  /* A filter's list is the flush menu (.ui-menu.flush). */
+  .bs-pop { width: 230px; max-height: 360px; }
+  .bs-pop .range { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xl); }
   .bs-pop .range select { flex: 1; }
   /* Traits: a search over a longer list, and the line that says the ticks narrow it. */
   .bs-pop.bs-pop-tall { width: 260px; max-height: 420px; }
-  .bs-pop .top .bs-pfind { flex: 1; min-width: 0; }
-  /* The note over the traits is a Labelled with the list; hiding its overflow lets it shrink, so the list scrolls. */
-  .bs-pop .bs-andgrp { overflow: hidden; }
-  .bs-pop .bs-andgrp > .opts { min-height: 0; }
   .bs-menu { width: 260px; }
 
   /* freeWindow.js caps its height between rows; the scroll bar's room is kept, so a cap never rewraps a row. */
-  .bs-queue { flex: none; overflow-y: auto; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: var(--sp-xxs); padding: var(--sp-s) var(--sp-xl); border-bottom: 1px solid var(--g-field); }
+  .bs-queue { overflow-y: auto; scrollbar-gutter: stable both-edges; }
   /* A queued link is a plate row (.ui-row.plate, bestiary.js); what it reads keeps one line, why it failed runs on. */
   .bs-q > .nm { white-space: nowrap; }
-  .bs-q .why { display: block; white-space: normal; color: var(--g-text); font: var(--t-meta); }
   .bs-q > .ui-btn { flex: none; }
   
   .bsw-table, .bs-page-body { overflow-y: auto; }
-  .bsw-table { flex: 1; min-width: 0; }
+  .bsw-table { flex: 1; min-width: 0; min-height: 0; }
   .bs-t { width: 100%; border-collapse: collapse; }
   /* Every cell is a table cell (.ui-cell): the titles .head, the ticks .tick, the name .nm, the source .dim. */
-  .bs-t th { position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap; cursor: var(--cur-pointer); user-select: none; }
+  .bs-t th { position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap; user-select: none; }
   .bs-t th.num, .bs-t td.num { text-align: center; }
   .bs-t td { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bs-t tbody tr { cursor: var(--cur-pointer); }
+  .bs-t :is(tbody tr, th.sort) { cursor: var(--cur-pointer); }
   /* The challenge rating is a thing (.ui-thing), as wide as two digits at least. */
   .bs-crb { min-width: 30px; }
 
   /* ===== The page (bestiaryPage.js, pf2HazardPage.js, pf2Edit.js, spellPage.js) =====
      One column, as ttg.club's detail view reads, set larger than the rest of the window. The head: the name over its
      source, Restore all, the tools, a full-height divider and the collapse button, 24 in from both edges. */
-  .bsw-page { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--g-bg); }
-  .bs-page-head { flex: none; display: flex; align-items: center; gap: var(--sp-m); padding: 0 var(--sp-xxl); border-bottom: 1px solid var(--g-field); }
-  .bs-page-head .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-l); padding: var(--sp-l) 0; }
-  .bs-page-head > .ui-btn, .bs-tools .ui-btn { flex: none; }
+  .bsw-page { flex: 1; min-width: 0; display: flex; flex-direction: column }
+  .bs-tools .ui-btn { flex: none; }
   .bs-tools { display: flex; gap: var(--sp-xxs); }
   /* Restore all (BACKLOG 309): tertiary and resting while every crystal is full, with no hover change; the words go
      (`.icon-only`) only when the name would wrap beside them. */
   .bs-page-head .rs.icon-only > span { display: none; }
-  .bs-div { width: 1px; align-self: stretch; background: var(--g-field); }
-  .bs-page-head.editing { background: var(--b-tint); }
-  .bs-mode { display: flex; align-items: baseline; gap: var(--sp-m); color: var(--b-icon); font: var(--t-meta); }
-  .bs-hint { color: var(--g-dim); font: var(--t-meta); }
-  /* The name stands alone on its line and the source on its own under it, the 12 measured from the name's baseline to
-     the source's capitals so it clears the name's tails. */
-  .bs-page-head h2 { margin: 0; color: var(--g-text); font: var(--t-page); text-box: trim-end cap alphabetic; }
-  /* A name with no source under it (a fight's copy) is one line: its tools centre on its capitals. */
-  .bs-page-head .t > h2:only-child { text-box: trim-both cap alphabetic; }
-  .bs-page-head .bs-src { display: block; text-box: trim-both cap alphabetic; }
   .bs-page-body { flex: 1; min-height: 0; container-type: inline-size; }
   /* catalogue.js makes a page too short to keep the section being read in place as tall as that takes. */
   .bs-page-body > .bp-read { min-height: var(--page-tall, 0); }
 
   /* The body: blocks of the page 24 apart, inside a section 12, and no margin anywhere. */
-  .bp-read { max-width: 760px; display: flex; flex-direction: column; gap: var(--sp-xxl); padding: var(--sp-xl) var(--sp-xxl); color: var(--g-text); font: var(--t-reading); }
+  .bp-read { max-width: 760px; display: flex; flex-direction: column; gap: var(--sp-xxl); padding: var(--sp-xl) var(--sp-xxl); }
   .bp-read p { margin: 0; }
   .bp-read > .ui-btn { align-self: flex-start; }
-  .bp-meta { color: var(--g-dim); }
-  .bp-hi { color: var(--g-text); font: var(--t-reading-strong); }
   .bp-vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-m); }
-  .bp-big, .bp-minor, .bp-ab-c { border-radius: var(--rad-frame); background: var(--g-field); }
-  /* A card: the label over the value, so each line holds one size. */
-  .bp-big, .bp-minor { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); }
-  .bp-big .k, .bp-minor .k, .bp-ab-c .k { color: var(--g-dim); font: var(--t-meta); }
-  .bp-big .v { color: var(--g-text); font: var(--t-number); }
-  .bp-big .sub { color: var(--g-dim); font: var(--t-plain); }
-  .bp-big .sub .bp-hi { color: var(--g-text); font: var(--t-strong); }
-  .bp-minor .k { text-box: trim-both cap alphabetic; }
-  /* The value keeps its line's height round its capitals. */
-  .bp-minor b { color: var(--g-text); font: var(--t-heading); text-box: trim-both cap alphabetic; padding-block: calc((1.2em - 1cap) / 2); }
-  /* No speed reads as a drawn dash, centred like the digits it stands for. */
-  .bp-minor b > .ui-icon { display: block; --ic: var(--icon-16); }
   /* The sign hangs to the left of the digits, so a column of numbers centres on the digits alone; under a left-aligned
      label it stands in the line. */
   .bp-sn { position: relative; }
   .bp-sn .sg { position: absolute; right: 100%; }
-  .bp-minor .bp-sn .sg { position: static; }
+  .ui-stat.line .bp-sn .sg { position: static; }
 
-  /* The abilities: a Labelled whose sub-header row carries the key, which names each row once, in that row's colour,
-     with a dot between. */
-  .bp-key { display: flex; align-items: center; gap: var(--sp-m); font: var(--t-meta); }
-  .bp-key > span { display: inline-flex; align-items: center; gap: var(--sp-m); }
-  .bp-key .km { color: var(--g-text); }
-  .bp-key .ks, .bp-key .kv { color: var(--g-dim); }
-  .bp-key > span + span::before { content: ''; width: 3px; height: 3px; border-radius: var(--rad-pill); background: var(--g-mute); }
   .bp-ab { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-xs); }
   /* Six ability cells clip a two-digit modifier under about 60px each, so a narrow page takes two rows of three. */
   @container (max-width: 440px) { .bp-ab { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  /* A cell: the label 12 from the top, then 8 apart; D&D's save strip at the bottom edge. */
-  .bp-ab-c { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
-  .bp-ab-in { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: var(--sp-m); padding: var(--sp-l) 0; }
-  .bp-ab-c .m { color: var(--g-text); font: var(--t-number); }
-  .bp-ab-c .sc { color: var(--g-dim); font: var(--t-plain); }
-  .bp-ab-c .s { align-self: stretch; padding: var(--sp-m) 0; text-align: center; background: var(--g-raised); border-top: 1px solid var(--g-field); color: var(--g-dim); font: var(--t-plain); }
-  .bp-ab-c .s.pro { color: var(--g-text); font: var(--t-strong); }
   .bp-lines { display: flex; flex-direction: column; gap: var(--sp-xxs); }
-  .bp-kv b { color: var(--g-dim); font: var(--t-reading); }
 
   /* A section: its heading keeps its line, 6 above and below the words, and stands 12 from what follows. */
   .bp-sec { display: flex; flex-direction: column; gap: var(--sp-l); }
   .bp-sec.shut { gap: 0; }
-  .bp-sec-h {
-    display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-s) 0; cursor: var(--cur-pointer); user-select: none;
-    border-bottom: 1px solid var(--g-pick); color: var(--g-text); font: var(--t-heading);
-  }
-  .bp-sec-h .car {
-    width: 10px; height: 10px; font-size: 0; background: var(--g-dim); transition: transform var(--m-hover);
-    -webkit-mask: var(--chev) center / 10px no-repeat; mask: var(--chev) center / 10px no-repeat;
-  }
-  .bp-sec.shut .car { transform: rotate(-90deg); }
   .bp-sec.shut .bp-sec-b { display: none; }
   .bp-sec-b { display: flex; flex-direction: column; gap: var(--sp-l); }
   .bp-sec-b > .ui-btn { align-self: flex-start; }
-  .bp-sec-b p .n { color: var(--g-text); font: var(--t-reading-strong); }
-  /* The title trimmed to its capitals and padded back to its line, so the chevron and a plate centre on them. */
-  .bp-sec-h .tl { text-box: trim-both cap alphabetic; padding-block: calc((1.2em - 1cap) / 2); }
-  /* "Appears in": the count in the title's style, dim, trimmed as the title is so the two share a baseline; a row is the
-     Notes window's (notesWindow.css .nw-appears .ap). */
-  .bp-sec-h .n { color: var(--g-dim); font: var(--t-heading); text-box: trim-both cap alphabetic; padding-block: calc((1.2em - 1cap) / 2); }
-  .bp-ap .hint { color: var(--g-dim); font: var(--t-meta); }
-  .bp-notes {
-    width: 100%; min-height: 80px; resize: vertical; padding: var(--sp-l); border: 0; border-radius: var(--rad-control); outline: 0;
-    background: var(--g-field); color: var(--g-text); font: var(--t-reading);
-  }
-  .bp-notes:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
+  .bp-notes { --lines: 5; resize: vertical; }
 
   /* Spells as rows (BACKLOG 304): no panel behind a level; the chip and its crystals on a grey plate, spells as soft
      labels with no hover, since hovering one does nothing. A level is a thing control (.ui-thing-ctl), each spell a thing
      in the text (.ui-thing.text). */
   .sp-cast { display: flex; flex-direction: column; gap: var(--sp-l); }
   .sp-grp { display: flex; flex-wrap: wrap; gap: var(--sp-xs) var(--sp-s); }
-  .sp-sp .tag { color: var(--g-dim); }
   /* A spell's name opens the Spell Book on it (spellLinks.js); its crystals still spend. */
   .sp-sp[data-spell] > .tx, .sp-lv[data-spell] > .tx { cursor: var(--cur-pointer); }
-  .sp-pp { display: inline-flex; gap: var(--sp-xs); align-items: center; }
-  .sp-pp > i { display: block; flex: none; width: 9px; height: 13px; cursor: var(--cur-pointer); }
-  .sp-pp > i:hover { filter: brightness(1.3); }
-  .sp-pp > i .sp-gem { display: block; width: 9px; height: 13px; }
-  .sp-pp > i .f { fill: var(--crystal); } .sp-pp > i .t { fill: var(--crystal-top); } .sp-pp > i .o { fill: none; stroke: none; }
-  .sp-pp > i.off .f, .sp-pp > i.off .t { fill: transparent; } .sp-pp > i.off .o { stroke: var(--crystal-off); stroke-width: 1.3; }
   /* Counters (BACKLOG 308): the spell chip's plate leads its paragraph (.ui-thing-ctl.lead), and the legendary pool's
      sits in its heading. */
 
-  /* Edit mode is the read page itself: a value shows its field only under the pointer or in focus, the fill and
-     the edit ring drawn as spread shadows so nothing moves. On a tile the fill is the page's ground. */
-  .bp-ed [data-p], .bs-page-head.editing [data-p] {
-    outline: none; border-radius: var(--rad-small); cursor: var(--cur-text); white-space: pre-wrap;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  }
-  .bp-ed [data-p]:hover:not(:focus), .bs-page-head.editing [data-p]:hover:not(:focus) { background: var(--g-field); box-shadow: 0 0 0 4px var(--g-field); }
-  .bp-ed [data-p]:focus, .bs-page-head.editing [data-p]:focus { background: var(--g-field); box-shadow: 0 0 0 4px var(--g-field), 0 0 0 5px var(--b-icon); }
-  .bp-ed .bp-big [data-p]:hover:not(:focus), .bp-ed .bp-minor [data-p]:hover:not(:focus), .bp-ed .bp-ab-c [data-p]:hover:not(:focus) { background: var(--g-bg); box-shadow: 0 0 0 4px var(--g-bg); }
-  .bp-ed .bp-big [data-p]:focus, .bp-ed .bp-minor [data-p]:focus, .bp-ed .bp-ab-c [data-p]:focus { background: var(--g-bg); box-shadow: 0 0 0 4px var(--g-bg), 0 0 0 5px var(--b-icon); }
-  .bp-ed [data-p]:empty::before, .bs-page-head.editing [data-p]:empty::before { content: attr(data-ph); color: var(--g-dim); }
-  /* An action's text and the lore ring their whole paragraph once, not each line. */
-  .bp-ed .bp-t:focus { background: none; box-shadow: none; }
-  .bp-ed .bp-t:hover:not(:focus) { background: none; box-shadow: none; }
-  .bp-ed .bp-ent:has(.bp-t:hover):not(:has(.bp-t:focus)), .bp-ed .bp-lore-ed:has(.bp-t:hover):not(:has(.bp-t:focus)) { border-radius: var(--rad-small); background: var(--g-field); box-shadow: 0 0 0 6px var(--g-field); }
-  .bp-ed .bp-ent:has(.bp-t:focus), .bp-ed .bp-lore-ed:has(.bp-t:focus) { border-radius: var(--rad-small); background: var(--g-field); box-shadow: 0 0 0 6px var(--g-field), 0 0 0 7px var(--b-icon); }
-  .bp-ed .bp-big .v, .bp-ed .bp-big .sub { width: fit-content; min-width: 1ch; }
-  .bp-ed .bp-big .sub { min-height: 1lh; }
-  .bp-ed .bp-ab-c .sc { min-width: 2ch; text-align: center; color: var(--g-text); }
+  /* Edit mode is the read page itself: each value on it is typed in place (.ui-edit, components.css). */
   /* An empty name keeps its dot's width, hidden, so the text never moves as the name is typed. */
-  .bp-ed [data-p$=".n"]:empty + .bp-dot { visibility: hidden; }
+  .bp-ed .n:has(> .ui-edit:empty) + .bp-dot { visibility: hidden; }
   /* An entry: its text, then the × in a 24 column 8 past it, on the first line. */
   .bp-ed .bp-ent:not(.em-hd) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--h-dense); column-gap: var(--sp-m); align-items: start; }
   .bp-ed .bp-xc { display: flex; justify-content: flex-end; height: 1lh; }
   .bp-ed .bp-x { visibility: hidden; }
   .bp-ed .em-hd > .bp-x, .bp-ed .bp-sx { margin-left: auto; visibility: hidden; }
-  .bp-ed .bp-ent:hover .bp-x, .bp-ed .bp-sec-h:hover .bp-sx { visibility: visible; }
+  .bp-ed .bp-ent:hover .bp-x, .bp-ed .ui-heading:hover .bp-sx { visibility: visible; }
   /* The lines, then Add line 8 under the last. */
   .bp-ed .bp-lines { gap: var(--sp-m); }
   .bp-ed .bp-kvs { display: flex; flex-direction: column; gap: var(--sp-xxs); }
@@ -344,52 +164,39 @@
   /* A hazard's page (pf2HazardPage.js): every card on one grid of six columns, so their edges line up down the page;
      a card spans three, an odd last one the row, three saves two each. */
   .pfh .pfh-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-m); }
-  .pfh .pfh-grid .bp-big { min-width: 0; }
+  .pfh .pfh-grid > .ui-stat { min-width: 0; }
   .pfh .pfh-s2 { grid-column: span 2; }
   .pfh .pfh-s3 { grid-column: span 3; }
   .pfh .pfh-s6 { grid-column: span 6; }
-  .pfh .pfh-dis p { color: var(--g-text); font: var(--t-reading); }
   /* The sign's box is a third of its width and overflows to the left, so the number centres as if it were half. */
   .pf2 .pf-n .sg { display: inline-block; width: 0.32em; direction: rtl; white-space: nowrap; }
-  .pf2 .bp-minor b .pf-n .sg { width: auto; }
+  .pf2 .ui-stat.line .pf-n .sg { width: auto; }
   .pf2 .pf-ab { display: flex; flex-direction: column; gap: var(--sp-s); }
-  .pf2 .pf-ab p b { color: var(--g-text); font: var(--t-reading-strong); }
   /* A strike's or an ability's head: the name with its action glyph, the bonuses, the traits, on one centre line. */
   .pf2 .pf-ah { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s); }
-  .pf2 .pf-ah .n { display: inline-flex; align-items: baseline; gap: var(--sp-m); color: var(--g-text); font: var(--t-reading-strong); }
-  .pf2 .pf-g { align-self: center; display: flex; align-items: center; color: var(--g-text); }
+  .pf2 .pf-ah .n { display: inline-flex; align-items: baseline; gap: var(--sp-m); }
+  .pf2 .pf-g { align-self: center; display: flex; align-items: center; }
   .pf2 .pf-g svg { display: block; }
-  .pf2 .pf-to { color: var(--g-dim); font: var(--t-plain); }
-  .pf2 .pf-map { color: var(--g-text); font-variant-numeric: tabular-nums; }
-  .pf2 .pf-map .sl { color: var(--g-mute); }
+  .pf2 .pf-map { font-variant-numeric: tabular-nums; }
   /* A way of casting: its name and DC, then a row per rank, the rank's label in a column of its own unless no row has one. */
   .pf2 .pfE { display: flex; flex-direction: column; gap: var(--sp-l); }
   .pf2 .pfE-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-m); row-gap: 0; }
-  .pf2 .pfE-t .n { color: var(--g-text); font: var(--t-reading-strong); }
-  .pf2 .pfE-t .m { color: var(--g-dim); font: var(--t-plain); white-space: nowrap; }
+  .pf2 .pfE-t .m { white-space: nowrap; }
   .pf2 .pfE-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-xl); align-items: start; }
   .pf2 .pfE-g.bare { grid-template-columns: minmax(0, 1fr); }
-  .pf2 .pfE-k { display: flex; align-items: center; height: 24px; color: var(--g-dim); font: var(--t-control); }
-  .pf2 .pfE-k > span, .pf2 .pfE-nt > span { text-box: trim-both cap alphabetic; }
+  .pf2 .pfE-k { display: flex; align-items: center; height: 24px; }
+  .pf2 .pfE-k > span { text-box: trim-both cap alphabetic; }
   .pf2 .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s); min-height: 24px; }
-  /* A plate's note is its second part, past a full-height divider. */
-  .pf2 .pfE-nt { align-self: stretch; display: flex; align-items: center; gap: var(--sp-s); color: var(--g-dim); font: inherit; }
-  .pf2 .pfE-nt::before { content: ''; align-self: stretch; width: 1px; background: var(--g-field); }
   /* Edit mode (pf2Edit.js): the tags are the level and a traits line, a rank's spells a line of text. */
   .pf2.bp-ed .pfe-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-l); }
-  .pf2.bp-ed .pfe-lv { color: var(--g-text); font: var(--t-reading-strong); white-space: nowrap; }
-  .pf2.bp-ed .pfe-tr { color: var(--g-dim); font: var(--t-plain); }
-  .pf2.bp-ed .pfe-dim { color: var(--g-dim); }
+  .pf2.bp-ed .pfe-lv { white-space: nowrap; }
   .pf2.bp-ed .pfe-sv { display: block; }
-  .pf2.bp-ed .pfE-k [data-p] { white-space: nowrap; }
+  .pf2.bp-ed .pfE-k .ui-edit { white-space: nowrap; }
   .pf2.bp-ed .pfE-g { align-items: baseline; row-gap: var(--sp-m); }
   .pf2.bp-ed .pfE-k { height: auto; display: block; }
-  /* The cost glyph opens its menu; with no cost it shows dim, only under the pointer. */
-  .pf2.bp-ed .pfe-cost { cursor: var(--cur-pointer); }
-  .pf2.bp-ed .pfe-cost.none { color: var(--g-dim); opacity: 0; }
-  .pf2.bp-ed .pf-ah:hover .pfe-cost.none, .pf2.bp-ed .pfe-cost.none.open { opacity: 1; }
-  .pf2.bp-ed .pfe-cost:hover, .pf2.bp-ed .pfe-cost.open { color: var(--b-icon); }
-  .pfe-mg { flex: none; display: flex; align-items: center; width: 46px; color: var(--g-text); }
+  /* The cost glyph is the button that opens its menu; with no cost it shows only under the pointer. */
+  .pf2.bp-ed .pf-ah:not(:hover) .pfe-cost.none:not(.open) { visibility: hidden; }
+  .pfe-mg { flex: none; display: flex; align-items: center; width: 46px; }
   .pfe-mg svg { display: block; }
 
   /* ===== THE WINDOW SKIN =====
@@ -398,31 +205,14 @@
      a page stay. */
   .bs-f, .cb-save { flex: none; }
 
-  .bs-importbar textarea { border: 0; border-radius: var(--rad-control); background: var(--g-field); color: var(--g-text); outline: 0; }
-  .bs-importbar textarea:focus { background: var(--g-hover); box-shadow: inset 0 0 0 1px var(--b-icon); }
-
-  /* The source has no hover details, so it is plain dim text, not a pill. */
-  .bs-src { display: inline; color: var(--g-dim); font: var(--t-meta); }
   /* New is a status word (.ui-status.on) after the name. */
 
-  /* A filter's popup is the flush menu: its head edge to edge, its list keeping the 4. */
-  .bs-pop .top { gap: var(--sp-m); padding: var(--sp-m); border-bottom: 1px solid var(--g-field); align-items: center; }
-  .bs-pop .opts { padding: var(--sp-xs); }
-  /* Clear is the tertiary text action with its icon, as Reset in Map settings. */
-  .bs-pop .top button[data-p="none"] { margin-left: auto; }
 
   /* ── Fight table and stat block: chrome ── */
-  .cb-panel { border: 1px solid var(--g-field); box-shadow: var(--win-shadow); }
-  .cb-head .sm-field { flex: 1 1 200px; min-width: 200px; max-width: 340px; box-sizing: border-box; }
+  .cb-head .sm-field { flex: 1 100 200px; min-width: 96px; max-width: 340px; box-sizing: border-box; }
   .cb-head > .ui-btn { flex: none; }
   #cb-clean[hidden] { display: none; }
-  .cb-colhdr { background: var(--g-bg); border-bottom: 1px solid var(--g-field); }
-  .cb-colsize:hover { background: linear-gradient(90deg, transparent 3px, var(--b-icon) 3px, var(--b-icon) 5px, transparent 5px); }
-  .cb-row.drop-above { box-shadow: inset 0 2px 0 var(--b-icon); }
-  .cb-row.drop-below { box-shadow: inset 0 -2px 0 var(--b-icon); }
   /* The picked row (combatFooter.js) wears the table's selected look. */
-  .cb-row.picked { background: var(--g-field); }
-  .cb-row.picked:hover { background: var(--g-hover); }
   .cb-row.picked .cb-addcond { --under: var(--g-field); }
   .cb-row.picked:hover .cb-addcond { --under: var(--g-hover); }
 
@@ -433,16 +223,10 @@
   .cb-frest, .cb-fpick { flex: 1; display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
   .cb-foot.picking .cb-frest, .cb-foot:not(.picking) .cb-fpick { display: none; }
   .cb-fsp { flex: 1; }
-  .cb-xp { display: flex; align-items: center; gap: var(--sp-s); font: var(--t-control); white-space: nowrap; }
-  .cb-xp .w { color: var(--g-text); text-box: trim-both cap alphabetic; }
-  .cb-xp .n { color: var(--g-dim); text-box: trim-both cap alphabetic; font-variant-numeric: tabular-nums; }
+  .cb-xp { display: flex; align-items: center; gap: var(--sp-s); white-space: nowrap; }
   .cb-party { display: flex; align-items: center; gap: var(--sp-s); white-space: nowrap; }
-  .cb-party .t { font: var(--t-control); color: var(--g-text); text-box: trim-both cap alphabetic; }
-  .cb-party .t.lb { color: var(--g-dim); }
   .cb-party .cb-pnum { width: 34px; flex: none; text-align: center; }
-  .cb-fname { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: var(--t-section); text-box: trim-both cap alphabetic; }
-  .cb-fname.side-enemy { color: var(--enemy); }
-  .cb-fname.side-ally { color: var(--ally); }
+  .cb-fname { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
   .cb-fpick .ui-well, .cb-fpick .ui-btn { flex: none; }
   /* Too narrow for one row (combatFooter.js): the name alone on top, the switches and the buttons in one row under it. */
   .cb-fpick.two { flex-wrap: wrap; row-gap: var(--sp-l); height: auto; }
@@ -451,34 +235,15 @@
   .cb-fpick.two .ui-btn[data-a="stat"] { margin-left: auto; }
 
   /* ── Bestiary: chrome ── */
-  .bsw { border: 1px solid var(--g-field); }
-  .bs-queue, .bs-importbar { border-bottom: 1px solid var(--g-field); }
-  .bs-fbtns { overflow-x: auto; scrollbar-width: none; }
+  .bs-fbtns { overflow-x: auto; }
   .bs-fbtns, .bs-acts { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
   .bs-acts { display: none; }
   .bsw.selecting .bs-fbtns { display: none; }
-  .bs-picked { color: var(--g-dim); font: var(--t-plain); }
   /* The counts of the list's toolbar trim to their capitals, as its buttons do. */
-  .bs-filters .bs-picked, .bs-filters .bs-shown { text-box: trim-both cap alphabetic; }
   .bsw.selecting .bs-acts { display: flex; }
-  .bs-shown { color: var(--g-dim); font: var(--t-plain); }
-  .bs-importbar { background: none; padding: var(--sp-l) var(--sp-xl); }
 
   /* ── Fight table: the app's 12px type, 32px rows ── */
-  .cb-panel { font: var(--t-plain); color: var(--g-text); }
-  .cb-colhdr > span + span { border-left: 1px solid var(--g-field); }
-  .cb-row { border-bottom: 1px solid var(--g-field); }
-  .cb-row:hover { background: var(--g-raised); }
-  .cb-cell input { padding: 0 var(--sp-l); color: var(--g-text); font: var(--t-plain); font-variant-numeric: tabular-nums; }
-  .cb-cell input.sbn { font: var(--t-strong); }
-  .cb-cell input::placeholder { color: var(--g-dim); }
-  /* The HP line's sample, "-12 damage": Meta, smaller and darker than any number the DM typed. */
-  .cb-cell.hp input.ex::placeholder { color: var(--g-mute); font: var(--t-sample); }
-  .cb-cell.hp .max { color: var(--g-text); font: var(--t-strong); }
-  .cb-cell.hp .sum { color: var(--g-text); font: var(--t-plain); }
   /* Conditions sit after the name: the first as a thing, the rest as "+N", and the add square on the row's hover. */
-  .cb-cell.name { display: flex; }
-  .cb-cell.name input { field-sizing: content; width: auto; min-width: 2ch; max-width: 100%; flex: 0 1 auto; padding: 0; }
   .cb-conds { display: contents; }
   .cb-chip { flex: 0 1 auto; min-width: 0; }
   .cb-chip.more { flex: none; }
@@ -490,33 +255,18 @@
      with an ellipsis. The add square stands 6px left of the shield, inside the shield's box. */
   .cb-hard { position: relative; display: inline-flex; flex: none; margin-left: auto; }
   .cb-hard .cb-addcond { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); z-index: 1; }
-  .cb-cell.name:has(> .cb-hard) input { min-width: 0; text-overflow: ellipsis; }
+  .cb-cell.name:has(> .cb-hard) input { min-width: 0; }
   /* Defeated (.gone, components.css): dimmed and struck through in place until Clean up puts it in the Defeated line. */
-  .cb-row.gone .cb-cell.name input { text-decoration: line-through; }
-  /* The Defeated line is a group's heading with its line (.ui-row.head.edge.lined, combatRows.js), its chevron turned
-     while folded. */
-  .cb-fold .sm-chev { transform: rotate(-90deg); transition: transform var(--m-hover); }
-  .cb-fold.fold-open .sm-chev { transform: none; }
+  /* The Defeated line is a group's heading with its line (.ui-row.head.edge.lined, combatRows.js). */
   /* HP: a line too long for the cell widens over AC and Attacks while it is typed in. */
   .cb-cell.hp.wide { z-index: 3; width: calc(100% + var(--cb-over, 0px)); }
-  .cb-cell.hp input.short { color: var(--g-dim); }
-  .cb-atk { font: var(--t-plain); }
-  .cb-grp { align-items: center; border: 1px solid var(--g-pick); border-radius: var(--rad-frame); }
-  /* Every text in a pill trims to its capitals, so the words, numbers and glyphs of one pill share its centre. */
-  .cb-grp .gx, .cb-grp .gor { text-box: trim-both cap alphabetic; }
-  .cb-grp .gx { font: var(--t-section); }
-
-
   /* ── Bestiary: table and page in the dock's type and greys ── */
-  .bsw { font: var(--t-plain); color: var(--g-text); }
   /* Ticks show at all times, in a narrow first column (.ui-cell.tick); the box sits at the top of its zero-height line,
      so the tick inside it cannot move it. */
   .bs-t .ui-tick { vertical-align: top; }
-  .bs-t .ui-tick:not(.on) { background: var(--g-lay-pick); }
 
 
   /* ── The Bestiary window's shell and its three widths (bestiaryWindow.js, freeWindow.js) ── */
-  .bsw-head { cursor: var(--cur-move); }
   /* The search field gives up width first, so the header never wraps. */
   .bsw-hslot { flex: 0 1 220px; min-width: 0; display: flex; }
   .bsw-hslot:empty { display: none; }
@@ -526,22 +276,13 @@
   .bsw.w-medium .bsw-ic.ui-btn, .bsw.w-narrow .bsw-ic.ui-btn { display: flex; }
   .w-medium .bsw-lb, .w-narrow .bsw-lb { display: none; }
   .w-medium .bsw-top, .w-narrow .bsw-top { display: none; }
-  .bsw-body { flex: 1; min-height: 0; display: flex; }
-  .bsw-list { position: relative; flex: none; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--g-field); }
-  .bsw:not(.paged) .bsw-list { flex: 1; border-right: 0; }
-  .w-narrow .bsw-list { display: none; }
-  .bsw-edge { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; cursor: var(--cur-ew); z-index: 2; }
-  .bsw-edge:hover, .bsw-edge.drag { background: var(--b-tint); }
-  .bsw:not(.paged) .bsw-edge { display: none; }
-  .bsw-ltop { display: none; flex: none; gap: var(--sp-m); padding: var(--sp-m); border-bottom: 1px solid var(--g-field); }
-  .w-medium .bsw-ltop { display: flex; }
-  .bsw-ltop .sm-field { flex: 1; min-width: 0; }
+  .w-narrow .ui-side { display: none; }
+  .bsw:not(.w-medium) .ui-side-find { display: none; }
   /* As tall as its buttons: it never scrolls, so it takes no cap. */
   .bs-pop.bs-fold { width: 200px; max-height: none; }
   .bs-folded { display: grid; grid-auto-rows: minmax(var(--h-control), auto); gap: var(--sp-xs); }
   .bs-fold .bs-f { width: 100%; justify-content: space-between; }
   .bs-fold .ui-btn.link { display: flex; }
-  .bsw-table { flex: 1; min-height: 0; }
   /* Medium: the list's own row holds the tick, the count, and while something is picked the actions as icons. */
   .w-medium .bs-fbtns { display: none; }
   .w-medium .bs-acts { gap: var(--sp-xxs); }
@@ -552,7 +293,6 @@
   .w-medium .bs-t td.nm { max-width: 0; width: 100%; }
   /* The copy's strip: whose copy this is, what differs from its entry, and Save to Bestiary. */
   .bc-strip .t { flex: 1; min-width: 0; text-box: trim-both cap alphabetic; }
-  .bc-strip b { color: var(--g-text); font: var(--t-strong); }
   /* The sort arrow centres on the title's capitals. */
   .bs-t th .ar { padding: 0 var(--sp-xs); }
   .bs-t th .ar svg { vertical-align: calc(0.5cap - 6px); rotate: -90deg; }
@@ -561,16 +301,14 @@
      a table. A first mention is the spell's pill (.sp-sp) or a creature's, as a thing in the text. A list and a table
      are block spans inside the entry's paragraph, read and edited alike (bestiaryPage.js bpBlocksHtml); they stand
      off the text round them by a gap less than the one between entries. */
-  .em-g { display: inline-block; vertical-align: calc(0.5cap - 5px); color: var(--g-text); }
+  .em-g { display: inline-block; vertical-align: calc(0.5cap - 5px); }
   .em-g svg { display: block; }
   .em-bk { display: block; padding-block: var(--sp-s); }
   .pf2 .em-bk { padding-block: var(--sp-xs); }
   .em-li { display: list-item; list-style: disc inside; }
   .em-tb { display: table; border-collapse: collapse; }
   .em-tr { display: table-row; }
-  /* A table reads as the app's tables do: a line between rows, no frame, the first row dim as a column's title. */
-  .em-td { display: table-cell; padding: var(--sp-xxs) var(--sp-m); border-bottom: 1px solid var(--g-field); }
-  .em-tr:first-child > .em-td { color: var(--g-dim); }
+  .em-td { display: table-cell; padding: var(--sp-xxs) var(--sp-m); }
   .em-mn > .tx { cursor: var(--cur-pointer); }
   .bp-ed .em-mn > .tx { cursor: var(--cur-text); }
   /* In edit a counter keeps its plate; under the pointer its minus and plus hang under the crystals from their left
@@ -578,10 +316,9 @@
   .bp-ed .em-ctr { position: relative; }
   /* Inside a spell's pill the counter is only its crystals, centred in the pill as reading draws them. */
   .bp-ed .em-in { display: flex; align-items: center; }
-  .bp-ed .em-ctr .sp-pp > i { cursor: var(--cur-arrow); }
+  .bp-ed .em-ctr .ui-gems > i { cursor: var(--cur-arrow); }
   .em-pm {
-    position: absolute; left: calc(-1 * var(--sp-xxs)); top: calc(100% + var(--sp-s)); z-index: 3; display: flex; gap: var(--sp-xxs); padding: var(--sp-xxs);
-    border-radius: var(--rad-frame); background: var(--g-raised); box-shadow: var(--pop-shadow); visibility: hidden;
+    position: absolute; left: calc(-1 * var(--sp-xxs)); top: calc(100% + var(--sp-s)); z-index: 3; visibility: hidden;
   }
   .em-pm::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
   .em-ctr.on .em-pm { visibility: visible; }
@@ -591,7 +328,6 @@
   .bp-ed .em-gr { position: absolute; left: calc(-1 * var(--h-dense)); top: 0; display: flex; align-items: center; width: var(--h-dense); height: 1lh; visibility: hidden; }
   .bp-ed .bp-ent:hover > .em-gr, .bp-ed .em-gr:has(.open) { visibility: visible; }
   /* The drag's ghost and blue line lie on the page, over the window they are in; the ghost reads as the page's text. */
-  body > .em-ghost { font: var(--t-reading); color: var(--g-text); }
   .em-ghost .bp-ent { margin: 0; }
   body > .em-dline { position: fixed; right: auto; z-index: 600; }
   /* The «/» menu's icons: one 16 column, a wider action glyph scaled into it. */

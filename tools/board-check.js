@@ -48,19 +48,7 @@ if (!process.versions.electron) {
   relaunch(__filename, path.resolve(file) + query);
 } else {
   const lib = require('./rig/lib');
-  const { stateSweep, stateKey } = require('./rig/states');
-  // Today's faults under the pointer, frozen per kind; on the catalog a count may only shrink.
-  const ALLOWED = require('../test/designSystem.allow.json').states || {};
-  const frozen = (faults, page) => {
-    const n = {}, out = [];
-    for (const f of faults) { const k = stateKey(f); if (ALLOWED[k]) n[k] = (n[k] || 0) + 1; else out.push(f); }
-    if (page !== 'catalog.html') return out;
-    for (const [k, cap] of Object.entries(ALLOWED)) {
-      if ((n[k] || 0) > cap) out.push(k + ': ' + n[k] + ' (allowed ' + cap + ')');
-      else if ((n[k] || 0) < cap) out.push(k + ': down to ' + (n[k] || 0) + ' - lower its states entry in test/designSystem.allow.json');
-    }
-    return out;
-  };
+  const { stateSweep } = require('./rig/states');
   const last = process.argv[process.argv.length - 1], file = last.split('?')[0], query = Object.fromEntries(new URLSearchParams(last.includes('?') ? last.slice(last.indexOf('?')) : ''));
   inElectron(__filename, WIDTH, async ({ win, session, thrown }) => {
     await win.loadFile(file, { query });
@@ -96,7 +84,7 @@ if (!process.versions.electron) {
     await session.evaluate('document.documentElement.style.marginTop = "", new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))');
     const heads = await lib.headingSweep(session, '[data-board-check-root]');
     const states = await stateSweep(session);
-    faults.push(...heads.faults, ...frozen(states.faults, path.basename(file)));
+    faults.push(...heads.faults, ...states.faults);
     // A page whose script threw has drawn less than it holds, and what is missing would read as clean.
     for (const e of thrown) faults.push('the page logged an error: ' + e);
     if (states.unmeasured) notes.push('unchecked: ' + states.unmeasured + ' contrasts over a picture or a gradient');

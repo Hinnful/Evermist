@@ -40,7 +40,7 @@ test('every setting a record lists names a uniform of the template', () => {
 
 // The code a program compiles, in characters: comments gone, #ifdef/#ifndef/#else/#endif resolved for the defines at
 // its top, blanks squeezed. Build time follows it on every runner, where a time measured there swings almost twofold
-// between machines (axiom:evermist/map-effects).
+// between machines.
 function compiledSize(src) {
   src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   const defs = new Set(), out = [], stack = [];

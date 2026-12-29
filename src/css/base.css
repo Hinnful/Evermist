@@ -7,11 +7,6 @@
     font-display: swap;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* Every scroller wears one thin bar; a pane that hides its bar says so itself. */
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: var(--g-pick); border-radius: 4px; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-  ::-webkit-scrollbar-button { display: none; }
   html, body {
     width: 100%; height: 100%;
   }
@@ -31,10 +26,9 @@
     position: relative;
   }
   body.player-mode { background: var(--fog-base); }
-  /* Every action's keyboard focus and disabled look, once (.claude/rules/design-system.md, States). A disabled
+  /* Every action's disabled look, once (its keyboard focus is components.css's: .claude/rules/design-system.md, States). A disabled
      control or field is aria-disabled with its why as the title (uiDisable); its own hover rule carries both
      :not(:disabled) and the aria form, so the pointer changes nothing on it. */
-  :is(button, [role="button"], a[href], summary, select):focus-visible { outline: 2px solid var(--b-icon); outline-offset: 2px; }
   :is(button, [role="button"]):disabled, [aria-disabled="true"] { opacity: 0.4; cursor: var(--cur-arrow); }
 
   /* ===== FLOATING PANELS ===== */
@@ -176,6 +170,9 @@
     --crystal-top: #8cc8ff;
     --crystal-off: #5d626b;
     --recharge: #ff8a4c;
+    /* What a colour is picked from: every hue once round, and the white to black laid over one of them. */
+    --hues: #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00;
+    --shades: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
     /* The splash's word and line in capitals, tracked: the brand mark, not interface text. */
     --brand-word-font: 300 30px/normal var(--t-face);
     --brand-word-track: 0.42em;
@@ -198,35 +195,17 @@
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 
-  /* ===== NAME PLATES ===== */
-  /* Each surface sets its own font-size and --plate-k (one screen px in its own units); the look is here. */
-  .wm-hl, .wm-lm .wm-lbl, .wm-rn, .wm-card .wm-nm, .wm-fcn, .ga-name, .ga-name-edit {
-    box-sizing: border-box; border: 0; padding: var(--plate-pad-y) var(--plate-pad-x); border-radius: var(--plate-radius);
-    background: var(--g-bg); color: var(--g-text);
-    font-family: var(--t-face); font-weight: var(--plate-weight); line-height: var(--plate-leading); white-space: nowrap;
-    box-shadow: inset 0 0 0 calc(var(--plate-hair-w, 1) * 1px * var(--plate-k, 1)) var(--plate-hair, var(--plate-line)),
-                0 calc(var(--plate-shadow-y) * var(--plate-k, 1)) calc(var(--plate-shadow-blur) * var(--plate-k, 1)) var(--plate-shadow-color);
-  }
-  .wm-hl:hover, .wm-lm .wm-lbl:hover, .wm-rn:hover, .wm-card .wm-nm:hover, .wm-fcn:hover, .ga-name:hover { background: var(--g-field); }
-  .wm-hl.sel, .wm-lm.sel .wm-lbl, .wm-rn.sel, .wm-card.sel .wm-nm, .wm-card.cur .wm-nm, .ga-tile.on .ga-name {
-    background: var(--plate-sel-bg); color: var(--b-icon); --plate-hair: var(--plate-sel-line);
-  }
-  #wm [contenteditable="true"]:not(.wm-hn), .wm-hl.editing, .ga-name-edit {
-    background: var(--g-field); color: var(--g-text); --plate-hair: var(--b-icon); --plate-hair-w: 1.5; outline: none;
-  }
-  #wm [contenteditable="true"]::selection, .ga-name-edit::selection { background: var(--plate-edit-select); color: var(--g-text); }
-
   /* ===== PRESS (design-system.md, Motion "press") ===== */
   /* The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
      The transition list replaces each atom's own, so it carries their colour, and the three below their extra track. */
-  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }
-  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active, :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-in) var(--m-enter); }
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active, :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-in) var(--m-enter); }
   :where(.tv-ov, .pane-close):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-out) var(--m-move); }
   :where(.tv-ov, .pane-close):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-in) var(--m-enter); }
   .pl-play:not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-out) var(--m-move); }
   .pl-play:not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-in) var(--m-enter); }
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale); }
-  :where(.ui-btn:is(.icon, .icon-only, .round), .lib-edit, .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale-small); }
+  :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale-small); }
 
   /* ===== CANVAS LAYERS ===== */
   #canvas-container {

@@ -270,6 +270,7 @@ function _inpEnsure() {
   if (_inp) return _inp;
   const canvas = document.createElement('canvas');
   canvas.id = 'initiative-tv';
+  canvas.className = 'ui-turns';
   canvas.hidden = true;
   document.body.appendChild(canvas);
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;

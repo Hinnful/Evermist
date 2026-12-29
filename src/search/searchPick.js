@@ -55,7 +55,7 @@ function _srOpenScene(id, name, after) {
 
 // The Campaign, framed on `cam` and `select` run once it is up.
 function _srWorld(cam, select) {
-  if (worldMapOpen && _wmAnim) return;
+  if (worldMapOpen && _wmFlyEnds) return;
   if (worldMapOpen) _wmFly(cam, 650); else worldMapShow(cam);
   select();
 }

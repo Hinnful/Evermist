@@ -24,7 +24,6 @@ let _muSpinTimer = 0;
 function initMusicDownload() {
   const bind = (id, ev, fn) => { const el = _muEl(id); if (el) el.addEventListener(ev, fn); };
   bind('btn-mu-close', 'click', _muCloseDownload);
-  bind('mu-backdrop', 'click', _muCloseDownload);
   bind('btn-mu-get', 'click', _muStartDownloads);
   bind('btn-mu-updater', 'click', _muUpdateDownloader);
   bind('mu-tickall', 'click', _muToggleSelectAll);
@@ -35,14 +34,6 @@ function initMusicDownload() {
   bind('mu-url', 'input', () => {
     clearTimeout(_muLookupTimer);
     _muLookupTimer = setTimeout(_muDoLookup, MU_LOOKUP_DEBOUNCE_MS);
-  });
-  // Escape clears a selection first and closes on the second press, as the Bestiary does. The map
-  // listens on the document; nothing pressed in here is the map's.
-  bind('mu-modal', 'keydown', (e) => {
-    e.stopPropagation();
-    if (e.key !== 'Escape') return;
-    if (_muPicked.size) { _muPicked.clear(); _muRenderLookup(); }
-    else _muCloseDownload();
   });
 
   if (window.electronAPI && window.electronAPI.onMusicProgress) {
@@ -58,12 +49,17 @@ function initMusicDownload() {
   }
 }
 
+// Esc clears the ticks first and closes on the next press, as the Bestiary does.
+function _muStepBack() {
+  if (!_muPicked.size) { _muCloseDownload(); return; }
+  _muPicked.clear();
+  _muRenderLookup();
+}
+
 function openMusicDownload() {
   const modal = _muEl('mu-modal');
   if (!modal) return;
-  const backdrop = _muEl('mu-backdrop');
-  motionShow(modal, 'window', { from: _muEl('dock-tab-music'), veil: backdrop,
-    reveal: () => { modal.style.display = 'flex'; backdrop.style.display = 'block'; } });
+  uiVeilOpen(modal, _muStepBack, { from: _muEl('dock-tab-music'), out: _muCloseDownload });
   // ⚠ A RUNNING QUEUE SURVIVES A REOPEN. Clearing the lookup here would mean pasting the link
   // again to see how far a download that is still going has got.
   if (!_muBusy) {
@@ -78,19 +74,12 @@ function openMusicDownload() {
   _muCheckDownloaderVersion();
 }
 
-function _muCloseDownload() {
-  // ⚠ Shuts the panel, never the queue: a close would lose 50MB already waited for.
-  const modal = _muEl('mu-modal'), backdrop = _muEl('mu-backdrop');
-  if (!modal) return;
-  motionHide(modal, 'window', { from: _muEl('dock-tab-music'), glow: true, veil: backdrop,
-    done: () => { modal.style.display = 'none'; backdrop.style.display = 'none'; } });
-}
+// ⚠ Shuts the panel, never the queue: a close would lose 50MB already waited for.
+function _muCloseDownload() { uiVeilShut(_muEl('mu-modal')); }
 
 function _muSetStatus(text, isError) {
   const el = _muEl('mu-status');
-  if (!el) return;
-  el.textContent = text || '';
-  el.classList.toggle('mt-err', !!isError);
+  if (el) uiNoteSet(el, text, isError);
 }
 
 function _muSpin(on) {
@@ -179,6 +168,10 @@ function _muRenderLookup() {
   const list = _muEl('mu-picklist');
   if (!list) return;
 
+  uiTickKeep(list, () => _muDrawLookup(list));
+}
+
+function _muDrawLookup(list) {
   list.innerHTML = '';
   _muMetaEls = {};
   const any = !!(_muLookup && _muLookup.entries.length);
@@ -188,29 +181,14 @@ function _muRenderLookup() {
 
   for (const entry of _muLookup.entries) {
     const done = entry.have || entry.done;
-    const picked = _muPicked.has(entry.id);
-    const row = document.createElement('div');
-    row.className = 'ui-row ink sm-row mu-pick' + (done ? ' still mu-pick-have' : '') + (picked ? ' sel' : '');
-
-    const box = document.createElement('span');
-    box.className = 'ui-tick' + (done ? ' done' : picked ? ' on' : '');
-    row.appendChild(box);
-
-    const label = document.createElement('span');
-    label.className = 'mu-pick-name';
-    label.textContent = entry.title || entry.id;
-    label.title = entry.error || label.textContent;
-    row.appendChild(label);
-
-    const meta = document.createElement('span');
-    meta.className = entry.have && !entry.done ? 'ui-status' : 'sm-num mu-pick-meta';
-    if (entry.failed) { meta.textContent = t('failed'); meta.classList.add('sm-err'); }
-    else if (_muProgress[entry.id] !== undefined) meta.textContent = Math.round(_muProgress[entry.id]) + '%';
-    else if (entry.done) meta.textContent = t('done');
-    else if (entry.have) meta.textContent = t('In library');
-    else meta.textContent = entry.duration ? formatDuration(entry.duration) : formatBytes(entry.size);
-    _muMetaEls[entry.id] = meta;
-    row.appendChild(meta);
+    const picked = _muPicked.has(entry.id), inLibrary = !!entry.have && !entry.done;
+    const row = uiRow({ ink: true, cls: 'mu-pick', still: done, sel: picked,
+      tick: { on: done ? 'done' : picked, disabled: _muBusy && 'Wait for the download to finish', attrs: { 'data-tick': entry.id } },
+      label: entry.title || entry.id, nmTitle: entry.error || entry.title || entry.id, metaErr: !!entry.failed,
+      status: inLibrary && { label: t('In library') },
+      meta: inLibrary ? undefined : entry.failed ? t('failed') : _muProgress[entry.id] !== undefined ? Math.round(_muProgress[entry.id]) + '%' : entry.done ? t('done')
+        : entry.duration ? formatDuration(entry.duration) : formatBytes(entry.size) });
+    _muMetaEls[entry.id] = row.querySelector('.mt, .ui-status');
 
     if (!done && !_muBusy) {
       row.addEventListener('click', () => {
@@ -235,9 +213,10 @@ function _muRenderActionBar() {
   const tick = _muEl('mu-tickall');
   if (tick) {
     const pickable = _muSelectable();
-    const all = pickable.length && pickable.every(e => _muPicked.has(e.id));
-    tick.className = 'ui-tick' + (all ? ' on' : n ? ' part' : '');
-    tick.title = all ? t('Clear the selection') : t('Select all');
+    const all = !!pickable.length && pickable.every(e => _muPicked.has(e.id));
+    uiTickSet(tick, all ? true : n ? 'part' : false);
+    tick.title = n ? t('Clear the selection') : t('Select all');
+    uiDisable(tick, _muBusy && 'Wait for the download to finish');
   }
   const end = _muEl('mu-ltb-end');
   if (end && _muLookup) {

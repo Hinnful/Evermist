@@ -7,43 +7,35 @@
 // setMaterial (toolbar.js), or setPickedMaterial from a popup.
 
 function initEffectsRow() {
-  const pal = document.createElement('div');
-  pal.id = 'mat-pal';
-  pal.hidden = true;
-  pal.className = 'ui-menu tint';
-  pal.innerHTML = '<input id="mat-find" class="ui-field" placeholder="' + t('Find a material') + '" spellcheck="false" autocomplete="off">' +
-    '<div class="mt-tabs"><span class="ui-well" id="mat-tabs"></span></div><div id="mat-grid"></div>';
+  const pal = uiMenu({ kind: 'tint', id: 'mat-pal', attrs: { hidden: true }, rows: uiFieldHtml({ id: 'mat-find', ph: t('Find a material') }) +
+    '<div class="mt-tabs">' + uiWellHtml([], { attrs: { id: 'mat-tabs' } }) + '</div><div id="mat-grid"></div>' });
   document.getElementById('context-row').appendChild(pal);
-  pal.querySelector('#mat-find').addEventListener('input', _renderPalette);
+  uiSearchWire(pal.querySelector('#mat-find'), () => _renderPalette());
   _buildShapeWell();
   refreshMaterialButton();
 }
 
-// The well: the row's own Select, then one button wearing the effect shape in hand with the Room button's arrow,
+// The well: the row's own Select, then one button wearing the effect shape in hand and its arrow, as the Room button does,
 // whose list holds all seven shapes and their keys. A click on the shape, like a pick in the palette, arms the picked
 // effect's remembered shape and size (effectsTool.js).
 function _buildShapeWell() {
   const box = document.getElementById('fx-shapes');
   if (!box) return;
-  box.innerHTML = '<span class="fx-track ui-well tint"><button type="button" class="ui-well-item" data-fxshape="select" title="' + t('Select (V)') + '">' +
-    document.getElementById('btn-select').querySelector('svg').outerHTML + '</button>' +
-    '<button type="button" class="ui-well-item fx-shape"></button>' +
-    '<button type="button" class="ui-tool chev fx-chev" title="' + t('Shapes') + '">' + uiIcon('chev', 12) + '</button></span>';
+  box.innerHTML = uiWellHtml([{ icon: document.getElementById('btn-select').querySelector('svg').outerHTML, title: t('Select (V)'), attrs: { 'data-fxshape': 'select' } }, { cls: 'fx-shape' }],
+    { tint: true, cls: 'fx-track' });
   box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
   const shapeBtn = box.querySelector('.fx-shape');
-  shapeBtn.onclick = e => { e.currentTarget.blur(); effectsToolArmMaterial(); };
-  shapeBtn.oncontextmenu = e => { e.preventDefault(); openFxShapeList(); };
-  box.querySelector('.fx-chev').onclick = openFxShapeList;
+  shapeBtn.onclick = e => { if (e.target.closest('.ui-chev')) { openFxShapeList(); return; } e.currentTarget.blur(); if (shape === effectsShape) { setShape('select'); reportPaneTool(); } else effectsToolArmMaterial(); };
   refreshFxShapeWell();
 }
 
 // The seven effect shapes and their keys, over the well: its arrow, a right-click on its shape or on the bar's Effects.
 function openFxShapeList() {
   const box = document.getElementById('fx-shapes');
-  if (!box || !box.querySelector('.fx-chev')) return;
+  if (!box || !box.querySelector('.fx-shape')) return;
   const rows = FX_SHAPE_ORDER.map(s => ['btn-' + s, _fxShapeName(s), SHAPE_ROWS[s][1], false,
     document.getElementById('btn-' + s).querySelector('svg').outerHTML]);
-  openBarList(box, box.querySelector('.fx-chev'), rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
+  openBarList(box, box.querySelector('.fx-shape .ui-chev'), rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
 }
 
 function _fxShapeName(s) { return t(s === 'rect' ? 'Square' : SHAPE_ROWS[s][0]); }
@@ -61,7 +53,7 @@ function refreshFxShapeWell() {
   btn.dataset.fxshape = effectsShape;
   const key = SHAPE_ROWS[effectsShape][1];
   btn.title = _fxShapeName(effectsShape) + (key ? ' (' + key + ')' : '');
-  btn.innerHTML = document.getElementById('btn-' + effectsShape).querySelector('svg').outerHTML;
+  btn.innerHTML = document.getElementById('btn-' + effectsShape).querySelector('svg').outerHTML + uiChevHtml({ title: t('Shapes') });
 }
 
 // A material's name as the row and a popup show it: the picked game system's name, else its `say` entry in the
@@ -77,9 +69,7 @@ function refreshMaterialButton() {
   const box = document.getElementById('mat-pick');
   if (!box) return;
   const m = effectPickable(currentMaterial) ? currentMaterial : 'fire', name = effectsMaterialName(m);
-  box.className = 'ui-field pick';
-  box.innerHTML = '<button type="button" class="ui-field-value mt-btn" title="' + name + ' - ' + t('click for every material') + '">' + effectGlyph(m) + '<span></span></button>' +
-    '<button type="button" class="ui-tool chev mt-chev" title="' + t('Every material') + '">' + uiIcon('chev', 12) + '</button>';
+  box.innerHTML = uiPickInner({ cls: 'mt-btn', title: name + ' - ' + t('click for every material'), html: effectGlyph(m) + '<span></span>', chevTitle: t('Every material') });
   box.querySelector('.mt-btn span').textContent = name;
   box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
 }
@@ -146,17 +136,11 @@ function _renderPalette() {
     let el;
     if (c.kind === 'row') {
       const e = c.entry;
-      el = uiMenuRow({ label: _fxpName(e), noI18n: true, on: !!e.material && e.material === picked, cls: 'mt-tile' + (e.material ? '' : ' off'),
+      // While searching, an effect the other game system names differently shows that name after its own.
+      el = uiMenuRow({ label: _fxpName(e), noI18n: true, also: q && e.other && _fxpName(e.other) !== _fxpName(e) && _fxpName(e.other), on: !!e.material && e.material === picked, kind: 'hue', cls: 'mt-tile' + (e.material ? '' : ' off'),
         attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
         icon: '<span class="ui-ic" style="--c:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
           (e.material ? effectGlyph(e.material) : e.glyph) + '</span>' });
-      // While searching, an effect the other game system names differently shows that name after its own.
-      if (q && e.other && _fxpName(e.other) !== _fxpName(e)) {
-        const alt = document.createElement('span');
-        alt.className = 'mt-alt';
-        alt.textContent = _fxpName(e.other);
-        el.querySelector('.nm').append(' ', alt);
-      }
       if (e.material === 'light' && pal.dataset.nolight) uiDisable(el, 'An effect of several pieces cannot become a light');
       else if (e.material) {
         el.onclick = () => {
@@ -167,19 +151,13 @@ function _renderPalette() {
       }
       el.style.gridColumn = String(c.col);
     } else {
-      el = document.createElement('div');
-      el.className = c.kind === 'gap' ? 'mt-gap' : 'ui-stitle row mt-head';
-      if (c.kind === 'head') el.append(Object.assign(document.createElement('span'), { textContent: t(FXP_TABS.find(x => x[0] === c.tab)[1]) }));
+      el = c.kind === 'head' ? uiSection({ tag: 'div', kind: 'row', cls: 'mt-head', label: t(FXP_TABS.find(x => x[0] === c.tab)[1]) }) : document.createElement('div');
+      if (c.kind === 'gap') el.className = 'mt-gap';
     }
     el.style.gridRow = String(c.row);
     grid.appendChild(el);
   }
-  if (q && !grid.firstChild) {
-    const none = document.createElement('div');
-    none.className = 'ui-empty mt-none';
-    none.textContent = t('No material called "{q}"', { q });
-    grid.appendChild(none);
-  }
+  if (!grid.firstChild) grid.append(uiNoMatch({ cls: 'mt-none' }));
 }
 
 // ─── The size field ───────────────────────────────────────────────────────────

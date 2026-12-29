@@ -73,9 +73,10 @@ function _ndWriteList(lk, next, card, after) {
 
 const _ndUnder = (b, a) => notesTreePath(_ntRoot, b.key).includes(a);
 
-function ntDragAim(dragKey, overKey, zone) {
+// `keys`: the rows dragged with it. Several maps held on one make no group: its outline is drawn around two.
+function ntDragAim(dragKey, overKey, zone, keys = []) {
   const a = _ntNode(dragKey), b = _ntNode(overKey);
-  if (!a || !b || a === b) return null;
+  if (!a || !b || a === b || (keys.length > 1 && zone === 'middle' && a.kind === 'map' && b.kind === 'map')) return null;
   if (_ndEntry(a)) {
     if (b.kind === 'section') return b.sec === a.kind ? 'in' : null;
     if (b.kind !== a.kind || _ndUnder(b, a)) return null;
@@ -158,25 +159,40 @@ function _ndDropPlace(a, b, zone) {
   _ndWriteList(lk, notesOrderMove(_ndFilled(top, lk), key, null, _ndBefore(b, zone, key), Date.now()));
 }
 
-function ntDragDrop(dragKey, at) {
-  const a = _ntNode(dragKey), b = _ntNode(at.key);
-  if (!a || !b || !ntDragAim(dragKey, at.key, at.zone === 'in' || at.zone === 'hold' ? 'middle' : at.zone)) return;
+// Every row carried that may stand there, in the order shown, as one step. After a row the last goes first, so each lands
+// right behind it; held on a row, the first makes the group and the rest join it.
+function ntDragDrop(keys, at) {
   notesPanelFlush();
-  if (_ndEntry(a)) _ndDropEntry(a, b, at.zone);
-  else if (a.kind === 'ngroup') _ndDropGroup(a, b, at.zone);
-  else if (_ndListed(a)) _ndDropListed(a, b, at.zone);
-  else if (a.kind === 'place') _ndDropPlace(a, b, at.zone);
-  else if (a.kind === 'map') nmDrop(a, b, at.zone);
+  ntUndoOne(() => {
+    for (const key of at.zone === 'after' ? keys.slice().reverse() : keys) {
+      ntReread();
+      const a = _ntNode(key), over = _ntNode(at.key), group = at.zone === 'hold' && key !== keys[0] && _ndParent(over);
+      const b = group && group.kind === 'ngroup' ? group : over, zone = b === group ? 'in' : at.zone;
+      if (!a || !b || !ntDragAim(key, b.key, zone === 'in' || zone === 'hold' ? 'middle' : zone)) continue;
+      if (_ndEntry(a)) _ndDropEntry(a, b, zone);
+      else if (a.kind === 'ngroup') _ndDropGroup(a, b, zone);
+      else if (_ndListed(a)) _ndDropListed(a, b, zone);
+      else if (a.kind === 'place') _ndDropPlace(a, b, zone);
+      else if (a.kind === 'map') nmDrop(a, b, zone);
+    }
+  });
 }
 
 // ─── Notes groups: Move to group, Rename, Ungroup ────────────────────────────
 
-function _ndMoveRows(n) {
-  const top = _ndTop(n), here = _ndGroupOf(n);
-  const groups = top.children.filter(c => c.kind === 'ngroup' && c.id !== here);
-  const rows = groups.map(g => ({ label: g.name, raw: true, run: () => _ndDropListed(n, g, 'in') }));
-  if (here) rows.push({ sep: true }, { label: 'No group', run: () => _ndDropListed(n, _ndParent(n), 'after') });
-  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: () => { notesPanelFlush(); _ndDropListed(n, n, 'new'); } });
+// `drop(n)` for each of `keys` as one step, the tree read again between them.
+function ndEach(keys, drop) {
+  notesPanelFlush();
+  ntUndoOne(() => { for (const k of keys) { ntReread(); const n = _ntNode(k); if (n) drop(n); } });
+}
+
+function _ndMoveRows(ns) {
+  const n = ns[0], keys = ns.map(x => x.key), here = _ndGroupOf(n);
+  const groups = _ndTop(n).children.filter(c => c.kind === 'ngroup' && c.id !== here);
+  const rows = groups.map(g => ({ label: g.name, raw: true, run: () => ndEach(keys, x => _ndDropListed(x, _ntNode(g.key), 'in')) }));
+  if (ns.some(_ndGroupOf)) rows.push({ sep: true }, { label: 'No group', run: () => ndEach(keys, x => { if (_ndGroupOf(x)) _ndDropListed(x, _ndParent(x), 'after'); }) });
+  const made = () => ndEach(keys, x => { if (x.key === n.key) _ndDropListed(x, x, 'new'); else _ndDropListed(x, _ndParent(_ntNode(n.key)), 'in'); });
+  return (rows.length ? rows.concat({ sep: true }) : rows).concat({ label: 'New group…', run: made });
 }
 
 function ntGroupRename(n, name) {
@@ -193,12 +209,25 @@ function ntGroupUngroup(n) {
   if (list) _ndWriteList(lk, notesOrderUngroup(list, n.id, Date.now()));
 }
 
+// Move to group's rows, null where these cannot be grouped together.
+function _ndMove(ns) {
+  if (ns.every(n => _ndListed(n) && n.kind === ns[0].kind && _ndTop(n) === _ndTop(ns[0]))) return () => _ndMoveRows(ns);
+  return ns.every(n => n.kind === 'map' && !worldRoadOfScene(n.id)) ? () => nmMoveRows(ns) : null;
+}
+
+// Several rows picked: what can be done to them all.
+function ntMenuRowsMany(ns) {
+  const move = _ndMove(ns), off = !ns.some(_ntDeletable);
+  return (move ? [{ label: 'Move to group', sub: move }, { sep: true }] : [])
+    .concat({ label: 'Delete', key: 'Del', danger: true, off, hint: off && 'Open the map to delete', run: () => { libPickClear(_ntLl); ntDelete(ns); } });
+}
+
 // The ⋯ and right-click rows of a row: the tree's own, with Move to group where the row can be grouped.
 function ntMenuRows(n) {
   if (n.kind === 'section') return [];
   if (n.kind === 'ngroup') return [{ label: 'Rename', key: 'Ctrl+R', run: () => ntRenameStart(n) }, { label: 'Ungroup', run: () => ntGroupUngroup(n) }];
   const rows = ntRowsFor(n);
-  const move = _ndListed(n) ? () => _ndMoveRows(n) : n.kind === 'map' && !worldRoadOfScene(n.id) ? () => nmMoveRows(n) : null;
+  const move = _ndMove([n]);
   if (rows[0] && rows[0].label === 'Rename') rows[0].key = 'Ctrl+R';
   if (move) rows.splice(1, 0, { label: 'Move to group', sub: move });
   return rows;

@@ -1,33 +1,20 @@
 'use strict';
 
 // The design system, checked against every stylesheet. The lists (radii, heights, type sizes, the atom
-// registry, what stays outside, the contrast pairs) are the tables in
-// .claude/rules/design-system.md. What today's CSS breaks sits in designSystem.allow.json, counted per file
-// (an owned property outside components.css per atom too); a count may only shrink, and must be lowered as it does.
+// registry, the contrast pairs) are the tables in
+// .claude/rules/design-system.md. Nothing breaks a rule today, so one break fails.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const ALLOW = require('./designSystem.allow.json');
+const { lookScan, bareScan, handScan, tally } = require('../tools/coverage/scan');
+const { MAKERS, rulesText, table, ticks } = require('../tools/coverage/registry');
 
 const ROOT = path.join(__dirname, '..');
 const CSS_DIR = path.join(ROOT, 'src/css');
-const RULES = fs.readFileSync(path.join(ROOT, '.claude/rules/design-system.md'), 'utf8').replace(/\r\n/g, '\n');
-
-// Each table row as its cells, for the table whose header's first cell is `first`.
-function table(md, first) {
-  const lines = md.split('\n');
-  const at = lines.findIndex((l) => l.startsWith('| ' + first + ' |'));
-  assert.ok(at >= 0, '.claude/rules/design-system.md has no table headed "' + first + '"');
-  const rows = [];
-  for (let i = at + 2; i < lines.length && lines[i].startsWith('|'); i++) {
-    rows.push(lines[i].split('|').slice(1, -1).map((c) => c.trim()));
-  }
-  return rows;
-}
-const ticks = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+const RULES = rulesText();
 
 function readLists(md) {
   const num = (v) => (v.endsWith('%') || v.endsWith('px') && v !== '0px' ? v : String(parseFloat(v)));
@@ -41,7 +28,6 @@ function readLists(md) {
     atoms: table(md, 'Atom').flatMap((r) => ticks(r[1]).map((sel) => ({
       sel, heights: ticks(r[2] || '').map(parseFloat), type: ticks(r[3] || '').map(parseFloat)[0],
     }))),
-    outside: table(md, 'Outside').flatMap((r) => ticks(r[1])),
     pairs: table(md, 'Text').map((r) => ({ text: ticks(r[0])[0], on: ticks(r[1])[0], min: parseFloat(r[2]) })),
     motion: table(md, 'Motion').map((r) => ({ kind: ticks(r[0])[0], in: ticks(r[1])[0], out: ticks(r[2])[0] })),
     curves: table(md, 'Curve').map((r) => ({ name: ticks(r[0])[0], value: ticks(r[1])[0] })),
@@ -238,13 +224,12 @@ function scan(src) {
       const label = rule.sels.join(', ');
       if (rule.sels[0].startsWith('@font-face')) continue;
       const tokenHome = file === 'base.css' && rule.sels.length === 1 && rule.sels[0] === ':root';
-      const outside = rule.sels.every((s) => touches(s, LISTS.outside));
       const atoms = rule.sels.flatMap((sel) => atomsOf(sel));
       for (const { prop, value } of rule.decls) {
-        if (!tokenHome && !outside) {
+        if (!tokenHome) {
           for (const lit of colourLiterals(value)) if (!exempt(prop, lit, rule.body)) hit('colours', file, label + ' ' + lit);
         }
-        if (RADIUS_PROPS.test(prop) && !outside && !/var\(|calc\(/.test(value)) {
+        if (RADIUS_PROPS.test(prop) && !/var\(|calc\(/.test(value)) {
           for (const v of value.split(/[\s/]+/).filter(Boolean)) {
             const n = /^0(px)?$/.test(v) ? '0' : /^\d*\.?\d+px$/.test(v) ? (v === '999px' ? v : String(parseFloat(v))) : v;
             if (!LISTS.radii.has(n)) hit('radii', file, label + ' ' + v);
@@ -301,7 +286,7 @@ function ownedScan(dir, skip = 'components.css') {
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css') && f !== skip).sort()) {
     const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      if (rule.sels[0].startsWith('@')) continue;
       for (const sel of rule.sels) {
         const own = atomsOf(sel, ENTRIES).sort((a, b) => b.sel.length - a.sel.length)[0];
         const chain = sel.replace(/::?[\w-]+(\([^)]*\))?/g, '').split(/\s*[\s>+~]\s*/).filter(Boolean);
@@ -330,7 +315,7 @@ const bottomOf = (prop, value) => {
   return null;
 };
 function subScan(dir, skip = 'components.css') {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('subs');
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css') && f !== skip).sort()) {
     const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of parseCss(css, file)) {
@@ -341,8 +326,7 @@ function subScan(dir, skip = 'components.css') {
         for (const { prop, value } of rule.decls) {
           const b = bottomOf(prop, value);
           if (b == null || /^-?0(?:px)?$/.test(b)) continue;
-          found[file] = (found[file] || 0) + 1;
-          (where['subs ' + file] = where['subs ' + file] || []).push(sel + ' { ' + prop + ': ' + value + ' }');
+          hit(file, sel + ' { ' + prop + ': ' + value + ' }');
         }
       }
     }
@@ -350,19 +334,16 @@ function subScan(dir, skip = 'components.css') {
   return { found, where };
 }
 
-// A <button> in index.html or a script carries a component class, or a script makes it through components.js. A
-// convention the system leaves alone (the switch, a colour swatch: the Outside table) is its own class.
+// A <button> in index.html or a script carries a component class, or a script makes it through components.js.
 const BARE_BUTTON = [/<button\b[^>]*>/g, /createElement\(\s*['"]button['"]\s*\)/g, /\(\s*['"]button['"]\s*,/g];
-const OUTSIDE_CLASSES = LISTS.outside.filter((s) => /^\.[\w-]+$/.test(s)).map((s) => s.slice(1));
 function buttonScan(files) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('buttons');
   for (const [rel, text] of files) {
     for (const re of BARE_BUTTON) {
       for (const m of text.matchAll(re)) {
         const cls = m[0].startsWith('<button') && (/\bclass\s*=\s*["']([^"']*)/.exec(m[0]) || [])[1];
-        if (cls && cls.split(/\s+/).some((c) => c.startsWith('ui-') || OUTSIDE_CLASSES.includes(c))) continue;
-        found[rel] = (found[rel] || 0) + 1;
-        (where['buttons ' + rel] = where['buttons ' + rel] || []).push(text.slice(0, m.index).split('\n').length + ': ' + m[0].slice(0, 60));
+        if (cls && cls.split(/\s+/).some((c) => c.startsWith('ui-'))) continue;
+        hit(rel, text.slice(0, m.index).split('\n').length + ': ' + m[0].slice(0, 60));
       }
     }
   }
@@ -374,7 +355,7 @@ function appFiles() {
     for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
       const r = rel + '/' + e.name;
       if (e.isDirectory()) walk(r);
-      else if (e.name.endsWith('.js') && !['src/ui/components.js', 'src/ui/changelogData.js'].includes(r)) out.push([r, fs.readFileSync(path.join(ROOT, r), 'utf8')]);
+      else if (e.name.endsWith('.js') && !['src/ui/components.js', 'src/ui/controls.js', 'src/ui/pageParts.js', 'src/ui/changelogData.js'].includes(r)) out.push([r, fs.readFileSync(path.join(ROOT, r), 'utf8')]);
     }
   };
   walk('src');
@@ -382,22 +363,21 @@ function appFiles() {
 }
 
 // A box set right by a few pixels up or down is centred by hand; a component centres its own content. A keyframe is a
-// moment of a motion, not a place; the Outside conventions draw their own insides, and the Exempt selectors are the
+// moment of a motion, not a place; the Exempt selectors are the
 // map's own (the Campaign's cards and marker), placed by their own rules.
 function nudgeScan(dir) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('nudges');
   const small = (v) => { const n = Math.abs(parseFloat(v)); return n >= 0.5 && n <= 4; };
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.css')).sort()) {
     const css = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside.concat(LISTS.exempt)))) continue;
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.exempt))) continue;
       for (const { prop, value } of rule.decls) {
         const px = /^(-?\d*\.?\d+)px$/.exec(value);
         const ys = [...value.matchAll(/translateY\(\s*(-?[\d.]+)px\s*\)|translate\(\s*[^,()]+,\s*(-?[\d.]+)px\s*\)/g)].map((m) => m[1] || m[2]);
         if (prop === 'translate') { const w = value.split(/\s+/); if (/px$/.test(w[1] || '')) ys.push(w[1]); }
         if ((/^(?:top|bottom|margin-top|margin-bottom)$/.test(prop) && px && small(px[1])) || ys.some(small)) {
-          found[file] = (found[file] || 0) + 1;
-          (where['nudges ' + file] = where['nudges ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+          hit(file, rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
         }
       }
     }
@@ -457,10 +437,10 @@ const SPACE_PROPS = /^(?:(?:row-|column-)?gap|padding(?:-[a-z-]+)?|margin(?:-[a-
 const spaceLiterals = (value) => (/var\(\s*--(?:wz|iz|gs|uz)\s*\)/.test(value) ? [] :
   (value.replace(/var\([^)]*\)/g, '').match(/-?\d*\.?\d+(?:px|%)/g) || []).filter((l) => !/^-?[01]px$/.test(l)));
 function spaceScan(src) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('spaces');
   for (const [file, css] of src) {
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside) || touches(sel, LISTS.brand))) continue;
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.brand))) continue;
       if (file === 'base.css' && rule.sels.length === 1 && rule.sels[0] === ':root') continue;
       if (rule.sels.every((sel) => /::(?:before|after)/.test(sel))) continue;
       const atom = rule.sels.some((sel) => atomsOf(sel).length);
@@ -468,8 +448,7 @@ function spaceScan(src) {
         const lits = SPACE_PROPS.test(prop) ? spaceLiterals(value)
           : atom && /^(?:min-)?height$/.test(prop) && !/var\(|calc\(/.test(value) ? value.match(/\d*\.?\d+px/g) || [] : [];
         if (!lits.length) continue;
-        found[file] = (found[file] || 0) + 1;
-        (where['spaces ' + file] = where['spaces ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+        hit(file, rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
       }
     }
   }
@@ -490,18 +469,17 @@ function words(v) {
   return out;
 }
 function padScan(src) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('paddings');
   for (const [file, css] of src) {
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      if (rule.sels[0].startsWith('@')) continue;
       for (const { prop, value } of rule.decls) {
         const w = words(value);
         const bad = /^padding-(?:top|right|bottom|left|(?:block|inline)-(?:start|end))$/.test(prop) ||
           (/^padding-(?:block|inline)$/.test(prop) && w.length > 1 && w[0] !== w[1]) ||
           (prop === 'padding' && (w.length === 3 ? w[0] !== w[2] : w.length === 4 && (w[0] !== w[2] || w[1] !== w[3])));
         if (!bad) continue;
-        found[file] = (found[file] || 0) + 1;
-        (where['paddings ' + file] = where['paddings ' + file] || []).push(rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
+        hit(file, rule.sels.join(', ') + ' { ' + prop + ': ' + value + ' }');
       }
     }
   }
@@ -512,8 +490,7 @@ function padScan(src) {
 // line, mask or shadow) and only holds a width or height open, or any text-indent.
 const DRAWS = /^(?:background(?:-color|-image)?|border(?:-[a-z-]+)?|outline(?:-[a-z]+)?|box-shadow|(?:-webkit-)?mask(?:-[a-z-]+)?|filter)$/;
 function spacerScan(src) {
-  const found = {}, where = {};
-  const hit = (file, what) => { found[file] = (found[file] || 0) + 1; (where['spacers ' + file] = where['spacers ' + file] || []).push(what); };
+  const { found, where, hit } = tally('spacers');
   for (const [file, css] of src) {
     for (const rule of parseCss(css, file)) {
       if (rule.sels[0].startsWith('@')) continue;
@@ -554,7 +531,7 @@ function screenScan(src) {
   };
   for (const [file, css] of Array.isArray(src) ? src : sheets(src, { skip: 'components.css', splash: SPLASH })) {
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside) || touches(sel, LISTS.brand))) continue;
+      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.brand))) continue;
       const screen = !rule.sels.some((sel) => atomsOf(sel, ENTRIES).length);
       const label = rule.sels.join(', ');
       for (const { prop, value } of rule.decls) {
@@ -570,7 +547,7 @@ function screenScan(src) {
 }
 
 // A component restyled under another class the markup puts on it: `.mu-filterfield` on a `ui-field` is the field.
-// Variant words of components.css, hooks (ownedScan sees those) and the Outside conventions are not other names.
+// Variant words of components.css, and hooks (ownedScan sees those) are not other names.
 function coClasses(files, componentsCss) {
   const co = {};
   const note = (list) => {
@@ -583,22 +560,21 @@ function coClasses(files, componentsCss) {
     for (const m of text.matchAll(/["'`]([a-z][\w\s-]*)["'`]/g)) if (/(?:^|\s)ui-[\w-]+/.test(m[1])) note(m[1]);
   }
   const variant = (c) => new RegExp('\\.ui-[\\w-]+(?:\\.[\\w-]+)*\\.' + c.replace(/-/g, '\\-') + '(?![\\w-])').test(componentsCss);
-  for (const c of Object.keys(co)) if (variant(c) || OUTSIDE_CLASSES.includes(c)) delete co[c];
+  for (const c of Object.keys(co)) if (variant(c)) delete co[c];
   return co;
 }
 function coClassScan(src, co) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('coclass');
   for (const [file, css] of Array.isArray(src) ? src : sheets(src, { skip: 'components.css' })) {
     for (const rule of parseCss(css, file)) {
-      if (rule.sels[0].startsWith('@') || rule.sels.every((sel) => touches(sel, LISTS.outside))) continue;
+      if (rule.sels[0].startsWith('@')) continue;
       for (const sel of rule.sels) {
         if (atomsOf(sel, ENTRIES).length || /::/.test(sel)) continue;
         const chain = sel.replace(/:[\w-]+(\([^)]*\))?/g, '').split(/\s*[\s>+~]\s*/).filter(Boolean);
         const c = parts(chain[chain.length - 1] || '').map((p) => p.slice(1)).find((p) => co[p]);
         if (!c) continue;
         for (const { prop } of rule.decls) if (OWNED.test(prop)) {
-          found[file] = (found[file] || 0) + 1;
-          (where['coclass ' + file] = where['coclass ' + file] || []).push(sel + ' { ' + prop + ' } on ' + [...co[c]].join('/'));
+          hit(file, sel + ' { ' + prop + ' } on ' + [...co[c]].join('/'));
         }
       }
     }
@@ -611,13 +587,11 @@ function coClassScan(src, co) {
 const LOOK_JS = /\.style\.(?:color|background|backgroundColor|font\w*|padding\w*|margin\w*|border\w*|boxShadow|outline\w*|lineHeight|letterSpacing|gap|rowGap|columnGap)\s*=(?!=)|setProperty\(\s*['"](?:color|background|font|padding|margin|border|box-shadow|outline|line-height|letter-spacing|gap)/;
 const LOOK_INLINE = /(?:cssText\s*[+]?=|style\s*=\s*\\?["'`])[^\n]*?(?<![\w-])(?:color|background(?:-color)?|font(?:-size|-weight)?|padding(?:-\w+)?|margin(?:-\w+)?|border(?:-\w+)*|box-shadow|line-height|letter-spacing|gap)\s*:/;
 function scriptStyleScan(files) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('scriptStyles');
   for (const [rel, text] of files) {
     text.split('\n').forEach((line, i) => {
       if (!LOOK_JS.test(line) && !LOOK_INLINE.test(line)) return;
-      if (OUTSIDE_CLASSES.some((c) => new RegExp('class="[^"]*\\b' + c + '\\b').test(line))) return;
-      found[rel] = (found[rel] || 0) + 1;
-      (where['scriptStyles ' + rel] = where['scriptStyles ' + rel] || []).push((i + 1) + ': ' + line.trim().slice(0, 80));
+      hit(rel, (i + 1) + ': ' + line.trim().slice(0, 80));
     });
   }
   return { found, where };
@@ -627,11 +601,10 @@ function scriptStyleScan(files) {
 // selector (`.ui-thing`) only reads one.
 const BY_HAND = /(?<![.\w-])ui-(?:menu-row|wfoot|thing|pill)(?![\w-])|\.disabled\s*=(?!=)/g;
 function builderScan(files) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('builders');
   for (const [rel, text] of files) {
     for (const m of text.matchAll(BY_HAND)) {
-      found[rel] = (found[rel] || 0) + 1;
-      (where['builders ' + rel] = where['builders ' + rel] || []).push(text.slice(0, m.index).split('\n').length + ': ' + m[0]);
+      hit(rel, text.slice(0, m.index).split('\n').length + ': ' + m[0]);
     }
   }
   return { found, where };
@@ -647,14 +620,13 @@ const SVG_MADE = /<svg\b|createElementNS\([^)]*['"]svg['"]\s*\)/g;
 
 // An svg drawn outside icons.js, one marked by the Icon exempt table aside: its file, or a mark on its own line.
 function svgScan(files) {
-  const found = {}, where = {};
+  const { found, where, hit } = tally('svgs');
   for (const [rel, text] of files) {
     if (rel === 'src/ui/icons.js' || exemptFile(rel)) continue;
     text.split('\n').forEach((line, i) => {
       for (const m of line.matchAll(SVG_MADE)) {
         if (exemptMark(line)) continue;
-        found[rel] = (found[rel] || 0) + 1;
-        (where['svgs ' + rel] = where['svgs ' + rel] || []).push((i + 1) + ': ' + line.slice(m.index, m.index + 60));
+        hit(rel, (i + 1) + ': ' + line.slice(m.index, m.index + 60));
       }
     });
   }
@@ -739,8 +711,11 @@ function headingStepFaults(css, type = LISTS.atoms.find((a) => a.sel === '.ui-ro
 }
 
 // A closing written by hand: an Esc handler, and a press listener on the document, the window or the body whose handler,
-// inline or named in the same file, closes something. menu.js and freeWindow.js are where closings live.
-const CLOSINGS = new Set(['src/ui/menu.js', 'src/ui/freeWindow.js']);
+// inline or named in the same file, closes something. menu.js, field.js, escape.js and freeWindow.js are where closings live.
+const CLOSINGS = new Set(['src/ui/menu.js', 'src/ui/field.js', 'src/ui/escape.js', 'src/ui/freeWindow.js']);
+// The TV's own pages have no controls and load none of these: there Esc only leaves full screen, and nothing is closed.
+const TV_ESC = { 'src/player/player.js': "e.code === 'Escape' && (playerIsFullscreen || document.fullscreenElement)) toggle();",
+  'src/player/stage.js': "e.code === 'Escape' && _stageFullScreen) toggle();" };
 const PRESS = /(?:\b(?:document|window|globalThis|document\.body|document\.documentElement)\.|(?<![\w$.)\]]))addEventListener\(\s*['"`](?:mousedown|pointerdown|touchstart|click|contextmenu)['"`]\s*,\s*/g;
 const SHUTS = /\b\w*(?:close(?!st\b)|hide|shut|dismiss)\w*\s*\(|\.hidden\s*=\s*true|\.remove\(\)|\.display\s*=\s*['"]none/i;
 // The text of `text` from `at` to where the brackets it opens are closed again, or to `stop` outside them.
@@ -754,16 +729,14 @@ function balanced(text, at, stop) {
   return text.slice(at);
 }
 function closingScan(files) {
-  const found = {}, where = {};
-  for (const [rel, raw] of files) {
+  const { found, where, hit } = tally('closings');
+  for (const [rel, whole] of files) {
     if (CLOSINGS.has(rel)) continue;
+    const raw = TV_ESC[rel] ? whole.replace(TV_ESC[rel], '') : whole;
     // Comments blanked, their lines kept.
     const text = raw.replace(/\/\*[\s\S]*?\*\/|(^|[^:'"`\\])\/\/.*$/gm, (m, before) => (before || '') + m.slice((before || '').length).replace(/[^\n]/g, ' '));
-    const hit = (at, what) => {
-      found[rel] = (found[rel] || 0) + 1;
-      (where['closings ' + rel] = where['closings ' + rel] || []).push(text.slice(0, at).split('\n').length + ': ' + what);
-    };
-    for (const m of text.matchAll(/(?<=['"`(|^])Escape(?=['"`)|$])|\b(?:keyCode|which)\s*===?\s*27\b/g)) hit(m.index, 'an Esc handler');
+    const say = (at, what) => hit(rel, text.slice(0, at).split('\n').length + ': ' + what);
+    for (const m of text.matchAll(/(?<=['"`(|^])Escape(?=['"`)|$])|\b(?:keyCode|which)\s*===?\s*27\b/g)) say(m.index, 'an Esc handler');
     for (const m of text.matchAll(PRESS)) {
       let handler = balanced(text, m.index + m[0].length, ',');
       const name = /^[\w$]+$/.test(handler.trim()) && handler.trim();
@@ -771,32 +744,19 @@ function closingScan(files) {
         const def = new RegExp('(?:function\\s+' + name.replace(/\$/g, '\\$&') + '\\s*\\(|\\b' + name.replace(/\$/g, '\\$&') + '\\s*=\\s*)').exec(text);
         handler = def ? balanced(text, text.indexOf('{', def.index)) : '';
       }
-      if (SHUTS.test(handler)) hit(m.index, 'a press listener that closes: ' + handler.replace(/\s+/g, ' ').slice(0, 60));
+      if (SHUTS.test(handler)) say(m.index, 'a press listener that closes: ' + handler.replace(/\s+/g, ' ').slice(0, 60));
     }
   }
   return { found, where };
 }
 
-// Counts held against the frozen allowance: no growth, no slack, no stale entry.
-function ratchet(rule, found, where, allowed = ALLOW[rule] || {}) {
-  const faults = [];
-  for (const [file, n] of Object.entries(found)) {
-    const cap = allowed[file] || 0;
-    if (n > cap) faults.push(file + ': ' + n + ' (allowed ' + cap + '): ' + where[rule + ' ' + file].slice(0, 6).join(' | '));
-    else if (n < cap) faults.push(file + ': down to ' + n + ' - lower its ' + rule + ' entry in test/designSystem.allow.json');
-  }
-  for (const file of Object.keys(allowed)) {
-    if (!found[file]) faults.push(file + ': clean - delete its ' + rule + ' entry in test/designSystem.allow.json');
-  }
-  return faults;
-}
+// Every place a scan found breaking `rule`, a line per file; with no rule, of all it looked for.
+const broken = ({ where }, rule = '') => Object.entries(where).filter(([k]) => k.startsWith(rule)).map(([k, list]) => k + ': ' + list.slice(0, 120).join(' | '));
 
 // The "Held by" table: each row's file-and-phrase pairs must resolve; a row with none is a rule nothing holds.
 function heldByFaults(rows, read) {
   const faults = [];
-  let open = 0;
   for (const [rule, cell] of rows) {
-    if (/^\*\*Open\*\*/.test(rule)) open++;
     const pairs = [...cell.matchAll(/`([^`]+)`\s*"([^"]+)"/g)];
     if (!pairs.length) faults.push(rule + ': names no check');
     for (const [, rel, phrase] of pairs) {
@@ -806,7 +766,7 @@ function heldByFaults(rows, read) {
       else if (!text.includes(phrase)) faults.push(rule + ': ' + rel + ' has no "' + phrase + '"');
     }
   }
-  return { faults, open };
+  return faults;
 }
 
 // WCAG 2 relative luminance, as .claude/private/prototypes/design-system/contrast.py.
@@ -836,32 +796,25 @@ function ratio(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-function contrastFaults(map, pairs, allowed) {
+function contrastFaults(map, pairs) {
   const ground = resolve(map, '--g-bg');
   const faults = [];
-  const failing = new Set();
   for (const p of pairs) {
     const key = p.text + ' on ' + p.on;
     const t = resolve(map, p.text), s = resolve(map, p.on);
     if (!t || !s) { faults.push(key + ': base.css has no such token; list a pair only once its tokens exist'); continue; }
     const bg = over(s, ground);
     const r = ratio(over(t, bg), bg);
-    if (r < p.min) {
-      failing.add(key);
-      if (!allowed.includes(key)) faults.push(key + ' is ' + r.toFixed(2) + ':1, under ' + p.min);
-    }
-  }
-  for (const key of allowed) {
-    if (!failing.has(key)) faults.push(key + ' passes or is no longer listed - delete it from contrast in test/designSystem.allow.json');
+    if (r < p.min) faults.push(key + ' is ' + r.toFixed(2) + ':1, under ' + p.min);
   }
   return faults;
 }
 
 describe('design system: stylesheets', () => {
-  const { found, where } = scan(sheets(CSS_DIR, { splash: SPLASH }));
+  const breaks = scan(sheets(CSS_DIR, { splash: SPLASH }));
   for (const rule of Object.keys(WHY)) {
-    it('holds the ' + rule + ' rule, frozen exceptions aside', () => {
-      assert.deepEqual(ratchet(rule, found[rule], where), [], WHY[rule]);
+    it('holds the ' + rule + ' rule', () => {
+      assert.deepEqual(broken(breaks, rule + ' '), [], WHY[rule]);
     });
   }
 
@@ -906,50 +859,40 @@ describe('design system: stylesheets', () => {
       'a title is at least 2px larger than what sits under it, never only bolder: .ui-row.head over .ui-row');
   });
 
-  it('holds every rule by a check that exists, open rows frozen', () => {
-    const { faults, open } = heldByFaults(table(RULES, 'Rule'), (rel) => {
+  it('holds every rule by a check that exists', () => {
+    const faults = heldByFaults(table(RULES, 'Rule'), (rel) => {
       try { return fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (_) { return null; }
     });
-    const cap = ALLOW.heldBy || 0;
-    if (open > cap) faults.push(open + ' open rows, ' + cap + ' allowed: a new rule ships with its check');
-    else if (open < cap) faults.push('open rows down to ' + open + ' - lower heldBy in test/designSystem.allow.json');
     assert.deepEqual(faults, [], 'each "Held by" cell names a file and a phrase in it (design-system.md, "Held by")');
   });
 
   it('meets each contrast pair in .claude/rules/design-system.md', () => {
     const map = tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'));
-    assert.deepEqual(contrastFaults(map, LISTS.pairs, ALLOW.contrast || []), [],
+    assert.deepEqual(contrastFaults(map, LISTS.pairs), [],
       'lift the text token or move it to a surface it can be read on');
   });
 });
 
 describe('design system: components', () => {
-  const allowed = ALLOW.owned || {};
-  it('sets an atom\'s own properties only in components.css, frozen exceptions aside', () => {
-    const { found, where } = ownedScan(CSS_DIR);
-    const faults = [...new Set(Object.keys(found).concat(Object.keys(allowed)))].flatMap((atom) =>
-      ratchet(atom, found[atom] || {}, where, allowed[atom] || {}).map((f) => atom + ' in ' + f));
-    assert.deepEqual(faults, [], 'an atom\'s height, padding, radius, fill, colour, font, line height, text-box, gap, ' +
+  it('sets an atom\'s own properties only in components.css', () => {
+    assert.deepEqual(broken(ownedScan(CSS_DIR)), [], 'an atom\'s height, padding, radius, fill, colour, font, line height, text-box, gap, ' +
       'align-items and icon size live in src/css/components.css; a screen keeps only width, margins and place ' +
-      '(design-system.md, "Atoms"). The allowance is owned in test/designSystem.allow.json, per atom.');
+      '(design-system.md, "Atoms")');
   });
 
   it('gives a sub-header no space below it; the Labelled molecule sets it', () => {
-    const { found, where } = subScan(CSS_DIR);
-    assert.deepEqual(ratchet('subs', found, where, {}), [], 'a sub-header stands 6 from what it names through the Labelled ' +
+    assert.deepEqual(broken(subScan(CSS_DIR)), [], 'a sub-header stands 6 from what it names through the Labelled ' +
       'molecule (.ui-labelled, components.css): put the sub-header and its control in one, and drop the margin or padding ' +
       'under the sub-header (design-system.md, "Molecules")');
   });
 
   it('builds every button as a component', () => {
-    const { found, where } = buttonScan(appFiles());
-    assert.deepEqual(ratchet('buttons', found, where), [], 'give a <button> its component class (ui-btn …) or make it ' +
-      'with uiButton / uiButtonHtml (src/ui/components.js); the allowance is buttons in test/designSystem.allow.json');
+    assert.deepEqual(broken(buttonScan(appFiles())), [], 'give a <button> its component class (ui-btn …) or make it ' +
+      'with uiButton / uiButtonHtml (src/ui/components.js)');
   });
 
   it('nudges nothing up or down by a few pixels', () => {
-    const { found, where } = nudgeScan(CSS_DIR);
-    assert.deepEqual(ratchet('nudges', found, where), [], 'a 0.5-4px top, bottom, margin-top, margin-bottom or ' +
+    assert.deepEqual(broken(nudgeScan(CSS_DIR)), [], 'a 0.5-4px top, bottom, margin-top, margin-bottom or ' +
       'translateY centres by hand; centre with align-items and the text trimmed to its capitals (design-system.md, "Alignment")');
   });
 
@@ -962,8 +905,8 @@ describe('design system: components', () => {
     padding: 'padding on a screen selector is a value from the Gap table',
   };
   for (const rule of Object.keys(SCREEN_WHY)) {
-    it('keeps screens\' own ' + rule + ' to the frozen count', () => {
-      assert.deepEqual(ratchet(rule, screens.found[rule], screens.where), [], SCREEN_WHY[rule]);
+    it('leaves screens no ' + rule + ' of their own', () => {
+      assert.deepEqual(broken(screens, rule + ' '), [], SCREEN_WHY[rule]);
     });
   }
 
@@ -974,22 +917,27 @@ describe('design system: components', () => {
     assert.deepEqual(styleTokenFaults(table(RULES, 'Style')), [], 'each Style row names its --t- token, defined on :root in base.css at the row\'s size');
   });
 
+  // The words on the map are painted by scripts, which the catalog cannot show: their font is the interface's too (_rpLabelFont,
+  // roomPanel.js). Left out: the companion's drawn "z", the numbers on a picture made for Claude, and the developer's own overlays.
+  it('names no font of its own in a script', () => {
+    const OWN = /^src\/(?:dev\/|cursor\/companion\.js$|mcp\/mcpSee\.js$|render\/videoDiag\.js$)/, face = /(?:system-ui|sans-serif|monospace|Arial)/;
+    const faults = (files) => files.filter(([rel, text]) => /^src\/.*\.js$/.test(rel) && !OWN.test(rel) && !/changelogData/.test(rel) && face.test(text)).map(([rel]) => rel);
+    assert.deepEqual(faults(appFiles()), [], 'take the font of the plate (_rpLabelFont) or a class of the page');
+    assert.deepEqual(faults([['src/a.js', "c.font = '600 12px system-ui'"], ['src/dev/b.js', "'monospace'"]]), ['src/a.js']);
+  });
   it('takes every space, height and radius from a token', () => {
-    const { found, where } = spaceScan(sheets(CSS_DIR, { splash: SPLASH }));
-    assert.deepEqual(ratchet('spaces', found, where), [], 'a gap, padding, margin, radius or an atom\'s height is a token ' +
+    assert.deepEqual(broken(spaceScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'a gap, padding, margin, radius or an atom\'s height is a token ' +
       '(--sp-, --h-, --rad- on :root in base.css): var(--sp-m), calc(-1 * var(--sp-l)) (design-system.md, "Scales")');
   });
 
   it('pads every part with one or two values', () => {
-    const { found, where } = padScan(sheets(CSS_DIR, { splash: SPLASH }));
-    assert.deepEqual(ratchet('paddings', found, where), [], 'a padding is one value or two (vertical, horizontal); a control ' +
+    assert.deepEqual(broken(padScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'a padding is one value or two (vertical, horizontal); a control ' +
       'with no plate at an edge overhangs its frame by a negative margin from its own padding, written in components.css ' +
       '(design-system.md, "Molecules")');
   });
 
   it('builds no space from an empty spacer', () => {
-    const { found, where } = spacerScan(sheets(CSS_DIR, { splash: SPLASH }));
-    assert.deepEqual(ratchet('spacers', found, where), [], 'an empty ::before or ::after that only holds space, or a ' +
+    assert.deepEqual(broken(spacerScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'an empty ::before or ::after that only holds space, or a ' +
       'text-indent, is a gap or padding said another way: give the parent its gap or the part its padding, or draw a real ' +
       'element (design-system.md, "Molecules")');
   });
@@ -1002,28 +950,24 @@ describe('design system: components', () => {
 
   it('restyles no component under another class name the markup puts on it', () => {
     const co = coClasses(appFiles(), fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8'));
-    const { found, where } = coClassScan(CSS_DIR, co);
-    assert.deepEqual(ratchet('coclass', found, where), [], 'the class sits on a component\'s element, so it is the ' +
+    assert.deepEqual(broken(coClassScan(CSS_DIR, co)), [], 'the class sits on a component\'s element, so it is the ' +
       'component: draw the variant in components.css and give the element its variant word');
   });
 
   it('sets no look from a script', () => {
-    const { found, where } = scriptStyleScan(pageFiles());
-    assert.deepEqual(ratchet('scriptStyles', found, where), [], 'give the element a class; a value the DM picks goes ' +
+    assert.deepEqual(broken(scriptStyleScan(pageFiles())), [], 'give the element a class; a value the DM picks goes ' +
       'through a custom property (style.setProperty(\'--c\', …)) that the stylesheet reads');
   });
 
   it('builds menus, footers, things and pills only by their builders', () => {
-    const { found, where } = builderScan(appFiles().filter(([rel]) => rel.startsWith('src/')));
-    assert.deepEqual(ratchet('builders', found, where), [], 'build it with uiMenuRow, uiFoot, uiThingHtml or uiPillHtml and grey it ' +
+    assert.deepEqual(broken(builderScan(appFiles().filter(([rel]) => rel.startsWith('src/')))), [], 'build it with uiMenuRow, uiFoot, uiThingHtml or uiPillHtml and grey it ' +
       'with uiDisable or a builder\'s disabled: why (src/ui/components.js)');
   });
 
   it('closes menus and windows only in the shared modules', () => {
-    const { found, where } = closingScan(appFiles().filter(([rel]) => rel.startsWith('src/')));
-    assert.deepEqual(ratchet('closings', found, where), [], 'a menu or a list closes through uiMenuOpen, a pop-out through ' +
-      'uiSurfaceOpen (src/ui/menu.js), a free window is a FreeWindow (src/ui/freeWindow.js): none has an Esc handler or a press ' +
-      'listener of its own; a new window\'s Esc is decided in design-system.md, "Behaviour", first. Today\'s are closings in test/designSystem.allow.json, and only shrink');
+    assert.deepEqual(broken(closingScan(appFiles().filter(([rel]) => rel.startsWith('src/')))), [], 'a menu or a list closes through uiMenuOpen, a pop-out through ' +
+      'uiSurfaceOpen (src/ui/menu.js), a free window is a FreeWindow (src/ui/freeWindow.js), a mode, a tool or a pick is a step of uiEscSteps (src/ui/escape.js): none has an Esc handler or a press ' +
+      'listener of its own; a new window\'s Esc is decided in design-system.md, "Behaviour", first');
   });
 
   it('names in the Hooks column only classes and ids the app still uses', () => {
@@ -1034,10 +978,113 @@ describe('design system: components', () => {
   });
 });
 
+// The coverage check's static half; what is on screen is judged by `npm run rig -- coverage` (tools/coverage).
+describe('design system: coverage', () => {
+  const src = sheets(CSS_DIR, { splash: SPLASH });
+  it('writes no look outside components.css', () => {
+    assert.deepEqual(broken(lookScan(src)), [], 'a colour, a font, a line, a radius, a shadow or a fill belongs to a component: ' +
+      'use the one that has this role (design-system.md, "Atoms", "Molecules"), or draw its variant in src/css/components.css; a ' +
+      'screen\'s stylesheet keeps width, margins and place.');
+  });
+  it('makes no painted or pressed element without a component', () => {
+    assert.deepEqual(broken(bareScan(pageFiles(), src)), [], 'give the element its component\'s class (ui-…) or build it with src/ui/components.js; ' +
+      'if no component has its role, that is a decision for design-system.md first.');
+  });
+  it('writes no component\'s class by hand in a script', () => {
+    assert.deepEqual(broken(handScan(pageFiles())), [], 'call the component\'s one function (src/ui/components.js; the list is MAKERS in ' +
+      'tools/coverage/registry.js); one with no function yet gets it first.');
+  });
+  // index.html cannot call one, so every common control in it is read back into options and made again.
+  it('holds in index.html the markup its function makes', () => {
+    global.uiIcon = () => '';
+    const ui = require('../tools/coverage/uiParts'), page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/>\s+</g, '><');
+    const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)(?:="([^"]*)")?(?=[\s>])/g)].slice(1).map((m) => [m[1], m[2] === undefined ? true : m[2]]));
+    const slider = (html) => { const a = attrs(/<input[^>]*>/.exec(html)[0]); return ui.uiSliderHtml({ kind: (/ui-slider (\w+)/.exec(html) || [])[1], id: a.id, min: +a.min, max: +a.max, value: +a.value, title: a.title }); };
+    const sw = (html) => { const a = attrs(html); return { id: a.id, on: a['aria-checked'] === 'true', label: a['aria-label'], title: a.title }; };
+    const swatch = (html) => { const a = attrs(html); return ui.uiSwatchHtml({ id: a.id, c: a['data-color'], any: /ui-swatch any/.test(html), title: a.title, attrs: a['data-dock-pop'] && { 'data-dock-pop': a['data-dock-pop'] } }); };
+    const all = (re, make) => { const found = page.match(re) || []; assert.ok(found.length, 'index.html has none: ' + re); assert.deepEqual(found, found.map(make)); };
+    all(/<span class="ui-slider[^>]*>.*?<\/span>/g, slider);
+    all(/<div class="ui-swrow"[^>]*>.*?<\/div>/g, (h) => { const row = attrs(/<div[^>]*>/.exec(h)[0]); return ui.uiSwitchRowHtml(Object.assign(sw(/<button[^>]*>/.exec(h)[0]), { title: row.title, attrs: { id: row.id } })); });
+    all(/<button[^>]*class="ui-switch"[^>]*><\/button>/g, (h) => ui.uiSwitchHtml(sw(h)));
+    all(/<button[^>]*class="ui-tick"[^>]*><\/button>/g, (h) => { const a = attrs(h); return ui.uiTickHtml({ id: a.id, title: a.title }); });
+    all(/<button[^>]*class="ui-swatch[^>]*><\/button>/g, swatch);
+    all(/<div class="ui-progress[^>]*><\/div>/g, (h) => ui.uiProgressHtml({ id: attrs(h).id, kind: (/ui-progress (\w+)/.exec(h) || [])[1] }));
+    all(/<div class="ui-picker" .*?<\/span><\/span><\/div>|<div class="ui-picker" .*?%<\/span><\/span><\/div>/g, () => ui.uiPickerHtml({ id: 'cp-grid-picker', label: 'Colour', hue: { title: 'Hue' },
+      alpha: { id: 'grid-opacity', value: 25, title: 'Grid opacity' }, num: { id: 'grid-opacity-num' } }));
+  });
+  // A window and its parts hold a screen's own markup, so each is made again round what stands in it: its opening, and for a
+  // window over a veil the veil under it.
+  it('holds in index.html the windows, pop-outs, notes, titles, handles and toasts its functions make', () => {
+    global.uiIcon = (k) => '<i data-icon="' + k + '"></i>';
+    const ui = require('../tools/coverage/uiParts'), page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const whole = (at, tag) => { let depth = 0; for (const m of page.slice(at).matchAll(new RegExp('<' + tag + '(?=[\\s>])|</' + tag + '>', 'g'))) { depth += m[0][1] === '/' ? -1 : 1; if (!depth) return page.slice(at, at + m.index + m[0].length); } };
+    const make = { 'ui-over': ui.uiOverHtml, 'ui-win': ui.uiWinHtml, 'ui-whead': ui.uiHeadHtml, 'ui-wtitle': ui.uiTitleHtml, 'ui-wbody': ui.uiBodyHtml, 'ui-side': ui.uiSideHtml, 'ui-edge': ui.uiEdgeHtml,
+      'ui-pop': ui.uiPopHtml, 'ui-stitle': ui.uiSectionHtml, 'ui-sub': ui.uiSubHtml, 'ui-sec': ui.uiSecHtml, 'ui-hrow': ui.uiHrowHtml, 'ui-card': ui.uiCardHtml, 'ui-player': ui.uiPlayerHtml, 'ui-dock': ui.uiDockHtml, 'ui-tools': ui.uiToolsHtml, 'ui-bar': ui.uiBarHtml, 'ui-crumbs': (o) => ui.uiCrumbsHtml([], o), 'ui-pic': ui.uiPicHtml, 'ui-note': ui.uiNoteHtml, 'ui-toast': ui.uiToastHtml };
+    const seen = {}, faults = [];
+    for (const m of page.matchAll(/<([a-z]+) class="(ui-(?:over|win|whead|wtitle|wbody|side|edge|pop|stitle|sub|sec|hrow|card|player|dock|tools|bar|crumbs|pic|note|toast))((?: [\w -]*)?)"([^>]*)>/g)) {
+      const html = whole(m.index, m[1]), attrs = {}, name = m[2];
+      for (const a of m[4].matchAll(/([\w-]+)(?:="([^"]*)")?/g)) if (a[1] !== 'hidden' || name !== 'ui-over') attrs[a[1]] = a[2] === undefined ? true : a[2];
+      let inner = html.slice(m[0].length, -m[1].length - 3);
+      if (name === 'ui-over') { if (!inner.trim().startsWith('<div class="ui-veil"></div>')) faults.push(m[0] + ' has no veil first'); inner = inner.replace(/^\s*<div class="ui-veil"><\/div>/, ''); }
+      // window.back: a press on a blank part of Notes leaves the keys with the map, so it alone takes no focus.
+      if (name === 'ui-win' && attrs.id === 'notes-window') { assert.equal(attrs.tabindex, undefined, 'Notes takes the keys by a press on its blank parts'); attrs.tabindex = null; }
+      const { id, ...rest } = attrs, made = make[name]({ id, tag: m[1], cls: m[3].trim() || undefined, attrs: name === 'ui-over' ? undefined : rest, html: inner });
+      seen[name] = (seen[name] || 0) + 1;
+      const flat = (h) => h.replace(/>\s+/g, '>').replace(/\s+</g, '<');
+      if (flat(made) !== flat(html)) faults.push('\n' + m[0] + '\n' + made.slice(0, m[0].length + 40));
+    }
+    assert.deepEqual(faults, []);
+    assert.deepEqual(Object.keys(make).filter((k) => !seen[k]), [], 'index.html has none of them');
+    // Written with another attribute first, one would slip past the reading above.
+    assert.deepEqual(page.match(/<[a-z]+ (?!class=)[^>]*class="ui-(?:over|win|veil|whead|wtitle|wbody|side|edge|pop|stitle|sub|sec|hrow|card|player|dock|tools|bar|crumbs|pic|note|toast)(?=[ "])[^>]*>/g) || [], []);
+    // A close is the header's last, by its one function.
+    for (const m of page.matchAll(/<div class="ui-whead"[^>]*>/g)) assert.match(whole(m.index, 'div').replace(/>\s+/g, '>'), /<button type="button" class="ui-btn icon" title="Close(?: \(Esc\))?"[^>]*><i data-icon="x"><\/i><\/button><\/div>$/);
+  });
+  it('draws the scrollbar in components.css alone', () => {
+    const bars = (list) => list.filter(([f, css]) => f !== 'components.css' && /::-webkit-scrollbar|scrollbar-(?:width|color)\s*:/.test(css)).map(([f]) => f);
+    assert.deepEqual(bars(src), [], 'every scroller wears the one bar; [data-nobar] hides it (design-system.md, "Scrollbar")');
+    assert.deepEqual(bars([['x.css', '.a::-webkit-scrollbar { width: 0; }'], ['y.css', '.b { scrollbar-width: none; }'], ['z.css', '.c { scrollbar-gutter: stable; }']]), ['x.css', 'y.css']);
+  });
+  it('writes a reason for each component one screen alone uses', () => {
+    const { reuse } = require('../tools/coverage/report');
+    const faults = (list, rows) => { const why = new Map(rows.map(([name, reason]) => [name, reason])), alone = list.filter((r) => r.files === 1).map((r) => r.name);
+      return [...alone.filter((n) => !(why.get(n) || '').trim()).map((n) => n + ': used by ' + list.find((r) => r.name === n).only + ' alone, and no reason is written'),
+        ...[...why.keys()].filter((n) => !alone.includes(n)).map((n) => n + ': no longer used by one screen alone, or gone - drop its row')]; };
+    assert.deepEqual(faults(reuse(), table(RULES, 'One place')), [], 'design-system.md, "Molecules", the One place table: use the component where its role is met, ' +
+      'fold a one-off into the component that has its role, or write why one place is enough');
+    const list = [{ name: 'Dock', files: 1, only: 'dock' }, { name: 'Bar', files: 1, only: 'x.js' }, { name: 'Row', files: 3 }];
+    assert.equal(faults(list, [['Dock', 'one edge'], ['Bar', ''], ['Row', 'why']]).length, 2);
+  });
+  it('names for each component a function its file still has', () => {
+    const gone = Object.entries(MAKERS).filter(([, [fn, file]]) => !new RegExp('(?:function ' + fn + '\\(|const ' + fn + ' = )').test(fs.readFileSync(path.join(ROOT, file), 'utf8')));
+    assert.deepEqual(gone, []);
+  });
+  it('sees a component\'s class in a script\'s string, not a selector, a question, a comment, a part, a variable or its own file', () => {
+    const { found, by } = handScan([['src/a.js', '`<b class="ui-btn primary"><i class="ui-ic"></i></b>` e.className = \'ui-note\'; q(\'.ui-btn\'); e.classList.contains(\'ui-row\'); // \'ui-btn\'\n v(\'--ui-zoom\')'],
+      ['src/ui/components.js', '\'ui-menu ui-row\''], ['index.html', '<b class="ui-btn">']]);
+    assert.deepEqual([found, by], [{ 'src/a.js': 2 }, { 'ui-btn': 1, 'ui-note': 1 }]);
+  });
+  it('sees a look on a screen\'s own class, not a reset, a place, a token, a keyframe or content', () => {
+    const { found } = lookScan([['x.css', '.a { color: red; background: none; width: 4px; border: 0; } #scene-fade { background: #000; } @keyframes k { from { color: red; } } ' +
+      ':root { --x: #fff; } .b, #wm-mist { border-radius: 4px; } body.stage-mode { background: #000; } #wm { background: red; } #wm .c, .stage-col > .d { color: red; }'], ['components.css', '.ui-btn { color: red; }']]);
+    // The ground's own paint is content; what stands on it is not.
+    assert.deepEqual(found, { 'x.css': 3 });
+  });
+  it('sees a painted element and a bare control in markup and in a script, not a component, its input or another screen\'s class', () => {
+    const css = [['x.css', '.chip { background: red; } .far .k { color: red; } .lay { display: flex; }'], ['components.css', '.ui-row > .nm { color: red; }']];
+    const { found, where } = bareScan([['index.html', '<div class="chip"></div><div class="lay"></div><span class="k"></span><button class="ui-btn"></button><label class="ui-field"><input id="i"></label>'],
+      ['a.js', '`<button class="x">` el.className = \'chip on\'; make(\'div\', \'chip\'); `<span class="nm">` `<button class="dk-switch">` `<div class="ui-row chip">` // <div class="chip">']], css);
+    assert.deepEqual(found, { 'index.html': 1, 'a.js': 4 }, JSON.stringify(where));
+    // The old back end is passed over whole, and nothing after it is; it is never on screen.
+    const back = bareScan([['index.html', '<div id="cp-legacy"><input id="a"><div><button></button></div></div><input id="b">']], css);
+    assert.deepEqual(back.where['bare index.html'], ['1: input (a control)']);
+    assert.match(src.map(([, t]) => t).join(''), /#cp-legacy \{ display: none; \}/);
+  });
+});
+
 describe('design system: icons', () => {
   it('draws every icon from icons.js', () => {
-    const { found, where } = svgScan(pageFiles());
-    assert.deepEqual(ratchet('svgs', found, where), [], 'draw an icon with uiIcon (src/ui/icons.js), or write <i data-icon="key"> in ' +
+    assert.deepEqual(broken(svgScan(pageFiles())), [], 'draw an icon with uiIcon (src/ui/icons.js), or write <i data-icon="key"> in ' +
       'index.html; a new drawing is a new key there. Only the Icon exempt table in design-system.md draws its own');
   });
 
@@ -1087,7 +1134,7 @@ describe('design system: the component scans bite', () => {
   });
   it('sees space under a sub-header and a Labelled gap outside components.css, not a zero bottom or a top margin', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-s-'));
-    fs.writeFileSync(path.join(d, 'x.css'), ['.sm-sub { margin: 16px 0 4px; } .tvs .sm-sub { margin-bottom: 4px; } .cb-pfsub { padding: 6px; }',
+    fs.writeFileSync(path.join(d, 'x.css'), ['.dk-sub { margin: 16px 0 4px; } .tvs .dk-sub { margin-bottom: 4px; } .cb-pfsub { padding: 6px; }',
       '.dk-sub { margin: 6px 8px 0; } #mt-list .ui-sub { margin-top: 16px; } .ui-sub.x { padding: 0 8px; } .dk-blk { gap: 4px; }'].join('\n'));
     assert.deepEqual(subScan(d).found, { 'x.css': 3 });
     assert.deepEqual(ownedScan(d).found, { 'Sub-header': { 'x.css': 2 }, Labelled: { 'x.css': 1 } });
@@ -1095,7 +1142,7 @@ describe('design system: the component scans bite', () => {
   it('sees a <button> with no component class and a button made outside components.js', () => {
     const { found } = buttonScan([['a.js', '`<button class="ui-btn">` "<button class=\'sm-x\'>" createElement(\'button\') make(\'button\', c) closest(\'button, input\')'],
       ['b.html', '<button id="x">x</button><button class="tool-btn ui-btn primary"><button class="dk-switch" role="switch">']]);
-    assert.deepEqual(found, { 'a.js': 3, 'b.html': 1 });
+    assert.deepEqual(found, { 'a.js': 3, 'b.html': 2 });
   });
   it('sees a menu row, footer, thing or pill built by hand and a control disabled by hand, not a selector or a compare', () => {
     const { found } = builderScan([['a.js', '`<div class="ui-menu-row two">` \'<span class="ui-thing warn">\' el.querySelector(\'.ui-menu-row\') b.disabled = true; b.disabled === x'],
@@ -1113,10 +1160,14 @@ describe('design system: the component scans bite', () => {
     assert.equal(count("// if (e.key === 'Escape') hide();\nif (e.key === 'Enter') hide();\nconst s = 'Escape the crypt';"), 0);
     assert.equal(count("window.addEventListener('mouseup', () => { dragging = false; });\npop.addEventListener('mousedown', () => hidePop());\nclosePop();"), 0);
     assert.equal(count("if (e.key === 'Escape') uiSurfaceClose(el);", 'src/ui/menu.js'), 0);
+    // The TV page's one Esc, there alone, and only while it is that line.
+    const tv = "else if (" + TV_ESC['src/player/stage.js'];
+    assert.deepEqual([count(tv, 'src/player/stage.js'), count(tv), count(tv + " if (e.key === 'Escape') hide();", 'src/player/stage.js')], [0, 1, 1]);
+    for (const [rel, line] of Object.entries(TV_ESC)) assert.ok(fs.readFileSync(path.join(ROOT, rel), 'utf8').includes(line), rel + ' has no such line any more');
   });
 
-  it('sees a nudge of 0.5 to 4px, not a centring translate, a real offset, a keyframe or a convention\'s insides', () => {
-    assert.deepEqual(nudgeScan(dir).found, { 'x.css': 4 });
+  it('sees a nudge of 0.5 to 4px, not a centring translate, a real offset, or a keyframe', () => {
+    assert.deepEqual(nudgeScan(dir).found, { 'x.css': 6 });
   });
   it('sees a border, shadow, outline or opacity on a component outside components.css', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-b-'));
@@ -1142,17 +1193,17 @@ describe('design system: the component scans bite', () => {
     assert.equal(styleTokenFaults([['Plain', '`12`', '400', 'x', '`--t-plain`'], ['Big', '`20`', '700', 'x', '`--t-big`'],
       ['Small', '`11`', '400', 'x', '`--t-plain`'], ['None', '`9`', '400', 'x', '']], toks).length, 3);
   });
-  it('sees a space, radius or atom height written as a literal, not zero, a hairline, a token, the Campaign\'s --wz or an Outside convention', () => {
+  it('sees a space, radius or atom height written as a literal, not zero, a hairline, a token or the Campaign\'s --wz', () => {
     const { found } = spaceScan([['components.css', ['.ui-btn { padding: 0 12px; gap: var(--sp-s); border-radius: 6px; height: 28px; margin: -1px 0; }',
       '.ui-icon { height: 14px; } .wm-x { padding: calc(5px * var(--wz)); } .dk-switch { border-radius: 9px; } .ui-btn::after { height: 4px; margin-left: -5px; }',
       '.ui-row { min-height: var(--h-row); margin: 0 calc(-1 * var(--sp-m)); } .a { border-radius: 50%; margin-top: 10px; }'].join('\n')]]);
-    assert.deepEqual(found, { 'components.css': 5 });
+    assert.deepEqual(found, { 'components.css': 6 });
   });
   it('sees a padding of three or four different sides or one side alone, not one or two values or an even pair', () => {
     const { found } = padScan([['x.css', ['.a { padding: 4px 8px 6px; } .b { padding-left: 4px; } .c { padding: 2px 4px 2px; }',
       '.d { padding: 1px 2px 3px 2px; } .e { padding-block: 2px 4px; } .f { padding-inline: 4px; } .g { padding: 0 var(--sp-s); }',
       '.h { padding: 0 calc(var(--d) * 2px) 0 calc(var(--d) * 2px); } .dk-switch { padding-left: 2px; }'].join('\n')]]);
-    assert.deepEqual(found, { 'x.css': 4 });
+    assert.deepEqual(found, { 'x.css': 5 });
   });
   it('sees an empty spacer and a text-indent, not a drawn mark, a placed bridge or a pseudo-element with words', () => {
     const { found } = spacerScan([['x.css', ['.a::before { content: \'\'; flex: none; width: 10px; } .b::after { content: ""; display: block; height: var(--sp-l); }',
@@ -1173,13 +1224,13 @@ describe('design system: the component scans bite', () => {
     const { found } = coClassScan([['x.css', '.mu-ff { gap: 8px; color: red; width: 4px; } .p .cb-r:hover { background: none; } .cb-r::after { color: red; } .dense { height: 9px; }']], co);
     assert.deepEqual(found, { 'x.css': 3 });
   });
-  it('sees a look set from a script, not a custom property, a position or a convention\'s own colour', () => {
+  it('sees a look set from a script, not a custom property, or a position', () => {
     const { found } = scriptStyleScan([['a.js', [
       'el.style.color = c;', 'el.style.setProperty(\'--c\', hex);', 'el.style.left = x + "px";', 'v.style.cssText = \'position:fixed;top:0\';',
       'd.style.cssText = \'color:red;padding:4px\';', '`<span class="ui-ic" style="color:${c}">`', '<button class="dk-swatch" style="background:#fff">',
       'if (a.style.background === b) {}',
     ].join('\n')]]);
-    assert.deepEqual(found, { 'a.js': 3 });
+    assert.deepEqual(found, { 'a.js': 4 });
   });
 });
 
@@ -1200,15 +1251,15 @@ describe('design system: the scan bites', () => {
     '.ui-wtitle { font: 600 14px/1 sans-serif; } .ui-sub { font-size: 11px; }',
     '.fade { transition: opacity .3s; } .ok { transition: opacity var(--m-menu-in) linear, transform var(--m-menu-in) var(--m-enter); }',
     '.hov { transition: background var(--m-hover), color var(--m-hover); } .spin { animation: uiSpin .8s linear infinite; } .pop { animation: smPopIn .16s ease; }',
-    '.car { transition: transform .12s; } .slow { transition: background .3s; }',
+    '.ui-chev { transition: transform .12s; } .slow { transition: background .3s; }',
   ].join('\n'));
   const { found } = scan(dir);
 
   it('sees literals outside :root, passing near-black shadows and white on a solid fill', () => {
-    assert.deepEqual(found.colours, { 'base.css': 1, 'x.css': 5 });
+    assert.deepEqual(found.colours, { 'base.css': 1, 'x.css': 6 });
   });
-  it('sees an off-list radius, skipping what stays outside and calc()', () => {
-    assert.deepEqual(found.radii, { 'x.css': 2 });
+  it('sees an off-list radius, skipping calc()', () => {
+    assert.deepEqual(found.radii, { 'x.css': 3 });
   });
   it('sees an off-scale height on a named atom only, with its own heights allowed', () => {
     assert.deepEqual(found.heights, { 'x.css': 2 });
@@ -1241,17 +1292,14 @@ describe('design system: the scan bites', () => {
     assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 12).length, 1);
     assert.deepEqual(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 14), []);
   });
-  it('fails a Held by row with no check, a missing file or a missing phrase, and counts open rows', () => {
+  it('fails a Held by row with no check, a missing file or a missing phrase', () => {
     const read = (rel) => (rel === 'a.js' ? 'function scan(' : null);
-    const { faults, open } = heldByFaults([['A', '`a.js` "function scan("'], ['B', 'care'], ['C', '`b.js` "x"'],
-      ['D', '`a.js` "gone"'], ['**Open**: E', '`a.js` "scan"']], read);
-    assert.equal(faults.length, 3);
-    assert.equal(open, 1);
+    assert.equal(heldByFaults([['A', '`a.js` "function scan("'], ['B', 'care'], ['C', '`b.js` "x"'], ['D', '`a.js` "gone"']], read).length, 3);
   });
-  it('fails a pair under its threshold and an allowance that now passes', () => {
+  it('fails a pair under its threshold and one with no token', () => {
     const map = { '--g-bg': '#1e1e21', '--g-dim': '#8b9099', '--g-text': '#e4e6ea' };
-    assert.equal(contrastFaults(map, [{ text: '--g-dim', on: '--g-bg', min: 7 }], []).length, 1);
-    assert.equal(contrastFaults(map, [{ text: '--g-text', on: '--g-bg', min: 7 }], ['--g-text on --g-bg']).length, 1);
-    assert.equal(contrastFaults(map, [{ text: '--g-none', on: '--g-bg', min: 3 }], []).length, 1);
+    assert.equal(contrastFaults(map, [{ text: '--g-dim', on: '--g-bg', min: 7 }]).length, 1);
+    assert.deepEqual(contrastFaults(map, [{ text: '--g-text', on: '--g-bg', min: 7 }]), []);
+    assert.equal(contrastFaults(map, [{ text: '--g-none', on: '--g-bg', min: 3 }]).length, 1);
   });
 });

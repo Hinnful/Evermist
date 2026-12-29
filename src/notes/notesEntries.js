@@ -1,6 +1,6 @@
 'use strict';
 // notesEntries.js — factions and lore, kept under their own key. The previous release never reads it, so a
-// rollback leaves them waiting. A save that fails keeps the list here and reports once (notesSaveFailed). A deleted
+// rollback leaves them waiting. A save that fails keeps the list here and reports once (uiSaveFailed). A deleted
 // entry goes to the Trash with everything inside it as one row (sceneTrash.js), and comes back from there.
 
 const NOTES_ENTRIES_KEY = 'evermist.notesEntries';
@@ -8,9 +8,6 @@ const NOTES_ENTRIES_KEY = 'evermist.notesEntries';
 let _neList = null;       // the list as last read or written; once held it is the truth, a failed write included
 let _neGone = null;       // { id: time } of the entries deleted (editStamps.js), kept with the list
 
-function _neMint() {
-  return (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-}
 
 // ⚠ READ ONCE: every label and tree repaint asks for the list. Every write, a sync pull's too, goes through _neWrite.
 function notesEntriesAll() {
@@ -39,7 +36,7 @@ function _neWrite(list, stamped, gone) {
   const saved = { v: 1, entries: list };
   if (Object.keys(_neGone).length) saved.gone = _neGone;
   mxBump();
-  try { localStorage.setItem(NOTES_ENTRIES_KEY, JSON.stringify(saved)); } catch (err) { return notesSaveFailed('entries', err); }
+  try { localStorage.setItem(NOTES_ENTRIES_KEY, JSON.stringify(saved)); } catch (err) { return uiSaveFailed('entries', err); }
   syncNoteLocal(NOTES_ENTRIES_KEY);
   return true;
 }
@@ -47,7 +44,7 @@ function _neWrite(list, stamped, gone) {
 function notesEntryGet(id) { return neById(notesEntriesAll(), id); }
 
 function notesEntryAdd(kind, name, parent) {
-  const r = neAdd(notesEntriesAll(), kind, name, parent, _neMint());
+  const r = neAdd(notesEntriesAll(), kind, name, parent, esMintId());
   _neWrite(r.entries);
   return r.entry;
 }
@@ -104,5 +101,5 @@ function _neTrashMoves(before, after, gone) {
     return { kind: 'entry', key: e.id, name: e.name, at: gone[e.id], rec: { entries: out.filter(x => x.id === e.id || inside.has(x.id)) } };
   });
   const back = after.filter(e => !had.has(e.id)).map(e => 'entry:' + e.id);
-  sceneTrash.putItems(items, Date.now()).then(() => sceneTrash.dropItems(back)).catch(err => console.error('[trash]', err));
+  sceneTrash.moves(items, back);
 }

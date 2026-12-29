@@ -45,8 +45,7 @@ function _wmFanBuild(el, ids) {
   el.textContent = '';
   const rot = i => (cards === 1 ? 0 : -WM_FAN.tilt + 2 * WM_FAN.tilt * i / (cards - 1));
   for (let i = 0; i < cards; i++) {
-    const c = document.createElement('div');
-    c.className = 'wm-fc';
+    const c = _uiNode(uiPrintHtml(i < shown ? { cls: 'wm-fc' } : { kind: 'more', cls: 'wm-fc', label: '+' + more }));
     c.style.setProperty('--l', i * WM_FAN.step + 'px');
     c.style.setProperty('--r', rot(i) + 'deg');
     c.style.setProperty('--ty', (i && i < cards - 1 ? -WM_FAN.lift : 0) + 'px');
@@ -54,13 +53,7 @@ function _wmFanBuild(el, ids) {
       const s = allScenes.find(x => x.id === ids[i]), url = thumbURLs.get(ids[i]);
       c.dataset.id = ids[i];
       if (url) c.style.backgroundImage = 'url("' + url + '")';
-      const n = document.createElement('span');
-      n.className = 'wm-fcn';
-      n.textContent = s ? s.name : '';
-      c.appendChild(n);
-    } else {
-      c.classList.add('wm-fmore');
-      c.textContent = '+' + more;
+      c.appendChild(_uiNode(uiPlateHtml({ tag: 'span', cls: 'wm-fcn', label: s ? s.name : '' })));
     }
     el.appendChild(c);
   }

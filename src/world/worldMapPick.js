@@ -6,8 +6,7 @@
 let _wmMarquee = null;           // the box's element, on the layer
 
 function worldMapPickInit() {
-  _wmMarquee = document.createElement('div');
-  _wmMarquee.id = 'wm-marquee';
+  _wmMarquee = _uiNode(uiMarqueeHtml({ id: 'wm-marquee' }));
   _wm.appendChild(_wmMarquee);
 }
 

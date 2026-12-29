@@ -46,6 +46,7 @@ function chooseTimeOfDay(id) {
 }
 
 function applyTimeOfDayChoice(id) {
+  if (timeOfDayNormalize(id) !== timeOfDayId) undoSettingsPush();
   if (setTimeOfDay(id, false)) scheduleAutoSave();
   if (typeof refreshTimeOfDayUI === 'function') refreshTimeOfDayUI();
 }

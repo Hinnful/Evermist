@@ -16,7 +16,7 @@ function initAbout() {
   if (!brand) return;
   document.getElementById('settings-lang').appendChild(buildLanguageSwitch());
 
-  brand.innerHTML = ABOUT_MARK_SVG + '<span class="lg-meta" id="about-meta" data-no-i18n></span>';
+  brand.innerHTML = ABOUT_MARK_SVG + uiNoteHtml({ kind: 'line', id: 'about-meta', attrs: { 'data-no-i18n': true } });
   const meta = document.getElementById('about-meta');
   const say = v => { meta.textContent = `Evermist${v ? ' ' + v : ''} · github.com/Hinnful/Evermist`; };
   say('');

@@ -1,6 +1,9 @@
 // place.js — a floating surface placed beside its anchor by placePlan.js, and placed again on every window resize
 // while it is open, so a smaller window brings it back inside.
 
+// How much larger than its own px the interface is drawn (base.css).
+const uiZoom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
+
 const _placed = new Map();   // surface → { anchor, opts } it was last placed with
 
 // An element, a box, a point {x, y} or a function answering one, as a screen box.

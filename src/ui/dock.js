@@ -29,6 +29,9 @@ function initDock() {
     dockRefreshRail();
   }));
   try { _dockWantW = parseFloat(localStorage.getItem(DOCK_WIDTH_KEY)) || DOCK_MIN_W; } catch (_) {}
+  const pane = document.getElementById('dock-pane');
+  pane.addEventListener('mousedown', () => fwLast(pane), true);
+  fwCloses(pane, () => dockOpen(null));
   _dockInitEdge(document.getElementById('dock-edge'));
   _dockInitPops(dock);
   initSpellBook();
@@ -58,8 +61,10 @@ function dockOpen(name, forced) {
   const was = _dockPane, pane = document.getElementById('dock-pane'), rail = document.getElementById('dock-rail');
   _dockPane = name;
   dockClosePop();
+  if (was && was !== name) libPicksDrop(pane);
   const show = () => dock.querySelectorAll('.dk-sec').forEach(s => { s.hidden = s.dataset.pane !== name; });
   if (name) {
+    if (!forced) fwLast(pane);
     const leaving = !motionOpen(pane) && dock.classList.contains('open');
     dock.classList.add('open');
     show();
@@ -203,7 +208,7 @@ function _dockBarW() {
 // ⚠ THE TOOLBAR IS CENTRED ON THE WINDOW, ALWAYS. No pane, panel or minimap moves it; the pane
 // stops short of it instead, and only the narrowest width a pane can take ever covers it.
 function _dockMaxW(dock) {
-  const rail = dock.querySelector('.dk-rail').getBoundingClientRect().width;
+  const rail = dock.querySelector('.ui-dock-rail').getBoundingClientRect().width;
   const room = (window.innerWidth / 2 - _dockBarW() / 2 - DOCK_TOOLBAR_GAP - rail) / _dockZoom(dock);
   return Math.max(DOCK_MIN_W, Math.min(DOCK_MAX_W, room));
 }
@@ -220,22 +225,10 @@ function dockLayout() {
 function _dockInitEdge(edge) {
   if (!edge) return;
   edge.addEventListener('mousedown', e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const dock = _dockEl(), z = _dockZoom(dock), x0 = e.clientX;
-    const w0 = dock.querySelector('.dk-pw').offsetWidth;
-    dock.classList.add('resizing');
-    const move = m => {
-      _dockWantW = Math.max(DOCK_MIN_W, Math.min(_dockMaxW(dock), w0 + (x0 - m.clientX) / z));
+    const dock = _dockEl(), z = _dockZoom(dock), w0 = dock.querySelector('.ui-dock-pane').offsetWidth;
+    fwEdge(edge, e, dx => {
+      _dockWantW = Math.max(DOCK_MIN_W, Math.min(_dockMaxW(dock), w0 - dx / z));
       dockLayout();
-    };
-    const up = () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
-      dock.classList.remove('resizing');
-      try { localStorage.setItem(DOCK_WIDTH_KEY, String(Math.round(_dockWantW))); } catch (_) {}
-    };
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mouseup', up);
+    }, () => { try { localStorage.setItem(DOCK_WIDTH_KEY, String(Math.round(_dockWantW))); } catch (_) {} });
   });
 }

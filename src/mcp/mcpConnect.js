@@ -25,7 +25,7 @@ function initMcpConnect() {
     uiDisable(btn, null);
     await _mcRead();
     if (!err) { noticeToast(t('Claude asks to install Evermist. Press Install there.')); return; }
-    messageDialog({ title: 'Claude did not open', message: t('Install the Claude desktop app, then press Connect to Claude again.') + ' (' + err + ')' });
+    uiFailed('Claude could not be opened', err, 'Install the Claude desktop app, then press Connect to Claude again.');
   });
   off.addEventListener('click', async () => {
     uiDisable(off, 'Disconnecting…');

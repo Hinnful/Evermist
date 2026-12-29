@@ -39,8 +39,8 @@ const VIDEO_FPS_DEFAULT       = 24;
 const videoFrameIntervalMs    = 1000 / VIDEO_FPS_DEFAULT;
 
 // ─── Animated-map import box ─────────────────────────────────────────────────
-// The re-encode's bitrate at import (mapConvert.js) is a one-line tunable — why 15 Mbps is in
-// docs/DECISIONS.md.
+// The re-encode's bitrate at import (mapConvert.js). In the 4K box 15 Mbps is about 0.073 bits a pixel against the
+// source exports' 0.051, so the shrunk map looks no worse; a lower one would show.
 const MAP_CONVERT_BITRATE = 15000000;
 
 // ─── App frame-rate cap ──────────────────────────────────────────────────────

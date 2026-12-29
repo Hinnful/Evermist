@@ -83,7 +83,7 @@ function worldRoadsGone() {
 function _wrGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(WR_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(WR_GONE_KEY);
-  } catch (err) { notesSaveFailed('roads', err); }
+  } catch (err) { uiSaveFailed('roads', err); }
   syncNoteLocal(WR_GONE_KEY);
 }
 
@@ -94,7 +94,7 @@ function worldRoadsSave() {
     _wrGoneWrite(esGoneNote(worldRoadsGone(), Object.keys(_wrSeen), recs.map(r => r.uid), now));
     esStampRecords(recs, _wrSeen, r => _wrParts(r, notes), now);
   }
-  try { localStorage.setItem(WR_KEY, JSON.stringify(worldRoadsExport())); } catch (err) { notesSaveFailed('roads', err); }
+  try { localStorage.setItem(WR_KEY, JSON.stringify(worldRoadsExport())); } catch (err) { uiSaveFailed('roads', err); }
   syncNoteLocal(WR_KEY);
 }
 

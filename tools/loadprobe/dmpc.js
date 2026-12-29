@@ -23,7 +23,6 @@ const OUT = path.join(os.tmpdir(), 'evermist-loadprobe-reports');
 const SOFTWARE = ['--disable-gpu', '--enable-unsafe-swiftshader'];
 // ⚠ NO SESSION BUS for anything started here: Chromium otherwise moves itself into a systemd scope of its own
 // (app-<name>-<pid>.scope) and leaves the sandbox's limits behind.
-const NO_BUS = 'unix:path=/nonexistent-evermist-probe';
 
 const argv = process.argv.slice(2);
 const has = f => argv.includes(f);
@@ -99,12 +98,12 @@ function backgroundPages(dir) {
 function startBackground(display, work) {
   const pages = backgroundPages(path.join(work, 'pages'));
   const electron = require(path.join(ROOT, 'node_modules', 'electron'));
-  const env = Object.assign({}, process.env, { WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: NO_BUS });
+  const env = Object.assign({}, process.env, { WAYLAND_DISPLAY: display, ...host.noDesktop(path.join(work, 'desktop')) });
   delete env.DISPLAY;
   delete env.ELECTRON_RUN_AS_NODE;
   return spawn(electron, [path.join(__dirname, 'background.js'), '--ozone-platform=wayland', '--mute-audio',
     '--proxy-server=127.0.0.1:9', '--user-data-dir=' + path.join(work, 'browser')].concat(pages),
-  { env, stdio: 'ignore', detached: true });
+  { env: host.walled(env), stdio: 'ignore', detached: true });
 }
 
 function stop(proc) {
@@ -119,12 +118,12 @@ function stop(proc) {
 
 async function startPeer(app, appDir, display, work) {
   const port = 9300 + Math.floor(Math.random() * 500);
-  const env = Object.assign({}, process.env, { WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: NO_BUS });
+  const env = Object.assign({}, process.env, { WAYLAND_DISPLAY: display, ...host.noDesktop(path.join(work, 'desktop')) });
   delete env.DISPLAY;
   delete env.ELECTRON_RUN_AS_NODE;
   const proc = spawn(app, (appDir ? ['.'] : []).concat(['--ozone-platform=wayland', '--offscreen', '--mute-audio', '--proxy-server=127.0.0.1:9',
     '--disable-renderer-backgrounding', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(work, 'peer')]),
-  { cwd: appDir || path.dirname(app), env, stdio: 'ignore', detached: true });
+  { cwd: appDir || path.dirname(app), env: host.walled(env), stdio: 'ignore', detached: true });
   const t = await cdp.waitForTarget(port, x => x.url.includes('index.html') && !x.url.includes('mode=player'), 120000, 'the peer Evermist');
   const dm = await cdp.connect(t.webSocketDebuggerUrl, 'peer');
   await dm.waitFor('typeof _cpGridPicker !== "undefined" && !!_cpGridPicker', 120000, 'the peer to start');
@@ -182,9 +181,9 @@ async function main() {
     const probeArgs = [path.join(__dirname, 'probe.js'), '--app', app, '--app-flag=--ozone-platform=wayland', '--app-flag=--offscreen', '--out', OUT, '--no-open']
       .concat(appDir ? ['--app-dir', appDir] : [], has('--software') ? SOFTWARE.map(f => '--app-flag=' + f) : [],
         argv.filter(a => a.startsWith('--hold=')), sandbox ? ['--sandbox', sandbox + (has('--software') ? '; software drawing' : '; GPU')] : []);
-    const env = Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1', WAYLAND_DISPLAY: display, DBUS_SESSION_BUS_ADDRESS: NO_BUS });
+    const env = Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1', WAYLAND_DISPLAY: display, ...host.noDesktop(path.join(work, 'desktop')) });
     delete env.DISPLAY;
-    const code = await new Promise(r => spawn(app, probeArgs, { env, stdio: 'inherit' }).on('exit', r));
+    const code = await new Promise(r => spawn(app, probeArgs, { env: host.walled(env), stdio: 'inherit' }).on('exit', r));
     if (peer) {
       const p = await checkPeer(peer);
       console.log('peer Evermist after the probe: ' + JSON.stringify(p));

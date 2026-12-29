@@ -4,8 +4,8 @@
 // the floor plan from a point inside it. No DOM. Tested.
 
 const MR = (typeof module !== 'undefined' && module.exports)
-  ? Object.assign({}, require('../shapes/shapeDetail.js'), require('../rooms/roomPanel.js'), require('./mcpFogPlan.js'), require('../shapes/roomOps.js'), require('../rooms/vttPlan.js'), require('../shapes/roomPieces.js'))
-  : { roomHeads, piecesOf, setRoomSky, restoreShapeDetail, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX, mcpFogRoomMode, layerInsertIndex, pointInRing, vttDerivePlan, vttProjectToSegment, vttSignedArea };
+  ? Object.assign({}, require('../shapes/shapeDetail.js'), require('../rooms/roomPanel.js'), require('./mcpFogPlan.js'), require('../shapes/roomOps.js'), require('../rooms/vttPlan.js'), require('../shapes/roomPieces.js'), require('./mcpWorldPlan.js'))
+  : { roomHeads, piecesOf, setRoomSky, restoreShapeDetail, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX, mcpFogRoomMode, layerInsertIndex, pointInRing, vttDerivePlan, vttProjectToSegment, vttSignedArea, mcpSegCross };
 
 // read_scene rounds a point to 0.1%, so a wall read back and sent again sits within half of that.
 const MCP_ROOM_MATCH_PCT = 0.06;
@@ -33,11 +33,6 @@ function _mrPoints(raw, mapW, mapH, min, what) {
   return { pts };
 }
 
-function _mrCross(a, b, c, d) {
-  const o = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
-}
-
 // A room's outline as map pixels, or { error }: three points or more, closed on itself, enclosing ground, never crossing.
 function mcpRoomOutline(raw, mapW, mapH) {
   const got = _mrPoints(raw, mapW, mapH, 3, 'outline');
@@ -48,7 +43,7 @@ function mcpRoomOutline(raw, mapW, mapH) {
   for (let i = 0; i < n; i++) {
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
-      if (_mrCross(v[i], v[(i + 1) % n], v[j], v[(j + 1) % n])) return { error: 'The outline crosses itself between points ' + (i + 1) + ' and ' + (j + 1) + '. List the corners in order around the room.' };
+      if (MR.mcpSegCross(v[i], v[(i + 1) % n], v[j], v[(j + 1) % n])) return { error: 'The outline crosses itself between points ' + (i + 1) + ' and ' + (j + 1) + '. List the corners in order around the room.' };
     }
   }
   let area = 0;

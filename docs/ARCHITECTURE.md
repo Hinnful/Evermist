@@ -34,7 +34,19 @@ Every surface on the DM screen opens from what called it and leaves back to it, 
 
 Every popup, list, menu, pop-out, hint and HUD of the DM window is placed by one rule, `placeSurface` (`place.js`, kernel `placePlan.js`): its own side of its anchor, else the opposite side, else pinned inside an 8px window margin with a max height so it scrolls. Open surfaces are placed again on a window resize. The map's popups and the material palette stay above the bottom bars (`placeFloor()`). The free windows are fitted back inside a smaller window, and the Campaign's Open/More bar slides along the edge to stay inside the area left of the rail.
 
-Every menu, list and pop-out closes in one place, `menu.js`, which also builds every action menu from rows. A press outside, Esc or the wheel outside closes only the menu; a pop-out that holds content ignores the wheel. A press on the map or the Campaign that closes a menu does nothing else, no key but Esc leaves an open menu, and with two maps a menu open in one page closes on a press or wheel in another. Lists driven by typing keep their own keys.
+Every menu, list and pop-out closes in one place, `menu.js`, which also builds every action menu from rows. A press outside, Esc or the wheel outside closes only the menu; a pop-out that holds content ignores the wheel. A press on the map or the Campaign that closes a menu does nothing else, no key but Esc leaves an open menu, and with two maps a menu open in one page closes on a press or wheel in another. Lists driven by typing keep their own keys. A question, What's new, module text, the music download and the search lie over a veil on the same register: one Esc closes what was opened last, and no key reaches what is under it.
+
+### Typing
+
+Everything the DM types into is made by one of the builders in `controls.js` and answers keys in one place, `field.js`: a line, a number with its unit, a search, a cell, a colour code, a name typed where it stands, a value on a page, a long text. Enter, Esc and a press elsewhere keep what was typed, save it and let the keys go; the next Esc is the window's. An emptied name keeps the old one, a number past its range takes the nearest end, a search keeps its words. A field opened with the caret in it (a menu's, the search's) goes with its surface on one Esc. `uiTyping` is the one answer to "is the DM typing" for every shortcut, the Campaign's included, and a slider is no field. Closing the app or a window and switching a map save the field the caret is still in.
+
+### Switches, sliders and colours
+
+A switch, a checkbox, a slider, a colour swatch, the colour picker, a progress line and the scrollbar are one component each, made by the builders in `controls.js` (`index.html` holds the markup they make) and drawn in `components.css`. A press, a key and a drag apply and save the value at once. A switch turns by its whole row; a checkbox keeps the focus when its list is drawn again; a slider's knob stands under the pointer all along the line. Letters pressed after one was used are still the map's shortcuts, in a pop-out too. A greyed one says why and answers nothing.
+
+### Lists, menus, the dock and the bars
+
+What a list, a menu, the dock and a bar are made of comes from the same builders, so a screen hands over words and never writes a row, a menu's head or a section by hand. A list row takes whichever parts it has: a tick, a fold arrow, a number, an icon or a picture, the name, a state, a meta, a second line. The search's results, a library's tracks, the Notes tree and What's new are that one row. A pane is sections; a loaded floor plan is a card, Music and Sounds open on the player. The toolbar, the row over it, a picked room's and effect's controls, the calibration's and the Campaign's Open are one floating bar.
 
 ### The DM screen
 
@@ -90,7 +102,7 @@ the scenes level, while drawing, dragging or editing that place, and follows Fin
 a click picks the map and flies to it after a short delay a double-click cancels; a double-click opens it; "+N" flies into
 the place; a right-click opens the scene's menu.
 **One name plate** wears every renameable name: room labels (canvas), place plates, stray-map labels, road names, map-print names
-and picture names. Its look is the `--plate-*` tokens on `:root` in `base.css` ("NAME PLATES"), which the canvas room label reads
+and picture names. Its look is one component (`.ui-plate`, `uiPlateHtml`) on the `--plate-*` tokens of `base.css`, which the canvas room label reads
 through `rpPlateSkin()`. Every fill is opaque in every state, so no map line or art shows through a name. States: pointer, picked, renaming, Find's dim; room labels have none of the first and last-but-one (rooms
 are renamed in the Notes window). One size rule, `roomLabelFontPx(z, uz, small)` in `roomPanel.js`: 12 x interface zoom x clamp(z^0.4, 1, 2.5)
 for map names, 11 for names inside a picture, so every label follows the interface zoom and print names grow with the Campaign zoom.
@@ -113,8 +125,8 @@ own handlers see it, and while it is up the map's keys are held back so nothing 
 live in `evermist.placeNotes` by name and ride a backup in `campaign.json`.
 
 **The party marker** (`worldParty.js`, pure `worldPartyPlan.js`) is one per library, in localStorage `evermist.worldParty`
-as a point or a point tied to a map id. The Marker button places or moves it with one click, then returns to Select. Right-click a map, group or the ground: "We're here" (hidden on the map that
-holds it); right-click the marker: "Take the marker off". Dragging moves it; released within a few screen pixels of a
+as a point or a point tied to a map id. The Marker button places or moves it with one click, then returns to Select. Right-click a map, group or the ground: "Put the marker here" (hidden on the map that
+holds it); right-click the marker: "Remove the marker". Dragging moves it; released within a few screen pixels of a
 card it lands on that map (top edge centre), else it stays free. It follows its map, live during a card drag; a deleted
 map leaves it free at its last spot. World-map undo snapshots carry it. The mist thins in a soft circle of 280 world
 units around it (`worldMist.js`); the TV never shows it. "Back up everything" writes it to `campaign.json` as `party`,
@@ -150,10 +162,10 @@ Every notes field in the window, room notes and the Bestiary page's included, is
 finds the entry's ref in their stored form; it ends every note in the Notes window and sits at the bottom of a Bestiary page under "Your notes" (entry page and a fight row's copy), same rows, a dim count in the title. A transfer import rewrites `map:`, `room:` and `group:` mentions to the ids it
 assigns, in every imported note.
 
-Every writer of campaign data (campaign, place and road notes, places, roads, the party marker, the groups'
-order) reports a failed `localStorage` save through `notesSaveFailed` (`notesPanel.js`): one `messageDialog`
-per kind per launch, logged with `console.warn`. Notes keep a pending in-memory copy that reads prefer until
-the next successful save; the other records already live in memory. A house-rule test lists the writers.
+Every write of the DM's data that fails (`localStorage`, the maps, the Spell Book) goes through `uiSaveFailed`
+(`confirmDialog.js`): one message per kind per launch, logged with `console.warn`. What was typed stays on screen and the next
+save writes it: notes keep a pending copy that reads prefer, a spell waits in `_sbkUnsaved`, the other records already live in
+memory. Any other failure goes through `uiFailed`. A house-rule test refuses a write that reports nothing.
 
 ## The files
 
@@ -263,7 +275,7 @@ Every `src/` folder sits in exactly one row. A file named in another row belongs
 | `src/spells/` | [spell-book.md](architecture/spell-book.md) | `axiom:evermist/combat` |
 | `src/world/`, `src/notes/`, `src/search/` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/campaigns` |
 | `src/ui/`, `src/i18n/`, `src/cursor/`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/interface` |
-| `src/css/`, `src/ui/components.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/catalog.html`, `tools/catalog/`, `tools/board-check.js`, `tools/behaviour-check.js`, `tools/headless.js` | [design-system.md](../.claude/rules/design-system.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | `axiom:evermist/look` |
+| `src/css/`, `src/ui/components.js`, `src/ui/controls.js`, `src/ui/pageParts.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/catalog.html`, `tools/catalog/`, `tools/board-check.js`, `tools/behaviour-check.js`, `tools/headless.js`, `tools/coverage.js`, `tools/coverage/` | [design-system.md](../.claude/rules/design-system.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | `axiom:evermist/look` |
 | `src/gallery/`, `src/ui/music.js`, `src/ui/musicDownload.js`, `src/ui/musicGroups.js`, `src/ui/musicPlan.js`, `src/ui/soundboard.js`, `src/ui/soundList.js`, `src/ui/libraryList.js`, `src/ui/libraryPlan.js`, `electron/music.js`, `electron/musicHashes.js`, `electron/sounds.js`, `electron/soundFiles.js`, `tools/fetch-ytdlp.js` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/libraries` |
 | `src/mcp/`, `electron/mcpBridge.js`, `electron/mcpConfig.js`, `electron/mcpShim.js` | [claude-connection.md](architecture/claude-connection.md) | `axiom:evermist/claude-connection` |
 | `src/shapes/`, `src/rooms/`, `src/ui/editRow.js`, `src/ui/editRowPane.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/rooms-and-room-card` |

@@ -18,8 +18,8 @@ class CatalogueWindow extends FreeWindow {
     const changed = mode !== this.s.mode;
     this.s.mode = mode;
     for (const m of ['wide', 'medium', 'narrow']) w.classList.toggle('w-' + m, m === mode);
-    const list = $('list'), table = $('table'), wide = mode === 'wide';
-    move($('search').closest('label'), wide ? $('hslot') : $('ltop'), wide ? null : $('ltop').firstChild);
+    const list = $('list'), table = $('table'), find = list.querySelector('.ui-side-find'), wide = mode === 'wide';
+    move($('search').closest('label'), wide ? $('hslot') : find, wide ? null : find.firstChild);
     for (const node of [w.querySelector('.bs-filters'), $('queue')]) move(node, wide ? $('top') : list, wide ? null : table);
     list.style.width = paged && mode !== 'narrow' ? this.listWidth(mode) + 'px' : '';
     const btn = $('list-btn'), shown = mode !== 'narrow';
@@ -57,12 +57,12 @@ class CatalogueWindow extends FreeWindow {
 
 const _catMinus = v => String(v).replace('-', '−');
 const _catQRow = (html, err) => uiRowHtml({ plate: true, still: true, two: err, err, none: !err, cls: 'bs-q', html });
-const _catQAct = (act, q, label) => `<button class="ui-btn link" data-q="${act}" data-qid="${q.id}"><span>${t(label)}</span></button>`;
+const _catQAct = (act, q, label) => uiButtonHtml({ kind: 'link', label: t(label), attrs: { 'data-q': act, 'data-qid': q.id } });
 
 // Editing, the head's strip says how to edit, and the name and the source in it are values too.
-function catEditHead(r) {
-  return `<span class="bs-mode" data-no-i18n><span>${t('Editing')}</span><span class="bs-hint">${t('Click a value to change it')}</span></span>`
-    + `<h2 data-no-i18n>${_cbEd('name', r.name, 'Name')}</h2><div class="bs-src" data-no-i18n>${_cbEd('source', r.source, 'no source')}</div>`;
+function catEditHead(r, attr) {
+  return uiPageHeadHtml({ editing: { word: t('Editing'), hint: t('Click a value to change it') }, name: _cbEd('name', r.name, 'Name'), sub: _cbEd('source', r.source, 'no source'),
+    end: uiButtonHtml({ kind: 'primary', icon: 'check', label: 'Done', attrs: { [attr]: 'edit' } }) });
 }
 
 // `o` holds what is a catalogue's own. Always there: win, words, setOpen(on), idKey,
@@ -78,6 +78,7 @@ class Catalogue {
   constructor(o) {
     this.o = o;
     this.win = o.win;
+    this.backs = [];   // the Undo of each delete, for Ctrl+Z
     this.s = Object.assign({ f: o.noFilter(), more: false, sort: { k: 'name', d: 1 }, picked: new Set(), anchor: null, open: null,
       editing: false, importing: false, fresh: new Set() }, o.state);
   }
@@ -85,8 +86,6 @@ class Catalogue {
   el(id) { return this.win.$(id); }
   hook(name, ...a) { return this.o[name] ? this.o[name](...a) : undefined; }
   isOpen() { return this.win.isOpen(); }
-  // Its keys are its own only while the focus is inside it; an open list keeps its own (menu.js).
-  hasFocus() { return this.isOpen() && this.el('panel').contains(document.activeElement); }
   // A page being typed in is never redrawn under the DM.
   typing() { return this.isOpen() && (this.s.editing || this.el('page').contains(document.activeElement)); }
   id(r) { return r[this.o.idKey]; }
@@ -123,12 +122,13 @@ class Catalogue {
       const steps = this.o.range(F).steps, [lo, hi] = v;
       if (lo !== null || hi !== null) val = `${_catMinus(lo === null ? steps[0] : lo)}–${_catMinus(hi === null ? steps[steps.length - 1] : hi)}`;
     } else val = v.length === 1 ? this.o.valueName(F, v[0]) : v.length ? String(v.length) : '';
-    return `<button class="ui-btn bs-f${val ? ' on' : ''}" data-filter="${F.k}"><span class="lb">${_cbEsc(this.o.filterName(F))}${val ? ` <span class="v" data-no-i18n>${_cbEsc(val)}</span>` : ''}</span><span class="ui-chev"></span></button>`;
+    return uiButtonHtml({ cls: 'bs-f', on: !!val, chevron: true, attrs: { 'data-filter': F.k },
+      html: _uiEsc(this.o.filterName(F)) + (val ? ` <span class="v" data-no-i18n>${_uiEsc(val)}</span>` : '') });
   }
 
   // The buttons of the bar and, folded, of the list under its one button.
   filterRow(clear) {
-    const all = this.filters(), link = (a, word) => `<button class="ui-btn link" data-a="${a}"><span>${t(word)}</span></button>`;
+    const all = this.filters(), link = (a, word) => uiButtonHtml({ kind: 'link', label: t(word), attrs: { 'data-a': a } });
     return all.filter(F => !F.more || this.s.more).map(F => this.filterButton(F)).join('')
       + (all.some(F => F.more) ? link('more', this.s.more ? 'Fewer filters' : 'More filters') : '')
       + (clear ? link('clear', 'Clear all') : '');
@@ -138,9 +138,9 @@ class Catalogue {
   queueHtml() {
     const { queue, reading } = this.o.imp, book = reading();
     const read = (host, idle, act) => _catQRow(`<span class="ui-spin ${idle ? 'idle' : ''}"></span>
-      <span class="nm">${t(idle ? 'Waiting: {host}…' : 'Reading {host}…', { host: _cbEsc(host) })}</span>${act}`);
+      <span class="nm">${t(idle ? 'Waiting: {host}…' : 'Reading {host}…', { host: _uiEsc(host) })}</span>${act}`);
     return (book ? read(book, false, '') : '') + queue.map(q => (q.state === 'failed'
-      ? _catQRow(`<span class="nm">${_cbEsc(q.name ? q.name + ' · ' + q.url : q.url)}<span class="why">${_cbEsc(t(q.why))}</span></span>
+      ? _catQRow(`<span class="nm">${_uiEsc(q.name ? q.name + ' · ' + q.url : q.url)}<small>${_uiEsc(t(q.why))}</small></span>
         ${_catQAct('retry', q, 'Retry')}${_catQAct('drop', q, 'Remove')}`, true)
       : read(q.host, q.state === 'waiting', _catQAct('drop', q, 'Cancel')))).join('');
   }
@@ -151,7 +151,7 @@ class Catalogue {
     const say = job ? t('Import {at} of {total}', { at: job.at, total: job.total }) : t('Import');
     if (lb.dataset.say === say + spin) return;
     lb.dataset.say = say + spin;
-    lb.innerHTML = `${spin ? '<span class="ui-spin"></span>' : ''}<span>${_cbEsc(say)}</span><span class="ui-chev"></span>`;
+    lb.innerHTML = `${spin ? '<span class="ui-spin"></span>' : ''}<span>${_uiEsc(say)}</span><span class="ui-chev"></span>`;
     const ic = panel.querySelector('.bsw-ic[data-a="import"]');
     ic.innerHTML = spin ? '<span class="ui-spin"></span>' : uiIcon('download');
     ic.title = say;
@@ -165,29 +165,30 @@ class Catalogue {
   }
 
   cell(r, [k, , cls]) {
-    if (k === 'name') return `<td class="ui-cell nm">${_cbEsc(r.name)}${this.s.fresh.has(this.id(r)) ? `<span class="ui-status on bs-new">${_cbEsc(this.o.words.fresh())}</span>` : ''}</td>`;
-    if (k === 'source') return `<td class="ui-cell dim src">${_cbEsc(r.source || '')}</td>`;
-    return `<td class="ui-cell${cls ? ' ' + cls : ''}">${this.o.cell(r, k)}</td>`;
+    const td = (kind, html, status) => uiCellHtml({ tag: 'td', kind, html, status });
+    if (k === 'name') return td('nm', _uiEsc(r.name), this.s.fresh.has(this.id(r)) && { kind: 'on', cls: 'bs-new', label: this.o.words.fresh() });
+    return k === 'source' ? td(['dim', 'src'], _uiEsc(r.source || '')) : td(cls, this.o.cell(r, k));
   }
 
   tableHtml(list) {
     const s = this.s;
     if (!list.length) {
       const any = this.all().length > 0;
-      const [title, html] = this.hook('empty', s.f.q.trim(), any) || (any
-        ? [t('Nothing matches'), `${_cbEsc(t('Loosen a filter, or'))} <button class="ui-btn link" data-a="clear"><span>${_cbEsc(t('clear them all'))}</span></button>.`]
-        : [t(this.o.words.none), _cbEsc(t(this.o.words.start))]);
-      return `<div class="ui-empty bs-empty" data-no-i18n><b>${_cbEsc(title)}</b><span>${html}</span></div>`;
+      const o = this.hook('empty', s.f.q.trim(), any) || (any
+        ? { html: `${_uiEsc(t('Loosen a filter, or'))} ${uiButtonHtml({ kind: 'link', label: t('clear them all'), attrs: { 'data-a': 'clear' } })}.` }
+        : { title: t(this.o.words.none), label: t(this.o.words.start) });
+      return (o.title ? uiEmptyHtml : uiNoMatchHtml)(Object.assign({ attrs: { 'data-no-i18n': true } }, o));
     }
     const cols = this.cols();
     // The arrow is an icon after the title, pointing up while the sort ascends.
     const arrow = k => (s.sort.k === k ? `<span class="ar${s.sort.d > 0 ? '' : ' dn'}">${uiIcon('open', 12)}</span>` : '');
     const row = r => {
       const id = this.id(r), on = s.picked.has(id);
-      return `<tr class="${on ? 'sel' : ''} ${s.open === id ? 'open' : ''}" data-id="${_cbEsc(id)}">
-      <td class="ui-cell tick cbc"><span class="ui-tick ${on ? 'on' : ''}" data-tick></span></td>${cols.map(c => this.cell(r, c)).join('')}</tr>`;
+      return uiTrowHtml({ tag: 'tr', kind: [].concat(on ? 'sel' : [], s.open === id ? 'open' : []), attrs: { 'data-id': id },
+        html: uiCellHtml({ tag: 'td', kind: 'tick', html: uiTickHtml({ on, attrs: { 'data-tick': id, tabindex: '-1' } }) }) + cols.map(c => this.cell(r, c)).join('') });
     };
-    return `<table class="bs-t"><thead data-no-i18n><tr><th class="ui-cell head tick cbc"></th>${cols.map(([k, l, c]) => `<th class="ui-cell head sort${c ? ' ' + c : ''}" data-sort="${k}">${_cbEsc(t(l))}${arrow(k)}</th>`).join('')}</tr></thead>
+    return `<table class="bs-t"><thead data-no-i18n>${uiTrowHtml({ tag: 'tr', kind: 'head', html: uiCellHtml({ tag: 'th', kind: 'head tick' }) +
+      cols.map(([k, l, c]) => uiCellHtml({ tag: 'th', kind: 'head sort', cls: c, attrs: { 'data-sort': k }, html: _uiEsc(t(l)) + arrow(k) })).join('') })}</thead>
     <tbody data-no-i18n>${list.map(row).join('')}</tbody></table>`;
   }
 
@@ -208,10 +209,11 @@ class Catalogue {
     const list = this.shown(), n = s.picked.size;
     panel.classList.toggle('selecting', n > 0);
     panel.classList.toggle('paged', this.paged());
+    this.el('list').classList.toggle('whole', !this.paged());
     this.layOut();
     panel.querySelector('.bs-picked').textContent = t('{n} selected', { n });
-    const tick = this.el('tickall'), all = list.length && list.every(r => s.picked.has(this.id(r)));
-    tick.className = 'ui-tick' + (all ? ' on' : n ? ' part' : '');
+    const tick = this.el('tickall'), all = !!list.length && list.every(r => s.picked.has(this.id(r)));
+    uiTickSet(tick, all ? true : n ? 'part' : false);
     tick.title = n ? t('Clear the selection') : t('Select all');
     panel.querySelector('.bs-importbar').style.display = s.importing ? '' : 'none';
     panel.querySelector('.bs-fbtns').innerHTML = this.filterRow(this.o.filtered(s.f));
@@ -222,7 +224,7 @@ class Catalogue {
     this.win.queueFit();
     this.importButtons();
     const table = this.el('table'), top = table.scrollTop;
-    table.innerHTML = this.tableHtml(list);
+    if (!uiTickKeep(table, () => { table.innerHTML = this.tableHtml(list); })) panel.focus();
     table.scrollTop = top;
   }
 
@@ -230,13 +232,10 @@ class Catalogue {
 
   // Reading, the head carries the page's actions as one group; editing, it becomes a strip that says so and holds Done.
   pageHtml(r) {
-    const ed = this.s.editing, icon = (a, svg, title, cls = '') => `<button class="ui-btn icon${cls}" data-a="${a}" title="${title}">${svg}</button>`;
-    const head = ed
-      ? `<div class="bs-page-head editing"><div class="t">${catEditHead(r)}</div>
-        <button class="ui-btn primary" data-a="edit">${uiIcon('check')}<span>Done</span></button></div>`
-      : `<div class="bs-page-head"><div class="t"><h2 data-no-i18n>${_cbEsc(r.name)}</h2><div class="bs-src" data-no-i18n>${_cbEsc(r.source || t('no source'))}</div></div>
-        ${this.hook('tools') || ''}<div class="bs-tools">${icon('edit', uiIcon('edit'), 'Edit')}${icon('dup-open', uiIcon('dup'), 'Duplicate (Ctrl+D)')}${icon('del-open', uiIcon('trash'), 'Delete (Del)', ' danger')}</div>
-        <span class="bs-div"></span>${icon('unpage', uiIcon('collapse'), 'Close the page (Esc)')}</div>`;
+    const ed = this.s.editing, icon = (a, svg, title, cls = '') => uiButtonHtml({ kind: 'icon', cls, icon: svg, title, attrs: { 'data-a': a } });
+    const head = ed ? catEditHead(r, 'data-a') : uiPageHeadHtml({ name: _uiEsc(r.name), sub: _uiEsc(r.source || t('no source')),
+      end: `${this.hook('tools') || ''}<div class="bs-tools">${icon('edit', uiIcon('edit'), 'Edit')}${icon('dup-open', uiIcon('dup'), 'Duplicate (Ctrl+D)')}${icon('del-open', uiIcon('trash'), 'Delete (Del)', 'danger')}</div>`,
+      shut: icon('unpage', uiIcon('collapse'), 'Close the page') });
     return `${head}<div class="bs-page-body">${this.o.body(r, ed)}</div>`;
   }
 
@@ -281,7 +280,7 @@ class Catalogue {
     for (const { k, y } of held.secs) {
       const sec = body.querySelector(`[data-fold="${k}"]`);
       if (!sec) continue;
-      const off = () => (sec.getBoundingClientRect().top - y) / this.win.zoom();
+      const off = () => (sec.getBoundingClientRect().top - y) / uiZoom();
       body.scrollTop += off();
       // Near its end the new page can be too short to scroll that far: blank room under it makes up the rest.
       if (off() > 0.5) { body.style.setProperty('--page-tall', body.scrollHeight + Math.ceil(off()) + 'px'); body.scrollTop += off(); }
@@ -330,8 +329,6 @@ class Catalogue {
     const first = !bare && !this.paged() && this.shown()[0];
     if (first) { this.s.open = this.id(first); this.win.record(this.o.histKey(first)); }
     this.renderPage();
-    const search = this.el('search');
-    (search.offsetParent ? search : this.el('panel')).focus();
   }
 
   closed() {
@@ -361,11 +358,11 @@ class Catalogue {
 
   // No question: the entries go to the Trash, under one toast whose Undo brings them back.
   async remove(list) {
-    const toast = list.length && await this.o.remove(list);
-    if (!toast) return;
+    const names = list.map(r => r.name), back = list.length && await this.o.remove(list);
+    if (!back) return;
     this.s.picked.clear();
     this.renderPage();
-    toast(list.length === 1 ? t('"{name}" moved to Trash', { name: list[0].name }) : this.o.words.gone(list.length));
+    this.backs.push(uiTrashed(this.o.recent, names, back));
   }
 
   pick(id, e) {
@@ -373,14 +370,14 @@ class Catalogue {
     if (e.shiftKey && s.anchor && ids.includes(s.anchor)) {
       const [a, b] = [ids.indexOf(s.anchor), ids.indexOf(id)].sort((x, y) => x - y);
       ids.slice(a, b + 1).forEach(x => s.picked.add(x));
-    } else if (e.ctrlKey || e.metaKey || e.target.closest('[data-tick]') || s.picked.size) {
+    } else if (e.ctrlKey || e.metaKey || e.target.closest('[data-tick]')) {
       if (s.picked.has(id)) s.picked.delete(id); else s.picked.add(id);
       s.anchor = id;
     } else {
       s.anchor = id;
       s.fresh.delete(id);
-      if (s.open === id) this.closePage(); else this.show(id);
-      return;
+      s.picked.clear();
+      if (s.open !== id) { this.show(id); return; }
     }
     this.render();
   }
@@ -434,23 +431,21 @@ class Catalogue {
 
   // ─── Keys and clicks ───────────────────────────────────────────────────────
 
-  // Escape steps back one thing per press, Figma-style: the import, the picks, editing, the page, the window.
+  // Esc steps back one thing per press: the import, the picks, editing, the window.
   escape() {
     const s = this.s;
     if (s.importing) { s.importing = false; this.render(); }
     else if (s.picked.size) { s.picked.clear(); this.render(); }
     else if (s.editing) this.setEditing(false);
-    else if (this.paged() && !this.win.listHidden()) this.closePage();
     else this.o.setOpen(false);
   }
 
   onKey(e) {
-    if (e.key === 'Escape' && nePickerOpen()) return;
-    if (e.key === 'Escape') { e.preventDefault(); this.escape(); return; }
-    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (uiTyping(e.target)) return;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.code === 'KeyA') { e.preventDefault(); this.pickAll(); }
     else if (mod && e.code === 'KeyD') { e.preventDefault(); this.duplicate(this.targets()); }
+    else if (mod && e.code === 'KeyZ' && !e.shiftKey) { const back = this.backs.filter(b => !b.used()).pop(); if (back) { e.preventDefault(); back(); } }
     // Editing, a Backspace that misses the text must not delete the page being typed into.
     else if (e.code === 'Delete' || e.code === 'Backspace') { if (!this.s.editing) this.remove(this.targets()); }
     else this.hook('key', e, mod);
@@ -474,6 +469,16 @@ class Catalogue {
     }
     const row = tg.closest('.bsw-table tbody tr');
     if (row) this.pick(row.dataset.id, e);
+  }
+
+  // A row's right click: on one of several ticked, for them all.
+  onMenu(e) {
+    const row = e.target.closest('.bsw-table tbody tr'), r = row && this.o.get(row.dataset.id), s = this.s;
+    if (!r) return;
+    e.preventDefault();
+    const list = s.picked.has(row.dataset.id) ? this.picks() : [r];
+    uiMenuOpen({ x: e.clientX, y: e.clientY }, (list.length > 1 ? [] : [{ label: 'Open', run: () => this.show(this.id(r)) }])
+      .concat({ label: 'Duplicate', key: 'Ctrl+D', run: () => this.duplicate(list) }, { sep: true }, { label: 'Delete', key: 'Del', danger: true, run: () => this.remove(list) }));
   }
 
   onAct(act, a, e, open) {
@@ -508,35 +513,25 @@ class Catalogue {
   // ─── Wiring ────────────────────────────────────────────────────────────────
 
   build() {
-    const p = this.win.o.p, w = this.o.words, panel = document.createElement('div');
-    panel.id = p + '-panel';
-    panel.className = 'bsw';
-    panel.tabIndex = -1;
-    panel.hidden = true;
-    const ic = (a, svg, title) => `<button class="ui-btn icon bsw-ic" data-a="${a}" title="${title}">${svg}</button>`;
-    const act = (a, svg, label, cls = '') => `<button class="ui-btn${cls}" data-a="${a}" title="${label}">${svg}<span>${label}</span></button>`;
-    panel.innerHTML = this.win.html(`<span class="bsw-hslot" id="${p}-hslot"></span>
-      <button class="ui-btn bsw-lb" data-a="new"></button>
-      <button class="ui-btn primary bsw-lb" data-a="import"><span>Import</span><span class="ui-chev"></span></button>
+    const p = this.win.o.p, w = this.o.words;
+    const ic = (a, svg, title) => uiButtonHtml({ kind: 'icon', cls: 'bsw-ic', icon: svg, title, attrs: { 'data-a': a } });
+    const act = (a, icon, label, kind) => uiButtonHtml({ kind, icon, label, title: label, attrs: { 'data-a': a } });
+    const inner = this.win.html(`<span class="bsw-hslot" id="${p}-hslot"></span>
+      ${uiButtonHtml({ cls: 'bsw-lb', label: '', attrs: { 'data-a': 'new' } })}
+      ${uiButtonHtml({ kind: 'primary', cls: 'bsw-lb', label: 'Import', chevron: true, attrs: { 'data-a': 'import' } })}
       ${ic('new', uiIcon('plus'), w.add)}${ic('import', uiIcon('download'), 'Import')}`,
-    `<div class="bs-importbar">
-      <textarea id="${p}-links" spellcheck="false" placeholder="${w.paste}"></textarea>
-      <div class="col"><button class="ui-btn primary" data-a="go"><span>Import</span></button><button class="ui-btn" data-a="no-import"><span>Cancel</span></button></div>
-    </div>
+    `${uiBarHtml({ kind: 'head', cls: 'bs-importbar', html: `${uiTextHtml({ tag: 'textarea', id: p + '-links', ph: w.paste })}
+      <div class="col two">${uiButtonHtml({ kind: 'primary', label: 'Import', attrs: { 'data-a': 'go' } })}${uiButtonHtml({ label: 'Cancel', attrs: { 'data-a': 'no-import' } })}</div>` })}
     <div class="bsw-top" id="${p}-top">
-    <div class="ui-bar head sm-ltb bs-filters">
-      <span class="ui-tick" id="${p}-tickall"></span>
-      <span class="bs-fbtns"></span>
-      <span class="bs-acts"><span class="cnt on bs-picked"></span>
-        ${act('dup', uiIcon('dup'), 'Duplicate')}${this.o.acts || ''}${act('del', uiIcon('trash'), 'Delete', ' danger')}</span>
-      <span class="end bs-shown"></span>
-    </div>
-    <div id="${p}-queue" class="bs-queue" style="display:none"></div></div>
+    ${uiBarHtml({ kind: 'head', cls: 'bs-filters', tick: { id: p + '-tickall' }, html: `<span class="bs-fbtns" data-nobar></span>
+      <span class="bs-acts"><span class="cnt on bs-picked"></span>${act('dup', 'dup', 'Duplicate')}${this.o.acts || ''}${act('del', 'trash', 'Delete', 'danger')}</span>`,
+    end: { cls: 'bs-shown' } })}
+    ${uiBarHtml({ kind: 'head rows', id: p + '-queue', cls: 'bs-queue', attrs: { style: 'display:none' } })}</div>
     <input type="file" id="${p}-file" accept="${this.o.imp.accept}" hidden>`,
-    `<div class="bsw-ltop" id="${p}-ltop"><label class="ui-field sm-field">${uiIcon('search')}<input id="${p}-search" placeholder="Search by name" spellcheck="false" autocomplete="off"></label>
-      <button class="ui-btn icon" id="${p}-fold" title="Filters">${uiIcon('filter')}</button></div>
-    <div id="${p}-table" class="bsw-table"></div>`,
+    { find: uiSearchHtml({ id: p + '-search', ph: 'Search by name', cls: 'sm-field' }) + uiButtonHtml({ kind: 'icon', icon: 'filter', title: 'Filters', attrs: { id: p + '-fold' } }),
+      rows: `<div id="${p}-table" class="bsw-table"></div>` },
     `<div id="${p}-page" class="bsw-page" style="display:none"></div>`);
+    const panel = _uiNode(uiWinHtml({ id: p + '-panel', kind: 'free', cls: 'bsw', attrs: { hidden: true }, html: inner }));
     document.body.appendChild(panel);
     catNewButton(this);
     this.wire(panel);
@@ -556,10 +551,14 @@ class Catalogue {
       if (!e.target.closest('input, textarea, select, button, [contenteditable]')) setTimeout(() => panel.focus());
     });
     // Only from inside the window: a key on the map or anywhere else is never the catalogue's.
+    fwEscape(panel, () => this.escape());
+    fwKeepKeys(panel);
     panel.addEventListener('keydown', e => { this.onKey(e); e.stopPropagation(); });
     panel.addEventListener('click', e => this.onClick(e));
-    this.el('search').addEventListener('input', e => { this.s.f.q = e.target.value; this.render(); });
-    this.el('links').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) this.startImport(); });
+    panel.addEventListener('contextmenu', e => this.onMenu(e));
+    uiSearchWire(this.el('search'), q => { this.s.f.q = q; this.render(); });
+    // Enter is the next link's line, and with Ctrl it starts the import.
+    uiFieldWire(this.el('links'), { keys: e => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (this.startImport(), true) });
     this.el('file').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;

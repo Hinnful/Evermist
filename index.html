@@ -38,7 +38,7 @@
        first, and the two rounded boxes at different heights read as a mistake. The row IS the
        pick-exactly-one pill; every button that can appear in it belongs to one such group, so
        nothing here needs a second one. -->
-  <div id="context-row" class="ui-bar">
+  <div class="ui-tools" id="context-row">
 
     <!-- THE FOG MODE, first in the row of the Brush and of every shape in Fog mode: a well of three
          clouds (struck out Reveal, striped Half, solid Hide), built by fogBar.js. -->
@@ -74,9 +74,9 @@
          The cell size is shown after them because it is what the percentages are of — a scene
          whose grid was never calibrated reads 70 px and gives itself away. -->
     <div class="tb-group" id="ctx-door">
-      <div class="ui-field cp-chip cp-chip-pre" title="Door width, as a percent of one grid square"><span class="ui-unit cp-chip-prefix">W</span><input type="text" id="door-width-num" inputmode="numeric" value="100"><span class="ui-unit cp-chip-prefix">%</span></div>
-      <div class="ui-field cp-chip cp-chip-pre" title="How far a door reaches either side of the wall, as a percent of one grid square"><span class="ui-unit cp-chip-prefix">D</span><input type="text" id="door-depth-num" inputmode="numeric" value="25"><span class="ui-unit cp-chip-prefix">%</span></div>
-      <span class="tb-hint">of <span id="door-cell-label">70</span> px cell</span>
+      <div class="ui-field cp-chip cp-chip-pre" title="Door width, as a percent of one grid square"><span class="ui-unit">W</span><input type="text" id="door-width-num" inputmode="numeric" value="100"><span class="ui-unit">%</span></div>
+      <div class="ui-field cp-chip cp-chip-pre" title="How far a door reaches either side of the wall, as a percent of one grid square"><span class="ui-unit">D</span><input type="text" id="door-depth-num" inputmode="numeric" value="25"><span class="ui-unit">%</span></div>
+      <span class="ui-note line">of <span id="door-cell-label">70</span> px cell</span>
     </div>
 
     <!-- THE EDIT ROW, while a room's (or an effect's) edit is open on the single map or a two-map column: a well of Select, Pen
@@ -115,11 +115,8 @@
 
     <i class="ui-sep v tb-mdiv" id="div-brush"></i>
     <div class="tb-group" id="panel-brush-bottom">
-      <input type="range" id="brush-size" min="5" max="300" value="40">
-      <div class="brush-chip">
-        <span id="brush-size-label" class="brush-val">40</span>
-        <span class="brush-unit">px</span>
-      </div>
+      <span class="ui-slider" style="--at:11.86"><input type="range" id="brush-size" min="5" max="300" value="40" title="Brush size ([ and ])"></span>
+      <span class="ui-field brush-size"><input type="text" id="brush-size-num" inputmode="numeric" value="40" title="Brush size ([ and ])" spellcheck="false" autocomplete="off"><span class="ui-unit">px</span></span>
     </div>
 
   </div>
@@ -129,10 +126,9 @@
        centred while it changes width between the two modes. -->
   <div id="bar-row">
 
-  <!-- Main icon toolbar. The same tools show in both modes, and a tool a mode cannot use GREYS in place
-       and does nothing, so the bar never moves or changes width: Effects mode greys Brush and Room
-       (effectsTool.js owns that). -->
-  <div id="toolbar-bottom">
+  <!-- Main icon toolbar. The same tools show in both modes, so the bar never moves or changes width; Brush or Room
+       pressed in Effects mode leaves it (effectsTool.js). -->
+  <div class="ui-tools" id="toolbar-bottom">
 
     <button id="btn-select" class="ui-tool tool-btn active" title="Select (V)">
       <i data-icon="select" data-size="18" style="transform:translate(1px,1px)"></i>
@@ -143,12 +139,13 @@
     </button>
 
     <!-- ONE BUTTON FOR THE WHOLE SHAPE FAMILY, wearing the shape this mode last used. Left click
-         picks what is showing; the chevron or a right-click lists the others (shapeMenu.js). -->
+         picks what is showing, a second one puts it down; the chevron or a right-click lists the others (shapeMenu.js). -->
     <span class="tb-grp" id="tb-grp-shape">
     <div class="tb-shape-wrap">
       <button id="btn-shape" class="ui-tool labeled tool-btn tb-labeled" title="Room - hides part of the map from the players until you reveal it. The arrow picks the shape">
-        <span class="tb-shape-glyph"><i data-icon="polygon" data-size="18"></i></span>
+        <span class="ui-ic tb-shape-glyph"><i data-icon="polygon" data-size="18"></i></span>
         <span class="tb-shape-label">Room</span>
+        <span class="ui-chev tb-chev" title="Shapes"></span>
       </button>
       <!-- The shapes themselves, never shown: the button borrows their glyphs and the list its
            rows, and a .click() on one still picks it (the rig drives them by id). -->
@@ -162,7 +159,6 @@
         <button id="btn-ring" class="ui-well-item mode-btn" title="Ring - a wall bent into a circle; pick its width across"><i data-icon="ring" data-size="18"></i></button>
       </div>
     </div>
-    <button class="ui-tool chev tb-chev" data-chev="shape" title="Shapes"><i data-icon="chev" data-size="12"></i></button>
     </span>
 
     <!-- THE EFFECTS SWITCH, the Room button's twin: a click or E turns Effects mode on with the last shape
@@ -171,7 +167,7 @@
     <span class="tb-grp" id="tb-grp-fx">
     <div class="tb-shape-wrap">
       <button id="btn-effects" class="ui-tool labeled tool-btn tb-labeled" title="Effects (E) - fire, acid, light and more on the map. Its options appear above">
-        <span class="tb-shape-glyph"><i data-icon="flame" data-size="18"></i></span>
+        <span class="ui-ic tb-shape-glyph"><i data-icon="flame" data-size="18"></i></span>
         <span class="tb-shape-label">Effects</span>
       </button>
     </div>
@@ -237,96 +233,94 @@
   <!-- The old Fog / Effects switch, never shown: the Effects tool and Esc drive the mode now, and a .click() on
        these two still sets it (the rig and the code do). -->
   <div class="tb-seg">
-    <span class="ms-well">
-      <span class="ms-thumb"></span>
-      <button id="btn-place-rooms" class="ui-well-item mode-btn active" title="Fog - reveal and hide the map">
-        <i data-icon="cloud" data-size="18"></i>
-      </button>
-      <button id="btn-place-effects" class="ui-well-item mode-btn" title="Effects - fire, acid and light on the map">
-        <i data-icon="flame" data-size="18"></i>
-      </button>
-    </span>
+    <button id="btn-place-rooms" class="ui-well-item mode-btn active" title="Fog - reveal and hide the map">
+      <i data-icon="cloud" data-size="18"></i>
+    </button>
+    <button id="btn-place-effects" class="ui-well-item mode-btn" title="Effects - fire, acid and light on the map">
+      <i data-icon="flame" data-size="18"></i>
+    </button>
   </div>
 
   </div>
 </div>
 
 <!-- The selected room's own switcher, on the map just above it. roomSwitcher.js. -->
-<div id="room-fog"></div>
+<div class="ui-tools over" id="room-fog"></div>
 
 <!-- A picked effect's own material and size, on the map just above it. effectPopup.js. -->
-<div id="fx-pop"></div>
+<div class="ui-tools over" id="fx-pop"></div>
 
 <!-- Search: one box for everything, over a veil, from any view. search.js. -->
-<div id="sr-veil">
-  <div class="sr-shade"></div>
-  <div class="sm-win w-m" id="sr-box">
-    <div class="sr-q">
+<div class="ui-over" id="sr-veil" hidden>
+  <div class="ui-veil"></div>
+  <div class="ui-win w-m" id="sr-box" tabindex="-1">
+    <div class="ui-bar head">
       <label class="ui-field large sm-field">
         <i data-icon="search" data-size="16"></i>
         <input id="sr-input" placeholder="Search maps, rooms, notes, monsters, fights, music" spellcheck="false" autocomplete="off">
       </label>
-      <button class="ui-btn icon" id="sr-x" title="Close (Esc)"><i data-icon="x"></i></button>
+      <button type="button" class="ui-btn icon" title="Close (Esc)" id="sr-x"><i data-icon="x"></i></button>
     </div>
-    <div id="sr-bar"></div>
+    <div class="ui-progress line" id="sr-bar" role="progressbar" style="--at:0"></div>
     <div id="sr-list" data-no-i18n></div>
-    <div class="sr-keys"><span><kbd class="ui-key"><i data-icon="up" data-size="12"></i></kbd><kbd class="ui-key"><i data-icon="down" data-size="12"></i></kbd><span class="t">to move</span></span><span><kbd class="ui-key"><span>Enter</span></kbd><span class="t">to open</span></span></div>
+    <div class="ui-bar foot"><span class="ui-note line"><kbd class="ui-key"><i data-icon="up" data-size="12"></i></kbd><kbd class="ui-key"><i data-icon="down" data-size="12"></i></kbd><span>to move</span></span><span class="ui-note line"><kbd class="ui-key"><span>Enter</span></kbd><span>to open</span></span></div>
   </div>
 </div>
 
 <!-- The players' view's frame while it is on. playersView.js. -->
-<div id="pv-frame"><span>Players' view - this is what the TV shows</span></div>
+<div class="ui-frame" id="pv-frame"><span>Players' view - this is what the TV shows</span></div>
 
 <!-- THE NOTES WINDOW: a free window over the map, with the whole campaign as a tree beside the note. notesWindow.js. -->
-<div id="notes-window" class="nw" hidden>
-  <div class="ui-whead nw-head" id="nw-head">
+<div class="ui-win free" id="notes-window" hidden>
+  <div class="ui-whead" id="nw-head">
     <button class="ui-btn icon" id="nw-tree-btn" title="Hide the tree"><i data-icon="sidebar"></i></button>
     <button class="ui-btn icon" id="nw-back" title="Back (Alt+Left)"><i data-icon="back"></i></button>
     <button class="ui-btn icon" id="nw-fwd" title="Forward (Alt+Right)"><i data-icon="next"></i></button>
-    <div class="nw-crumbs" id="nw-crumbs"></div>
-    <button class="ui-btn icon" id="nw-x" title="Close (Esc)"><i data-icon="x"></i></button>
+    <div class="ui-crumbs" id="nw-crumbs"></div>
+    <button type="button" class="ui-btn icon" title="Close (Esc)" id="nw-x"><i data-icon="x"></i></button>
   </div>
-  <div class="nw-body">
-    <div class="nw-tree" id="nw-tree">
-      <div class="nw-tedge" id="nw-edge" title="Drag to resize"></div>
-      <!-- The list's head, as every list's: the title, the group icon (notesTreeDrag.js puts it in) and New; the search under it. -->
-      <div class="ui-whead list nw-thead"><span class="ui-wtitle">Notes</span>
+  <div class="ui-win-row">
+    <div class="ui-side" id="nw-tree">
+      <!-- notesTreeDrag.js puts the group button in before New. -->
+      <div class="ui-whead list"><span class="ui-wtitle">Notes</span>
         <button class="ui-btn dk-addb nw-newb" id="nw-new"><i data-icon="plus"></i><span>New</span></button></div>
-      <div class="nw-find">
-        <div class="ui-field cp-field mu-filterfield">
-          <i data-icon="search" data-size="12"></i>
-          <input id="nw-find" type="text" spellcheck="false" placeholder="Find a note">
-        </div>
+      <div class="ui-side-find">
+        <label class="ui-field mu-filterfield">
+          <i data-icon="search"></i>
+          <input id="nw-find" type="text" spellcheck="false" placeholder="Find a note" autocomplete="off">
+        </label>
       </div>
       <div class="nw-tl" id="nw-tl" tabindex="0"></div>
+      <i class="ui-edge" id="nw-edge" title="Drag to resize"></i>
     </div>
-    <div class="nw-note ui-wbody blocks np-body" id="np-body">
-      <div class="nw-main">
-      <div class="nw-meta"><span class="nw-kind" id="nw-kind"></span></div>
-      <input id="nw-title" class="nw-title" type="text" spellcheck="false" autocomplete="off" maxlength="60" hidden>
-      <div id="np-field" class="rp-desc" hidden></div>
+    <div class="ui-wbody blocks nw-note" id="np-body">
+      <div class="ui-labelled nw-main">
+      <span class="ui-sub" id="nw-kind"></span>
+      <input id="nw-title" class="ui-field title nw-title" type="text" spellcheck="false" autocomplete="off" maxlength="60" hidden>
+      <div id="np-field" class="ui-text bare rp-desc" hidden></div>
       <!-- The selected room, Notion's way: the name is the header, Delete sits where Close was, then the
            notes. roomCard.js fills it. -->
       <div id="panel-room" class="dk-room">
-        <div class="dk-rhead rp-ident">
+        <div class="dk-rhead">
           <input id="rp-name" class="ui-field title rp-name" type="text" spellcheck="false" autocomplete="off"
                  maxlength="60" placeholder="Room name" title="Room name. The module's locations drop down here.">
           <button id="rp-delete" class="ui-btn icon danger" title="Delete room (Del)">
             <i data-icon="trash"></i>
           </button>
         </div>
-        <div id="rp-desc" class="rp-desc"
+        <div id="rp-desc" class="ui-text bare rp-desc"
              placeholder="What's in here, what the party sees, what's hidden…"></div>
       </div>
       </div>
       <div id="nw-appears" class="nw-appears" hidden></div>
     </div>
   </div>
+  <i class="ui-edge in corner" title="Drag to resize"></i>
 </div>
 
 <!-- THE DOCK: an icon rail on the right edge and one pane beside it, over the map. dock.js. -->
-<div id="dock" class="dk">
-  <nav id="dock-rail" class="dk-rail">
+<div class="ui-dock" id="dock">
+  <nav class="ui-dock-rail" id="dock-rail" data-nobar>
     <button class="ui-rail rail-btn" id="btn-world" data-dock-win="world" title="Campaign (M)">
       <span class="rail-ind"><i data-icon="campaign" data-size="18"></i></span>
       <span class="rail-lbl">Campaign</span>
@@ -335,20 +329,20 @@
       <span class="rail-ind"><i data-icon="notes" data-size="18"></i></span>
       <span class="rail-lbl">Notes</span>
     </button>
-    <button class="ui-rail free rail-btn" id="btn-bestiary" title="Bestiary">
+    <button class="ui-rail rail-btn" id="btn-bestiary" title="Bestiary">
       <span class="rail-ind"><i data-icon="beast" data-size="18"></i></span>
       <span class="rail-lbl">Bestiary</span>
     </button>
-    <button class="ui-rail free rail-btn" id="btn-spells" title="Spells">
+    <button class="ui-rail rail-btn" id="btn-spells" title="Spells">
       <span class="rail-ind"><i data-icon="spell" data-size="18"></i></span>
       <span class="rail-lbl">Spells</span>
     </button>
-    <div class="rail-sep"></div>
+    <div class="ui-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-scene" data-dock-pane="scene" title="Map settings">
       <span class="rail-ind"><i data-icon="sliders" data-size="18"></i></span>
       <span class="rail-lbl two">Map settings</span>
     </button>
-    <div class="rail-sep"></div>
+    <div class="ui-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-music" data-dock-pane="music" title="Music">
       <span class="rail-ind"><i data-icon="music" data-size="18"></i></span>
       <span class="rail-lbl">Music</span>
@@ -361,7 +355,7 @@
       <span class="rail-ind"><i data-icon="picture" data-size="18"></i></span>
       <span class="rail-lbl">Pictures</span>
     </button>
-    <button class="ui-rail free rail-btn" id="btn-combat" title="Fights">
+    <button class="ui-rail rail-btn" id="btn-combat" title="Fights">
       <span class="rail-ind"><i data-icon="fight" data-size="18"></i></span>
       <span class="rail-lbl">Fights</span>
     </button>
@@ -374,81 +368,78 @@
       <span class="rail-lbl">Help</span>
     </button>
   </nav>
-  <div id="dock-pane" class="dk-pw">
-    <div id="dock-edge" title="Drag to resize"></div>
+  <div class="ui-dock-pane" id="dock-pane">
+    <i class="ui-edge left" id="dock-edge" title="Drag to resize"></i>
     <section class="dk-sec" id="dock-pane-scene" data-pane="scene" hidden>
       <div class="ui-whead dock dk-head">
-        <span class="dk-scene"><span id="scene-dd-name" class="ui-wtitle" data-no-i18n>No map</span></span>
+        <span class="dk-scene"><span class="ui-wtitle" id="scene-dd-name" data-no-i18n>No map</span></span>
         <div class="cp-row"><button id="btn-two-maps" class="ui-btn tertiary dense" title="Two maps: show a second map beside this one">
           <i data-icon="twoMaps"></i><span>Two maps</span>
         </button></div>
       </div>
-      <div class="dk-scroll">
+      <div class="dk-scroll" data-nobar>
 
-        <div class="cp-group" id="cp-sec-grid">
+        <div class="ui-sec" id="cp-sec-grid">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Grid</span>
-            <div class="dk-hr">
+            <div>
               <button id="cp-grid-reset" class="ui-btn tertiary dense" title="Reset grid settings"><span>Reset</span></button>
-              <button id="cp-grid-switch" class="dk-switch" role="switch" aria-checked="false" title="Grid (G)"></button>
+              <button type="button" id="cp-grid-switch" class="ui-switch" role="switch" aria-checked="false" aria-label="Grid" title="Grid (G)"></button>
             </div>
           </div>
           <div class="dk-secbody" id="cp-grid-body">
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Type</span>
-              <div class="cp-iconrow ui-well cp-seg" id="cp-gridtype-row">
+              <div class="ui-well cp-seg" id="cp-gridtype-row">
                 <button class="ui-well-item cp-iconbtn" data-gtype="square" title="Square"><i data-icon="gridSquare"></i></button>
                 <button class="ui-well-item cp-iconbtn" data-gtype="hex-pointy" title="Hex"><i data-icon="gridHex"></i></button>
               </div>
             </div>
-            <div class="ui-labelled dk-blk"><div class="dk-subrow"><span class="ui-sub dk-sub">Cell size</span><span class="dk-subval" id="cp-grid-count" data-no-i18n></span></div>
+            <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Cell size<span class="mt" id="cp-grid-count" data-no-i18n></span></span>
               <div class="dk-cellrow">
                 <div class="ui-stepper dk-stepper">
                   <button class="ui-btn icon dense on-field" id="cp-grid-dec" title="Smaller cells"><i data-icon="dash"></i></button>
-                  <span class="cp-stepval"><input type="text" id="grid-size-num" inputmode="numeric" value="70" title="Cell size"><span class="ui-unit u">px</span></span>
+                  <span><input type="text" id="grid-size-num" inputmode="numeric" value="70" title="Cell size"><span class="ui-unit u">px</span></span>
                   <button class="ui-btn icon dense on-field" id="cp-grid-inc" title="Bigger cells"><i data-icon="plus"></i></button>
                 </div>
                 <button id="cp-grid-calibrate" class="ui-btn" title="Fit the grid to the map: drag a square across the map's own cells"><i data-icon="fit"></i><span>Fit to map</span></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Line style</span>
-              <div class="cp-iconrow ui-well cp-seg" id="cp-gridline-row">
+              <div class="ui-well cp-seg" id="cp-gridline-row">
                 <button class="ui-well-item cp-iconbtn" data-lstyle="solid" title="Solid"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
                 <button class="ui-well-item cp-iconbtn" data-lstyle="dashed" title="Dashed"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" stroke-dasharray="4 3"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
                 <button class="ui-well-item cp-iconbtn" data-lstyle="dotted" title="Dotted"><svg class="cp-sample" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" stroke-dasharray="0.01 3.2"><line x1="2" y1="7" x2="18" y2="7"/></svg></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Thickness</span>
-              <div class="cp-iconrow ui-well cp-seg" id="cp-gridwidth-row">
+              <div class="ui-well cp-seg" id="cp-gridwidth-row">
                 <button class="ui-well-item cp-iconbtn" data-lw="1" title="Thin"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
                 <button class="ui-well-item cp-iconbtn" data-lw="2" title="Medium"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
                 <button class="ui-well-item cp-iconbtn" data-lw="4" title="Thick"><svg class="cp-sample" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="4.6"><line x1="3" y1="7" x2="11" y2="7"/></svg></button>
               </div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Colour</span>
-              <div class="dk-swatches" id="cp-grid-swatches">
-                <button class="dk-swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
-                <button class="dk-swatch dk-swatch-dark" data-color="#000000" style="background:#000000" title="Black"></button>
-                <button class="dk-swatch" data-color="#8a8f98" style="background:#8a8f98" title="Grey"></button>
-                <button class="dk-swatch" data-color="#e8b23a" style="background:#e8b23a" title="Gold"></button>
-                <button class="dk-swatch" data-color="#d9574a" style="background:#d9574a" title="Red"></button>
-                <button class="dk-swatch dk-swatch-any" id="cp-grid-custom" data-dock-pop="cp-pop-grid" title="Any colour"></button>
+              <div class="ui-swatches" id="cp-grid-swatches">
+                <button type="button" class="ui-swatch" data-color="#ffffff" style="--c:#ffffff" title="White"></button>
+                <button type="button" class="ui-swatch" data-color="#000000" style="--c:#000000" title="Black"></button>
+                <button type="button" class="ui-swatch" data-color="#8a8f98" style="--c:#8a8f98" title="Grey"></button>
+                <button type="button" class="ui-swatch" data-color="#e8b23a" style="--c:#e8b23a" title="Gold"></button>
+                <button type="button" class="ui-swatch" data-color="#d9574a" style="--c:#d9574a" title="Red"></button>
+                <button type="button" id="cp-grid-custom" class="ui-swatch any" data-dock-pop="cp-pop-grid" title="Any colour"></button>
               </div>
             </div>
-            <div class="ui-labelled dk-blk"><div class="dk-subrow"><span class="ui-sub dk-sub">Opacity</span><span class="dk-subval" id="cp-grid-opacity-val" data-no-i18n></span></div>
-              <div class="cp-slider">
-                <div class="cp-slider-track"></div><div class="cp-slider-fill"></div><div class="cp-slider-knob"></div>
-                <input id="cp-grid-opacity" type="range" min="0" max="100" step="1" value="25" title="Grid opacity">
-              </div>
+            <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Opacity<span class="mt" id="cp-grid-opacity-val" data-no-i18n></span></span>
+              <span class="ui-slider" style="--at:25"><input type="range" id="cp-grid-opacity" min="0" max="100" value="25" title="Grid opacity"></span>
             </div>
           </div>
         </div>
 
-        <div class="cp-group" id="cp-sec-fog">
+        <div class="ui-sec" id="cp-sec-fog">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Weather and Fog</span>
-            <div class="dk-hr"><button id="cp-fog-reset" class="ui-btn tertiary dense" title="Reset weather, time of day and the fog theme"><span>Reset</span></button></div>
+            <div><button id="cp-fog-reset" class="ui-btn tertiary dense" title="Reset weather, time of day and the fog theme"><span>Reset</span></button></div>
           </div>
           <div class="dk-secbody">
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Time of day</span>
-              <div class="cp-iconrow ui-well cp-seg" id="cp-tod-row">
+              <div class="ui-well cp-seg" id="cp-tod-row">
                 <button class="ui-well-item cp-iconbtn" data-tod="none" title="None"><i data-icon="none"></i></button>
                 <button class="ui-well-item cp-iconbtn" data-tod="day" title="Day"><i data-icon="day"></i></button>
                 <button class="ui-well-item cp-iconbtn" data-tod="dusk" title="Dusk"><i data-icon="dusk"></i></button>
@@ -469,34 +460,34 @@
             </div>
             <!-- Each icon wears its theme's door-light colour, set from the theme record (controlPanel.js). -->
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Fog</span>
-              <div class="cp-iconrow ui-well cp-seg dk-fogthemes" id="cp-fogtheme-row">
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="default" title="Default"><i data-icon="cloud"></i></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="blood" title="Blood"><i data-icon="drops"></i></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="toxic" title="Toxic"><i data-icon="flask"></i></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="ice" title="Ice"><i data-icon="icicles"></i></button>
-                <button class="ui-well-item cp-iconbtn" data-fogtheme="fire" title="Fire"><i data-icon="fire"></i></button>
+              <div class="ui-well cp-seg" id="cp-fogtheme-row">
+                <button class="ui-well-item own cp-iconbtn" data-fogtheme="default" title="Default"><i data-icon="cloud"></i></button>
+                <button class="ui-well-item own cp-iconbtn" data-fogtheme="blood" title="Blood"><i data-icon="drops"></i></button>
+                <button class="ui-well-item own cp-iconbtn" data-fogtheme="toxic" title="Toxic"><i data-icon="flask"></i></button>
+                <button class="ui-well-item own cp-iconbtn" data-fogtheme="ice" title="Ice"><i data-icon="icicles"></i></button>
+                <button class="ui-well-item own cp-iconbtn" data-fogtheme="fire" title="Fire"><i data-icon="fire"></i></button>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="cp-group" id="cp-sec-rooms">
+        <div class="ui-sec" id="cp-sec-rooms">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Rooms and lights</span></div>
           <div class="dk-secbody">
             <div class="dk-swlist">
-              <div class="ui-swrow dk-swrow" id="cp-labels-row" title="Room names on your screen only. The TV never shows them. (L)"><span>Room names</span><button id="cp-labels-switch" class="dk-switch" role="switch" aria-checked="true" aria-label="Room names"></button></div>
-              <div class="ui-swrow dk-swrow" id="cp-lights-row" title="Lights"><span>Lights</span><button id="cp-lights-switch" class="dk-switch" role="switch" aria-checked="true" aria-label="Lights"></button></div>
+              <div class="ui-swrow" id="cp-labels-row" title="Room names on your screen only. The TV never shows them. (L)"><span>Room names</span><button type="button" id="cp-labels-switch" class="ui-switch" role="switch" aria-checked="true" aria-label="Room names"></button></div>
+              <div class="ui-swrow" id="cp-lights-row" title="Lights"><span>Lights</span><button type="button" id="cp-lights-switch" class="ui-switch" role="switch" aria-checked="true" aria-label="Lights"></button></div>
             </div>
             <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Floor plan</span>
-              <button class="ui-row plate none dk-src" id="cp-src-plan" aria-disabled="true" title="Load a floor plan for this map"><span class="ic"><i data-icon="file" data-size="12"></i></span><span class="nm">Load floor plan…</span></button>
+              <button class="ui-btn dk-load" id="cp-src-plan" aria-disabled="true" title="Load a floor plan for this map"><i data-icon="file"></i><span>Load floor plan…</span></button>
               <input type="file" id="cp-plan-input" accept=".dd2vtt,.uvtt,.df2vtt" hidden>
-              <div class="dk-card" id="cp-plan-card" hidden>
-                <div class="dk-card-head" id="cp-plan-head" role="button" tabindex="0" title="Load another floor plan">
+              <div class="ui-card" id="cp-plan-card" hidden>
+                <div class="ui-row plate dk-card-head" id="cp-plan-head" role="button" tabindex="0" title="Load another floor plan">
                   <span class="ic"><i data-icon="file" data-size="12"></i></span>
-                  <span class="dk-card-txt"><span class="nm" id="cp-plan-name" data-no-i18n>Floor plan</span><span class="mt" id="cp-plan-meta"></span></span>
+                  <span class="ln"><span class="l1"><span class="nm" id="cp-plan-name" data-no-i18n>Floor plan</span></span><span class="sub" id="cp-plan-meta"></span></span>
                   <button id="cp-plan-remove" class="ui-btn icon dense danger" title="Remove the floor plan"><i data-icon="trash"></i></button>
                 </div>
-                <div class="ui-split dk-card-acts">
+                <div class="ui-split">
                   <button id="btn-floorplan" class="ui-btn tertiary on-field" title="Draw Rooms from the floor plan" aria-disabled="true"><i data-icon="polygon"></i><span>Draw rooms</span></button>
                   <button id="btn-lights-redraw" class="ui-btn tertiary on-field" title="Redraw the lights from the floor plan" aria-disabled="true"><i data-icon="polygon"></i><span>Draw lights</span></button>
                 </div>
@@ -527,68 +518,61 @@
         <button id="btn-mu-add" class="ui-btn dk-addb" title="Add music from files or YouTube"><i data-icon="plus"></i><span>Add</span></button></div>
       </div>
       <!-- The player: what is loaded, playing or paused, and how loud. music.js. -->
-      <div class="dk-player mu-resting" id="music-bubble">
-        <div class="pl-top">
+      <div class="ui-player rest" id="music-bubble">
+        <div class="top">
           <!-- Pause, not stop: it keeps the position, so pressing it again picks the track back up. -->
           <button id="btn-mu-pause" class="ui-btn round play pl-play" title="Pause">
             <i data-icon="pause" data-size="16" id="mu-ico-pause"></i>
             <i data-icon="play" data-size="16" id="mu-ico-play" style="display:none"></i>
           </button>
-          <div class="pl-meta">
-            <div class="pl-title" id="mu-pill-name" data-no-i18n></div>
-            <div class="pl-sub"><span class="pl-bars" id="mu-level"><i></i><i></i><i></i><i></i></span><span id="mu-state"></span></div>
+          <div class="say">
+            <div class="now" id="mu-pill-name" data-no-i18n></div>
+            <div class="state"><span class="ui-level" id="mu-level"><i></i><i></i><i></i><i></i></span><span id="mu-state"></span></div>
           </div>
         </div>
-        <div class="pl-vol">
+        <div class="vol">
           <i data-icon="volume"></i>
-          <div class="cp-slider">
-            <div class="cp-slider-track"></div><div class="cp-slider-fill"></div><div class="cp-slider-knob"></div>
-            <input id="mu-vol" type="range" min="0" max="100" step="1" value="70" title="Music volume">
-          </div>
-          <span class="pl-pct" id="mu-vol-pct"></span>
+          <span class="ui-slider" style="--at:70"><input type="range" id="mu-vol" min="0" max="100" value="70" title="Music volume"></span>
+          <span class="pct" id="mu-vol-pct"></span>
         </div>
       </div>
       <div class="mu-toprow">
-        <!-- .cp-field's surface, not the inset pill: that one means "pick one of these". -->
-        <div class="ui-field cp-field mu-filterfield">
-          <i data-icon="search" data-size="12"></i>
-          <input id="mu-filter" type="text" spellcheck="false" placeholder="Find a track">
-        </div>
+        <label class="ui-field mu-filterfield">
+          <i data-icon="search"></i>
+          <input id="mu-filter" type="text" spellcheck="false" placeholder="Find a track" autocomplete="off">
+        </label>
       </div>
-      <div class="dk-scroll ui-list"><div id="mu-list" class="mu-list" data-no-i18n></div></div>
+      <div class="dk-scroll ui-list" data-nobar><div id="mu-list" class="mu-list" data-no-i18n></div></div>
     </section>
     <section class="dk-sec" id="dock-pane-sounds" data-pane="sounds" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Sounds</span><div class="cp-row">
         <button id="btn-sb-add" class="ui-btn dk-addb" title="Add sound files"><i data-icon="plus"></i><span>Add</span></button></div>
       </div>
       <!-- What plays now, and one button that stops every sound. soundboard.js. -->
-      <div class="dk-player sb-resting" id="sb-card">
-        <div class="pl-top">
+      <div class="ui-player rest" id="sb-card">
+        <div class="top">
           <button id="btn-sb-stop" class="ui-btn round pl-play sb-stop" title="Stop every sound" aria-disabled="true">
             <i data-icon="stop"></i>
           </button>
-          <div class="pl-meta">
-            <div class="pl-title" id="sb-now" data-no-i18n></div>
-            <div class="pl-sub"><span class="pl-bars"><i></i><i></i><i></i><i></i></span><span id="sb-state" data-no-i18n></span></div>
+          <div class="say">
+            <div class="now" id="sb-now" data-no-i18n></div>
+            <div class="state"><span class="ui-level"><i></i><i></i><i></i><i></i></span><span id="sb-state" data-no-i18n></span></div>
           </div>
         </div>
-        <div class="pl-vol">
+        <div class="vol">
           <i data-icon="volume"></i>
-          <div class="cp-slider">
-            <div class="cp-slider-track"></div><div class="cp-slider-fill"></div><div class="cp-slider-knob"></div>
-            <input id="sb-vol" type="range" min="0" max="100" step="1" value="50" title="Sound volume, separate from music">
-          </div>
-          <span class="pl-pct" id="sb-vol-pct"></span>
+          <span class="ui-slider" style="--at:50"><input type="range" id="sb-vol" min="0" max="100" value="50" title="Sound volume, separate from music"></span>
+          <span class="pct" id="sb-vol-pct"></span>
         </div>
       </div>
       <div class="mu-toprow">
-        <div class="ui-field cp-field mu-filterfield">
-          <i data-icon="search" data-size="12"></i>
-          <input id="sb-filter" type="text" spellcheck="false" placeholder="Find a sound">
-        </div>
+        <label class="ui-field mu-filterfield">
+          <i data-icon="search"></i>
+          <input id="sb-filter" type="text" spellcheck="false" placeholder="Find a sound" autocomplete="off">
+        </label>
       </div>
       <!-- Left click plays one more copy, right click stops the newest. soundboard.js. -->
-      <div class="dk-scroll ui-list"><div id="sb-cols" class="mu-list" data-no-i18n></div></div>
+      <div class="dk-scroll ui-list" data-nobar><div id="sb-cols" class="mu-list" data-no-i18n></div></div>
     </section>
     <section class="dk-sec" id="dock-pane-gallery" data-pane="gallery" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Pictures</span><div class="cp-row">
@@ -596,19 +580,19 @@
         <input type="file" id="ga-input" accept="image/*" multiple hidden>
       </div>
       <div class="mu-toprow" id="ga-top">
-        <div class="ui-field cp-field mu-filterfield">
-          <i data-icon="search" data-size="12"></i>
-          <input id="ga-filter" type="text" spellcheck="false" placeholder="Find a picture">
-        </div>
+        <label class="ui-field mu-filterfield">
+          <i data-icon="search"></i>
+          <input id="ga-filter" type="text" spellcheck="false" placeholder="Find a picture" autocomplete="off">
+        </label>
       </div>
       <!-- A click shows a picture on the TV, a second click takes it down. gallery.js. -->
-      <div class="dk-scroll ui-list"><div id="ga-grid" class="ga-grid" data-no-i18n></div></div>
-      <div class="ga-drop">Drop to add to Pictures</div>
+      <div class="dk-scroll ui-list" data-nobar><div id="ga-grid" class="ga-list mu-list" data-no-i18n></div></div>
+      <div class="ui-dropzone ga-drop">Drop to add to Pictures</div>
     </section>
     <section class="dk-sec" id="dock-pane-settings" data-pane="settings" hidden>
       <div class="ui-whead dock dk-head"><span class="ui-wtitle">Settings</span></div>
-      <div class="dk-scroll">
-        <div class="cp-group" id="cp-sec-interface">
+      <div class="dk-scroll" data-nobar>
+        <div class="ui-sec" id="cp-sec-interface">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Interface</span></div>
           <!-- Filled by about.js's language switch. -->
           <div class="ui-labelled dk-blk" id="settings-lang"><span class="ui-sub dk-sub">Language</span></div>
@@ -619,7 +603,7 @@
           </div>
         </div>
         <!-- The campaign's own storage: the backdrop (worldBackground.js), the backup (worldBackup.js), the Trash (trashPanel.js). -->
-        <div class="cp-group" id="wm-bg-group">
+        <div class="ui-sec" id="wm-bg-group">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Campaign</span></div>
           <!-- The rules the Bestiary, a new fight and the effect names follow (gameSystem.js). -->
           <div class="ui-labelled dk-blk"><span class="ui-sub dk-sub">Game system</span>
@@ -662,23 +646,23 @@
           <!-- The Trash: this computer's trash, plus the Drive's while sync is signed in (trashPanel.js). -->
           <button class="ui-row flush dk-link" id="sy-trash-open" data-dock-pop="sy-trash-pop" hidden><span class="nm">Trash</span><span class="mt" id="sy-trash-count" data-no-i18n></span><span class="ui-chev side"></span></button>
         </div>
-        <div class="cp-group" id="cp-sec-integrations">
+        <div class="ui-sec" id="cp-sec-integrations">
           <div class="ui-hrow dk-sh"><span class="ui-stitle">Integrations</span></div>
           <!-- Sync through Google Drive (syncSettings.js), shown only where sync has a Google client. -->
-          <div class="dk-int" id="sy-group" hidden>
-            <span class="dk-logo"><svg width="14" height="13" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg></span>
-            <span class="dk-int-tx"><span class="nm">Google Drive</span><span class="ui-status" id="sy-line"></span></span>
+          <div class="ui-row flush still" id="sy-group" hidden>
+            <span class="ic logo"><svg width="14" height="13" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg></span>
+            <span class="ln"><span class="l1"><span class="nm">Google Drive</span></span><span class="sub"><span class="ui-status" id="sy-line"></span></span></span>
             <button id="sy-connect" class="ui-btn" title="Sign in to Google so this computer keeps your campaign in step with your other one."><span>Connect</span></button>
             <button id="sy-disconnect" class="ui-btn" title="Stop syncing on this computer. Your maps stay here." hidden><span>Disconnect</span></button>
           </div>
           <!-- The Claude connection (mcpConnect.js). -->
-          <div class="dk-int" id="mcp-group">
-            <span class="dk-logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M5.6 18.4l4.2-4.2M14.2 9.8l4.2-4.2"/></svg></span>
-            <span class="dk-int-tx"><span class="nm" data-no-i18n>Claude</span><span class="ui-status" id="mcp-line">Not connected</span></span>
+          <div class="ui-row flush still" id="mcp-group">
+            <span class="ic logo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v6M12 15v6M3 12h6M15 12h6M5.6 5.6l4.2 4.2M14.2 14.2l4.2 4.2M5.6 18.4l4.2-4.2M14.2 9.8l4.2-4.2"/></svg></span>
+            <span class="ln"><span class="l1"><span class="nm" data-no-i18n>Claude</span></span><span class="sub"><span class="ui-status" id="mcp-line">Not connected</span></span></span>
             <button id="mcp-connect" class="ui-btn" title="Lets the Claude desktop app read your campaign and write prep into it. Claude asks before it installs anything."><span>Connect</span></button>
             <button id="mcp-disconnect" class="ui-btn" title="Evermist refuses every Claude call on this computer until you press Connect." hidden><span>Disconnect</span></button>
           </div>
-          <span class="cp-hint" id="mcp-rules">The AI assistant can change and delete your prep. It asks before each delete. Undo works until you close Evermist. After an update, press Connect to Claude again.</span>
+          <span class="ui-note" id="mcp-rules">The AI assistant can change and delete your prep. It asks before each delete. Undo works until you close Evermist. After an update, press Connect to Claude again.</span>
         </div>
       </div>
     </section>
@@ -686,52 +670,42 @@
 </div>
 
 <!-- The dock's pop-outs, placed to its left level with the row that opened them (dock.js). -->
-<div class="ui-pop wide dk-pop dk-trash" id="sy-trash-pop" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Trash</span><button class="ui-btn icon" data-pop-close title="Close"><i data-icon="x"></i></button></div>
+<div class="ui-pop wide dk-pop" id="sy-trash-pop" hidden>
+  <div class="ui-whead"><span class="ui-wtitle">Trash</span><button type="button" class="ui-btn icon" title="Close (Esc)" data-pop-close><i data-icon="x"></i></button></div>
   <div class="dk-trash-list" id="sy-trash"></div>
-  <div class="dk-trash-foot"><span class="cp-hint">Kept for 30 days</span><button id="sy-empty" class="ui-btn danger" title="Delete everything in the Trash for good."><i data-icon="trash"></i><span>Empty now</span></button></div>
+  <div class="ui-wfoot"><span class="ui-note line">Kept for 30 days</span><button type="button" class="ui-btn danger" title="Delete everything in the Trash for good." id="sy-empty"><i data-icon="trash"></i><span>Empty now</span></button></div>
 </div>
 <div class="ui-pop dk-pop" id="cp-pop-grid" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Grid colour</span><button class="ui-btn icon" data-pop-close title="Close"><i data-icon="x"></i></button></div>
-  <div class="cp-adv-body">
-      <div class="cp-picker" data-picker="grid">
-        <div class="cp-sv">
-          <canvas class="cp-sv-canvas" width="222" height="130"></canvas>
-          <div class="cp-sv-cursor"></div>
-        </div>
-        <input type="range" class="ev-slider cp-hue" min="0" max="360" value="0" title="Hue">
-        <input type="range" id="grid-opacity" class="ev-slider cp-alpha" min="0" max="100" value="25" title="Grid opacity">
-        <div class="ui-field cp-field">
-          <span class="cp-swatch"></span>
-          <span class="cp-hexw"><span class="cp-hash">#</span><input class="cp-hex" type="text" spellcheck="false" autocomplete="off" maxlength="7"></span>
-          <span class="cp-fdiv"></span>
-          <input id="grid-opacity-num" class="cp-alphanum" type="text" inputmode="numeric" value="25">
-          <span class="ui-unit cp-pct">%</span>
-        </div>
+  <div class="ui-whead"><span class="ui-wtitle">Grid colour</span><button type="button" class="ui-btn icon" title="Close (Esc)" data-pop-close><i data-icon="x"></i></button></div>
+  <div class="ui-wbody">
+      <div class="ui-picker" id="cp-grid-picker">
+        <div class="ui-picker-area" role="slider" tabindex="0" aria-label="Colour"></div>
+        <span class="ui-slider hue" style="--at:0"><input type="range" min="0" max="360" value="0" title="Hue"></span>
+        <span class="ui-slider alpha" style="--at:25"><input type="range" id="grid-opacity" min="0" max="100" value="25" title="Grid opacity"></span>
+        <span class="ui-field"><span class="ui-swatch sample"></span><span class="ui-picker-code"><span class="ui-unit">#</span><input type="text" maxlength="7" spellcheck="false" autocomplete="off"></span><i class="ui-sep v"></i><input class="ui-picker-num" id="grid-opacity-num" type="text" inputmode="numeric" value="25" spellcheck="false" autocomplete="off"><span class="ui-unit">%</span></span>
       </div>
   </div>
 </div>
 
 <!-- The minimap: what the TV shows, bottom left. Drag or wheel it to move the Player's view.
      tvControl.js fills #tv-ui (buttons, pill, states) and #tv-pop (the TV menu and the help box). -->
-<div id="minimap-panel" class="ui-pic">
-  <div id="tv-clip">
+<div class="ui-pic ui-screen" id="minimap-panel">
+  <div class="ui-screen-in" id="tv-clip">
     <canvas id="minimap-canvas" width="300" height="169"></canvas>
     <div id="tv-ui"></div>
   </div>
-  <div id="tv-pop" hidden></div>
+  <div class="ui-pop" id="tv-pop" hidden></div>
 </div>
 
 <!-- SHORTCUT LEGEND (DM only) -->
-<div id="legend-backdrop" style="display:none"></div>
-<div id="shortcut-legend" style="display:none">
-  <div class="sm-win w-l" id="legend-win">
-    <div class="ui-whead sm-whead"><span class="ui-wtitle sm-wtitle">Help</span><span class="sm-sp"></span>
-      <button class="ui-btn icon" id="legend-close" title="Close (Esc)"><i data-icon="x"></i></button></div>
-    <div class="sm-wbody ui-wbody lg-body">
+<div class="ui-over" id="shortcut-legend" hidden>
+  <div class="ui-veil"></div>
+  <div class="ui-win w-l" id="legend-win" tabindex="-1">
+    <div class="ui-whead"><span class="ui-wtitle">Help</span><button type="button" class="ui-btn icon" title="Close (Esc)" id="legend-close"><i data-icon="x"></i></button></div>
+    <div class="ui-wbody">
       <div class="lg-cols">
       <div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">Tools</div><div>
+        <div class="ui-labelled"><span class="ui-sub">Tools</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Select</span><span class="k"><kbd class="ui-key"><span>V</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Rectangle</span><span class="k"><kbd class="ui-key"><span>R</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Circle</span><span class="k"><kbd class="ui-key"><span>O</span></kbd></span></div>
@@ -744,24 +718,24 @@
         </div></div>
       </div>
       <div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">Edit</div><div>
+        <div class="ui-labelled"><span class="ui-sub">Edit</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Undo</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Z</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Redo</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Y</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Copy, cut, paste</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>C</span></kbd><kbd class="ui-key"><span>X</span></kbd><kbd class="ui-key"><span>V</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Duplicate</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>D</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Delete room or point</span><span class="k"><kbd class="ui-key"><span>Del</span></kbd><kbd class="ui-key"><span>Backspace</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Add a point on an edge</span><span class="k"><kbd class="ui-key"><span>Double-click</span></kbd></span></div>
-        <div class="ui-row flush still two lg-row"><span class="tx t">Finish a Split path</span><span class="k"><kbd class="ui-key"><span>Double-click</span></kbd></span></div>
-        <div class="ui-row flush still two lg-row"><span class="tx t">Drop the selection</span><span class="k"><kbd class="ui-key"><span>Esc</span></kbd></span></div>
+        <div class="ui-row flush still two lg-row"><span class="tx t">Finish a drawn shape</span><span class="k"><kbd class="ui-key"><span>Enter</span></kbd></span></div>
+        <div class="ui-row flush still two lg-row"><span class="tx t">Drop the selection, then close the window</span><span class="k"><kbd class="ui-key"><span>Esc</span></kbd></span></div>
         </div></div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">While drawing</div><div>
+        <div class="ui-labelled"><span class="ui-sub">While drawing</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Merge</span><span class="k"><kbd class="ui-key"><span>Shift</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Cut out</span><span class="k"><kbd class="ui-key"><span>Alt</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Split</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd></span></div>
         </div></div>
       </div>
       <div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">Map</div><div>
+        <div class="ui-labelled"><span class="ui-sub">Map</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Scroll with two fingers - pan</span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Pinch - zoom</span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Pan with a mouse</span><span class="k"><kbd class="ui-key"><span>Middle-drag</span></kbd><kbd class="ui-key"><span>Alt-drag</span></kbd></span></div>
@@ -770,13 +744,13 @@
         <div class="ui-row flush still two lg-row"><span class="tx t">Room fog</span><span class="k"><kbd class="ui-key"><span>T</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Room names</span><span class="k"><kbd class="ui-key"><span>L</span></kbd></span></div>
         </div></div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">TV</div><div>
+        <div class="ui-labelled"><span class="ui-sub">TV</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Send to the TV</span><span class="k"><kbd class="ui-key"><span>Space</span></kbd><kbd class="ui-key"><span>Shift+S</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Ping a point</span><span class="k"><kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Middle-click</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Ping a point</span><span class="k"><kbd class="ui-key"><span>Q</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Players' view - hold</span><span class="k"><kbd class="ui-key"><span>H</span></kbd></span></div>
         </div></div>
-        <div class="ui-labelled"><div class="ui-sub sm-sub">Campaign</div><div>
+        <div class="ui-labelled"><span class="ui-sub">Campaign</span><div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Open or close</span><span class="k"><kbd class="ui-key"><span>M</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Open a map</span><span class="k"><kbd class="ui-key"><span>Double-click</span></kbd></span></div>
         <div class="ui-row flush still two lg-row"><span class="tx t">Pick more maps</span><span class="k"><kbd class="ui-key"><span>Shift</span></kbd><kbd class="ui-key"><span>Click</span></kbd></span></div>
@@ -792,25 +766,23 @@
       </div>
     </div>
     <!-- about.js fills the mark and "Evermist <version> · repo"; updater.js the update line. -->
-    <div class="ui-wfoot sm-wfoot lg-foot">
-      <span class="lg-brand" id="about-brand"></span>
-      <div class="about-update" id="about-update" style="display:none"></div>
-      <span class="sm-sp"></span>
+    <div class="ui-wfoot">
+      <span class="lg-left"><span class="lg-brand" id="about-brand"></span><span class="about-update" id="about-update" style="display:none"></span></span>
       <button type="button" class="ui-btn" id="about-licences"><span>Licences</span></button>
-      <button type="button" class="ui-btn" id="about-whatsnew"><span>What’s new</span></button>
+      <button type="button" class="ui-btn" id="about-whatsnew"><span>What's new</span></button>
     </div>
   </div>
 </div>
 <!-- Licences, over Help's footer (about.js). The SRD credit is word for word: CC-BY 4.0 asks for it. -->
 <div class="ui-pop wide lic-pop" id="about-licences-pop" hidden>
-  <div class="cp-adv-head"><span class="cp-adv-title">Licences</span><button class="ui-btn icon" id="about-licences-close" title="Close"><i data-icon="x"></i></button></div>
+  <div class="ui-whead"><span class="ui-wtitle">Licences</span><button type="button" class="ui-btn icon" title="Close (Esc)" id="about-licences-close"><i data-icon="x"></i></button></div>
   <div class="lic-list">
-    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>Evermist</span><span class="mt" data-no-i18n>MIT</span></div>
-    <div class="ui-row still two lic-row"><span class="nm lic-two"><span>Rules and creatures</span><span class="lic-credit">Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0</span></span><span class="mt" data-no-i18n>CC-BY 4.0</span></div>
-    <div class="ui-row still lic-row"><span class="nm">Built-in sounds, Freesound</span><span class="mt" data-no-i18n>CC0</span></div>
-    <div class="ui-row still lic-row"><span class="nm">Font Alegreya</span><span class="mt" data-no-i18n>SIL OFL 1.1</span></div>
-    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>PixiJS, Electron</span><span class="mt" data-no-i18n>MIT</span></div>
-    <div class="ui-row still lic-row"><span class="nm" data-no-i18n>pdf.js</span><span class="mt" data-no-i18n>Apache 2.0</span></div>
+    <div class="ui-row still"><span class="nm" data-no-i18n>Evermist</span><span class="mt" data-no-i18n>MIT</span></div>
+    <div class="ui-row still two"><span class="nm lic-two"><span>Rules and creatures</span><span class="ui-note">Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0</span></span><span class="mt" data-no-i18n>CC-BY 4.0</span></div>
+    <div class="ui-row still"><span class="nm">Built-in sounds, Freesound</span><span class="mt" data-no-i18n>CC0</span></div>
+    <div class="ui-row still"><span class="nm">Font Alegreya</span><span class="mt" data-no-i18n>SIL OFL 1.1</span></div>
+    <div class="ui-row still"><span class="nm" data-no-i18n>PixiJS, Electron</span><span class="mt" data-no-i18n>MIT</span></div>
+    <div class="ui-row still"><span class="nm" data-no-i18n>pdf.js</span><span class="mt" data-no-i18n>Apache 2.0</span></div>
   </div>
 </div>
 
@@ -818,19 +790,19 @@
      intersection being aimed at, and #context-row is hidden while calibration holds the map.
      gridCalibrate.js places it and switches it on. -->
 <!-- The typed corner radius, opened by a double-click on a corner's circle. cornerRound.js places it. -->
-<div id="corner-field" class="ui-field float cp-chip cp-chip-pre rp-radius">
-  <i data-icon="cornerAll" class="rp-radius-ico rp-ico-all"></i>
-  <i data-icon="cornerOne" class="rp-radius-ico rp-ico-one"></i>
+<div id="corner-field" class="ui-field float cp-chip cp-chip-pre">
+  <i data-icon="cornerAll" class="rp-ico-all"></i>
+  <i data-icon="cornerOne" class="rp-ico-one"></i>
   <input type="text" id="corner-field-num" inputmode="numeric" spellcheck="false" autocomplete="off">
-  <span class="ui-unit cp-pct">px</span>
+  <span class="ui-unit">px</span>
 </div>
-<div id="gridcal-hud">
-  <span id="gridcal-hint">Drag a square across the map’s own cells</span>
+<div class="ui-tools over" id="gridcal-hud">
+  <span class="ui-note line" id="gridcal-hint">Drag a square across the map's own cells</span>
   <div class="ui-stepper cp-stepper" id="gridcal-count-wrap" title="Cells the square spans">
     <button class="ui-btn icon dense on-field" id="gridcal-count-dec" title="Fewer cells">
       <i data-icon="dash"></i>
     </button>
-    <span class="cp-stepval"><input id="gridcal-count" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" value=""><span class="ui-unit cp-pct">cells</span></span>
+    <span><input id="gridcal-count" type="text" inputmode="numeric" spellcheck="false" autocomplete="off" value=""><span class="ui-unit"></span></span>
     <button class="ui-btn icon dense on-field" id="gridcal-count-inc" title="More cells">
       <i data-icon="plus"></i>
     </button>
@@ -857,7 +829,7 @@
     <svg id="wm-roads" width="1" height="1"></svg>
     <div id="wm-card"></div><div id="wm-mark"></div><div id="wm-rn"></div><div id="wm-edit"></div>
   </div>
-  <div id="wm-empty" class="ui-empty" hidden>
+  <div class="ui-empty over" id="wm-empty" hidden>
     <b>Add your maps</b>
     <span class="ui-note">Any image or video of a map: a Dungeon Alchemist export, a scan, a photo of a sketch.</span>
     <div class="wm-empty-acts">
@@ -867,24 +839,24 @@
   </div>
 </div>
 
-<div id="landing">
+<div class="ui-message large" id="landing">
   <canvas id="landing-fog"></canvas>
   <h2>Evermist</h2>
   <p>Press the <strong>Campaign</strong> button (top of the dock, right) to get started</p>
-  <div id="landing-loading">Loading map…</div>
+  <div class="ui-note" id="landing-loading">Loading map…</div>
 </div>
 
 <div id="scene-fade"></div>
 
-<div id="map-progress">
-  <div class="mp-shade"></div>
-  <div class="sm-win w-s">
-    <div class="sm-wbody ui-wbody"><div class="mp-body">
-      <div class="mp-top"><span class="ui-wtitle sm-wtitle" id="map-progress-label">Saving animated map…</span><span class="sm-sp"></span><span class="sm-num" id="map-progress-count"></span></div>
-      <div class="sm-track" id="map-progress-track"><i id="map-progress-bar"></i></div>
-      <div class="sm-dim mp-file" id="map-progress-file" data-no-i18n></div>
+<div class="ui-over" id="map-progress" hidden>
+  <div class="ui-veil"></div>
+  <div class="ui-win w-s" tabindex="-1">
+    <div class="ui-wbody"><div class="mp-body">
+      <div class="mp-top"><span class="ui-wtitle" id="map-progress-label">Saving animated map…</span><span class="ui-note" id="map-progress-count"></span></div>
+      <div class="ui-progress" id="map-progress-bar" role="progressbar" style="--at:0"></div>
+      <span class="ui-note line" id="map-progress-file" data-no-i18n></span>
     </div></div>
-    <div class="ui-wfoot sm-wfoot" id="map-progress-foot"><button type="button" class="ui-btn" id="map-progress-stop"><span>Cancel</span></button></div>
+    <div class="ui-wfoot" id="map-progress-foot"><button type="button" class="ui-btn" id="map-progress-stop"><span>Cancel</span></button></div>
   </div>
 </div>
 
@@ -892,8 +864,8 @@
      notice, floor plan and update toasts are built into it there and in their own modules. -->
 <div id="sm-toasts" class="sm-toasts">
   <!-- A key that was heard and had nothing to do; undo.js fills and fades it. -->
-  <div id="key-hint" class="ui-toast sm-toast solo"><i data-icon="undo" data-size="16"></i><span class="m"></span></div>
-  <div id="scene-undo-toast" class="ui-toast sm-toast" style="display:none">
+  <div class="ui-toast solo sm-toast" id="key-hint"><i data-icon="undo" data-size="16"></i><span class="m"></span></div>
+  <div class="ui-toast sm-toast" id="scene-undo-toast" style="display:none">
     <i data-icon="trash" data-size="16"></i><span class="m undo-msg"></span>
     <button class="ui-btn accent undo-btn"><span>Undo</span></button>
     <button class="ui-btn icon undo-x" title="Dismiss"><i data-icon="x"></i></button>
@@ -903,63 +875,54 @@
 
 <!-- MODULE TEXT (DM only). Choose file, Remove, Close: the module-text skill. Importing happens on
      choose, so the list shows what is loaded every time it opens. Wired by moduleTextPanel.js. -->
-<div id="mt-backdrop" style="display:none"></div>
-<div id="mt-anchor">
-<div id="mt-modal" class="sm-win w-m" style="display:none" tabindex="-1">
-  <div class="ui-whead sm-whead">
-    <span class="ui-wtitle sm-wtitle">Module text<span class="sm-wcount" id="mt-count"></span></span>
-    <span class="sm-sp"></span>
-    <button id="btn-mt-close" class="ui-btn icon" title="Close"><i data-icon="x"></i></button>
-  </div>
-  <div class="sm-wbody ui-wbody" id="mt-body">
-    <div class="ui-row still ink sm-row mt-filerow">
-      <i data-icon="file" data-size="16"></i>
-      <span id="mt-file-name" class="mt-file-name" data-no-i18n></span>
+<div class="ui-over" id="mt-anchor" hidden>
+<div class="ui-veil"></div>
+<div class="ui-win w-m" id="mt-modal" tabindex="-1">
+  <div class="ui-whead"><span class="ui-wtitle">Module text<span class="mt" id="mt-count"></span></span><button type="button" class="ui-btn icon" title="Close (Esc)" id="btn-mt-close"><i data-icon="x"></i></button></div>
+  <div class="ui-wbody" id="mt-body">
+    <div class="ui-row still ink mt-filerow">
+      <span class="ic"><i data-icon="file" data-size="12"></i></span>
+      <span class="ui-note line" id="mt-file-name" data-no-i18n></span>
       <button id="btn-mt-file" class="ui-btn"><span id="mt-file-label">Choose file</span></button>
     </div>
-    <div id="mt-status" class="mt-status"></div>
-    <div id="mt-list" class="ui-labelled mt-list" style="display:none"></div>
+    <span class="ui-note" id="mt-status"></span>
+    <div id="mt-list" class="ui-labelled" style="display:none"></div>
   </div>
-  <div class="ui-wfoot sm-wfoot" id="mt-foot" style="display:none">
-    <button id="btn-mt-remove" class="ui-btn danger"><i data-icon="trash"></i><span>Remove module text</span></button>
-  </div>
+  <div class="ui-wfoot" id="mt-foot" style="display:none"><button type="button" class="ui-btn danger" id="btn-mt-remove"><i data-icon="trash"></i><span>Remove module text</span></button></div>
 </div>
-</div><!-- /#mt-anchor -->
+</div>
 
 <!-- Add from YouTube (musicDownload.js). The tick on the list toolbar selects all and clears. -->
-<div id="mu-backdrop" style="display:none"></div>
-<div id="mu-anchor">
-<div id="mu-modal" class="sm-win w-m" tabindex="-1">
-  <div class="ui-whead sm-whead" id="mu-head">
-    <span class="ui-wtitle sm-wtitle">Add from YouTube</span><span class="sm-sp"></span>
-    <button id="btn-mu-close" class="ui-btn icon" title="Close"><i data-icon="x"></i></button>
-  </div>
+<div class="ui-over" id="mu-anchor" hidden>
+<div class="ui-veil"></div>
+<div class="ui-win w-m" id="mu-modal" tabindex="-1">
+  <div class="ui-whead"><span class="ui-wtitle">Add from YouTube</span><button type="button" class="ui-btn icon" title="Close (Esc)" id="btn-mu-close"><i data-icon="x"></i></button></div>
 
   <!-- No Look up button: a paste is looked up at once, typing after 400ms of quiet. The spinner
        only appears once a read passes a second, so a fast one never flickers. -->
-  <div class="sm-wbody ui-wbody mu-urlrow"><div class="mu-urlin">
+  <div class="ui-wbody mu-urlrow"><div class="mu-urlin">
     <label class="ui-field sm-field"><i data-icon="link"></i>
       <input id="mu-url" type="text" spellcheck="false" placeholder="Paste a YouTube video or playlist link">
       <span id="mu-spin" class="ui-spin" style="display:none"></span>
     </label>
-    <div id="mu-status" class="mt-status"></div>
+    <span class="ui-note" id="mu-status"></span>
   </div></div>
 
-  <div class="ui-bar head sm-ltb" id="mu-ltb" style="display:none">
-    <span class="ui-tick" id="mu-tickall" title="Select all"></span>
+  <div class="ui-bar head" id="mu-ltb" style="display:none">
+    <button type="button" id="mu-tickall" class="ui-tick" role="checkbox" aria-checked="false" title="Select all"></button>
     <span class="cnt" id="mu-selcount"></span>
     <span class="end" id="mu-ltb-end" data-no-i18n></span>
   </div>
-  <div id="mu-picklist" class="sm-wbody ui-wbody mu-picklist" data-no-i18n></div>
+  <div class="ui-wbody mu-picklist" id="mu-picklist" data-no-i18n></div>
 
   <!-- Update downloader shows only when a newer yt-dlp release exists. Nothing installs without
        this button being pressed. -->
-  <div class="ui-wfoot sm-wfoot" id="mu-foot" style="display:none">
+  <div class="ui-wfoot" id="mu-foot" style="display:none">
     <button id="btn-mu-updater" class="ui-btn" style="display:none"><span>Update downloader</span></button>
     <button id="btn-mu-get" class="ui-btn primary"><i data-icon="download"></i><span id="mu-getlabel">Download</span></button>
   </div>
 </div>
-</div><!-- /#mu-anchor -->
+</div>
 
 <!-- Its own file input: sharing one with the map loader would be a silent way to feed a .webm to the parser.
      .pdf is first in the list because that is what a published module actually ships as — the app
@@ -979,11 +942,17 @@
 <script src="src/i18n/i18n.js"></script>
 <script src="src/ui/icons.js"></script>
 <script src="src/ui/components.js"></script>
+<script src="src/ui/find.js"></script>
+<script src="src/ui/controls.js"></script>
+<script src="src/ui/pageParts.js"></script>
+<script src="src/ui/pillFit.js"></script>
 <script src="src/ui/motionPlan.js"></script>
 <script src="src/ui/placePlan.js"></script>
 <script src="src/ui/motion.js"></script>
 <script src="src/ui/place.js"></script>
 <script src="src/ui/menu.js"></script>
+<script src="src/ui/field.js"></script>
+<script src="src/ui/escape.js"></script>
 <script src="lib/pixi.min.js"></script>
 <script src="lib/polygon-clipping.umd.js"></script>
 <script src="src/render/renderer.js"></script>
@@ -1233,6 +1202,7 @@
 <script src="src/combat/pf2Book.js"></script>
 <script src="src/combat/statBlockBook.js"></script>
 <script src="src/combat/statBlockList.js"></script>
+<script src="src/ui/importQueue.js"></script>
 <script src="src/combat/statBlockImport.js"></script>
 <script src="src/combat/spellcasting.js"></script>
 <script src="src/combat/limitedUses.js"></script>

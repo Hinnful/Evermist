@@ -55,9 +55,9 @@ const _hfRect = id => { const el = document.getElementById(id), r = el && el.get
 
 // The map's window less the dock and the bar, and the rects a toast must also stay off (the minimap, the room's popup).
 function _hfClear() {
-  const c = document.getElementById('canvas-container').getBoundingClientRect(), dock = _hfRect('dock'), bar = _hfRect('toolbar-bottom');
+  const c = document.getElementById('canvas-container').getBoundingClientRect(), dock = _hfRect('dock'), bars = toolBars();
   return { l: c.left + _HF_MARGIN, t: c.top + _HF_MARGIN, r: Math.min(c.right, dock ? dock.left : c.right) - _HF_MARGIN,
-    b: Math.min(c.bottom, bar ? bar.top : c.bottom) - _HF_MARGIN, off: [_hfRect('minimap-panel'), _hfRect('room-fog'), bar, dock].filter(Boolean) };
+    b: Math.min(c.bottom, ...bars.map(r => r.top)) - _HF_MARGIN, off: [_hfRect('minimap-panel'), _hfRect('room-fog'), ...bars, dock].filter(Boolean) };
 }
 
 const _hfHit = (a, b) => a.l < b.right && a.r > b.left && a.t < b.bottom && a.b > b.top;
@@ -79,11 +79,9 @@ function _hfPlace(el, T) {
   const p = tries.find(t => t.ok) || tries[0];
   const x = Math.max(area.l, Math.min(area.r - W, p.x)), y = Math.max(area.t, Math.min(area.b - H, p.y));
   const vert = p.side === 'above' || p.side === 'below';
-  el.classList.remove('hc-above', 'hc-below', 'hc-right', 'hc-left');
-  el.classList.add('hintcall-at', 'hc-' + p.side);
   el.style.left = x / z + 'px';
   el.style.top = y / z + 'px';
-  el.style.setProperty('--a', Math.max(12, Math.min((vert ? W : H) - 12, vert ? cx - x : cy - y)) / z + 'px');
+  uiToastSide(el, p.side, Math.max(12, Math.min((vert ? W : H) - 12, vert ? cx - x : cy - y)) / z);
 }
 
 // The room's box on screen, so the toast follows a pan or a zoom.

@@ -187,7 +187,8 @@ function pf2EditValue(b, path, W) {
 function pf2EditSet(b, path, text) {
   const { p, e } = _pfeAt(b, path), v = String(text).trim();
   if (path === 'level') {
-    const n = /^[+-]?\d+$/.test(v) ? parseInt(v, 10) : null;
+    if (v && !/^[+-]?\d+$/.test(v)) return null;   // letters leave it as it was
+    const n = v ? parseInt(v, 10) : null;
     if (n === b.level || (n === null && b.level == null)) return null;
     b.level = n;
     return { field: 'level' };

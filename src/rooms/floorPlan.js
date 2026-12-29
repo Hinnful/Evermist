@@ -237,10 +237,8 @@ function _fpBuildNotice() {
   _fpNoticeRoot = root;
   document.getElementById('fp-notice-x').addEventListener('click', hideFloorPlanNotice);
   // A keystroke must not reach the global map shortcuts.
-  root.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); hideFloorPlanNotice(); }
-  });
+  root.addEventListener('keydown', e => e.stopPropagation());
+  fwEscape(root, hideFloorPlanNotice);
 }
 
 function hideFloorPlanNotice() {
@@ -316,8 +314,7 @@ function removeFloorPlan() {
 async function loadPlanFile(file) {
   if (!currentScene || !file) return;
   if (await file.text().then(text => attachPlanText(text, file.name), () => false)) { offerStoredFloorPlan(); return; }
-  messageDialog({ title: 'That file is not a floor plan',
-                  message: 'This file is not a floor plan Evermist can read. Nothing was changed.' });
+  uiFailed('The floor plan could not be read', null, 'This file is not a floor plan Evermist can read. Nothing was changed.');
 }
 
 // ─── The Fog tab button ───────────────────────────────────────────────────────

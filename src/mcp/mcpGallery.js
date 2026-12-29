@@ -24,8 +24,7 @@ function _mcpPicture(name) {
 }
 
 function _mcpListGallery(args) {
-  const q = String(args.query || '').trim().toLowerCase();
-  const pics = _mcpPictureItems().filter(x => !q || x.label.toLowerCase().includes(q));
+  const has = uiFind(args.query), pics = _mcpPictureItems().filter(x => has(x.label));
   return _mcpOk({ total: pics.length, groups: _mcpPictureGroups().map(g => g.name),
     pictures: pics.slice(0, 100).map(x => ({ name: x.label, group: x.group, type: x.pic.type, sizeKB: Math.round(x.pic.size / 1024), added: new Date(x.pic.added).toISOString() })) });
 }
@@ -50,7 +49,7 @@ function _mcpCreatePictureGroup(args) {
   if (mcpLibGroup(_mcpPictureGroups(), name)) return _mcpNo('There is already a picture group called "' + name + '".');
   const many = mcpLibMany(_mcpPictureItems(), args.pictures, 'picture', 'list_gallery');
   if (many.error) return _mcpNo(many.error + ' A group is made with at least one picture in it.');
-  const before = galleryLayoutNow(), gk = galleryNewGroupKey(), L = libClone(before);
+  const before = galleryLayoutNow(), gk = libGroupKey(), L = libClone(before);
   L.groups[gk] = { name, members: [] };
   L.groupOrder.unshift(gk);
   galleryCommit(libMove(L, many.items.map(x => x.key), gk, null));
@@ -83,7 +82,7 @@ async function _mcpAddPicture(args) {
   const images = read.files;
   if (!images.length) return _mcpNo('Pictures holds images, and no image was found at that path.');
   // ⚠ ONE PICTURE CROSSES IPC AT A TIME, as create_scene reads maps: a folder's files in one message froze the page
-  // and killed it past about 500 MB (docs/decisions/storage-and-packaging.md).
+  // and killed it past about 500 MB.
   const added = [], failed = [];
   for (let i = 0; i < images.length; i++) {
     mcpCallProgress(args, i, images.length);

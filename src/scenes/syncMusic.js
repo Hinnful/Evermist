@@ -113,7 +113,7 @@ function _syncFolder(o) {
       for (const x of held) if (purged.has(x.hash)) await o.trash.purge(x.id);
       const back = syMuFromTrash(st.gone, local, held.filter(x => !purged.has(x.hash)).map(x => x.hash), plan.download.map(d => d.hash));
       for (const h of back) {
-        const name = await o.trash.restore(held.find(x => x.hash === h).id);
+        const name = await o.trash.restore(held.find(x => x.hash === h).id).catch(err => console.error('[sync]', err));
         if (name) st.tracks[h] = { name, size: 0, at: now };
       }
       plan.download = plan.download.filter(d => !back.includes(d.hash));

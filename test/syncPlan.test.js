@@ -109,12 +109,12 @@ describe('the 30-day trash', () => {
     assert.equal(S.sySceneEditedAt({ edits: { scene: { name: NOW + 9 * DAY }, rooms: { u: { shape: 3 } } } }, NOW), NOW);
   });
   it('Restore lifts the deletion, and a later deletion stands again', () => {
-    let g = S.syGoneNote({}, 's', 10 * DAY);
+    let g = { s: { at: 10 * DAY } };
     assert.deepEqual(S.syTrashIds(g), ['s']);
     g = S.syRestore(g, 's', 11 * DAY);
     assert.equal(S.syGoneWins(g.s, 5 * DAY, NOW), false);
     assert.deepEqual(S.syTrashIds(g), []);
-    g = S.syGoneNote(g, 's', 20 * DAY);
+    g = { ...g, s: { ...g.s, at: 20 * DAY } };
     assert.equal(S.syGoneWins(g.s, 5 * DAY, NOW), true);
   });
   it('lists what is past 30 days, and a purge keeps the record so the map cannot come back', () => {
@@ -151,7 +151,7 @@ describe('the 30-day trash', () => {
   });
   it('a delete after the revival puts the map back in the trash', () => {
     let g = S.syGoneRevived({ x: { at: 10 * DAY } }, { x: 12 * DAY }, NOW);
-    g = S.syGoneNote(g, 'x', 20 * DAY);
+    g = { ...g, x: { ...g.x, at: 20 * DAY } };
     assert.deepEqual(S.syTrashIds(g), ['x']);
     assert.equal(S.syGoneWins(g.x, 12 * DAY, NOW), true);
     assert.deepEqual(S.syGoneRevived(g, { x: 12 * DAY }, NOW), g);
@@ -180,7 +180,7 @@ describe('the 30-day trash', () => {
     const onA = S.syGoneMerge(purged, S.syGoneParse(S.syGoneText(kept)));
     assert.equal(S.syGoneWins(onA.x, 0, NOW), false);
     assert.equal(S.syGonePurged(onA.x), false);
-    const again = S.syGoneNote(onA, 'x', 30 * DAY);
+    const again = { ...onA, x: { ...onA.x, at: 30 * DAY } };
     assert.deepEqual(S.syTrashIds(again), ['x']);
     assert.equal(S.syGonePurged(S.syGoneMerge(again, purged).x), false);
     assert.equal(S.syGonePurged(S.syPurge(again, ['x'], 61 * DAY).x), true);

@@ -19,9 +19,8 @@ function initControlPanel() {
   _cpInitRooms();
   _cpInitLights();
   _cpInitCards();
-  _cpInitClamps();
   _cpInitCompress();
-  _cpGridPicker = _cpMakePicker('grid', 'grid-color');
+  _cpGridPicker = uiPickerWire(_cpEl('cp-grid-picker'), { get: () => _cpEl('grid-color').value, set: hex => _cpFire('grid-color', hex) });
   _cpInitFields();
   _cpInitResets();
   _cpInitPlayerPoll();
@@ -38,7 +37,6 @@ function initControlPanel() {
 
 const _cpEl = id => document.getElementById(id);
 const _cpOn = id => { const el = _cpEl(id); return !!el && el.classList.contains('active'); };
-const _cpSwitch = (id, on) => { const el = _cpEl(id); if (el) el.setAttribute('aria-checked', on ? 'true' : 'false'); };
 const _cpPick = (rowId, attr, val) => document.querySelectorAll('#' + rowId + ' [' + attr + ']')
   .forEach(b => b.classList.toggle('active', b.getAttribute(attr) === String(val)));
 
@@ -66,11 +64,11 @@ function _cpInitCalibrate() {
   initGridCalibrate();
 }
 
-// ─── Fog theme: one icon per theme, in its door-light colour ─────────────────
+// ─── Fog theme: one icon per theme, in its door-light colour or its own ─────────────────
 function _cpInitFogTheme() {
   document.querySelectorAll('#cp-fogtheme-row [data-fogtheme]').forEach(btn => {
-    const c = fogThemeRecord(btn.dataset.fogtheme).doorLight.map(v => Math.round(v * 255));
-    btn.style.setProperty('--c', 'rgb(' + c.join(',') + ')');
+    const rec = fogThemeRecord(btn.dataset.fogtheme), c = rec.doorLight.map(v => Math.round(v * 255));
+    btn.style.setProperty('--c', rec.icon ? 'var(' + rec.icon + ')' : 'rgb(' + c.join(',') + ')');
     btn.addEventListener('click', () => setFogTheme(btn.dataset.fogtheme));
   });
 }
@@ -125,8 +123,8 @@ function _cpInitGrid() {
       setGridTypeUI();
     });
   });
-  _cpEl('cp-grid-switch').addEventListener('click', () => _cpEl('btn-grid').click());
   _cpEl('btn-grid').addEventListener('click', setGridTypeUI);
+  uiSwitchWire(_cpEl('cp-grid-switch'), { get: () => _cpOn('btn-grid'), set: () => _cpEl('btn-grid').click() });
 
   const size = _cpEl('grid-size-num');
   const step = d => {
@@ -142,10 +140,8 @@ function _cpInitGrid() {
   document.querySelectorAll('#cp-gridwidth-row [data-lw]').forEach(btn => {
     btn.addEventListener('click', () => _cpFire('grid-thickness', btn.dataset.lw));
   });
-  document.querySelectorAll('#cp-grid-swatches [data-color]').forEach(btn => {
-    btn.addEventListener('click', () => { _cpFire('grid-color', btn.dataset.color); refreshGridControlUI(); });
-  });
-  _cpEl('cp-grid-opacity').addEventListener('input', e => _cpFire('grid-opacity', e.target.value));
+  uiSwatchesWire(_cpEl('cp-grid-swatches'), c => { _cpFire('grid-color', c); refreshGridControlUI(); });
+  uiSliderWire(_cpEl('cp-grid-opacity'), v => _cpFire('grid-opacity', v));
 }
 
 // "31 by 22 squares", from the open map (the selected column's in two-map mode). Hidden with no map.
@@ -166,8 +162,7 @@ function setGridTypeUI() {
   const m = document.querySelector('.grid-mode-btn.active');
   const type = m && m.id.endsWith('hptop') ? 'hex-pointy' : 'square';
   row.querySelectorAll('[data-gtype]').forEach(b => b.classList.toggle('active', b.dataset.gtype === type));
-  const on = _cpOn('btn-grid');
-  _cpSwitch('cp-grid-switch', on);
+  uiSwitchSet(_cpEl('cp-grid-switch'), _cpOn('btn-grid'));
   _cpPaintGridCount();
 }
 
@@ -191,14 +186,12 @@ function _cpInitCompress() {
 
 // ─── Rooms and lights: two switches and the floor plan card ──────────────────
 function _cpInitRooms() {
-  _cpEl('cp-labels-row').addEventListener('click', () => toggleRoomLabels());
+  uiSwitchWire(_cpEl('cp-labels-row'), { get: () => showRoomLabels, set: () => toggleRoomLabels() });
 }
 
 function _cpInitLights() {
-  _cpEl('cp-lights-row').addEventListener('click', () => {
-    if (paneForward('lights-toggle')) return;
-    toggleLightsHidden();
-  });
+  // In two-map mode the column turns its own, and the switch turns when it reports back.
+  uiSwitchWire(_cpEl('cp-lights-row'), { get: () => !paneScope().lightsHidden, set: () => { if (!paneForward('lights-toggle')) toggleLightsHidden(); } });
   _cpEl('btn-lights-redraw').addEventListener('click', () => {
     if (!paneForward('lights-plan')) drawPlanLights();
   });
@@ -215,6 +208,7 @@ function _cpInitCards() {
       title: 'Remove the floor plan?',
       message: 'Rooms and lights already drawn stay. Load it again any time.',
       confirmLabel: 'Remove',
+      danger: true,
       onConfirm: () => {
         if (paneForward('plan-remove')) return;
         removeFloorPlan();
@@ -230,6 +224,7 @@ function _cpInitCards() {
       message: t('The room names stop dropping down from “{name}”. Names already on rooms stay. Load it again any time.',
                  { name: mtLoadedSourceName() }),
       confirmLabel: 'Remove',
+      danger: true,
       onConfirm: mtClearStored,
     });
   });
@@ -238,7 +233,7 @@ function _cpInitCards() {
 function refreshLightsControlUI() {
   _cpTellShell();
   if (!_cpEl('cp-lights-switch')) return;
-  _cpSwitch('cp-lights-switch', !paneScope().lightsHidden);
+  uiSwitchSet(_cpEl('cp-lights-switch'), !paneScope().lightsHidden);
   _cpPaintPlan();
 }
 
@@ -276,7 +271,7 @@ function _cpPaintPlan() {
 // From toggleRoomLabels, refreshFloorPlanUI and every module-text load or removal.
 function refreshRoomsControlUI() {
   if (!_cpEl('cp-labels-switch')) return;
-  _cpSwitch('cp-labels-switch', showRoomLabels);
+  uiSwitchSet(_cpEl('cp-labels-switch'), showRoomLabels);
   _cpPaintPlan();
   _cpPaintGridCount();
   const name = typeof mtLoadedSourceName === 'function' ? mtLoadedSourceName() : null;
@@ -285,32 +280,12 @@ function refreshRoomsControlUI() {
   _cpEl('cp-module-name').textContent = name || '';
 }
 
-// ─── The cell size field ──────────────────────────────────────────────────────
-// A typed value is clamped on the way out, as the handler clamped what it took.
-function _cpInitClamps() {
-  [['grid-size-num', _CP_GRID_SIZE.min, _CP_GRID_SIZE.max]].forEach(([id, lo, hi]) => {
-    const el = _cpEl(id);
-    el.addEventListener('change', () => { el.value = Math.max(lo, Math.min(hi, parseInt(el.value) || lo)); });
-    el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') el.blur(); });
-  });
-}
-
 // ─── The grid's look, painted from the legacy inputs the picker and handlers write ─
 function _cpPaintFields() {
   if (!_cpEl('cp-grid-swatches')) return;
-  const hex = (_cpEl('grid-color').value || '').toLowerCase();
-  let matched = false;
-  document.querySelectorAll('#cp-grid-swatches [data-color]').forEach(b => {
-    const on = b.dataset.color === hex;
-    matched = matched || on;
-    b.classList.toggle('on', on);
-  });
-  _cpEl('cp-grid-custom').classList.toggle('on', !matched);
+  uiSwatchesSet(_cpEl('cp-grid-swatches'), _cpEl('grid-color').value);
   const pct = Math.max(0, Math.min(100, parseInt(_cpEl('grid-opacity').value) || 0));
-  const slider = _cpEl('cp-grid-opacity');
-  slider.value = pct;
-  slider.parentNode.querySelector('.cp-slider-fill').style.width = pct + '%';
-  slider.parentNode.querySelector('.cp-slider-knob').style.left = pct + '%';
+  uiSliderSet(_cpEl('cp-grid-opacity'), pct);
   _cpEl('cp-grid-opacity-val').textContent = pct + '%';
   _cpPick('cp-gridline-row', 'data-lstyle', gridLineStyle);
   _cpPick('cp-gridwidth-row', 'data-lw', gridLineWidth);   // a width that is none of 1/2/4 lights nothing

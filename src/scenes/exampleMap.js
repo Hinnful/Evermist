@@ -100,7 +100,7 @@ async function _examplePictures(data, files, lang) {
     ids.push(p.id);
   }
   if (!ids.length) return;
-  const gk = galleryNewGroupKey(), L = libClone(galleryLayoutNow());
+  const gk = libGroupKey(), L = libClone(galleryLayoutNow());
   L.groups[gk] = { name: sanitizeGroupName(spec.group[lang] || spec.group.en), members: [] };
   L.groupOrder.unshift(gk);
   galleryCommit(libMove(L, ids, gk, null));
@@ -165,7 +165,7 @@ async function exampleMapOpen() {
   } catch (err) {
     await mapProgressRelease(0);
     console.error('[exampleMap] failed', err);
-    messageDialog({ title: t('The example did not open'), message: String((err && err.message) || err) });
+    uiFailed('The example could not be opened', err);
   } finally {
     _exampleBusy = false;
   }

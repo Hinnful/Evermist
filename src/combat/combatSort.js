@@ -6,11 +6,11 @@
 let _cbSortWas = null;   // { fight, sorted } at the last look
 
 function initCombatSort() {
-  // A press on the column's grab strip is a width drag, and the click that ends it is not a sort.
+  // A press on the column's edge is a width drag, and the click that ends it is not a sort.
   const title = document.querySelector('#cb-fight .cb-initsort');
-  let fromStrip = false;
-  title.addEventListener('mousedown', e => { fromStrip = !!e.target.closest('.cb-colsize'); });
-  title.addEventListener('click', e => { if (!fromStrip && !e.target.closest('.cb-colsize')) cbSortRows(); });
+  let fromEdge = false;
+  title.addEventListener('mousedown', e => { fromEdge = !!e.target.closest('.ui-edge'); });
+  title.addEventListener('click', e => { if (!fromEdge && !e.target.closest('.ui-edge')) cbSortRows(); });
   title.addEventListener('animationend', () => title.classList.remove('blink'));
   cbSortRefresh();
 }

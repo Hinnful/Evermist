@@ -184,8 +184,8 @@ window. **The ink is judged on the mean of readings taken with the entry moved d
 layout, never one reading**: Chromium snaps a text's baseline and an svg's top to whole pixels apart, so one reading
 of a row flips with where its window lands.
 
-**A build's scenario is run once and then deleted, data guards included.** Only `blockers/` and `record.js` (the
-recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
+**A build's scenario is run once and then deleted, data guards included.** Only `blockers/`, the two that go over the whole
+app (`coverage.js`, `controls.js`, whose ways in are `openings.js`) and `record.js` (the recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
 
 **A file's criteria ARE its header.** Plain-language lines at the top, each with its check directly
 beneath, in the same order. There is no separate criteria document.
@@ -286,11 +286,13 @@ A file exports one async function taking `rig`:
   `window.close()`, which never reaches main's 'close' handler**, so only this form drives the close that waits for
   the last save. **A probe that restarts plainly right after an edit must first wait for the save to reach the store**,
   or the edit is lost; the DM's own close (window X, quit) waits, so this is a rig trap, not an app bug.
-- `rig.catchBrowser()` — Linux only, null elsewhere: `{ env, opened() }`. Restart with that `env` and the app's
-  `shell.openExternal` reaches a stand-in `xdg-open` that only writes the address down, with the session bus dead
-  so no real browser is reached; `opened()` lists the addresses. `lib.connectOpens` and `lib.consentFaults` click
-  Connect to Google and check the consent page it built, without contacting Google. **Never click Connect on a
-  Google client without it**: the consent page would open in the DM's own browser.
+- `rig.desktop()`: what this app asked of the DM's desktop, each `{ what, arg }`: a link or a folder (`xdg-open`), a native
+  dialog (`showOpenDialog`, answered as cancelled). No app the rig, `board-check` or `behaviour-check` starts can reach the
+  desktop (`host.noDesktop`, `noDialogs.js`). A packaged `--exe` takes no hook: a native dialog there opens on the hidden
+  screen and stays, so do not press one.
+- `rig.catchBrowser()`: Linux only, null elsewhere: `{ env, opened() }`, the links among them. `lib.connectOpens` and
+  `lib.consentFaults` click Connect to Google and check the consent page it built, without contacting Google. **Never click
+  Connect on a Google client without it.**
 - `await rig.second(name)` — a SECOND app running at the same time on a profile of its own, for a change on one
   computer arriving on another. It is a full rig (`dm`, `player()`, `restart()`), booted on an empty library and
   torn down with the scenario. Electron's single-instance lock is per profile, so two profiles run side by side
@@ -375,8 +377,9 @@ Each of these cost a debugging round, and most of them make a scenario **pass** 
   native dialog is unreachable; go round it, not through. In particular `getPathForFile` always
   answers `null` for a `File` built in-page, so nothing that needs a real path on disk can be
   driven: mark it `rig.byEye`.
-- **`DOM.setFileInputFiles` does not populate a file input in an Electron renderer.** It reports
-  success and leaves `files.length` at 0. Two ways round it, and they test different things:
+- **`DOM.setFileInputFiles` fills a file input only by the `backendNodeId` that `Page.fileChooserOpened` names**
+  (the picker opened by a real press, intercepted). By a node found any other way it reports
+  success and leaves `files.length` at 0. Two ways without a picker, and they test different things:
   hand the app's own `createNewScene` a `File` built in-page to exercise the import, or assign a
   real `FileList` with `input.files = new DataTransfer().files` (and dispatch `change`) to
   exercise the **picker's own handler**. A `DragEvent` built round the same `DataTransfer` drives

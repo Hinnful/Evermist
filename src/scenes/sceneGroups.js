@@ -48,7 +48,7 @@ function loadGroupPrefs() {
 function saveGroupPrefs() {
   try {
     localStorage.setItem(SM_GROUPS_KEY, JSON.stringify({ order: smGroupOrder }));
-  } catch (err) { notesSaveFailed('groups', err); }
+  } catch (err) { uiSaveFailed('groups', err); }
 }
 
 // ⚠ UNIQUE AGAINST EVERY NAME IN USE, not the saved order alone: a place restored from a backup never

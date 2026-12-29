@@ -32,7 +32,7 @@ async function _mcpMusicDrop(names) {
 
 async function _mcpListMusic(args) {
   const all = await _mcpMusicTracks();
-  const rows = filterTracks(all, args.query);
+  const has = uiFind(args.query), rows = all.filter(t => has(t.display));
   return _mcpOk({ total: rows.length, groups: _mcpMusicGroups(), tracks: rows.slice(0, 200).map(t => ({ name: t.display, file: t.name, group: t.group || null, length: t.secs ? formatDuration(t.secs) : null })) });
 }
 
@@ -122,11 +122,9 @@ async function _mcpDeleteMusic(args) {
   if (args.confirmed !== true) return _mcpOk(mcpMusicWouldDelete(display));
   const id = await sceneTrash.trashTrack(name);
   if (!id) return _mcpNo('Not deleted: "' + display + '" could not be moved out of the music folder.');
-  const { hash } = (await sceneTrash.trackHashes()).find(x => x.id === id) || {};
   await _muRefreshTracks();
   return mcpDone('deleted the track "' + display + '"', async () => {
-    // With sync on the deletion is marked restored before the file returns (syncMusic.restoreHere).
-    const back = syncIndex.isOn() ? await syncMusic.restoreHere(hash, () => sceneTrash.restoreTrack(id)) : await sceneTrash.restoreTrack(id);
+    const back = await sceneTrash.bringTrack(id);
     if (!back) throw new Error('"' + display + '" is no longer in the Trash.');
     if (group && back !== name) setMusicGroup([back], group);
   }, 'Moved the track "' + display + '" to the Trash in Settings, where the DM can restore it for 30 days.');

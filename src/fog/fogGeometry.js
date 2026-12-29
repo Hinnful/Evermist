@@ -689,19 +689,6 @@ function cloudBlendIndices(pos, total) {
   return { idxA, idxB, blend };
 }
 
-// ─── Animation slider math ────────────────────────────────────────────────────
-// Log-scale mapping between a 0-1000 slider position and a parameter value. baseVal is the
-// midpoint, and the range reaches 50× either side of it.
-function animLogScale(sliderVal, baseVal) {
-  return baseVal * Math.exp((sliderVal - 500) / 500 * Math.log(50));
-}
-
-// Inverse: physical value → slider position. Returns 0 when either arg is 0.
-function animSliderFromVal(currentVal, baseVal) {
-  if (baseVal === 0 || currentVal === 0) return 0;
-  return 500 + 500 * Math.log(currentVal / baseVal) / Math.log(50);
-}
-
 // ─── Node.js export guard (unit tests only) ──────────────────────────────────
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -750,7 +737,5 @@ if (typeof module !== 'undefined' && module.exports) {
     cloudBlendIndices,
     shouldRebuildCloudBlend,
     cloudBlendElapsedSec,
-    animLogScale,
-    animSliderFromVal,
   };
 }

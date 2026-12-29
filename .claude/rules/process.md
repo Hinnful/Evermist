@@ -3,8 +3,8 @@
 How work on Evermist gets done, on top of the axiom plugin's process, which the plugin loads at session start
 (settings in `.claude/axiom.json`). This file holds only what is Evermist's own; a change to the shared process
 goes to the plugin's own folder. Loaded into every session and every agent, with `CLAUDE.md`; a test keeps each
-under 200 lines. Present tense, public, and naming nobody. Why the process has this shape:
-`axiom:evermist/process`.
+under 200 lines. Present tense, public, and naming nobody. Why the process has this shape is
+in the brain's process topic.
 
 ## Who decides
 
@@ -22,8 +22,8 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 | Editing a file | the skill and the docs the plugin's skill hint names | That area's rules, why it is this shape, how it works |
 | A step of `/release` | `.claude/commit/release.md`, at that step | Evermist's release path |
 | Changing or diagnosing a subsystem | its file in `docs/architecture/` (list: `docs/ARCHITECTURE.md`) | How it works now |
-| A scope call, or text a user reads | `axiom:evermist/продукт` | What Evermist is and will never be |
-| A pick about the workflow itself | `axiom:evermist/process` | What was settled about the process |
+| A scope call, or text a user reads | The brain's product page | What Evermist is and will never be |
+| A pick about the workflow itself | The brain's process topic | What was settled about the process |
 
 - **Everything tracked is public and names nobody.** The DM is "the DM": no name, chat quote, map or campaign
   detail. Decisions, the backlog and specs live in the brain; the
@@ -39,8 +39,8 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 
 - **Changed behaviour goes to the subsystem's file in `docs/architecture/`**, in the same change. A new, moved or renamed
   module fails `npm test` until both module maps and the table in `docs/ARCHITECTURE.md` name it.
-- **A record in the brain is a decision, written in English**, with the rejected options and why. A file here points at it
-  as `axiom:evermist/<topic>`.
+- **A record in the brain is a decision, written in English**, with the rejected options and why. A tracked file
+  never carries its address, which an outside reader cannot open: it states the reason in place, in one clause.
 - **A builder gets two rig runs**, then stops and reports; one rig run goes at a time (`guard-rig.js`).
 
 ## Proving it works
@@ -51,7 +51,7 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
 - **DoD marks read `[rig: <scenario> "<check>"]`**, and `ship.js --accept <spec>` refuses an unmarked line.
 - **`/release` runs the release gate's checks locally before the push** (`.claude/commit/gateStamp.js`: unit tests,
   lint, size guards, and, when the change touches the app, the rig or the catalog, the catalog, its behaviour and the
-  blocker set at low priority, about six minutes); `ship.js` refuses a release whose app files changed since the last
+  blocker set at low priority: over a quarter of an hour, some twelve minutes of it the catalog); `ship.js` refuses a release whose app files changed since the last
   clean run. **No check runs that the change cannot break.** **The blocker set runs only here.** CI checks what only
   the packaged app shows: on Windows, Linux and Mac it opens the installed app and walks its update back and forward.
 - **A check that fails while the app works is rewritten before it blocks a release.**
@@ -61,7 +61,7 @@ under 200 lines. Present tense, public, and naming nobody. Why the process has t
   text, a surface at the window's edge, a covered control, a control with no component and a sub-header off its
   Labelled, and never fail a scenario. An audit opens every screen, never a sample; its close-ups go to a fresh reviewer with
   only `design-system.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
-  line in `axiom:evermist/audit-misses`.
+  line in the brain's audit misses topic.
 - **A capped measurement uses software rendering** under `systemd-run --user --scope`. Judge speed from the work
   per pixel and per frame and from weak-machine reports.
 - **Never ask the DM to open Chrome.** Backup, export and restore are the one hand check: their save dialog is

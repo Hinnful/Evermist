@@ -4,7 +4,6 @@
   /* ===== PANE MODE (inside a column) ===== */
   /* A column keeps the map, the cursor and the room card. Everything the parent window owns is
      hidden here rather than deleted, so one instance still runs both modes. */
-  body.pane-mode #legend { display: none !important; }
 
   /* A column runs no toolbar of its own: the DM window's bar drives it. */
   body.pane-mode #context-row,
@@ -23,7 +22,6 @@
     position: fixed; inset: 0;
     display: flex; gap: var(--chasm, 0px);
     align-items: stretch;
-    background: #000;
   }
   /* ⚠ FOG-COLOURED, NOT BLACK. Each half is a whole document that takes about half a second to
      load, and the shell's own black showed through it as a flash on the TV. */
@@ -46,9 +44,9 @@
     display: flex;
     align-items: stretch;
     min-height: 0;
-    background: #1a1a1a;
   }
 
+  /* The picked one wears the line of what the toolbar is aimed at (.ui-pic.pick). */
   .pane-col {
     position: relative;
     min-width: 0;
@@ -62,28 +60,6 @@
     display: block;
   }
 
-  /* The frame the toolbar is aimed at. Inset so it reads as a highlight on the column rather
-     than a border between the two. */
-  .pane-col::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border: 2px solid transparent;
-    transition: border-color var(--m-hover);
-  }
-  .pane-col.pane-selected::after { border-color: var(--b-icon); }
-
-  #panes-divider {
-    flex: none;
-    width: 8px;
-    cursor: var(--cur-col);
-    background: var(--g-field);
-    border-left: 1px solid rgba(0, 0, 0, 0.5);
-    border-right: 1px solid rgba(0, 0, 0, 0.5);
-  }
-  #panes-divider:hover { background: var(--b-tint-h); }
-
   /* ⚠ A mousemove over an <iframe> belongs to that frame, so the drag needs the frames covered
      for its length. panes.js adds the class on mousedown. */
   .panes-dragging .pane-frame { pointer-events: none; }
@@ -91,3 +67,5 @@
 
   /* The windows' close, a plate over the map so it reads over any picture, shown on hover (.ui-btn.over.peek). */
   .pane-close { position: absolute; top: 8px; right: 8px; zoom: var(--ui-zoom, 1.2); }
+  /* Left of the rail (60, .ui-dock-rail), which lies over the right column. */
+  .pane-col:last-child > .pane-close { right: 69px; }

@@ -38,6 +38,13 @@ function toolPolyDown(raw, e) {
   }
 }
 
+// A double-click closes it, as Enter does (editRow.js). Its two presses each laid a corner on the last spot, so those go.
+function polyDblClick() {
+  const v = activePolygon.vertices, near = POLY_CLOSE_RADIUS / 2 / zoom;
+  while (v.length > 1 && Math.hypot(v[v.length - 1].x - v[v.length - 2].x, v[v.length - 1].y - v[v.length - 2].y) < near) v.pop();
+  if (v.length >= 3) closeActivePolygon(null); else drawCursor(lastScreenX, lastScreenY);
+}
+
 // ─── Polygon lifecycle ────────────────────────────────────────────────────────
 
 function closeActivePolygon(e) {

@@ -6,7 +6,6 @@
 // column), whose own document then shows one.
 
 const CMP_BOX = 96;
-const CMP_NAVY = '#0d1a35';
 const CMP_LIGHT = [-0.6, -0.8];
 
 let _cmp = null;   // { canvas, ctx, s, raf, last, inside, mx, my, kind, readAt, dpr }

@@ -14,19 +14,13 @@ const N = require('../tools/catalog/names.js');
 const { catalogUsage, _cuWinners } = require('../tools/catalog/usage.js');
 const { CAT_BEHAVIOUR } = require('../tools/catalog/behaviour.js');
 const { PERFORM } = require('../tools/behaviour-check.js');
+const registry = require('../tools/coverage/registry');
 const RULES = read('.claude/rules/design-system.md');
 const BASE = read('src/css/base.css');
 const ROOT_BLOCK = (BASE.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1];
 const ROOT_TOKENS = [...ROOT_BLOCK.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
 
-function table(first) {
-  const lines = RULES.split('\n'), at = lines.findIndex((l) => l.startsWith('| ' + first + ' |'));
-  assert.ok(at >= 0, 'design-system.md has no table headed "' + first + '"');
-  const rows = [];
-  for (let i = at + 2; i < lines.length && lines[i].startsWith('|'); i++) rows.push(lines[i].split('|').slice(1, -1).map((c) => c.trim()));
-  return rows;
-}
-const ticks = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+const table = (first) => registry.table(RULES, first), { ticks } = registry;
 const RU = /[А-Яа-яЁё]/;
 // What the DM never reads: a value's code name, a class, a file.
 const TECH = /--[a-z]|\bui-[a-z]|\.[a-z][\w-]*\.(?:js|css|html)\b|\.(?:js|css|html)\b|`/;
@@ -34,7 +28,8 @@ const TECH = /--[a-z]|\bui-[a-z]|\.[a-z][\w-]*\.(?:js|css|html)\b|\.(?:js|css|ht
 // The drawings, run in Node on the real builders with a stand-in icon.
 global.uiIcon = (k, n) => '<svg data-k="' + k + '" data-n="' + (n || 14) + '"></svg>';
 global.uiWeatherIcon = (k) => '<svg data-wx="' + k + '"></svg>';
-Object.assign(global, require('../src/ui/components.js'));
+global.uiAction = (k) => '<svg data-act="' + k + '"></svg>';
+Object.assign(global, require('../tools/coverage/uiParts'));
 const D = require('../tools/catalog/draw.js');
 // The examples read draw.js's helpers, so both run as the page runs them: plain scripts in one global scope.
 const vm = require('vm');
@@ -72,10 +67,6 @@ describe('the catalog: everything in it, by its Russian name', () => {
         for (const [s] of D.CAT_STATES) { const h = D.CAT_DRAW_ATOMS[r[0]](v, s); assert.ok(h === null || typeof h === 'string', r[0] + ', ' + v + ', ' + s); }
       }
     }
-    for (const r of table('Outside')) {
-      assert.ok(N.CAT_OUTSIDE[r[0]] && D.CAT_DRAW_OUTSIDE[r[0]], 'outside atom ' + r[0] + ' is not drawn');
-      assert.deepEqual(N.CAT_OUTSIDE[r[0]].sel, ticks(r[1]), r[0] + ': its selectors in names.js differ from the Outside table');
-    }
   });
 
   it('draws every molecule, and every one has marks its places are counted by', () => {
@@ -89,14 +80,14 @@ describe('the catalog: everything in it, by its Russian name', () => {
 
   it('puts every item of the rules file in exactly one section, with a Russian name and an example from the app', () => {
     const section = RULES.split('\n## Molecules')[1].split('\n## ')[0];
-    const all = [...new Set(table('Atom').map((r) => r[0]).concat(table('Outside').map((r) => r[0]), [...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1])))];
+    const all = [...new Set(table('Atom').map((r) => r[0]).concat([...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1])))];
     const placed = N.CAT_SECTIONS.flatMap(([, , , keys]) => keys);
     assert.deepEqual(all.filter((k) => placed.filter((p) => p === k).length !== 1), [], 'an item sits in no section or in two: give it one in CAT_SECTIONS (tools/catalog/names.js)');
     assert.deepEqual(placed.filter((k) => !all.includes(k)), [], 'CAT_SECTIONS names an item the rules file no longer has');
     for (const it of N.catItems()) {
       assert.ok(it.ru && RU.test(it.ru) && it.use, it.key + ' has no Russian name or use');
       assert.ok(CAT_EXAMPLES[it.key] && /<\w/.test(CAT_EXAMPLES[it.key]()), it.key + ' has no example from the app in tools/catalog/examples.js');
-      assert.ok(it.atom || CAT_TILES[it.key] || it.out || D.CAT_DRAW_MOLECULES[it.key], it.key + ' has no tile');
+      assert.ok(it.atom || CAT_TILES[it.key] || D.CAT_DRAW_MOLECULES[it.key], it.key + ' has no tile');
     }
   });
 
@@ -109,7 +100,7 @@ describe('the catalog: everything in it, by its Russian name', () => {
   it('shows only Russian words, never a code name', () => {
     const words = [
       ...Object.values(N.CAT_TOKENS).flatMap((r) => r.slice(0, 2)), ...Object.values(N.CAT_ICONS),
-      ...Object.values(N.CAT_ATOMS).flatMap((a) => [a.ru, a.use, ...Object.values(a.variants)]), ...Object.values(N.CAT_OUTSIDE).flatMap((o) => [o.ru, o.use]),
+      ...Object.values(N.CAT_ATOMS).flatMap((a) => [a.ru, a.use, ...Object.values(a.variants)]),
       ...N.CAT_SECTIONS.flatMap(([, t, note]) => [t, note]),
       ...Object.values(N.CAT_MOLECULES).flatMap((m) => [m.ru, m.use]), ...Object.values(N.CAT_MOTION).flat(), ...N.CAT_OPACITY, ...Object.values(N.CAT_LOOPS),
       ...N.CAT_GROUPS.flatMap(([, t, g]) => [t, ...g.map(([, n]) => n)]), ...Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.flatMap((r) => [r.do, r.see])),

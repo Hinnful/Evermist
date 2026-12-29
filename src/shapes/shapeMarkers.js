@@ -58,7 +58,7 @@ function drawHoleHatch(ring) {
 function drawLabelPlate(c, cx, cy, txt, icon, iconColor) {
   const k = rpPlateSkin();
   c.save();
-  c.font = '600 12px system-ui, -apple-system, sans-serif';
+  c.font = _rpLabelFont(12);
   const iw = icon ? 17 : 0, w = c.measureText(txt).width + 16 + iw;
   uprightAt(c, cx, cy);
   c.fillStyle = k.bg;

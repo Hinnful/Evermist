@@ -623,7 +623,7 @@ module.exports = async function record(rig) {
       await quick('#mat-pick .mt-btn');
       await lib.settle(dm, 'document.querySelector("#mat-grid [data-material=\\"' + material + '\\"]")', 3000);
       await quick('#mat-grid [data-material="' + material + '"]');
-      await quick('#fx-shapes .fx-chev');
+      await quick('#fx-shapes .ui-chev');
       await lib.settle(dm, 'document.querySelector(".ui-menu-pop [data-id=\\"' + shapeId + '\\"]")', 3000);
       await quick('.ui-menu-pop [data-id="' + shapeId + '"]');
     };

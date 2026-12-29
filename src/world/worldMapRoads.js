@@ -59,7 +59,7 @@ function worldMapRoadsDraw() {
     const sel = worldMapSel.road === r.uid;
     e.line.classList.toggle('sel', sel);
     const mid = wrPointAt(vis || wrSamples(r), 0.5);
-    const n = _wmEl('r' + r.uid, 'rn', 'wm-rn', '');
+    const n = _wmEl('r' + r.uid, 'rn', uiPlateHtml({ cls: 'wm-rn' }));
     n.dataset.uid = r.uid;
     _wmPx(n, '--mx', mid.x);
     _wmPx(n, '--my', mid.y);
@@ -79,7 +79,6 @@ function worldMapRoadsDraw() {
 // finishes; a press on the open end of a road picks it up again. A point on a scene with no place sits on the
 // scene's centre, and the thing an end will stick to is ringed before the press.
 
-const WM_ROAD_DRAG = 4;          // screen px a press must move before it is a drag
 let _wmRoadHover = null;         // where the pointer is for the tool: { p, at, resume }
 
 function _wmRoadSnap(p, shift, from) {
@@ -223,16 +222,15 @@ function worldMapRoadFinish() {
 async function worldMapRoadDelete(uid) {
   const item = worldRoadTrashItem(uid);
   if (!item) return;
-  let ids;
-  try { ids = await sceneTrash.putItems([item], Date.now()); } catch (err) { console.error('[trash]', err); return; }
-  if (!worldRoadByUid(uid)) return;
+  const back = await trashItems([item]);
+  if (!back || !worldRoadByUid(uid)) return;
   worldUndoPush();
   if (worldMapOpen) clearShapeSelection();
   worldMapSel = { sceneId: null, place: '', road: '' };
   worldRoadDelete(uid);
   worldUndoTrash([item]);
   worldMapRefresh();
-  showItemsUndo(ids, t('"{name}" moved to Trash', { name: item.name }));
+  uiTrashed('road', [item.name], back);
 }
 
 // A scene let go of its road: set a little to the side, so it is plain that it left.

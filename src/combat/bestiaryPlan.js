@@ -101,8 +101,7 @@ function bsFiltered(f) { return !!(f.q.trim() || f.cr[0] !== null || f.cr[1] !==
 
 // `skip` leaves one filter out, so its own list can count what picking each option would show.
 function bsMatches(b, f, skip) {
-  const q = f.q.trim().toLowerCase();
-  if (q && !String(b.name).toLowerCase().includes(q)) return false;
+  if (!(typeof uiFind === 'function' ? uiFind : require('../ui/find.js').uiFind)(f.q)(b.name)) return false;
   for (const F of bsFilters(f.system)) {
     if (F.k === skip) continue;
     if (F.range) {

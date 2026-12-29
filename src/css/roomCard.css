@@ -1,20 +1,13 @@
 /* roomCard.css — the Notes pane's room level: the selected room's name and notes, and the module-text dropdown under the name. */
   /* Notion's way: the dock is the only box. Name and notes sit on its background, share one left
      and one right edge, and a field shows itself only on hover and while typing. */
-  .dk-room { display: flex; flex-direction: column; gap: var(--sp-s); flex: 1; min-height: 0; overflow-y: auto; }
-  .dk-room::-webkit-scrollbar { width: 0; }
+  .dk-room { display: flex; flex-direction: column; gap: var(--sp-s); flex: 1; min-height: 0; }
   .dk-rhead { position: relative; display: flex; align-items: flex-start; gap: var(--sp-m); padding: var(--sp-xl) var(--sp-l); }
   .dk-rhead .ui-btn { flex: none; }
 
   /* The name is a title field (.ui-field.title); the notes under it show their plate the same way. */
   .rp-name { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; }
-  .rp-desc {
-    width: 100%; box-sizing: border-box; min-height: 120px; padding: var(--sp-xs) var(--sp-xl); border: 0; border-radius: 0;
-    background: transparent; outline: none; transition: background var(--m-hover); resize: none; overflow: hidden;
-    color: var(--g-text); font: var(--t-reading);
-  }
-  .rp-desc:hover, .rp-desc:focus { background: var(--g-raised); }
-  .rp-desc::placeholder { color: var(--g-dim); }
+  .rp-desc { --lines: 5; overflow: hidden; }
 
 
   /* ===== MODULE TEXT DROPDOWN (the book, inside the name field) ===== */
@@ -26,40 +19,4 @@
      is the right trade: at that moment the DM is naming the room, not reading it. */
   .rp-mt-dd { position: absolute; left: 12px; right: 10px; top: 100%; z-index: 4; }
 
-  /* Progress, because "31 of 88 placed" is the one number that tells a DM mid-prep how much of
-     the dungeon is left — and it is free here, since it is derived from the room names that are
-     already on the map. */
-  .rp-mt-head {
-    padding: var(--sp-s) var(--sp-l);
-    font: var(--t-meta); color: var(--g-dim);
-    border-bottom: 1px solid var(--g-field);
-  }
-
-  .rp-mt-list { max-height: 190px; overflow-y: auto; padding: var(--sp-xs); }
-
-  .rp-mt-opt:is(:hover, .hot) .rp-mt-num { color: var(--b-icon); opacity: .75; }
-  /* Tabular digits so the numbers form a column and the names line up beside them — a list of
-     eighty rooms is scanned by number as much as by name. The floor is sized for the WIDEST key
-     the parser produces, a prefixed number with a sub-location letter ("N6А."), because the
-     column only holds while every key fits it: right-aligned text keeps its own right edge, but
-     a key wider than the floor widens its box and shoves that one row's name out of line. */
-  .rp-mt-num {
-    flex: none; min-width: 34px; text-align: right;
-    color: var(--g-dim); font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic;
-  }
-
-  /* Placed = this entry's title is already some room's name on this map. It is MARKED, not
-     disabled, and the dot rather than a strikethrough is the reason why: sub-locations mean one
-     heading legitimately serves several polygons (a kitchen and its pantry under one number), so
-     "already used" is information, never a lock. */
-  .rp-mt-opt.placed .rp-mt-name { color: var(--g-dim); }
-  .rp-mt-dot {
-    flex: none; width: 5px; height: 5px; border-radius: var(--rad-pill);
-    background: var(--b-icon);
-  }
-
-
-  /* The import panel's way in from here: the one moment a DM wants the module is the moment
-     they are looking at this list. Scene control's Sources row is the other. */
-  .rp-mt-foot { border-top: 1px solid var(--g-field); padding: var(--sp-xs); }
-
+  .rp-mt-list { max-height: 190px; }

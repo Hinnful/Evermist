@@ -31,12 +31,10 @@ function _ssStatus() {
   // How full the Drive is, from 70%; the full Drive's own message says it already.
   const space = ['full', 'off', 'signedOut'].includes(st.state) ? null : syDriveSpace(st.space);
   if (space) {
-    const dot = document.createElement('span'), pct = document.createElement('span');
-    dot.className = 'dim';
-    dot.textContent = ', ';
-    pct.className = 'sp ' + space.level;
+    const pct = document.createElement('span');
+    pct.className = 'mt ' + { y: 'warn', r: 'err' }[space.level];
     pct.textContent = t('{n}% full', { n: space.pct });
-    line.append(dot, pct);
+    line.append(', ', pct);
   }
   line.title = st.state === 'error' ? st.message : line.textContent;
   line.classList.toggle('live', st.state === 'idle' && !!st.last);
@@ -65,7 +63,7 @@ async function _ssConnect() {
   try { r = await syncEngine.connect(); } catch (err) { r = { ok: false, code: err.code }; }
   if (r.ok) { _ssSigned = true; if (r.first) _ssAskFirst(r.first); return; }
   const say = { denied: 'The sign-in was cancelled in the browser.', timeout: 'The sign-in in the browser took too long. Try again.' };
-  messageDialog({ title: 'Could not connect to Google', message: t(say[r.code] || 'Check the network and try again.') });
+  uiFailed('Google Drive could not be connected', null, say[r.code] || 'Check the network and try again.');
 }
 
 // Before this computer's first sync: what each side holds, and that the merge deletes nothing. Cancel signs out again.

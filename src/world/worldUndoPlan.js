@@ -5,8 +5,7 @@
 
 const WU_PARTS = { places: ['name', 'shape'], roads: ['name', 'geo'], scenes: ['pos', 'group'] };
 
-const _wuOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const _wuGet = (o, k) => (o && _wuOwn(o, k) ? o[k] : null);
+const _wuGet = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : null);
 const _wuSame = (f, p, q) => (f === 'pos' ? JSON.stringify(p.pos) === JSON.stringify(q.pos) : p[f] === q[f]);
 
 function wuEmpty() { return { places: {}, roads: {}, scenes: {} }; }

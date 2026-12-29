@@ -104,15 +104,15 @@ function setPlaceMode(m) {
   drawCursor(lastScreenX, lastScreenY);   // the shape preview takes the mode's colour
 }
 
-// ⚠ A TOOL A MODE CANNOT USE GREYS IN PLACE AND DOES NOTHING (effectsTool.js): Brush and Room in Effects.
-// The bar never changes width. The SHAPES each mode draws with are MODE_SHAPES, read off the tool rows (tools.js).
+// Brush and Room stay on the bar in Effects, and a press on one leaves the mode with it in hand, so the bar never
+// changes width. The SHAPES each mode draws with are MODE_SHAPES, read off the tool rows (tools.js).
 
 // The shape each mode last drew with, so a mode switch puts the DM back where they were.
 function modeShape(m) { return m === 'effects' ? effectsShape : roomsShape; }
 function setModeShape(m, s) { if (m === 'effects') effectsShape = s; else roomsShape = s; }
 function shapeInMode(s, m) { return MODE_SHAPES[m].indexOf(s) >= 0; }
 
-// The Door has no wall to mark in Effects, and the Brush is greyed on the bar (effectsTool.js). The repairs work on either list.
+// The Door has no wall to mark in Effects, and the Brush leaves the mode. The repairs work on either list.
 const ROOMS_ONLY = ['btn-door'];
 function refreshModeTools() {
   const fx = placeMode === 'effects';
@@ -206,7 +206,11 @@ function initToolbar() {
   document.getElementById('btn-reveal').onclick = () => pressFogTrio('reveal');
   document.getElementById('btn-half').onclick   = () => pressFogTrio('half');
   document.getElementById('btn-shroud').onclick = () => pressFogTrio('shroud');
-  document.getElementById('btn-brush').onclick  = () => { if (placeMode !== 'effects') setShape('brush'); };
+  document.getElementById('btn-brush').onclick  = () => {
+    if (shape === 'brush') { setShape('select'); return; }   // a second press puts it down
+    if (placeMode === 'effects') effectsToolLeave();
+    setShape('brush');
+  };
   // In Effects mode the row has its own Select, and the bar's leaves the mode (effectsTool.js).
   document.getElementById('btn-select').onclick = () => { if (placeMode === 'effects' && !worldMapOpen) effectsToolLeave(); else setShape('select'); };
   document.getElementById('btn-door').onclick    = () => setShape('door');
@@ -244,13 +248,8 @@ function initToolbar() {
     paneBroadcast('axislock', { on: axisLock });
   };
 
-  const brushSizeInput = document.getElementById('brush-size');
-  const brushSizeLabel = document.getElementById('brush-size-label');
-  brushSizeInput.oninput = e => {
-    brushSize = parseInt(e.target.value);
-    brushSizeLabel.textContent = brushSize;
-    paneBroadcast('brush-size', { size: brushSize });
-  };
+  uiSliderWire(document.getElementById('brush-size'), setBrushSize);
+  uiNumberWire(document.getElementById('brush-size-num'), Object.assign({ get: () => brushSize, set: setBrushSize }, BRUSH_SIZE));
 
   document.getElementById('btn-fill-fog').onclick = hideAllMap;
   document.getElementById('btn-clear-fog').onclick = revealAllMap;
@@ -287,16 +286,19 @@ function initToolbar() {
     document.getElementById('grid-size-num').value = gridSize;
     commitGridChange();
   };
-  // A typed size lands on change, or each keystroke ("7" on the way to "70") reaches the TV; the
-  // scrub's synthetic input still lands live.
+  // A typed size lands when the field is left, or each keystroke ("7" on the way to "70") reaches the TV; the
+  // stepper's own input lands at once.
   const gridSizeTyped = e => {
-    if (e.type === 'input' && e.isTrusted) return;
+    if (e.isTrusted) return;
     const v = Math.max(10, Math.min(400, parseInt(e.target.value) || 10));
     gridSize = v; gridSizeInput.value = v;
     commitGridChange();
   };
   document.getElementById('grid-size-num').oninput = gridSizeTyped;
-  document.getElementById('grid-size-num').onchange = gridSizeTyped;
+  uiNumberWire(document.getElementById('grid-size-num'), { min: 10, max: 400, get: () => Math.round(gridSize), set: v => {
+    gridSize = v; gridSizeInput.value = v;
+    commitGridChange();
+  } });
   // No offset FIELD any more - calibration sets the phase, and a typed number cannot be aimed.
   (['sq', 'hptop']).forEach(m => {
     document.getElementById('btn-grid-' + m).onclick = () => {
@@ -310,16 +312,21 @@ function initToolbar() {
     gridColor = e.target.value;
     commitGridChange();
   };
-  document.getElementById('grid-opacity').oninput = e => {
-    gridOpacity = parseInt(e.target.value) / 100;
-    document.getElementById('grid-opacity-num').value = e.target.value;
+  uiSliderWire(document.getElementById('grid-opacity'), v => {
+    gridOpacity = v / 100;
+    document.getElementById('grid-opacity-num').value = v;
     commitGridChange();
-  };
+  });
   document.getElementById('grid-opacity-num').oninput = e => {
+    if (e.target.value.trim() === '') return;
     const v = Math.max(0, Math.min(100, parseInt(e.target.value) || 0));
-    gridOpacity = v / 100; document.getElementById('grid-opacity').value = v;
+    gridOpacity = v / 100; uiSliderSet(document.getElementById('grid-opacity'), v);
     commitGridChange();
   };
+  uiNumberWire(document.getElementById('grid-opacity-num'), { min: 0, max: 100, get: () => Math.round(gridOpacity * 100), set: v => {
+    gridOpacity = v / 100; uiSliderSet(document.getElementById('grid-opacity'), v);
+    commitGridChange();
+  } });
   document.getElementById('grid-thickness').oninput = e => {
     gridLineWidth = parseInt(e.target.value);
     commitGridChange();
@@ -336,7 +343,7 @@ function initToolbar() {
     document.getElementById('grid-size').value          = GRID_DEFAULT_SIZE;
     document.getElementById('grid-size-num').value      = GRID_DEFAULT_SIZE;
     document.getElementById('grid-color').value         = '#ffffff';
-    document.getElementById('grid-opacity').value       = 25;
+    uiSliderSet(document.getElementById('grid-opacity'), 25);
     document.getElementById('grid-opacity-num').value   = 25;
     document.getElementById('grid-thickness').value     = 1;
     document.querySelectorAll('.grid-mode-btn').forEach(b => b.classList.remove('active'));

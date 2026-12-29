@@ -6,7 +6,7 @@
 
 const NW_KEY = 'evermist.notesWin';
 
-// followShut: the DM shut the window with its × and a room pick leaves it shut until Notes on the rail opens it.
+// followShut: the DM shut the window, and a room pick leaves it shut until Notes on the rail opens it.
 const _nwGeo = { appearsShut: false, followShut: false };
 
 function _nwStored() { try { return localStorage.getItem(NW_KEY); } catch (_) { return null; } }
@@ -37,7 +37,7 @@ function nwSetAppearsShut(shut) { _nwGeo.appearsShut = !!shut; _nwWin.save(); }
 function _nwApplyTree() {
   const tree = document.getElementById('nw-tree'), btn = document.getElementById('nw-tree-btn'), hidden = _nwWin.listHidden();
   tree.style.width = _nwWin.listWidth('wide') + 'px';
-  tree.classList.toggle('hide', hidden);
+  tree.hidden = hidden;
   btn.classList.toggle('on', !hidden);
   btn.title = t(hidden ? 'Show the tree' : 'Hide the tree');
 }
@@ -49,7 +49,6 @@ function nwShow(place) {
   _nwApplyTree();
   dockRefreshRail();
   refreshRoomPanel();
-  _rpFitNotes();
 }
 
 function nwHide() {
@@ -57,6 +56,7 @@ function nwHide() {
   notesPanelSettle();
   uiMenuClose();
   ntBlankDrop();
+  libPicksDrop(_nwWin.el());
   _neHideTip();
   _nwWin.hide();
   // Focus left inside the shut window keeps the map's keys: the window's own keydown swallows them.
@@ -64,19 +64,26 @@ function nwHide() {
   dockRefreshRail();
 }
 
+// The DM's own way out: ×, Esc or the rail.
+function _nwShut() {
+  _nwGeo.followShut = true;
+  _nwWin.save();
+  nwHide();
+}
+
 // Notes on the rail. Opening it there makes a room pick open the window again.
 function nwToggle() {
-  if (!fwWanted(_nwWin.el())) { nwHide(); return; }
+  if (!fwWanted(_nwWin.el())) { _nwShut(); return; }
   if (_nwGeo.followShut) { _nwGeo.followShut = false; _nwWin.save(); }
   nwShow();
 }
 
-// A new room pick with the window shut (notesPanelSync): it opens on the room unless the DM shut it with ×. The first
+// A new room pick with the window shut (notesPanelSync): it opens on the room unless the DM shut it. The first
 // time ever it opens small in the map's top-left corner without the tree, as tall as the note needs above the bottom
 // bars; after that where the DM left it. Answers whether it opened.
 function nwFollowPick() {
   if (nwIsOpen() || _nwGeo.followShut || worldMapOpen) return false;
-  const g = _nwWin.load(), z = _nwWin.zoom();
+  const g = _nwWin.load(), z = uiZoom();
   if (g.left !== null && g.top !== null) { nwShow(); return nwIsOpen(); }
   nwShow(() => {
     const c = document.getElementById('canvas-container').getBoundingClientRect();
@@ -106,19 +113,6 @@ function _nwToggleTree() {
   refreshRoomPanel();
 }
 
-// Esc shuts the window from inside it, or from the map when the map has nothing of its own to put down.
-function _nwEscape(e) {
-  if (!nwIsOpen() || e.key !== 'Escape' || e.defaultPrevented) return;
-  const a = document.activeElement, inside = _nwWin.el().contains(a);
-  if (nePickerOpen()) return;
-  if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) && inside) return;
-  if (['cd-modal', 'cl-modal', 'mt-modal', 'mu-modal'].some(id => motionOpen(document.getElementById(id)))) return;
-  if (legendVisible || searchIsOpen() || bsHasFocus() || sbkHasFocus() || (worldMapOpen && !inside)) return;
-  if (!inside && (activePolygon || shape !== 'select' || shapeOp !== 'new' || selectedPolygonId != null)) return;
-  e.stopPropagation();
-  nwHide();
-}
-
 function nwInit() {
   const w = _nwWin.el();
   if (!w) return;
@@ -129,14 +123,8 @@ function nwInit() {
   _nwWin.init(ntGoKey, () => { _nwApplyTree(); return true; }, refreshRoomPanel);
   // The map's own handlers listen on the document; nothing pressed or typed in here is theirs.
   w.addEventListener('mousedown', e => e.stopPropagation());
-  w.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });
-  // The window keeps the map's keys, but Ctrl+F opens the search from here too. Caught on the way down,
-  // since the note and title fields stop every key they get.
-  w.addEventListener('keydown', e => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.code !== 'KeyF') return;
-    e.preventDefault(); e.stopPropagation(); searchOpen();
-  }, true);
+  w.addEventListener('keydown', e => e.stopPropagation());
   document.getElementById('nw-tree-btn').addEventListener('click', _nwToggleTree);
-  document.getElementById('nw-x').addEventListener('click', () => { _nwGeo.followShut = true; _nwWin.save(); nwHide(); });
-  window.addEventListener('keydown', _nwEscape, true);
+  document.getElementById('nw-x').addEventListener('click', _nwShut);
+  fwEscape(w, _nwShut);
 }

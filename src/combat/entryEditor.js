@@ -11,7 +11,8 @@ const EM_HIDE_MS = 300;
 // Inside a spell's pill (`bare`) it has no plate of its own, as in reading.
 function emCtrHtml(n, bare) {
   const b = (icon, d, title) => uiButtonHtml({ kind: 'icon', dense: true, icon, title: t(title), attrs: { 'data-d': d, tabindex: -1 } });
-  return `<span class="${bare ? 'em-in ' : 'ui-thing-ctl sp-lv '}em-ctr" contenteditable="false" data-n="${n}">${_bpCells('', n, null)}<span class="em-pm">${b('dash', -1, 'One fewer')}${b('plus', 1, 'One more')}</span></span>`;
+  const bar = uiToolsHtml({ tag: 'span', kind: 'over dense', cls: 'em-pm', html: b('dash', -1, 'One fewer') + b('plus', 1, 'One more') }), attrs = { contenteditable: 'false', 'data-n': n };
+  return bare ? `<span class="em-in em-ctr"${_uiAttrs(attrs)}>${_bpCells('', n, null)}${bar}</span>` : uiCtlHtml({ cls: 'sp-lv em-ctr', attrs, gems: _bpGems('', n, null), end: bar });
 }
 
 // What an editor's first mentions are drawn from when it is drawn on its own, not with its page.
@@ -24,7 +25,7 @@ function _emInner(val, rc) {
 }
 
 function emEdHtml(path, val, ph, rc) {
-  return `<span class="bp-t em-ed" contenteditable="plaintext-only" spellcheck="false" data-em data-p="${path}" data-ph="${_cbEsc(t(ph))}">${_emInner(String(val == null ? '' : val), rc)}</span>`;
+  return uiEditHtml({ long: true, cls: 'em-ed', ph: t(ph), html: _emInner(String(val == null ? '' : val), rc), attrs: { 'data-em': true, 'data-p': path } });
 }
 
 // An atom's stored form, or null for any other node.
@@ -169,6 +170,7 @@ function _emSlashQuery(el) {
 
 function emSlashClose() {
   if (!_emSlash) return;
+  uiTypeListShut(_emSlash.el);
   uiSurfaceClose(_emSlash.menu.el);
   _emSlash = null;
 }
@@ -188,9 +190,7 @@ function _emInput(el) { el.dispatchEvent(new Event('input', { bubbles: true }));
 // next is taken as that one (_emSpBefore), so the DM's habit of typing one never doubles it.
 let _emSp = null;
 function _emPut(s, html) {
-  const r = _emTake(s), tp = document.createElement('template');
-  tp.innerHTML = html;
-  const atom = tp.content.firstChild, next = r.endContainer.nodeType === 3 ? r.endContainer.nodeValue.slice(r.endOffset) : '';
+  const r = _emTake(s), atom = _uiNode(html), next = r.endContainer.nodeType === 3 ? r.endContainer.nodeValue.slice(r.endOffset) : '';
   let sp;
   if (/^[ \u00a0]/.test(next) && r.endContainer.nodeType === 3) {
     sp = r.endContainer.splitText(r.endOffset);
@@ -249,7 +249,7 @@ function _emSection(el, ed, b, text, from, to) {
 }
 
 function _emRows(s, b) {
-  const pf = gsOf(b) === GS_PF2, mi = h => `<span class="em-mi">${h}</span>`, gem = mi(`<span class="sp-pp"><i>${BP_GEM}</i></span>`);
+  const pf = gsOf(b) === GS_PF2, mi = h => `<span class="em-mi">${h}</span>`, gem = mi(uiGemsHtml({ n: 1 }));
   const glyph = k => mi(uiAction(k));
   const all = [{ head: 'Elements' },
     { label: t('Link'), key: '@', icon: mi(uiIcon('link', 16)), run: () => { _emTake(s).insertNode(document.createTextNode('@')); _emAfterAt(s); } },
@@ -258,11 +258,11 @@ function _emRows(s, b) {
     { head: 'Blocks' },
     ...[['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ['Section', 'head', 'heading']]
       .map(([label, kind, icon]) => ({ label: t(label), icon: mi(uiIcon(icon, 16)), run: () => _emBlock(s, kind) }))];
-  const q = s.q.toLowerCase(), out = [];
+  const has = uiFind(s.q), out = [];
   let head = null;
   for (const it of all) {
     if (it.head) { head = it; continue; }
-    if (q && !it.label.toLowerCase().includes(q)) continue;
+    if (!has(it.label)) continue;
     if (head) { out.push(head); head = null; }
     out.push(it);
   }
@@ -297,24 +297,26 @@ function _emSlashUpdate(el, ed) {
   if (_emSlash && _emSlash.el === el && motionOpen(_emSlash.menu.el)) {
     Object.assign(_emSlash, s, { rows, hot: 0 });
     _emSlash.menu.set(rows);
-  } else _emSlash = Object.assign(s, { rows, hot: 0, menu: uiMenuOpen(at, rows, { gap: 4, typing: true }) });
+  } else {
+    _emSlash = Object.assign(s, { rows, hot: 0, menu: uiMenuOpen(at, rows, { gap: 4, typing: true }) });
+    uiMenuPoint(_emSlash.menu.el, i => { if (_emSlash) { _emSlash.hot = i; _emPaintHot(); } });
+  }
   // Placed on the menu as drawn, and again as the list narrows, so it keeps to its side of the «/» and 8px inside the
   // window as every popup does. A menu stands there at once, so its growing in is cut short.
   motionSettle(_emSlash.menu.el);
   placeSurface(_emSlash.menu.el, at, { side: 'below', gap: 4 });
   _emPaintHot();
+  uiTypeListOpen(el, emSlashClose, _emSlashKey);
 }
 
 function _emSlashKey(e) {
-  if (!_emSlash || !motionOpen(_emSlash.menu.el)) return false;
+  if (!motionOpen(_emSlash.menu.el)) return false;
   const rows = _emSlash.rows.filter(it => !it.head), n = rows.length;
-  if (e.key === 'Escape') emSlashClose();
-  else if (e.key === 'ArrowDown') _emSlash.hot = (_emSlash.hot + 1) % n;
+  if (e.key === 'ArrowDown') _emSlash.hot = (_emSlash.hot + 1) % n;
   else if (e.key === 'ArrowUp') _emSlash.hot = (_emSlash.hot + n - 1) % n;
   else if (e.key === 'Enter' || e.key === 'Tab') { const it = rows[_emSlash.hot]; emSlashClose(); it.run(); }
   else return false;
   if (_emSlash) _emPaintHot();
-  e.preventDefault();
   return true;
 }
 
@@ -367,7 +369,7 @@ function emWire(el, ed) {
   el.addEventListener('keydown', e => {
     const f = e.target;
     if (!f.dataset || f.dataset.em === undefined || !ed.block()) return;
-    if (_emSlashKey(e) || neAtKey(f, e) || _emBlockKey(f, e, ed.block())) e.stopPropagation();
+    if (_emBlockKey(f, e, ed.block())) e.stopPropagation();
   });
   el.addEventListener('beforeinput', e => { if (e.target.dataset && e.target.dataset.em !== undefined && ed.block()) _emSpBefore(e); });
   el.addEventListener('focusout', e => {

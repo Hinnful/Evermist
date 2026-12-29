@@ -15,7 +15,9 @@ function worldMapEditInit() {
   _wm.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('mousemove', _wmMove);
   window.addEventListener('mouseup', _wmUp);
+  uiDragWire(() => worldMapOpen && !!_wmDrag && _wmDrag.moved, _wmDragCancel);
   document.addEventListener('keydown', worldMapKeys, true);
+  uiEscSteps(_wmEsc, { early: true, when: _wmHasKeys });
 
   const file = document.getElementById('wm-file-input');
   // The menus name where the maps go before they click this; a plain click adds into the picked group, or the picked map's.
@@ -77,8 +79,8 @@ const _wmMembers = name => allScenes.filter(s => sanitizeGroupName(s.group) === 
 
 function _wmDown(e) {
   e.stopPropagation();
-  if (_wmAnim || e.target.isContentEditable) return;
-  const base = { sx: e.clientX, sy: e.clientY, moved: false, shift: e.shiftKey };
+  if (_wmAnim || uiTyping(e.target)) return;
+  const base = { sx: e.clientX, sy: e.clientY, moved: false, shift: e.shiftKey, more: e.shiftKey || e.ctrlKey || e.metaKey };
   if (e.button === 1) {
     e.preventDefault();
     _wmDrag = { ...base, kind: 'pan', c0: { ..._wmCam } };
@@ -200,6 +202,24 @@ function _wmCommitLive() {
   for (const id of Object.keys(live)) worldSceneSet(id, { worldPos: { x: Math.round(live[id].x), y: Math.round(live[id].y) } });
 }
 
+// Esc in a drag: what it carried goes back where the press found it, with the step it opened.
+function _wmDragCancel() {
+  const d = _wmDrag;
+  _wmDrag = null;
+  _wm.classList.remove('moving', 'panning');
+  if (_wmDropEl) _wmDropEl.classList.remove('drop');
+  _wmDropEl = null;
+  _wmLive = {};
+  if (d.kind === 'pan') { Object.assign(_wmCam, { cx: d.c0.cx, cy: d.c0.cy }); _wmApplyCam(); return; }
+  if (d.kind === 'draw') { worldMapDrawCancel(); return; }
+  if (d.kind === 'marquee') { worldMapMarqueeEnd(); worldMapPickSet(d.base, d.base[d.base.length - 1] || null); return; }
+  if (d.kind === 'shapes') { _wmWithCamera(selectDragCancel); _wmSyncSelection(); return; }
+  if (d.kind === 'place') d.rec.vertices = d.v0;
+  if (d.kind === 'card') _wmEls.get('c' + d.id).classList.remove('dragging');
+  if (d.pushed) worldUndoDropLast();
+  worldMapRefresh();
+}
+
 // A gesture's undo step ends with the gesture.
 function _wmUp(e) {
   _wmUpNow(e);
@@ -234,7 +254,7 @@ function _wmUpNow(e) {
 }
 
 function _wmClick(d) {
-  if (d.kind === 'card' || d.kind === 'lm' || d.kind === 'pick') { if (d.shift) worldMapPickToggle(d.id); else worldMapSelect({ sceneId: d.id, place: '' }); }
+  if (d.kind === 'card' || d.kind === 'lm' || d.kind === 'pick') { if (d.more) worldMapPickToggle(d.id); else worldMapSelect({ sceneId: d.id, place: '' }); }
   else if (d.kind === 'place') worldMapSelect({ sceneId: null, place: d.name });
   else if (d.kind === 'road') worldMapSelect({ sceneId: null, place: '', road: d.uid });
   else if (d.kind === 'none') worldMapSelect({ sceneId: null, place: '' });
@@ -309,44 +329,31 @@ function _wmDbl(e) {
 }
 
 function _wmRenameStart(el, kind, key) {
-  if (_wmEdit) _wmRenameDone(true);
+  uiFieldSettle(_wm);
   if (el.classList.contains('wm-hl')) el = el.firstChild;   // a place's plate holds the name and its count: the name alone is edited
   const plate = el.closest('.wm-hl');
   if (plate) plate.classList.add('editing');
   _wmEdit = { el, kind, key, old: el.textContent };
   _wmEditing = el;
-  el.contentEditable = 'true';
-  el.focus();
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const sel = getSelection();
-  sel.removeAllRanges();
-  sel.addRange(range);
-  el.onblur = () => _wmRenameDone(true);
+  uiEditHere(el, el.textContent, _wmRenameDone);
 }
 
-function _wmRenameDone(commit) {
+function _wmRenameDone(text) {
   const ed = _wmEdit;
   if (!ed) return;
   _wmEdit = null;
   _wmEditing = null;
-  ed.el.onblur = null;
-  ed.el.contentEditable = 'false';
   const plate = ed.el.closest('.wm-hl');
   if (plate) plate.classList.remove('editing');
-  const text = ed.el.textContent;
   ed.el.textContent = ed.old;
-  if (commit && ed.kind === 'scene') renameScene(ed.key, text);
-  else if (commit && ed.kind === 'road') worldRoadRenameStep(ed.key, text);
-  else if (commit) {
+  // Emptied, a name keeps the old one.
+  if (!text.trim() || text === ed.old) { /* as it was */ }
+  else if (ed.kind === 'scene') renameScene(ed.key, text);
+  else if (ed.kind === 'road') worldRoadRenameStep(ed.key, text);
+  else {
     const next = sanitizeGroupName(text);
     if (next && next !== ed.old) renameGroupAsking(ed.old, next);
   }
   worldMapRefresh();
 }
 
-// Keys while a name is being edited: Enter keeps it, Escape puts the old one back.
-function worldMapEditKey(e) {
-  if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); _wmRenameDone(true); }
-  else if (e.code === 'Escape') { e.preventDefault(); _wmRenameDone(false); }
-}

@@ -8,6 +8,7 @@ const SP_PER_GROUP = 5;          // rows a group shows before "N more"
 const SP_RECENT = 6;             // recently opened things kept and shown
 const SP_NOTE = 4;               // the rank of a hit inside a note, below every kind of name hit
 
+const _SP_F = typeof uiFind === 'function' ? { uiFold, uiFind } : require('../ui/find.js');
 const _SP_KINDS = typeof NE_KINDS !== 'undefined' ? NE_KINDS : require('../notes/notesEntriesPlan.js').NE_KINDS;
 
 // The groups in the order a tie falls: maps first. A road sits with the groups; the campaign's own notes too.
@@ -19,22 +20,22 @@ const SP_GROUPS = [
 
 function spGroupOf(kind) { return kind === 'road' || kind === 'campaign' ? 'place' : kind; }
 
-// How well a name fits the query: 0 is the whole name, 1 its start, 2 the start of a word in it, 3 anywhere in it,
-// -1 not at all. `q` is already trimmed and lower-cased.
+// How well a name fits the query: 0 is the whole name, 1 its start, 2 the start of a word in it, 3 anywhere in it or
+// its words in another order, -1 not at all. `q` is already folded (uiFold).
 function wfRank(name, q) {
-  const n = String(name || '').toLowerCase();
-  if (!q || !n) return -1;
+  const n = _SP_F.uiFold(name);
+  if (!q || !_SP_F.uiFind(q)(name)) return -1;
   if (n === q) return 0;
   if (n.startsWith(q)) return 1;
-  const at = n.indexOf(q);
-  if (at < 0) return -1;
-  return /[\s\-_.,:;'’(]/.test(n[at - 1] || 'x') ? 2 : 3;
+  return /[\s\-_.,:;'’(]/.test(n[n.indexOf(q) - 1] || 'x') ? 2 : 3;
 }
 
-// Where the query sits in the name, for the bold run: { at, len } or null.
-function wfHit(name, q) {
-  const at = String(name || '').toLowerCase().indexOf(q);
-  return q && at >= 0 ? { at, len: q.length } : null;
+// Where the query sits in the name, for the bold: the whole of it, else each of its words, as [{ at, len }] left to
+// right. None in a name whose letters the fold moved.
+function wfHits(name, q) {
+  const n = _SP_F.uiFold(name);
+  if (!q || n.length !== name.length) return [];
+  return (n.includes(q) ? [q] : q.split(' ')).map(w => ({ at: n.indexOf(w), len: w.length })).filter(h => h.at >= 0).sort((a, b) => a.at - b.at);
 }
 
 // A note's words as a reader sees them: a mention is its shown name, never its stored markup.
@@ -42,20 +43,18 @@ function _spPlain(text) {
   return (typeof mpPlain === 'function' ? mpPlain : require('../notes/mentionPlan.js').mpPlain)(text);
 }
 
-function _spClean(query) { return String(query || '').trim().toLowerCase(); }
-
 // An entry's rank: its name's, else SP_NOTE when its note holds the query, else -1.
 function spRank(entry, q) {
   const r = wfRank(entry.name, q);
   if (r >= 0) return r;
-  return entry.text && _spPlain(String(entry.text)).toLowerCase().includes(q) ? SP_NOTE : -1;
+  return entry.text && _SP_F.uiFind(q)(_spPlain(String(entry.text))) ? SP_NOTE : -1;
 }
 
 // Groups ordered by their own strongest result (ties by SP_GROUPS), each ranked, a result once.
 // `open` is the set of group ids shown whole. Answers { groups: [{ id, label, total, more, rows }], total } where a
 // row is { entry, rank }, and `more` counts the rows left out.
 function spSearch(query, entries, open) {
-  const q = _spClean(query);
+  const q = _SP_F.uiFold(query);
   const out = { groups: [], total: 0 };
   if (!q) return out;
   const seen = new Set(), by = new Map();
@@ -86,8 +85,8 @@ function spSearch(query, entries, open) {
 // The words around a note's hit: { pre, hit, post }, starting on a whole word, with an ellipsis where the note goes on.
 // Newlines and runs of spaces count as one space. null when the note does not hold the query.
 function spSnippet(text, query) {
-  const q = _spClean(query), s = _spPlain(String(text || '')).replace(/\s+/g, ' ').trim();
-  const i = q ? s.toLowerCase().indexOf(q) : -1;
+  const s = _spPlain(String(text || '')).normalize('NFC').replace(/\s+/g, ' ').trim(), n = _SP_F.uiFold(s), whole = _SP_F.uiFold(query);
+  const q = n.includes(whole) ? whole : whole.split(' ').find(w => n.includes(w)), i = q ? n.indexOf(q) : -1;
   if (i < 0) return null;
   let a = Math.max(0, i - 24);
   if (a > 0) {
@@ -121,5 +120,5 @@ function spNoteRows(entries, sectionName) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { SP_PER_GROUP, SP_RECENT, SP_NOTE, SP_GROUPS, spGroupOf, wfRank, wfHit, spRank, spSearch, spSnippet, spRecentAdd, spRecentRows, spNoteRows };
+  module.exports = { SP_PER_GROUP, SP_RECENT, SP_NOTE, SP_GROUPS, spGroupOf, wfRank, wfHits, spRank, spSearch, spSnippet, spRecentAdd, spRecentRows, spNoteRows };
 }

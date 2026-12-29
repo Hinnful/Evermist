@@ -18,7 +18,6 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cs-t { font: var(--t-wtitle); }
 .pg-hd { display: flex; flex-direction: column; gap: 6px; }
 .k { color: var(--g-dim); font: var(--t-plain); }
-.cx-sp { flex: 1; }
 .cx-zero { color: var(--y-text); font: var(--t-plain); text-box: trim-both cap alphabetic; }
 
 /* A section: its tiles. */
@@ -167,18 +166,13 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-flex { display: flex; align-items: center; gap: 6px; }
 .cx-menu { min-width: 0; width: 140px; }
 .cx-m { width: 220px; }
-.cx-pad { padding: 4px; }
-.cx-t { color: var(--g-text); font: var(--t-control); text-box: trim-both cap alphabetic; }
 .cx-tab { border-collapse: collapse; background: var(--g-bg); }
 .cx-tab td, .cx-tab th { min-width: 60px; }
 .cx-w { width: 120px; }
 .cx-n { width: 72px; }
-.cx-r { text-align: right; }
 .cx-num { flex: none; width: 36px; }
 .cx-step { width: 130px; }
 .cx-say { color: var(--g-text); }
-.cx-n3 { color: var(--g-dim); font-weight: 500; }
-.cx-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--b-icon); }
 .cx-clip { display: block; width: 56px; }
 .cx-tile { width: 102px; height: 57px; }
 .cx-tl { position: absolute; left: 5px; top: 5px; }
@@ -186,8 +180,8 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-timer { width: 60%; }
 .cx-grid { width: 620px; background: var(--g-bg); --cb-init: 48px; --cb-name: 190px; --cb-hp: 70px; --cb-ac: 44px; }
 .cx-pf { width: 150px; }
-.cx-plate { font-size: 14px; --plate-k: 1; }
-.cx-slider { width: 120px; }
+.cx-slider { display: block; width: 120px; }
+.cx-picker { width: 228px; }
 .cx-scroll { width: 120px; height: 48px; overflow: auto; border-radius: 6px; background: var(--g-raised); }
 .cx-scroll > div { height: 160px; }
 
@@ -195,17 +189,17 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-exwin { flex: none; }
 .cx-exwin .ui-wbody { display: flex; flex-direction: column; gap: 12px; }
 #dock.cx-dock { position: relative; inset: auto; z-index: auto; zoom: 1; flex: none; width: 260px; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
-#dock.cx-dock .dk-pw { width: 100%; box-shadow: none; }
+#dock.cx-dock .ui-dock-pane { width: 100%; box-shadow: none; }
 .cx-fight { width: 640px; flex: none; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
 .cx-fight .cx-grid { width: 100%; }
 .cx-toasts { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 32px; }
-.cx-toolbar { display: flex; align-items: center; gap: 2px; padding: 6px; border-radius: 10px; background: var(--g-bg); box-shadow: var(--win-shadow), inset 0 0 0 1px var(--g-field); }
-.cx-toolbar > .ui-sep.v { margin: 0 4px; }
 .cx-rail-frame { border-radius: 10px; background: var(--g-bg); box-shadow: inset 0 0 0 1px var(--g-field); }
 .cx-gal { width: 360px; }
 .cx-gth { position: relative; background: #2b2e33; }
 .cx-read { width: 420px; padding: 16px; display: flex; flex-direction: column; gap: 8px; color: var(--g-text); font: var(--t-reading); }
-.cx-read b { color: var(--g-text); font: var(--t-reading-strong); }
+.cx-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cx-read p { margin: 0; }
+.cx-surf.cx-read > .ui-page { padding: 8px 24px 16px; }
 .cx-mini { width: 560px; height: 140px; align-items: flex-end; padding: 12px; }
 .cx-pair { display: flex; align-items: flex-start; gap: 8px; }
 .cx-pair > .ui-menu { margin-top: 128px; }
@@ -220,3 +214,40 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .rv-pair > span { text-box: trim-both cap alphabetic; }
 .rv-pair > .and { color: var(--g-dim); }
 .rv-pair > .why { margin-left: auto; color: var(--g-dim); }
+
+/* A long text and a value typed in place, on a page's own ground. */
+.cx-text { width: 220px; }
+.cx-edit { max-width: 240px; padding: var(--sp-s); }
+.cx-card-edit { --edit: var(--g-bg); }
+/* Windows and their parts, taken out of the screen's corners and laid on the page. */
+.cx-win > .ui-win { position: relative; }
+.cx-veil { position: relative; width: 144px; height: 80px; overflow: hidden; border-radius: 8px; background: var(--g-pick); }
+.cx-veil.wide { width: auto; height: auto; padding: 32px; }
+.cx-veil.wide > .ui-win { position: relative; }
+.cx-side { display: flex; height: 180px; }
+.cx-side > .ui-side { width: 220px; }
+.cx-side > .ui-side.whole { width: auto; }
+.cx-siderows { padding: 0 6px; }
+.cx-edge { position: relative; width: 120px; height: 56px; overflow: visible; }
+.cx-edge > .ui-edge.split { height: 100%; }
+/* A bar with an arrow under it keeps the arrow's room. */
+.cx-over { position: relative; width: max-content; padding-bottom: 8px; }
+.cx-over > .ui-tools { position: relative; }
+/* A plate, a print and a drag, on a ground like the map's. */
+.cx-onmap { --wz: 1; --plate-fs: 17px; padding: 16px; border-radius: 8px; background: #0e1012; align-items: flex-start; }
+.cx-prints + .cx-prints { margin-top: 20px; }
+.cx-prints { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.cx-print { position: relative; width: 96px; height: 66px; }
+.cx-fill { position: absolute; inset: 0; }
+.cx-name { position: absolute; left: 6px; top: 6px; --plate-fs: 11px; }
+.cx-far { position: relative; display: flex; align-items: center; gap: 10px; }
+.cx-box { position: relative; height: 60px; }
+.cx-half { background: #0e1012; }
+.cx-insert { position: relative; }
+.cx-ghost { position: static !important; width: 220px; }
+.cx-zone { display: flex; height: 90px; margin: 4px; }
+.cx-turns { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: #2c3a2e; }
+.cx-screen { position: relative; width: 200px; height: 112px; margin: 30px; }
+.cx-framed { position: relative; width: 320px; height: 110px; margin: 4px; }
+.cx-frame { position: absolute; z-index: 0; }
+.cx-wait { height: 100px; }

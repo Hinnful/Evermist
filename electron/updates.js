@@ -29,7 +29,7 @@ function initAutoUpdate() {
   if (!app.isPackaged) return;
   if (process.platform === 'darwin') { initMacUpdate(setUpdateStatus); return; }
   const { autoUpdater } = require('electron-updater');
-  // ⚠ NOTHING INSTALLS WITHOUT THE BUTTON, quitting included - see PRODUCT.md.
+  // ⚠ NOTHING INSTALLS WITHOUT THE BUTTON, quitting included: the DM decides when the app changes.
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = false;
   // ⚠ DOWNGRADES ALLOWED, and that IS the rollback: deleting a bad release makes the previous one

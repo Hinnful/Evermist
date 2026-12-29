@@ -1,8 +1,10 @@
 'use strict';
-// sceneDelete.js — the DM's delete and its undo toast; once the toast closes the map goes to sceneTrash.js.
+// sceneDelete.js — the DM's delete of a map and its undo toast; once the toast closes the map goes to sceneTrash.js. The one
+// "moved to Trash" with its Undo for every other kind, and the message when the disk refuses.
 
 let smPending = null;            // deferred delete: { items:[{id,index,meta}], ids:[…] }
 let smUndoTimer = null;
+const SM_UNDO_MS = 4200;
 let smToastUndo = null;          // the undo a toast not from a delete runs (Claude's changes, mcpHistory.js)
 let smTrashing = Promise.resolve();   // every committed delete still moving into the Trash
 
@@ -41,10 +43,19 @@ function deleteScenesWithUndo(ids) {
   if (panesActive) for (const id of idset) { const col = paneTvColumn(id); if (col) col.holdTvClear(); }
 
   smPending = { items, ids: items.map(x => x.id) };
-  showUndoToast(items.length === 1 ? t('"{name}" moved to Trash', { name: items[0].meta.name }) : t.plural(items.length, '{n} map moved to Trash', '{n} maps moved to Trash'));
+  showUndoToast(_trashedSay('map', items.map(x => x.meta.name)));
   clearTimeout(smUndoTimer);
-  smUndoTimer = setTimeout(commitPendingDelete, 4200);
+  smUndoTimer = setTimeout(commitPendingDelete, SM_UNDO_MS);
   sceneListChanged();
+  // Ctrl+Z's way back, on the Campaign and in the Notes tree: the toast's Undo while it stands, the Trash's Restore after.
+  const back = async () => {
+    if (smPending && smPending.ids.every(id => idset.has(id))) { undoDelete(); return; }
+    await commitPendingDelete();
+    for (const id of idset) await sceneTrash.restore(id).catch(err => uiTrashRefused([(items.find(x => x.id === id) || {}).meta.name], err, true));
+  };
+  back.used = () => [...idset].every(id => allScenes.some(s => s.id === id));
+  worldUndoMaps(back);
+  return back;
 }
 
 // `back` is the map to fall back to while it is still listed: the one a cancelled opening left.
@@ -109,18 +120,25 @@ function undoDelete() {
 // brings the same map back takes the restored record and its file with it.
 function commitPendingDelete() {
   if (!smPending) return smTrashing;
-  const ids = smPending.ids;
+  const { ids, items } = smPending;
   smPending = null;
   clearTimeout(smUndoTimer);
   hideUndoToast();
   // An end on a deleted scene opens only once the toast can no longer bring it back; Restore from the trash reattaches it.
   const roads = sceneTrash.roadsOf(ids);
   worldRoadsSceneGone(ids);
-  smTrashing = Promise.all([smTrashing, sceneTrash.put(ids, Date.now(), roads).catch(console.error)]);
+  smTrashing = Promise.all([smTrashing, sceneTrash.put(ids, Date.now(), roads).catch(err => _smKept(items, roads, err)).catch(console.error)]);
   for (const id of ids) {
     if (thumbURLs.has(id)) { URL.revokeObjectURL(thumbURLs.get(id)); thumbURLs.delete(id); }
   }
   return smTrashing;
+}
+
+// What the disk refused is still in the library: back on the list with its road ends.
+async function _smKept(items, roads, err) {
+  const held = new Set((await sceneStore.listScenes()).map(s => s.id)), kept = items.filter(x => held.has(x.id));
+  for (const { id, meta } of kept) sceneTrash.listAgain(id, meta, roads[id] || []);
+  if (kept.length) uiTrashRefused(kept.map(x => x.meta.name), err);
 }
 
 // The undo toast's two buttons, and the delete that is still pending when the window goes.
@@ -145,56 +163,52 @@ function showUndoToast(msg, onUndo, noTrash) {
   bar.style.animation = 'smUndoTimer 4s linear forwards';
 }
 
-// A music track, a sound or a picture just put in the Trash: the toast whose Undo brings it back, and
-// `onBack(name)` with the name it came back under. A map delete still pending is finalised first, so its Undo is not
-// replaced silently.
-// A picture or a built-in sound (`kind` 'picture' or 'builtin') comes back by its own restore.
-async function showTrackUndo(id, kind, label, onBack) { return showTracksUndo([{ id, kind, label, onBack }]); }
+// ─── Everything else moved to the Trash ───────────────────────────────────────
 
-// Several at once, `items` [{ id, kind, label, onBack }] of one library: one toast names how many, its Undo brings each back.
-async function showTracksUndo(items) {
-  const backs = [];
-  for (const { id, kind, onBack } of items) {
-    const whole = kind === 'picture' || kind === 'builtin';
-    const { hash } = whole ? {} : (await sceneTrash.trackHashes(kind)).find(x => x.id === id) || {};
-    const folder = kind === 'sounds' ? syncSounds : syncMusic;
-    const restore = () => (kind === 'picture' ? sceneTrash.restorePicture(id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(id) : sceneTrash.restoreTrack(id));
-    backs.push(async () => {
-      // With sync on the deletion is marked restored before the file returns (syncMusic.restoreHere).
-      const back = syncIndex.isOn() && !whole ? await folder.restoreHere(hash, restore) : await restore();
-      if (back && onBack) onBack(back);
-    });
-  }
+const _TRASHED = {
+  map: n => t.plural(n, '{n} map moved to Trash', '{n} maps moved to Trash'), music: n => t.plural(n, '{n} track moved to Trash', '{n} tracks moved to Trash'),
+  sound: n => t.plural(n, '{n} sound moved to Trash', '{n} sounds moved to Trash'), picture: n => t.plural(n, '{n} picture moved to Trash', '{n} pictures moved to Trash'),
+  fight: n => t.plural(n, '{n} fight moved to Trash', '{n} fights moved to Trash'), monster: n => t.plural(n, '{n} monster moved to Trash', '{n} monsters moved to Trash'),
+  spell: n => t.plural(n, '{n} spell moved to Trash', '{n} spells moved to Trash'),
+};
+const _trashedSay = (kind, names) => (names.length === 1 ? t('“{name}” moved to Trash', { name: names[0] }) : _TRASHED[kind](names.length));
+
+// Things of one `kind` just put in the Trash, by name: the one toast, whose Undo runs back(). Answers that Undo for
+// the screen's Ctrl+Z, undo.used() once it ran. A map delete still pending
+// is finalised first, so its Undo is not replaced silently.
+function uiTrashed(kind, names, back) {
   commitPendingDelete();
+  let used = false;
   const undo = async () => {
-    hideUndoToast();
-    for (const back of backs) await back();
+    if (used) return;
+    used = true;
+    if (smToastUndo === undo) hideUndoToast();
+    try { await back(); } catch (err) { uiTrashRefused(names, err, true); }
     if (syncIndex.isOn()) syncEngine.now().catch(() => {});
   };
-  const n = items.length, kind = items[0].kind;
-  showUndoToast(n === 1 ? t('"{name}" moved to Trash', { name: items[0].label })
-    : kind === 'music' ? t.plural(n, '{n} track moved to Trash', '{n} tracks moved to Trash')
-    : kind === 'picture' ? t.plural(n, '{n} picture moved to Trash', '{n} pictures moved to Trash')
-    : t.plural(n, '{n} sound moved to Trash', '{n} sounds moved to Trash'), undo);
+  showUndoToast(_trashedSay(kind, names), undo);
   clearTimeout(smUndoTimer);
-  smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, 4200);
+  smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, SM_UNDO_MS);
+  return Object.assign(undo, { used: () => used });
+}
+
+// The disk refused a move to the Trash, or `back` from it.
+function uiTrashRefused(names, err, back) {
+  uiFailed(names.length !== 1 ? (back ? 'What was deleted could not be restored' : 'What was picked could not be deleted')
+    : t(back ? '“{name}” could not be restored' : '“{name}” could not be deleted', { name: names[0] }), err,
+  back ? 'What could not be restored is still in the Trash.' : 'What could not be moved stays where it was. The disk may be full.');
+}
+
+// `items` (sceneTrash.putItems) into the Trash before they go: answers what brings them back, or null once the DM was told
+// the disk refused, and then nothing is deleted.
+async function trashItems(items) {
+  try {
+    const ids = await sceneTrash.putItems(items, Date.now());
+    return () => sceneTrash.restoreItems(ids);
+  } catch (err) { uiTrashRefused(items.map(x => x.name), err); return null; }
 }
 
 function hideUndoToast() {
   smToastUndo = null;
   hideToast(document.getElementById('scene-undo-toast'));
-}
-
-// A fight or monsters just put in the Trash (`ids`, sceneTrash.putItems): the toast `msg` whose Undo brings each back.
-// Spells come back by a `restore` of their own store.
-function showItemsUndo(ids, msg, restore = () => sceneTrash.restoreItems(ids)) {
-  commitPendingDelete();
-  const undo = async () => {
-    hideUndoToast();
-    await restore();
-    if (syncIndex.isOn()) syncEngine.now().catch(() => {});
-  };
-  showUndoToast(msg, undo);
-  clearTimeout(smUndoTimer);
-  smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, 4200);
 }

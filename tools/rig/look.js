@@ -5,9 +5,9 @@
 // - text cut: vertically, or sideways with no ellipsis, by a box that hides what overflows (a field by its value);
 // - a floating surface within 8px of the window's edge or past it (a square edge flush with the window is docked);
 // - a visible control that something else covers at its middle (a veil over the whole window is a dialog's);
-// - a <button> or <input> with no component class (design-system.md, "Atoms"; the Outside conventions pass);
+// - a <button> or <input> with no component class (design-system.md, "Atoms");
 // - a sub-header outside the Labelled molecule, or not 6 (at its zoom) from the thing under it (design-system.md,
-//   "Molecules"); a sub-header with its value on the right (.dk-subrow) is measured by that row;
+//   "Molecules"); a sub-header with its value on the right is measured whole;
 // - text whose size and weight match no row of the Style table (design-system.md, "Scales"), once per kind of element;
 // - an icon outside the set (an svg not from icons.js) or off its size (no row of the Icon size table), Icon exempt aside;
 // - text on its ground under the Contrast minimums (design-system.md): the colour read against what is painted under its
@@ -18,58 +18,32 @@
 //   or its main one not last (design-system.md, "Molecules").
 // run.js prints the lines as `LOOK:` in the run's report. It never fails a scenario and never touches the page.
 
-const fs = require('fs');
-const path = require('path');
+const { rulesText, table, ticks } = require('../coverage/registry');
 
 const MARGIN = 8;
 const SUB_GAP = 6;
 
-// The conventions the system leaves alone, read from design-system.md's Outside table so the list lives there once.
-function outsideClasses() {
-  const md = fs.readFileSync(path.join(__dirname, '..', '..', '.claude', 'rules', 'design-system.md'), 'utf8');
-  const rows = md.split('\n').filter((l) => /^\| (Switch|Checkbox|Colour swatch|Slider|Scrollbar) \|/.test(l));
-  return [...new Set(rows.flatMap((l) => [...l.matchAll(/`\.([\w-]+)`/g)].map((m) => m[1])))];
-}
-
 // The Style table's rows as [size from, size to, weight from, weight to].
 function styleRoles() {
-  const md = fs.readFileSync(path.join(__dirname, '..', '..', '.claude', 'rules', 'design-system.md'), 'utf8').replace(/\r\n/g, '\n');
-  const lines = md.split('\n');
-  const at = lines.findIndex((l) => l.startsWith('| Style |'));
-  const roles = [];
-  for (let i = at + 2; at >= 0 && lines[i] && lines[i].startsWith('|'); i++) {
-    const [, size, weight] = lines[i].split('|').slice(1, -1).map((c) => c.trim());
-    const s = /`([\d.]+)(?:-([\d.]+))?`/.exec(size), w = /^(\d{3})(?:-(\d{3}))?/.exec(weight);
-    if (s && w) roles.push([+s[1], +(s[2] || s[1]), +w[1], +(w[2] || w[1])]);
-  }
-  return roles;
+  return table(rulesText(), 'Style').map(([, size, weight]) => [/`([\d.]+)(?:-([\d.]+))?`/.exec(size), /^(\d{3})(?:-(\d{3}))?/.exec(weight)])
+    .filter(([s, w]) => s && w).map(([s, w]) => [+s[1], +(s[2] || s[1]), +w[1], +(w[2] || w[1])]);
 }
 
 // The Icon size table's sizes and the Icon exempt table's marks that are selectors.
 function iconRules() {
-  const md = fs.readFileSync(path.join(__dirname, '..', '..', '.claude', 'rules', 'design-system.md'), 'utf8').replace(/\r\n/g, '\n');
-  const rows = (first) => { const l = md.split('\n'), at = l.findIndex((x) => x.startsWith('| ' + first + ' |')), out = [];
-    for (let i = at + 2; at >= 0 && l[i] && l[i].startsWith('|'); i++) out.push(l[i].split('|').slice(1, -1).map((c) => c.trim()));
-    return out; };
-  const ticks = (c) => [...c.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-  return { sizes: rows('Icon size').map((r) => +ticks(r[0])[0]), exempt: rows('Icon exempt').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
+  const md = rulesText();
+  return { sizes: table(md, 'Icon size').map((r) => +ticks(r[0])[0]), exempt: table(md, 'Icon exempt').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
 }
 
 // The Contrast section: its table's pairs as [text token, ground token, minimum], and the marks it keeps dim on purpose.
 function contrastRules() {
-  const md = fs.readFileSync(path.join(__dirname, '..', '..', '.claude', 'rules', 'design-system.md'), 'utf8').replace(/\r\n/g, '\n');
-  const l = md.split('\n'), at = l.findIndex((x) => x.startsWith('| Text | On |')), pairs = [];
-  for (let i = at + 2; at >= 0 && l[i] && l[i].startsWith('|'); i++) {
-    const [t, on, min] = l[i].split('|').slice(1, -1).map((c) => c.trim().replace(/`/g, ''));
-    pairs.push([t, on, +min]);
-  }
+  const md = rulesText(), pairs = table(md, 'Text').map(([t, on, min]) => [t.replace(/`/g, ''), on.replace(/`/g, ''), +min]);
   const para = ((md.split('\n\n').find((p) => p.includes('Exempt and kept dim on purpose')) || '').split('Exempt and kept dim on purpose')[1] || '').split('. ')[0];
-  return { pairs, dim: [...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((t) => /^[.#]/.test(t)) };
+  return { pairs, dim: ticks(para).filter((t) => /^[.#]/.test(t)) };
 }
 
-const OBSERVER = (outside, roles, icons, contrast) => `(() => {
+const OBSERVER = (roles, icons, contrast) => `(() => {
   if (window.__rigLook) return 0;
-  const OUTSIDE = new Set(${JSON.stringify(outside)});
   const ROLES = ${JSON.stringify(roles)};
   const ICON_SIZES = ${JSON.stringify(icons.sizes)}, ICON_EXEMPT = ${JSON.stringify(icons.exempt.join(', '))};
   const MARGIN = ${MARGIN}, SUB_GAP = ${SUB_GAP};
@@ -166,15 +140,15 @@ const OBSERVER = (outside, roles, icons, contrast) => `(() => {
   };
   const bare = (e) => {
     if (!shown(e)) return;
-    const own = (n) => [...n.classList].some((c) => c.startsWith('ui-') || OUTSIDE.has(c));
+    const own = (n) => [...n.classList].some((c) => c.startsWith('ui-'));
     if (e.tagName === 'BUTTON') { if (!own(e)) say('button with no component: ' + where(e) + words(e)); return; }
-    if (/^(range|checkbox|radio|color|file|hidden)$/.test(e.type)) return;
+    if (/^(color|file|hidden)$/.test(e.type)) return;
     for (let n = e, i = 0; n && i < 4; n = n.parentElement, i++) if (own(n)) return;
     say('input with no component: ' + where(e));
   };
   const labelled = (e) => {
     if (!shown(e)) return;
-    const unit = e.parentElement && e.parentElement.matches('.dk-subrow') ? e.parentElement : e;
+    const unit = e;
     const field = unit.parentElement;
     if (!field || !field.matches('.ui-labelled')) { say('sub-header outside a Labelled: ' + where(e) + words(e)); return; }
     // The thing under it may lie past the window or a scrolling box's edge; laid out is enough.
@@ -356,7 +330,7 @@ const OBSERVER = (outside, roles, icons, contrast) => `(() => {
 
 // On a DM window's page now, and on every page it loads after (a reload starts a fresh document).
 async function install(session) {
-  const js = OBSERVER(outsideClasses(), styleRoles(), iconRules(), contrastRules());
+  const js = OBSERVER(styleRoles(), iconRules(), contrastRules());
   try {
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: js });
     await session.evaluate(js);

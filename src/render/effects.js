@@ -10,7 +10,7 @@
 // What crosses to the Player is that record, never pixels — the Player paints the same fire from
 // the same material name.
 //
-// THE LOOK IS A FLAMING FRAME (docs/DECISIONS.md, docs/PRODUCT.md). The outline burns with tongues
+// THE LOOK IS A FLAMING FRAME. The outline burns with tongues
 // that lick INWARD and dissolve, so the zone reads as holding the hazard rather than spilling it.
 // PROCEDURAL, with no image assets: readymade fire clips smear when stretched to a room.
 //

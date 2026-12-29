@@ -193,6 +193,17 @@ describe('house rules: docs and maps', () => {
     assert.deepEqual(faults, [], 'write axiom:evermist/<topic> instead');
   });
 
+  it('points no code comment at a document that is gone: the reason stands in the comment', () => {
+    const code = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? code(dir + '/' + e.name) : /\.(?:js|css|html)$/.test(e.name) ? [dir + '/' + e.name] : []));
+    // Release notes of old versions quote what they said then.
+    const quoted = ['src/ui/changelogData.js', 'tools/build-changelog.js'], faults = [];
+    for (const rel of ['main.js', 'preload.js', 'index.html', 'stage.html', 'splash.html', ...code('src'), ...code('electron'), ...code('tools')]) {
+      if (quoted.includes(rel)) continue;
+      read(rel).split('\n').forEach((l, i) => { if (/\bdocs\/(?:decisions|DECISIONS|PRODUCT)\b|\b(?:PRODUCT|BACKLOG)\.md\b|\bDECISIONS\b/.test(l)) faults.push(rel + ':' + (i + 1)); });
+    }
+    assert.deepEqual(faults, [], 'write the reason itself; no address of a decision goes into code');
+  });
+
   it('keeps the load order in modules.md the same as index.html', () => {
     const block = read('.claude/rules/modules.md').split('## Load order')[1].split('```')[1];
     const doc = block.split(/→|\n/).map((s) => s.trim()).filter((s) => s.endsWith('.js'));
@@ -227,36 +238,31 @@ describe('house rules: docs and maps', () => {
     assert.deepEqual(faults, []);
   });
 
-  it('reports a failed save of campaign data, in every writer', () => {
-    const writers = {
-      'src/notes/notesPanel.js': ['NOTES_CAMPAIGN_KEY', 'NOTES_PLACES_KEY', 'NOTES_ROADS_KEY'],
-      'src/notes/notesEntries.js': ['NOTES_ENTRIES_KEY'],
-      'src/world/worldPlaces.js': ['WM_SHAPES_KEY'],
-      'src/world/worldRoads.js': ['WR_KEY'],
-      'src/world/worldParty.js': ['WPT_KEY'],
-      'src/scenes/sceneGroups.js': ['SM_GROUPS_KEY'],
-    };
+  // What a screen looks like or is set to on this computer: losing one loses none of the DM's work.
+  const VIEW_KEYS = ['SEAT_TURN_KEY', 'NW_KEY', 'MU_VOL_KEY', 'SB_VOL_KEY', 'HC_OPENS_KEY', 'DOCK_PANE_KEY', 'DOCK_WIDTH_KEY', 'this.o.key', 'c.shutKey',
+    'GALLERY_MIGRATED_KEY', 'UP_MOVE_KEY', 'UP_SEEN_KEY', "'evermist-current-scene-id'", 'DOOR_SIZE_KEY', 'SR_RECENT_KEY', 'LAST_RUN_KEY', "'evermist.straightWalls'",
+    "'evermist-auto-sync'", 'FX_ARMS_KEY', 'SLK_ASIDE_KEY', 'CB_COLS_KEY', 'CB_POS_KEY', 'MAP_COMPRESS_KEY', 'I18N_KEY', 'TOLD_KEY', 'TV_SCREEN_KEY', 'TV_SIZES_KEY',
+    'COMPANION_OFF_KEY', 'HINTS_SEEN_KEY', 'HINTS_OFF_KEY',
+    'NOTES_CAMPAIGN_AT_KEY',   // the time beside a text already saved
+    'MT_KEY'];                 // module text: mtStore answers the failure, and the import panel shows it
+  // The first `catch` after each write, whole.
+  function savesUnreported(rel, text) {
     const faults = [];
-    for (const [rel, keys] of Object.entries(writers)) {
-      const text = read(rel);
-      for (const key of keys) {
-        const at = [];
-        for (let i = text.indexOf('localStorage.setItem(' + key); i >= 0; i = text.indexOf('localStorage.setItem(' + key, i + 1)) at.push({ index: i });
-        if (!at.length) faults.push(rel + ' no longer writes ' + key + ' - update this list');
-        for (const m of at) {
-          const c = text.indexOf('catch', m.index);
-          const open = c < 0 ? -1 : text.indexOf('{', c);
-          let depth = 0, end = open;
-          for (; end >= 0 && end < text.length; end++) {
-            if (text[end] === '{') depth++;
-            else if (text[end] === '}' && --depth === 0) break;
-          }
-          const body = open < 0 ? '' : text.slice(open, end);
-          if (!body.includes('notesSaveFailed(')) faults.push(rel + ': the save of ' + key + ' is not followed by a catch that calls notesSaveFailed');
-        }
-      }
+    for (const m of text.matchAll(/localStorage\.setItem\(([^,]+),/g)) {
+      if (VIEW_KEYS.includes(m[1])) continue;
+      const at = text.indexOf('catch', m.index), open = text.indexOf('{', at);
+      let depth = 0, end = open;
+      for (; at >= 0 && end < text.length; end++) if (text[end] === '{') depth++; else if (text[end] === '}' && --depth === 0) break;
+      if (at < 0 || !text.slice(open, end).includes('uiSaveFailed(')) faults.push(rel + ': the save of ' + m[1]);
     }
-    assert.deepEqual(faults, [], 'a failed save of campaign data must reach the DM: call notesSaveFailed(kind, err)');
+    return faults;
+  }
+  it('reports a failed save of the DM\'s data, in every writer', () => {
+    assert.equal(savesUnreported('x.js', 'try { localStorage.setItem(NEW_KEY, v); } catch (_) {}').length, 1);
+    const faults = shipped.filter((rel) => /^src\/(?!mcp|dev)/.test(rel)).flatMap((rel) => savesUnreported(rel, read(rel)));
+    assert.deepEqual(faults, [], 'a failed save must reach the DM: call uiSaveFailed(kind, err) in its catch, or name the key in VIEW_KEYS');
+    const stores = [['src/spells/spellStore.js', 'spells'], ['src/scenes/sceneStore.js', 'maps']];
+    assert.deepEqual(stores.filter(([rel, kind]) => !read(rel).includes("uiSaveFailed('" + kind + "'")), [], 'the maps and the spells report theirs from the store');
   });
 
   // Both load into every session and every agent; past 200 lines a memory file is followed less reliably.

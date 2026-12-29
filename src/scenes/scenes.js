@@ -72,11 +72,7 @@ function revealPlayer() {
 // stranded on a broken scene.
 function onSwitchSceneError(prevId, isRecovery, err) {
   const willRecover = prevId && !isRecovery;
-  messageDialog({
-    title: 'Map would not load',
-    message: (err && err.message ? err.message : t('The map file is missing or damaged.'))
-           + (willRecover ? '\n\n' + t('Evermist is going back to the last map that worked.') : ''),
-  });
+  uiFailed('The map could not be opened', (err && err.message) || t('The map file is missing or damaged.'), willRecover && 'Evermist is going back to the last map that worked.');
   if (willRecover) {
     setTimeout(() => switchScene(prevId, true).catch(err2 => {
       console.error('Scene recovery also failed:', err2);
@@ -178,7 +174,7 @@ function doAutoSave() {
 
 // What beforeunload only starts, awaited: main.js holds the DM window's close until this answers or its cap runs out.
 async function flushBeforeClose() {
-  notesPanelFlush();   // first, so the open note is in the snapshot
+  uiFieldSettle();   // first, so what is being typed is in the snapshot
   doAutoSave();
   await Promise.all([autoSavesSettled(), commitPendingDelete(), notesPanelWritesSettled(), ...livePanes().map(flushPaneScene)]);
 }

@@ -83,9 +83,8 @@ function renameGroupAsking(from, next) {
 async function deleteGroup(sec) {
   notesPanelSettle();   // as renameGroup: or the Notes field writes the deleted group's notes back
   const item = worldGroupTrashItem(sec.name, sec.scenes);
-  let ids;
-  try { ids = await sceneTrash.putItems([item], Date.now()); } catch (err) { console.error('[trash]', err); return; }
-  if (!worldPlaceByName(sec.name) && !knownGroupNames().includes(sec.name)) return;
+  const back = await trashItems([item]);
+  if (!back || (!worldPlaceByName(sec.name) && !knownGroupNames().includes(sec.name))) return;
   worldUndoPush();
   forgetGroup(sec.name);
   worldShapeDelete(sec.name);
@@ -95,5 +94,5 @@ async function deleteGroup(sec) {
   worldUndoSeal();
   sceneListChanged();
   if (worldMapOpen) worldMapRefresh();
-  showItemsUndo(ids, t('"{name}" moved to Trash', { name: sec.name }));
+  uiTrashed('group', [sec.name], back);
 }

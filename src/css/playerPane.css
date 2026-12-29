@@ -1,14 +1,6 @@
 /* playerPane.css — what sits in the minimap: the picture's clip, Show on TV and its states,
    the screen question, the help box and TV setup (tvControl.js builds them); then the stepper and the go-live button
    other panes reuse. The minimap's place, size and glow are dock.css's. */
-  #tv-clip {
-    position: absolute; inset: 0; border-radius: var(--rad-frame); overflow: hidden;
-    background-color: #131417;
-    background-image:
-      linear-gradient(var(--g-bg) 1px, transparent 1px),
-      linear-gradient(90deg, var(--g-bg) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
   /* minimap.js sizes the canvas and turns it with My seat; the buttons over it never turn. */
   #minimap-canvas { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: block; background: transparent; cursor: var(--cur-grab); transition: filter .25s; }
   #minimap-panel.minimap-no-map #minimap-canvas { cursor: var(--cur-arrow); }
@@ -40,65 +32,36 @@
   @keyframes tvPulse { 50% { opacity: 0.3; } }
 
   .tv-wait {
-    pointer-events: auto; position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: var(--sp-m); background: rgba(14, 14, 18, 0.72); color: var(--g-text); font: var(--t-control);
+    pointer-events: auto; position: absolute; inset: 0; z-index: 6;
   }
-  .tv-note { pointer-events: auto; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; padding: var(--sp-m) var(--sp-m); border-radius: var(--rad-control);
-             background: var(--g-bg); color: var(--g-text); font: var(--t-plain); }
+  .tv-note { pointer-events: auto; position: absolute; z-index: 6; left: 8px; right: 8px; bottom: 8px; }
   .tv-btn { pointer-events: auto; }
 
-  /* The screen question and the help box open above the picture, in Scene control's type. */
-  #tv-pop {
-    position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: 236px; overflow: hidden;
-    background: var(--g-bg); border: 1px solid var(--g-field); border-radius: var(--rad-frame);
-    box-shadow: var(--pop-shadow); color: var(--g-text);
-  }
-  #tv-pop[hidden] { display: none; }
-  #tv-pop.help { width: 290px; }
-  .tv-menu { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); }
-  .tv-menu .tv-rows { display: flex; flex-direction: column; gap: var(--sp-xs); }
+  /* The screen question and the help box, a popover over the picture. */
+  #tv-pop { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; }
+  .tv-rows { display: flex; flex-direction: column; gap: var(--sp-xs); }
   .tv-row2 { min-width: 0; }
-  /* The title 8 over its text, the buttons and the link 12 under it. */
-  .tv-help { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-l); padding: var(--sp-l); font: var(--t-plain); color: var(--g-text); }
-  .tv-help .tv-hd { display: flex; flex-direction: column; gap: var(--sp-m); }
-  .tv-help .t { font: var(--t-section); }
-  .tv-help .b { font: var(--t-strong); }
-  .tv-help .act { display: flex; gap: var(--sp-m); }
+  .tv-hd { display: flex; flex-direction: column; gap: var(--sp-m); }
+  .tv-act { display: flex; gap: var(--sp-m); }
 
-  /* ===== TV SETUP (tvControl.js): an .sm-win at the question width, centred over the map ===== */
-  .tvs { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; }
-  .tvs-shade { position: absolute; inset: 0; background: var(--veil); }
-  .tvs .sm-wbody { overflow-y: auto; }
+  /* ===== TV SETUP (tvControl.js) ===== */
+  .tvs { z-index: 200; }
   .tvs .tv-ic { display: inline-flex; flex: none; }
   .tvs .ui-btn.dd { width: 100%; }
-  .tvs .ui-btn.dd .sm-dim { font: var(--t-plain); }
+  .tvs .ui-btn.dd > .ui-chev { margin-left: auto; }
   /* Turn: the TV three ways, as the seat sees it, each a picture tile (.ui-tile, components.css). */
   .tv-turn { display: flex; justify-content: center; gap: var(--sp-m); }
-  .tv-turn > .ui-tile { flex: none; width: 102px; aspect-ratio: 102 / 57; }
+  .tv-turn > .ui-tile { min-width: 0; width: 102px; aspect-ratio: 102 / 57; }
   .tv-turn.side > .ui-tile { width: 60px; aspect-ratio: 60 / 107; }
-  .tv-turn .tvp { position: absolute; left: 50%; top: 50%; width: 102px; height: 57px; translate: -50% -50%; background: var(--fog-base); }
+  .tv-turn .tvp { position: absolute; left: 50%; top: 50%; width: 102px; height: 57px; translate: -50% -50%; }
   .tv-turn.side .tvp { width: 107px; height: 60px; }
   /* TV size (tvOneInch.js): the picker, Other's field under it on the right, the line saying where the size came from.
      With no size and 1 inch pressed, the label is blue and the picker wears the need ring (.ui-well.need). */
   .tvs-size .cp-segtab { flex: 1 0 auto; }
   .tvs-other { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-m); }
   .tvs-field { width: 64px; text-align: right; }
-  .tvs-note { color: var(--g-dim); font: var(--t-plain); }
-  .tvs-note .kmore { display: inline-grid; place-items: center; width: 18px; height: 16px; border-radius: var(--rad-small);
-                     background: var(--g-field); color: var(--g-text); vertical-align: -3px; }
-  .tvs-note .kmore svg { --ic: var(--icon-12); }
-
-  /* Row of controls: a flexible group on the left, independent buttons trailing it.
-     Buttons are centred against a taller toggle pill rather than stretched. */
-  .cp-row .cp-tabs { flex: 1; min-width: 0; }
-
   /* − / value / + stepper (the calibration count). A field: it holds a value, it isn't a pick-one well. */
   .cp-stepper { flex: 1; min-width: 0; }
   .ui-stepper > .ui-btn { flex: none; }
 
-
-  .cp-hint {
-    font: var(--t-plain); font-variant-numeric: tabular-nums;
-    color: var(--g-dim);
-  }
 

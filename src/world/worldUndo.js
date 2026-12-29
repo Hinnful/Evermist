@@ -38,12 +38,11 @@ function worldUndoPush() {
 }
 
 // The newest step taken back unused. One that closed the step before it opens that one again, so the two are one
-// step. `redo`, when given, is the redo history as it stood before the dropped step's push emptied it.
-function worldUndoDropLast(redo) {
+// step.
+function worldUndoDropLast() {
   const gone = _wuUndo.pop(), top = _wuUndo[_wuUndo.length - 1];
   if (gone && top && top.sealedBy === gone) { top.open = true; delete top.a; delete top.b; }
   if (top) delete top.sealedBy;
-  if (redo) _wuRedo = redo;
 }
 
 // A delete's Trash entries (sceneTrash.putItems' list) on `step`, else the newest: taking the step back drops their
@@ -56,10 +55,9 @@ function worldUndoTrash(items, step) {
 function _wuTrashRows(step, back) {
   if (!step.trash) return;
   (back ? sceneTrash.dropItems(step.trash.map(x => x.kind + ':' + x.key)) : sceneTrash.putItems(step.trash, Date.now()))
-    .catch(err => console.error('[trash]', err));
+    .catch(err => uiSaveFailed('trash', err));
 }
 
-function worldRedoTake() { return _wuRedo.slice(); }
 function worldUndoClear() { _wuUndo = []; _wuRedo = []; }
 
 // One side of a step written over the Campaign. A place that goes leaves its notes on the other side.
@@ -74,10 +72,12 @@ function _wuApply(step, toA) {
 
 function worldUndoStep(from, to, toA) {
   worldUndoSeal();
-  while (from.length && wuIsEmpty(from[from.length - 1].a)) from.pop();
+  const spent = s => (s.maps ? s.maps.used() : wuIsEmpty(s.a));
+  while (from.length && spent(from[from.length - 1])) from.pop();
   if (!from.length) return;
   notesPanelSettle();   // as deleteGroup: or the Notes field writes a group the step takes away back
   const step = from.pop();
+  if (step.maps) { step.maps(); return; }   // it comes back with its notes and rooms, and Delete takes it again
   _wuApply(step, toA);
   _wuTrashRows(step, toA);
   to.push(step);
@@ -89,6 +89,28 @@ function worldUndoStep(from, to, toA) {
 
 function worldUndo() { worldUndoStep(_wuUndo, _wuRedo, true); }
 function worldRedo() { worldUndoStep(_wuRedo, _wuUndo, false); }
+
+// The gesture's own step taken back as if it was never made (undoDropStep).
+function worldUndoCancel() {
+  worldUndoSeal();
+  const step = _wuUndo.pop();
+  if (step) _wuApply(step, true);
+}
+
+// Maps moved to the Trash are a step too: `undo` brings them back, undo.used() says they are back already.
+function worldUndoMaps(undo) {
+  worldUndoSeal();
+  _wuUndo.push({ maps: undo, a: wuEmpty(), b: wuEmpty(), open: false });
+  _wuTrim();
+  _wuRedo = [];
+}
+
+// The newest step as a way back for the Notes tree, which deleted a group or a road.
+function worldUndoTop() {
+  worldUndoSeal();
+  const step = _wuUndo[_wuUndo.length - 1];
+  return Object.assign(() => { worldStepRevert(step); if (worldMapOpen) worldMapRefresh(); }, { used: () => !_wuUndo.includes(step) });
+}
 
 // ─── Claude's steps ──────────────────────────────────────────────────────────
 // A change of Claude's goes on the DM's Ctrl+Z as one step, as undoOutsideChange does for a map (undo.js).

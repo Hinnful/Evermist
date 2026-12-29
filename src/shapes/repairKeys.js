@@ -75,7 +75,7 @@ function drawRepairTag(screenX, screenY) {
   const key = heldRepair || (activePolygon && activePolygon.cut) ? '' : '  ·  ' + t(REPAIR_KEYS[op]);
   const c = cursorCtx;
   c.save();
-  c.font = '600 12px system-ui, -apple-system, sans-serif';
+  c.font = _rpLabelFont(12);
   const txt = t(REPAIR_NAMES[op]) + key, w = c.measureText(txt).width + 16;
   const x = screenX + 16, y = screenY + 14;
   c.fillStyle = 'rgba(30,30,34,0.95)';

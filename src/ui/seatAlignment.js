@@ -17,9 +17,8 @@ function refreshSeatAlignment() {
 function initSeatAlignment() {
   const host = document.getElementById('cp-sec-seat-align');
   if (!host) return;
-  host.innerHTML = '<span class="ui-sub dk-sub"></span>' + uiWellHtml(SEAT_PICKS.map(p => ({ cls: 'cp-iconbtn', title: t(p.title),
-    icon: p.icon, attrs: { 'data-seat': p.turn } })), { cls: 'cp-iconrow cp-seg', attrs: { id: 'cp-seat-row' } });
-  host.firstChild.textContent = t('Your seat at the TV');
+  host.innerHTML = uiSubHtml({ label: t('Your seat at the TV'), cls: 'dk-sub' }) + uiWellHtml(SEAT_PICKS.map(p => ({ cls: 'cp-iconbtn', title: t(p.title),
+    icon: p.icon, attrs: { 'data-seat': p.turn } })), { cls: 'cp-seg', attrs: { id: 'cp-seat-row' } });
   host.querySelectorAll('[data-seat]').forEach(b => b.addEventListener('click', () => setSeatTurn(+b.dataset.seat)));
   refreshSeatAlignment();
 }

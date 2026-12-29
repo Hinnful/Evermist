@@ -507,10 +507,7 @@ function cleanupVideo() {
 function loadVideoFromFile(file, onVideoLoaded, onFail) {
   const bail = reason => {
     if (onFail) onFail(reason);
-    else messageDialog({
-      title: 'Animated map would not play',
-      message: 'Evermist could not read this video. WebM and MP4 are the safe choices.',
-    });
+    else uiFailed('The map could not be opened', null, 'Evermist could not read this video. WebM and MP4 are the safe choices.');
   };
   if (!file) { bail(t('is not a file Evermist can read.')); return; }
   cleanupVideo();

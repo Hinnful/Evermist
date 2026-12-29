@@ -25,7 +25,7 @@ function _wptLoad() {
 function _wptSave() {
   try {
     if (_wpt) localStorage.setItem(WPT_KEY, JSON.stringify(_wpt)); else localStorage.removeItem(WPT_KEY);
-  } catch (err) { notesSaveFailed('party', err); }
+  } catch (err) { uiSaveFailed('party', err); }
   syncNoteLocal(WPT_KEY);
 }
 
@@ -74,6 +74,7 @@ function worldPartyDraw() {
     _wptEl.innerHTML = '<div class="wp-fix"><div class="wp-shadow"></div><div class="wp-body">' + WPT_STAR + '</div></div>';
     _wptHost.appendChild(_wptEl);
   }
+  _wptEl.classList.toggle('sel', !!worldMapSel.party);
   if (!_wptDrag || !_wptDrag.moved) _wptPlaceEl(p);
 }
 
@@ -106,7 +107,7 @@ function worldPartyPlace(where) {
 }
 
 // The Marker tool, Road's twin: armed, the next click on the map puts the marker there (on a map's card, on that map)
-// and the bar goes back to Select. Esc and any other tool put it down (worldMapToolKey, setShape).
+// and the bar goes back to Select. Esc and any other tool put it down (_wmEsc, setShape).
 function worldMapMarkerToolToggle() {
   const was = _wmTool === 'marker';
   setShape('select');
@@ -128,6 +129,7 @@ function worldPartyRemove() {
   worldUndoPush();
   _wpt = null;
   _wptSave();
+  if (worldMapSel.party) worldMapSelect({ sceneId: null, place: '' });
   worldPartyDraw();
 }
 
@@ -181,7 +183,7 @@ function _wptMove(e) {
 function _wptUp() {
   const d = _wptDrag;
   if (!d) return;
-  if (!d.moved) { _wptDrag = null; return; }
+  if (!d.moved) { _wptDrag = null; worldMapSelect({ sceneId: null, place: '', party: true }); return; }
   const id = d.over;
   _wptLight('');
   _wptDrag = null;
@@ -190,6 +192,16 @@ function _wptUp() {
   const s = id && allScenes.find(x => x.id === id), pos = s && wmCleanPos(_wmPos(s));
   _wpt = pos ? wptMoved(_wpt, wptAnchor(pos, WM_CARD_H), id, Date.now()) : wptMoved(_wpt, wptClean({ x: d.at.x, y: d.at.y }), null, Date.now());
   _wptSave();
+  worldPartyDraw();
+}
+
+// Esc in the drag: it stands where it stood.
+function _wptCancel() {
+  _wptLight('');
+  _wptDrag = null;
+  _wm.classList.remove('moving');
+  _wptEl.classList.remove('drag');
+  worldUndoDropLast();
   worldPartyDraw();
 }
 
@@ -217,4 +229,5 @@ function worldPartyInit() {
   _wptHost.addEventListener('contextmenu', e => { if (e.target.closest('.wp-body')) worldMapPartyMenuOpen(e); });
   window.addEventListener('mousemove', _wptMove);
   window.addEventListener('mouseup', _wptUp);
+  uiDragWire(() => !!_wptDrag && _wptDrag.moved, _wptCancel);
 }

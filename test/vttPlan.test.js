@@ -19,8 +19,8 @@ const {
 } = require('../src/rooms/vttPlan.js');
 
 // ⚠ THE FIXTURE IS A REAL DUNGEON ALCHEMIST EXPORT, and that is the point. Synthetic
-// fixtures let a wrong module-text parser pass 77 green tests here once already
-// (axiom:evermist/floor-plan), so the kernel is pinned against real data first and synthetic
+// fixtures let a wrong module-text parser pass 77 green tests here twice,
+// so the kernel is pinned against real data first and synthetic
 // cases only cover edges the real file happens not to contain.
 //
 // It is the deliberately awkward map: a plain square room, a quarter-circle room, a

@@ -118,7 +118,7 @@ function selectPane(id) {
 function refreshPaneSelection() {
   for (const id of PANE_IDS) {
     const col = panes[id].frame && panes[id].frame.parentNode;
-    if (col) col.classList.toggle('pane-selected', panesActive && id === panesSelected);
+    if (col) col.classList.toggle('on', panesActive && id === panesSelected);
   }
 }
 
@@ -134,14 +134,11 @@ function buildPaneRow() {
   row.id = 'panes-row';
   for (const id of PANE_IDS) {
     if (id === 'B') {
-      const div = document.createElement('div');
-      div.id = 'panes-divider';
+      const div = _uiNode(uiEdgeHtml({ kind: 'split', id: 'panes-divider' }));
       div.addEventListener('mousedown', startDividerDrag);
       row.appendChild(div);
     }
-    const col = document.createElement('div');
-    col.className = 'ui-pic pane-col';
-    col.dataset.pane = id;
+    const col = _uiNode(uiPicHtml({ kind: 'pick', cls: 'pane-col', attrs: { 'data-pane': id } }));
     const frame = document.createElement('iframe');
     frame.className = 'pane-frame';
     frame.src = paneUrl(id, panes[id].sceneId);
@@ -177,25 +174,20 @@ function applyPaneSplit() {
 // ⚠ The frames are covered for the length of the drag: a mousemove over an <iframe> belongs to
 // that frame's document, so without the shield the drag dies where the pointer crosses one.
 function startDividerDrag(e) {
-  e.preventDefault();
   const row = document.getElementById('panes-row');
-  if (!row) return;
+  if (!row || e.button !== 0) return;
+  const x0 = e.clientX;
   row.classList.add('panes-dragging');
-  const onMove = ev => {
+  fwEdge(e.currentTarget, e, dx => {
     const r = row.getBoundingClientRect();
     if (!(r.width > 0)) return;
-    _paneSplit = (ev.clientX - r.left) / r.width;
+    _paneSplit = (x0 + dx - r.left) / r.width;
     applyPaneSplit();
-  };
-  const onUp = () => {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
+  }, () => {
     row.classList.remove('panes-dragging');
     broadcastToPanes({ type: 'pane-refit' });
     sendStageSplit();
-  };
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+  });
 }
 
 // ─── Entering and leaving ────────────────────────────────────────────────────
@@ -385,9 +377,13 @@ function initPanes() {
     if (msg.type === 'pane-labels-key') { toggleRoomLabels(); return; }
     // M from inside a column. The column's frame gives up focus, or the world map's keys stay in it.
     if (msg.type === 'pane-world-key') { if (document.activeElement === p.frame) p.frame.blur(); worldMapToggle(); return; }
+    if (msg.type === 'pane-snap-key') { document.getElementById('btn-snap').click(); return; }
+    if (msg.type === 'pane-help-key') { if (document.activeElement === p.frame) p.frame.blur(); toggleLegend(); return; }
+    if (msg.type === 'pane-window-close') { fwCloseTop(); return; }
     if (msg.type === 'pane-search-key') { if (document.activeElement === p.frame) p.frame.blur(); searchOpen(); return; }
     if (msg.type === 'pane-tool') {
       if (msg.placeMode && placeMode !== msg.placeMode) setPlaceMode(msg.placeMode);
+      if (shapeOp !== msg.op) setShapeOp(msg.op);
       if (shape !== msg.shape) setShape(msg.shape);
       setPreset(msg.preset);
       return;

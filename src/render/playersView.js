@@ -11,8 +11,7 @@ let _pvReveal = null;   // the DM's cleared ground as the TV reads it (lights.js
 function initPlayersView() {
   document.addEventListener('keydown', e => {
     if (e.code !== 'KeyH' || e.ctrlKey || e.metaKey || e.altKey || worldMapOpen) return;
-    const el = e.target;
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+    if (uiTyping(e.target)) return;
     _pvHeld = true;
     _pvApply();
   });

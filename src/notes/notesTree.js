@@ -20,18 +20,13 @@ let _ntReadStarted = false;
 const _ntList = () => document.getElementById('nw-tl');
 const _ntQuery = () => document.getElementById('nw-find').value;
 
-function _ntGroupNames() {
-  const known = knownGroupNames();
-  return known.concat(worldPlaceRecords().map(r => r.name).filter(n => !known.includes(n)));
-}
-
 // Names only: the tree shows no note, and a note commit must not cost a rebuild of every map's text.
 function _ntInput() {
   const rooms = {};
   for (const s of allScenes) { const r = searchRoomsOf(s.id); if (r) rooms[s.id] = r.map(x => ({ id: x.id, uid: x.uid, name: x.name })); }
   return {
     scenes: allScenes.map(s => ({ id: s.id, name: s.name, group: sanitizeGroupName(s.group) })),
-    groups: _ntGroupNames().map(name => { const rec = worldPlaceByName(name); return { name, uid: mxGroupUidPeek(name), outline: rec ? wmOutline(rec) : [] }; }),
+    groups: _mxGroupNames().map(name => { const rec = worldPlaceByName(name); return { name, uid: mxGroupUidPeek(name), outline: rec ? wmOutline(rec) : [] }; }),
     roads: worldRoadRecords().map(r => ({ uid: r.uid, name: r.name })),
     entries: notesEntriesAll().map(e => ({ id: e.id, kind: e.kind, name: e.name, parent: e.parent, order: e.order })), rooms, order: notesOrderAll(),
   };
@@ -44,7 +39,7 @@ function _ntStamp() {
   const here = !panesActive && currentScene ? currentScene.id : null;
   return mxRev() + '|' + searchRoomsRev() + '|' + JSON.stringify([
     allScenes.map(s => [s.id, s.name, s.group]),
-    _ntGroupNames().map(n => { const r = worldPlaceByName(n); return [n, mxGroupUidPeek(n), r && [r.vertices, r.handles, r.cornerRadius, r.cornerRadii]]; }),
+    _mxGroupNames().map(n => { const r = worldPlaceByName(n); return [n, mxGroupUidPeek(n), r && [r.vertices, r.handles, r.cornerRadius, r.cornerRadii]]; }),
     worldRoadRecords().map(r => [r.uid, r.name]),
     here ? (searchRoomsOf(here) || []).map(r => [r.id, r.uid, r.name]) : 0,
   ]);
@@ -90,40 +85,13 @@ function ntSync(selKey) {
 
 function _ntRow(r) {
   const n = r.node, sec = n.kind === 'section';
-  const row = document.createElement('div');
+  const k = NT_ICON_KEY[n.kind] || n.kind, addable = sec ? (neKind(n.sec) || {}).make : neIsEntryKind(n.kind) ? 'New inside' : '';
   // A section's title and a Notes group's name are headings (.head), 14 over the rows' 12.
-  row.className = 'ui-row tree nw-row' + (sec ? ' still sec head' : n.kind === 'ngroup' ? ' head' : '') + (n.key === _ntSel ? ' on' : '') + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : '');
-  row.dataset.key = n.key;
-  row.dataset.libKey = n.key;
-  row.style.setProperty('--depth', sec ? 0 : r.depth);
-  const tw = document.createElement('span');
-  tw.className = 'nw-tw';
-  if (!sec && r.hasKids && n.key !== 'campaign') {
-    tw.innerHTML = uiIcon('chev', 14);
-    tw.dataset.tog = n.key;
-    if (!r.open) tw.classList.add('shut');
-  }
-  row.appendChild(tw);
-  if (!sec) {
-    const ic = document.createElement('span'), k = NT_ICON_KEY[n.kind] || n.kind;
-    ic.className = 'ic nw-ti';
-    if (UI_ICON_PATHS[k]) ic.innerHTML = uiIcon(k, 12);
-    row.appendChild(ic);
-  }
-  const nm = document.createElement('span');
-  nm.className = sec ? 'nm ui-stitle' : 'nm nw-tn';
-  nm.textContent = sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name;
-  nm.dataset.noI18n = '';
-  row.appendChild(nm);
-  const addable = sec ? (neKind(n.sec) || {}).make : neIsEntryKind(n.kind) ? 'New inside' : '';
-  if (addable) {
-    const a = document.createElement('span');
-    a.className = 'nw-ta';
-    a.textContent = '+';
-    a.dataset.add = n.key;
-    a.title = t(addable);
-    row.appendChild(a);
-  }
+  const row = uiRow({ tree: true, still: sec, sec, head: sec || n.kind === 'ngroup', on: n.key === _ntSel, cls: 'nw-row' + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : ''),
+    tog: !sec && r.hasKids && n.key !== 'campaign' ? n.key : '', open: r.open, icon: sec ? '' : UI_ICON_PATHS[k] ? k : '<i></i>', icCls: 'nw-ti',
+    label: sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name, nmCls: sec ? '' : 'nw-tn', noI18n: true,
+    end: addable ? uiButtonHtml({ kind: 'icon', dense: true, icon: 'plus', title: t(addable), cls: 'peek', attrs: { 'data-add': n.key, tabindex: '-1' } }) : '',
+    attrs: { 'data-key': n.key, 'data-lib-key': n.key, style: '--depth:' + (sec ? 0 : r.depth) } });
   if (!sec) row.appendChild(libMoreBtn());
   return row;
 }
@@ -133,6 +101,7 @@ function _ntDraw() {
   _ntRows = notesTreeRows(_ntRoot, _ntOpen, _ntQuery());
   list.textContent = '';
   for (const r of _ntRows) list.appendChild(_ntRow(r));
+  if (!_ntRows.length) list.append(uiNoMatch());
   list.scrollTop = top;
   const sel = list.querySelector('.nw-row.on');
   if (sel) sel.scrollIntoView({ block: 'nearest' });
@@ -245,39 +214,57 @@ function _ntAfterDelete(n, to) {
   refreshRoomPanel();
 }
 
-async function _ntDoDelete(n) {
-  if (n.kind === 'map') {
+const _ntDeletable = n => !['campaign', 'section', 'ngroup'].includes(n.kind) && (n.kind !== 'room' || (_ntHeld(n.scene) && !worldMapOpen));
+
+// No question: a room comes back with Ctrl+Z, on the map or in the tree, and anything else goes to the Trash with the undo
+// toast. What sits under another one deleted goes with it.
+async function ntDelete(ns) {
+  ns = ns.filter(n => _ntDeletable(n) && !ns.some(a => a !== n && notesTreePath(_ntRoot, n.key).includes(a)));
+  const of = kind => ns.filter(n => n.kind === kind), maps = of('map'), rooms = of('room');
+  if (maps.length) {
     if (worldMapOpen) worldMapSelect({ sceneId: null, place: '' });
-    deleteScenesWithUndo([n.id]);
-  } else if (n.kind === 'place') {
+    const back = deleteScenesWithUndo(maps.map(n => n.id));
+    if (back) ntUndoPush({ back });
+  }
+  for (const n of of('place')) {
     const rec = worldPlaceByName(n.id);
     await (rec ? worldPlaceUngroup(rec.id) : deleteGroup({ name: n.id, scenes: allScenes.filter(s => sanitizeGroupName(s.group) === n.id) }));
-  } else if (n.kind === 'road') await worldMapRoadDelete(n.id);
-  else if (n.kind === 'room') {
-    if (panesActive) {
+    if (rec) ntUndoPush({ back: worldUndoTop() });
+  }
+  for (const n of of('road')) { await worldMapRoadDelete(n.id); ntUndoPush({ back: worldUndoTop() }); }
+  if (rooms.length) _ntDeleteRooms(rooms);
+  for (const n of ns) if (!neIsEntryKind(n.kind)) _ntAfterDelete(n, null);
+  await _ntTrashEntries(ns.filter(n => neIsEntryKind(n.kind)));
+}
+
+// One step of the map's own undo, which the tree's Ctrl+Z also takes back.
+function _ntDeleteRooms(rooms) {
+  if (panesActive) {
+    for (const n of rooms) {
       const col = paneColumnOf(n.scene);
       sendToPane({ type: 'pane-room-select', id: n.id }, col);
       sendToPane({ type: 'pane-room-edit', op: 'delete', id: n.id }, col);
-    } else deleteRoomById(n.id);
-  } else return _ntTrashEntry(n);
-  _ntAfterDelete(n, null);
+      ntUndoPush({ col });
+    }
+    return;
+  }
+  deleteRoomsById(rooms.map(n => n.id));
+  ntUndoPush({ room: undoStack[undoStack.length - 1] });
 }
 
-async function _ntTrashEntry(n) {
+async function _ntTrashEntries(ns) {
+  if (!ns.length) return;
   notesPanelSettle();
-  let r;
-  try { r = await notesEntryTrash(n.id); } catch (err) { console.error('[trash]', err); return; }
-  if (!r) return;
-  _ntAfterDelete(n, r.to ? { kind: 'entry', id: r.to } : null);
-  showItemsUndo(r.ids, t('"{name}" moved to Trash', { name: r.name }));
-}
-
-// A room's delete is the one left that asks; a map, group, road, faction or lore goes to the Trash with the undo toast.
-function ntDelete(n) {
-  if (n.kind === 'campaign' || n.kind === 'section' || n.kind === 'ngroup' || (n.kind === 'room' && (!_ntHeld(n.scene) || worldMapOpen))) return;
-  if (n.kind !== 'room') { _ntDoDelete(n); return; }
-  const name = n.unnamed || !n.name ? t('Room') : n.name;
-  confirmDialog({ title: t('Delete “{name}”?', { name }), message: t('The room and its notes go from the map.'), confirmLabel: 'Delete', danger: true, onConfirm: () => _ntDoDelete(n) });
+  const names = [], ids = [];
+  for (const n of ns) {
+    let r;
+    try { r = await notesEntryTrash(n.id); } catch (err) { uiTrashRefused([notesEntryGet(n.id).name], err); continue; }
+    if (!r) continue;
+    names.push(r.name);
+    ids.push(...r.ids);
+    _ntAfterDelete(n, r.to ? { kind: 'entry', id: r.to } : null);
+  }
+  if (names.length) ntUndoPush({ back: uiTrashed('entry', names, () => sceneTrash.restoreItems(ids)) });
 }
 
 // A new blank one of `kind` under `parent` (a section's kind or an entry id), named and ready to type. A creature's
@@ -319,7 +306,7 @@ function ntRowsFor(n) {
   const rows = [{ label: 'Rename', run: () => ntRenameStart(n) }];
   if (neIsEntryKind(n.kind)) rows.push({ label: 'New inside', run: () => _ntMake(n.kind, n.id) });
   if (show) rows.push({ label: 'Show on map', run: () => searchShowOnMap({ ...n, sceneName: (allScenes.find(s => s.id === n.scene) || {}).name }) });
-  rows.push({ sep: true }, { label: 'Delete', danger: true, off: far, hint: far && 'Open the map to delete', run: () => ntDelete(n) });
+  rows.push({ sep: true }, { label: 'Delete', key: 'Del', danger: true, off: far, hint: far && 'Open the map to delete', run: () => ntDelete([n]) });
   return rows;
 }
 
@@ -330,8 +317,6 @@ function _ntMoveCursor(d) {
   const next = _ntRows[Math.max(0, Math.min(_ntRows.length - 1, i + d))];
   if (next) { _ntCur = next.node.key; _ntSig = ''; ntSync(_ntSel); }
 }
-
-const _ntTyping = el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable;
 
 function _ntKey(e) {
   const n = _ntNode(_ntCur);
@@ -346,18 +331,17 @@ function _ntKey(e) {
     ntSync(_ntSel);
   } else if (e.key === 'Enter' && n) ntGo(n);
   else if (e.ctrlKey && e.code === 'KeyR' && n) ntRenameStart(n);
-  else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey) _ntUndo();
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && !_ntTyping(e.target)) {
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && !uiTyping(e.target)) {
     // ⚠ STOPPED HERE: input.js would otherwise delete the map's selected room as well.
     e.stopPropagation();
     const del = n && ntMenuRows(n).find(r => r.label === 'Delete');
-    if (del && !del.off) ntDelete(n);
+    if (del && !del.off) ntDelete([n]);
   } else return;
   e.preventDefault();
 }
 
 // ─── The undo of the tree's drops ────────────────────────────────────────────
-// Ctrl+Z with the tree focused takes back the last drop: the lists it wrote, a faction's or lore's old place, and for a
+// Ctrl+Z with the tree in use takes back the last drop: the lists it wrote, a faction's or lore's old place, and for a
 // map whose group changed, its card and a group the drop made (`nmUndoCard`). No toast: those are the Trash's.
 
 function ntUndoPush(step) {
@@ -368,6 +352,10 @@ function ntUndoPush(step) {
 function _ntUndo() {
   const s = _ntUndoSteps.pop();
   if (!s) return;
+  if (s.back) { if (s.back.used()) _ntUndo(); else s.back(); return; }
+  if (s.many) { _ntUndoSteps.push(...s.many); s.many.forEach(_ntUndo); return; }
+  if (s.col) { sendToPane({ type: 'pane-undo' }, s.col); return; }
+  if (s.room) { _ntUndoRooms(s); return; }
   notesPanelFlush();
   const now = Date.now();
   for (const l of (s.lists || []).slice().reverse()) notesOrderPut(l.key, notesOrderUndone(l.was, now));
@@ -376,9 +364,38 @@ function _ntUndo() {
   ntRefresh();
 }
 
+// Rooms deleted here are a step of the map's history: gone from it (taken back on the map), the tree's step before goes
+// back instead; under later changes to the map, those go back first, one a press.
+function _ntUndoRooms(s) {
+  if (!undoStack.includes(s.room)) { _ntUndo(); return; }
+  if (undoStack[undoStack.length - 1] !== s.room) ntUndoPush(s);
+  undo();
+}
+
+// What `change` pushes becomes one step.
+function ntUndoOne(change) {
+  const was = _ntUndoSteps.splice(0);
+  change();
+  const many = _ntUndoSteps.splice(0);
+  _ntUndoSteps.push(...was);
+  if (many.length) ntUndoPush(many.length > 1 ? { many } : many[0]);
+}
+
+// The tree read again where a redraw waits (a drop's glide, an open name).
+function ntReread() {
+  _ntRoot = notesTreeBuild({ ..._ntInput(), roomLabel: n => t('Room {n}', { n }) });
+  ntBlankInto(_ntRoot);
+}
+
 function ntRefresh() { _ntSig = ''; refreshRoomPanel(); }
 function ntOpenKey(key) { _ntOpen.add(key); }
 function ntRenameStartKey(key) { const n = _ntNode(key); if (n) ntRenameStart(n); }
+
+let _ntLl = null;   // the tree as a shared list, which holds its picks
+function _ntMenuFor(key) {
+  const n = _ntNode(key), ns = _llTargets(_ntLl, key).map(_ntNode).filter(Boolean);
+  return !n ? [] : ns.length > 1 ? ntMenuRowsMany(ns) : ntMenuRows(n);
+}
 
 function ntInit() {
   const list = _ntList();
@@ -403,15 +420,17 @@ function ntInit() {
   list.addEventListener('contextmenu', e => {
     e.preventDefault();
     const row = e.target.closest('.nw-row'), n = row && _ntNode(row.dataset.key);
-    if (n) uiMenuOpen({ x: e.clientX, y: e.clientY }, ntMenuRows(n), { cls: 'lib-menu' });
+    if (n) uiMenuOpen({ x: e.clientX, y: e.clientY }, _ntMenuFor(n.key), { cls: 'lib-menu' });
   });
   list.addEventListener('keydown', _ntKey);
-  libraryList(list, {
+  _ntLl = libraryList(list, {
     scroller: list, filtering: () => false, redraw: () => { _ntSig = ''; ntSync(_ntSel); },
-    menu: key => { const n = _ntNode(key); return n ? ntMenuRows(n) : []; },
+    menu: _ntMenuFor, canPick: key => { const n = _ntNode(key); return !!n && !['campaign', 'section', 'ngroup'].includes(n.kind); },
+    canUndo: () => _ntUndoSteps.length > 0, undo: _ntUndo,
+    del: keys => ntDelete(keys.map(_ntNode).filter(Boolean)),
     rename: key => ntRenameStartKey(key), canDrag: ntCanDrag, aim: ntDragAim, drop: ntDragDrop,
   });
   document.getElementById('nw-new').addEventListener('click', ntNewHere);
   libNewGroupBtn(document.getElementById('nw-new'), ntBlankGroupMake);
-  document.getElementById('nw-find').addEventListener('input', () => { _ntSig = ''; ntSync(_ntSel); });
+  uiSearchWire(document.getElementById('nw-find'), () => { _ntSig = ''; ntSync(_ntSel); });
 }

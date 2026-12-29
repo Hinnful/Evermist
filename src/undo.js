@@ -72,7 +72,8 @@ const UNDO_SETTINGS_GAP_MS = 800;
 let _undoSettings = null, _undoSettingsAt = 0, _undoApplying = false;
 
 function _undoCaptureSettings() {
-  return { grid: captureGridConfig(), fogTheme };
+  // Room names are every map's and both columns', so a column's step leaves them.
+  return { grid: captureGridConfig(), fogTheme, time: timeOfDayId, weather: weatherId, names: isPane ? null : showRoomLabels };
 }
 
 function clearUndo() {
@@ -81,11 +82,20 @@ function clearUndo() {
   _undoSettingsAt = 0;
 }
 
+// Time of day, weather and Room names change in one press: a step of its own, taken before it.
+function undoSettingsPush() {
+  if (_undoApplying || isPlayer) return;
+  undoStack.push({ settings: _undoCaptureSettings() });
+  redoStack = [];
+  evictUndoPair(undoStack, redoStack, UNDO_MAX_BYTES);
+}
+
 function noteSettingsChange() {
   if (_undoApplying || isPlayer) return;
   const now = Date.now();
   if (_undoSettings && now - _undoSettingsAt > UNDO_SETTINGS_GAP_MS) {
-    undoStack.push({ settings: _undoSettings });
+    const { time, weather, names } = _undoCaptureSettings();   // these keep steps of their own
+    undoStack.push({ settings: { ..._undoSettings, time, weather, names } });
     redoStack = [];
     evictUndoPair(undoStack, redoStack, UNDO_MAX_BYTES);
   }
@@ -99,6 +109,9 @@ function _undoApplySettings(s) {
     applyGridConfig(s.grid);
     commitGridChange();
     setFogTheme(s.fogTheme, true);
+    if (s.time !== timeOfDayId) applyTimeOfDayChoice(s.time);
+    if (s.weather !== weatherId) applyWeatherChoice(s.weather);
+    if (s.names !== null && s.names !== showRoomLabels) toggleRoomLabels();
     if (typeof refreshGridControlUI === 'function') refreshGridControlUI();
   } finally { _undoApplying = false; }
   _undoSettings = s;
@@ -182,6 +195,12 @@ function undo() {
   if (!currentScene) return;
   if (!undoStack.length) { undoHint('Nothing to undo'); return; }
   _undoStep(undoStack, redoStack, 'Undone');
+}
+
+// The newest step taken back as if it was never made: no hint, nothing to redo (a drag Esc cancelled).
+function undoDropStep() {
+  if (worldMapOpen) { worldUndoCancel(); return; }
+  if (undoStack.length) restoreState(undoStack.pop());
 }
 
 function redo() {

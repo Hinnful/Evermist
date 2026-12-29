@@ -9,6 +9,7 @@
 const WB_META_KEY = 'evermist.worldBg';
 const WB_DB = 'evermist-world';
 const WB_MAX_BYTES = 30 * 1024 * 1024;
+const WB_FAILED = 'The background picture could not be added', WB_FULL = 'Evermist could not write to disk. Free some disk space and try again.';
 
 let _wbMeta = null;              // { x, y, scale, alpha, w, h, name }: x and y are the image's centre
 let _wbUrl = null;
@@ -36,7 +37,7 @@ async function _wbStore(mode, fn) {
 // ⚠ STAMPS `at`, the time an import compares. An import passes its own `at` and keeps it.
 function _wbMetaSave(keepAt) {
   if (_wbMeta && !keepAt) _wbMeta.at = Date.now();
-  try { localStorage.setItem(WB_META_KEY, JSON.stringify(_wbMeta)); } catch (err) { notesSaveFailed('backdrop', err); }
+  try { localStorage.setItem(WB_META_KEY, JSON.stringify(_wbMeta)); } catch (err) { uiSaveFailed('backdrop', err); }
   if (typeof syncIndex !== 'undefined') syncIndex.backdropChanged(false);
 }
 
@@ -82,7 +83,7 @@ async function worldBackgroundBackupPayload() {
 
 // An imported backdrop: the one edited later wins, and an empty spot takes it. It keeps the time it arrived
 // with. Answers 'took', 'kept' or '' (the file had none).
-async function worldBackgroundImport(zipPath, shift, moment, say = messageDialog) {
+async function worldBackgroundImport(zipPath, shift, moment, say) {
   let got = null;
   try { got = await window.electronAPI.readBackupWorldBackground(zipPath); } catch (err) {
     console.error('Reading the background from the file failed:', err);
@@ -103,8 +104,8 @@ async function worldBackgroundAdopt(meta, load, shift, moment, say) {
   if (plan.act !== 'take') return 'kept';
   const blob = new Blob([await load()], { type: typeof m.type === 'string' ? m.type : '' });
   if (blob.size > WB_MAX_BYTES) return '';
-  try { await _wbStore('readwrite', s => s.put(blob, 'image')); } catch (_) {
-    say({ title: 'Nothing changed', message: t('The image could not be saved.') });
+  try { await _wbStore('readwrite', s => s.put(blob, 'image')); } catch (err) {
+    uiFailed(WB_FAILED, err, WB_FULL, say);
     return '';
   }
   if (_wbUrl) URL.revokeObjectURL(_wbUrl);
@@ -145,17 +146,17 @@ function _wbStart(read, name) {
 async function _wbChoose(file) {
   if (!file) return;
   if (file.size > WB_MAX_BYTES) {
-    messageDialog({ title: 'Image too large', message: t('The background can be up to 30 MB.') });
+    uiFailed(WB_FAILED, null, 'The picture can be up to 30 MB.');
     return;
   }
   let read;
   try { read = await _wbRead(file); } catch (_) {
-    messageDialog({ title: 'Nothing changed', message: t('That file could not be read as an image.') });
+    uiFailed(WB_FAILED, null, 'That file could not be read as a picture.');
     return;
   }
-  try { await _wbStore('readwrite', s => s.put(file, 'image')); } catch (_) {
+  try { await _wbStore('readwrite', s => s.put(file, 'image')); } catch (err) {
     URL.revokeObjectURL(read.url);
-    messageDialog({ title: 'Nothing changed', message: t('The image could not be saved.') });
+    uiFailed(WB_FAILED, err, WB_FULL);
     return;
   }
   if (_wbUrl) URL.revokeObjectURL(_wbUrl);
@@ -214,7 +215,7 @@ async function worldBackgroundInit() {
   document.getElementById('wm-bg-clear').addEventListener('click', e => {
     e.stopPropagation();
     confirmDialog({
-      title: 'Remove the background image?',
+      title: 'Remove the background picture?',
       message: t('The picture is deleted from Evermist and cannot be brought back. Your groups, maps and roads stay as they are.'),
       confirmLabel: 'Remove', danger: true, onConfirm: _wbClear,
     });

@@ -3,7 +3,8 @@
 // i18n-report.js — English interface text with no Russian entry in src/i18n/ru.js, sentences
 // still glued from pieces, and Russian entries nothing uses any more. The first two fail
 // test/i18nGaps.test.js, and so the release; the CLI always exits 0. The scan reads source text,
-// so it can list a string that never reaches the screen.
+// so it can list a string that never reaches the screen, and it cannot see an entry whose key is put
+// together at run time: a trait (pf2TraitLabel), a refusal about an effect or a light (refuseShapeOp), an import's counts.
 //
 //   node tools/i18n-report.js           the lists
 //   node tools/i18n-report.js --json    the missing keys as JSON
@@ -41,7 +42,8 @@ const literals = new Set();
 const add = (raw, where) => {
   if (raw.includes('${')) return;
   const k = i18nKey(raw);
-  if (k && /[A-Za-z]/.test(k) && !SAME.test(k) && !found.has(k)) found.set(k, where);
+  if (SAME.test(k)) literals.add(k);
+  else if (/[A-Za-z]/.test(k) && !found.has(k)) found.set(k, where);
 };
 
 function scanHtml(html, where) {
@@ -146,7 +148,7 @@ function scanJs(src, where) {
 // Kernels, shaders and the main process write no DOM; their strings only count as used, since
 // the window can pass them through t() (a size label, a main-process error). mcpTools.js answers
 // Claude, which reads English.
-const QUIET_FILE = /^(ru|changelogData|(music|combat|fight|bestiary|i18n|vtt|mcp)Plan|mcp(Tools|Shared|Notes|Entries|EntriesPlan|World|Fights|Scenes|WorldMap|Bestiary|Spells|SpellsPlan|History|Meta|GuideText|Gallery|See|SeePlan|Music|MusicPlan|Sounds|SoundsPlan|MapEdit|MapPlan|MapFilePlan|Shrink|Fog|FogPlan|Rooms|RoomsPlan|Grid|GridPlan|Import|ImportPlan|CombatPlan|WorldPlan)|statBlockParse|statBlockBook|pf2Parse|pf2EditPlan|pf2Book|spellPdf|pf2Traits|attackLine|multiattack|pdfLayout|fogGeometry|effectTemplate|effectTemplateUniforms|effectFlame|effectBolts|effectCloud|effectSmoke|effectGround|effectShaderKinds|weatherShader|playerFogPass|dmFogLayer|renderer|videoDiag)\.js$/;
+const QUIET_FILE = /^(changelogData|(music|combat|fight|bestiary|i18n|vtt|mcp)Plan|mcp(Tools|Shared|Notes|Entries|EntriesPlan|World|Fights|Scenes|WorldMap|Bestiary|Spells|SpellsPlan|History|Meta|GuideText|Gallery|See|SeePlan|Music|MusicPlan|Sounds|SoundsPlan|MapEdit|MapPlan|MapFilePlan|Shrink|Fog|FogPlan|Rooms|RoomsPlan|Grid|GridPlan|Import|ImportPlan|CombatPlan|WorldPlan)|statBlockParse|statBlockBook|pf2Parse|pf2EditPlan|pf2Book|spellPdf|pf2Traits|attackLine|multiattack|pdfLayout|fogGeometry|effectTemplate|effectTemplateUniforms|effectFlame|effectBolts|effectCloud|effectSmoke|effectGround|effectShaderKinds|weatherShader|playerFogPass|dmFogLayer|renderer|videoDiag)\.js$/;
 
 // The whole scan, once per call. test/i18nGaps.test.js fails the release on any missing entry or
 // glued sentence; the CLI below prints the same lists.
@@ -157,7 +159,7 @@ function i18nGaps() {
     for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, f.name);
       if (f.isDirectory()) { if (f.name !== 'dev') walk(p); continue; }
-      if (!f.name.endsWith('.js')) continue;
+      if (!f.name.endsWith('.js') || f.name === 'ru.js') continue;
       const src = fs.readFileSync(p, 'utf8');
       if (QUIET_FILE.test(f.name)) for (const m of literalsOf(src)) literals.add(i18nKey(unescapeJs(m.raw)));
       else scanJs(src, path.relative(ROOT, p).replace(/\\/g, '/'));
@@ -175,7 +177,8 @@ function i18nGaps() {
   const missingPlural = [...plural].filter(([k]) => !has(RU_PLURAL, k));
   const unused = Object.keys(RU).filter(k => !found.has(k) && !literals.has(k));
   const unusedPlural = Object.keys(RU_PLURAL).filter(k => !plural.has(k));
-  return { missing, missingPlural, glued: glued.slice(), unused, unusedPlural };
+  const words = [...found, ...plural];   // [English as it renders, the file it is in]
+  return { missing, missingPlural, glued: glued.slice(), unused, unusedPlural, words, RU, RU_PLURAL };
 }
 
 module.exports = { i18nGaps };

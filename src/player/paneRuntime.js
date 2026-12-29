@@ -42,6 +42,7 @@ const PANE_CONTROLS = {
   'pane-door-size':       m => _paneField(m.id, m.value, 'change'),
 
   'pane-room-edit':   m => paneApplyRoomEdit(m),
+  'pane-key':         m => paneApplyKey(m),
   'pane-clip':        m => clipboardTake(m.clip),
   'pane-paste':       () => paneApplyPaste(),
   'pane-edit-row':    m => paneApplyEditRow(m),

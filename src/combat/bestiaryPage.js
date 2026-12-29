@@ -11,9 +11,9 @@ const BP_EDIT_LINES = [['saves', 'Saving Throws'], ['skills', 'Skills'], ['vuln'
 const _bpShut = new Set();
 
 function _bpMarked(text) {
-  return _cbEsc(text)
-    .replace(/(\d+\s*[dк]\s*\d+(\s*[+\-−]\s*\d+)?)/g, '<span class="bp-hi">$1</span>')
-    .replace(/([+\-−]\d+)(?=\s(to hit|к попаданию))/g, '<span class="bp-hi">$1</span>')
+  return _uiEsc(text)
+    .replace(/(\d+\s*[dк]\s*\d+(\s*[+\-−]\s*\d+)?)/g, '<span class="hi">$1</span>')
+    .replace(/([+\-−]\d+)(?=\s(to hit|к попаданию))/g, '<span class="hi">$1</span>')
     .replace(/\n/g, '<br>');
 }
 
@@ -36,7 +36,7 @@ function _bpPill(item, shown, cells, ed, tok) {
     tok ? { 'data-mk': tok.kind, 'data-mid': tok.id, 'data-mnm': item.name } : {},
     item.kind === 'spell' ? _bpSpellAttrs(item.name) : { 'data-mon': item.id || null });
   return uiThingHtml({ kind: 'text' + (ed ? ' layer' : ''), cls: (item.kind === 'spell' ? 'sp-sp ' : '') + 'em-mn', attrs,
-    inner: `<span class="tx">${_cbEsc(shown)}</span>${item.kind === 'spell' ? cells : ''}` });
+    inner: `<span class="tx">${_uiEsc(shown)}</span>${item.kind === 'spell' ? cells : ''}` });
 }
 
 // A «@» mention's spell or creature as it is now: a rename shows the new name; one since deleted keeps the stored one.
@@ -46,8 +46,8 @@ function _bpMnItem(r) {
   return { kind: 'monster', id: b ? b.id : '', name: b ? b.name : r.name };
 }
 
-const _bpDice = h => h.replace(/(\d+\s*[dк]\s*\d+(\s*[+\-−]\s*\d+)?)/g, '<span class="bp-hi">$1</span>')
-  .replace(/([+\-−]\d+)(?=\s(to hit|к попаданию))/g, '<span class="bp-hi">$1</span>');
+const _bpDice = h => h.replace(/(\d+\s*[dк]\s*\d+(\s*[+\-−]\s*\d+)?)/g, '<span class="hi">$1</span>')
+  .replace(/([+\-−]\d+)(?=\s(to hit|к попаданию))/g, '<span class="hi">$1</span>');
 
 const _bpGlyph = (g, ed) => `<span class="em-g"${ed ? ` contenteditable="false" data-g="${g}"` : ''}>${uiAction(g)}</span>`;
 
@@ -69,15 +69,15 @@ function _bpRunsHtml(runs, rc, ed, wrap) {
   let h = '';
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
-    if (p.s !== undefined) { h += ed ? _cbEsc(p.s) : (wrap || _bpDice)(_cbEsc(p.s)); continue; }
+    if (p.s !== undefined) { h += ed ? _uiEsc(p.s) : (wrap || _bpDice)(_uiEsc(p.s)); continue; }
     if (p.h) { h += p.h; continue; }
-    if (p.ctr) { h += ed ? emCtrHtml(p.ctr) : `<span class="ui-thing-ctl sp-lv em-ctr">${_bpCells(emCounterKey(rc.n, rc.ci++), p.ctr, rc.spent)}</span>`; continue; }
+    if (p.ctr) { h += ed ? emCtrHtml(p.ctr) : uiCtlHtml({ cls: 'sp-lv em-ctr', gems: _bpGems(emCounterKey(rc.n, rc.ci++), p.ctr, rc.spent) }); continue; }
     const gap = parts[i + 1], next = gap && gap.s !== undefined && !gap.s.trim() ? parts[i + 2] : gap;
     // A counter right after a spell sits inside its pill, editing too; the stored gap between them comes back on save.
     const inside = p.pill.kind === 'spell' && next && next.ctr;
     const cells = !inside ? '' : ed ? emCtrHtml(next.ctr, true) : _bpCells(emCounterKey(rc.n, rc.ci++), next.ctr, rc.spent);
     let pill = _bpPill(p.pill, p.shown, cells, ed, ed && p.tok);
-    if (inside && ed) pill = pill.replace('<span ', `<span data-gap="${next === gap ? '' : _cbEsc(gap.s)}" `);
+    if (inside && ed) pill = pill.replace('<span ', `<span data-gap="${next === gap ? '' : _uiEsc(gap.s)}" `);
     h += pill;
     if (inside) i = parts.indexOf(next);
   }
@@ -106,16 +106,18 @@ function _bpRich(text, n, lead, wrap) {
 // A crystal spent on an entry belongs to this computer: its own key, outside sync and backup, never an edit of the
 // entry. A fight copy's live on the row, `spent`, and travel with the fight.
 const BP_SPENT_KEY = 'evermist.entrySpent';
-const BP_GEM = '<svg class="sp-gem" viewBox="0 0 9 13"><polygon class="f" points="4.5,0.6 8.4,4 8.4,9 4.5,12.4 0.6,9 0.6,4"/><polygon class="t" points="4.5,0.6 8.4,4 4.5,5.4 0.6,4"/><polygon class="o" points="4.5,0.8 8.3,4.05 8.3,8.95 4.5,12.2 0.7,8.95 0.7,4.05"/></svg>';
+
+let _bpSpent = null;   // read once, so a write the disk refused keeps its crystals on screen
 
 function _bpSpentAll() {
-  try { const v = JSON.parse(localStorage.getItem(BP_SPENT_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; }
+  if (!_bpSpent) try { _bpSpent = JSON.parse(localStorage.getItem(BP_SPENT_KEY)); } catch (_) { /* unreadable: none spent */ }
+  return _bpSpent && typeof _bpSpent === 'object' ? _bpSpent : (_bpSpent = {});
 }
 
 function bpEntrySpent(b) { return (b && b.uid && _bpSpentAll()[b.uid]) || {}; }
 
 function _bpWriteSpent(all) {
-  try { localStorage.setItem(BP_SPENT_KEY, JSON.stringify(all)); } catch (err) { console.error('Saving spent spell slots failed:', err); }
+  try { localStorage.setItem(BP_SPENT_KEY, JSON.stringify(all)); } catch (err) { uiSaveFailed('spent', err); }
 }
 
 function _bpSetEntrySpent(b, spent) {
@@ -134,14 +136,9 @@ function bpPruneEntrySpent(blocks) {
   _bpWriteSpent(all);
 }
 
-function _bpCellClass(i, n, s) { return i >= n - s ? 'off' : ''; }
-
-function _bpCells(key, n, spent) {
-  const s = spellSpent(spent, key, n);
-  let h = `<span class="sp-pp" data-sk="${_cbEsc(key)}" data-sn="${n}">`;
-  for (let i = 0; i < n; i++) h += `<i class="${_bpCellClass(i, n, s)}">${BP_GEM}</i>`;
-  return h + '</span>';
-}
+// A key's crystals: how many, and how many of them are out. uiGemsHtml's option.
+const _bpGems = (key, n, spent) => ({ n, spent: spellSpent(spent, key, n), cls: 'sp-pp', attrs: { 'data-sk': key, 'data-sn': n } });
+const _bpCells = (key, n, spent) => uiGemsHtml(_bpGems(key, n, spent));
 
 function _bpChip(g) {
   const n = g.kind === 'slots' ? (g.label.replace(/^l/, '1').match(/\d/) || [''])[0] : g.n;
@@ -151,23 +148,22 @@ function _bpChip(g) {
 
 // A spell's label names what the Spell Book opens on (spellLinks.js): its name, and the English one a Russian book prints.
 const _bpSpellAttrs = (name, en) => ({ 'data-spell': name, 'data-spell-en': en || null });
-const _bpSpellRef = (name, en) => ` data-spell="${_cbEsc(name)}"${en ? ` data-spell-en="${_cbEsc(en)}"` : ''}`;
 // The creature's system and edition, which pick a spell's version.
-const _bpSpellEd = b => ` data-gs="${gsOf(b)}" data-ed="${_cbEsc(spellEditionOf(b))}"`;
+const _bpSpellEd = b => ({ 'data-gs': gsOf(b), 'data-ed': spellEditionOf(b) });
 
 function _bpSpells(e, r, spent) {
   if (_bpRc) for (const g of r.groups) for (const sp of g.spells) emSee(_bpRc.seen, sp.name);
   const keys = spellKeys(e.n, r.groups);
   const rows = r.groups.map((g, gi) => {
     const key = keys[gi].key;
-    const lv = `<span class="ui-thing-ctl sp-lv" title="${_cbEsc(g.label)}"><span class="tx">${_cbEsc(_bpChip(g))}</span>${g.kind === 'slots' || g.kind === 'day' ? _bpCells(key, g.n, spent) : ''}</span>`;
+    const lv = uiCtlHtml({ cls: 'sp-lv', title: g.label, label: _bpChip(g), gems: (g.kind === 'slots' || g.kind === 'day') && _bpGems(key, g.n, spent) });
     return `<div class="sp-grp">${lv}${g.spells.map((sp, si) => {
       const each = g.kind === 'dayEach', k = each ? keys[gi].spells[si] : '';
       return uiThingHtml({ kind: 'text', cls: 'sp-sp', done: each && spellSpent(spent, k, g.n) >= g.n, attrs: _bpSpellAttrs(sp.name, sp.en),
-        inner: `<span class="tx">${_cbEsc(sp.name)}${sp.note ? ` <span class="tag">${_cbEsc(sp.note)}</span>` : ''}</span>${each ? _bpCells(k, g.n, spent) : ''}` });
+        inner: `<span class="tx">${_uiEsc(sp.name)}${sp.note ? ` <span class="mt">${_uiEsc(sp.note)}</span>` : ''}</span>${each ? _bpCells(k, g.n, spent) : ''}` });
     }).join('')}</div>`;
   }).join('');
-  return `<div class="sp-cast"><p class="lead">${e.n ? `<span class="n">${_cbEsc(e.n)}.</span> ` : ''}${_bpMarked(r.lead)}</p>${rows}${
+  return `<div class="sp-cast"><p class="lead">${e.n ? `<span class="n">${_uiEsc(e.n)}.</span> ` : ''}${_bpMarked(r.lead)}</p>${rows}${
     r.tail ? `<p>${_bpMarked(r.tail)}</p>` : ''}</div>`;
 }
 
@@ -176,7 +172,7 @@ const BP_USE_LABEL = { day: '{n}/day', shortRest: '{n}/short rest', longRest: '{
 
 // `lead`: the plate opens its paragraph.
 function _bpCtr(key, n, kind, printed, spent, lead) {
-  return `<span class="ui-thing-ctl sp-lv ctr${lead ? ' lead' : ''}" title="${_cbEsc(printed)}"><span class="tx">${_cbEsc(t(BP_USE_LABEL[kind], { n }))}</span>${_bpCells(key, n, spent)}</span>`;
+  return uiCtlHtml({ kind: lead && 'lead', cls: 'sp-lv ctr', title: printed, label: t(BP_USE_LABEL[kind], { n }), gems: _bpGems(key, n, spent) });
 }
 
 // Every counter on the page with its key, so a repeated name keys the same on every render.
@@ -198,24 +194,27 @@ function _bpPoolPlate(b, spent) {
 
 // A heading entry (`h`, a «/» Раздел, entryEditor.js): the section heading's look inside a section, the entries after it
 // under it. 6.15.5 reads it as an entry with a name and no text.
-const bpHeadHtml = e => `<div class="bp-sec-h em-hd"><span class="tl">${_cbEsc(e.n)}</span></div>`;
-const bpHeadEd = (p, e, x) => `<div class="bp-sec-h bp-ent em-hd" data-ent="${p}">${emGripHtml()}${_cbEd(p + '.n', e.n, 'Section', 'tl')}${x}</div>`;
+const bpHeadHtml = e => uiHeadingHtml({ cls: 'em-hd', label: e.n });
+const bpHeadEd = (p, e, x) => uiHeadingHtml({ cls: 'bp-ent em-hd', attrs: { 'data-ent': p }, before: emGripHtml(), html: _cbEd(p + '.n', e.n, 'Section'), end: x });
 
+// The page's own buttons while it is edited: an entry's ×, a section's, and what adds one more.
+const bpXHtml = (attrs, cls = 'bp-x', title = 'Remove') => uiButtonHtml({ kind: 'icon', cls, icon: 'x', title: t(title), attrs: Object.assign({ tabindex: -1 }, attrs) });
+const bpAddHtml = (attrs, label = 'Add', cls = 'bp-add', chevron = false) => uiButtonHtml({ cls, icon: 'plus', label: t(label), chevron, attrs: Object.assign({ tabindex: -1 }, attrs) });
 // An entry's × on its first line, in the column after its text.
 const bpXCell = x => `<span class="bp-xc">${x}</span>`;
 
 // Editing, a caster's spells are its text again, so the rows come back from what was typed. `ctr` is the entry's counter.
 function _bpEntry(e, spent, ed, ctr) {
   if (ed) {
-    const p = `secs.${ed.sec}.${ed.i}`, x = `<button tabindex="-1" class="ui-btn icon bp-x" data-delentry="${ed.i}" title="${_cbEsc(t('Remove'))}">${CB_ICON_X}</button>`;
+    const p = `secs.${ed.sec}.${ed.i}`, x = bpXHtml({ 'data-delentry': ed.i });
     if (e.h) return bpHeadEd(p, e, x);
-    return `<p class="bp-ent" data-ent="${p}">${emGripHtml()}<span class="bp-ent-t">${_cbEd(p + '.n', e.n, 'Entry name', 'n')}<span class="n bp-dot">.</span> ${emEdHtml(p + '.t', e.t, 'What it does', _bpRc)}</span>${bpXCell(x)}</p>`;
+    return `<p class="bp-ent" data-ent="${p}">${emGripHtml()}<span>${_cbEd(p + '.n', e.n, 'Entry name', 'n')}<span class="n bp-dot">.</span> ${emEdHtml(p + '.t', e.t, 'What it does', _bpRc)}</span>${bpXCell(x)}</p>`;
   }
   if (e.h) return bpHeadHtml(e);
   const r = spellcastingRead(e.n, e.t);
   if (r) return _bpSpells(e, r, spent);
   const n = ctr ? ctr.u.name : e.n;
-  return _bpRich(e.t, e.n, `${ctr ? _bpCtr(ctr.key, ctr.u.n, ctr.u.kind, ctr.u.printed, spent, true) : ''}${n ? `<span class="n">${_cbEsc(n)}.</span> ` : ''}`);
+  return _bpRich(e.t, e.n, `${ctr ? _bpCtr(ctr.key, ctr.u.n, ctr.u.kind, ctr.u.printed, spent, true) : ''}${n ? `<span class="n">${_uiEsc(n)}.</span> ` : ''}`);
 }
 
 // One listener for both pages, so a click is counted once: the open page says whose crystals they are.
@@ -224,14 +223,14 @@ function bpWireSpells(el) {
     if (slkClick(e)) return;
     const mon = !bs.editing && e.target.closest('[data-mon] > .tx');
     if (mon) { bestiaryOpenOn(mon.parentElement.dataset.mon); return; }
-    const cell = e.target.closest('.sp-pp > i');
+    const cell = e.target.closest('.ui-gems > i');
     if (!cell || bs.editing) return;
     const pp = cell.parentElement, key = pp.dataset.sk, n = +pp.dataset.sn, row = bcRow(), b = !row && cbState.blocks[bs.open];
     if (!row && !b) return;
     const spent = spellToggle(row ? row.spent : bpEntrySpent(b), key, n, !cell.classList.contains('off'));
     if (row) { if (Object.keys(spent).length) row.spent = spent; else delete row.spent; cbSave(); } else _bpSetEntrySpent(b, spent);
     const s = spellSpent(spent, key, n);
-    [...pp.children].forEach((c, i) => { c.className = _bpCellClass(i, n, s); });
+    uiGemsSet(pp, s);
     if (pp.parentElement.classList.contains('sp-sp')) pp.parentElement.classList.toggle('done', s >= n);
     bpRestoreSync(el);
   });
@@ -250,7 +249,7 @@ function bpRestoreSync(page) {
 }
 
 function bpRestoreHtml(attr) {
-  return `<button class="ui-btn rs" ${attr}="restore">${uiIcon('reset')}<span data-no-i18n>${_cbEsc(t('Restore all'))}</span></button>`;
+  return uiButtonHtml({ cls: 'rs', icon: 'reset', label: t('Restore all'), noI18n: true, attrs: { [attr]: 'restore' } });
 }
 
 // The words go only when the name would otherwise take a second line, or, a word too long to wrap, run under the buttons.
@@ -264,16 +263,16 @@ function bpFitHead(page) {
   if (wraps || h2.scrollWidth > h2.clientWidth + 0.5) btn.classList.add('icon-only');
 }
 
-function _bpSection(key, title, body, del, plate) {
-  return `<div class="bp-sec ${_bpShut.has(key) ? 'shut' : ''}" data-fold="${key}"${del ? ` data-sec="${key}"` : ''}>
-    <div class="bp-sec-h"><span class="car">▼</span><span class="tl">${t(title)}</span>${plate || ''}${del
-  ? `<button tabindex="-1" class="ui-btn icon bp-sx" data-delsec title="${_cbEsc(t('Remove section'))}">${CB_ICON_X}</button>` : ''}</div><div class="bp-sec-b">${body}</div></div>`;
+// `del`: it can be taken off the page; `head`: more of uiHeadingHtml's option (a count, a plate).
+function _bpSection(key, title, body, del, head) {
+  return `<div class="bp-sec ${_bpShut.has(key) ? 'shut' : ''}" data-fold="${key}"${del ? ` data-sec="${key}"` : ''}>${
+    uiHeadingHtml(Object.assign({ fold: !_bpShut.has(key), label: t(title), end: del ? bpXHtml({ 'data-delsec': true }, 'bp-sx', 'Remove section') : '' }, head))}<div class="bp-sec-b">${body}</div></div>`;
 }
 
 // The sign hangs to the left of the digits, so a column of numbers centres on the digits alone.
 function _bpSigned(v) {
   const m = String(v).match(/^([+\-−])(.*)$/);
-  return m ? `<span class="bp-sn"><span class="sg">${m[1]}</span>${_cbEsc(m[2])}</span>` : _cbEsc(v);
+  return m ? `<span class="bp-sn"><span class="sg">${m[1]}</span>${_uiEsc(m[2])}</span>` : _uiEsc(v);
 }
 
 function _bpAbMod(b, i) { return _bpSigned(combatAbilityMod(b.abil[i])); }
@@ -288,13 +287,11 @@ function bpAbilSync(el, b, i) {
 }
 
 function _bpAbilities(b, ed) {
-  return `<div class="ui-labelled"><div class="dk-subrow"><span class="ui-sub">${t('Abilities')}</span>
-      <span class="bp-key"><span class="km">${t('Modifier')}</span><span class="ks">${t('Score')}</span><span class="kv">${t('Save')}</span></span></div>
-    <div class="bp-ab">${CB_ABILITIES.map((k, i) => {
+  return uiLabelledHtml({ sub: { label: t('Abilities'), key: [t('Modifier'), t('Score'), t('Save')] }, html: `<div class="bp-ab">${CB_ABILITIES.map((k, i) => {
     const s = bsSave(b, i);
-    return `<div class="bp-ab-c"><div class="bp-ab-in"><div class="k">${t(k)}</div><div class="m" data-mod="${i}">${_bpAbMod(b, i)}</div>
-      ${ed ? _cbEd('abil.' + i, b.abil[i], '10', 'sc', 'div') : `<div class="sc">${_cbEsc(b.abil[i])}</div>`}</div><div class="s ${s.listed ? 'pro' : ''}" data-save="${i}">${_bpSigned(s.value)}</div></div>`;
-  }).join('')}</div></div>`;
+    return uiStatHtml({ kind: 'cell', label: t(k), value: _bpAbMod(b, i), valueAttrs: { 'data-mod': i }, note: ed ? _cbEd('abil.' + i, b.abil[i], '10') : _uiEsc(b.abil[i]),
+      foot: _bpSigned(s.value), footOn: s.listed, footAttrs: { 'data-save': i } });
+  }).join('')}</div>` });
 }
 
 // AC and HP are the numbers reached for mid-fight: large, the armour or the dice under them.
@@ -302,15 +299,16 @@ function _bpAbilities(b, ed) {
 function _bpBig(label, v, key) {
   if (key) {
     const p = combatSplitBig(v);
-    return `<div class="bp-big"><div class="k">${t(label)}</div>${_cbEd(key + '.n', p.n, '—', 'v', 'div')}${_cbEd(key + '.note', p.note, '', 'sub', 'div')}</div>`;
+    return uiStatHtml({ label: t(label), value: _cbEd(key + '.n', p.n, '—'), note: _cbEd(key + '.note', p.note, '') });
   }
   const m = String(v || '').match(/^\s*(\d+)\s*(.*)$/);
-  return `<div class="bp-big"><div class="k">${t(label)}</div><div class="v">${_cbEsc(m ? m[1] : v || '—')}</div>${
-    m && m[2] ? `<div class="sub">${_bpMarked(m[2].replace(/^\((.*)\)$/, '$1'))}</div>` : ''}</div>`;
+  return uiStatHtml({ label: t(label), value: _uiEsc(m ? m[1] : v || '—'), note: m && m[2] ? _bpMarked(m[2].replace(/^\((.*)\)$/, '$1')) : undefined });
 }
+// A value of a few words beside the two; no value is a drawn dash.
+const _bpMinor = (label, value, valueAttrs) => uiStatHtml({ kind: 'line', label: t(label), value: value || uiIcon('dash', 16), valueAttrs });
 
 function _bpNotes(b) {
-  return `<div class="bp-notes" data-notes placeholder="${_cbEsc(t('Tactics, where it lives in your campaign, what it knows'))}"></div>`;
+  return uiTextHtml({ ph: t('Tactics, where it lives in your campaign, what it knows'), cls: 'bp-notes', attrs: { 'data-notes': true } });
 }
 
 // Editing, the lines stand in a box of their own, so Add line keeps 8 under the last.
@@ -321,47 +319,45 @@ function _bpEditLines(b, shown) {
   const has = k => k === 'quick' ? b.quick !== undefined : !!String(b[k] || '').trim();
   const lines = BP_EDIT_LINES.filter(([k]) => has(k) || shown.has(k));
   const ph = k => k === 'quick' ? combatAttackLine(b) || '—' : '—';
-  return bpKvs(lines.map(([k, label]) => `<div class="bp-kv" data-line="${k}"><b>${t(label)}:</b> ${_cbEd(k, b[k] === undefined ? '' : b[k], ph(k))}</div>`))
-    + (lines.length < BP_EDIT_LINES.length ? `<button tabindex="-1" class="ui-btn bp-addline" data-addline>${uiIcon('plus')}<span>${t('Add line')}</span><span class="ui-chev"></span></button>` : '');
+  return bpKvs(lines.map(([k, label]) => uiKvHtml({ label: t(label), html: _cbEd(k, b[k] === undefined ? '' : b[k], ph(k)), attrs: { 'data-line': k } })))
+    + (lines.length < BP_EDIT_LINES.length ? bpAddHtml({ 'data-addline': true }, 'Add line', 'bp-addline', true) : '');
 }
 
 function _bpEditSecs(b) {
   const secs = CB_SECTIONS.filter(s => b.secs[s]);
-  const add = `<button tabindex="-1" class="ui-btn bp-add" data-addentry>${uiIcon('plus')}<span>${t('Add')}</span></button>`;
+  const add = bpAddHtml({ 'data-addentry': true });
   return secs.map(s => _bpSection(s, s, b.secs[s].map((e, i) => _bpEntry(e, null, { sec: s, i })).join('') + add, true)).join('')
-    + (secs.length < CB_SECTIONS.length ? `<button tabindex="-1" class="ui-btn bp-addsec" data-addsec>${uiIcon('plus')}<span>${t('Add section')}</span></button>` : '');
+    + (secs.length < CB_SECTIONS.length ? bpAddHtml({ 'data-addsec': true }, 'Add section', 'bp-addsec') : '');
 }
+
+const _bpLine = (label, v) => v ? uiKvHtml({ label: t(label), html: _uiEsc(v) }) : '';
 
 // `ed` is edit mode: the same page with each value typeable, and the lines "Add line" has put there.
 function _bpRead(b, noNotes, spent, ed) {
-  const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
   const secs = CB_SECTIONS.filter(s => b.secs[s] && b.secs[s].length);
   const ctrs = ed ? null : _bpCounters(b, secs);
-  const meta = ed ? `<div class="bp-meta">${_cbEd('meta', b.meta, 'Size, type, alignment')}</div>` : b.meta ? `<div class="bp-meta">${_cbEsc(b.meta)}</div>` : '';
-  return `<div class="bp-read${ed ? ' bp-ed' : ''}"${_bpSpellEd(b)} data-no-i18n>
-    ${meta}
-    <div class="bp-vitals">${_bpBig('Armor Class', b.ac, ed && 'ac')}${_bpBig('Hit Points', b.hp, ed && 'hp')}
-      <div class="bp-minor"><span class="k">${t('Initiative')}</span><b class="bp-hi" data-init>${_bpSigned(combatInitMod(b))}</b></div>
-      <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${ed ? _cbEd('speed', b.speed, '—') : b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16)}</b></div></div>
+  const meta = ed ? `<div class="mt">${_cbEd('meta', b.meta, 'Size, type, alignment')}</div>` : b.meta ? `<div class="mt">${_uiEsc(b.meta)}</div>` : '';
+  return uiPageHtml({ cls: 'bp-read' + (ed ? ' bp-ed' : ''), attrs: Object.assign({ 'data-no-i18n': true }, _bpSpellEd(b)), html: `${meta}
+    <div class="bp-vitals">${_bpBig('Armor Class', b.ac, ed && 'ac')}${_bpBig('Hit Points', b.hp, ed && 'hp')}${
+  _bpMinor('Initiative', _bpSigned(combatInitMod(b)), { 'data-init': true })}${_bpMinor('Speed', ed ? _cbEd('speed', b.speed, '—') : _uiEsc(b.speed || ''))}</div>
     ${_bpAbilities(b, ed)}
-    <div class="bp-lines">${ed ? _bpEditLines(b, ed.lines) : BP_LINES.map(([k, label]) => line(label, b[k])).join('')
-      + `<div class="bp-kv"><b>${t('Challenge')}:</b> <span class="bp-hi">${_cbEsc(b.cr || '—')}</span></div>`}</div>
+    <div class="bp-lines">${ed ? _bpEditLines(b, ed.lines) : BP_LINES.map(([k, label]) => _bpLine(label, b[k])).join('')
+      + uiKvHtml({ label: t('Challenge'), html: `<span class="hi">${_uiEsc(b.cr || '—')}</span>` })}</div>
     ${ed ? _bpEditSecs(b) : secs.map(s => _bpSection(s, s, b.secs[s].map(e => _bpEntry(e, spent, null, ctrs.get(e))).join(''), false,
-      s === 'Legendary actions' && _bpPoolPlate(b, spent))).join('')}
+      s === 'Legendary actions' && { end: _bpPoolPlate(b, spent) })).join('')}
     ${_bpLore(b, ed)}
-    ${_bpTail(b, noNotes)}
-  </div>`;
+    ${_bpTail(b, noNotes)}` });
 }
 
 // What the monster is, on both systems' pages: its paragraphs, or the field while editing.
 function _bpLore(b, ed) {
-  if (ed) return _bpSection('lore', 'Lore', `<p class="bp-lore-ed">${_cbEd('lore', b.lore, 'What the monster is, where it lives, how it fights', 'bp-t')}</p>`);
+  if (ed) return _bpSection('lore', 'Lore', `<p>${_cbEd('lore', b.lore, 'What the monster is, where it lives, how it fights', 'long')}</p>`);
   const lore = String(b.lore || '').split(/\n{2,}/).filter(Boolean);
-  return lore.length ? _bpSection('lore', 'Lore', lore.map(p => `<p>${_cbEsc(p)}</p>`).join('')) : '';
+  return lore.length ? _bpSection('lore', 'Lore', lore.map(p => `<p>${_uiEsc(p)}</p>`).join('')) : '';
 }
 
 function _bpTail(b, noNotes) {
-  return noNotes ? '' : _bpSection('notes', 'Your notes', _bpNotes(b)) + _bpSection('appears', 'Appears in', '<div class="bp-ap" data-appears></div>', false, '<span class="n"></span>');
+  return noNotes ? '' : _bpSection('notes', 'Your notes', _bpNotes(b)) + _bpSection('appears', 'Appears in', '<div class="bp-ap" data-appears></div>', false, { count: '' });
 }
 
 // ── A Pathfinder 2e creature (BACKLOG 360): the book's order, every trait a tag. Its edit mode is pf2Edit.js. ──
@@ -372,16 +368,15 @@ const _pfSize = k => t(k).replace(/^PF2 size: /, '');
 const _pfWord = k => t(k).replace(/^PF2: /, '');
 const PF2_RARITY = { uncommon: 'Uncommon', rare: 'Rare', unique: 'Unique' };
 const PF2_MODS = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'];
-const PF2_SUB = /(^|[.;]\s+)(Frequency|Trigger|Requirements?|Effect|Critical Success|Success|Critical Failure|Failure|Stage \d+|Saving Throw|Maximum Duration|Частота|Триггер|Условие|Требования|Эффект|Критический успех|Успех|Критический провал|Провал|Стадия \d+|Испытание|Максимальная длительность)(?=\s)/g;
+const PF2_SUB = /(^|(?<!&#?\w+)[.;]\s+)(Frequency|Trigger|Requirements?|Effect|Critical Success|Success|Critical Failure|Failure|Stage \d+|Saving Throw|Maximum Duration|Частота|Триггер|Условие|Требования|Эффект|Критический успех|Успех|Критический провал|Провал|Стадия \d+|Испытание|Максимальная длительность)(?=\s)/g;
 const PF2_AT_WILL = /\s*\((?:at will|неограниченно)\)/i, PF2_TIMES = /\s*\([×x](\d+)\)/;
 
-const _pfCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
-const _pfTags = list => list.filter(Boolean).map(s => uiThingHtml({ kind: 'text', inner: `<span class="tx">${_cbEsc(_pfCap(s))}</span>` })).join('');
+const _pfTags = list => list.filter(Boolean).map(s => uiThingHtml({ kind: 'text', inner: `<span class="tx">${_uiEsc(_p2Cap(s))}</span>` })).join('');
 
 // The sign's box is a third of its width and overflows to the left, so the number centres as if the sign were half.
 function _pfNum(v) {
   const m = String(v || '').match(/^([+\-−])(.*)$/);
-  return m ? `<span class="pf-n"><span class="sg">${m[1] === '-' ? '−' : m[1]}</span>${_cbEsc(m[2])}</span>` : _cbEsc(v || '—');
+  return m ? `<span class="pf-n"><span class="sg">${m[1] === '-' ? '−' : m[1]}</span>${_uiEsc(m[2])}</span>` : _uiEsc(v || '—');
 }
 
 function _pfSaves(s) {
@@ -392,11 +387,11 @@ function _pfSaves(s) {
 // The action glyph leads the name, centred on it.
 function _pfName(n, cost) {
   const parts = cost ? cost.split('-') : [];
-  return `<span class="n">${parts.length ? `<span class="pf-g">${parts.map(uiAction).join('<span class="pf-to">–</span>')}</span>` : ''}${_cbEsc(n)}</span>`;
+  return `<span class="n">${parts.length ? `<span class="pf-g">${parts.map(uiAction).join('<span class="mt small">–</span>')}</span>` : ''}${_uiEsc(n)}</span>`;
 }
 
 const _pfBold = h => h.replace(PF2_SUB, '$1<b>$2</b>');
-const _pfText = (s, n) => s ? _bpRich(_pfCap(s), n, '', _pfBold) : '';
+const _pfText = (s, n) => s ? _bpRich(_p2Cap(s), n, '', _pfBold) : '';
 const _pfAbility = e => e.h ? bpHeadHtml(e) : `<div class="pf-ab"><div class="pf-ah">${_pfName(e.n, e.cost)}${_pfTags(e.traits || [])}</div>${_pfText(e.t, e.n)}</div>`;
 
 // The multiple attack penalty: -5 and -10, an agile weapon's -4 and -8.
@@ -408,10 +403,10 @@ function _pfMap(s) {
 
 // A hazard's strike that takes no multiple attack penalty (`noMap`) shows one bonus.
 function _pfStrikeHtml(s, noMap) {
-  const map = s.bonus ? `<span class="pf-map">${_pfMap(s).slice(0, noMap ? 1 : 3).map(v => `<span>${v}</span>`).join('<span class="sl">/</span>')}</span>` : '';
+  const map = s.bonus ? `<span class="pf-map">${_pfMap(s).slice(0, noMap ? 1 : 3).map(v => `<span>${v}</span>`).join('<span class="mt">/</span>')}</span>` : '';
   const hit = s.damage || s.effect;
-  return `<div class="pf-ab"><div class="pf-ah">${_pfName(_pfCap(s.n), s.cost)}${map}${_pfTags([t(s.kind === 'ranged' ? 'Ranged' : 'Melee'), ...(s.traits || [])])}</div>${
-    hit ? `<p><b>${t(s.damage ? 'Damage' : 'Effect')}</b> ${_cbEsc(hit)}</p>` : _pfText(s.bonus ? '' : s.t)}</div>`;
+  return `<div class="pf-ab"><div class="pf-ah">${_pfName(_p2Cap(s.n), s.cost)}${map}${_pfTags([t(s.kind === 'ranged' ? 'Ranged' : 'Melee'), ...(s.traits || [])])}</div>${
+    hit ? `<p><b>${t(s.damage ? 'Damage' : 'Effect')}</b> ${_uiEsc(hit)}</p>` : _pfText(s.bonus ? '' : s.t)}</div>`;
 }
 const _pfStrike = s => _pfStrikeHtml(s, false);
 
@@ -420,14 +415,14 @@ const _pfStrike = s => _pfStrikeHtml(s, false);
 function _pfSpells(sp, spent) {
   const key = (...p) => ['pf', sp.n, ...p].join('|');
   const note = s => { const m = s.match(/^(.*?)\s*\((.+)\)$/); return m ? [m[1], m[2]] : [s, '']; };
-  const plate = (s, k, n, spell) => { const [a, b] = note(s); return `<span class="ui-thing-ctl sp-lv"${spell ? _bpSpellRef(a) : ''}><span class="tx">${_cbEsc(a)}</span>${b ? `<span class="pfE-nt"><span>${_cbEsc(b)}</span></span>` : ''}${_bpCells(k, n, spent)}</span>`; };
-  const pill = s => { const [a, b] = note(s); return uiThingHtml({ kind: 'text', cls: 'sp-sp', attrs: _bpSpellAttrs(a), inner: `<span class="tx">${_cbEsc(a)}${b ? ` <span class="tag">${_cbEsc(b)}</span>` : ''}</span>` }); };
+  const plate = (s, k, n, spell) => { const [a, b] = note(s); return uiCtlHtml({ cls: 'sp-lv', attrs: spell && _bpSpellAttrs(a), label: a, note: b, gems: _bpGems(k, n, spent) }); };
+  const pill = s => { const [a, b] = note(s); return uiThingHtml({ kind: 'text', cls: 'sp-sp', attrs: _bpSpellAttrs(a), inner: `<span class="tx">${_uiEsc(a)}${b ? ` <span class="mt">${_uiEsc(b)}</span>` : ''}</span>` }); };
   const ranked = new Map(), free = { cantrip: [], constant: [] };
   if (_bpRc) for (const r of sp.ranks) for (const x of r.spells) emSee(_bpRc.seen, note(x.replace(PF2_AT_WILL, '').replace(PF2_TIMES, '').trim())[0]);
   let pool = !!sp.focus;
   sp.ranks.forEach((r, ri) => {
     const kind = /^(?:Cantrips|Фокусы)/.test(r.rank) ? 'cantrip' : /^(?:Constant|Постоянные)/.test(r.rank) ? 'constant' : '';
-    const spells = r.spells.map(x => ({ will: PF2_AT_WILL.test(x), x: +((x.match(PF2_TIMES) || [])[1] || 1), name: _pfCap(x.replace(PF2_AT_WILL, '').replace(PF2_TIMES, '').trim()) }));
+    const spells = r.spells.map(x => ({ will: PF2_AT_WILL.test(x), x: +((x.match(PF2_TIMES) || [])[1] || 1), name: _p2Cap(x.replace(PF2_AT_WILL, '').replace(PF2_TIMES, '').trim()) }));
     if (kind) { free[kind].push(...spells.map(s => pill(s.name))); return; }
     const n = (r.rank.match(/\d+/) || [''])[0], row = ranked.get(n) || { lead: '', plates: '', pills: '' };
     const spends = s => !s.will && !sp.focus && !r.slots;
@@ -436,14 +431,14 @@ function _pfSpells(sp, spent) {
     spells.forEach((s, si) => { if (spends(s)) row.plates += plate(s.name, key(ri, si), s.x, true); else row.pills += pill(s.name); });
     ranked.set(n, row);
   });
-  const rows = [...ranked].sort((a, b) => b[0] - a[0]).map(([n, r]) => [n ? _cbEsc(t('{n} rank', { n })) : '', r.lead + r.plates + r.pills]);
-  if (free.cantrip.length) rows.push([_cbEsc(t('Cantrips')), free.cantrip.join('')]);
-  if (free.constant.length) rows.push([_cbEsc(t('Constant')), free.constant.join('')]);
+  const rows = [...ranked].sort((a, b) => b[0] - a[0]).map(([n, r]) => [n ? _uiEsc(t('{n} rank', { n })) : '', r.lead + r.plates + r.pills]);
+  if (free.cantrip.length) rows.push([_uiEsc(t('Cantrips')), free.cantrip.join('')]);
+  if (free.constant.length) rows.push([_uiEsc(t('Constant')), free.constant.join('')]);
   // No row with a label, no label column: the plates start under the block's name.
   const bare = rows.every(([k]) => !k);
-  const cells = rows.map(([k, v]) => `${bare ? '' : `<div class="pfE-k"><span>${k}</span></div>`}<div class="pfE-v">${v}</div>`);
+  const cells = rows.map(([k, v]) => `${bare ? '' : `<div class="pfE-k k"><span>${k}</span></div>`}<div class="pfE-v">${v}</div>`);
   const dc = [sp.dc && t('DC {n}', { n: sp.dc }), sp.attack && t('attack {n}', { n: sp.attack })].filter(Boolean).join(', ');
-  return `<div class="pfE"><div class="pfE-t"><span class="n">${_cbEsc(sp.n)}</span>${dc ? `<span class="m">${_cbEsc(dc)}</span>` : ''}</div><div class="pfE-g${bare ? ' bare' : ''}">${cells.join('')}</div></div>`;
+  return `<div class="pfE"><div class="pfE-t"><span class="n">${_uiEsc(sp.n)}</span>${dc ? `<span class="m mt small">${_uiEsc(dc)}</span>` : ''}</div><div class="pfE-g${bare ? ' bare' : ''}">${cells.join('')}</div></div>`;
 }
 
 // «Recall Knowledge: DC 18, Humanoid (Society)», derived from the level, rarity and type (pf2Traits.js); no level, no line.
@@ -453,35 +448,42 @@ function _pfRecall(b) {
   const rk = pf2RecallKnowledge(b), word = k => t(k).replace(/^PF2 \w+: /, '');
   if (!rk) return '';
   const types = rk.types.map(x => `${word(pf2TraitLabel(x.type))} (${x.skills.map(k => word(PF2_SKILL_WORD[k])).join(', ')})`);
-  return `<div class="bp-kv"><b>${t('Recall Knowledge')}:</b> ${_cbEsc([t('DC {n}', { n: rk.dc }), ...types].join(', '))}</div>`;
+  return uiKvHtml({ label: t('Recall Knowledge'), html: _uiEsc([t('DC {n}', { n: rk.dc }), ...types].join(', ')) });
 }
+
+// A section of a page there is something for, and which entries are strikes.
+const _pfSec = (key, title, list, fn) => list.length ? _bpSection(key, title, list.map(fn).join('')) : '';
+const _pfIsStrike = e => e.kind === 'melee' || e.kind === 'ranged';
 
 function _bpPf2Read(b, noNotes, spent, ed) {
   if (b.kind === 'hazard') return pf2HazardHtml(b, noNotes, ed);
   if (ed) return pf2EditHtml(b, noNotes, ed);
   const secs = Object.assign({ Top: [], Defense: [], Offense: [] }, b.secs), off = secs.Offense, sv = _pfSaves(b.saves);
-  const line = (label, v) => v ? `<div class="bp-kv"><b>${t(label)}:</b> ${_cbEsc(v)}</div>` : '';
-  const card = (k, v) => `<div class="bp-ab-c"><div class="bp-ab-in"><div class="k">${t(k)}</div><div class="m">${_pfNum(v)}</div></div></div>`;
-  const sec = (key, title, list, fn) => list.length ? _bpSection(key, title, list.map(fn).join('')) : '';
-  const strike = e => e.kind === 'melee' || e.kind === 'ranged';
-  return `<div class="bp-read pf2"${_bpSpellEd(b)} data-no-i18n>
-    <div class="pf-tags">${_pfTags([t('Level {n}', { n: bsRank(b) }), PF2_RARITY[b.rarity] && t(PF2_RARITY[b.rarity]), PF2_SIZE[b.size] && _pfSize(PF2_SIZE[b.size]), ...(b.traits || [])])}</div>
-    <div class="bp-vitals">${_bpBig(_pfWord('PF2: Armor Class'), b.ac)}${_bpBig(_pfWord('PF2: Hit Points'), b.hp)}
-      <div class="bp-minor"><span class="k">${t('Perception')}</span><b class="bp-hi">${_pfNum(b.perception)}</b></div>
-      <div class="bp-minor"><span class="k">${t('Speed')}</span><b>${b.speed ? _cbEsc(b.speed) : uiIcon('dash', 16)}</b></div></div>
-    <div class="bp-lines">${_pfRecall(b)}${line('Senses', b.senses)}${line('Languages', b.languages)}${line('Skills', b.skills)}${line('Items', b.items)}</div>
-    <div class="ui-labelled"><span class="ui-sub">${t('Modifiers')}</span><div class="bp-ab pf-mods">${PF2_MODS.map((k, i) => card(k, (b.abil || [])[i])).join('')}</div></div>
-    <div class="ui-labelled"><span class="ui-sub">${t('Saving Throws')}</span><div class="bp-ab pf-saves">${card('Fortitude', sv.fort)}${card('Reflex', sv.ref)}${card('Will', sv.will)}</div></div>
-    <div class="bp-lines">${line('Saving Throws', sv.note)}${line('Immunities', b.immune)}${line('Weaknesses', b.vuln)}${line('Resistances', b.resist)}</div>
-    ${sec('pf-top', 'Traits', secs.Top, _pfAbility)}${sec('pf-def', 'Defense', secs.Defense, _pfAbility)}
-    ${sec('pf-str', 'Strikes', off.filter(strike), _pfStrike)}${sec('pf-sp', 'Spells', off.filter(e => e.kind === 'spells'), e => _pfSpells(e, spent))}
-    ${sec('pf-act', 'Actions', off.filter(e => !e.kind), _pfAbility)}
+  const card = (k, v) => uiStatHtml({ kind: 'cell', label: t(k), value: _pfNum(v) });
+  return uiPageHtml({ cls: 'bp-read pf2', attrs: Object.assign({ 'data-no-i18n': true }, _bpSpellEd(b)), html: `<div class="pf-tags">${_pfTags([t('Level {n}', { n: bsRank(b) }), PF2_RARITY[b.rarity] && t(PF2_RARITY[b.rarity]), PF2_SIZE[b.size] && _pfSize(PF2_SIZE[b.size]), ...(b.traits || [])])}</div>
+    <div class="bp-vitals">${_bpBig(_pfWord('PF2: Armor Class'), b.ac)}${_bpBig(_pfWord('PF2: Hit Points'), b.hp)}${
+  _bpMinor('Perception', _pfNum(b.perception))}${_bpMinor('Speed', _uiEsc(b.speed || ''))}</div>
+    <div class="bp-lines">${_pfRecall(b)}${_bpLine('Senses', b.senses)}${_bpLine('Languages', b.languages)}${_bpLine('Skills', b.skills)}${_bpLine('Items', b.items)}</div>
+    ${uiLabelledHtml({ label: t('Modifiers'), html: `<div class="bp-ab">${PF2_MODS.map((k, i) => card(k, (b.abil || [])[i])).join('')}</div>` })}
+    ${uiLabelledHtml({ label: t('Saving Throws'), html: `<div class="bp-ab pf-saves">${card('Fortitude', sv.fort)}${card('Reflex', sv.ref)}${card('Will', sv.will)}</div>` })}
+    <div class="bp-lines">${_bpLine('Saving Throws', sv.note)}${_bpLine('Immunities', b.immune)}${_bpLine('Weaknesses', b.vuln)}${_bpLine('Resistances', b.resist)}</div>
+    ${_pfSec('pf-top', 'Traits', secs.Top, _pfAbility)}${_pfSec('pf-def', 'Defense', secs.Defense, _pfAbility)}
+    ${_pfSec('pf-str', 'Strikes', off.filter(_pfIsStrike), _pfStrike)}${_pfSec('pf-sp', 'Spells', off.filter(e => e.kind === 'spells'), e => _pfSpells(e, spent))}
+    ${_pfSec('pf-act', 'Actions', off.filter(e => !e.kind), _pfAbility)}
     ${_bpLore(b)}
-    ${_bpTail(b, noNotes)}
-  </div>`;
+    ${_bpTail(b, noNotes)}` });
 }
 
 // The lines "Add line" put on the page while it is edited; a fresh Edit, or another page, starts with none.
+// Opens the section `f` stands in: folded on one page, it is folded on all, and an entry added to it has to be seen.
+function bpUnfold(f) {
+  const sec = f.closest('.bp-sec.shut');
+  if (!sec) return;
+  _bpShut.delete(sec.dataset.fold);
+  sec.classList.remove('shut');
+  sec.querySelector('.ui-heading').setAttribute('aria-expanded', 'true');
+}
+
 const bpAddedLines = new Set();
 let _bpLinesOf = null;
 
@@ -518,7 +520,7 @@ function bpAppearsSync() {
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   const rows = mxAppearsIn(mxRefOf({ tg: { kind: 'monster', id: b.id }, block: b }), 'monster:' + b.id);
-  box.closest('.bp-sec').querySelector('.bp-sec-h .n').textContent = String(rows.length);
+  box.closest('.bp-sec').querySelector('.ui-heading > .mt').textContent = String(rows.length);
   box.textContent = '';
   naFill(box, rows, reading);
 }
@@ -548,11 +550,11 @@ function bpWire(el, ed) {
   });
   el.addEventListener('click', e => {
     if (e.target.closest('.bp-ap') && naClick(e)) return;
-    const h = !e.target.closest('button, .ctr') && e.target.closest('.bp-sec-h:not(.em-hd)');
+    const h = !e.target.closest('button, .ctr') && e.target.closest('.ui-heading:not(.em-hd)');
     const sec = h && h.closest('[data-fold]');
     if (!sec) return;
     const k = sec.dataset.fold;
     if (_bpShut.has(k)) _bpShut.delete(k); else _bpShut.add(k);
-    sec.classList.toggle('shut');
+    h.setAttribute('aria-expanded', String(!sec.classList.toggle('shut')));
   });
 }

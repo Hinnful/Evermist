@@ -13,10 +13,9 @@ let _wpQuiet = false;                // an import keeps the times that arrive, s
 
 const WM_GONE_KEY = 'evermist.gonePlaces';   // uid → when the place was deleted, for a backup (editStamps.js). An older build never reads it.
 
-const _wsOwn = (map, k) => Object.prototype.hasOwnProperty.call(map, k);
 
 function _wpAdopt(name, rec) {
-  if (!_wsOwn(_wpIds, name)) _wpIds[name] = _wpNextId++;
+  if (!Object.hasOwn(_wpIds, name)) _wpIds[name] = _wpNextId++;
   rec.name = name;
   rec.id = _wpIds[name];
   rec.mode = 'place';
@@ -55,7 +54,7 @@ function _wpStrip(rec) {
 }
 
 function _wpParts(rec, notes) {
-  return { shape: esCanon(_wpShape(rec)), name: rec.name, notes: _wsOwn(notes, rec.name) ? notes[rec.name] : '' };
+  return { shape: esCanon(_wpShape(rec)), name: rec.name, notes: Object.hasOwn(notes, rec.name) ? notes[rec.name] : '' };
 }
 
 function _wpMarkSeen() {
@@ -64,7 +63,7 @@ function _wpMarkSeen() {
 }
 
 function worldPlaceRecords() { const m = _wpLoad(); return Object.keys(m).map(k => m[k]); }
-function worldPlaceByName(name) { const m = _wpLoad(); return _wsOwn(m, name) ? m[name] : null; }
+function worldPlaceByName(name) { const m = _wpLoad(); return Object.hasOwn(m, name) ? m[name] : null; }
 function worldPlaceNameOfId(id) { const r = worldPlaceRecords().find(x => x.id === id); return r ? r.name : ''; }
 
 // The places as they are kept and as a backup carries them.
@@ -81,7 +80,7 @@ function worldPlacesGone() {
 function _wpGoneWrite(gone) {
   try {
     if (Object.keys(gone).length) localStorage.setItem(WM_GONE_KEY, JSON.stringify(gone)); else localStorage.removeItem(WM_GONE_KEY);
-  } catch (err) { notesSaveFailed('places', err); }
+  } catch (err) { uiSaveFailed('places', err); }
   syncNoteLocal(WM_GONE_KEY);
 }
 
@@ -92,7 +91,7 @@ function worldPlacesSave() {
     _wpGoneWrite(esGoneNote(worldPlacesGone(), Object.keys(_wpSeen), recs.map(r => r.uid), now));
     esStampRecords(recs, _wpSeen, r => _wpParts(r, notes), now);
   }
-  try { localStorage.setItem(WM_SHAPES_KEY, JSON.stringify(worldPlacesExport())); } catch (err) { notesSaveFailed('places', err); }
+  try { localStorage.setItem(WM_SHAPES_KEY, JSON.stringify(worldPlacesExport())); } catch (err) { uiSaveFailed('places', err); }
   syncNoteLocal(WM_SHAPES_KEY);
 }
 
@@ -100,15 +99,15 @@ function worldPlacesSave() {
 function worldPlaceSet(name, rec) {
   const m = _wpLoad();
   const c = wmCleanPlace(rec) || { vertices: rec.vertices || rec };
-  if (!c.uid) c.uid = _wsOwn(m, name) ? m[name].uid : 'pl' + esRandomUid();
-  if (!c.unknown && _wsOwn(m, name) && m[name].unknown) c.unknown = m[name].unknown;
+  if (!c.uid) c.uid = Object.hasOwn(m, name) ? m[name].uid : 'pl' + esRandomUid();
+  if (!c.unknown && Object.hasOwn(m, name) && m[name].unknown) c.unknown = m[name].unknown;
   _wpAdopt(name, c);
   worldPlacesSave();
 }
 
 function worldShapeDelete(name) {
   const m = _wpLoad();
-  if (!_wsOwn(m, name)) return;
+  if (!Object.hasOwn(m, name)) return;
   delete m[name];
   worldPlacesSave();
   worldRoadsOpenPlace(name);
@@ -128,8 +127,8 @@ function worldShapeRenameWithNotes(from, to, moveNotes) {
 // A rename onto a place that exists keeps that place; the other one goes.
 function worldShapeRename(from, to) {
   const m = _wpLoad();
-  if (from === to || !_wsOwn(m, from)) return;
-  if (_wsOwn(m, to)) { delete m[from]; } else { _wpIds[to] = _wpIds[from]; _wpAdopt(to, m[from]); delete m[from]; }
+  if (from === to || !Object.hasOwn(m, from)) return;
+  if (Object.hasOwn(m, to)) { delete m[from]; } else { _wpIds[to] = _wpIds[from]; _wpAdopt(to, m[from]); delete m[from]; }
   delete _wpIds[from];
   worldPlacesSave();
   worldRoadsRenamePlace(from, to);
@@ -145,7 +144,7 @@ function worldPlacesImport(plan, dx, dy) {
     // A place the file deleted after it was last edited here goes as a delete does: its notes, its roads' ends, its
     // group name, and the maps that wore it fall back to no group.
     for (const name of plan.remove || []) {
-      if (!_wsOwn(m, name)) continue;
+      if (!Object.hasOwn(m, name)) continue;
       forgetGroup(name);
       worldShapeDelete(name);
       notesPlaceSet(name, '');
@@ -167,7 +166,7 @@ function worldPlacesImport(plan, dx, dy) {
       }
       if (u.note !== undefined) notesPlaceSet(u.name, u.note);
       rec.edits = u.edits;
-      if (u.rename && !_wsOwn(m, u.rename)) renameGroup(u.name, u.rename);
+      if (u.rename && !Object.hasOwn(m, u.rename)) renameGroup(u.name, u.rename);
     }
     _wpMarkSeen();
     worldPlacesSave();
@@ -189,7 +188,7 @@ function worldEnsureShapes() {
   const m = _wpLoad();
   let changed = false;
   for (const name of new Set(allScenes.map(_wsGroup).filter(Boolean))) {
-    if (_wsOwn(m, name)) continue;
+    if (Object.hasOwn(m, name)) continue;
     const r = wmHullRect(allScenes.filter(s => _wsGroup(s) === name && wmCleanPos(s.worldPos)).map(s => s.worldPos));
     if (!r) continue;
     _wpAdopt(name, { vertices: wmRectShape(r.x, r.y, r.x + r.w, r.y + r.h) });
@@ -203,7 +202,7 @@ function worldPullIn() {
   const outlines = _wpOutlines();
   for (const s of allScenes) {
     const name = _wsGroup(s);
-    if (!name || !_wsOwn(outlines, name) || !wmCleanPos(s.worldPos) || worldRoadOfScene(s.id)) continue;
+    if (!name || !Object.hasOwn(outlines, name) || !wmCleanPos(s.worldPos) || worldRoadOfScene(s.id)) continue;
     if (wmRectInPoly(wmCardRect(s.worldPos), outlines[name])) continue;
     const taken = allScenes.filter(o => o !== s && _wsGroup(o) === name && wmCleanPos(o.worldPos)).map(o => wmCardRect(o.worldPos));
     const spot = wmSpotInOutline(outlines[name], taken);
@@ -239,7 +238,7 @@ function worldPlaceCreate(verts) {
 // ─── Undo ────────────────────────────────────────────────────────────────────
 // A Campaign step is only what one action changed (worldUndo.js). A place as a step holds it, keyed by its uid.
 function worldPlaceUndoEntry(rec, notes) {
-  return { name: rec.name, shape: esCanon(_wpShape(rec)), notes: _wsOwn(notes, rec.name) ? notes[rec.name] : '', rec: _wpStrip(rec) };
+  return { name: rec.name, shape: esCanon(_wpShape(rec)), notes: Object.hasOwn(notes, rec.name) ? notes[rec.name] : '', rec: _wpStrip(rec) };
 }
 
 // A step's plan for the places (worldUndoPlan.js). `keep(uid, notes)` hears a place's notes before it goes, so the
@@ -247,16 +246,16 @@ function worldPlaceUndoEntry(rec, notes) {
 function worldPlacesUndoApply(plan, keep) {
   const m = _wpLoad();
   for (const g of plan.placesGone) {
-    if (!_wsOwn(m, g.name)) continue;
+    if (!Object.hasOwn(m, g.name)) continue;
     keep(g.uid, notesPlaceGet(g.name));
     forgetGroup(g.name);
     worldShapeDelete(g.name);
     notesPlaceSet(g.name, '');
   }
-  for (const r of plan.renames) if (_wsOwn(m, r.from) && !_wsOwn(m, r.to)) renameGroup(r.from, r.to);
+  for (const r of plan.renames) if (Object.hasOwn(m, r.from) && !Object.hasOwn(m, r.to)) renameGroup(r.from, r.to);
   for (const b of plan.placesBack) {
     const c = wmCleanPlace(b.rec);
-    if (!c || _wsOwn(m, b.name)) continue;
+    if (!c || Object.hasOwn(m, b.name)) continue;
     _wpAdopt(b.name, c);
     restoreGroupName(b.name);
     if (b.notes) notesPlaceSet(b.name, b.notes);
@@ -287,7 +286,7 @@ function _wpRestoreNotes(before, snap) {
   for (const name of after) {
     if (before.has(name)) continue;
     restoreGroupName(name);
-    if (_wsOwn(snap.notes, name)) notesPlaceSet(name, snap.notes[name]);
+    if (Object.hasOwn(snap.notes, name)) notesPlaceSet(name, snap.notes[name]);
   }
 }
 

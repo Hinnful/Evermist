@@ -180,9 +180,6 @@ function notesParseGone(raw) {
   return Object.fromEntries(kinds.map(k => [k, _notesEs().esGoneClean(g[k])]));
 }
 
-// A failed save of one kind of campaign data is reported once per launch: `reported` is the set of kinds already told.
-function notesSaveReportDue(kind, reported) { return !reported.has(kind); }
-
 // A missing file is normal. A file that does not parse, or whose notes are not a string, is broken
 // and says so, so the caller can name it.
 function notesParseCampaign(raw) {
@@ -223,7 +220,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     NOTES_SEPARATOR, notesSanitize, notesMergeCampaign, notesPickCampaign, notesCampaignPayload, notesParseCampaign,
     notesPlacesNew, notesPlacesCopy, notesPlacesClean, notesParsePlaces, notesRenamePlace,
-    notesParseRoadNotes, notesParseEntries, notesParseGone, notesSaveReportDue,
+    notesParseRoadNotes, notesParseEntries, notesParseGone,
     NOTES_TREE_MIN, notesWinRead, notesWinWrite,
   };
 }

@@ -85,7 +85,7 @@ function initStage() {
   });
 
   // The halves handle these themselves while the pointer is in one; this covers the chasm between.
-  const toggle = () => { if (window.electronAPI) window.electronAPI.toggleFullscreen(); };
+  const toggle = STAGE_INBOX.fullscreen;
   document.addEventListener('keydown', e => {
     if (e.code === 'F11') { e.preventDefault(); toggle(); }
     else if (e.code === 'Escape' && _stageFullScreen) toggle();

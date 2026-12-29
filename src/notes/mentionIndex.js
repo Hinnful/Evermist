@@ -40,7 +40,7 @@ function _mxUidsHeld() {
 function mxGroupUids() { return Object.assign(mpGroupUidsNew(), _mxUidsHeld()); }
 
 function mxGroupUidsWrite(map) {
-  try { localStorage.setItem(MX_GROUP_UIDS_KEY, JSON.stringify(map)); } catch (err) { notesSaveFailed('groupUids', err); }
+  try { localStorage.setItem(MX_GROUP_UIDS_KEY, JSON.stringify(map)); } catch (err) { uiSaveFailed('groupUids', err); }
   _mxUids = null;
   syncNoteLocal(MX_GROUP_UIDS_KEY);
 }

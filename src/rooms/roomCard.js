@@ -27,7 +27,9 @@ function _rpFallbackName(poly) {
 // pushUndo() runs BEFORE the write and only on a real change, so one Ctrl+Z reverts one edit.
 function _rpCommitName() {
   const el = _rpEl('rp-name');
+  if (el && !el.value.trim()) el.value = el.rpFilled || '';   // emptied, it keeps the old one
   if (el && el.value === el.rpFilled) return;   // untouched since filled: a blur writes nothing stale back
+  if (el) el.rpFilled = el.value;
   if (el && notesForeignRoomEdit('name', { value: el.value })) return;
   if (el && paneRoomEdit('name', { value: el.value })) return;
   const poly = _rpFindRoom(_rpFieldPid);
@@ -161,44 +163,14 @@ function applyModuleEntryToRoom(entry) {
   return true;
 }
 
-// Push a room's values back into the fields and repaint its map label. dataset.orig moves with
-// them, because Escape reverts to it.
+// Push a room's values back into the fields and repaint its map label.
 function _rpSyncEntryFields(poly) {
   scheduleAutoSave();
   const nameEl = _rpEl('rp-name'), descEl = _rpEl('rp-desc');
-  if (nameEl) { nameEl.value = poly.name; nameEl.dataset.orig = poly.name; }
-  if (descEl) {
-    const d = poly.desc == null ? '' : poly.desc;
-    descEl.value = d; descEl.dataset.orig = d;
-    _rpFitNotes();   // a value set here fires no input event, so the field would keep its old height
-  }
+  if (nameEl) rpFill(nameEl, poly.name);
+  if (descEl) descEl.value = poly.desc == null ? '' : poly.desc;
   _rpFieldPid = poly.id;
   drawCursor(lastScreenX, lastScreenY);   // repaints the map label under its new name
-}
-
-// Commit on blur, and swallow keydown so the global map shortcuts don't fire
-// while typing — without that, writing a description switches tool and can delete the room.
-//
-// Escape leaves the field. A name (opts.escapeReverts) goes back to what it was; notes keep what was
-// typed, because losing a paragraph to one key is worse than a name typo.
-//
-// opts.onKeyDown gets first refusal and returns true when it consumed the key, which is how the
-// dropdown claims Enter and Escape on the same element.
-function _rpWireField(el, opts) {
-  const commit = opts.commit;
-  el.addEventListener('focus', () => { el.dataset.orig = el.value; });
-  el.addEventListener('blur', commit);
-  el.addEventListener('mousedown', e => e.stopPropagation());
-  el.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (opts.onKeyDown && opts.onKeyDown(e)) return;
-    if (e.key === 'Enter' && opts.enterCommits) { e.preventDefault(); el.blur(); }
-    else if (e.key === 'Escape') {
-      if (opts.escapeReverts) el.value = el.dataset.orig || '';
-      commit();   // ⚠ not left to blur, which a window without OS focus never fires
-      el.blur();
-    }
-  });
 }
 
 function initRoomPanel() {
@@ -206,15 +178,8 @@ function initRoomPanel() {
   const panel = _rpEl('panel-room');
   if (!panel) return;
 
-  // Enter commits the name (one line); in the description it inserts a newline.
-  _rpWireField(_rpEl('rp-name'), {
-    commit: _rpCommitName, enterCommits: true, escapeReverts: true,
-    // The dropdown claims ↑/↓ and, with a row highlighted, Enter and Escape.
-    onKeyDown: typeof mtNameKeyDown === 'function' ? mtNameKeyDown : null,
-  });
-  neInit(_rpEl('rp-desc'));
-  _rpWireField(_rpEl('rp-desc'), { commit: _rpCommitDesc, enterCommits: false });
-  _rpEl('rp-desc').addEventListener('input', _rpFitNotes);
+  uiFieldWire(_rpEl('rp-name'), { commit: _rpCommitName, keys: mtNameKeyDown });
+  uiFieldWire(neInit(_rpEl('rp-desc')), { commit: _rpCommitDesc });
 
   // Last of the field wiring, so the dropdown is appended after the fields exist.
   if (typeof initModuleText === 'function') initModuleText(_rpEl('rp-name'));
@@ -222,16 +187,8 @@ function initRoomPanel() {
 
   _rpEl('rp-delete').onclick = () => {
     if (paneRoomEdit('delete')) return;
-    if (_rpFieldPid != null) deleteRoomById(_rpFieldPid);
+    if (_rpFieldPid != null) deleteRoomsById([_rpFieldPid]);
   };
-}
-
-// The notes grow with what is written in them; the tab scrolls, the field never does.
-function _rpFitNotes() {
-  const el = _rpEl('rp-desc');
-  if (!el || !el.offsetParent) return;
-  el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
 }
 
 // Refill, from drawCursor() on every repaint. ⚠ NEVER from setPolygonMode(), where a rebuild
@@ -288,8 +245,6 @@ function refreshRoomPanel() {
   neRefreshLabels(descEl);
   _rpFieldPid = room.id;
   paneRoomAim(room);
-
-  if (!sameRoom) _rpFitNotes();
 }
 
 // Screen px → the pre-zoom px style.left/top are written in, for a box carrying

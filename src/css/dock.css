@@ -4,49 +4,25 @@
     position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
     zoom: var(--ui-zoom, 1.2);
     display: flex; flex-direction: row-reverse;
-    border-left: 1px solid var(--g-field);
-    color: var(--g-text);
   }
-  /* The rail and the pane carry the grey each, so the pane slides out from the rail on its own (motion.js); open,
-     the pane draws the dock's edge with it. */
-  #dock.open { border-left-color: transparent; }
   body.player-mode #dock, body.pane-mode #dock { display: none !important; }
 
-  /* ===== THE RAIL ===== */
-  .dk-rail {
-    width: 60px; flex: none; padding: var(--sp-l) 0;
-    display: flex; flex-direction: column; align-items: center; gap: var(--sp-l);
-    overflow-y: auto; scrollbar-width: none;   /* a short window scrolls the rail rather than clipping its end */
-    background: var(--g-bg);
-    border-left: 1px solid transparent;   /* always there, or opening the pane widens the rail and shifts the toolbar */
-  }
-  #dock.open .dk-rail { border-left-color: var(--g-field); }
-  /* Each button is the rail square (.ui-rail, components.css); the fight table and the Bestiary are free windows (.free). */
-  .rail-sep { align-self: stretch; height: 1px; background: var(--g-field); margin: 0; flex: none; }
   .rail-end { margin-top: auto; }
 
+
   /* ===== THE PANE ===== */
-  .dk-pw { position: relative; width: var(--dock-pane-w, 238px); display: flex; flex-direction: column; min-height: 0;
-           background: var(--g-bg); box-shadow: -1px 0 0 var(--g-field); }
-  #dock:not(.open) .dk-pw { display: none; }
+  .ui-dock-pane { width: var(--dock-pane-w, 238px); }
   .dk-sec { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .dk-sec[hidden] { display: none; }
-  /* The inner edge you drag to resize: a strip straddling the border, wider than it looks. */
-  #dock-edge { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: var(--cur-ew); z-index: 2; }
-  #dock-edge:hover, #dock.resizing #dock-edge { background: var(--b-tint); }
 
   /* The pane's header is the window header's dock form (.ui-whead.dock), its title at the left and its buttons at the right. */
   .dk-head { justify-content: space-between; }
   .dk-scroll { flex: 1; overflow-y: auto; }
-  .dk-scroll::-webkit-scrollbar { width: 0; }
 
   /* ===== THE SKIN: the app's stock controls, grey and borderless inside the dock ===== */
   .dk-head .cp-row { gap: var(--sp-xxs); }
   .dk-scene { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
 
-  #dock .cp-group { padding: var(--sp-xl); gap: var(--sp-xl); border-bottom: 1px solid var(--g-field); }
-  /* A section's title is the header row (.ui-hrow) round the section title (.ui-stitle). Blocks of a section stand 16
-     apart, the title 12 from the first (the header row's own overhang); a block is a Labelled (.ui-labelled, components.css). */
   .dk-secbody { display: flex; flex-direction: column; gap: var(--sp-xl); }
 
   #dock .cp-btnrow { flex-wrap: wrap; }
@@ -55,41 +31,9 @@
   #dock .cp-seg { align-self: stretch; }
   #dock .cp-seg .cp-iconbtn { flex: 1; }
 
-  #dock .cp-swatch, .dk-pop .cp-swatch { width: 14px; height: 14px; border-radius: 3px; }
-
-  #dock .cp-slider-fill, .dk-pop .cp-slider-fill { background: var(--g-text); }
-  #dock .cp-slider-track, .dk-pop .cp-slider-track { background: #3a3c42; }
-
   /* A row of fields side by side; the row's own action is a 24px icon at its right end. */
   .dk-r { display: flex; align-items: center; gap: var(--sp-m); }
   .dk-r > :not(.ui-btn.icon) { flex: 1; min-width: 0; }
-
-  /* A source: what is loaded, a list row on a plate (.ui-row.plate), with its one action at the right. */
-  .dk-src { min-width: 0; }
-  .dk-card[hidden], .dk-subval[hidden] { display: none; }
-
-  /* ===== SHARED PARTS: the knob switch, the frameless button, the file card ===== */
-  /* A switch: a <button role="switch">, on = tinted track with the blue knob at the right. */
-  .dk-switch { position: relative; width: 26px; height: 14px; flex: none; padding: 0; margin-right: 5px;
-               border: 0; border-radius: 7px; background: var(--g-field); cursor: var(--cur-pointer); }
-  .dk-switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px;
-                      border-radius: 50%; background: var(--g-dim); transition: left var(--m-hover); }
-  .dk-switch[aria-checked="true"] { background: var(--b-tint); }
-  .dk-switch[aria-checked="true"]::after { left: 14px; background: var(--b-icon); }
-
-  /* A file card: the loaded file's name and what it holds, its trash, and actions under a divider. */
-  .dk-card { border-radius: var(--rad-control); background: var(--g-field); }
-  .dk-card-head { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-m); border-radius: var(--rad-control); cursor: var(--cur-pointer); }
-  .dk-card-head:hover { background: var(--g-hover); }
-  .dk-card:has(.dk-card-acts) .dk-card-head { border-radius: var(--rad-control) var(--rad-control) 0 0; }
-  .dk-card-head .ic { color: var(--g-dim); display: flex; flex: none; }
-  .dk-card-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
-  /* Each line's capitals centred in its line height, so the block centres on the icon and the trash. */
-  .dk-card-txt > span { text-box: trim-both cap alphabetic; padding-block: calc((1lh - 1cap) / 2); }
-  .dk-card-txt .nm { font: var(--t-control); color: var(--g-text); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  .dk-card-txt .mt { font: var(--t-meta); color: var(--g-dim); white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  .dk-card .ui-btn.icon, .dk-file .ui-btn.icon { flex: none; }
-  /* Its actions under a divider are the split row (.ui-split, components.css). */
 
   /* ===== SETTINGS ===== */
   #dock-pane-settings [hidden] { display: none !important; }
@@ -97,47 +41,14 @@
   #dock .dk-load { min-width: 0; }
   /* A loaded file is a list row on a plate (.ui-row.plate): its icon, its name and a trash that asks first. A line that
      opens a pop-out (.ui-row.flush) is its name, then its state and a chevron turned to the side. */
-  /* An integration: logo, name, status under it, one button at the right. */
-  .dk-int { display: flex; align-items: center; gap: var(--sp-m); min-height: 30px; }
-  .dk-logo { width: 22px; height: 22px; flex: none; border-radius: var(--rad-control); background: var(--g-field);
-             display: flex; align-items: center; justify-content: center; }
-  .dk-int-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
-  .dk-int-tx .nm { font: var(--t-control); color: var(--g-text); }
-  /* The status under the name is a status word (.ui-status, green while connected), clipped sideways only. */
-  .dk-int-tx .ui-status { overflow-x: clip; text-overflow: ellipsis; }
-  /* How full the Drive is, after the status: amber from 70%, red from 90%. */
-  .dk-int-tx .ui-status .dim { color: var(--g-dim); }
-  .dk-int-tx .ui-status .sp.y { color: var(--y-text); }
-  .dk-int-tx .ui-status .sp.r { color: var(--r-text); }
-  .dk-int > .ui-btn, .dk-trash-row > .ui-btn { flex: none; }
   /* Recently deleted's pop-out: each deleted thing with its days left and Restore, by kind, then the 30 days and Empty now. */
   .dk-trash-list { padding: var(--sp-s); max-height: 320px; overflow-y: auto; }
   /* A row is a list row (.ui-row.two): the name over the days left, Restore on the right. */
-  .dk-trash-row { cursor: var(--cur-arrow); }
-  /* Clipped sideways only: a 1-line-high name cut at its box would lose the tails of р and у. */
-  .dk-trash-row .dk-int-tx .nm { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
-  .dk-trash-foot > * { white-space: nowrap; }
-  .dk-trash-foot > .cp-hint { text-box: trim-both cap alphabetic; }
-  .dk-trash-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl);
-                   border-top: 1px solid var(--g-field); }
 
   /* ===== MAP SETTINGS ===== */
-  .dk-hr { display: flex; align-items: center; gap: var(--sp-m); }
-  /* A sub-header with its value at the right, always in the dim colour. */
-  .dk-subrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-m); }
-  .dk-subval { font: var(--t-meta); color: var(--g-dim); white-space: nowrap; text-box: trim-both cap alphabetic; }
   .dk-cellrow { display: flex; gap: var(--sp-m); }
   .dk-stepper { flex: 1; min-width: 0; }
   .dk-cellrow > .ui-btn { flex: none; }
-  /* Colour presets: fixed squares, a fixed gap, never stretched; the pick wears a blue ring. */
-  .dk-swatches { display: flex; gap: 8px; padding: 0 0 2px 2px; }
-  .dk-swatch { width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 5px; cursor: var(--cur-pointer); box-sizing: border-box; }
-  .dk-swatch-dark { box-shadow: inset 0 0 0 1px #444; }
-  .dk-swatch-any { background: conic-gradient(#f55, #fd5, #5e6, #5df, #56f, #e5f, #f55); }
-  .dk-swatch.on { outline: 2px solid var(--b-icon); outline-offset: 2px; }
-  /* Each theme's icon in its door-light colour (controlPanel.js sets --c). */
-  .dk-fogthemes .cp-iconbtn svg { display: block; opacity: 0.75; fill: currentColor; fill-opacity: 0.28; color: var(--c); }
-  .dk-fogthemes .cp-iconbtn.active svg { opacity: 1; }
   .dk-swlist { display: flex; flex-direction: column; gap: 0; }
   /* Weather: a pick field across the pane, its list over the window (controlPanel.js). */
   #cp-wx-field { width: 100%; }
@@ -146,22 +57,12 @@
   /* ===== POP-OUTS: beside the dock, level with their row ===== */
   /* Each is a popover (.ui-pop). */
   .dk-pop { position: fixed; z-index: 110; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
-  .dk-pop[hidden] { display: none; }
-  .dk-pop .cp-sv-canvas { height: 130px; }
 
   /* ===== THE MINIMAP: bottom left, the TV's shape; minimap.js sets its width and height ===== */
   #minimap-panel {
     position: fixed; left: 16px; bottom: 16px; z-index: 100; zoom: var(--ui-zoom, 1.2);
-    width: 240px; height: 135px; border-radius: var(--rad-frame); background: #0d0e12;
-    --tv-halo: 0 12px 34px 6px rgba(0, 0, 0, 0.72), 0 0 70px 26px rgba(0, 0, 0, 0.45);
-    pointer-events: all; user-select: none; transition: box-shadow var(--m-window-in) var(--m-move);
-  }
-  /* Off: a faint blue glow. Live: the same glow, breathing. */
-  #minimap-panel.tv-off { box-shadow: 0 0 0 1px var(--b-tint-h), 0 0 14px 1px var(--b-tint), var(--tv-halo); }
-  #minimap-panel.tv-live { animation: tvBreathe 2.6s ease-in-out infinite; }
-  @keyframes tvBreathe {
-    0%, 100% { box-shadow: 0 0 0 2px var(--b-icon), 0 0 6px 0 var(--b-tint-h), var(--tv-halo); }
-    50% { box-shadow: 0 0 0 2px var(--b-icon), 0 0 26px 5px var(--b-icon), var(--tv-halo); }
+    width: 240px; height: 135px;
+    pointer-events: all; user-select: none;
   }
   body.pane-mode #minimap-panel { display: none !important; }
   /* Grid calibration puts the card away in both modes, as the Campaign does: the HUD's hint would land under it. */

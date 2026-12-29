@@ -8,18 +8,10 @@ const CB_POS_KEY = 'evermist.combatPos';
 const CB_COLS_KEY = 'evermist.fightCols';
 const CB_COLS_OLD_KEY = 'evermist.combatCols';
 const CB_COL_MIN = { init: 36, name: 90, hp: 80, ac: 36, atk: 110 };
-// The table's margin from the window's edges, in window px.
-const CB_EDGE = 8;
-const CB_ICON_X = uiIcon('x');
 
 let _cbSaveTimer = null;
-let _cbSaveFailed = false;
 let _cbFullDue = false;   // a pending save may carry a bestiary edit
 let _cbDisk = { seen: new Map(), sig: null };   // what the last save left on disk (combatSaveTexts)
-
-function cbZoom() {
-  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1.2;
-}
 
 // ── Saving ───────────────────────────────────────────────────────────────────
 
@@ -41,12 +33,7 @@ function cbSave(quiet, rowsOnly) {
     syncNoteLocal(CB_KEY); syncNoteLocal(CB_FIGHTS_KEY);
     return true;
   } catch (err) {
-    if (quiet) return false;
-    console.error('Saving the fight failed:', err);
-    // Once per session: a full store would otherwise raise a dialog on every keystroke.
-    if (!_cbSaveFailed) messageDialog({ title: 'The fight is not being saved', message: t('Evermist could not write the fight table to disk, so it will be gone after a restart.') + '\n\n' + (err.message || err) });
-    _cbSaveFailed = true;
-    return false;
+    return quiet ? false : uiSaveFailed('fight', err);
   }
 }
 function cbSaveSoon(rowsOnly) {
@@ -131,6 +118,9 @@ function _cbRowEdited(r, field) {
   bcRowEdited(r, field);
 }
 
+// Initiative and AC take no letters: what is typed with one is not saved, and the cell goes back to its number.
+const _cbNotNumber = el => ['init', 'ac'].includes(el.dataset.f) && /\p{L}/u.test(el.value);
+
 // A row with no max HP yet gives its first typed number to the stat block, which then holds it.
 function _cbTakeMax(r) {
   const sb = cbRowBlock(r);
@@ -181,41 +171,14 @@ function _cbUndoDelete() {
 // The fight's menus, and a stat block's: 4 under what opened them, and Enter puts one away.
 const cbMenu = (rows, at) => uiMenuOpen(at, rows, { gap: 4, enter: true });
 
-// ── Dragging: the panels by their head, a row by a press that travels ────────
+// ── Dragging a row, by a press that travels ──────────────────────────────────
 
-function _cbDragPanel(el, e) {
-  const z = cbZoom();
-  const sx = e.clientX / z - parseFloat(el.style.left || 0), sy = e.clientY / z - parseFloat(el.style.top || 0);
-  const move = m => (el.id === 'cb-fight' ? _cbClampFight : cbClampPanel)(el, m.clientX / z - sx, m.clientY / z - sy);
-  const up = () => {
-    window.removeEventListener('mousemove', move);
-    if (el.id === 'cb-fight') cbSavePos({ left: parseFloat(el.style.left), top: parseFloat(el.style.top) });
-  };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up, { once: true });
-}
-
-// A row has no grip: a press becomes a drag once it has travelled 5px, so a click still lands in the field.
-function _cbPressRow(rowEl, e) {
-  const x0 = e.clientX, y0 = e.clientY;
-  const move = m => {
-    if (Math.hypot(m.clientX - x0, m.clientY - y0) < 5) return;
-    stop();
-    if (document.activeElement) document.activeElement.blur();
-    getSelection().removeAllRanges();
-    _cbDragRow(rowEl);
-  };
-  const stop = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop); };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', stop);
-}
-
-function _cbDragRow(rowEl) {
+// A row has no grip: a press becomes a drag once it travels, so a click still lands in the field.
+function _cbDragRow(rowEl, e) {
   const list = document.getElementById('cb-list'), moving = _cbRowOf(rowEl);
-  rowEl.classList.add('dragging');
   let target = null, below = false;
   const clear = () => list.querySelectorAll('.drop-above, .drop-below').forEach(x => x.classList.remove('drop-above', 'drop-below'));
-  const move = m => {
+  const move = (dx, dy, m) => {
     clear();
     target = null;
     const rows = [...list.querySelectorAll('.cb-row:not(.cleaned)')];   // drag never reaches into the Defeated line
@@ -223,16 +186,26 @@ function _cbDragRow(rowEl) {
       const rc = el.getBoundingClientRect();
       if (m.clientY >= rc.top && m.clientY < rc.bottom) { target = el; below = m.clientY > rc.top + rc.height / 2; break; }
     }
-    if (!target && rows.length) {
+    // Past the first or the last row by no more than one: farther out, or beside the list, is no place in it.
+    const box = list.getBoundingClientRect(), slack = rowEl.offsetHeight * uiZoom();
+    const out = m.clientX < box.left || m.clientX > box.right || m.clientY < box.top - slack || m.clientY > box.bottom + slack;
+    if (out) target = null;
+    else if (!target && rows.length) {
       const first = rows[0], last = rows[rows.length - 1];
       if (m.clientY < first.getBoundingClientRect().top) { target = first; below = false; }
       else if (m.clientY >= last.getBoundingClientRect().bottom) { target = last; below = true; }
     }
     if (target && target !== rowEl) target.classList.add(below ? 'drop-below' : 'drop-above');
   };
+  const start = () => {
+    if (document.activeElement) document.activeElement.blur();
+    getSelection().removeAllRanges();
+    rowEl.classList.add('dragging');
+  };
   // The neighbours slide apart and the dropped row settles into its place.
-  const up = () => {
-    window.removeEventListener('mousemove', move);
+  const up = (ev, moved, cancelled) => {
+    if (!moved) return;
+    if (cancelled) target = null;
     clear();
     rowEl.classList.remove('dragging');
     motionRows(list, '.cb-row', el => el.dataset.id, () => {
@@ -245,8 +218,7 @@ function _cbDragRow(rowEl) {
       cbRender();
     });
   };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up, { once: true });
+  uiPull(e, move, up, start);
 }
 
 // A column's width is a viewing preference, so it is kept apart from the fight and out of backups.
@@ -273,34 +245,36 @@ function _cbSaveCols(set) {
 // The table resizes from its right edge, bottom edge and corner. Width goes to the Attacks column,
 // the one with the most to show; height is the rows' own, and they scroll inside it.
 function _cbResizePanel(handle, e) {
-  const fight = document.getElementById('cb-fight'), list = document.getElementById('cb-list'), z = cbZoom();
-  const dir = handle.dataset.rs, x0 = e.clientX, y0 = e.clientY;
+  const fight = document.getElementById('cb-fight'), list = document.getElementById('cb-list'), z = uiZoom(), dir = handle.dataset.rs;
   const atk0 = fight.querySelector('.cb-colhdr > span:last-child').getBoundingClientRect().width / z;
   const h0 = list.getBoundingClientRect().height / z;
   let atk = atk0, h = h0;
-  const move = m => {
-    if (dir !== 'b') atk = _cbSetCol(fight, 'atk', atk0 + (m.clientX - x0) / z);
-    if (dir !== 'r') {
-      h = Math.min(Math.floor(_cbFitList(fight)), Math.round(Math.max(40, h0 + (m.clientY - y0) / z)));
+  fwEdge(handle, e, (dx, dy) => {
+    if (dir !== 'bottom') atk = _cbSetCol(fight, 'atk', atk0 + dx / z);
+    if (dir !== 'right') {
+      h = Math.min(Math.floor(_cbFitList(fight)), Math.round(Math.max(40, h0 + dy / z)));
       fight.style.setProperty('--cb-list-h', h + 'px');
     }
-  };
-  const up = () => {
-    window.removeEventListener('mousemove', move);
-    _cbSaveCols(dir === 'r' ? { atk } : dir === 'b' ? { listH: h } : { atk, listH: h });
+  }, () => {
+    _cbSaveCols(dir === 'right' ? { atk } : dir === 'bottom' ? { listH: h } : { atk, listH: h });
     _cbPlaceFight(fight);
-  };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up, { once: true });
+  });
+}
+
+// How far, in screen px, the columns run past the widest the window may be. ⚠ Its width is capped and its header gives way,
+// so a button that comes into the header never takes the window over the rail.
+function _cbOver(el) {
+  el.style.maxWidth = (dockFreeRight() - 2 * FW_MARGIN) / uiZoom() + 'px';
+  return el.querySelector('.cb-main').getBoundingClientRect().right - el.getBoundingClientRect().right;
 }
 
 // A wider column never takes the table past the rail: a right edge that would pass it pins there and the table
 // moves left, and at the window's width less both margins the column stops. Returns the width written.
 function _cbSetCol(fight, col, want) {
-  const z = cbZoom();
+  const z = uiZoom();
   let width = Math.round(Math.max(CB_COL_MIN[col], want));
   fight.style.setProperty('--cb-' + col, width + 'px');
-  const over = fight.getBoundingClientRect().width - (dockFreeRight() - 2 * CB_EDGE);
+  const over = _cbOver(fight);
   if (over > 0) fight.style.setProperty('--cb-' + col, (width = Math.max(CB_COL_MIN[col], Math.floor(width - over / z))) + 'px');
   _cbClampFight(fight, parseFloat(fight.style.left), parseFloat(fight.style.top));
   return width;
@@ -308,9 +282,9 @@ function _cbSetCol(fight, col, want) {
 
 // Widths saved on a wider window give way, Attacks first, without touching what is saved.
 function _cbFitWidth(el) {
-  const z = cbZoom(), spans = el.querySelectorAll('.cb-colhdr > span');
+  const z = uiZoom(), spans = el.querySelectorAll('.cb-colhdr > span');
   for (const k of ['atk', 'name', 'hp', 'ac', 'init']) {
-    const over = el.getBoundingClientRect().width - (dockFreeRight() - 2 * CB_EDGE);
+    const over = _cbOver(el);
     if (over <= 0) return;
     const w = spans[Object.keys(CB_COL_MIN).indexOf(k)].getBoundingClientRect().width / z;
     el.style.setProperty('--cb-' + k, Math.max(CB_COL_MIN[k], Math.floor(w - over / z)) + 'px');
@@ -318,76 +292,47 @@ function _cbFitWidth(el) {
 }
 
 function _cbDragCol(handle, e) {
-  const fight = document.getElementById('cb-fight'), col = handle.dataset.col, z = cbZoom();
-  const start = handle.parentElement.getBoundingClientRect().width / z, x0 = e.clientX;
+  const fight = document.getElementById('cb-fight'), col = handle.dataset.col, z = uiZoom();
+  const start = handle.parentElement.getBoundingClientRect().width / z;
   let width = start;
-  const move = m => { width = _cbSetCol(fight, col, start + (m.clientX - x0) / z); };
-  const up = () => {
-    window.removeEventListener('mousemove', move);
+  fwEdge(handle, e, dx => { width = _cbSetCol(fight, col, start + dx / z); }, () => {
     _cbSaveCols({ [col]: width });
     _cbPlaceFight(fight);
-  };
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up, { once: true });
+  });
 }
 
 // ── The Attacks cell: a double-click writes the DM's own line into the row's copy ──
 
 function _cbEditAttacks(cell, r) {
   const sb = cbRowBlock(r), span = cell.querySelector('.cb-atk'), before = sb.quick !== undefined ? sb.quick : gsOf(sb) === GS_PF2 ? pf2StrikeLine(combatRowView(r)) : combatAttackLine(sb);
-  span.textContent = before;
-  span.contentEditable = 'plaintext-only';
-  span.classList.add('editing');
-  span.dataset.ph = t('Attacks, spells, save DCs');
-  span.focus();
-  getSelection().selectAllChildren(span);
-  getSelection().collapseToEnd();
-  const done = keep => {
-    span.removeEventListener('keydown', key);
-    span.removeEventListener('blur', blur);
-    const t = span.textContent.trim();
-    if (keep && t !== before) {
+  uiEditHere(span, before, text => {
+    const t = text.trim();
+    if (t !== before) {
       if (t) sb.quick = t; else delete sb.quick;
       r.sbChanged = true;
       cbSave();
       bcRefresh(r);
     }
     cbRender();
-  };
-  const key = e => {
-    e.stopPropagation();
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(true); }
-    if (e.key === 'Escape') { e.preventDefault(); done(false); }
-  };
-  const blur = () => done(true);
-  span.addEventListener('keydown', key);
-  span.addEventListener('blur', blur);
+  }, { ph: t('Attacks, spells, save DCs'), end: true, lines: true });
 }
 
 // ── Open, close, wiring ──────────────────────────────────────────────────────
 
 // The list grows down to the window's bottom edge from wherever the panel sits; a taller saved height scrolls in it.
 function _cbFitList(el) {
-  const z = cbZoom(), list = document.getElementById('cb-list'), lr = list.getBoundingClientRect();
-  const room = (innerHeight - CB_EDGE - lr.top - (el.getBoundingClientRect().bottom - lr.bottom)) / z;
+  const z = uiZoom(), list = document.getElementById('cb-list'), lr = list.getBoundingClientRect();
+  const room = (innerHeight - FW_MARGIN - lr.top - (el.getBoundingClientRect().bottom - lr.bottom)) / z;
   list.style.maxHeight = Math.max(0, Math.floor(room)) + 'px';
   return room;
 }
 
-// A panel stays CB_EDGE inside the window, left of the rail. `keepH` is the height, in window px, that must stay in view
-// downwards; the whole panel's when omitted.
-function cbClampPanel(el, left, top, keepH) {
-  const z = cbZoom(), r = el.getBoundingClientRect(), m = CB_EDGE / z;
-  el.style.left = Math.max(m, Math.min(dockFreeRight() / z - r.width / z - m, left)) + 'px';
-  el.style.top = Math.max(m, Math.min(innerHeight / z - m - (keepH === undefined ? r.height : keepH) / z, top)) + 'px';
-}
-
 // Downwards the fight table keeps its header, column titles and one row in view, and the list gives up the rest.
 function _cbClampFight(el, left, top) {
-  const z = cbZoom(), list = document.getElementById('cb-list');
+  const z = uiZoom(), list = document.getElementById('cb-list');
   const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
   const row = list.firstElementChild ? list.firstElementChild.getBoundingClientRect().height : 40 * z;
-  cbClampPanel(el, left, top, lr.top - r.top + row + r.bottom - lr.bottom);
+  fwHold(el, left, top, lr.top - r.top + row + r.bottom - lr.bottom);
   _cbFitList(el); _cbHeadW = el.offsetWidth;
 }
 
@@ -402,68 +347,71 @@ function cbSavePos(set) {
 }
 
 function _cbPlaceFight(el) {
-  const z = cbZoom(), pos = cbPos(), n = Number.isFinite;
+  const z = uiZoom(), pos = cbPos(), n = Number.isFinite;
   _cbApplyCols(el);
   _cbFitWidth(el);
   const w = el.getBoundingClientRect().width / z;
-  _cbClampFight(el, n(pos.left) ? pos.left : dockFreeRight() / z - w - CB_EDGE / z, n(pos.top) ? pos.top : 64 / z);
+  _cbClampFight(el, n(pos.left) ? pos.left : dockFreeRight() / z - w - FW_MARGIN / z, n(pos.top) ? pos.top : 64 / z);
 }
 
 function cbIsOpen() { return motionOpen(document.getElementById('cb-fight')); }
 
 function cbSetOpen(open) {
   const el = document.getElementById('cb-fight'), btn = document.getElementById('btn-combat');
-  if (open) fwFront(el), motionShow(el, 'window', { from: btn, reveal: () => { el.style.display = 'flex'; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
-  else motionHide(el, 'window', { from: btn, glow: true, done: () => { el.style.display = 'none'; } });
-  btn.classList.toggle('active', open);
+  if (open) fwFront(el), motionShow(el, 'window', { from: btn, reveal: () => { el.hidden = false; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
+  else motionHide(el, 'window', { from: btn, glow: true, done: () => { el.hidden = true; } });
   dockRefreshRail();
   if (open) { hintsFightOpened(cbState.rows.length); return; }
+  // It stays on screen until its exit ends, and a key pressed meanwhile is the map's.
+  uiFieldSettle(el);
+  if (el.contains(document.activeElement)) document.activeElement.blur();
+  libPicksDrop(el);
   cbCloseFights(); hintsFightClosed();
   bcClose();
 }
 
-function _cbColHead(label, col, cls = '', attrs = '') {
-  return `<span class="ui-cell head${cls}"${attrs}><span class="lbl">${label}</span><i class="cb-colsize" data-col="${col}"></i></span>`;
-}
+const _cbColHead = (label, col, cls, attrs) => uiCellHtml({ tag: 'span', kind: 'head', cls, attrs,
+  html: `<span class="lbl">${label}</span>${col ? `${uiEdgeHtml({ kind: 'col', attrs: { 'data-col': col } })}` : ''}` });
 
 function initCombatTracker() {
   initGameSystem(); _cbLoad();
-  const fight = document.createElement('div');
-  fight.id = 'cb-fight';
-  fight.className = 'cb-panel';
-  fight.tabIndex = -1;
-  fight.innerHTML = `${cbFightsColHtml()}<div class="cb-main">
+  const rs = side => uiEdgeHtml({ kind: ['in', side], attrs: { 'data-rs': side } });
+  const fight = _uiNode(uiWinHtml({ id: 'cb-fight', kind: 'free', attrs: { hidden: true }, html: uiSideHtml(cbFightsCol()) + `<div class="cb-main">
     ${cbHeadHtml()}
-    <div class="cb-colhdr">${_cbColHead('Init', 'init', ' sort c cb-initsort', ' title="Sort by initiative"')}${_cbColHead('Name', 'name')}${
-      _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', ' c')}<span class="ui-cell head"><span class="lbl">Attacks</span></span></div>
-    <div id="cb-list"></div><div id="cb-foot" class="ui-bar foot cb-foot"></div>
-    <i class="cb-rs" data-rs="r"></i><i class="cb-rs" data-rs="b"></i><i class="cb-rs" data-rs="br"></i></div>`;
+    ${uiTrowHtml({ kind: 'head', cls: 'cb-colhdr', html: `${_cbColHead('Init', 'init', 'sort c cb-initsort', { title: 'Sort by initiative' })}${_cbColHead('Name', 'name')}${
+      _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', 'c')}${_cbColHead('Attacks')}` })}
+    <div id="cb-list"></div>${uiBarHtml({ id: 'cb-foot', kind: 'foot', cls: 'cb-foot' })}
+    ${rs('right')}${rs('bottom')}${rs('corner')}</div>` }));
   document.body.append(fight);
   _cbApplyCols(fight);
   window.addEventListener('resize', () => { if (cbIsOpen()) _cbPlaceFight(fight); });
 
+  // One thing a press: the picked row, then the table.
+  fwEscape(fight, () => { if (cbPickedId() !== null) cbPickRow(null); else cbSetOpen(false); });
+  fwKeepKeys(fight);
   // The map's own handlers listen on the document; nothing typed or clicked here is theirs.
   fight.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') e.stopPropagation();
-    const text = e.target.matches('input, textarea, [contenteditable]:not([contenteditable="false"])');
-    if (!text && (e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && _cbUndoDelete()) e.preventDefault();
+    e.stopPropagation();
+    if (uiTyping(e.target)) return;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && _cbUndoDelete()) e.preventDefault();
+    const r = (e.code === 'Delete' || e.code === 'Backspace') && cbState.rows.find(x => x.id === cbPickedId());
+    if (r) { e.preventDefault(); _cbRemoveRow(r); }
   });
   fight.addEventListener('mousedown', () => fwFront(fight), true);
   fight.addEventListener('mousedown', e => {
     e.stopPropagation();
-    const size = e.target.closest('.cb-colsize');
-    if (size) { e.preventDefault(); _cbDragCol(size, e); return; }
-    const rs = e.target.closest('.cb-rs');
-    if (rs) { e.preventDefault(); _cbResizePanel(rs, e); return; }
-    // A press on a control or a field is that control's; only the header's empty space drags.
-    const head = e.target.closest('[data-drag]');
-    if (head && !e.target.closest('button, input, label, .sm-field, [contenteditable]')) { e.preventDefault(); _cbDragPanel(fight, e); }
+    const size = e.target.closest('.ui-edge[data-col]'), side = e.target.closest('.ui-edge[data-rs]');
+    if (size) { _cbDragCol(size, e); return; }
+    if (side) { _cbResizePanel(side, e); return; }
+    if (e.target.closest('[data-drag]')) fwDrag(fight, e, (left, top) => _cbClampFight(fight, left, top), () => cbSavePos({ left: parseFloat(fight.style.left), top: parseFloat(fight.style.top) }));
+    // A press on anything but a field or a button puts the keys in the table.
+    if (!e.target.closest('input, button, .cb-atk.editing')) fight.focus({ preventScroll: true });
   });
 
   const list = document.getElementById('cb-list');
   list.addEventListener('input', e => {
     const f = e.target.dataset.f, r = _cbRowOf(e.target);
-    if (!f || !r) return;
+    if (!f || !r || _cbNotNumber(e.target)) return;
     r[f] = e.target.value;
     const sb = cbRowBlock(r);
     if (f === 'hp') {
@@ -489,7 +437,6 @@ function initCombatTracker() {
     setTimeout(() => i.setSelectionRange(i.value.length, i.value.length));
   });
   list.addEventListener('keydown', e => {
-    if (_cbSuggestKey(e)) return;
     if (e.ctrlKey && e.code === 'KeyD' && e.target.dataset.f) {
       const r = _cbRowOf(e.target);
       if (!r) return;
@@ -499,13 +446,13 @@ function initCombatTracker() {
       if (next) next.focus();
       return;
     }
-    if (e.key === 'Enter' && e.target.dataset.f) e.target.blur();
   });
   // Grey-out waits until the field is left, so a row never changes under the caret.
   list.addEventListener('focusout', e => {
     if (!e.target.dataset.f) return;
     _cbSuggestClose();
     const r = _cbRowOf(e.target);
+    if (_cbNotNumber(e.target)) e.target.value = r ? r[e.target.dataset.f] || '' : '';
     if (r && e.target.dataset.f === 'hp') {
       _cbTakeMax(r);
       const cell = e.target.closest('.cb-cell.hp');
@@ -522,13 +469,13 @@ function initCombatTracker() {
       }
     }
     cbSave(false, true);
-    setTimeout(() => { if (!list.contains(document.activeElement)) cbRender(); });
+    uiAfterPress(() => { if (!list.contains(document.activeElement)) cbRender(); });
   });
   list.addEventListener('mousedown', e => {
     const rowEl = e.target.closest('.cb-row:not(.cleaned)');
     // A focused add square would light the Name cell's :focus-within ring as if it were being edited.
     if (e.target.closest('.cb-addcond')) e.preventDefault();
-    if (rowEl && e.button === 0 && !e.target.closest('button, .cb-atk.editing')) _cbPressRow(rowEl, e);
+    if (rowEl && e.button === 0 && !e.target.closest('button, .cb-atk.editing')) _cbDragRow(rowEl, e);
   });
   initCombatRows(fight, list);
 

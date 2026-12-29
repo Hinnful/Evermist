@@ -1,7 +1,7 @@
 'use strict';
 // mcpShrink.js — Claude's shrink_map: an animated map already in the library re-encoded into a smaller box, the way
 // Compression shrinks one at import, with every room, door, effect, light and the grid moved onto the new size.
-// ⚠ PERMANENT: the original file is not kept (PRODUCT.md, "Compression is opt-in"), so there is no undo step. The old
+// ⚠ PERMANENT: the original file is not kept, as Compression at import keeps none, so there is no undo step. The old
 // file stays until the new record is saved, and a failed swap puts the old record back.
 
 async function _mcpShrinkMap(args) {

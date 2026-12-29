@@ -67,10 +67,25 @@ function paneEditRowSend(action, payload) {
   return true;
 }
 
-// Esc, Enter, Delete and Backspace pressed in the DM window while the selected column's edit is open: the column
-// would have taken them had it held the focus. A focused button keeps its Enter.
+// The key itself pressed again in the selected column, which answers as if it had held the focus.
+function paneKeySend(e) {
+  if (!paneForward('key', { code: e.code, key: e.key, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })) return false;
+  panes[panesSelected].frame.contentWindow.focus();
+  return true;
+}
+function paneApplyKey(m) {
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { code: m.code, key: m.key, ctrlKey: m.ctrl, shiftKey: m.shift, bubbles: true, cancelable: true }));
+}
+
+// Enter, Delete and Backspace pressed in the DM window while the selected column's edit is open: the column would have
+// taken them had it held the focus, as it would Esc (input.js, _mapEsc). A focused button keeps its Enter.
 function paneEditRowKey(e) {
-  if (!paneEditRow() || !/^(Escape|Enter|NumpadEnter|Delete|Backspace)$/.test(e.code) || e.altKey || e.ctrlKey || e.metaKey) return false;
+  if (!panesActive || isPane || e.altKey) return false;
+  const mod = e.ctrlKey || e.metaKey;
+  // What acts on the column's own pick or view, whether its edit is open or not.
+  if (mod ? /^Key[CVXD]$/.test(e.code) && !e.shiftKey : /^Key[TF]$/.test(e.code) || (!paneEditRow() && /^(?:Delete|Backspace)$/.test(e.code))) return paneKeySend(e);
+  if (/Enter$/.test(e.code) && !paneEditRow() && !mod && (shape === 'poly' || shape === 'cut')) return paneKeySend(e);
+  if (!paneEditRow() || !/^(?:Enter|NumpadEnter|Delete|Backspace)$/.test(e.code) || mod) return false;
   const tg = e.target;
   if (/Enter$/.test(e.code) && tg && tg.matches && tg.matches('button, select, a[href], [role="button"]')) return false;
   return paneEditRowSend('key', { code: e.code, shift: e.shiftKey });

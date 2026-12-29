@@ -22,6 +22,9 @@ const _cdB = (o) => uiButtonHtml(o);
 const _cdI = (k, n) => uiIcon(k, n);
 // A ground under a sample: a lit row, a grey field, a light or a dark picture.
 const _cdG = (kind, html) => '<span class="cx-g ' + kind + '">' + html + '</span>';
+const _cdSw = (on) => uiSwitchHtml({ on });
+// A row of swatches, as index.html holds one.
+const _cdSwatches = (list, id) => '<div class="ui-swatches"' + (id ? ' id="' + id + '"' : '') + '>' + list.map(uiSwatchHtml).join('') + '</div>';
 const _cdSurf = (html, cls = '') => '<div class="cx-surf ' + cls + '">' + html + '</div>';
 
 const _CD_FORMS = { word: { label: 'Карта' }, icon: { icon: 'plus', label: 'Новый' }, chev: { label: 'Ещё', chevron: true },
@@ -42,16 +45,18 @@ const _cdWell = (items, o, s) => uiWellHtml(items.map((it) => (s === 'off' ? Obj
 const _cdItem = (first, second, o, s) => uiWellHtml([_cdOpt(s, first), second], o);
 const _cdTool = (s, cls, inner) => '<button type="button" class="ui-tool ' + [cls, _cdCls(s)].filter(Boolean).join(' ') + '"' + _cdAttr(s) + '>' + inner + '</button>';
 const _cdChev = '<button type="button" class="ui-tool chev">' + _cdI('chev', 12) + '</button>';
+const _cdCrumbs = (a, last) => uiCrumbsHtml([{ label: a, press: {} }, { kind: 'last', label: last }]);
 const _cdSv = (k) => _cdI(k, 12);
 const _cdMenu = (row) => '<div class="ui-menu cx-menu">' + row + '</div>';
 const _cdRow = (s, o, cls = '') => _cdSurf(uiRowHtml(Object.assign({}, o, { on: o.on || s === 'on', cls: [o.cls, s === 'off' ? 'off' : _cdSt[s] || ''].filter(Boolean).join(' ') || undefined })), cls);
 const _cdTab = (s, td, trCls = '') => '<table class="cx-tab bs-t"><tbody><tr class="' + [trCls, s === 'on' ? 'open' : _cdSt[s] || ''].filter(Boolean).join(' ') + '">' + td + '</tr></tbody></table>';
 const _cdHead = (s, cls, w) => '<table class="cx-tab bs-t"><thead><tr><th class="ui-cell head ' + cls + ' ' + (_cdSt[s] || '') + '">' + w + '</th></tr></thead></table>';
+// A pop-out and a toast, whole.
+const _cdPop = (kind) => uiPopHtml({ kind, title: 'Цвет сетки', close: { title: undefined }, body: uiBodyHtml({ html: _cdB({ label: 'Сбросить' }) }), attrs: { hidden: false } });
+const _cdToast = uiToastHtml({ icon: 'trash', label: 'Карта «Склеп» в корзине', action: { label: 'Вернуть' }, close: {} }).replace(/<\/div>$/, '<i class="timer cx-timer"></i></div>');
 const _cdRest = (html) => (s) => (s === 'rest' ? html : null);
-const _cdRail = (s, cls, label) => '<button type="button" class="ui-rail rail-btn ' + [cls, _cdCls(s, cls.includes('free') ? 'active win' : 'active')].filter(Boolean).join(' ') + '"' + _cdAttr(s) +
-  '><span class="rail-ind">' + _cdI('beast', 18) + '</span><span class="rail-lbl">' + label + '</span></button>';
-const _cdThing = (o) => (s) => (s === 'rest' ? uiThingHtml(o) : null);
-const _cdPill = '<span class="ui-pill cb-pill"><span class="ui-thing mute pb"><span>Бонус</span></span><span class="ui-thing pn"><span class="px">2×</span><span>Когти</span></span>' +
+const _cdRail = (s, cls, label) => uiRailHtml({ icon: 'beast', label, cls: [cls, _cdCls(s, 'active')].filter(Boolean), disabled: s === 'off' && _cdWhy });
+const _cdPill = '<span class="ui-pill cb-pill"><span class="ui-thing mute pb"><span>Бонус</span></span><span class="ui-thing"><span class="px">2×</span><span>Когти</span></span>' +
   '<span class="ui-thing lift ph"><span>+5</span></span><span class="ui-thing dmg" style="--c:#d98b5f"><span>2к6+3</span></span></span>';
 
 // Each atom: a function of (variant, state) for every variant of its names.js row.
@@ -67,6 +72,7 @@ const CAT_DRAW_ATOMS = {
   }),
   'Tertiary button': _cdTier('tertiary', {
     accent: (s) => (s === 'on' ? null : _cdB(_cdOpt(s, { kind: 'accent', label: 'Вернуть' }))),
+    inline: (s) => (s === 'on' ? null : '<span class="cx-flex">' + _cdB(_cdOpt(s, { kind: 'tertiary', dense: true, cls: 'inline', icon: uiAction('2') })) + uiNoteHtml({ kind: 'line', label: 'Удар' }) + '</span>'),
     onField: (s) => (s === 'on' ? null : _cdG('field', _cdB(_cdOpt(s, { kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Комнаты' })))),
   }),
   'Destructive button': _cdTier('danger', { solid: (s) => (s === 'on' ? null : _cdB(_cdOpt(s, { kind: 'danger', solid: true, icon: 'trash', label: 'Удалить' }))) }),
@@ -102,49 +108,66 @@ const CAT_DRAW_ATOMS = {
     return _cdItem({ label: 'Да' }, { label: 'Нет' }, { dense: true }, s);
   },
   'Tool': (v, s) => {
-    if (v === 'labeled') return _cdTool(s, 'labeled', _cdI('plan', 18) + '<span class="tb-shape-label">Комната</span>');
+    if (v === 'labeled') return _cdTool(s, 'labeled', _cdI('plan', 18) + '<span>Комната</span>');
+    if (v === 'list') return _cdTool(s, 'labeled', _cdI('polygon', 18) + '<span>Комната</span>' + uiChevHtml());
     if (v === 'chev') return _cdTool(s, 'chev', _cdI('chev', 12));
     if (v === 'open') return s === 'on' ? null : _cdTool(s, 'open', _cdI('brush', 18));
-    if (v === 'off') return s === 'rest' || s === 'hover' ? _cdTool(s, 'tb-off', _cdI('brush', 18)) : null;
     return _cdTool(s, '', _cdI('brush', 18));
   },
   'Field': (v, s) => {
     const live = { pick: 1, select: 1, title: 1 };
     if (s === 'press' || s === 'on' || (s === 'hover' && !live[v]) || (s === 'off' && v !== 'off') || (s === 'focus' && v === 'off')) return null;
-    const c = (base) => base + (_cdSt[s] ? ' ' + _cdSt[s] : '');
-    if (v === 'icon') return '<label class="' + c('ui-field cx-w') + '">' + _cdI('search') + '<input value="Гоблин"></label>';
-    if (v === 'input') return '<input class="' + c('ui-field cx-w') + '" value="Огонь">';
-    if (v === 'empty') return '<input class="' + c('ui-field cx-w') + '" placeholder="Найти">';
-    if (v === 'unit') return '<div class="' + c('ui-field cp-chip-pre cx-n') + '"><span class="ui-unit">Ш</span><input value="100" class="cx-r"><span class="ui-unit">%</span></div>';
-    if (v === 'number') return '<span class="' + c('ui-field sz-field') + '">' + _cdI('scrub') + '<input class="sz-in cx-num" value="20"><span class="ui-unit">фт</span>' + _cdChev + '</span>';
+    // Drawn by the builders the app calls; the frozen state is a class of the field.
+    const f = (o, cls = 'cx-w') => uiFieldHtml(Object.assign({}, o, { cls: [cls, _cdSt[s]].filter(Boolean).join(' ') }));
+    if (v === 'icon') return f({ icon: 'search', value: 'Гоблин' });
+    if (v === 'input') return f({ value: 'Огонь' });
+    if (v === 'empty') return f({ ph: 'Найти' });
+    if (v === 'unit') return f({ pre: 'Ш', value: '100', unit: '%' }, 'cp-chip-pre cx-n');
+    if (v === 'number') return f({ scrub: true, value: '20', unit: 'фт', after: _cdChev }, 'sz-field');
+    if (v === 'code') return '<span class="ui-field cx-w ' + (_cdSt[s] || '') + '">' + uiSwatchHtml({ sample: true, c: '#ff8800' }) + '<span class="ui-picker-code"><span class="ui-unit">#</span><input value="FF8800"></span><i class="ui-sep v"></i><input class="ui-picker-num" value="25"><span class="ui-unit">%</span></span>';
+    if (v === 'name') return f({ kind: 'name', value: 'Катакомбы' });
     if (v === 'off') return '<span class="ui-field off sz-field"' + _cdAttr(s) + '>' + _cdI('scrub') + '<span>Вручную</span>' + _cdChev + '</span>';
-    if (v === 'pick') return '<span class="' + c('ui-field pick') + '"><button type="button" class="ui-field-value">' + _cdI('plan') + '<span>Яд</span></button>' + _cdChev + '</span>';
-    if (v === 'select') return '<select class="' + c('ui-field cx-w') + '"><option>От 0</option><option>1/2</option></select>';
-    if (v === 'large') return '<label class="' + c('ui-field large cx-w') + '">' + _cdI('search', 16) + '<input placeholder="Искать"></label>';
-    if (v === 'float') return '<div class="' + c('ui-field float cp-chip-pre cx-n') + '"><input value="12" class="cx-r"><span class="ui-unit">фт</span></div>';
-    if (v === 'need') return '<input class="' + c('ui-field need cx-n') + '">';
-    return '<input class="' + c('ui-field title cx-w') + '" value="Склеп">';
+    if (v === 'pick') return '<span class="ui-field pick ' + (_cdSt[s] || '') + '">' + uiPickInner({ html: _cdI('plan') + '<span>Яд</span>' }) + '</span>';
+    if (v === 'select') return '<select class="ui-field cx-w ' + (_cdSt[s] || '') + '"><option>От 0</option><option>1/2</option></select>';
+    if (v === 'large') return f({ kind: 'large', icon: _cdI('search', 16), ph: 'Искать' });
+    if (v === 'float') return f({ kind: 'float', value: '12', unit: 'фт' }, 'cp-chip-pre cx-n');
+    if (v === 'part') return f({ kind: 'float part', icon: 'cornerOne', value: '12' }, 'cx-n');
+    if (v === 'need') return f({ need: true }, 'cx-n');
+    return f({ kind: 'title', value: 'Склеп' });
+  },
+  'Long text': (v, s) => {
+    if (s === 'press' || s === 'on' || (s === 'hover' && v !== 'bare')) return null;
+    const t = uiTextHtml({ bare: v === 'bare', cls: 'cx-text ' + (_cdSt[s] || ''), ph: v === 'empty' ? 'Что здесь, что видит партия' : undefined,
+      attrs: { contenteditable: s === 'off' ? 'false' : 'plaintext-only' } });
+    return v === 'empty' ? t : t.replace('></div>', '>Дверь заперта. Ключ у хозяина таверны.</div>');
+  },
+  'Editable text': (v, s) => {
+    if (s === 'press' || s === 'on' || s === 'off') return null;
+    const e = uiEditHtml({ value: v === 'empty' ? '' : { value: '30 футов', card: '15', long: 'Маленький и злой, живёт в пещерах и ворует кур.' }[v], ph: 'Размер, тип', long: v === 'long', cls: _cdSt[s] });
+    return v === 'card' ? '<span class="cx-g field cx-card-edit">' + e + '</span>' : '<p class="cx-edit">' + (v === 'long' ? '' : 'Скорость: ') + e + '</p>';
   },
   'Number stepper': (v, s) => (s === 'rest' || s === 'focus' ? '<div class="ui-stepper cx-step ' + (_cdSt[s] || '') + '">' + _cdB({ kind: 'icon', dense: true, cls: 'on-field', icon: 'dash' }) +
     '<span><input value="70"><span class="ui-unit">пикс</span></span>' + _cdB({ kind: 'icon', dense: true, cls: 'on-field', icon: 'plus' }) + '</div>' : null),
   'Menu': (v, s) => {
     if (s !== 'rest') return null;
-    const m = (rows, cls = '') => '<div class="ui-menu cx-m ' + cls + '">' + rows + '</div>';
+    const m = (rows, kind) => uiMenuHtml({ kind, cls: 'cx-m', rows });
     if (v === 'ticks') return m(uiMenuRowHtml({ label: 'Многоугольник', icon: 'polygon', key: 'P', on: true }) + uiMenuRowHtml({ label: 'Прямоугольник', icon: 'rect', key: 'R', cls: 'hot' }) +
-      '<div class="ui-sep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' }));
+      uiSepHtml() + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' }));
     if (v === 'two') return m(uiMenuRowHtml({ label: 'Вставить ссылки', hint: 'Страницы с любого сайта' }) + uiMenuRowHtml({ label: 'Из файла', hint: 'Экспорт или книга PDF', cls: 'hot' }));
     if (v === 'plain') return m(uiMenuRowHtml({ label: 'Гоблин', key: '12' }) + uiMenuRowHtml({ label: 'Огр', key: '3' }) + uiMenuRowHtml({ label: 'Новый бой', icon: 'plus' }));
-    if (v === 'flush') return m('<div class="ui-bar head"><span class="cx-t">Материал</span></div><div class="cx-pad">' + uiMenuRowHtml({ label: 'Огонь' }) + uiMenuRowHtml({ label: 'Лёд' }) + '</div>', 'flush');
+    if (v === 'flush') return uiMenuHtml({ kind: 'flush', cls: 'cx-m', head: uiSubHtml({ label: 'Размещено 31 из 88' }), rows: uiMenuRowHtml({ num: '1.', label: 'Зал' }) + uiMenuRowHtml({ num: '2.', label: 'Склеп' }),
+      foot: uiMenuRowHtml({ label: 'Заменить текст' }) });
     return m(uiMenuRowHtml({ label: 'Ливень', on: true }) + uiMenuRowHtml({ label: 'Снег' }), 'tint');
   },
   'Menu row': (v, s) => {
     if (s === 'press') return null;
     const o = { name: { label: 'Переименовать' }, iconKey: { label: 'Конус', icon: 'cone', key: 'C' }, hot: { label: 'Огр', key: '3', cls: 'hot' },
-      two: { label: 'Из файла', hint: 'Экспорт или книга' }, danger: { label: 'Удалить', kind: 'danger', key: 'Del' }, sub: { label: 'В группу', keyHtml: _cdI('next', 12) } }[v];
+      two: { label: 'Из файла', hint: 'Экспорт или книга' }, danger: { label: 'Удалить', kind: 'danger', key: 'Del' }, sub: { label: 'В группу', keyHtml: _cdI('next', 12) }, num: { num: '12.', label: 'Склеп' }, hue: { kind: 'hue', label: 'Огонь', icon: '<span class="ui-ic" style="--c:#ff8a4c">' + _cdI('flame', 16) + '</span>' }, used: { num: '13.', label: 'Крипта', used: 'Уже на карте' } }[v];
     const r = Object.assign({}, o, { on: s === 'on', cls: [o.cls, s === 'off' ? 'off' : _cdSt[s] || ''].filter(Boolean).join(' ') || undefined });
     if (s === 'off') r.attrs = { 'aria-disabled': 'true', title: _cdWhy };
     return _cdMenu(uiMenuRowHtml(r));
   },
+  'Tooltip': (v, s) => _cdRest(uiTipHtml({ title: 'Страд', kindWord: 'Монстр', label: 'Хозяин замка, знает о партии всё.' }))(s),
   'List row': (v, s) => {
     const live = !['still', 'none', 'err'].includes(v);
     if (s === 'focus' || (s === 'hover' && !live) || (s === 'press' && v !== 'plate') || (s === 'on' && !['base', 'edge', 'tree'].includes(v)) || (s === 'off' && !['base', 'tree'].includes(v))) return null;
@@ -154,26 +177,30 @@ const CAT_DRAW_ATOMS = {
     if (v === 'edge') return _cdRow(s, Object.assign({ edge: true }, base), 'edge');
     if (v === 'peek') return _cdRow(s, { edge: true, html: '<span class="ic">' + _cdSv('play') + '</span><span class="nm">Дождь</span><span class="mt">3:15</span>' + _cdB({ kind: 'icon', dense: true, cls: 'peek', icon: 'more' }) }, 'edge');
     if (v === 'plate') return _cdRow(s, { tag: 'button', plate: true, icon: _cdSv('file'), label: 'Храм', meta: '14' });
-    if (v === 'none') return _cdRow(s, { tag: 'button', plate: true, none: true, icon: _cdSv('file'), label: 'Загрузить' });
+    if (v === 'none') return _cdRow(s, { edge: true, still: true, none: true, label: 'Перетащите сюда' }, 'edge');
     if (v === 'err') return _cdRow(s, { plate: true, still: true, err: true, label: 'Не прочитано' });
     if (v === 'flush' || v === 'flushOpen') return _cdRow(s, { tag: 'button', flush: true, cls: v === 'flushOpen' ? 'open' : '', html: '<span class="nm">Корзина</span><span class="mt">3</span><span class="ui-chev side"></span>' });
-    if (v === 'tree') return _cdRow(s, { tree: true, attrs: { style: '--depth:1' }, html: '<span class="nw-tw"></span><span class="ic nw-ti">' + _cdSv('file') + '</span><span class="nm nw-tn">Баровия</span>' });
+    if (v === 'tree') return _cdRow(s, { tree: true, attrs: { style: '--depth:1' }, tog: 'k', open: true, icon: _cdSv('file'), icCls: 'nw-ti', nmCls: 'nw-tn', label: 'Баровия' });
     if (v === 'two') return _cdRow(s, { two: true, html: '<span class="ic">' + _cdSv('search') + '</span><span class="nm">Имя и под ним отрывок заметки</span>' });
-    if (v === 'still') return _cdRow(s, { still: true, html: '<span class="nm">Вход</span><span class="ui-status">Пусто</span>' });
+    if (v === 'found') return s !== 'rest' ? null : _cdSurf(['', 'hot'].map((cls) => uiRowHtml({ cls, found: true, lines: true, two: true, pic: '', nmHtml: '<b>Склеп</b> Страда', status: { kind: 'on pulse', label: 'На ТВ' }, meta: 'Баровия',
+      sub: 'за алтарём спрятан <b>склеп</b>', act: 'Открыть карту' })).join('') + uiRowHtml({ found: true, lines: true, icon: _cdSv('file'), label: 'Склеп', meta: 'Баровия' }), 'cx-wide');
+    if (v === 'warn') return s !== 'rest' ? null : _cdRow(s, { still: true, warn: true, icon: 'warn', label: '2 карты не прочитаны', end: _cdB({ kind: 'link', label: 'Ещё раз' }) }, 'wide');
+    if (v === 'still') return _cdRow(s, { still: true, num: '12', label: 'Вход', status: { label: 'Пусто' } }, 'wide');
     return _cdRow(s, Object.assign({ ink: true }, base), 'ink');
   },
   'List group heading': (v, s) => (s === 'rest' || s === 'hover' ? _cdSurf(uiRowHtml({ edge: true, head: true, cls: [v === 'lined' ? 'lined' : '', _cdSt[s]].filter(Boolean).join(' ') || undefined,
-    html: '<span class="car sm-chev"></span><span class="nm">Таверна</span>' }) + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Дождь', meta: '2:10' }), 'edge') : null),
+    fold: true, label: 'Таверна' }) + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Дождь', meta: '2:10' }), 'edge') : null),
   'Table cell': (v, s) => {
     const heads = { head: 'head', sort: 'sort', lit: 'sort lit' };
     if (heads[v]) return s === 'rest' || (s === 'hover' && v !== 'head') ? _cdHead(s, heads[v], 'Имя') : null;
-    const fieldish = ['field', 'raised', 'things', 'wide', 'ruled'].includes(v);
+    const fieldish = ['field', 'num', 'calc', 'sample', 'raised', 'things', 'wide', 'ruled'].includes(v);
     if (s === 'press' || s === 'off' || (s === 'focus' && !fieldish) || (s === 'on' && fieldish)) return null;
     if (s === 'focus') return _cdTab('rest', '<td class="ui-cell field cb-cell ' + v + ' st-focus"><input value="14"></td>');
     const td = {
       nm: '<td class="ui-cell nm">Огр</td>', plain: '<td class="ui-cell">Средний</td>', dim: '<td class="ui-cell dim">MM 2024</td>',
-      tick: '<td class="ui-cell tick"><span class="ui-tick"></span></td>', sel: '<td class="ui-cell tick"><span class="ui-tick on"></span></td><td class="ui-cell nm">Огр</td>',
-      field: '<td class="ui-cell field cb-cell"><input value="-12"></td>', raised: '<td class="ui-cell field raised cb-cell"><input value="14"></td>',
+      tick: '<td class="ui-cell tick">' + uiTickHtml({}) + '</td>', sel: '<td class="ui-cell tick">' + uiTickHtml({ on: true }) + '</td><td class="ui-cell nm">Огр</td>',
+      field: '<td class="ui-cell field cb-cell"><input value="-12"></td>', num: '<td class="ui-cell field num"><input value="14"></td>', calc: '<td class="ui-cell field calc"><span class="max">22</span><input value="-4 -9"><span class="sum">' + _cdI('equals') + '<span>9</span></span></td>',
+      sample: '<td class="ui-cell field"><input class="sample" placeholder="-12 урон"></td>', raised: '<td class="ui-cell field raised cb-cell"><input value="14"></td>',
       things: '<td class="ui-cell field things cb-cell"><input value="Огр" class="cx-num">' + uiThingHtml({ kind: 'warn', label: 'Яд' }) + '</td>',
       wrap: '<td class="ui-cell wrap">' + uiThingHtml({ label: 'Удар' }) + '</td>', wide: '<td class="ui-cell field wide cb-cell"><input value="Огр-вожак"></td>',
       ruled: '<td class="ui-cell field ruled cb-cell"><input value="11"></td>', gone: '<td class="ui-cell nm">Огр</td><td class="ui-cell">11</td>',
@@ -181,27 +208,26 @@ const CAT_DRAW_ATOMS = {
     return _cdTab(s, td, v === 'sel' ? 'sel' : v === 'gone' ? 'gone' : '');
   },
   'Window header': (v) => _cdRest(_cdSurf({
-    base: '<div class="ui-whead"><span class="ui-wtitle">Текст модуля</span><span class="cx-sp"></span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>',
-    tools: '<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'collapse' }) + _cdB({ kind: 'icon', icon: 'next' }) + '<span class="ui-wtitle">Баровия</span><span class="cx-sp"></span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>',
-    dock: '<div class="ui-whead dock"><span class="ui-wtitle">Музыка</span><span class="cx-sp"></span>' + _cdB({ kind: 'tertiary', dense: true, icon: 'plus', label: 'Добавить' }) + '</div>',
-    list: '<div class="ui-whead list"><span class="ui-wtitle">Ваши бои</span><span class="cx-sp"></span>' + _cdB({ icon: 'plus', label: 'Новый бой' }) + '</div>',
+    base: '<div class="ui-whead"><span class="ui-wtitle">Текст модуля</span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>',
+    tools: '<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'collapse' }) + _cdB({ kind: 'icon', icon: 'next' }) + '<span class="ui-wtitle">Баровия</span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>',
+    dock: '<div class="ui-whead dock"><span class="ui-wtitle">Музыка</span>' + _cdB({ kind: 'tertiary', dense: true, icon: 'plus', label: 'Добавить' }) + '</div>',
+    list: '<div class="ui-whead list"><span class="ui-wtitle">Ваши бои</span>' + _cdB({ icon: 'plus', label: 'Новый бой' }) + '</div>',
   }[v], 'win')),
   'Window title': (v) => _cdRest(v === 'two' ? _cdSurf('<div class="ui-wbody"><div class="ui-wtitle two">Удалить бой «Засада в лесу у старой мельницы»?</div></div>', 'win') : _cdSurf('<div class="ui-whead"><span class="ui-wtitle">Корзина</span></div>', 'win')),
   'Window footer': (v) => _cdRest(_cdSurf(uiFootHtml([{ label: 'Отмена' }, v === 'dialog' ? { kind: 'danger', solid: true, label: 'Удалить' } : { kind: 'primary', label: 'Готово' }], { cls: v === 'dialog' ? 'dialog' : '' }), 'win')),
-  'Section title': (v) => _cdRest(v === 'fold' ? '<div class="ui-stitle cx-flex"><span class="car sm-chev"></span><span>Встречается в</span><span class="cx-n3">3</span></div>'
+  'Section title': (v) => _cdRest(v === 'fold' ? uiSectionHtml({ tag: 'div', fold: true, label: 'Встречается в', count: 3 })
     : v === 'row' ? _cdSurf('<div class="ui-stitle row">Карты</div>' + uiRowHtml({ icon: _cdSv('map'), label: 'Склеп' })) : '<span class="ui-stitle">Сетка</span>'),
   'Sub-header': (v) => _cdRest(v === 'ask' ? '<div class="ui-labelled ask"><span class="ui-sub">Какой экран — ТВ?</span>' + uiWellHtml([{ label: 'Экран 1' }, { label: 'Экран 2' }], { cls: 'need' }) + '</div>'
     : '<div class="ui-labelled"><span class="ui-sub">Тип сетки</span>' + uiWellHtml([{ icon: 'gridSquare', on: true }, { icon: 'gridHex' }]) + '</div>'),
-  'Note': () => _cdRest('<span class="ui-note">Окно ТВ — на телевизор.</span>'),
+  'Note': (v) => _cdRest(uiNoteHtml({ kind: v === 'base' ? '' : v, label: { base: 'Окно ТВ — на телевизор.', read: 'Бой уйдёт в корзину на 30 дней.', err: 'Этот файл не прочитать.', line: 'Хранится 30 дней' }[v] })),
   'Labelled': (v) => _cdRest(_cdSurf('<div class="ui-labelled">' + {
     well: '<span class="ui-sub">Сжимать большие карты</span>' + uiWellHtml([{ label: 'Выкл', on: true }, { label: '2K' }, { label: '4K' }]),
     field: '<span class="ui-sub">Погода</span><label class="ui-field">' + _cdI('search') + '<input value="Ливень"></label>',
     rows: '<span class="ui-sub">Показать карту на</span><div>' + uiRowHtml({ tag: 'button', plate: true, label: 'Экран 2', meta: 'Full HD' }) + '</div>',
   }[v] + '</div>', 'section')),
-  'Header row': () => _cdRest(_cdSurf('<div class="ui-hrow"><span class="ui-stitle">Сетка</span><span class="cx-flex">' + _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
-    '<button class="dk-switch" role="switch" aria-checked="true"></button></span></div>', 'section')),
-  'Switch row': (v) => _cdRest(_cdSurf('<div class="ui-swrow"><span>Названия комнат</span><button class="dk-switch" role="switch" aria-checked="' + (v === 'on') + '"></button></div>', 'section')),
-  'Switch row label': () => _cdRest(_cdSurf('<div class="ui-swrow"><span>Свет</span><button class="dk-switch" role="switch" aria-checked="false"></button></div>', 'section')),
+  'Header row': () => _cdRest(_cdSurf(uiHrowHtml({ title: 'Сетка', end: _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) + _cdSw(true) }), 'section')),
+  'Switch row': (v) => _cdRest(_cdSurf(uiSwitchRowHtml({ label: 'Названия комнат', on: v === 'on' }), 'section')),
+  'Switch row label': () => _cdRest(_cdSurf(uiSwitchRowHtml({ label: 'Свет' }), 'section')),
   'Thing': (v, s) => {
     if (v === 'add') return s === 'rest' || s === 'hover' || s === 'focus' ? '<button type="button" class="ui-thing add ' + (_cdSt[s] || '') + '">' + _cdI('plus', 12) + '</button>' : null;
     if (s !== 'rest') return null;
@@ -213,100 +239,142 @@ const CAT_DRAW_ATOMS = {
       recharge: { kind: 'recharge', label: '5–6' }, text: { kind: 'text', label: 'Огненный шар' }, done: { kind: 'text', done: true, label: 'Щит' },
       miss: { kind: 'text miss', label: 'Свет' } }[v]);
   },
-  'Status word': (v) => _cdRest(v === 'over' ? _cdG('dark', '<span class="ui-status live over">TV</span>') : '<span class="ui-status ' + (v === 'base' ? '' : v) + '">' + { base: 'Пусто', on: 'Установлена', live: 'На ТВ' }[v] + '</span>'),
+  'Status word': (v) => _cdRest(v === 'over' ? _cdG('dark', uiStatusHtml({ kind: 'live over', label: 'TV' })) : uiStatusHtml({ kind: v === 'base' ? '' : v === 'pulse' ? 'on pulse' : v, label: { base: 'Пусто', on: 'Установлена', live: 'На ТВ', pulse: 'На ТВ сейчас' }[v] })),
   'Picture tile': (v, s) => {
-    if (v === 'live') return s === 'rest' ? '<div class="ui-tile live cx-tile"><span class="ui-status live over cx-tl">TV</span></div>' : null;
+    if (v === 'live') return s === 'rest' ? uiTileHtml({ live: true, cls: 'cx-tile', html: uiStatusHtml({ kind: 'live over', cls: 'cx-tl', label: 'TV' }) }) : null;
     if (s === 'hover' || s === 'press' || s === 'off') return null;
-    return '<button type="button" class="ui-tile cx-tile ' + _cdCls(s) + '"></button>';
+    return uiTileHtml({ tag: 'button', cls: ['cx-tile', _cdCls(s)] });
   },
-  'Thing control': (v) => _cdRest(v === 'lead' ? '<span class="cx-say"><span class="ui-thing-ctl lead"><span>1/день</span></span>Дыхание огнём</span>'
-    : '<span class="ui-thing-ctl' + (v === 'miss' ? ' miss' : '') + '"><span>3 уровень</span></span>'),
-  'Key': (v) => _cdRest(v === 'arrow' ? '<kbd class="ui-key">' + _cdI('up', 12) + '</kbd>' : '<kbd class="ui-key"><span>Ctrl</span></kbd><kbd class="ui-key"><span>Shift+S</span></kbd>'),
+  'Thing control': (v) => _cdRest(v === 'lead' ? '<span class="cx-say">' + uiCtlHtml({ kind: 'lead', label: '1/день' }) + 'Дыхание огнём</span>'
+    : uiCtlHtml({ kind: v === 'miss' ? 'miss' : '', label: '3 уровень', note: v === 'note' ? 'как ритуал' : '', gems: v === 'gems' && { n: 3, spent: 1 } })),
+  'Key': (v) => _cdRest(v === 'arrow' ? uiKeyHtml({ icon: 'up' }) : uiKeyHtml({ label: 'Ctrl' }) + uiKeyHtml({ label: 'Shift+S' })),
   'Rail square': (v, s) => {
-    if (v === 'win') return s === 'rest' || s === 'on' ? '<div class="cx-rail">' + _cdRail(s, 'win', 'Заметки') + '</div>' : null;
-    return '<div class="cx-rail">' + _cdRail(s, v === 'free' ? 'free' : '', v === 'free' ? 'Бои' : 'Музыка') + '</div>';
+    if (v === 'win') return s === 'rest' ? '<div class="cx-rail">' + _cdRail(s, 'win', 'Заметки') + '</div>' : null;
+    return '<div class="cx-rail">' + _cdRail(s, '', 'Музыка') + '</div>';
   },
-  'Popover': (v) => _cdRest('<div class="ui-pop ' + (v === 'base' ? '' : v) + '"><div class="cp-adv-head"><span class="cp-adv-title">Цвет сетки</span>' + _cdB({ kind: 'icon', icon: 'x' }) +
-    '</div><div class="cp-adv-body">' + _cdB({ label: 'Сбросить' }) + '</div></div>'),
-  'Toast': (v) => _cdRest({
-    base: '<div class="ui-toast">' + _cdI('trash', 16) + '<span class="m">Карта в корзине</span>' + _cdB({ kind: 'accent', label: 'Вернуть' }) + _cdB({ kind: 'icon', icon: 'x' }) + '<i class="timer cx-timer"></i></div>',
-    solo: '<div class="ui-toast solo">' + _cdI('info', 16) + '<span class="m">Нечего отменять</span></div>',
-    callout: '<div class="ui-toast callout"><b>Откройте комнату</b><span>Нарисуйте комнату и щёлкните облако.</span>' + _cdB({ kind: 'accent', label: 'Понятно' }) + '</div>',
-    bare: '<div class="ui-toast callout bare"><b>Карта без видеокарты</b><span>Всё будет работать медленно.</span>' + _cdB({ kind: 'accent', label: 'Понятно' }) + '</div>',
-  }[v]),
+  'Popover': (v) => _cdRest(_cdPop(v === 'wide' ? 'wide' : '')),
+  'Toast': (v) => _cdRest(v === 'base' ? _cdToast : v === 'solo' ? uiToastHtml({ kind: 'solo', icon: 'info', label: 'Нечего отменять' })
+    : uiToastHtml(Object.assign({ action: { label: 'Понятно' } }, v === 'plain' ? { title: 'Карта без видеокарты', label: 'Всё будет работать медленно.' } : { kind: v, title: 'Откройте комнату', label: 'Нарисуйте комнату и щёлкните облако.' }))),
+  'Window': (v) => _cdRest('<div class="cx-win">' + uiWinHtml({ kind: v, title: { 'w-s': 'Вопрос', 'w-m': 'Список', 'w-l': 'Справка', free: 'Свободное' }[v], close: { title: undefined }, body: uiNoteHtml({ label: 'Тело окна.' }) }) + '</div>'),
+  'Veil': () => _cdRest('<div class="cx-veil"><div class="ui-veil"></div></div>'),
+  'Side list': (v) => _cdRest('<div class="cx-surf flat cx-side">' + uiSideHtml({ cls: v === 'whole' ? 'whole' : '', head: { title: 'Заметки' }, find: uiSearchHtml({ ph: 'Найти' }), rows: uiRowHtml({ label: 'Таверна' }), edge: {} }) + '</div>'),
+  'Resize handle': (v, s) => (s === 'rest' || s === 'hover' ? '<div class="cx-surf flat cx-edge">' + uiEdgeHtml({ kind: { right: undefined, left: 'left', bottom: 'in bottom', corner: 'in corner', col: 'col', split: 'split' }[v], cls: s === 'hover' ? 'drag' : '' }) + '</div>' : null),
 };
+// The common controls: their own builders, hover and focus frozen on the box. A state is a variant of theirs.
+const _cdPicker = (cls = '') => uiPickerHtml({ label: 'Цвет', hue: { value: 28 }, alpha: { value: 60 }, code: { value: 'FF7700' } })
+  .replace('<div class="ui-picker"', '<div class="ui-picker cx-picker" style="--hue:hsl(28 100% 50%);--x:100;--y:0;--c:#ff7700"').replace('ui-picker-area', 'ui-picker-area ' + cls);
+Object.assign(CAT_DRAW_ATOMS, {
+  'Switch': (v, s) => (s === 'on' || s === 'press' ? null : uiSwitchHtml({ on: v === 'on', disabled: s === 'off' && _cdWhy }).replace('ui-switch', 'ui-switch ' + (_cdSt[s] || ''))),
+  'Checkbox': (v, s) => {
+    if (s === 'on' || s === 'press' || s === 'hover' || (s !== 'rest' && ['done', 'mark'].includes(v))) return null;
+    if (v === 'mark') return _cdMenu(uiMenuRowHtml({ check: false, icon: uiTickHtml({ on: true, mark: true }), label: 'Дракон', key: '12' }));
+    return uiTickHtml({ on: { empty: false, on: true }[v] === undefined ? v : v === 'on', disabled: s === 'off' && _cdWhy }).replace('ui-tick', 'ui-tick ' + (_cdSt[s] || ''));
+  },
+  'Slider': (v, s) => {
+    if (!['rest', 'off', 'focus'].includes(s)) return null;
+    const h = uiSliderHtml({ value: 40, kind: v === 'base' ? undefined : v, disabled: s === 'off' && _cdWhy }).replace('<input', '<input class="' + (_cdSt[s] || '') + '"');
+    return '<span class="cx-slider"' + (v === 'alpha' ? ' style="--c:#d9574a"' : '') + '>' + h + '</span>';
+  },
+  'Colour swatch': (v, s) => {
+    if (s === 'press' || s === 'hover' || (v === 'sample' && s !== 'rest')) return null;
+    return uiSwatchHtml({ c: v === 'any' ? undefined : v === 'dark' ? '#000000' : '#d9574a', any: v === 'any', sample: v === 'sample', on: s === 'on', disabled: s === 'off' && _cdWhy }).replace('ui-swatch', 'ui-swatch ' + (_cdSt[s] || ''));
+  },
+  'Colour picker': (v, s) => (s === 'rest' ? _cdPicker() : s === 'focus' ? _cdPicker('st-focus') : null),
+  'Progress': (v, s) => (s === 'rest' ? '<span class="cx-slider">' + uiProgressHtml({ at: v === 'base' ? 60 : 'wait', kind: v === 'line' ? 'line' : undefined }) + '</span>' : null),
+  'Scrollbar': (v, s) => (s === 'rest' ? '<div class="cx-scroll"' + (v === 'bare' ? ' data-nobar' : '') + '><div></div></div>' : null),
+});
 // The atoms whose drawing takes the variant and returns a drawing of the state.
-for (const k of ['Window header', 'Window title', 'Window footer', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row', 'Switch row label', 'Status word', 'Thing control', 'Key', 'Popover', 'Toast']) {
+for (const k of ['Window header', 'Window title', 'Window footer', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row', 'Switch row label', 'Status word', 'Thing control', 'Key', 'Popover', 'Toast', 'Window', 'Veil', 'Side list']) {
   const f = CAT_DRAW_ATOMS[k];
   CAT_DRAW_ATOMS[k] = (v, s) => f(v)(s);
 }
 
-// The atoms outside the system, once each.
-const CAT_DRAW_OUTSIDE = {
-  Switch: () => '<button class="dk-switch" role="switch" aria-checked="true"></button><button class="dk-switch" role="switch" aria-checked="false"></button>',
-  Checkbox: () => '<span class="ui-tick on"></span><span class="ui-tick"></span><button class="ui-tick" aria-label="Все"></button>',
-  'Colour swatch': () => '<span class="cp-swatch" style="--c:#3d8fe0"></span><span class="cp-swatch" style="--c:#c9443a"></span>',
-  Slider: () => '<input type="range" class="cp-slider cx-slider" value="40">',
-  Scrollbar: () => '<div class="cx-scroll"><div></div></div>',
-};
-
 // Each molecule, as the app takes it whole.
 const _cdTree = (d, label, extra = {}) => uiRowHtml(Object.assign({ tree: true, attrs: { style: '--depth:' + d },
-  html: '<span class="nw-tw"></span><span class="ic nw-ti">' + _cdSv('file') + '</span><span class="nm nw-tn">' + label + '</span>' }, extra));
-const _cdGlyph = '<span class="ui-pill cb-pill"><span class="ui-thing pn"><span class="px">2×</span><span>Палица</span></span><span class="ui-thing lift ph"><span>+6</span></span>' +
+  tog: '', icon: _cdSv('file'), icCls: 'nw-ti', nmCls: 'nw-tn', label }, extra));
+const _cdGlyph = '<span class="ui-pill cb-pill"><span class="ui-thing"><span class="px">2×</span><span>Палица</span></span><span class="ui-thing lift ph"><span>+6</span></span>' +
   '<span class="ui-thing dmg weapon" style="--c:#e3dfd7">' + _cdI('dmgBludgeoning', 12) + '<span>13</span></span></span>';
-const _cdPfPill = '<span class="ui-pill wrap cb-pill"><span class="ui-thing pn"><span>Палица</span></span><span class="ui-thing lift ph pf"><span>+12</span>' + _cdI('slash', 12) +
+const _cdPfPill = '<span class="ui-pill wrap cb-pill"><span class="ui-thing"><span>Палица</span></span><span class="ui-thing lift ph pf"><span>+12</span>' + _cdI('slash', 12) +
   '<span class="lo">7</span>' + _cdI('slash', 12) + '<span class="lo">2</span></span><span class="ui-thing dmg weapon" style="--c:#e3dfd7"><span>2к10+7</span></span><span class="ui-thing warn pg"><span>Сбивание</span></span></span>';
 const CAT_DRAW_MOLECULES = {
-  'Free window': () => _cdSurf('<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'back' }) + _cdB({ kind: 'icon', icon: 'next' }) + '<div class="nw-crumbs"><span class="nw-crumb">Заметки</span><span class="nw-sep">' + _cdI('chev', 12) +
-    '</span><span class="nw-crumb last">Таверна</span></div>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div><div class="ui-wbody blocks"><span class="ui-stitle">Таверна</span><span class="cx-say">Хозяин знает, где погреб.</span></div>', 'win'),
-  'Window header': () => _cdSurf('<div class="ui-whead"><span class="ui-wtitle">Текст модуля<span class="sm-wcount">24</span></span><span class="cx-sp"></span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>' +
+  'Window': () => '<div class="cx-win">' + uiWinHtml({ kind: 'w-s', title: 'Текст модуля', close: { title: undefined }, body: uiNoteHtml({ label: 'Текст ещё не загружен.' }), foot: { buttons: [{ label: 'Отмена' }, { kind: 'primary', label: 'Выбрать файл' }] } }) + '</div>',
+  'Side list': () => CAT_DRAW_ATOMS['Side list']('base', 'rest'),
+  'Free window': () => _cdSurf('<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'back' }) + _cdB({ kind: 'icon', icon: 'next' }) + _cdCrumbs('Заметки', 'Таверна') + _cdB({ kind: 'icon', icon: 'x' }) + '</div><div class="ui-wbody blocks"><span class="ui-stitle">Таверна</span><span class="cx-say">Хозяин знает, где погреб.</span></div>', 'win'),
+  'Window header': () => _cdSurf('<div class="ui-whead"><span class="ui-wtitle">Текст модуля<span class="mt">24</span></span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>' +
     '<div class="ui-whead">' + _cdB({ kind: 'icon', icon: 'collapse' }) + _cdB({ kind: 'icon', icon: 'next' }) +
-    '<div class="nw-crumbs"><span class="nw-crumb">Кампания</span><span class="nw-sep">' + _cdI('chev', 12) + '</span><span class="nw-crumb last">Баровия</span></div>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div>', 'win'),
+    _cdCrumbs('Кампания', 'Баровия') + _cdB({ kind: 'icon', icon: 'x' }) + '</div>', 'win'),
   'Window footer': () => _cdSurf(uiFootHtml([{ kind: 'primary', label: 'Показать на ТВ' }, { label: 'Отмена' }]), 'win'),
   'Menu': () => '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Переименовать', key: 'Ctrl+R' }) + uiMenuRowHtml({ label: 'В группу', keyHtml: _cdI('next', 12) }) +
-    uiMenuRowHtml({ label: 'Разгруппировать', hint: 'Сначала выберите карту в группе', disabled: true }) + '<div class="ui-sep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' }) + '</div>',
-  'List row': () => _cdSurf(uiRowHtml({ edge: true, head: true, html: '<span class="car sm-chev"></span><span class="nm">Таверна</span><span class="cx-sp"></span>' + _cdB({ kind: 'icon', dense: true, icon: 'more' }) }) +
+    uiMenuRowHtml({ label: 'Разгруппировать', hint: 'Сначала выберите карту в группе', disabled: true }) + uiSepHtml() + uiMenuRowHtml({ label: 'Удалить', kind: 'danger', key: 'Del' }) + '</div>',
+  'List row': () => _cdSurf(uiRowHtml({ edge: true, head: true, fold: true, label: 'Таверна', end: _cdB({ kind: 'icon', dense: true, icon: 'more' }) }) +
     uiRowHtml({ edge: true, icon: _cdSv('play'), label: 'Дождь над болотом', meta: '2:10' }) + uiRowHtml({ edge: true, play: true, icon: _cdSv('play'), label: 'Играет сейчас', meta: '5:02' }) +
     uiRowHtml({ edge: true, on: true, icon: _cdSv('play'), label: 'Найдено поиском', meta: '1:30' }), 'edge wide') +
-    _cdSurf(uiRowHtml({ tree: true, still: true, cls: 'sec', html: '<span class="nw-tw"></span><span class="nm ui-stitle">Фракции</span>' }) +
+    _cdSurf(uiRowHtml({ tree: true, still: true, sec: true, head: true, tog: '', label: 'Фракции' }) +
       _cdTree(0, 'Кампания') + _cdTree(1, 'Баровия', { on: true }) + _cdTree(2, 'Деревня', { cls: 'lit' }) + _cdTree(2, 'Замок', { cls: 'off' }), 'wide'),
-  'Table row': () => '<div class="cx-surf flat cx-wide"><table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th><th class="ui-cell head sort lit">Размер</th><th class="ui-cell head">Источник</th></tr></thead><tbody>' +
-    ['', 'sel', 'open'].map((c) => '<tr class="' + c + '"><td class="ui-cell tick"><span class="ui-tick' + (c === 'sel' ? ' on' : '') + '"></span></td><td class="ui-cell nm">' + { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c] +
-      (c === 'open' ? '<span class="ui-status on bs-new">Новое</span>' : '') + '</td><td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>').join('') + '</tbody></table></div>' +
-    '<div class="cx-grid">' + ['', 'gone'].map((g) => '<div class="cb-row side-enemy ' + g + '"><div class="ui-cell field raised ruled cb-cell num init"><input value="14"></div>' +
+  'Table row': () => '<div class="cx-surf flat cx-wide"><table class="bs-t"><thead>' + uiTrowHtml({ tag: 'tr', kind: 'head', html: '<th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th><th class="ui-cell head sort lit">Размер</th><th class="ui-cell head">Источник</th>' }) + '</thead><tbody>' +
+    ['', 'sel', 'open'].map((c) => uiTrowHtml({ tag: 'tr', kind: c, html: '<td class="ui-cell tick">' + uiTickHtml({ on: c === 'sel' }) + '</td>' +
+      uiCellHtml({ tag: 'td', kind: 'nm', html: { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c], status: c === 'open' && { kind: 'on', cls: 'bs-new', label: 'Новое' } }) + '<td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td>' })).join('') + '</tbody></table></div>' +
+    '<div class="cx-grid">' + ['', 'gone'].map((g) => '<div class="ui-trow cb-row side-enemy ' + g + '"><div class="ui-cell field raised ruled cb-cell num init"><input value="14"></div>' +
       '<div class="ui-cell field things ruled cb-cell name"><input value="Огр" class="cx-num">' + '<span class="cb-conds">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + '</span>' +
       '<button class="ui-thing add cb-addcond">' + _cdI('plus', 12) + '</button></div><div class="ui-cell field ruled cb-cell hp"><input value="-12"></div>' +
-      '<div class="ui-cell field ruled cb-cell num ac"><input value="11"></div><div class="ui-cell wrap cb-cell atk"><span class="cb-atk pills">' + _cdPill + '</span></div></div>').join('') + '</div>',
+      '<div class="ui-cell field ruled cb-cell num ac"><input value="11"></div><div class="ui-cell wrap cb-cell atk">' + uiPillsHtml(_cdPill, { cls: 'cb-atk' }) + '</div></div>').join('') + '</div>',
   'Labelled': () => _cdSurf('<div class="ui-labelled"><span class="ui-sub">Сжимать большие карты</span>' + uiWellHtml([{ label: 'Выкл', on: true }, { label: '1080p' }, { label: '2K' }, { label: '4K' }]) + '</div>' +
     '<div class="ui-labelled"><span class="ui-sub">Погода</span><label class="ui-field">' + _cdI('search') + '<input value="Ливень"></label></div>', 'section'),
-  'Dock section': () => _cdSurf('<div class="ui-hrow"><span class="ui-stitle">Сетка</span><span class="cx-flex">' + _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
-    '<button class="dk-switch" role="switch" aria-checked="true"></button></span></div><div class="ui-labelled"><span class="ui-sub">Тип</span>' + uiWellHtml([{ icon: 'gridSquare', on: true }, { icon: 'gridHex' }]) + '</div>' +
-    '<div><div class="ui-swrow"><span>Названия комнат</span><button class="dk-switch" role="switch" aria-checked="true"></button></div>' +
-    '<div class="ui-swrow"><span>Свет</span><button class="dk-switch" role="switch" aria-checked="false"></button></div></div>', 'section'),
-  'Header row': () => _cdSurf('<div class="ui-hrow"><span class="ui-stitle">Свет</span><span class="cx-flex">' + _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) +
-    '<button class="dk-switch" role="switch" aria-checked="false"></button></span></div>', 'section'),
+  'Dock section': () => '<div class="cx-surf flat">' + uiSecHtml({ title: 'Сетка', end: _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) + _cdSw(true),
+    body: uiLabelledHtml({ label: 'Тип', html: uiWellHtml([{ icon: 'gridSquare', on: true }, { icon: 'gridHex' }]) }) + uiLabelledHtml({ sub: { label: 'Прозрачность', value: '25%' }, html: uiSliderHtml({ value: 25 }) }) +
+      '<div>' + uiSwitchRowHtml({ label: 'Названия комнат', on: true }) + uiSwitchRowHtml({ label: 'Свет' }) + '</div>' }) + '</div>',
+  'Header row': () => _cdSurf(uiHrowHtml({ title: 'Свет', end: _cdB({ kind: 'tertiary', dense: true, icon: 'reset', label: 'Сбросить' }) + _cdSw(false) }), 'section'),
   'Over a picture': () => _cdG('dark pic', '<span class="ui-pic cx-flex">' + _cdB({ over: true, cls: 'faint', icon: 'focus', label: 'Мой вид' }) + _cdB({ kind: 'icon', over: true, cls: 'faint onair', icon: 'gear' }) +
-    _cdB({ kind: 'icon', over: true, cls: 'faint active', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'faint hot', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'peek', icon: 'x' }) + '</span>'),
+    _cdB({ kind: 'icon', over: true, cls: 'faint active', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'faint hot', icon: 'more' }) + _cdB({ kind: 'icon', over: true, cls: 'peek', icon: 'x' }) + '</span>') +
+    '<div class="cx-prints">' + ['', 'on'].map((c) => uiPicHtml({ kind: 'pick', cls: 'cx-print cx-half ' + c })).join('') + '</div>',
   'Split': () => '<div class="cx-surf flat cx-card"><div class="ui-split">' + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Комнаты' }) + _cdB({ kind: 'tertiary', cls: 'on-field', icon: 'plan', label: 'Свет' }) + '</div></div>',
-  'Bar': () => '<div class="cx-surf flat">' + '<div class="ui-bar head sm-ltb"><button class="ui-tick" aria-label="Все"></button><span class="cnt">12 существ</span></div>' +
-    '<div class="ui-bar head strip bc-strip"><span class="t">Копия «Гоблин»</span>' + _cdB({ label: 'Сохранить' }) + '</div>' +
-    '<div class="ui-bar foot"><span class="cb-xp"><span class="w">Умеренный</span></span><span class="cb-fsp"></span>' + _cdB({ kind: 'tertiary', icon: 'dup', label: 'Копия' }) + '</div></div>',
+  'Dock': () => '<div class="cx-surf flat">' + uiDockHtml({ kind: 'open', cls: 'cx-flex', rail: [['campaign', 'Кампания', 'active'], ['music', 'Музыка', '']].map(([icon, label, cls]) => uiRailHtml({ icon, label, cls })).join(''),
+    pane: uiHeadHtml({ kind: 'dock', title: 'Кампания' }) + uiSecHtml({ title: 'Сетка', body: uiNoteHtml({ label: 'Раздел панели.' }) }) }) + '</div>',
+  'Card': () => _cdSurf(uiCardHtml({ row: { icon: _cdSv('file'), label: 'Склеп', sub: '12 комнат', end: _cdB({ kind: 'icon', dense: true, cls: 'danger', icon: 'trash' }) }, acts: [{ icon: 'polygon', label: 'Комнаты' }, { icon: 'day', label: 'Свет' }] }), 'section'),
+  'Player': () => '<div class="cx-surf flat">' + ['Дождь над болотом', ''].map((now) => uiPlayerHtml({ play: '<button type="button" class="ui-btn round play">' + _cdI(now ? 'pause' : 'play', 16) + '</button>', now, state: now ? 'Играет' : 'Выберите трек', vol: { value: 70 } })).join('') + '</div>',
+  'Floating bar': () => '<div class="cx-stack">' + uiToolsHtml({ html: uiToolHtml({ icon: _cdI('select', 18), on: true }) + uiToolHtml({ icon: _cdI('brush', 18) }) + uiSepHtml({ v: true }) + uiToolHtml({ kind: 'labeled', icon: _cdI('polygon', 18), label: 'Комната', chevron: true }) }) +
+    uiToolsHtml({ kind: 'over', html: uiNoteHtml({ kind: 'line', label: 'Обведите клетку карты' }) + _cdB({ label: 'Готово' }) }) + '<div class="cx-over">' + uiToolsHtml({ kind: ['over', 'above'], html: _cdB({ kind: 'primary', icon: 'open', label: 'Открыть' }) + _cdB({ kind: 'icon', icon: 'more' }) }) + '</div></div>',
+  'Breadcrumbs': () => _cdSurf(uiHeadHtml({ html: uiCrumbsHtml([{ label: 'Кампания', press: {} }, { kind: 'more', label: '…', press: { class: 'ui-crumb more st-hover' } }, { label: 'Баровия', press: {} }, { kind: 'last', label: 'Склеп' }]) + _cdB({ kind: 'icon', icon: 'x' }) }), 'win'),
+  'Name plate': () => '<div class="cx-stack cx-onmap">' + uiPlateHtml({ label: 'Баровия', count: 4 }) + uiPlateHtml({ kind: 'sel', label: 'Валлаки', count: 2 }) + uiPlateHtml({ label: 'Старый тракт' }) + '</div>',
+  'Map print': () => '<div class="cx-onmap"><div class="cx-prints">' + [['Склеп', ''], ['Мельница', 'cur'], ['Башня', 'sel']].map(([label, st], i) =>
+    uiMapCardHtml({ cls: 'cx-print ' + st, pic: { cls: 'cx-fill' }, col: i === 1 && 'L', name: { cls: 'cx-name', label } })).join('') + uiPrintHtml({ kind: 'more', cls: 'cx-print', label: '+3' }) + '</div>' +
+    // As it stands: a plate's words are not trimmed to their capitals (its size is laid out by roomPanel.js too), so beside the
+    // diamond they sit 0.4px off its middle.
+    '<div class="cx-prints" data-as-is>' + [['Склеп', ''], ['Мельница', 'cur'], ['Башня', 'sel']].map(([label, st], i) => uiMapCardHtml({ far: true, cls: 'cx-far ' + st, col: i === 1 && 'L', name: { label } })).join('') + '</div></div>',
+  'Drag': () => _cdSurf(uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы' }) + '<div class="cx-insert">' + uiInsertHtml().replace(' hidden', '') + '</div>' + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Дождь над болотом' }) + uiRowHtml({ edge: true, cls: 'ui-ghost cx-ghost', icon: _cdSv('music'), label: 'Бой в подземелье' }), 'edge wide') + '<div class="cx-onmap cx-box">' + uiMarqueeHtml({ cls: 'cx-fill' }) + '</div>',
+  'Mention': () => _cdSurf('<div class="ui-text bare">Письмо от ' + uiMentionHtml({ label: 'Баровия' }) + ' унёс ' + uiMentionHtml({ label: 'Страд', attrs: { 'data-kind': 'monster' } }) + ', а не ' + uiMentionHtml({ kind: 'miss', label: 'Гость' }) + '</div>', 'section'),
+  'Screen': () => '<div class="cx-onmap cx-prints">' + ['tv-off', 'tv-live'].map((c) => '<div class="ui-screen cx-screen ' + c + '"><div class="ui-screen-in"></div></div>').join('') + '</div>',
+  // Its own page, since it draws over a whole TV (turns.html).
+  'Turn order': () => '<iframe class="cx-turns" src="catalog/turns.html" title="Очередь хода"></iframe>',
+  'Screen frame': () => '<div class="cx-framed">' + uiFrameHtml({ cls: 'cx-frame', label: 'Вид игроков' }) + '</div><div class="cx-framed">' + uiFrameHtml({ kind: 'glow', cls: 'cx-frame', attrs: { style: '--fp-c:var(--cloud-reveal);--fp-glow:var(--cloud-reveal-glow)' } }) + '</div>',
+  'Drop zone': () => '<div class="cx-stack">' + uiDropzoneHtml({ cls: 'cx-zone', label: 'Отпустите, чтобы добавить' }) + uiDropzoneHtml({ kind: 'large', cls: 'cx-zone', label: 'Отпустите, чтобы загрузить' }) + '</div>',
+  'Reading page': () => _cdSurf(uiPageHtml({ cls: 'cx-stack', html: '<div class="mt">Большой зверь, без мировоззрения</div>' + uiKvHtml({ label: 'Скорость', html: '40 футов' }) + '<p><span class="n">Укус.</span> Попадание: <span class="hi">1d8 + 3</span> <span class="mt">колющего</span></p>' }), 'section'),
+  'Page head': () => '<div class="cx-stack">' + _cdSurf(uiPageHeadHtml({ name: 'Огр', sub: 'MM 2024', end: _cdB({ kind: 'icon', icon: 'edit' }), shut: _cdB({ kind: 'icon', icon: 'collapse' }) }), 'edge wide') +
+    _cdSurf(uiPageHeadHtml({ editing: { word: 'Правка', hint: 'Нажмите на значение' }, name: uiEditHtml({ value: 'Огр' }), sub: uiEditHtml({ value: 'MM 2024' }), end: _cdB({ kind: 'primary', icon: 'check', label: 'Готово' }) }), 'edge wide') + '</div>',
+  'Stat': () => '<div class="cx-stats">' + uiStatHtml({ label: 'Класс доспеха', value: '14', note: 'шкура' }) + uiStatHtml({ kind: 'line', label: 'Скорость', value: '40 футов' }) +
+    uiStatHtml({ kind: 'cell', label: 'СИЛ', value: '+4', note: '19', foot: '+6', footOn: true }) + uiStatHtml({ kind: 'words', label: 'Обезвредить', value: 'Воровство СЛ 23' }) + '</div>',
+  'Heading': () => _cdSurf(uiHeadingHtml({ fold: true, label: 'Действия' }) + uiHeadingHtml({ fold: false, label: 'Упоминается в', count: 3 }) + uiHeadingHtml({ label: 'Логово' }), 'section'),
+  'Crystals': () => uiGemsHtml({ n: 4, spent: 1 }),
+  'Bar': () => '<div class="cx-surf flat">' + uiBarHtml({ kind: 'head', tick: { on: false }, count: '', end: '12 существ' }) + uiBarHtml({ kind: 'head', tick: { on: 'part' }, picked: true, count: 'Выбрано 3', html: _cdB({ icon: 'dup', label: 'Копия' }), end: '12 существ' }) +
+    uiBarHtml({ kind: 'head rows', html: ['dnd.su/bestiary/1', 'dnd.su/bestiary/2'].map((label) => uiRowHtml({ plate: true, icon: _cdSv('link'), label })).join('') }) +
+    uiBarHtml({ kind: ['head', 'strip'], cls: 'bc-strip', html: '<span class="t">Копия «Гоблин»</span>' + _cdB({ label: 'Сохранить' }) }) +
+    uiBarHtml({ kind: 'foot', html: uiNoteHtml({ kind: 'line', html: uiKeyHtml({ label: 'Enter' }) + '<span>открыть</span>' }) }) + '</div>',
   'List under a block': () => '<div class="cx-surf flat cx-col"><div class="mu-toprow cx-top"><label class="ui-field cx-grow">' + _cdI('search') + '<input placeholder="Найти трек"></label></div>' +
-    '<div class="ui-list"><div class="mu-list">' + uiRowHtml({ edge: true, head: true, html: '<span class="car sm-chev"></span><span class="nm">Пример карты</span>' }) +
+    '<div class="ui-list"><div class="mu-list">' + uiRowHtml({ edge: true, head: true, fold: true, label: 'Пример карты' }) +
     uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы', meta: '4:00' }) + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Бой в подземелье', meta: '4:00' }) + '</div></div></div>',
   'Window body': () => _cdSurf('<div class="ui-wbody"><div class="ui-wtitle two">Удалить бой «Засада»?</div></div>' + uiFootHtml([{ label: 'Отмена' }, { kind: 'danger', solid: true, label: 'Удалить' }], { cls: 'dialog' }), 'win'),
-  'Menu divider': () => '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Копировать' }) + '<div class="ui-sep"></div>' + uiMenuRowHtml({ label: 'Удалить', kind: 'danger' }) + '</div>' +
+  'Menu divider': () => '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Копировать' }) + uiSepHtml() + uiMenuRowHtml({ label: 'Удалить', kind: 'danger' }) + '</div>' +
     _cdG('field strip', _cdTool('rest', '', _cdI('open', 18)) + '<span class="ui-sep v"></span>' + _cdTool('rest', '', _cdI('brush', 18))),
-  'Pill': () => '<span class="cx-flex">' + _cdPill + _cdGlyph + '<span class="cb-grp"><span class="gx">2×</span>' + _cdGlyph + '</span><span class="ui-pill fb cb-pill"><span class="ui-thing pn"><span>Дыхание</span></span></span></span>' +
-    '<span class="cb-atk pills cx-pf">' + _cdPfPill + '</span>',
-  'Popover': () => '<div class="ui-pop"><div class="cp-adv-head"><span class="cp-adv-title">Цвет сетки</span>' + _cdB({ kind: 'icon', icon: 'x' }) + '</div><div class="cp-adv-body">' + _cdB({ label: 'Сбросить' }) + '</div></div>',
+  'Pill': () => '<span class="cx-flex">' + _cdPill + _cdGlyph + uiPillsHtml(_cdGlyph, { frame: true, n: 2 }) + '<span class="ui-pill fb cb-pill"><span class="ui-thing"><span>Дыхание</span></span></span></span>' +
+    uiPillsHtml(_cdPfPill, { cls: 'cx-pf' }),
+  'Popover': () => _cdPop(''),
   'Add': () => _cdB({ icon: 'plus', label: 'Добавить' }),
-  'Empty state': () => '<div class="cx-surf flat cx-card"><div class="ui-empty"><b>Музыки пока нет</b><span class="ui-note">Добавьте файлы.</span>' + _cdB({ icon: 'plus', label: 'Добавить' }) + '</div></div>' +
-    '<div class="cx-surf flat cx-card"><div class="ui-empty lined">Существ пока нет.</div></div>',
-  'Toast': () => '<div class="ui-toast">' + _cdI('trash', 16) + '<span class="m">Карта «Склеп» в корзине</span>' + _cdB({ kind: 'accent', label: 'Вернуть' }) + _cdB({ kind: 'icon', icon: 'x' }) + '<i class="timer cx-timer"></i></div>',
-  'Message': () => _cdSurf('<div class="ui-message"><div class="ui-wtitle two">Компьютер не может рисовать карту</div><p>Обновите драйвер видеокарты.</p>' + _cdB({ kind: 'primary', label: 'Закрыть' }) + '</div>', 'win pad'),
-  'Rename in place': () => _cdG('dark', '<input class="ga-name-edit cx-plate" value="Склеп">'),
+  'Empty state': () => '<div class="cx-surf flat cx-card">' + uiEmptyHtml({ title: 'Музыки пока нет', label: 'Добавьте файлы.', action: { icon: 'plus', label: 'Добавить' } }) + '</div>' +
+    '<div class="cx-surf flat cx-card">' + uiEmptyHtml({ kind: 'lined', label: 'Существ пока нет.' }) +
+    uiEmptyHtml({ title: 'Ничего не найдено' }) + '</div>',
+  'Toast': () => _cdToast,
+  'Message': () => '<div class="cx-onmap">' + uiMessageHtml({ kind: 'over', cls: 'cx-wait', html: '<span class="ui-spin"></span>Жду телевизор…' + _cdB({ label: 'Отмена' }) }) + '</div>' + _cdSurf('<div class="ui-message"><div class="ui-wtitle two">Компьютер не может рисовать карту</div><p>Обновите драйвер видеокарты.</p>' + _cdB({ kind: 'primary', label: 'Закрыть' }) + '</div>', 'win pad'),
+  'Rename in place': () => _cdSurf(uiFieldHtml({ kind: 'name', value: 'Склеп', cls: 'cx-w' })),
 };
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { CAT_STATES, CAT_DRAW_ATOMS, CAT_DRAW_OUTSIDE, CAT_DRAW_MOLECULES };
+if (typeof module !== 'undefined' && module.exports) module.exports = { CAT_STATES, CAT_DRAW_ATOMS, CAT_DRAW_MOLECULES };

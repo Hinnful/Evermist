@@ -28,16 +28,14 @@ function worldMapToolSync() {
   if (worldMapOpen) worldMapRefresh();
 }
 
-// V, R, O and P pick the tool, as on the map, and L takes Road (the world map only); Enter closes a path, Escape drops it, then the tool.
+// V, R, O and P pick the tool, as on the map, and L takes Road (the world map only); Enter closes a path, Delete takes its last point back.
 function worldMapToolKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  if (e.code === 'KeyL') { if (_wmTool !== 'road') worldMapRoadToolToggle(); return true; }
+  if (e.code === 'KeyL') { if (!e.repeat) worldMapRoadToolToggle(); return true; }
   const tool = { KeyV: 'select', KeyR: 'rect', KeyO: 'circle', KeyP: 'poly' }[e.code];
-  if (tool) { setShape(tool); return true; }
+  if (tool) { if (!e.repeat) setShape(tool === _wmTool ? 'select' : tool); return true; }   // a second press puts it down
   if ((_wmPoly || _wmRoadPath) && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); worldMapPathFinish(); return true; }
-  if (e.code === 'Escape' && _wmRoadPath) { worldMapRoadFinish(); return true; }   // as in Figma, Esc leaves the path as it is
-  if (e.code === 'Escape' && _wmPoly) { worldMapDrawCancel(); return true; }
-  if (e.code === 'Escape' && _wmTool !== 'select') { setShape('select'); return true; }
+  if ((_wmPoly || _wmRoadPath) && (e.code === 'Delete' || e.code === 'Backspace')) { e.preventDefault(); _wmPathBack(); return true; }
   return false;
 }
 
@@ -116,6 +114,14 @@ function worldMapDrawUp(e, d) {
   _wmPreview([..._wmPoly.pts, p], true);
 }
 
+// Delete or Backspace takes back the last point drawn; a road picked up by its end keeps what it had.
+function _wmPathBack() {
+  const pts = (_wmRoadPath || _wmPoly).pts;
+  if (pts.length > ((_wmRoadPath && _wmRoadPath.base) || 0)) pts.pop();
+  if (!pts.length) { worldMapDrawCancel(); return; }
+  if (_wmRoadPath) worldMapDrawOverlay(); else _wmPreview([...pts, _wmPoly.cur], true);
+}
+
 // The rubber band from the last corner to the pointer.
 function worldMapDrawHover(e) {
   if (_wmTool === 'road' && worldMapOpen) { worldMapRoadHover(e); return; }
@@ -132,4 +138,10 @@ function worldMapPathFinish() {
   const pts = _wmPoly.pts.filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.y - a[i - 1].y) > 2);
   worldMapDrawCancel();
   if (pts.length >= 3) _wmCreatePlace(pts);
+}
+
+// Enter opens the points of the picked group or road, and shuts them, as on the map.
+function _wmEnterPoints() {
+  if (shapeEditMode) leaveShapeEditMode(); else enterShapeEditMode(selectedPolygonId);
+  _wmSyncSelection();
 }

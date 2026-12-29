@@ -50,24 +50,23 @@ so a first-time DM reads it without learning icons; these rules bind every secti
 2. **Every group has an 11px dim sub-header**, and a value it shows sits at the sub-header's right in `--g-dim`
    ("31 × 22 squares", "25%"). Kinds (weather, fog theme) show no value.
 3. **A pick-one is an icon segment (`cp-seg`) with the names as tooltips**: grid type, line style, thickness 1/2/4,
-   the six weathers, the five fog themes (each in its theme's `doorLight` colour, inactive at 75%). A stored value
+   the six weathers, the five fog themes (each in its theme's `doorLight` colour, or the token its `icon` names where that is too dark, inactive at 75%). A stored value
    no segment holds (a line width of 7) lights nothing and keeps rendering.
 4. **A number is a stepper or a slider, never a scrub field here**: cell size is − value px + beside a grey "Fit
-   to map"; opacity is `.cp-slider`. Each writes the `<input>` the old control drove and fires its event, so the
+   to map"; opacity is a slider (`.ui-slider`). Each writes the `<input>` the old control drove and fires its event, so the
    app's own handler takes the value.
 5. **Colour is five fixed presets and a multicolour square**, 24px, 8px apart, left-aligned; the pick wears the
    blue ring, a colour matching no preset puts it on the multicolour square, which opens `#cp-pop-grid`.
-6. **A loaded file is a file card** (`.dk-card`): icon, title, what it holds, a trash that asks through
+6. **A loaded file with actions of its own is a card** (`.ui-card`, `uiCardHtml`): icon, title, what it holds, a trash that asks through
    `confirmDialog`, and its actions under a divider (Draw rooms keeps `#btn-floorplan`). Clicking the head picks
-   another file. With no file the card is the `.dk-src` load row. Module text is campaign storage, so it lives in
+   another file. With no file the card is the grey load button (`.dk-load`). Module text is campaign storage, so it lives in
    Settings' Campaign group, never here, as a file line (below).
-7. **The shared parts are defined once in `dock.css`**: the knob switch (`.dk-switch`, a `<button role="switch"
-   aria-checked>`) and the file card. A frameless button is the tertiary button (`.ui-btn.tertiary`, Two maps wears
+7. **The file card is defined once in `dock.css`**; the switch is the design system's (`.ui-switch`, `uiSwitchHtml`). A frameless button is the tertiary button (`.ui-btn.tertiary`, Two maps wears
    it `dense` with its word).
 
 `#cp-legacy` stays as the back end the pane drives: behaviour code clicks and reads those
 elements, and the pane mirrors their state. Keep the colour picker's zoom-safe box reads and
-the `width: 0` on `.cp-chip-pre input` and `.cp-stepval input` through any restyle.
+the `width: 0` on a stepper's `input` (`.ui-stepper input`) through any restyle.
 
 ## The room in the Notes window (`roomCard.js`)
 
@@ -111,7 +110,7 @@ The room card's module renders into the Notes window's room level; there is no f
   map. A new room pick, a deselect, a column switch or a scene switch puts the pick back to following.
 - **A room pick with the window shut opens it on that room** (`nwFollowPick`): the first time ever small in the map's
   top-left corner, 300 wide, without the tree, as tall as the note needs above the bottom bars; after that where the DM
-  left it. Once the DM shuts it with its ×, picks leave it shut (`followShut` in `evermist.notesWin`) until Notes on the
+  left it. Once the DM shuts it (its ×, Esc or the rail), picks leave it shut (`followShut` in `evermist.notesWin`) until Notes on the
   rail opens it. The rail's only Notes mark is the dot while it is open. Grid calibration puts the window away, disables its
   rail button and brings it back after.
 - **A note goes through whoever holds the map.** The open map: its live copy. A map in a column: that column's inbox
@@ -126,8 +125,8 @@ The room card's module renders into the Notes window's room level; there is no f
   picker at the caret (arrows, Enter or a click pick; Esc closes only the picker); a name that matches nothing offers Faction, Lore
   and Monster or NPC, and the mention stays. A mention is a label, **blue while its entry exists and red when it does not**
   (`--b-tint`, `--r-tint`); a click opens a blue one and offers the same three kinds on a red one; hovering shows kind and the first
-  lines of the note. The editor's `value` is the stored form, its Ctrl+Z is its own, paste is plain text. `input.js` treats a focused
-  `isContentEditable` as a text field, and `_nwEscape` and the Bestiary's Esc yield to an open picker.
+  lines of the note. The editor's `value` is the stored form, its Ctrl+Z is its own, paste is plain text. Its keys and Esc
+  are `field.js`'s (design-system.md, "Behaviour").
 - **Each note ends with "Appears in"** (`notesAppears.js`): a count and the notes that mention it, folded state kept in `evermist.notesWin`.
 - **Hidden in `body.player-mode` and `body.pane-mode`**, and absent from `stage.html`.
 
@@ -142,7 +141,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
 
 - **The TV never changes while it is open.** Its keys are caught at the document in the capture phase,
   and `input.js` stands down on `worldMapOpen`. A field and a dialog keep their own keys.
-- **Esc, M and the button return to the open scene. With none open they do nothing; with two maps on they close the map.**
+- **Esc (once no window is open over it), M and the button return to the open scene. With none open they do nothing; with two maps on they close the map.**
 - **With two maps on the world map shows a Left and a Right chip** (`worldMapColumns.js`): the active one wears the tint, the other
   is the grey plate of a button over a picture. A double-click fills the active column and closes the map.
 - **The Notes window follows the world map's pick** (a group, a road or a map), and works with no scene open.
@@ -162,9 +161,9 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   the rectangle that fits both. A group with no place (one made before the world map) gets that
   rectangle on first open, and a scene filed under a place is moved inside it.
 - **Scenes are picked together with Shift** (`worldMapPick.js`, rules in `worldPickPlan.js`): Shift-click toggles, a
-  Shift-dragged box adds, a plain click drops the pick, Esc clears it. A pick is scenes only and moves as one.
+  Shift-dragged box adds, Ctrl+click as Shift+click, a plain click drops the pick, Esc clears it. A pick is scenes only and moves as one.
 - **Settings wears Map settings' parts**: Interface, Campaign, Integrations, each a 14px title
-  over 11px sub-headers. Interface is Language (a full-width segment), the Hints and Crystal companion switches (`.dk-swrow`), and "Your seat at the TV" (a segment of four icons,
+  over 11px sub-headers. Interface is Language (a full-width segment), the Hints and Crystal companion switches (`.ui-swrow`), and "Your seat at the TV" (a segment of four icons,
   a TV with a chair below, above, left, right, never angles or a drawing). There is no fog section.
 - **Campaign holds the campaign's storage**: Shrink big maps, Module text, Background picture, Backup, Recently
   deleted. A file with nothing loaded is a grey `.dk-load` button with an icon and a verb in full-colour text, the
@@ -177,7 +176,7 @@ One level of name shows at a time: zoomed out only the place plates, zoomed in o
   dock with each map or track, "N days left" and Restore, "Kept for 30 days" and Empty now. It shows with or without
   sync, reads "Empty" greyed, and "Offline" only while signed in with nothing held here and the Drive unreadable. A replaced map picture comes back from the map's own
   right-click menu on the Campaign map ("Restore previous picture"), never from Settings.
-- **Integrations is two `.dk-int` lines, no box**: logo, name, status under the name, one button on the right
+- **Integrations is two list rows** (`.ui-row.flush.still`, the brand's mark as `.ic.logo`), no box: logo, name, status under the name, one button on the right
   (Connect or Disconnect). Google Drive has no Sync now. Claude's Disconnect makes Evermist refuse its calls until
   Connect; the rules line under it stays word for word.
 - **The right-click menu is the menu skin** (`.ui-menu`, `components.css`). Delete works on any scene: deleting the open
@@ -251,13 +250,13 @@ red, Split yellow) and the fog clouds, which grey.
 
 ## Search (`search.js`, `search.css`)
 
-One box from any view: Ctrl+F (not while a text field has focus), the bar's last button (a divider, then Find) or the Campaign's Find. It is the window parts, not its own look: `.sm-win` and its scroll bar, `.sm-x` beside the field, the large field (`.ui-field.large`), the menus' divider between groups, list rows, one 30px column for a map's thumbnail or a kind's icon, the match bold in its own line's colour in names and note excerpts alike.
+One box from any view: Ctrl+F (not while a text field has focus), the bar's last button (a divider, then Find) or the Campaign's Find. It is a window over a veil (`.ui-over`, `.ui-win`), not its own look: the close beside the field, the large field (`.ui-field.large`), the menus' divider between groups, list rows, one 30px column for a map's thumbnail or a kind's icon, the match bold in its own line's colour in names and note excerpts alike.
 
 - **Empty it lists the 6 most recently opened things** on every view, no Clear; first use says "Type a name or words from a note".
 - **Typing lists groups by their own strongest result, ties maps first**; the best match is the first row of the first group, selected, and a result appears once. Five a group; "N more" opens the rest in place and typing again folds it. A note hit shows its words from a whole word.
 - **The selected row names its action in blue** (Open, Open and send in Auto, Open map, Show on Campaign, Stat block, Fight table, Pick track, Open picture, Show notes).
 - **A map or a room opens by the Manual/Auto rule on every view**: Manual opens it on the DM's screen and the TV waits for Send; Auto asks through `confirmDialog`. The map on the TV wears the minimap gear's pulsing dot and "Live" and opens without asking.
-- **Short text only**: "No results", "Reading maps, 14 of 40" with a thin bar under the field, "N maps could not be read" with Try again. The footer is "↑↓ to move", "Enter to open".
+- **Short text only**: "Nothing matches", "Reading maps, 14 of 40" with a thin bar under the field, "N maps could not be read" with Try again. The footer is "↑↓ to move", "Enter to open".
 - **A music track or a picture the search picks is marked blue and scrolled to, never played or shown on the TV.**
 
 ## The bottom toolbar
@@ -265,18 +264,17 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
 - **Order**: Select, Brush, Room ▾, Effects, a divider, Reveal all, Reveal outside rooms, Hide all, a divider, Find. There is no Fog / Effects switch on the
   screen: Effects is a tool beside Room (below). Every old button id stays, as the hidden back end the new controls drive
   (Merge, Cut out, Split, Door, the fog trio, and `#btn-place-rooms` / `#btn-place-effects` in the hidden `.tb-seg`).
-- **Sizes**: a 28px box (34px on screen) around an 18px icon. A button and its chevron form one group,
-  2px apart; groups sit 8px apart.
+- **Sizes**: a 28px box (34px on screen) around an 18px icon. A chevron stands inside its button; controls sit 8px apart.
 - **Each chevron opens Figma's list** (`openBarList`, `shapeMenu.js`): a check on the current pick,
   the icon, the name, the key; the row under the pointer wears the tint; an Effects-only shape is
-  greyed in the Room list. A right-click on the Room button opens its list.
+  greyed in the Room list. A right-click on any control with a chevron opens its list (`menu.js`).
 - **A labelled button** (Room, Group, + Map: `.tb-labeled`) is as tall as the others, padding 0 12px, 6px
   between a 16px block icon and a 12px word trimmed to its capitals, so both centre on the button.
 - **The Room list holds room shapes only, and the Room button always wears the room shape you draw with.**
   The Effects button has no list: its shapes are the row's shape button and its arrow, Square, Circle, Cone, Line (one square
   wide), Wall (1 ft thick), Ring (a Wall bent into a circle) and Polygon. Line, Wall and Ring take a length alone.
 - **Effects' row**: a well (`.fx-track`) of the row's own Select and one button wearing the current effect shape, with the Room
-  button's `.tb-chev` inside the well listing all seven shapes and their keys (`openBarList`); the pick in the blue tint, the
+  button's chevron inside it listing all seven shapes and their keys (`openBarList`); the pick in the blue tint, the
   Select lit while it is in hand. A click on the shape arms it at the current size. Then a divider, the material field (glyph,
   name and arrow on one grey field, like the size field) and the size field at the row's 8px gap; with Select in hand the size
   field shows the well's shape at the last size, and a size picked there arms it. **No Snap, Straight walls or repair in this
@@ -310,8 +308,8 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   field focused is that control's. While a Pen piece or a Polygon is drawn into the edit, Delete takes its last point, Enter
   joins it at three points and Esc drops it first. A single
   click on a room shows no row, only its popup.
-- **A tool a mode cannot use GREYS IN PLACE and does nothing**, so nothing on the bar moves or changes width: Effects
-  mode greys Brush and Room with its arrow, whose tips say why ("Room - leave Effects to draw a room"). The Room button
+- **The bar keeps every tool in Effects mode**, so nothing on it moves: a press on Brush or Room, or a pick in Room's list,
+  leaves the mode with that tool in hand. A second press on Brush, Room, Group, Road or Marker puts it down. The Room button
   stays Room, with the room shape and the word, in both modes. The one control that is absent inside a row is Half
   under the Brush.
 - **Effects is a switch, the Room button's twin** (`#btn-effects`, `effectsTool.js`): the word and the grey glyph of the
@@ -319,7 +317,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   a room's gold, no arrow. A click or E turns Effects mode on with the row's Select in hand, never a shape. In the mode the
   bar's Select is not lit, and it, a click on Effects, E, or Esc with Select in hand and nothing picked turn the mode off (Fog,
   Select). A placement ends on the row's Select with the new effect picked.
-  It owns its sub-toolbar: while on, the button wears the blue tint of a switch that is on (`.fx-on`), its glyph blue with it,
+  It owns its sub-toolbar: while on, the button wears the blue tint of a tool that is on (`.on`), its glyph blue with it,
   and `#context-row` stays up with every tool, Select included. Esc puts an armed effect down (Select; mode and row stay), then
   drops the pick, then leaves the mode.
 - **The row wears the mode frame** (`modeFrame.js`, design-system.md "The mode frame"): magenta while it shows the Effects
@@ -335,7 +333,7 @@ A floating row over the map, borrowing the app's controls.
 
 - **It carries `position: fixed` + `zoom`**, so `_rpScreenToStyle()` is the only correct way
   to write its `left`/`top`.
-- **The count is a `.cp-stepper`** with the unit as a `.cp-pct` suffix. It does NOT go in
+- **The count is a `.cp-stepper`** with the unit as its suffix (`.ui-unit`). It does NOT go in
   `#context-row`, which is hidden for the whole of calibration.
 - **`pointer-events` sit on the children, never the box.** A box straddling the shape would
   eat the drag that moves it.
@@ -351,7 +349,7 @@ it wins. The Notes window commits its fields on the way out, the same as the des
 ## Music and Sounds panes (and Pictures)
 
 Players, not forms: Scene control's field rules do not apply here, and **volume is always a
-slider** (`.cp-slider`'s markup, never a styled native range).
+slider** (`.ui-slider`, `uiSliderHtml`).
 
 - **Music opens on a player**: a round play/pause, the track, level bars, the state line, the
   volume slider. Pause keeps the position. Downloads show on the header's Add: a spinner and «Трек N из M», no bar.
@@ -363,7 +361,7 @@ slider** (`.cp-slider`'s markup, never a styled native range).
   at the top with its name open, and Move to group ends with "New group..."; an empty group lives only while the pane is open and is
   never saved. **Right-click on an item or group heading opens its ⋯ menu**; a playing item's menu starts with Stop. Help (`?`) holds the
   version, Licences and What's new in a footer strip; About is not in Settings. A rename changes the shown name, never the file.
-- **The filter and URL fields are `.cp-field`.**
+- **A pane's search is `uiSearchHtml`'s markup, wired by `uiSearchWire`.**
 - **Add from YouTube selects as the Bestiary does** (Windows, below), and a track already
   on disk wears `.ui-tick.done` and an In library chip.
 - **Delete is in ⋯, never a per-row icon.** A track, sound or picture goes to the Trash with the undo toast, which
@@ -373,25 +371,29 @@ slider** (`.cp-slider`'s markup, never a styled native range).
 
 Notes, the Bestiary, the Spell Book and the fight table are free windows. The first three share one shell
 (`freeWindow.js`): a header with a list toggle, back/forward, crumbs and close, moved by the header, resized by its
-corner, kept 8px inside the app during a drag too, each with its place and size under its own key.
+corner, kept 8px inside the app during a drag too, each with its place and size under its own key. The fight table is as
+wide as its columns, so it lays itself out, with the same file's drag (`fwDrag`), handles (`fwEdge`) and place (`fwHold`).
 Every free window stops left of the rail (`dockFreeRight`), never over it.
 Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-system.md`, "Behaviour". The open function
 raises a window (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
 and grid calibration gives the windows back in the order they stood in. The Bestiary switches by its own width (`catalogue.js`:
 wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bestiaryCopy.js`). Backup Export and Import are in Settings' Campaign section.
 
-- **Every window is built from the parts in `sceneManager.css`**: `.sm-win` with `.w-s`
-  (360, a question or progress), `.w-m` (480, a list) or `.w-l` (720, a reference);
-  `.sm-whead` 48px with a 16px title and the `.sm-x` close last; `.sm-wbody`, `.sm-wfoot`.
-  A free window's title is the window title, `.ui-wtitle` (600 16px).
+- **A creature's, a hazard's and a spell's page is built by `pageParts.js`** (`design-system.md`, "Reading page"): `combat.css` holds only
+  where its parts stand. Words go in already through `t()`: the page is `data-no-i18n`.
+- **Every window is made by `uiWinHtml`** (`components.js`; `index.html` holds the same markup, and a test compares the two):
+  a screen gives a title, a body and buttons. Over a veil it is `uiOverHtml`, opened and closed by `uiVeilOpen` and
+  `uiVeilShut` (`menu.js`), at `w-s` (360, a question or progress), `w-m` (480, a list) or `w-l` (720, a reference); over the
+  map it is `free`. Which stands over which is `overlays.css`'s.
 - **The title repeats the label of its opening button**, word for word.
-- **Selection is Gmail's.** The header never changes. A list's `.sm-ltb` toolbar starts with the
+- **Selection is Gmail's.** The header never changes. A list's bar (`uiBarHtml`) starts with the
   all/none `.ui-tick`: with nothing ticked it selects what the list shows, with anything ticked
   it clears, and a partial selection shows a dash. The count and the actions take the toolbar
   while anything is ticked (`axiom:evermist/interface`, "Selection follows Gmail").
 - **No footer button only closes its window.** A footer exists for an action; the cross closes.
 - **Every toast goes in `#sm-toasts`**, built by `toastEl` (`confirmDialog.js`): an icon, the
-  message, at most a blue-text action and a close. The stack sits above every veil, so the update
+  message, at most a blue-text action and a close. The stack stands over the toolbar and the row open above it, and is
+  placed again as a row opens, shuts or grows (`toolsMoved`). The stack sits above every veil, so the update
   toast stays clickable over any window.
 - `.claude/private/design/item-150/` (local, untracked) holds the board the windows were built to.
 
@@ -399,6 +401,8 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
 
 - **Every menu, list and pop-out closes in `menu.js`, never by a listener of its own.** What closes one and what it keeps
   from the map: `design-system.md`, "Behaviour".
+- **What Esc puts down on the map or the Campaign (a drawing, a tool, a pick, a mode) is a step given to `uiEscSteps`**; the
+  order is `escape.js`'s one list, never a handler of its own.
 - **An action menu is rows given to `uiMenuOpen`.** The button that opens it is its `owner`, a function, so a second
   press finds it even after a redraw.
 

@@ -9,10 +9,8 @@ const path = require('node:path');
 const ALLOWED = [
   // The primary button (components.css): each area's main action, Show on TV, the edit row's Done, the Campaign's Open.
   /^\.ui-btn\.primary(:hover|:active|\.on|\.active)?(:not\([^)]*\))*$/,
-  /^\.sm-track i$/,                          // progress fill
-  /^#pv-frame span$/,                        // the Player-view label
-  /^\.wm-card\[data-col\]:not\(\[data-col=""\]\)::after$/, // the world map's L/R number badge
-  /^\.wm-lm\[data-col\]:not\(\[data-col=""\]\)::after$/,
+  /^\.ui-progress::before$/,                // progress fill
+  /^.ui-frame > span$/,                        // the Player-view label
 ];
 
 const SOLID = /background(?:-color)?\s*:[^;}]*(var\(\s*--b-solid|#0a72bf|#0a76c4|#0868ad)/i;

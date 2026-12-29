@@ -66,25 +66,21 @@ function bcRowEdited(row, field) {
 function bcRefresh(row) { if (bs.copy === row.id) _bsRenderPage(); }
 
 function _bcStripHtml(row, e) {
-  const d = combatCopyDiffs(row.sb, e), v = x => _cbEsc(x || '—');
-  const say = [_cbEsc(t('The fight’s copy.'))];
-  if (d.ac) say.push(`<b>${_cbEsc(t('AC'))} ${v(d.ac[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.ac[1] || '—' }))}`);
-  if (d.hp) say.push(`<b>${_cbEsc(t('HP'))} ${v(d.hp[0])}</b>, ${_cbEsc(t('the entry has {n}.', { n: d.hp[1] || '—' }))}`);
+  const d = combatCopyDiffs(row.sb, e), v = x => _uiEsc(x || '—');
+  const say = [_uiEsc(t('The fight\'s copy.'))];
+  if (d.ac) say.push(`<b>${_uiEsc(t('AC'))} ${v(d.ac[0])}</b>, ${_uiEsc(t('the entry has {n}.', { n: d.ac[1] || '—' }))}`);
+  if (d.hp) say.push(`<b>${_uiEsc(t('HP'))} ${v(d.hp[0])}</b>, ${_uiEsc(t('the entry has {n}.', { n: d.hp[1] || '—' }))}`);
   const saved = _bcSavedRow === row.id && !row.sbChanged;
   return `<span class="t" data-no-i18n>${say.join(' ')}</span>` + uiButtonHtml({ cls: 'cb-save', label: t(saved ? 'Saved' : 'Save to Bestiary'),
     noI18n: true, disabled: !row.sbChanged && 'No changes to save', attrs: { 'data-save': true } });
 }
 
 function bcHtml(row) {
-  const e = _bcEntry(row), name = `<h2 data-no-i18n>${_cbEsc(row.name)}</h2>`;
-  const head = bs.editing
-    ? `<div class="bs-page-head editing"><div class="t">${catEditHead(cbRowBlock(row))}</div>
-        <button class="ui-btn primary" data-c="edit">${uiIcon('check')}<span>Done</span></button></div>`
-    : `<div class="bs-page-head"><div class="t">${name}</div>${bpRestoreHtml('data-c')}<div class="bs-tools">
-        <button class="ui-btn icon" data-c="edit" title="Edit">${uiIcon('edit')}</button>${
-  e ? `<button class="ui-btn icon" data-c="book" title="Open the Bestiary entry">${uiIcon('beast')}</button>` : ''}</div></div>`;
+  const e = _bcEntry(row), icon = (a, k, title) => uiButtonHtml({ kind: 'icon', icon: k, title, attrs: { 'data-c': a } });
+  const head = bs.editing ? catEditHead(cbRowBlock(row), 'data-c')
+    : uiPageHeadHtml({ name: _uiEsc(row.name), end: `${bpRestoreHtml('data-c')}<div class="bs-tools">${icon('edit', 'edit', 'Edit')}${e ? icon('book', 'beast', 'Open the Bestiary entry') : ''}</div>` });
   // Editing types into the creature's own numbers; reading shows an elite or weak row's version (pf2Adjust.js).
-  return `${head}<div class="ui-bar head strip bc-strip">${_bcStripHtml(row, e)}</div><div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
+  return `${head}${uiBarHtml({ kind: ['head', 'strip'], cls: 'bc-strip', html: _bcStripHtml(row, e) })}<div class="bs-page-body">${bpHtml(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent)}</div>`;
 }
 
 function bcMount(page, row) {

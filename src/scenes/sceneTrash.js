@@ -171,22 +171,27 @@ const sceneTrash = (() => {
     if (allScenes.some(s => s.id === id)) { await purge(id); return false; }
     await sceneStore.putScene(e.rec);
     if (_api()) await _api().untrashMapFile(id).catch(() => {});
-    for (const held of e.roads) {
+    listAgain(id, sceneMetaOf(e.rec), e.roads);
+    await _del(id);
+    trashPanelRefresh();
+    return true;
+  }
+
+  // A map in the library back on the list at its place, with the road ends it held.
+  function listAgain(id, meta, roads) {
+    for (const held of roads) {
       const r = worldRoadByUid(held.uid);
       if (!r) continue;
       const o = trashReattach(r, id, held);
       r.ends = o.ends; r.scenes = o.scenes;
     }
-    allScenes.splice(Math.min(e.rec.sortOrder ?? allScenes.length, allScenes.length), 0, sceneMetaOf(e.rec));
+    allScenes.splice(Math.min(meta.sortOrder ?? allScenes.length, allScenes.length), 0, meta);
     allScenes.forEach((s, i) => { s.sortOrder = i; });
     persistSceneOrder();
     worldRoadsFollow();
     worldRoadsSave();
     worldAssignAll();
-    await _del(id);
     sceneListChanged();
-    trashPanelRefresh();
-    return true;
   }
 
   // For good: the entry and its file in userData/trash.
@@ -223,7 +228,7 @@ const sceneTrash = (() => {
   const trashSound = name => putTrack(name, Date.now(), '', token => _api().trashSoundFile(name, token), 'sounds');
 
   // The track back in the music folder under its name, or " (2)" when that is taken. Answers that name, or null when it
-  // is not here or its file did not move (the entry then stays, and goes at its 30 days). ⚠ With sync on the caller marks its deletion restored first (syncMusic.restoreHere).
+  // is not here. Throws when its file did not move; the entry then stays, and goes at its 30 days.
   function restoreTrack(id) {
     if (!_restoring.has(id)) _restoring.set(id, _restoreTrack(id).finally(() => _restoring.delete(id)));
     return _restoring.get(id);
@@ -232,12 +237,17 @@ const sceneTrash = (() => {
   async function _restoreTrack(id) {
     const e = await _tx('readonly', s => s.get(id), TRACKS);
     if (!e) return null;
-    let back;
-    try { back = await _file.untrash(e, e.token, e.name); } catch (err) { console.error('[trash]', err); return null; }
+    const back = await _file.untrash(e, e.token, e.name);
     await _delTrack(id);
     await (_sounds(e) ? soundboardRefreshOwn() : _muRefreshTracks());
     trashPanelRefresh();
     return back;
+  }
+
+  // The DM's or Claude's Restore of a track. ⚠ With sync on its deletion is marked restored before the file returns.
+  async function bringTrack(id) {
+    const e = (await _tracks()).find(x => x.id === id), back = () => restoreTrack(id);
+    return e && syncIndex.isOn() ? (_sounds(e) ? syncSounds : syncMusic).restoreHere(e.hash, back) : back();
   }
 
   async function purgeTrack(id) {
@@ -360,6 +370,11 @@ const sceneTrash = (() => {
     trashPanelRefresh();
   }
 
+  // What a sync or a backup took out, and what came back by it.
+  function moves(items, back) {
+    putItems(items, Date.now()).then(() => dropItems(back)).catch(err => uiSaveFailed('trash', err));
+  }
+
   // The Spell Book keeps its deleted spells in its own store (spellStore.js); a failure there leaves the rest listed.
   async function _spells(call, none, ...args) {
     if (typeof spellStore === 'undefined') return none;
@@ -414,6 +429,6 @@ const sceneTrash = (() => {
     await purgeDue(Date.now());
   }
 
-  return { roadsOf, put, restore, purge, putTrack, trashTrack, trashSound, restoreTrack, purgeTrack, trackHashes, list, ids, purgeDue, emptyAll, reconcile,
-    putPicture, putBuiltin, restorePicture, restoreBuiltin, dropPicture, dropBuiltin, itemKind, putItems, restoreItem, restoreItems, dropItems };
+  return { roadsOf, put, restore, listAgain, purge, putTrack, trashTrack, trashSound, restoreTrack, bringTrack, purgeTrack, trackHashes, list, ids, purgeDue, emptyAll, reconcile,
+    putPicture, putBuiltin, restorePicture, restoreBuiltin, dropPicture, dropBuiltin, itemKind, putItems, restoreItem, restoreItems, dropItems, moves };
 })();

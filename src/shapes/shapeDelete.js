@@ -35,8 +35,8 @@ function deleteSelectedPolygon() { deleteShapesById(pickedRoomIds()); }
 
 // One room and every piece of it, whatever else is picked here or on the Campaign: the room card's
 // trash and the Notes tree's Delete name their own room.
-function deleteRoomById(id) {
-  const gone = new Set(roomRecordIds(polygons, [id]));
+function deleteRoomsById(ids) {
+  const gone = new Set(roomRecordIds(polygons, ids));
   if (!gone.size) return;
   pushUndo();
   _deleteRooms(gone);

@@ -6,7 +6,7 @@ const {
   mtSplitLines, mtHeadingCandidate, mtHeadingCandidates, mtCanonLetter, mtPickHeadings,
   mtFurniturePart, mtDropFurniture,
   mtWrapWidth, mtEndsParagraph, mtReflow,
-  parseModuleText, mtFold, mtFilterEntries, mtPlacedTitles, mtProgress,
+  parseModuleText, mtFilterEntries, mtPlacedTitles, mtProgress,
   mtSerialize, mtDeserialize,
   MT_HEADING_MAX_NAME,
 } = require('../src/content/moduleText.js');
@@ -816,21 +816,6 @@ describe('parseModuleText', () => {
 });
 
 // ─── Search and matching ──────────────────────────────────────────────────────
-
-describe('mtFold', () => {
-
-  test('folds ё to е — it is routinely typed that way', () => {
-    assert.equal(mtFold('Ёлка'), mtFold('Елка'));
-  });
-
-  test('does NOT decompose Cyrillic й into и', () => {
-    // The bug a blanket NFD mark-strip introduced: й is и + breve, so "главный" folded to
-    // "главныи" and мой/мои became the same word.
-    assert.equal(mtFold('Главный'), 'главный');
-    assert.notEqual(mtFold('мой'), mtFold('мои'));
-  });
-
-});
 
 describe('mtFilterEntries', () => {
   const entries = parseModuleText(SAMPLE).entries;

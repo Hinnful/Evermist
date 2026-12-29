@@ -4,11 +4,9 @@
 // and the entries glide into place (motionRows). Clicked without moving, the block's menu: Turn into Text, List,
 // Table, Section, then Delete. The record changes through entryMarks.js (emMove, emTurn).
 
-const EM_DRAG_PX = 4;   // the map's drag threshold: a click's tremor is no drag
 const EM_EDGE_PX = 40;  // the page scrolls while the pointer is this near its top or bottom edge
 const EM_GHOST_W = 320; // the ghost is a pane's row wide at most, so it hangs from the pointer as Music's does
 const EM_MARGIN = 8;    // the ghost keeps the window's margin (placePlan.js)
-let _edDrag = null;
 
 function emGripHtml() {
   // The span takes the entry's line height, so the button centres on its first line.
@@ -29,7 +27,9 @@ function _edList(b, e, sec) {
 // Add button for its end. The line stands in the middle of the gap, across the entry.
 function _edAim(d) {
   let best = null;
-  for (const sec of d.root.querySelectorAll('.bp-ed .bp-sec')) {
+  // Off the window is no place on its page.
+  const w = d.root.closest('.ui-win').getBoundingClientRect(), out = d.cx < w.left || d.cx > w.right || d.cy < w.top || d.cy > w.bottom;
+  if (!out) for (const sec of d.root.querySelectorAll('.bp-ed .bp-sec')) {
     const list = _edList(d.b, d.e, sec);
     if (!list) continue;
     const ents = [...sec.querySelectorAll('.bp-ent[data-ent]')].filter(x => x !== d.item);
@@ -44,22 +44,22 @@ function _edAim(d) {
   if (!best) { d.at = null; d.line.hidden = true; return; }
   const { x, r, list } = best, ent = x.dataset.ent !== undefined, after = ent && d.cy > (r.top + r.bottom) / 2;
   d.at = ent ? { s: list, i: _edAt(x.dataset.ent).i + (after ? 1 : 0) } : { s: list, i: (d.b.secs[list] || []).length };
-  const w = best.sec.querySelector('.bp-sec-b').getBoundingClientRect();
-  Object.assign(d.line.style, { left: w.left + 'px', width: w.width + 'px', top: (ent && after ? r.bottom + d.gap : r.top - d.gap) - 1 + 'px' });
+  const b = best.sec.querySelector('.bp-sec-b').getBoundingClientRect();
+  Object.assign(d.line.style, { left: b.left + 'px', width: b.width + 'px', top: (ent && after ? r.bottom + d.gap : r.top - d.gap) - 1 + 'px' });
   d.line.hidden = false;
 }
 
 function _edStart(d) {
-  d.on = true;
   uiMenuClose();
   getSelection().removeAllRanges();
   if (document.activeElement && d.root.contains(document.activeElement)) document.activeElement.blur();
   const r = d.item.getBoundingClientRect();
   d.z = r.width / (d.item.offsetWidth || r.width) || 1;
   // The copy in a section body of an edited page of its system, so the page's rules draw it as the entry is drawn.
-  d.ghost = document.createElement('div');
-  d.ghost.className = 'bp-ed bp-sec-b lib-ghost em-ghost' + (gsOf(d.b) === GS_PF2 ? ' pf2' : '');
-  d.ghost.appendChild(d.item.cloneNode(true));
+  d.ghost = uiGhost(document.createElement('div'));
+  d.ghost.className += ' em-ghost';
+  d.ghost.innerHTML = uiPageHtml({ cls: 'bp-ed' + (gsOf(d.b) === GS_PF2 ? ' pf2' : ''), html: '<div class="bp-sec-b"></div>' });
+  d.ghost.querySelector('.bp-sec-b').appendChild(d.item.cloneNode(true));
   // A counter's minus and plus belong to the pointer's place, never to a carried entry.
   d.ghost.querySelectorAll('.em-pm').forEach(n => n.remove());
   d.root.querySelectorAll('.em-ctr.on').forEach(c => c.classList.remove('on'));
@@ -73,9 +73,7 @@ function _edStart(d) {
   d.gw = g.width;
   d.gh = g.height;
   d.item.classList.add('lib-faded');
-  d.line = document.createElement('div');
-  d.line.className = 'lib-line em-dline';
-  d.line.hidden = true;
+  d.line = _uiNode(uiInsertHtml({ cls: 'em-dline' }));
   document.body.appendChild(d.line);
   // Half the space between two entries, so a line after one and before the next stand in the same place.
   d.gap = parseFloat(getComputedStyle(d.item).marginBottom) * d.z / 2 || 4;
@@ -83,20 +81,14 @@ function _edStart(d) {
 }
 
 function _edScroll(d) {
-  if (_edDrag !== d) return;
+  if (d.over) return;
   const box = d.scroller.getBoundingClientRect(), top = d.cy - box.top, bottom = box.bottom - d.cy;
   const step = top < EM_EDGE_PX ? -(EM_EDGE_PX - top) / 2 : bottom < EM_EDGE_PX ? (EM_EDGE_PX - bottom) / 2 : 0;
   if (step) { d.scroller.scrollTop += step; _edAim(d); }
   d.raf = requestAnimationFrame(() => _edScroll(d));
 }
 
-function _edMove(e) {
-  const d = _edDrag;
-  if (!d) return;
-  if (!d.on) {
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < EM_DRAG_PX) return;
-    _edStart(d);
-  }
+function _edMove(d, e) {
   d.cx = e.clientX;
   d.cy = e.clientY;
   const fit = (v, size, room) => Math.max(EM_MARGIN, Math.min(v, room - EM_MARGIN - size));
@@ -105,19 +97,15 @@ function _edMove(e) {
   _edAim(d);
 }
 
-function _edUp(e) {
-  const d = _edDrag;
-  _edDrag = null;
-  window.removeEventListener('mousemove', _edMove, true);
-  window.removeEventListener('mouseup', _edUp, true);
-  if (!d) return;
-  if (!d.on) { _edMenu(d); return; }
+function _edUp(d, moved, cancelled) {
+  if (!moved) { _edMenu(d); return; }
+  d.over = true;
   cancelAnimationFrame(d.raf);
   const g = d.ghost.getBoundingClientRect();
   d.ghost.remove();
   d.line.remove();
   d.item.classList.remove('lib-faded');
-  if (!d.at || d.ed.block() !== d.b) return;
+  if (cancelled || !d.at || d.ed.block() !== d.b) return;
   // The same entry keeps its key across the redraw, though its path changes: the rows glide from where they stood,
   // the moved one from where the ghost let go.
   const ids = new Map(), b = d.b, from = _edAt(d.item.dataset.ent), to = d.at;
@@ -156,9 +144,8 @@ function emDragWire(el, ed) {
     const item = grip.closest('.bp-ent[data-ent]'), entry = item && _edEntry(b, item.dataset.ent);
     if (!entry) return;
     e.preventDefault();
-    _edDrag = { root: el, ed, b, e: entry, item, grip, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, on: false,
+    const d = { root: el, ed, b, e: entry, item, grip, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY,
       scroller: el.querySelector('.bs-page-body') || el };
-    window.addEventListener('mousemove', _edMove, true);
-    window.addEventListener('mouseup', _edUp, true);
+    uiPull(e, (dx, dy, m) => _edMove(d, m), (m, moved, cancelled) => _edUp(d, moved, cancelled), () => _edStart(d));
   });
 }

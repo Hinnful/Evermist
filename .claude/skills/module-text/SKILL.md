@@ -143,9 +143,9 @@ decode.
   opens, and Remove is present.
 - **Clear `#mt-file-input.value` before opening the dialog.** A file input fires no `change`
   for the same file twice, so a repeat pick is silently dead without this.
-- Shell is the window parts' `.sm-win.w-m` (the dm-ui skill, Windows): the header counts the
+- Shell is a window over a veil, `.ui-win.w-m` (the dm-ui skill, Windows): the header counts the
   rooms, the loaded file is one row with Choose another file, the list sits on the window with no
-  box, an empty room wears an Empty chip. Keep the backdrop and the centring anchor.
+  box, an empty room wears an Empty chip. Keep the veil.
 - Remove module text sits alone on the footer's right, **outside the scrolling body**
   (`#mt-foot`). There is no Done.
 - **Two ways in, and no third**: the dropdown's footer row, and Load module text (`#cp-src-module`)

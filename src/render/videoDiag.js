@@ -131,11 +131,9 @@ if (typeof document !== 'undefined') _diagStartFps();
 
 if (typeof document !== 'undefined' && !(typeof isPlayer !== 'undefined' && isPlayer)) {
   document.addEventListener('keydown', function(e) {
-    // The field guard playersView.js carries: a backtick, or a Russian ё on the same key, belongs to the
-    // room name or note it is typed into.
-    const el = e.target;
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+    // A backtick, or a Russian ё on the same key, belongs to the room name or note it is typed into.
+    if (uiTyping(e.target)) return;
     if (e.code === 'Backquote') _diagToggle();
   });
 }
-
+

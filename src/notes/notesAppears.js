@@ -26,14 +26,7 @@ function naSync(m) {
   const rows = mxAppearsIn(mxRefOf(m), m.key);
   box.hidden = false;
   box.textContent = '';
-  const head = document.createElement('div'), car = document.createElement('span'), label = document.createElement('span'), n = document.createElement('span');
-  head.className = 'ui-stitle aph';
-  car.className = 'car sm-chev' + (shut ? ' shut' : '');
-  n.className = 'n';
-  n.textContent = String(rows.length);
-  label.textContent = t('Appears in');
-  head.append(car, label, n);
-  box.append(head);
+  box.append(uiSection({ tag: 'div', cls: 'aph', fold: !shut, label: t('Appears in'), count: rows.length }));
   if (shut) return;
   // The rows in one box under the title, so they touch and the window's gap stands only between the two.
   const list = document.createElement('div');
@@ -45,7 +38,7 @@ function naSync(m) {
 function naFill(box, rows, reading) {
   rows.forEach(r => box.append(_naRow(r)));
   const hint = !rows.length && !reading ? 'No note mentions this yet.' : reading ? 'Reading maps…' : '';
-  if (hint) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t(hint); box.append(h); }
+  if (hint) box.append(uiNote({ tag: 'div', label: t(hint) }));
 }
 
 // A row clicked in either list: true when `e` landed on one.

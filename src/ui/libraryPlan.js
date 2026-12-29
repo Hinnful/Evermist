@@ -168,7 +168,7 @@ function libSameStored(a, b) {
 }
 
 // A new group's key, from the time and a random number in [0, 1).
-function libGroupKey(now, rnd) {
+function libGroupKey(now = Date.now(), rnd = Math.random()) {
   return 'g' + now.toString(36) + rnd.toString(36).slice(2, 6);
 }
 

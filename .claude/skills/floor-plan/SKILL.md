@@ -79,8 +79,9 @@ the app produces rooms, they are just wrong.
   `VTT_CLOSE_GAP_MAX`.** Both ends picking each other is far better evidence than a stub
   projecting onto a wall's mid-span. Tightening the base ceiling must tighten the pair
   ceiling with it, or `closeGapMax: 0` stops meaning "no closing".
-- **A derived door carries no size**, only `{edge, t}`. Never add a per-door width field; what it
-  would reach is in `axiom:evermist/floor-plan`.
+- **A derived door carries no size**, only `{edge, t}`. Never add a per-door width field: it would
+  reach the fog rebuild, the click hit-test, the grid-change rebuild, scene save, backup and undo, and make
+  derived doors look different from clicked ones. A double doorway comes out one square wide; that is accepted.
 - **No room naming from module text.** Nothing in the file to match on. Rooms arrive as
   `Room 1`..`Room N` and the name-field dropdown fills them.
 

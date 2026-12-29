@@ -1,59 +1,12 @@
-/* controlPanel.css — the stock pane controls: groups, labels, pills, fields, buttons, sliders, the colour picker. Motion is motion.js's; this sheet defines no keyframes. */
+/* controlPanel.css — the stock pane controls: groups, labels, pills, fields, buttons. Motion is motion.js's; this sheet defines no keyframes. */
   #cp-legacy { display: none; }
 
   /* The well (.ui-well, components.css): .cp-tabs holds words that share its width (Auto/Manual, Shrink big maps), .cp-seg
      icons. */
   .cp-segtab { flex: 1; }
 
-  .cp-group { display: flex; flex-direction: column; gap: var(--sp-l); }
-
   /* An icon well: its width follows its icons, not the full sidebar. */
   .cp-seg { align-self: flex-start; }
-
-  /* HSV colour picker */
-  .cp-picker { display: flex; flex-direction: column; gap: var(--sp-m); }
-  .cp-sv { position: relative; border-radius: var(--rad-control); overflow: hidden; }
-  .cp-sv-canvas { display: block; width: 100%; height: 130px; cursor: var(--cur-crosshair); }
-  .cp-sv-cursor {
-    position: absolute; left: 0; top: 0;
-    width: 11px; height: 11px; border-radius: 50%;
-    border: 2px solid #fff; transform: translate(-50%, -50%); pointer-events: none;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.7);
-  }
-  /* background-origin must be border-box: the default padding-box makes the gradient tile
-     1px narrower than the visible track, and background-repeat then wraps it into the
-     border ring — a 1px column of the opaque end colour on the left and of the bare base
-     colour on the right. Invisible on a dark pick, glaring on white. */
-  input[type=range].ev-slider {
-    -webkit-appearance: none; appearance: none;
-    width: 100%; height: 10px; border-radius: 5px;
-    background-origin: border-box;
-    outline: none; cursor: var(--cur-pointer); display: block;
-  }
-  input[type=range].ev-slider::-webkit-slider-runnable-track { background: transparent; height: 10px; border-radius: 5px; }
-  input[type=range].ev-slider::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
-    background: #e6e7e9; box-shadow: 0 1px 3px rgba(0,0,0,0.6); cursor: var(--cur-grab); margin-top: -2px;
-  }
-  .cp-hue { background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
-  /* Opacity/strength track: checkerboard base (the light square) + 1px frame here; the
-     dark checker squares and the transparent→selected-colour overlay are layered on top
-     by controlPanel.js so the track tracks the picked colour. The checkerboard is built
-     from linear-gradients (NOT conic — conic fringed visible colour at the edges on
-     Chromium < 128 / Electron 28). accent-color pinned so no native track tint leaks. */
-  .cp-alpha {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background-color: #4a4a4a;
-    accent-color: transparent;
-  }
-
-  /* The colour field (.ui-field): swatch, #, hex, a line, alpha, %. */
-  .cp-swatch { width: 16px; height: 16px; border-radius: 4px; flex: none; border: 1px solid rgba(255,255,255,0.16); background: var(--c); }
-  .cp-hash { font: var(--t-control); font-variant-numeric: tabular-nums; color: var(--g-dim); flex: none; text-box: trim-both cap alphabetic; }
-  /* The # stands 2 before the hex it heads. */
-  .cp-hexw { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: var(--sp-xxs); }
-  .cp-fdiv { width: 1px; align-self: stretch; background: var(--g-field); flex: none; }
-  .cp-field .cp-alphanum { flex: none; width: 26px; text-align: right; }
 
   /* Buttons */
   .cp-btnrow { display: flex; gap: var(--sp-m); }
@@ -61,33 +14,10 @@
   /* Never put a button inside a .cp-seg / .cp-tabs well: that box means "pick one of these". */
   .cp-row { display: flex; align-items: center; gap: var(--sp-m); }
 
-  /* Sliders (the Custom movement dials, Settings' Half and Feather) */
-  .cp-slider { position: relative; height: 16px; display: flex; align-items: center; }
-  .cp-slider-track, .cp-slider-fill { position: absolute; top: 50%; transform: translateY(-50%); height: 3px; border-radius: 2px; pointer-events: none; }
-  .cp-slider-track { left: 0; right: 0; background: rgba(255,255,255,0.1); }
-  .cp-slider-fill { left: 0; width: 0; background: rgba(110,168,255,0.85); }
-  .cp-slider-knob {
-    position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%);
-    width: 11px; height: 11px; border-radius: 50%; background: #e6e7e9;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.55); pointer-events: none; z-index: 1;
-  }
-  .cp-slider input[type=range] {
-    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
-    -webkit-appearance: none; appearance: none; background: transparent; opacity: 0; cursor: var(--cur-pointer);
-  }
-
   /* A number field with a prefix and a unit (.ui-field: its input keeps width 0, or an <input>'s intrinsic width
      overflows the field). */
   .cp-chip-pre { flex: 1; }
   .cp-chip-pre input { text-align: right; }
-
-  /* Floating Advanced Settings panel */
-  .cp-adv-head {
-    padding: var(--sp-m) var(--sp-xl);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .cp-adv-title { font: var(--t-wtitle); color: var(--g-text); text-box: trim-both cap alphabetic; }
-  .cp-adv-body { padding: var(--sp-xl); display: flex; flex-direction: column; gap: var(--sp-l); }
 
   /* NOTHING styles the hidden #cp-legacy controls, and nothing should. They exist only so the
      fog / grid / player wiring in toolbar.js, grid.js and minimap.js keeps a real element to

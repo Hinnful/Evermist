@@ -80,12 +80,10 @@ function worldMapPlaceName() {
 
 // ─── Drawing ─────────────────────────────────────────────────────────────────
 
-function _wmEl(key, layer, cls, html) {
+function _wmEl(key, layer, html) {
   let e = _wmEls.get(key);
   if (!e) {
-    e = document.createElement('div');
-    e.className = cls;
-    e.innerHTML = html;
+    e = _uiNode(html);
     _wmLayers[layer].appendChild(e);
     _wmEls.set(key, e);
   }
@@ -100,13 +98,13 @@ function _wmSetText(e, text) {
 function _wmPx(e, name, v) { e.style.setProperty(name, v + 'px'); }
 
 function _wmPlaceDim(name) {
-  return !allScenes.some(s => sanitizeGroupName(s.group) === name && wmMatches(_wmQuery, s.name, name)) &&
-         !wmMatches(_wmQuery, '', name);
+  const has = uiFind(_wmQuery);
+  return !has(name) && !allScenes.some(s => sanitizeGroupName(s.group) === name && has(s.name));
 }
 
 function _wmDrawPlace(p, selPlace) {
   const dim = _wmPlaceDim(p.name);
-  const h = _wmEl('h' + p.name, 'hull', 'wm-hl', '<span class="wm-hn"></span><span class="wm-hc"></span>');
+  const h = _wmEl('h' + p.name, 'hull', uiPlateHtml({ cls: 'wm-hl', count: '' }));
   h.dataset.place = p.name;
   h.classList.toggle('sel', selPlace === p.name);
   h.classList.toggle('dim', dim);
@@ -125,7 +123,7 @@ function _wmTextWidth(text, px) {
   return _wmMeasure.measureText(text).width;
 }
 
-function _wmReadUz() { _wmUz = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1; }
+function _wmReadUz() { _wmUz = uiZoom(); }
 
 // The zoom rounded to a fiftieth, so a camera moving keeps a plate it already laid and the gap holds to a pixel.
 const _wmZq = z => Math.exp(Math.round(Math.log(z) / 0.02) * 0.02);
@@ -192,7 +190,7 @@ const _wmFloor = () => wmZoomFloor(_wmExtent(), _wmView());
 function _wmDrawScene(s, places) {
   const pos = _wmPos(s), group = _wmRoadPos[s.id] ? '' : sanitizeGroupName(s.group);
   const place = group ? places.find(p => p.name === group) : null;
-  const c = _wmEl('c' + s.id, 'card', 'wm-card', '<div class="wm-th"></div><div class="wm-nm"></div>');
+  const c = _wmEl('c' + s.id, 'card', uiMapCardHtml({ cls: 'wm-card', pic: { cls: 'wm-th' }, name: { cls: 'wm-nm' } }));
   c.dataset.id = s.id;
   const url = thumbURLs.get(s.id);
   c.firstChild.style.backgroundImage = url ? 'url("' + url + '")' : '';
@@ -200,25 +198,25 @@ function _wmDrawScene(s, places) {
     _wmPx(c, '--px', pos.x - WM_CARD_W / 2);
     _wmPx(c, '--py', pos.y - WM_CARD_H / 2);
   }
-  c.dataset.col = worldMapColumnMark(s.id);
+  _wmSetText(c.children[1], worldMapColumnMark(s.id));
   c.classList.toggle('placed', !!place);
   c.classList.toggle('loose', !place && !_wmRoadPos[s.id]);
   c.classList.toggle('onroad', !!_wmRoadPos[s.id]);
   c.classList.toggle('cur', _wmIsOpen(s.id));
   c.classList.toggle('sel', _wmPickSet.has(s.id));
-  c.classList.toggle('dim', !wmMatches(_wmQuery, s.name, group));
+  c.classList.toggle('dim', !uiFind(_wmQuery)(s.name) && !uiFind(_wmQuery)(group));
   _wmSetText(c.lastChild, s.name);
   if (place) return;
-  const m = _wmEl('l' + s.id, 'mark', 'wm-lm', '<div class="wm-dot"></div><div class="wm-lbl"></div>');
+  const m = _wmEl('l' + s.id, 'mark', uiMapCardHtml({ far: true, cls: 'wm-lm', pic: { cls: 'wm-dot' }, name: { cls: 'wm-lbl' } }));
   m.dataset.id = s.id;
-  m.dataset.col = worldMapColumnMark(s.id);
+  _wmSetText(m.children[1], worldMapColumnMark(s.id));
   _wmPx(m, '--mx', pos.x);
   _wmPx(m, '--my', pos.y);
   _wmSetText(m.lastChild, s.name);
   m.classList.toggle('cur', _wmIsOpen(s.id));
   m.classList.toggle('sel', _wmPickSet.has(s.id));
   m.classList.toggle('stn', !!_wmRoadPos[s.id]);
-  m.classList.toggle('dim', !wmMatches(_wmQuery, s.name, ''));
+  m.classList.toggle('dim', !uiFind(_wmQuery)(s.name));
 }
 
 function _wmDraw() {
@@ -479,7 +477,7 @@ function worldMapShowScenes(ids) {
 
 function worldMapHide() {
   if (!worldMapOpen) return;
-  if (typeof cornerFieldClose === 'function') cornerFieldClose(true);
+  if (typeof cornerFieldClose === 'function') cornerFieldClose();
   worldMapOpen = false; hintsCuesSync();   // its hints end with it
   worldMapSel = { sceneId: null, place: '' };
   worldMapEmptySync();
@@ -516,7 +514,7 @@ function worldMapToggle() {
 // Zoom into the card, then open the scene. With two maps on there is no zoom: the scene fills the active column.
 function worldMapOpenScene(id) {
   const s = allScenes.find(x => x.id === id);
-  if (!worldMapOpen || _wmAnim || !s) return;
+  if (!worldMapOpen || !s) return;
   if (panesActive) { worldMapColumnFill(id); return; }
   _wmFly({ cx: s.worldPos.x, cy: s.worldPos.y, z: wmFillZoom(_wmView()) }, 750, async () => {
     const listed = () => allScenes.some(x => x.id === id);   // deleted in the fly or while opening, it opens nowhere
@@ -542,25 +540,15 @@ function worldMapSelect(sel) {
 // and the TV. A field, and anything inside a dialog or window, keeps its own keys.
 function _wmOwnKeys(target) {
   if (!target || !target.closest) return false;
-  if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return true;
-  return !!target.closest('#cd-anchor, .bsw, .ui-menu-pop, #cl-anchor, .sm-toast, #mt-modal, #notes-window, .cb-panel, #mu-anchor, #mu-modal');
+  if (uiTyping(target)) return true;
+  return !!target.closest('.ui-win, .ui-menu-pop, .sm-toast');
 }
 
-function _wmOverlayUp() {
-  return ['cd-modal', 'cl-modal', 'mt-modal', 'mu-modal'].some(id => motionOpen(document.getElementById(id)));
-}
+const _wmHasKeys = e => worldMapOpen && !uiVeilWin() && !_wmOwnKeys(e.target);
 
 function worldMapKeys(e) {
-  if (!worldMapOpen || _wmOverlayUp()) return;
-  if (legendVisible) {   // the legend is over the map: Esc and ? put it away, and nothing reaches the map behind it
-    e.stopPropagation();
-    if (e.code === 'Escape' || (e.code === 'Slash' && e.shiftKey)) toggleLegend();
-    return;
-  }
-  if (_wmEditing) { e.stopPropagation(); worldMapEditKey(e); return; }
-  if (_wmOwnKeys(e.target)) return;
+  if (!_wmHasKeys(e)) return;
   e.stopPropagation();
-  if (e.code === 'Escape' && galleryTakeDown()) return;   // a picture on the TV goes first, as in input.js
   if (worldMapToolKey(e) || worldMapGroupKey(e)) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.code === 'KeyZ') { e.preventDefault(); if (e.shiftKey) worldRedo(); else worldUndo(); return; }
@@ -570,16 +558,37 @@ function worldMapKeys(e) {
     _wmWithCamera(deleteSelectedPart);
     return;
   }
-  if (e.code === 'Escape' && selectedPolygonId != null) { _wmWithCamera(escapeShapeSelection); _wmSyncSelection(); return; }
+  if (mod && e.code === 'KeyR') { e.preventDefault(); worldMapRenameHere(); return; }
+  if ((e.code === 'Delete' || e.code === 'Backspace') && worldMapSel.party) { e.preventDefault(); worldPartyRemove(); return; }
   const picked = worldMapPicked();
-  if (e.code === 'Escape' && picked.length) { worldMapSelect({ sceneId: null, place: '' }); return; }
   if ((e.code === 'Delete' || e.code === 'Backspace') && picked.length) { e.preventDefault(); _wmDeletePicked(picked); return; }
-  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && picked.length === 1) { worldMapOpenScene(picked[0]); return; }
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+    if (picked.length === 1) worldMapOpenScene(picked[0]); else if (selectedPolygonId != null) _wmEnterPoints();
+    return;
+  }
   if (e.code === 'Slash' && e.shiftKey) toggleLegend();
-  else if (e.code === 'Escape') worldMapReturn();
   else if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey && !e.altKey) worldMapReturn();
-  else if (e.code === 'KeyF' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); searchOpen(); }
+  else if (e.code === 'KeyF' && mod) { e.preventDefault(); searchOpen(); }
+  else if (e.code === 'KeyF' && !e.altKey) _wmFly(_wmOverview(), 650);
 }
+
+// What Esc puts down here; which goes first is escape.js's list.
+const _wmEsc = {
+  picture: () => galleryTakeDown(),
+  // As in Figma, Esc leaves a road as far as it was drawn; a group's outline goes.
+  drawing() {
+    if (!_wmRoadPath && !_wmPoly) return false;
+    if (_wmRoadPath) worldMapRoadFinish(); else worldMapDrawCancel();
+    return true;
+  },
+  armed: () => _wmTool !== 'select' && (setShape('select'), true),
+  pick() {
+    if (selectedPolygonId != null) { _wmWithCamera(escapeShapeSelection); _wmSyncSelection(); return true; }
+    return (worldMapPicked().length > 0 || !!worldMapSel.party) && (worldMapSelect({ sceneId: null, place: '' }), true);
+  },
+  window: () => fwCloseTop(),
+  layer: () => { worldMapReturn(); return true; },
+};
 
 // The menu's delete, with its undo toast. Deleting the open scene opens the first one for the DM and leaves
 // the TV on its waiting screen (sceneDelete.js).

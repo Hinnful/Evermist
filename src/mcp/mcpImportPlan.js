@@ -4,8 +4,8 @@
 // plan or a zip would change. No DOM. Tested.
 
 const MI = (typeof module !== 'undefined' && module.exports)
-  ? Object.assign({}, require('../content/moduleText.js'), require('../rooms/roomPanel.js'))
-  : { mtFold, mtFilterEntries, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX };
+  ? Object.assign({}, require('../ui/find.js'), require('../content/moduleText.js'), require('../rooms/roomPanel.js'))
+  : { uiFold, mtFilterEntries, sanitizeRoomName, sanitizeRoomDesc, ROOM_DESC_MAX };
 
 const MCP_ENTRY_EXCERPT = 160;
 const MCP_ENTRY_LIST_MAX = 60;
@@ -30,10 +30,10 @@ function mcpEntryList(entries, query, max) {
 // dropdown's search, when it finds exactly one. { entry } or { error }.
 function mcpEntryFind(entries, heading) {
   const list = Array.isArray(entries) ? entries : [];
-  const q = MI.mtFold(heading);
+  const q = MI.uiFold(heading);
   if (!q) return { error: 'Give the heading of a module entry.' };
   for (const field of ['title', 'num', 'name']) {
-    const hits = list.filter(e => MI.mtFold(e[field]) === q);
+    const hits = list.filter(e => MI.uiFold(e[field]) === q);
     if (hits.length === 1) return { entry: hits[0] };
     if (hits.length > 1) return { error: 'More than one entry is headed "' + heading + '": ' + _miList(hits.map(e => e.title)) + '. Give the whole heading.' };
   }

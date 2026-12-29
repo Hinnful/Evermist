@@ -122,8 +122,9 @@ function _mcpAdded(args, blocks, parsed, rank) {
 async function _mcpImportLinks(urls) {
   const ids = [], failed = [];
   for (const url of urls.slice(0, MCP_MAX_LINKS)) {
-    const r = await _cbReadLink(String(url));
-    if (r.ids) ids.push(...r.ids); else failed.push(url + ': ' + r.why);
+    const r = await cbImport.page(String(url));
+    if (r.ids) ids.push(...r.ids);
+    if (r.why || r.at || r.list) failed.push(url + ': ' + (r.why || (r.at ? 'already in the bestiary.' : 'a list page. The bestiary\'s own Import reads it.')));
   }
   if (ids.length) bestiaryMarkNew(ids);
   return { ids, said: ids.length + ' monster(s) from ' + urls.slice(0, MCP_MAX_LINKS).length + ' link(s).', failed };

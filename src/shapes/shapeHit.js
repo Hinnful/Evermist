@@ -151,7 +151,8 @@ function closestOnEdge(poly, ring, i, flat, mapX, mapY) {
 }
 
 // A dragged hole STOPS DEAD where it would leave its room: one off its room cuts nothing and reads
-// as vanished. The test is the ring's average point; docs/decisions/rooms-and-room-card.md says why.
+// as vanished. The test is the ring's average point, the centre of a circle and of a
+// rectangle alike, so where it stops can be foreseen.
 function ringCentre(ring) {
   let x = 0, y = 0;
   for (const v of ring) { x += v.x; y += v.y; }

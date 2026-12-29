@@ -9,15 +9,8 @@ function gpuNoticeShow() {
   if (_gpuNoticeShown || isPlayer || isPane || appInBackground || !pixiRendererIsSoftware()) return;
   _gpuNoticeShown = true;
   hintStepAside();
-  const el = document.createElement('div');
-  el.id = 'gpu-notice';
-  el.className = 'ui-toast sm-toast callout bare';
-  el.style.display = 'none';
-  el.innerHTML = '<b></b><span></span>' + uiButtonHtml({ kind: 'accent', label: t('Got it'), attrs: { id: 'gpu-notice-ok' } });
-  el.children[0].textContent = t('The map draws without the graphics card');
-  el.children[1].textContent = t('Everything will run slowly. Update the graphics driver.');
-  el.addEventListener('mousedown', e => e.stopPropagation());
+  const el = toastAdd(_uiNode(uiToastHtml({ id: 'gpu-notice', cls: 'sm-toast', title: t('The map draws without the graphics card'),
+    label: t('Everything will run slowly. Update the graphics driver.'), action: { label: t('Got it'), attrs: { id: 'gpu-notice-ok' } } })));
   el.querySelector('#gpu-notice-ok').addEventListener('click', () => hideToast(el, () => el.remove()));
-  document.getElementById('sm-toasts').appendChild(el);
   showToast(el);
 }

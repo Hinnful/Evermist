@@ -1,90 +1,54 @@
 'use strict';
-// colorPicker.js — the grid colour picker: the square, the hue strip, the hex field, and the
-// HSV maths behind them.
+// colorPicker.js — what the colour picker (uiPickerHtml, controls.js) answers: a drag and the arrows in its square, the hue
+// strip and the typed code; and the HSV maths behind them.
 
-// Drives the hidden `<input type="color">` by setting its value and dispatching 'input', so the
-// existing wiring runs unchanged. The alpha slider is the tint input; this only paints to match.
-function _cpMakePicker(type, colorInputId) {
-  const root = document.querySelector('.cp-picker[data-picker="' + type + '"]');
-  if (!root) return null;
-  const canvas = root.querySelector('.cp-sv-canvas');
-  const ctx    = canvas.getContext('2d');
-  const cursor = root.querySelector('.cp-sv-cursor');
-  const hueEl  = root.querySelector('.cp-hue');
-  const alphaEl = root.querySelector('.cp-alpha');
-  const swatch = root.querySelector('.cp-swatch');
-  const hexEl  = root.querySelector('.cp-hex');
+// set(hex) hears every change as it goes; get() is read by the returned refresh(), which a colour changed elsewhere calls. The
+// opacity strip and its number are the screen's own (uiSliderWire, uiNumberWire).
+function uiPickerWire(root, o) {
+  const area = root.querySelector('.ui-picker-area'), hue = root.querySelector('.ui-slider.hue > input'), code = root.querySelector('.ui-picker-code > input');
   const p = { h: 0, s: 0, v: 0 };
-  let dragging = false;
-  let svBox = null; // canvas box, captured at drag start (see pick())
 
-  function drawSV() {
-    const w = canvas.width, h = canvas.height;
-    ctx.fillStyle = 'hsl(' + p.h + ',100%,50%)';
-    ctx.fillRect(0, 0, w, h);
-    let g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  }
-  function syncVisual() {
-    drawSV();
-    cursor.style.left = (p.s * 100) + '%';
-    cursor.style.top  = ((1 - p.v) * 100) + '%';
-    if (document.activeElement !== hueEl) hueEl.value = Math.round(p.h);
+  function paint() {
     const hex = _cpHsvToHex(p.h, p.s, p.v);
-    swatch.style.setProperty('--c', hex);
-    if (document.activeElement !== hexEl) hexEl.value = hex.slice(1).toUpperCase();
-    if (alphaEl) {
-      // ⚠ Two offset 45° linear-gradients for the checkerboard, never a conic gradient, which
-      // fringes colour at the track edges on this Chromium.
-      const rgb = _cpHexToRgb(hex).join(',');
-      const checker = 'linear-gradient(45deg, #2b2b2b 25%, transparent 25%, transparent 75%, #2b2b2b 75%)';
-      alphaEl.style.backgroundImage =
-        'linear-gradient(to right, rgba(' + rgb + ',0), rgb(' + rgb + ')), ' + checker + ', ' + checker;
-      alphaEl.style.backgroundSize = 'auto, 10px 10px, 10px 10px';
-      alphaEl.style.backgroundPosition = '0 0, 0 0, 5px 5px';
-    }
+    for (const [k, v] of [['--hue', 'hsl(' + p.h + ' 100% 50%)'], ['--x', p.s * 100], ['--y', (1 - p.v) * 100], ['--c', hex]]) root.style.setProperty(k, v);
+    if (document.activeElement !== hue) uiSliderSet(hue, Math.round(p.h));
+    if (document.activeElement !== code) code.value = hex.slice(1).toUpperCase();
   }
-  function commit() {
-    const hex = _cpHsvToHex(p.h, p.s, p.v);
-    const inp = document.getElementById(colorInputId);
-    if (inp) { inp.value = hex; inp.dispatchEvent(new Event('input', { bubbles: true })); }
-    syncVisual();
+  function change(part) {
+    Object.assign(p, part);
+    o.set(_cpHsvToHex(p.h, p.s, p.v));
+    paint();
   }
-  function pick(e) {
-    // The SV canvas sits under an ancestor CSS `zoom`, which this Chromium folds into
-    // getBoundingClientRect, so the box shares the pointer's space. Captured at drag start:
-    // reading it every mousemove forces a layout.
-    if (e.type === 'mousedown') svBox = canvas.getBoundingClientRect();
-    if (!svBox || !svBox.width) return;
-    p.s = Math.max(0, Math.min(1, (e.clientX - svBox.left) / svBox.width));
-    p.v = Math.max(0, Math.min(1, 1 - (e.clientY - svBox.top) / svBox.height));
-    commit();
-  }
+  const hold = n => Math.max(0, Math.min(1, n));
 
-  canvas.addEventListener('mousedown', e => { dragging = true; pick(e); e.preventDefault(); });
-  window.addEventListener('mousemove', e => { if (dragging) pick(e); });
-  window.addEventListener('mouseup',   () => { dragging = false; });
-  hueEl.addEventListener('input', () => { p.h = +hueEl.value; commit(); });
-  hexEl.addEventListener('change', () => {
-    let v = hexEl.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6);
-    if (v.length === 3) v = v.split('').map(c => c + c).join('');
-    if (v.length === 6) { const hsv = _cpRgbToHsv.apply(null, _cpHexToRgb(v)); p.h = hsv[0]; p.s = hsv[1]; p.v = hsv[2]; commit(); }
-    else syncVisual();
+  area.addEventListener('mousedown', e => {
+    e.preventDefault();   // no selection starts under the drag; the focus is given by hand for it
+    area.focus({ preventScroll: true });
+    // Read once: a read every move forces a layout. The box shares the pointer's space whatever `zoom` it stands under.
+    const box = area.getBoundingClientRect();
+    const pick = ev => change({ s: hold((ev.clientX - box.left) / box.width), v: hold(1 - (ev.clientY - box.top) / box.height) });
+    uiPull(e, (dx, dy, ev) => pick(ev));
+    pick(e);
   });
-  hexEl.addEventListener('keydown', e => { if (e.key === 'Enter') hexEl.blur(); });
-
-  return {
-    refresh() {
-      const inp = document.getElementById(colorInputId);
-      const hsv = _cpRgbToHsv.apply(null, _cpHexToRgb(inp ? inp.value : '#000000'));
-      p.h = hsv[0]; p.s = hsv[1]; p.v = hsv[2];
-      syncVisual();
-    },
-  };
+  area.addEventListener('keydown', e => {
+    const [ds, dv] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key] || [];
+    if (ds === undefined) return;
+    e.preventDefault();
+    change({ s: hold(p.s + ds / 100), v: hold(p.v + dv / 100) });
+  });
+  uiSliderWire(hue, h => change({ h }));
+  code.addEventListener('change', () => {
+    let v = code.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6);
+    if (v.length === 3) v = v.split('').map(c => c + c).join('');
+    if (v.length === 6) read(v);
+    code.value = _cpHsvToHex(p.h, p.s, p.v).slice(1).toUpperCase();
+    if (v.length === 6) o.set('#' + v.toLowerCase());
+  });
+  function read(hex) {
+    [p.h, p.s, p.v] = _cpRgbToHsv(..._cpHexToRgb(hex));
+    paint();
+  }
+  return { refresh: () => read(o.get()) };
 }
 
 function _cpHexToRgb(hex) {

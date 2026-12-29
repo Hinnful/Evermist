@@ -25,7 +25,7 @@ function bswCrumbs(names) { _bswWin.names(names); }
 
 // Beside the fight table, as the stat block popup opened, at the popup's remembered size.
 function _bswBesideFight() {
-  const z = cbZoom(), cols = cbCols(), f = document.getElementById('cb-fight').getBoundingClientRect();
+  const z = uiZoom(), cols = cbCols(), f = document.getElementById('cb-fight').getBoundingClientRect();
   const w = (cols.statW || 440) * z, h = cols.statH ? (cols.statH + BSW_FIGHT_HEAD) * z : Math.min(680 * z, innerHeight - 16);
   let left = f.left - w - 10;
   if (left < 8) left = f.right + 10 + w < dockFreeRight() ? f.right + 10 : 8;

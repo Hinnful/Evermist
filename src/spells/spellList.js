@@ -7,14 +7,11 @@
 
 const _SLI = (typeof module !== 'undefined' && module.exports)
   ? Object.assign({}, require('../combat/statBlockList.js'), require('../combat/statBlockParse.js'))
-  : { statListFresh, statListPace, statBlockDecode };
+  : { statListFresh, statListPace, statBlockDecode, sblText, sblHref, sblPath, sblHolds };
 
-const _sliText = s => _SLI.statBlockDecode(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-const _sliHref = (href, base) => { try { return new URL(_SLI.statBlockDecode(href), base).href; } catch (_) { return null; } };
-const _sliPath = u => { try { return new URL(u).pathname.replace(/\/+$/, ''); } catch (_) { return ''; } };
 // A page's own place, its Archives of Nethys ID included: every result there shares the list's path.
-const _sliPlace = u => { try { const x = new URL(u); return _sliPath(u) + '?' + (x.searchParams.get('ID') || ''); } catch (_) { return ''; } };
-const _sliSpellPath = u => /\/spells\/./i.test(_sliPath(u)) || /\/(?:Spells|Rituals)\.aspx$/i.test(_sliPath(u));
+const _sliPlace = u => { try { const x = new URL(u); return _SLI.sblPath(u) + '?' + (x.searchParams.get('ID') || ''); } catch (_) { return ''; } };
+const _sliSpellPath = u => /\/spells\/./i.test(_SLI.sblPath(u)) || /\/(?:Spells|Rituals)\.aspx$/i.test(_SLI.sblPath(u));
 
 // dnd.su (2014 and 2024): the list in the page's own script, each card's source ids named by the source filter's
 // dropdown; `?source=` keeps a book.
@@ -29,7 +26,7 @@ function _sliDndSu(html, base) {
   const used = new Set(cards.flatMap(c => (c.filter_source || []).map(String))), labels = {};
   for (const block of html.split(/class=["']if-dropdown-block\b/).slice(1)) {
     const named = {};
-    for (const [, v, title] of block.matchAll(/<li class=["']if-list__item[^"']*["'] data-value=["']([^"']+)["']><div class=["']if-list__item-title["']>([\s\S]*?)<\/div>/g)) named[v] = _sliText(title);
+    for (const [, v, title] of block.matchAll(/<li class=["']if-list__item[^"']*["'] data-value=["']([^"']+)["']><div class=["']if-list__item-title["']>([\s\S]*?)<\/div>/g)) named[v] = _SLI.sblText(title);
     if (used.size && [...used].every(id => id in named)) { Object.assign(labels, named); break; }
   }
   const want = (new URL(base).searchParams.get('source') || '').match(/\d+/g) || [];
@@ -38,7 +35,7 @@ function _sliDndSu(html, base) {
     const src = (c.filter_source || []).map(String);
     if (want.length && !src.some(s => want.includes(s))) continue;
     const pick = src.find(s => want.includes(s)) || src[0];
-    items.push({ url: _sliHref(c.link, base), name: String(c.title || '').trim(), nameEn: String(c.title_en || '').trim(),
+    items.push({ url: _SLI.sblHref(c.link, base), name: String(c.title || '').trim(), nameEn: String(c.title_en || '').trim(),
       book: (pick && labels[pick]) || '' });
   }
   return items;
@@ -60,11 +57,10 @@ function _sliPf2Ru(html, base) {
     for (const r of list) if (r && typeof r === 'object') rows.push({ r, path });
   }
   const params = [...new URL(base).searchParams].filter(([k, v]) => v && rows.some(x => k in x.r));
-  const holds = (r, k, v) => [r[k], r[k + '_search']].some(f => f != null && String(f).toLowerCase().includes(v.toLowerCase()));
-  return rows.filter(({ r }) => params.every(([k, v]) => holds(r, k, v))).map(({ r, path }) => {
+  return rows.filter(({ r }) => params.every(([k, v]) => _SLI.sblHolds(r, k, v))).map(({ r, path }) => {
     const book = String(r.original_source || '').match(/\[\[[^|\]]*\|([^\]]+)\]\]/);
     const link = r.item_url || (path && r.name ? '/' + path + '/' + String(r.name).toLowerCase() : '');
-    return { url: link ? _sliHref(link, base) : null, name: String(r.rus_name || r.name || '').trim(),
+    return { url: link ? _SLI.sblHref(link, base) : null, name: String(r.rus_name || r.name || '').trim(),
       nameEn: String(r.name || '').trim(), book: book ? book[1].trim() : String(r.source || '').trim() };
   }).filter(i => i.url && _sliSpellPath(i.url));
 }
@@ -81,12 +77,12 @@ function _sliAon(html, base) {
   for (const part of inner.split(/<(?=tr[\s>]|article[\s>]|div class="inline")/i)) {
     const link = part.match(/<a href="(\/(?:Spells|Rituals)\.aspx\?ID=\d+)"[^>]*>([\s\S]*?)<\/a>/);
     if (!link) continue;
-    const url = _sliHref(link[1], base);
+    const url = _SLI.sblHref(link[1], base);
     if (seen.has(url)) continue;
     seen.add(url);
     const src = part.match(/<a href="\/Sources\.aspx\?ID=\d+"[^>]*>([\s\S]*?)<\/a>/);
-    const name = _sliText(link[2]);
-    items.push({ url, name, nameEn: name, book: src ? _sliText(src[1]).replace(/\s+pg\.\s*\d+.*$/i, '') : one.length === 1 ? one[0].trim() : '' });
+    const name = _SLI.sblText(link[2]);
+    items.push({ url, name, nameEn: name, book: src ? _SLI.sblText(src[1]).replace(/\s+pg\.\s*\d+.*$/i, '') : one.length === 1 ? one[0].trim() : '' });
   }
   return items;
 }
@@ -99,7 +95,7 @@ function _sliTtg(html, base) {
   let items;
   try { items = JSON.parse(whole[1]); } catch (_) { return null; }
   if (!Array.isArray(items)) return null;
-  return items.map(r => ({ url: _sliHref(r && r.url, base), name: String((r && r.name) || '').trim(), nameEn: String((r && r.en) || '').trim(),
+  return items.map(r => ({ url: _SLI.sblHref(r && r.url, base), name: String((r && r.name) || '').trim(), nameEn: String((r && r.en) || '').trim(),
     book: String((r && r.book) || '').trim() })).filter(i => i.url && _sliSpellPath(i.url));
 }
 

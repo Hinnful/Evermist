@@ -37,7 +37,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // Its span and held still belong to the outgoing map.
   armGridCalibration(false);
   if (!keepTvClear) tvHeldSet(false);   // the DM opening a scene is what lifts the hold
-  if (typeof notesPanelFlush === 'function') notesPanelFlush();
+  uiFieldSettle();
   if (typeof roomCardLeaveScene === 'function') roomCardLeaveScene();
   // ⚠ The TV is live and follows: its fog closes over the old map, and the DM window must start
   // nothing heavy until then, since the Player shares this renderer thread. A first map (nothing
@@ -45,7 +45,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   const tvFollows = () => !isPlayer && autoSync && !tvHeld && playerWindow && !playerWindow.closed;
   const deferLoad = !!currentScene && !_isRecovery && !isPane && tvFollows();
   dmSwitchVeil(deferLoad);
-  // ⚠ AWAITED, or a switch BACK reads the store before these edits land. DECISIONS.md
+  // ⚠ AWAITED, or a switch BACK reads the store before these edits land.
   if (currentScene) {
     try { await doAutoSave(); } catch (e) { dmSwitchVeil(false); throw e; }
   }

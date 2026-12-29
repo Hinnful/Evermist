@@ -1,17 +1,9 @@
 /* hints.css — the first-time hint toast (hints.js): the toast's callout (components.css .ui-toast.callout), placed by
-   what it points at, its arrow on that side. It takes a click only on its own button. */
+   what it points at. It takes a click only on its own button. */
   .hintcall { position: fixed; z-index: 105; zoom: var(--ui-zoom, 1.2); }
-  /* Over a button, pointer down to it. */
-  .hintcall-rooms, .hintcall-reveal { transform: translate(-50%, -100%); }
-  .hintcall-rooms::after, .hintcall-reveal::after { left: 50%; bottom: -6px; translate: -50% 0; border-right: 1px solid var(--g-field); border-bottom: 1px solid var(--g-field); transform: rotate(45deg); }
-  /* Left of the dock, pointer on the right edge pointing right. */
-  .hintcall-seat, .hintcall-next-map, .hintcall-music, .hintcall-sounds { transform: translateX(-100%); }
-  .hintcall-seat::after, .hintcall-next-map::after, .hintcall-music::after, .hintcall-sounds::after { right: -6px; top: var(--a); translate: 0 -50%; border-top: 1px solid var(--g-field); border-right: 1px solid var(--g-field); transform: rotate(45deg); }
-  /* Beside the spot it points at (hintsFirstMap.js): the side it sits on names the arrow's edge, --a slides it along. */
-  .hc-above::after { left: var(--a); bottom: -6px; translate: -50% 0; border-right: 1px solid var(--g-field); border-bottom: 1px solid var(--g-field); transform: rotate(45deg); }
-  .hc-below::after { left: var(--a); top: -6px; translate: -50% 0; border-left: 1px solid var(--g-field); border-top: 1px solid var(--g-field); transform: rotate(45deg); }
-  .hc-right::after { top: var(--a); left: -6px; translate: 0 -50%; border-left: 1px solid var(--g-field); border-bottom: 1px solid var(--g-field); transform: rotate(45deg); }
-  .hc-left::after { top: var(--a); right: -6px; translate: 0 -50%; border-top: 1px solid var(--g-field); border-right: 1px solid var(--g-field); transform: rotate(45deg); }
+  /* Over a tool, or left of the dock; its side puts the arrow on it (uiToastSide). */
+  .hc-over { transform: translate(-50%, -100%); }
+  .hc-beside { transform: translateX(-100%); }
   /* Three pulses, then it stops by itself; hints.js drops the class on animationend. */
   .hintcall-blink { animation: hintcallBlink 0.7s ease-in-out 3; }
   @keyframes hintcallBlink {

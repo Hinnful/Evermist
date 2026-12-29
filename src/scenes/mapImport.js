@@ -91,7 +91,7 @@ async function _importMapFiles(files) {
       let r = null;
       try {
         const m = PLAN_FILE_RE.test(f.name) ? await _mapFromPlan(f) : { ok: true, file: f };
-        if (!m.ok && !batch) { hideMapProgress(); messageDialog({ title: 'Map would not open', message: t('“{name}” {reason}', { name: f.name, reason: m.reason }) }); }
+        if (!m.ok && !batch) { hideMapProgress(); uiFailed('The map could not be opened', null, t('“{name}” {reason}', { name: f.name, reason: m.reason })); }
         r = m.ok ? await createNewScene(m.file, { quiet: batch }) : m;
       } catch (err) { console.error('[importMapFiles] import threw', err); }
       if (r && r.ok) ids.push(r.id);
@@ -112,12 +112,11 @@ async function _importMapFiles(files) {
 
   // ⚠ THE OVERLAY IS z-index 10000 AND THE DIALOG ANCHOR IS 620, so a dialog raised under it is
   // invisible. It is already down (the finally above) and this is the last thing to run.
-  if (batch && failures.length) {
-    messageDialog({
-      title: t.plural(failures.length, 'One map did not make it', '{n} maps did not make it'),
-      message: failures.join('\n'),
-    });
-  }
+  if (batch) _mapsFailed(failures);
+}
+
+function _mapsFailed(failures) {
+  if (failures.length) uiFailed(t.plural(failures.length, 'One map could not be imported', '{n} maps could not be imported'), failures.join('\n'));
 }
 
 // The scene name a file will get, so a batch's progress label and the scene it creates agree.
@@ -196,10 +195,7 @@ async function createNewScene(file, opts) {
       if (prevId && !currentScene && allScenes.some(s => s.id === prevId)) {
         try { await switchScene(prevId); } catch (err) { console.error('[createNewScene] reopening the previous map failed', err); }
       }
-      if (!o.quiet) messageDialog({
-        title: isVid ? 'Animated map would not play' : 'Map would not open',
-        message: t('“{name}” {reason}', { name: file.name, reason: result.reason }),
-      });
+      if (!o.quiet) uiFailed('The map could not be opened', null, t('“{name}” {reason}', { name: file.name, reason: result.reason }));
     }
     answer(result);
   };
@@ -207,9 +203,7 @@ async function createNewScene(file, opts) {
   const onLoaded = async (bitmap, blob) => {
    try {
     const thumb = await generateThumbnail(bitmap, mapWidth, mapHeight);
-    const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const id = esMintId();
 
     let mapBlob = undefined;
     let mapPath = undefined;
@@ -217,7 +211,7 @@ async function createNewScene(file, opts) {
       // A statement of what happened, carried on the label of the longest step that follows it,
       // so it is on screen long enough to read. Never a dialog: nothing here needs an answer.
       showMapProgress(shrunk
-        ? t('Saving — shrunk {srcW}×{srcH} to {outW}×{outH}', shrunk)
+        ? t('Saving - shrunk {srcW}×{srcH} to {outW}×{outH}', shrunk)
         : 'Saving animated map…');
       const mimeType = file.type || (file.name.endsWith('.mp4') ? 'video/mp4' : 'video/webm');
       try {
@@ -341,10 +335,7 @@ async function _addMaps(list, at, quiet) {
     hideMapProgress();
   }
   if (quiet) return { ids, failures };
-  if (failures.length) messageDialog({
-    title: t.plural(failures.length, 'One map did not make it', '{n} maps did not make it'),
-    message: failures.join('\n'),
-  });
+  _mapsFailed(failures);
 }
 
 // Size and a first frame, read off screen. The element is never put in the page. `file` is a Blob or a URL.
@@ -382,8 +373,7 @@ async function _addOneMap(file, at, quiet) {
     hideMapProgress();
     return { ok: false, reason: t(isVid ? 'could not be played. WebM and MP4 are the safe choices.' : 'could not be read. It may be damaged, or saved in a format the app does not handle.') };
   }
-  const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
-    ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const id = esMintId();
   let mapBlob = file, mapPath;
   if (isVid && window.electronAPI) {
     showMapProgress('Saving animated map…');

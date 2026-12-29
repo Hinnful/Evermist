@@ -1,17 +1,4 @@
-/* legend.css — the shortcut list: the .sm-win shell at the reference width, over its veil. */
-  #legend-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 299;
-    background: var(--veil);
-  }
-  /* The anchor takes no clicks, so a click beside the window reaches the veil and closes it. */
-  #shortcut-legend {
-    position: fixed; inset: 0; z-index: 300;
-    display: flex; align-items: center; justify-content: center;
-    pointer-events: none;
-  }
-  #legend-win { pointer-events: auto; }
+/* legend.css — the shortcut list, a window at the reference width (720). */
   .lg-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--sp-xxl); }
   /* A column's groups (each a Labelled) stand 16 apart. */
   .lg-cols > div { display: flex; flex-direction: column; gap: var(--sp-xl); }

@@ -39,7 +39,7 @@ describe('wmPlanPositions', () => {
 
 });
 
-describe('wmSideBySide and wmMatches', () => {
+describe('wmSideBySide', () => {
   it('lands a new scene beside the last one, clear of every card', () => {
     const last = { x: 0, y: 0 }, taken = [W.wmCardRect(last)];
     const a = W.wmFreeSpot(last, taken, true);

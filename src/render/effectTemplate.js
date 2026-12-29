@@ -3,7 +3,7 @@
 // material's record (effectMaterials.js), an unlisted step 0; a material of existing steps adds no program (BACKLOG 324).
 // ⚠ EVERY STEP'S CODE MUST COMPILE ONCE: loops run to a uniform (uL1..uL5) so the compiler cannot unroll them, and every
 // noise read off a point goes through requests(). Ten kinds glued as they were built in 18 s on the Windows runner
-// against 5 s apart (docs/decisions/map-effects.md). Units are the kinds' lab pixels (effectShaderKinds.js); the flame
+// against 5 s apart. Units are the kinds' lab pixels (effectShaderKinds.js); the flame
 // step (effectFlame.js) works in map units. The fitting (effectFit.js), lightning (effectBolts.js), cloud (effectCloud.js),
 // smoke (effectSmoke.js), ground (effectGround.js), pool (effectPool.js) and weapon (effectWeapon.js) steps are spliced in.
 
