@@ -4,7 +4,7 @@
      Which stands over which: a window that opens another lies under it, and the question over all. */
   #shortcut-legend { z-index: 300; }
   #sr-veil { z-index: 450; }
-  #mt-anchor, #mu-anchor { z-index: 503; }
+  #mt-anchor, #mu-anchor, #ld-over, #ld-ask-over { z-index: 503; }
   #cl-anchor { z-index: 520; }
   #cd-anchor { z-index: 620; }
   #map-progress { z-index: 10000; }

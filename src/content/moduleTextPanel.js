@@ -93,24 +93,7 @@ function _mtBinaryKind(text) {
   return ctrl / sample.length > 0.02 ? 'a binary file' : null;
 }
 
-// Parse and STORE in one step. ⚠ An empty parse writes nothing: that loss is unrecoverable.
-// The module's stat blocks go to the bestiary too; `blockText` is a PDF's copy laid out for them, `boxText` its
-// Pathfinder boxes, and `sizes` its type size per line of `text`.
-function _mtImport(text, sourceName, blockText, sizes, boxText) {
-  const { n, mon, error } = mtImportText(text, sourceName, blockText, sizes, boxText);
-  const monLine = mon.added.length ? ' ' + t.plural(mon.added.length, '{n} monster added to the bestiary.', '{n} monsters added to the bestiary.') : '';
-  cbReportImport(mon);
-  if (!n) {
-    if (monLine) { _mtRenderModal(t('No numbered locations in that file.') + monLine); return; }
-    _mtRenderModal('No numbered locations in that file. Evermist splits the text at headings ' +
-                   'like “K12. Chapel”, so try one chapter at a time.', true);
-    return;
-  }
-  if (error) { _mtRenderModal(error, true); return; }
-  _mtRenderModal(monLine ? t.plural(n, '{n} location from {src}', '{n} locations from {src}', { src: mtSourceName }) + '.' + monLine : null);
-}
-
-// The import without the panel: { n, mon, error }, where `mon` is the bestiary's answer for the stat blocks.
+// The import with no question, for Claude: { n, mon, error }, where `mon` is the bestiary's answer for the stat blocks.
 function mtImportText(text, sourceName, blockText, sizes, boxText) {
   const res = parseModuleText(text, sizes);
   const n = res.entries.length;
@@ -145,37 +128,9 @@ function _mtInitModal() {
   _mtEl('mt-file-input').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
-    const rd = new FileReader();
-    rd.onload = async () => {
-      const buf = rd.result;
-
-      // A PDF is CONVERTED, not refused. Main-process work, so Electron-only like backup.
-      if (_mtIsPdf(buf)) {
-        if (!window.electronAPI || !window.electronAPI.extractPdfText) {
-          _mtRenderModal('Reading a PDF needs the desktop app. Save the text as .txt and load that.', true);
-          return;
-        }
-        _mtRenderModal('Reading the PDF…');
-        let res = null;
-        companionBusy('pdf', true);
-        try { res = await window.electronAPI.extractPdfText(buf); }
-        catch (err) { res = { ok: false, error: String((err && err.message) || err) }; }
-        companionBusy('pdf', false);
-        if (!res || !res.ok) {
-          _mtRenderModal(t('Could not read that PDF') + (res && res.error ? ': ' + t(res.error) : '.'), true);
-          return;
-        }
-        _mtImport(res.text, f.name, res.blockText, res.sizes, res.boxText);
-        return;
-      }
-
-      const read = mtBytesToText(buf);
-      if (read.error) { _mtRenderModal(read.error, true); return; }
-      _mtImport(read.text, f.name);
-    };
-    rd.onerror = () => _mtRenderModal('Could not read that file.', true);
-    // ArrayBuffer, not readAsText: the encoding has to be decided by looking at the bytes.
-    rd.readAsArrayBuffer(f);
+    // The whole book is read, its monsters, spells and rules too, and the DM is asked what to add.
+    closeModuleTextModal();
+    bookLoad(f);
   });
 
   // Removing does NOT close the panel: the empty state is the confirmation that it worked.

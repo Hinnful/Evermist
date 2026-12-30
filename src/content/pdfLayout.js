@@ -53,6 +53,7 @@ function plGroupLines(items, tol) {
       size: [...sizes].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || 0,
       lead: (l.items.find(i => i.f && String(i.str).trim()) || {}).f || '',
       y: l.y,
+      items: l.items,
       x0: Math.min(...l.items.map(i => i.x)),
       x1: Math.max(...l.items.map(i => i.x + (i.w || 0))),
     };
@@ -373,6 +374,7 @@ function plDocumentBoxText(pages, levelAt) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    _plPageLineObjs,
     plDocumentBoxText, BOX_CONT,
     plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentLines, plDocumentBlockText,
     PL_LINE_TOL, PL_SPAN_MARGIN,

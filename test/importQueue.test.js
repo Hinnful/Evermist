@@ -1,5 +1,5 @@
 'use strict';
-// The import the Bestiary and the Spell Book share (src/ui/importQueue.js), on a catalogue of plain names and pages that
+// The import the Bestiary and the Reference share (src/ui/importQueue.js), on a catalogue of plain names and pages that
 // never leave this file: a page `#name` holds that name, `#list a b` is a list of them, `#bad` does not read.
 const { describe, it, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');

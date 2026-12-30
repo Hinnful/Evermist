@@ -25,14 +25,6 @@ function cbAddBlocks(blocks, source) {
   return { added, failed: false, source };
 }
 
-function cbImportBook(file) {
-  return cbImport.book(file, res => {
-    const done = cbImportBookText(res.blockText || res.text, file.name, res.boxText);
-    if (!done.found) messageDialog({ title: 'No stat blocks in that book', message: t('Evermist found no stat blocks in {name}, so nothing was added. A scanned book with no text in it cannot be read.', { name: file.name }) });
-    else { cbReportImport(done); bestiarySaid(done.system, done.added.length); }
-  });
-}
-
 function cbImportProblems(res) {
   if (!res.unread.length) return '';
   return t('These monsters could not be read cleanly, so they were left out. Import them anyway to fix them by hand, or add them later from a link:') + '\n\n' + res.unread.join(', ');
@@ -58,7 +50,7 @@ function cbReportImport(res) {
 function _cbBlocksOf(html) {
   let page = null;
   try { page = statBlocksOfPage(html); } catch (err) { console.error('Reading the stat block failed:', err); }
-  if (!page) return { why: 'No stat block on that page, so nothing was added.' };
+  if (!page) return { none: true, why: 'No stat block on that page, so nothing was added.' };
   const unclean = page.why(page.blocks[0]);
   if (unclean) return { why: t('The stat block on that page could not be read cleanly ({why}), so nothing was added.', { why: t(unclean) }) };
   return { page };
@@ -82,7 +74,8 @@ function _cbSavePage({ page: { blocks, system } }, book, host, many) {
   return { ids, system };
 }
 
-const cbImport = importQueue({
+// The monsters of a link, for the queue every window shares (reference/pageImport.js) and for Claude's own.
+const CB_PAGES = {
   list: statListOfPage, pace: statListPace, read: _cbBlocksOf, save: _cbSavePage,
   // Without the name, which an unread monster's row does not show.
   fresh: items => statListFresh(items, Object.values(cbState.blocks)).map(({ url, book }) => ({ url, book })),
@@ -92,4 +85,5 @@ const cbImport = importQueue({
   done: job => { if (job.full) _cbFull(); },
   words: { many: n => t.plural(n, '{n} monster', '{n} monsters'), empty: 'No monsters on that list page, so nothing was added.',
     had: name => t('“{name}” is already in the Bestiary', { name }) },
-});
+};
+const cbImport = importQueue(CB_PAGES);

@@ -369,7 +369,7 @@ slider** (`.ui-slider`, `uiSliderHtml`).
 
 ## Windows
 
-Notes, the Bestiary, the Spell Book and the fight table are free windows. The first three share one shell
+Notes, the Bestiary, the Reference and the fight table are free windows. The first three share one shell
 (`freeWindow.js`): a header with a list toggle, back/forward, crumbs and close, moved by the header, resized by its
 corner, kept 8px inside the app during a drag too, each with its place and size under its own key. The fight table is as
 wide as its columns, so it lays itself out, with the same file's drag (`fwDrag`), handles (`fwEdge`) and place (`fwHold`).

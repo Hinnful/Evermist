@@ -7,6 +7,10 @@ const UI_ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  // A sidebar of a text, and the two styles of its words.
+  boxed: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>',
+  bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+  italic: '<path d="M10 5h7M7 19h7M14 5l-4 14"/>',
   // The thin stroke between a Pathfinder strike's three bonuses.
   slash: '<path d="M15 4l-6 16"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',

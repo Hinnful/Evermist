@@ -273,6 +273,7 @@ async function _tiFinish(zipPath, plan, done, say, claude) {
     await galleryAdoptScenes(done.pictured);
   } catch (err) { console.error('Importing the gallery failed:', err); }
   try { await spellStore.adoptBackup(zipPath, notesParseGone(plan.raw).spells); } catch (err) { console.error('Importing the spells failed:', err); }
+  try { await articleStore.adoptBackup(zipPath); } catch (err) { console.error('Importing the articles failed:', err); }
   if (done.reopen) await switchScene(done.reopen);
   const names = id => (allScenes.find(s => s.id === id) || {}).name;
   if (done.added.length || done.updated.length) worldMapShowScenes(done.added.concat(done.updated));

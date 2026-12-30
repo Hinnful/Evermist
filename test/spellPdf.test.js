@@ -78,7 +78,7 @@ describe('spellsOfBook, D&D', () => {
     assert.deepEqual([spells.length, unread.length], [0, 0]);
   });
 
-  it('keeps a spell\'s own table, and moves a summon\'s stat block boxed beside another spell to the spell naming it', () => {
+  it('keeps a spell\'s own table, and gives a summon\'s creature, boxed beside another spell, to the spell naming it', () => {
     const spell = (name, text) => [NAME(name), LEVEL('3 уровень, вызов'), FIELD('Время накладывания: 1 действие'),
       FIELD('Дистанция: 30 футов'), FIELD('Компоненты: В, С'), FIELD('Длительность: 1 час'), text];
     const { spells } = spellsOfBook(book([...PROSE,
@@ -90,7 +90,9 @@ describe('spellsOfBook, D&D', () => {
     const by = n => spells.find(s => s.name === n);
     assert.match(by('Знамение').text, /Знаки\nБлаго Хороший/);
     assert.equal(by('Порыв').text, 'Линия ветра бьёт из вашей руки.');
-    assert.match(by('Призыв волка').text, /блок Дух волка\.\nДух волка\n[\s\S]*КД 13/);
+    assert.equal(by('Призыв волка').text, 'Вы призываете дух волка, он использует блок Дух волка.');
+    assert.deepEqual(by('Призыв волка').creatures, ['Дух волка']);
+    assert.equal(by('Порыв').creatures, undefined);
   });
 });
 

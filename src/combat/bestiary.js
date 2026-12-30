@@ -37,15 +37,16 @@ function _bsEmpty(q, any) {
     label: t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }) };
 }
 
+// What the search reads after the names.
+const bsTextOf = b => [b.lore, b.notes, ...Object.values(b.secs || {}).flat().map(e => `${e.n || ''}. ${e.t || ''}`)].filter(Boolean).join('\n');
+
 const _bsCat = new Catalogue({
   win: _bswWin, idKey: 'id', recent: 'monster',
   // `copy` is the fight row whose copy shows in place of an entry; never both.
   state: { copy: null },
   words: {
     title: 'Bestiary', add: 'New monster', shown: '{shown} of {all} {system} monsters', none: 'No monsters yet',
-    start: 'Import from a link or a PDF book, or add a new one.', ticked: 'Creatures with every ticked trait',
-    paste: 'Paste one or more monster page links, one per line', linksHint: 'One or many monster pages, from any site',
-    file: 'From a file', fileHint: 'An Evermist export (.json) or a PDF book', fresh: () => t('New'),
+    start: 'Load a book or a site\'s page with monsters.', ticked: 'Creatures with every ticked trait', fresh: () => t('New'),
   },
   setOpen: on => bestiarySetOpen(on),
   all: system => Object.values(gsBlocksOf(cbState.blocks, system)), get: id => cbState.blocks[id],
@@ -58,6 +59,7 @@ const _bsCat = new Catalogue({
   filters: bsFilters, noFilter: bsNoFilter, filtered: bsFiltered, matches: bsMatches, sorted: bsSorted,
   options: (list, f, k) => bsOptions(list, f, k, v => _bsName(bsFilters(f.system).find(F => F.k === k), v)),
   filterName: F => _bsWord(F.label), valueName: _bsName, range: () => (bs.f.system === GS_PF2 ? BS_RANGE_PF2 : BS_RANGE),
+  textOf: bsTextOf,
   empty: _bsEmpty, body: (b, editing) => bpHtml(b, editing, false, bpEntrySpent(b)), mount: bpMount,
   tools: () => bpRestoreHtml('data-a'), fit: bpFitHead, drawn: page => { bpRestoreSync(page); slkMark(page); },
   own: bcPage, leave: () => { bs.copy = null; }, turned: () => cbRender(),
@@ -67,7 +69,8 @@ const _bsCat = new Catalogue({
     { label: 'Hazard', hint: 'A trap, a haunt or an environmental hazard', run: () => _bsNew(false, true) },
   ],
   acts: uiButtonHtml({ icon: 'export', label: 'Export', title: 'Export', attrs: { 'data-a': 'export' } }),
-  imp: { ...cbImport, file: _bsFile, accept: '.json,.pdf,application/json,application/pdf' },
+  // Loaded after this file (reference/pageImport.js).
+  get imp() { return loadImport; },
 });
 const bs = _bsCat.s;
 
@@ -78,6 +81,9 @@ function _bsRenderPage() { _bsCat.renderPage(); }
 function bestiaryGameSystem() { _bsCat.systemChanged(); }
 function bestiarySaid(system, n) { _bsCat.said(system, n); }
 function bestiaryOpenOn(id, editing) { return _bsCat.openOn(id, editing); }
+
+// A book went in: Ctrl+Z here takes it out again.
+function bestiaryAdded(step) { _bsCat.backs.push(step); }
 
 function bestiaryMarkNew(ids) {
   ids.forEach(id => bs.fresh.add(id));
@@ -120,18 +126,14 @@ function _bsExport() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function _bsImportFile(file) {
+// A file the window's own Export wrote, given to Load text.
+async function bestiaryImportFile(file) {
   const monsters = bsReadFile(await file.text());
   if (!monsters) {
     uiFailed('The bestiary could not be read', null, 'Evermist can import a file that its own Export wrote. Nothing was added.');
     return;
   }
   _bsAdd(monsters);
-}
-
-// One input for both kinds: the extension says whether it is an export or a book.
-function _bsFile(file) {
-  if (/\.pdf$/i.test(file.name)) cbImportBook(file); else _bsImportFile(file);
 }
 
 // `listed` for one made from Notes: the AI assistant lists it with the creatures that have a note.

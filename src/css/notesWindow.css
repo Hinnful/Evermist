@@ -25,7 +25,7 @@
   /* ===== The editor: labels for mentions, the @ picker, the hover preview, "Appears in" ===== */
   /* The @ picker is a menu (.ui-menu, its rows .ui-menu-row): a row's kind and place sit where a key would, and give way
      to a long name. */
-  .ne-pop, .ne-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }
+  .ne-pop, body > .ui-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }
   .ne-pop { max-width: 320px; }
   .ne-pop .ky { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
   /* The sub-header over Create's kinds and "Keep typing a name" stand on the rows' words (components.css, Menu). */

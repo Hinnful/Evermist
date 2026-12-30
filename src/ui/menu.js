@@ -257,7 +257,7 @@ function uiMenuShow(el, at, o = {}) {
   el.classList.add('ui-menu-pop');
   document.body.appendChild(el);
   placeSurface(el, at, { side: o.side || 'below', gap: o.gap, align: o.align });
-  // The Bestiary and the Spell Book keep the keys; Notes and the fight table leave them with the map.
+  // The Bestiary and the Reference keep the keys; Notes and the fight table leave them with the map.
   uiSurfaceOpen(el, { owner, k: o.k, home: btn && btn.closest('.bsw'), enter: o.enter, typing: o.typing });
   motionShow(el, 'menu', { from: btn || at });
   return true;

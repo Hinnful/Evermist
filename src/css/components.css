@@ -223,6 +223,8 @@
   display: flex; align-items: center; gap: var(--sp-m); min-height: var(--h-bar); padding: var(--sp-s); box-sizing: border-box;
   border: 1px solid var(--g-field); border-radius: var(--rad-frame); background: var(--g-bg);
 }
+
+.ui-tools[hidden] { display: none; }
 .ui-tools.over { box-shadow: var(--pop-shadow); }
 .ui-tools.dense { gap: var(--sp-xxs); min-height: 0; padding: var(--sp-xxs); }
 .ui-tools > .ui-note, .ui-tools .tb-group > .ui-note { padding: 0 var(--sp-s); }
@@ -455,8 +457,16 @@ body > .ui-menu-pop { zoom: var(--ui-zoom, 1.2); }
 }
 .ui-tip[hidden] { display: none; }
 .ui-tip b { font: var(--t-strong); }
-.ui-tip .mt { margin-left: var(--sp-s); color: var(--g-dim); font: var(--t-meta); }
+/* The kind beside the name is of the name's own size, so the two stand on one line and on one middle at once. */
+.ui-tip .mt { margin-left: var(--sp-s); color: var(--g-dim); font: var(--t-plain); }
 .ui-tip > .ui-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* .rule: a whole rule, wider; a long one scrolls under its name, so the pointer may go into it. */
+.ui-tip.rule { width: 320px; max-height: 300px; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); pointer-events: auto; }
+.ui-tip.rule b { font: var(--t-strong); }
+.ui-tip.rule > div:first-child > b { font: var(--t-section); }
+.ui-tip.rule .mt { margin-left: var(--sp-m); font: var(--t-field-large); }
+.ui-tip > .tx { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-m); overflow-y: auto; line-height: 1.5; }
+.ui-tip > .tx > p { margin: 0; }
 
 /* ===== LIST ROW ===== */
 /* 32 tall: an icon (.ic), the name (.nm) and its meta (.mt), each text trimmed to its capitals so
@@ -589,6 +599,9 @@ body > .ui-menu-pop { zoom: var(--ui-zoom, 1.2); }
    beside it. ⚠ A table cell never trims itself, so its words stand in a box of their own. */
 .ui-cell > .tx { display: block; overflow-x: clip; text-overflow: ellipsis; text-box: trim-both cap alphabetic; }
 .ui-cell.nm { font: var(--t-control); }
+/* Found by its text: the words round the find under the name. */
+.ui-cell.found { padding-block: var(--sp-s); line-height: 1.5; }
+.ui-cell.found b { color: var(--g-text); font: var(--t-strong); }
 .ui-cell.dim { color: var(--g-dim); }
 .ui-cell.head { background: var(--g-bg); color: var(--g-dim); font: var(--t-meta); }
 .ui-cell.head.sort:hover { color: var(--g-text); }
@@ -635,7 +648,7 @@ body > .ui-menu-pop { zoom: var(--ui-zoom, 1.2); }
 .shown > .ui-cell.things input { text-decoration: underline; text-underline-offset: 3px; }
 .gone > .ui-cell.things input { text-decoration: line-through; }
 .ui-cell.field.things > .ui-thing.add { margin-left: auto; }
-/* The Bestiary's and Spell Book's rows each draw a line under them. A defeated row (.gone) dims its cells, a cell of things
+/* The Bestiary's and Reference's rows each draw a line under them. A defeated row (.gone) dims its cells, a cell of things
    its things only. */
 .ui-trow > :is(th, td) { border-bottom: 1px solid var(--g-field); }
 .gone > .ui-cell:not(.wrap), .gone > .ui-cell.wrap > * { opacity: 0.45; }
@@ -667,7 +680,7 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
 /* ===== THING ===== */
 /* A pill is hover for details: 20 tall, a layer plate, Meta type, its words trimmed to their capitals. Several sit
    joined in a .ui-pill (an attack), only its ends round. .warn is a condition, .lift the to-hit, .mute a bonus action;
-   .text is a spell in reading text (24, plain type), .done spent; .clip ends in an ellipsis in a narrow place; .add the
+   .text is a Pathfinder trait on a page (24, plain type); .clip ends in an ellipsis in a narrow place; .add the
    dashed square that adds one. */
 .ui-thing {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-xs); height: var(--h-small); padding: 0 var(--sp-s);
@@ -681,12 +694,9 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
 .ui-thing.lift { background: var(--g-pick); font: var(--t-meta-strong); }
 .ui-thing.mute { background: var(--g-lay-raised); color: var(--g-dim); }
 .ui-thing.text { height: var(--h-dense); padding: 0 var(--sp-l); gap: var(--sp-s); background: var(--g-field); font: var(--t-plain); }
-/* .layer: a text pill inside a field that lights (an entry being edited), so it stands off the field's own fill. */
-.ui-thing.text.layer { background: var(--g-lay-field); }
 /* A word of it that stands beside the main one: how many times, a lower bonus. */
 .ui-thing .mt { color: var(--g-dim); }
 .ui-thing .lo { font: var(--t-meta); }
-.ui-thing.done { color: var(--g-mute); }
 /* Domain colours (design-evermist.md, "The domain set"): .dmg a damage part in its type's colour (--c, set per type);
    .recharge a recharge in its own orange. */
 .ui-thing.dmg { color: var(--c, var(--g-text)); background: color-mix(in srgb, var(--c, var(--g-text)) 16%, transparent); }
@@ -694,8 +704,6 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
 /* A Pathfinder to-hit's three bonuses, joined by their slashes. */
 .ui-thing.pf { gap: 0; }
 .ui-thing.pf .i-slash { width: 10px; margin-inline: -1px; color: var(--g-dim); }
-/* .miss: a spell the Spell Book lacks, dashed as an attack the reader did not parse; a click still opens the Book. */
-.ui-thing.text.miss, .ui-thing-ctl.miss { outline: 1px dashed var(--g-pick); outline-offset: -1px; background: transparent; color: var(--g-dim); }
 /* ⚠ Words that end in an ellipsis need a block: it trims itself to their capitals, where a flex pill trims its <span>. */
 .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child { display: block; overflow: hidden; text-overflow: ellipsis; text-box: trim-both cap alphabetic; padding-block: calc((var(--h-small) - 1cap) / 2); }
 :is(.ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child) > span { text-box: none; }
@@ -730,14 +738,17 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
 .ui-pills > small { display: inline-flex; align-items: center; gap: var(--sp-xs); padding: 0 var(--sp-s); white-space: nowrap; }
 
 /* ===== MENTION ===== */
-/* A link in a note's words: blue, a fight's or a creature's in the enemy's colour, dashed while nothing has that name. Split over two
-   lines it keeps its padding and its ends on each piece. */
-.ui-mention { color: var(--b-icon); background: var(--b-tint); border-radius: var(--rad-pill); padding: 0 var(--sp-s); cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* A link to another page, one look wherever its name stands: blue, a fight's or a creature's in the enemy's colour, dashed while
+   nothing has that name. Split over two lines it keeps its padding and its ends on each piece. The plate is drawn from the capitals, two of them high, so words stand in its middle
+   and plates on neighbouring lines never touch. */
+.ui-mention { color: var(--b-icon); background: var(--b-tint); border-radius: var(--rad-pill); text-box: trim-both cap alphabetic; padding: calc(1cap / 2) var(--sp-s); cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .ui-mention:hover { background: var(--b-tint-h); }
 .ui-mention:is([data-kind="fight"], [data-kind="monster"]):not(.miss) { color: var(--enemy); background: var(--enemy-tint); }
 .ui-mention:is([data-kind="fight"], [data-kind="monster"]):not(.miss):hover { background: var(--enemy-tint-h); }
 .ui-mention.miss { color: var(--g-dim); background: none; outline: 1px dashed var(--g-mute); outline-offset: -1px; }
 .ui-mention.miss:hover { background: var(--g-field); }
+/* The crystals of a spell that runs out, on the middle of its capitals. */
+.ui-mention .ui-gems { margin-left: var(--sp-xs); vertical-align: calc(0.5cap - 6.5px); }
 
 /* ===== THING CONTROL ===== */
 /* A plate that leads things and counts something (a spell level and its crystals): 24, bold Control type. */
@@ -747,10 +758,6 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
   white-space: nowrap;
 }
 .ui-thing-ctl > span { text-box: trim-both cap alphabetic; }
-/* Its second part, past a full-height line. */
-.ui-thing-ctl > .nt { align-self: stretch; display: flex; align-items: center; gap: var(--sp-s); color: var(--g-dim); }
-.ui-thing-ctl > .nt::before { content: ''; align-self: stretch; width: 1px; background: var(--g-field); }
-.ui-thing-ctl > .nt > span { text-box: trim-both cap alphabetic; }
 /* Leading a paragraph (a limited ability's counter): 6 before its words, lifted onto the reading text's capitals, which
    are 13/12 of the plate's label. */
 .ui-thing-ctl.lead { margin-right: var(--sp-s); vertical-align: calc(1cap / 24); }
@@ -895,6 +902,9 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
   display: none; align-items: center; justify-content: center; padding: var(--sp-xxl); text-align: center; pointer-events: none;
   border: 2px dashed var(--b-icon); border-radius: var(--rad-frame); background: var(--b-tint); color: var(--b-icon); font: var(--t-strong);
 }
+/* One that stands in a window, waiting for a file: a quiet line, in the blue once a file is held over the window. */
+.ui-dropzone.still { display: flex; flex-direction: column; gap: var(--sp-l); pointer-events: auto; border: 1px dashed var(--g-pick); background: none; color: inherit; font: inherit; }
+.ui-dropzone.still.on { border-color: var(--b-icon); background: var(--b-tint); }
 .ui-dropzone.large { color: var(--g-text); font: var(--t-wtitle); }
 
 /* ===== KEY ===== */
@@ -1157,6 +1167,13 @@ button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-t
 /* A table in its words reads as the app's do: a line between rows, no frame, the first row dim as a column's title. */
 .ui-page .em-td { border-bottom: 1px solid var(--g-field); }
 .ui-page .em-tr:first-child > .em-td { color: var(--g-dim); }
+/* A row that names the rows under it. */
+.ui-page .em-tr.g > .em-td { color: var(--g-text); font: var(--t-reading-strong); }
+.ui-page b { color: var(--g-text); font: var(--t-reading-strong); }
+/* A sub-heading inside an entry, and a box in its words: a sidebar in a frame, what is read to the players on a plate. */
+.ui-page .em-sub { font: var(--t-reading-strong); }
+.ui-page .em-box { display: flex; flex-direction: column; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); border-radius: var(--rad-frame); box-shadow: inset 0 0 0 1px var(--g-field); }
+.ui-page .em-box.read { background: var(--g-field); box-shadow: none; --edit: var(--g-bg); }
 /* A line of it: what it is, dim, and what it says. */
 .ui-kv > b { color: var(--g-dim); font: inherit; }
 

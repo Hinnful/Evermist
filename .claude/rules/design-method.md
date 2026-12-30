@@ -24,6 +24,10 @@ paths:
   - "src/render/fogPreview.js"
   - "src/render/gridCalibrate.js"
   - "src/render/playersView.js"
+  - "src/reference/articlePage.js"
+  - "src/reference/loadWindow.js"
+  - "src/notes/linkCard.js"
+  - "src/reference/ruleLinks.js"
   - "src/rooms/floorPlan.js"
   - "src/rooms/roomCard.js"
   - "src/rooms/roomPanel.js"
@@ -82,6 +86,8 @@ is a decision for these rules, never a one-off.
 - **A frame round several things is a container**: a menu, a well, a group's frame, a toast, a window, a pane. Its corner is
   larger than a press's (the Radius table).
 - **A pill is hover for details.** Only a thing whose hover shows more wears one.
+- **A link that opens another page has one look**, whatever it opens and wherever its name stands, in a text or in a row: a tinted pill of
+  its line's height. The pointer on it shows its card, a press opens the page. A count beside it never changes it.
 - **A sunk rectangle is a field you type into.** The well's pick-one pill never wraps a field.
 - **A lone icon is a press**, and at rest it has no plate; the plate comes only with a state.
 - **Plain text is text.** A count is plain dim text, never a badge.
@@ -279,8 +285,9 @@ from its own padding, written once with the component (a callout's action, a men
 - **Heading**: what a part of a page is, a line under it, its arrow, a count, a plate or a button at its end.
 - **Drag**: what is carried, faint, and the thin accent line where it lands; what a hold
   would join lights in the tint. A drag over bare ground draws a box, and what it touches is picked.
-- **Mention**: a link to an entry in a note's words: in the accent, dashed while nothing has its name.
-- **Drop zone**: the surface that takes the files held over it, dashed, saying so.
+- **Mention**: a link to another page, by its name: in the accent, dashed while nothing has that name, its card under the pointer.
+- **Drop zone**: the surface that takes the files held over it, dashed, saying so; one that stands at rest is grey, and turns to the accent as a file
+  comes over.
 - **Split**: actions sharing a card's foot edge to edge, a line over them and between each two.
 - **Floating bar**: a row of tools and fields on a surface of its own over the work.
 - **Breadcrumbs**: the way to what a free window shows, in its header. Each step is a button, the

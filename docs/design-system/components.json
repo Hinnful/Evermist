@@ -15,7 +15,7 @@
       "plate": [".ui-btn.primary"],
       "builder": {},
       "variants": {
-        ".ui-btn.large": { "for": "36, Show on TV", "why": "the one large primary button on a screen, Show on TV (the Height table's 36)" }
+        ".ui-btn.large": { "for": "36, Show on TV" }
       },
       "states": [".ui-btn.on", ".ui-btn.active"],
       "catalog": {
@@ -275,7 +275,7 @@
         ".ui-field.pick": { "for": "a field you pick from" },
         ".ui-field.large": { "for": "36, the search", "why": "only the search is a window that is one field" },
         ".ui-field.title": { "for": "a note's or a room's name" },
-        ".ui-field.name": { "for": "typed where a name stands: 24, the plate's edit ring, the type of the name" },
+        ".ui-field.name": { "for": "typed where a name stands: 24, the plate's edit ring, the type of the name", "why": "every rename is one shared part (`uiNameEdit`), which every screen calls" },
         ".ui-field.float": { "for": "alone over the map, on its own shadow: a corner's radius", "why": "only a corner's radius is typed on the map itself, beside the corner, with no bar round it" },
         ".ui-field.part": { "for": "for one part of the thing alone, its icon blue: one corner of a room", "why": "only a room's corner radius can be of one part of the thing" },
         ".ui-field.need": { "for": "waits for an answer: the 2px blue ring", "why": "only the 1 inch setup cannot go on without an answer" }
@@ -455,20 +455,23 @@
       "kind": "atom",
       "of": "core",
       "selectors": [".ui-tip"],
-      "hooks": [".ne-tip"],
+      "hooks": [],
       "builder": {
         "ui-tip": ["uiTipHtml", "src/ui/components.js"]
       },
-      "cell": "what a mention under the pointer is: its name, its kind, the first lines of its note (`uiTipHtml`); a button's own name is the system's `title=`",
-      "variants": {},
+      "cell": "what a link under the pointer is: its name, its kind, the first lines of its note (`uiTipHtml`); `rule` ({rule}); a button's own name is the system's `title=`",
+      "variants": {
+        ".ui-tip.rule": { "for": "a record of the Reference under the pointer (a rule, a spell, an article), whole: 320 wide, a long text scrolling under its name", "why": "one script draws the card of every link and of the fight table's conditions (`linkCard.js`)" }
+      },
       "states": [],
-      "onePlace": "what a mention under the pointer is; a button says its name through the system's own `title`",
+      "onePlace": "one card serves every link of the app, so one script draws it (`linkCard.js`)",
       "catalog": {
-        "ru": "Подсказка об упоминании",
-        "use": "что под указателем: имя, вид, первые строки заметки",
+        "ru": "Подсказка",
+        "use": "что под указателем: у ссылки имя, вид и первые строки заметки, у правила и заклинания текст целиком",
         "section": "menus",
         "samples": {
-          "base": "Имя, вид и заметка"
+          "base": "Имя, вид и заметка",
+          "rule": "Правило целиком"
         }
       }
     },
@@ -494,7 +497,7 @@
         ".ui-row.err": { "for": "a plate that failed", "why": "only an imported link fails on a row of its own, beside others that did not" },
         ".ui-row.warn": { "for": "a line that says something did not work, on the amber tint, with a way on", "why": "only a search can miss a part and still answer: a map it could not read" },
         ".ui-row.ink": { "for": "in a window's or a note's padding, its words on the edge and its plate overhanging by 8" },
-        ".ui-row.found": { "for": "a search's result: `o.lines`", "why": "only a search's result says where a thing lies and which words were found" }
+        ".ui-row.found": { "for": "a search's result: `o.lines`" }
       },
       "states": [".ui-row.on", ".ui-row.active", ".ui-row.open", ".ui-row.lit", ".ui-row.hot", ".ui-row.sel", ".ui-row.play", ".ui-row.off", ".ui-row.lib-join", ".ui-row.lib-merge", ".ui-row.lib-pick"],
       "whole": {
@@ -558,29 +561,31 @@
       "builder": {
         "ui-cell": ["uiCellHtml", "src/ui/controls.js"]
       },
-      "cell": "`nm`, `dim`, `head` ({head}; `sort`, {sort}), `tick`, `field` ({field}; `num`, {num}; `things`, {things}; `calc`, {calc}; its input strong, sample or short), `raised` ({raised}), `wrap` ({wrap}), `wide`; the Bestiary's and Spell Book's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim",
+      "cell": "`nm`, `dim`, `head` ({head}; `sort`, {sort}), `tick`, `field` ({field}; `num`, {num}; `things`, {things}; `calc`, {calc}; its input strong, sample or short), `found` ({found}), `raised` ({raised}), `wrap` ({wrap}), `wide`; the Bestiary's and Reference's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim",
       "variants": {
-        ".ui-cell.nm": { "for": "the name column", "why": "the Bestiary and the Spell Book are one table (`catalogue.js`), the only one read by its names and ticked" },
+        ".ui-cell.nm": { "for": "the name column", "why": "the Bestiary and the Reference are one table (`catalogue.js`), the only one read by its names and ticked" },
         ".ui-cell.dim": { "for": "a source, in the dim colour" },
         ".ui-cell.head": { "for": "a column's title" },
         ".ui-cell.sort": { "for": "lit in the blue tint while its rows are out of order" },
-        ".ui-cell.tick": { "for": "the narrow column of ticks", "why": "the Bestiary and the Spell Book are one table (`catalogue.js`), the only one read by its names and ticked" },
+        ".ui-cell.tick": { "for": "the narrow column of ticks", "why": "the Bestiary and the Reference are one table (`catalogue.js`), the only one read by its names and ticked" },
         ".ui-cell.field": { "for": "a cell you type in, a line on its right", "why": "the fight table is the one table typed into" },
         ".ui-cell.num": { "for": "centred", "why": "the fight table is the one table typed into" },
         ".ui-cell.things": { "for": "its value then things and the add square at its end", "why": "the fight table is the one table typed into" },
         ".ui-cell.calc": { "for": "what a line starts from, the line, what it comes to", "why": "the fight table is the one table typed into" },
         ".ui-cell.raised": { "for": "initiative", "why": "the fight table is the one table typed into" },
         ".ui-cell.wrap": { "for": "things or a line that runs on", "why": "the fight table is the one table typed into" },
-        ".ui-cell.wide": { "for": "typed past its width, over its neighbours", "why": "the fight table is the one table typed into" }
+        ".ui-cell.wide": { "for": "typed past its width, over its neighbours", "why": "the fight table is the one table typed into" },
+        ".ui-cell.found": { "for": "a row found by its text: the name over the words round the find", "why": "the Bestiary and the Reference are one table (`catalogue.js`), the only one searched by its texts" }
       },
       "states": [".ui-cell.open", ".ui-cell.lit", ".ui-cell.blink"],
       "catalog": {
         "ru": "Ячейка таблицы",
-        "use": "ячейка таблицы Бестиария, Книги заклинаний и боя",
+        "use": "ячейка таблицы Бестиария, Справочника и боя",
         "section": "lists",
         "samples": {
           "nm": "Имя",
           "plain": "Значение",
+          "found": "Найдена по тексту",
           "dim": "Источник, тусклая",
           "head": "Заголовок столбца",
           "sort": "Заголовок, который сортирует",
@@ -672,7 +677,7 @@
         { "selectors": [".ui-side-find"], "what": "a side list's search" }
       ],
       "variants": {
-        ".ui-side.whole": { "for": "the list alone, over the whole window", "why": "the Bestiary and the Spell Book, one window kind, are the only ones whose list folds over the page" }
+        ".ui-side.whole": { "for": "the list alone, over the whole window", "why": "the Bestiary and the Reference, one window kind, are the only ones whose list folds over the page" }
       },
       "states": [],
       "whole": {
@@ -789,7 +794,7 @@
         "ui-wfoot": ["uiFoot", "src/ui/components.js"]
       },
       "variants": {
-        ".ui-wfoot.dialog": { "for": "a question's buttons, no line over them", "why": "every question is one dialog" }
+        ".ui-wfoot.dialog": { "for": "a question's buttons, no line over them" }
       },
       "states": [],
       "whole": {
@@ -990,23 +995,20 @@
       "kind": "atom",
       "of": "core",
       "selectors": [".ui-thing"],
-      "hooks": [".cb-pill", ".cb-chip", ".bs-crb", ".cb-addcond", ".sp-sp"],
+      "hooks": [".cb-pill", ".cb-chip", ".bs-crb", ".cb-addcond"],
       "plate": [".ui-thing"],
       "builder": {
         "ui-thing": ["uiThingHtml", "src/ui/components.js"]
       },
-      "cell": "`warn` ({warn}), `lift` ({lift}), `mute` ({mute}), `dmg` ({dmg}), `recharge`, `pf` ({pf}), `text` ({text}; `layer`, {layer}), `done`, `miss` ({miss}), `clip`, `add` ({add}); `.ui-pill` joins several",
+      "cell": "`warn` ({warn}), `lift` ({lift}), `mute` ({mute}), `dmg` ({dmg}), `recharge`, `pf` ({pf}), `text` ({text}), `clip`, `add` ({add}); `.ui-pill` joins several",
       "variants": {
         ".ui-thing.warn": { "for": "a condition" },
-        ".ui-thing.lift": { "for": "to-hit", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-thing.lift": { "for": "a to-hit", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
         ".ui-thing.mute": { "for": "a bonus action", "why": "only an attack says that it costs a bonus action: dimmed, the word is not read as part of the attack's name" },
         ".ui-thing.dmg": { "for": "a damage part in its type's colour", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
         ".ui-thing.recharge": { "for": "a recharge, in its own orange", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
         ".ui-thing.pf": { "for": "a Pathfinder strike's three to-hits" },
-        ".ui-thing.text": { "for": "24, a spell in reading text; its name opens the Spell Book" },
-        ".ui-thing.layer": { "for": "inside an entry being edited", "why": "only a creature's page is edited round its things, and only its spells are spent" },
-        ".ui-thing.done": { "for": "spent", "why": "only a creature's page is edited round its things, and only its spells are spent" },
-        ".ui-thing.miss": { "for": "a spell the Spell Book lacks: dashed, as `.ui-pill.fb`", "why": "one file looks every spell up in the Spell Book, on every page" },
+        ".ui-thing.text": { "for": "24, a Pathfinder trait on a page" },
         ".ui-thing.clip": { "for": "ends in an ellipsis in a narrow place", "why": "only the fight table's Name cell is too narrow for its conditions and grows by one more" },
         ".ui-thing.add": { "for": "the dashed square", "why": "only the fight table's Name cell is too narrow for its conditions and grows by one more" }
       },
@@ -1023,10 +1025,7 @@
           "dmg": "Урон в цвете вида",
           "recharge": "Перезарядка",
           "pf": "Три бонуса попадания",
-          "text": "Заклинание в тексте",
-          "layer": "В тексте, который правят",
-          "done": "Потрачено",
-          "miss": "Нет в Книге заклинаний",
+          "text": "Признак Pathfinder",
           "clip": "Обрезано многоточием",
           "add": "Квадрат добавления"
         }
@@ -1095,10 +1094,9 @@
       "builder": {
         "ui-thing-ctl": ["uiCtlHtml", "src/ui/pageParts.js"]
       },
-      "cell": "`uiCtlHtml`: its words, a second part past a line, its crystals; `lead` ({lead}), `miss` ({miss})",
+      "cell": "`uiCtlHtml`: its words, its crystals; `lead` ({lead})",
       "variants": {
-        ".ui-thing-ctl.lead": { "for": "it opens its paragraph", "why": "only a creature's page opens a paragraph with a counter: it stands on the paragraph's first line, before its words" },
-        ".ui-thing-ctl.miss": { "for": "a Pathfinder prepared spell the Spell Book lacks, as the Thing's", "why": "one file looks every spell up in the Spell Book, on every page" }
+        ".ui-thing-ctl.lead": { "for": "it opens its paragraph", "why": "only a creature's page opens a paragraph with a counter: it stands on the paragraph's first line, before its words" }
       },
       "states": [],
       "catalog": {
@@ -1109,8 +1107,6 @@
         "samples": {
           "base": "Уровень",
           "gems": "С кристаллами",
-          "note": "Со второй частью",
-          "miss": "Нет в Книге заклинаний",
           "lead": "Перед абзацем"
         }
       }
@@ -1268,7 +1264,7 @@
       "cell": "on, `part` ({part}), `done` ({done}); a picture (`o.mark`) in a menu row, which is pressed whole",
       "variants": {
         ".ui-tick.part": { "for": "some of what it stands for" },
-        ".ui-tick.done": { "for": "cannot be picked again", "why": "only a music list shows what the library already has" }
+        ".ui-tick.done": { "for": "cannot be picked again" }
       },
       "states": [".ui-tick.on"],
       "catalog": {
@@ -1420,7 +1416,7 @@
       "selectors": [],
       "builder": {},
       "built": "`FreeWindow` (`freeWindow.js`)",
-      "cell": "Notes, the Bestiary and the Spell Book. The fight table is as wide as its columns, so it lays itself out and takes the drag, the handles, the place and the front rule from the same file",
+      "cell": "Notes, the Bestiary and the Reference. The fight table is as wide as its columns, so it lays itself out and takes the drag, the handles, the place and the front rule from the same file",
       "variants": {},
       "states": [],
       "catalog": {
@@ -1442,7 +1438,7 @@
         "ui-trow": ["uiTrowHtml", "src/ui/components.js"]
       },
       "built": "`uiTrowHtml`; `tag: 'tr'` in a `<table>`",
-      "cell": "32 tall, hover `--g-raised` (a selected row hovers `--g-hover`); `.ui-trow.head`: {head}. The fight table's cells are fields, with an action bar on hover; a press on a row of the Bestiary or the Spell Book opens its page (open, in the blue tint), and a ticked one is `sel`",
+      "cell": "32 tall, hover `--g-raised` (a selected row hovers `--g-hover`); `.ui-trow.head`: {head}. The fight table's cells are fields, with an action bar on hover; a press on a row of the Bestiary or the Reference opens its page (open, in the blue tint), and a ticked one is `sel`",
       "variants": {
         ".ui-trow.head": { "for": "the titles" }
       },
@@ -1717,15 +1713,14 @@
       "builder": {
         "ui-mention": ["uiMentionHtml", "src/ui/components.js"]
       },
-      "cell": "a fight or a creature in the enemy's colour; `.ui-mention.miss`: {miss}",
+      "cell": "a link to another page, one look wherever its name stands: a note, a stat block and its rows of spells, a spell's and an article's text; a rule and a condition too, its value in it. A fight or a creature in the enemy's colour; `.ui-mention.miss`: {miss}. Under the pointer its card (`notes/linkCard.js`)",
       "variants": {
-        ".ui-mention.miss": { "for": "nothing has its name", "why": "only a note links to what may be deleted" }
+        ".ui-mention.miss": { "for": "nothing has its name" }
       },
       "states": [],
-      "onePlace": "only a note takes links, and every note is one editor",
       "catalog": {
-        "ru": "Ссылка в заметке",
-        "use": "имя карты, существа или боя в тексте; пунктир, если такого нет",
+        "ru": "Ссылка на страницу",
+        "use": "имя, которое открывает другую страницу: карта, существо, бой, заклинание, правило; пунктир, если такого нет",
         "section": "marks"
       }
     },
@@ -1794,11 +1789,12 @@
       "builder": {
         "ui-dropzone": ["uiDropzoneHtml", "src/ui/components.js"]
       },
-      "cell": "`.ui-dropzone.large` {large}",
+      "cell": "`.ui-dropzone.large` {large}; `.ui-dropzone.still` {still}",
       "variants": {
-        ".ui-dropzone.large": { "for": "over a window", "why": "only the Campaign takes a file over the whole window, so its words are read from across it" }
+        ".ui-dropzone.large": { "for": "over a window", "why": "only the Campaign takes a file over the whole window, so its words are read from across it" },
+        ".ui-dropzone.still": { "for": "stands in a window at rest, a button to choose the file in it; blue once a file is held over the window", "why": "only Load text asks for a file before one is held over it" }
       },
-      "states": [],
+      "states": [".ui-dropzone.on"],
       "catalog": {
         "ru": "Место для файлов",
         "use": "поверхность, которая примет файлы",
@@ -1875,7 +1871,7 @@
       "builder": {
         "ui-bar": ["uiBarHtml", "src/ui/components.js"]
       },
-      "cell": "40 tall at least, 16 from its sides; the count is `.cnt`, the words at its right edge `.end`; `.ui-bar.head` {head}, `.ui-bar.foot` {foot}. The fight table's foot, the Bestiary's and Spell Book's filters, the search's field and its keys, a fight copy's `.ui-bar.strip`; `.ui-bar.rows`: {rows}",
+      "cell": "40 tall at least, 16 from its sides; the count is `.cnt`, the words at its right edge `.end`; `.ui-bar.head` {head}, `.ui-bar.foot` {foot}. The fight table's foot, the Bestiary's and Reference's filters, the search's field and its keys, a fight copy's `.ui-bar.strip`; `.ui-bar.rows`: {rows}",
       "variants": {
         ".ui-bar.head": { "for": "with its line under it" },
         ".ui-bar.foot": { "for": "over it" },

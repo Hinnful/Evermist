@@ -112,8 +112,12 @@ const uiMenu = o => _uiNode(uiMenuHtml(o));
 
 // What a thing under the pointer is, before it is opened: its name, what kind it is, its first lines.
 function uiTipHtml(o) {
-  return _uiPart('ui-tip', Object.assign({}, o, { html: '<div><b>' + _uiEsc(o.title) + '</b><span class="mt">' + _uiEsc(o.kindWord) + '</span></div>' + uiNoteHtml({ tag: 'p', label: o.label }) }), 'div');
+  return _uiPart('ui-tip', Object.assign({}, o, { html: '<div><b>' + _uiEsc(o.title) + '</b><span class="mt">' + _uiEsc(o.kindWord) + '</span></div>'
+    + (o.html === undefined ? uiNoteHtml({ tag: 'p', label: o.label }) : '<div class="tx">' + o.html + '</div>') }), 'div');
 }
+
+// A name on a plate of its own starts with a capital, however the text it was read from writes it.
+const uiCapital = s => String(s).replace(/^\P{L}*\p{L}/u, x => x.toUpperCase());
 
 // A well of items, each { label | icon, on, title, disabled: why, attrs }; kind: 'tint' puts the pick in the blue
 // tint, dense is the 24 well. The item's label is a span trimmed to its capitals.
@@ -159,7 +163,7 @@ const uiFrameHtml = o => _uiPart('ui-frame', Object.assign({}, o, { html: o.labe
 // What the whole of a place says: `html` its words and its button, centred. kind 'over': on the dark, over a picture; 'large':
 // over the map while there is none.
 const uiMessageHtml = o => _uiPart('ui-message', o, 'div');
-// A link to an entry in the words of a note.
+// A link to another page, wherever its name stands: a note, a stat block, a spell's or an article's text.
 const uiMentionHtml = o => _uiPart('ui-mention', o, 'span');
 // A name lying on the map or a picture: the plate, its size by --plate-fs. `count` stands after it. Picked: .sel.
 const uiPlateHtml = o => _uiPart('ui-plate', o.count === undefined ? o : Object.assign({}, o, { html: '<span class="nm">' + _uiEsc(o.label || '') + '</span><span class="mt">' + _uiEsc(o.count) + '</span>' }), o.tag || 'div');
@@ -217,7 +221,7 @@ const uiRow = o => _uiNode(uiRowHtml(o), o.onClick);
 function uiThingHtml(o) {
   const words = o.inner !== undefined ? o.inner : o.label !== undefined || o.html !== undefined ? '<span>' + _uiWords(o) + '</span>' : '';
   const tag = o.tag || 'span', attrs = Object.assign({ type: tag === 'button' && 'button', title: o.title || null }, o.attrs);
-  return _uiPart('ui-thing', { kind: [o.kind, ...['done', 'clip', 'peek'].filter(k => o[k])].filter(Boolean), cls: o.cls, attrs, html: _uiIconHtml(o.icon) + words }, tag);
+  return _uiPart('ui-thing', { kind: [o.kind, ...['clip', 'peek'].filter(k => o[k])].filter(Boolean), cls: o.cls, attrs, html: _uiIconHtml(o.icon) + words }, tag);
 }
 
 // Several things joined as one pill (an attack): each a uiThingHtml option or its markup. wrap lets it break across

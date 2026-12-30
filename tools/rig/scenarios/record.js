@@ -390,7 +390,7 @@ module.exports = async function record(rig) {
     await dm.writeBig('__book', 'The Example Dungeon\n\n' + book);
     const CELL = ex.rooms.find(r => r.en.name === 'Cell').plan;
     await dm.evaluate(`(() => {
-      _mtImport(__book, 'The Example Dungeon'); closeModuleTextModal();
+      mtImportText(__book, 'The Example Dungeon'); _mtRenderModal();
       const c = polygons.find(p => p.id === ${CELL}); c.name = ''; c.desc = '';
       const lore = notesEntriesAll().find(e => e.name === ${JSON.stringify(ex.lore.en.name)}); notesEntryRename(lore.id, 'Master Ortwin');
       resetRoomLabelCache(); cursorDirty = fogDirty = true; scheduleRender(); dockOpen(null); return 0; })()`);

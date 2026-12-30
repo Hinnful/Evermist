@@ -24,6 +24,10 @@ paths:
   - "src/render/fogPreview.js"
   - "src/render/gridCalibrate.js"
   - "src/render/playersView.js"
+  - "src/reference/articlePage.js"
+  - "src/reference/loadWindow.js"
+  - "src/notes/linkCard.js"
+  - "src/reference/ruleLinks.js"
   - "src/rooms/floorPlan.js"
   - "src/rooms/roomCard.js"
   - "src/rooms/roomPanel.js"
@@ -118,10 +122,12 @@ with the row (`bar`).
 
 ## The shape rule's examples
 
-- A pill is worn by a spell, a condition, a challenge
-  rating. A Pathfinder trait wears it ahead of its details. A creature's spell stays a pill whose name opens its page
-  in the Spell Book on a click, beside the creature; its crystals still spend.
-- A dashed outline is an attack the reader did not parse, a note's link to something deleted, a creature's spell the Spell Book lacks.
+- A pill is worn by a condition, a challenge rating. A Pathfinder trait wears it ahead of its details.
+- **A spell, a rule, a condition, a creature, an article, a map named on any page is a Mention**, a caster's rows included; a creature
+  and a fight are in the enemy's colour. Only a name's first mention on a page links. The fight table keeps its own pills: their
+  parts carry an attack's logic.
+- A dashed outline is an attack the reader did not parse, a link whose page is gone or not in the Reference.
+- **A name on a pill starts with a capital** (`uiCapital`), however the text it was read from writes it; the stored text keeps its own.
 - **Over a picture** a control wears the button's `over` variant, or it vanishes on snow or in the dark: the minimap's buttons
   (`.tv-ov`), ⋯ on a Pictures tile (`.ga-th .lib-more`), a column's close over the
   map (`.pane-close`), the Campaign's column chips (`#wm-cols`), and two marks: a Pictures tile's "TV" (the status word on
@@ -200,7 +206,7 @@ These exist only in this app; every other's own places and values are in its row
 - **Player** (`.ui-player`): a round button beside what sounds now and its state, the
   volume under them, at the head of Music and Sounds; nothing playing dims the name. The bars alone stand in a row's icon place.
 - **Dock section** (`.ui-sec`): a title, its switch, its blocks (each a Labelled), wells and fields; 16 padding, a line under it.
-- **Crystals** (`.ui-gems`): what is spent one at a time, a press each; in a Thing control or in a spell's pill.
+- **Crystals** (`.ui-gems`): what is spent one at a time, a press each; in a Thing control or in a spell's link.
 - **Name plate** (`.ui-plate`): a name lying on the map or a picture: a group, a map, a road, a picture; a group's count after
   it. Blue while what it names is picked, the edit ring while it is typed.
 - **Map print** (`.ui-print`, `.ui-pin`): a map on the Campaign and in a group's hand of
@@ -264,7 +270,7 @@ there; the `esc` and `keys` rules are held in the app.
 - **Over a veil** stand a question, What's new, Help, TV setup, module text, the music
   download, the search and a map being saved, which waits for its work. `?` opens and closes Help and Ctrl+F the search, as M does the
   Campaign and E Effects.
-- **A menu's pick** in the Bestiary and the Spell Book leaves the keys with the window, so the next Esc is its own.
+- **A menu's pick** in the Bestiary and the Reference leaves the keys with the window, so the next Esc is its own.
 - **A window** stops 8 inside the app, and 8 from the rail. A press on a blank part of Notes leaves the keys with the map.
 - **Resize handles** are the dock's, a list's, a table column's, the one between two maps and a window's.
 
@@ -293,7 +299,7 @@ reaches it from the DM window too (`paneEditRowKey`):
 - `esc.order`: one Esc puts down one thing, the nearest first, and with two maps the bar shows what the column holds then: the rows ticked in the list in use, the grid's fitting, the picture on the TV, an effect armed at a size,
   a line half drawn, a tool armed for one use (the door, a split of the picked), the pick a level at a time, the tool, Effects mode, the window last used.
 - `esc.window`: with nothing picked or in hand, Esc on the map or the Campaign steps back the window opened or pressed last
-  (`fwCloseTop`): Notes, the Bestiary, the Spell Book, the fight table, the dock's pane.
+  (`fwCloseTop`): Notes, the Bestiary, the Reference, the fight table, the dock's pane.
 - `esc.campaign`: on the Campaign the same: a road ends as far as it was drawn and a group's outline goes, then the tool, then the pick,
   then the window last used, then the Campaign closes onto the open map.
 - `esc.notes`: Esc leaves the field being typed in, then shuts Notes.

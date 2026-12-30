@@ -24,8 +24,8 @@ const BUTTONS = [
   'src/player/tvControl.js: Done', 'src/player/tvControl.js: Open Display settings',
   'src/player/tvControl.js: Show on TV', 'src/player/tvControl.js: Show on TV',         // the minimap's and the TV setup's
   'src/player/tvControl.js: a button',                                                  // Send, while a change waits
-  'src/spells/spellBook.js: Import', 'src/ui/catalogue.js: Done',
-  'src/ui/catalogue.js: Import', 'src/ui/catalogue.js: Import',                         // the window's, and the links' own
+  'src/reference/loadWindow.js: Add everything', 'src/reference/loadWindow.js: Load links',
+  'src/ui/catalogue.js: Done', 'src/ui/catalogue.js: Load text', 'src/ui/catalogue.js: a button',   // the window's, and an empty one's
   'src/ui/confirmDialog.js: #cd-ok', 'src/ui/confirmDialog.js: a button',               // a message's, and a question's
   'src/ui/updater.js: Move and restart', 'src/ui/updater.js: Open releases page', 'src/ui/updater.js: Restart to update',
   'src/world/worldMapOpenBar.js: Open',

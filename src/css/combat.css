@@ -62,12 +62,8 @@
   .cb-save { margin-left: auto; }
 
   /* ===== The bestiary: a free window (bestiaryWindow.js), a table, and a page beside it ===== */
-  /* Which free window is in front is freeWindow.js's. The Spell Book wears the same shell. */
+  /* Which free window is in front is freeWindow.js's. The Reference wears the same shell. */
   .bsw * { box-sizing: border-box; }
-
-  .bs-importbar textarea { flex: 1; height: 66px; }
-  .bs-importbar .col { flex: none; display: flex; flex-direction: column; gap: var(--sp-s); }
-  .bs-importbar .col .ui-btn { width: 84px; }
 
   /* A filter's value inside its label, in the blue of the pick. */
   .bs-f .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -134,13 +130,11 @@
   .bp-sec-b > .ui-btn { align-self: flex-start; }
   .bp-notes { --lines: 5; resize: vertical; }
 
-  /* Spells as rows (BACKLOG 304): no panel behind a level; the chip and its crystals on a grey plate, spells as soft
-     labels with no hover, since hovering one does nothing. A level is a thing control (.ui-thing-ctl), each spell a thing
-     in the text (.ui-thing.text). */
+  /* Spells as rows (BACKLOG 304): no panel behind a level; the chip and its crystals on a grey plate (.ui-thing-ctl), then
+     each spell a link as in any text (.ui-mention), on a line of the plate's height. */
   .sp-cast { display: flex; flex-direction: column; gap: var(--sp-l); }
-  .sp-grp { display: flex; flex-wrap: wrap; gap: var(--sp-xs) var(--sp-s); }
-  /* A spell's name opens the Spell Book on it (spellLinks.js); its crystals still spend. */
-  .sp-sp[data-spell] > .tx, .sp-lv[data-spell] > .tx { cursor: var(--cur-pointer); }
+  .sp-grp { display: flex; flex-wrap: wrap; gap: var(--sp-xs) var(--sp-m); }
+  .sp-ln { position: relative; top: calc(-1cap / 22); display: flex; align-items: center; min-height: var(--h-dense); }
   /* Counters (BACKLOG 308): the spell chip's plate leads its paragraph (.ui-thing-ctl.lead), and the legendary pool's
      sits in its heading. */
 
@@ -186,7 +180,7 @@
   .pf2 .pfE-g.bare { grid-template-columns: minmax(0, 1fr); }
   .pf2 .pfE-k { display: flex; align-items: center; height: 24px; }
   .pf2 .pfE-k > span { text-box: trim-both cap alphabetic; }
-  .pf2 .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s); min-height: 24px; }
+  .pf2 .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-xs) var(--sp-m); min-height: 24px; }
   /* Edit mode (pf2Edit.js): the tags are the level and a traits line, a rank's spells a line of text. */
   .pf2.bp-ed .pfe-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-l); }
   .pf2.bp-ed .pfe-lv { white-space: nowrap; }
@@ -289,7 +283,8 @@
   .bsw.w-medium.selecting .bs-shown { display: none; }
   .w-medium .bs-t td { max-width: 180px; }
   /* Beside a page the name takes what is left and ends in an ellipsis, so the list never scrolls sideways. */
-  .w-medium .bs-t td.nm { max-width: 0; width: 100%; }
+  :is(.w-medium, .paged) .bs-t td.nm { max-width: 0; width: 100%; }
+  .paged .bs-t td:not(.nm, .tick, .num) { max-width: 110px; }
   /* The copy's strip: whose copy this is, what differs from its entry, and Save to Bestiary. */
   .bc-strip .t { flex: 1; min-width: 0; text-box: trim-both cap alphabetic; }
   /* The sort arrow centres on the title's capitals. */
@@ -297,7 +292,7 @@
   .bs-t th .ar svg { vertical-align: calc(0.5cap - 6px); rotate: -90deg; }
   .bs-t th .ar.dn svg { rotate: 90deg; }
   /* An entry's marks (entryMarks.js): a counter's crystals on a plate, an action glyph centred on the capitals, a list,
-     a table. A first mention is the spell's pill (.sp-sp) or a creature's, as a thing in the text. A list and a table
+     a table. A first mention is a link (.ui-mention). A list and a table
      are block spans inside the entry's paragraph, read and edited alike (bestiaryPage.js bpBlocksHtml); they stand
      off the text round them by a gap less than the one between entries. */
   .em-g { display: inline-block; vertical-align: calc(0.5cap - 5px); }
@@ -305,22 +300,35 @@
   .em-bk { display: block; padding-block: var(--sp-s); }
   .pf2 .em-bk { padding-block: var(--sp-xs); }
   .em-li { display: list-item; list-style: disc inside; }
+  /* A table wider than the page scrolls inside itself. A lone cell over the rows it names takes no width of its column. */
+  .em-bk:has(> .em-tb) { overflow-x: auto; }
   .em-tb { display: table; border-collapse: collapse; }
   .em-tr { display: table-row; }
   .em-td { display: table-cell; padding: var(--sp-xxs) var(--sp-m); }
-  .em-mn > .tx { cursor: var(--cur-pointer); }
-  .bp-ed .em-mn > .tx { cursor: var(--cur-text); }
+  .em-td.num { text-align: center; white-space: nowrap; }
+  .em-tr.g > .em-td { max-width: 0; white-space: nowrap; }
+  /* A sidebar and what is read to the players: a mark, then their lines. */
+  .em-lb { display: flex; align-items: center; gap: var(--sp-s); }
+  .em-lb > .ui-icon { --ic: var(--icon-12); }
+  /* Bold and italic over the selected words. */
+  body > .em-style { position: fixed; z-index: 600; }
+  /* The words round a find in an entry's text, under its name. */
+  .bs-said { overflow: hidden; text-overflow: ellipsis; }
+  /* With nothing in it, the window is the one button that fills it. */
+  .bsw.bare :is(.bsw-top, .ui-side-find, [data-a="load"]:not(.large)) { display: none; }
+  .bsw.bare .bsw-table { display: flex; align-items: center; justify-content: center; }
+  .bp-ed .em-mn { cursor: var(--cur-text); }
   /* In edit a counter keeps its plate; under the pointer its minus and plus hang under the crystals from their left
      edge, so a count that grows or shrinks never moves them, and a bridge carries the pointer across the gap. */
   .bp-ed .em-ctr { position: relative; }
-  /* Inside a spell's pill the counter is only its crystals, centred in the pill as reading draws them. */
-  .bp-ed .em-in { display: flex; align-items: center; }
   .bp-ed .em-ctr .ui-gems > i { cursor: var(--cur-arrow); }
   .em-pm {
     position: absolute; left: calc(-1 * var(--sp-xxs)); top: calc(100% + var(--sp-s)); z-index: 3; visibility: hidden;
   }
   .em-pm::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 8px; }
   .em-ctr.on .em-pm { visibility: visible; }
+  /* A condition with its value: in edit the bar stands under its link. */
+  .bp-ed .em-cv { cursor: var(--cur-arrow); }
 
   /* An entry's ⋮⋮ (entryDrag.js) in the page's left padding, on the entry's first line, shown under the pointer and while
      its menu is open. */

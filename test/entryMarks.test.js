@@ -5,7 +5,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { emInline, emParse, emWrite, emCounterKey, emIndex, emMentions, emSee, emTrimEnds, emMove, emTurn } = require('../src/combat/entryMarks.js');
+const { emInline, emParse, emWrite, emCounterKey, emIndex, emMentions, emSee, emTrimEnds, emMove, emTurn, emPlain, emEntries, emFromEntries, EM_SEL, emStyle } = require('../src/combat/entryMarks.js');
 
 const trip = s => emWrite(emParse(s));
 
@@ -18,6 +18,9 @@ describe('an entry text with marks', () => {
       '| к6 | Что происходит |\n| 1–3 | Маг остаётся {@counter 1} |\n| 4–6 | |',
       'Носит @[Щит](spell:ab12) и зовёт @[Волк](monster:x-9) {@counter 2}',
       'одна строка\n\nпосле пустой',
+      '### Подзаголовок\nтекст\n> врезка {@b жирно}\n> - ещё строка\n>> Вы видите {@i старый} замок.\nдальше',
+      '{@b Ловушка.} Урон {@b {@i огнём}} и {@i холодом}{@as 1}, {@b @[Щит](spell:ab12)}',
+      '| Оружие | Урон |\n| Простое |\n| Дубинка | {@b 1к4} |',
       '',
     ];
     for (const s of texts) assert.equal(trip(s), s, s);
@@ -130,5 +133,34 @@ describe('an entry moved or turned into another block', () => {
 
   it('drops a space at a line end but keeps an empty item open', () => {
     assert.equal(emTrimEnds('Удар {@as 2} \n- \n- раз \nдва'), 'Удар {@as 2}\n- \n- раз\nдва');
+  });
+
+  it('keeps a style on the words alone: spaces outside it, a brace never inside', () => {
+    assert.deepEqual(emInline('{@b {@i x}} y'), [{ k: 'text', s: 'x', b: true, i: true }, { k: 'text', s: ' y' }]);
+    assert.equal(emWrite([{ k: 'p', lines: [[{ k: 'text', s: 'a' }, { k: 'text', s: ' b {c} ', b: true }]] }]), 'a {@b b} {{@b c}} ');
+    assert.equal(emPlain('### Имя\n>> Вы {@b видите} @[Щит](spell:ab12){@counter 2}\n- раз'), 'Имя\nВы видите Щит\nраз');
+  });
+
+  it('turns lines into a sidebar, a sub-heading or words for the players, and back', () => {
+    const e = { n: '', t: 'раз\n- два' };
+    assert.equal(emTurn(e, 'side')[0].t, '> раз\n> два');
+    assert.equal(emTurn(e, 'read')[0].t, '>> раз\n>> два');
+    assert.equal(emTurn(emTurn(e, 'sub')[0], 'text')[0].t, 'раз\nдва');
+  });
+
+  it('cuts a whole text into entries and writes the same text back', () => {
+    const t = 'Абзац {@b раз}.\nАбзац два.\n### Таблица\n| а | б |\n| 1 | 2 |\n- раз\n- два\n\n- другой список\n>> Вы видите.\n>> И слышите.\n> Врезка.';
+    const list = emEntries(t);
+    assert.deepEqual(list.map(e => (e.h ? '#' + e.n : e.t.split('\n').length)), [1, 1, '#Таблица', 2, 2, 1, 2, 1]);
+    assert.equal(emFromEntries(list), t);
+    assert.equal(emFromEntries(emEntries('')), '');
+  });
+
+  it('turns a selection bold and back, across lines and other styles, and keeps the selection', () => {
+    const [a, z] = EM_SEL, text = `- при${a}вет {@i мир}\n- и д${z}ень`;
+    const bold = emStyle(text, 'b');
+    assert.equal(bold, `- при${a}{@b вет} {@b {@i мир}}\n- {@b и д}${z}ень`);
+    assert.equal(emStyle(bold, 'b'), text);
+    assert.equal(emStyle(`${a}{@as 1} удар${z}`, 'i'), `${a}{@as 1} {@i удар}${z}`);
   });
 });

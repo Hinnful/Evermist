@@ -1,5 +1,5 @@
 'use strict';
-// spellPage.js — a spell's page in the Spell Book, read and in edit mode, built from the Bestiary page's parts
+// spellPage.js — a spell's page in the Reference, read and in edit mode, built from the Bestiary page's parts
 // (bestiaryPage.js): the meta line, the boxes, the lines, the sections, «Your notes» and «Appears in». D&D shows level and
 // school, casting time, range, components and duration, material and classes; Pathfinder its kind and rank and traits as
 // pills, casting, range, area and defense, targets, duration and traditions. Edit mode is the same page with each value
@@ -22,7 +22,6 @@ function spgActionsParse(text) {
 }
 
 const _spgList = v => (Array.isArray(v) ? v : String(v || '').split(/\s*,\s*/)).filter(Boolean);
-const _spgParas = s => String(s || '').split(/\n+/).filter(l => l.trim()).map(l => `<p>${_uiEsc(l)}</p>`).join('');
 // A label's English key, its Russian in ru.js; the prefix keeps a spell's word apart from a creature's.
 const _spgW = k => t(k).replace(/^Spell: /, '');
 
@@ -42,13 +41,15 @@ const _spgSec = (key, label, body, count) => `<div class="bp-sec" data-fold="sp-
 const _spgHigher = r => (gsOf(r) === GS_PF2 ? ['Spell: Heightened', 'What a higher slot adds']
   : r.level === 0 ? ['Spell: Cantrip upgrade', 'What it gains as the caster levels up'] : ['Spell: At higher levels', 'What a higher slot adds']);
 
-function _spgSections(r, ed) {
-  const sec = (key, title, k, ph) => (ed || r[k] ? _spgSec(key, _spgW(title), ed ? `<p>${_spgField(r, k, true, ph, true)}</p>` : _spgParas(r[k])) : '');
+const spgHigherWord = r => _spgW(_spgHigher(r)[0]);
+
+function _spgSections(r, b) {
+  const sec = (key, title, k, ph) => (b || r[k] ? _spgSec(key, _spgW(title), refTextHtml(r, k, b, ph)).replace('<div ', `<div data-sec="${k}" `) : '');
   return sec('text', 'Spell: Description', 'text', 'What the spell does') + sec('higher', _spgHigher(r)[0], 'higher', _spgHigher(r)[1]);
 }
 
-function _spgTail() {
-  return _spgSec('notes', t('Your notes'), uiTextHtml({ ph: t('Who casts it in your campaign, how it went at the table'), cls: 'bp-notes', attrs: { 'data-notes': true } }))
+function _spgTail(article) {
+  return _spgSec('notes', t('Your notes'), uiTextHtml({ ph: t(article ? 'How your table plays it' : 'Who casts it in your campaign, how it went at the table'), cls: 'bp-notes', attrs: { 'data-notes': true } }))
     + _spgSec('appears', t('Appears in'), '<div class="bp-ap" data-appears></div>', 0);
 }
 
@@ -78,10 +79,11 @@ function _spgPf2(r, ed) {
   return `${tags}<div class="bp-vitals">${minors}</div>${lines ? `<div class="bp-lines">${lines}</div>` : ''}`;
 }
 
-// The page under its head (ui/catalogue.js): the body as a creature's page lays it out.
-function spgBody(r, ed) {
-  const pf = gsOf(r) === GS_PF2;
-  return uiPageHtml({ cls: 'bp-read' + (pf ? ' pf2' : '') + (ed ? ' bp-ed' : ''), attrs: { 'data-no-i18n': true }, html: (pf ? _spgPf2 : _spgDnd)(r, ed) + _spgSections(r, ed) + _spgTail() });
+// The page under its head (ui/catalogue.js): the body as a creature's page lays it out, an article's by articlePage.js. `b`
+// is refBlock's while the page is edited, else null.
+function spgBody(r, b) {
+  const pf = gsOf(r) === GS_PF2, own = articleIs(r) ? refArticleHtml(r, b) : (pf ? _spgPf2 : _spgDnd)(r, !!b) + _spgSections(r, b);
+  return uiPageHtml({ cls: 'bp-read' + (pf ? ' pf2' : '') + (b ? ' bp-ed' : ''), attrs: { 'data-gs': gsOf(r), 'data-no-i18n': true }, html: own + _spgTail(articleIs(r)) });
 }
 
 // The notes field is the Notes window's editor; «Appears in» lists the notes that mention the spell.
@@ -89,7 +91,7 @@ function spgMount(page, r) {
   const f = page.querySelector('[data-notes]');
   if (!f) return;
   neInit(f);
-  f.dataset.neKey = 'spell:' + r.uid;
+  f.dataset.neKey = (articleIs(r) ? 'article:' : 'spell:') + r.uid;
   f.value = r.notes || '';
   page.querySelector('[data-appears]').dataset.uid = r.uid;
   spgAppearsSync();
@@ -102,14 +104,15 @@ function spgAppearsSync() {
   const reading = searchReading(), sig = uid + '|' + mxRev() + '|' + (reading ? 1 : 0);
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
-  const rows = mxAppearsIn(mpRef('spell', uid), 'spell:' + uid);
+  const kind = articleIs({ uid }) ? 'article' : 'spell', rows = mxAppearsIn(mpRef(kind, uid), kind + ':' + uid);
   box.closest('.bp-sec').querySelector('.ui-heading > .mt').textContent = String(rows.length);
   box.textContent = '';
   naFill(box, rows, reading);
 }
 
-// A spell's level and school, or rank, where a search row or the @ picker names it.
+// A spell's level and school, or rank, or an article's kind and book, where a search row or the @ picker names it.
 function spellWhere(r) {
+  if (articleIs(r)) return [r.kind, r.source].filter(Boolean).join(', ');
   if (gsOf(r) === GS_PF2) return r.level == null ? '' : t('{n} rank', { n: r.level });
   const school = _spnCap(r.school);
   if (r.level === 0) return school ? t('Cantrip, {school}', { school }) : t('Cantrip');
@@ -121,7 +124,8 @@ function spgInput(r, field, text) {
   const v = text.replace(/\n$/, '');
   if (field === 'level') {
     if (!v.trim()) r.level = null;
-    else if (/^\s*[+-]?\d+\s*$/.test(v)) r.level = Math.max(0, Math.min(gsOf(r) === GS_PF2 ? 10 : 9, parseInt(v, 10)));
+    // An article's is an item's or a feat's too: up to 30.
+    else if (/^\s*[+-]?\d+\s*$/.test(v)) r.level = Math.max(0, Math.min(articleIs(r) ? 30 : gsOf(r) === GS_PF2 ? 10 : 9, parseInt(v, 10)));
     return;
   }
   if (field === 'traits' || field === 'traditions') { r[field] = v.split(/\s*,\s*/).map(s => s.trim()).filter(Boolean); return; }
@@ -129,19 +133,21 @@ function spgInput(r, field, text) {
   r[field] = v;
 }
 
-// `ed`: { spell() the record on the page, edited(field) after each change }.
+// `ed`: { spell() the record on the page, block() its text's blocks while it is edited, edited(field) after each change,
+// save(), redraw() }.
 function spgWire(page, ed) {
   page.addEventListener('input', e => {
     const p = e.target.dataset && e.target.dataset.p, r = ed.spell();
     if (!r) return;
     if (e.target.dataset.notes !== undefined) { r.notes = neStoredText(e.target); ed.edited('notes'); return; }
     if (!p) return;
-    if (!e.target.textContent && e.target.firstChild) e.target.replaceChildren();
+    if (!e.target.textContent && e.target.firstChild && !e.target.querySelector('[contenteditable="false"], .em-bk')) e.target.replaceChildren();
+    if (p.startsWith('secs.')) { refTextInput(ed.block(), p, e.target); ed.edited('text'); return; }
     spgInput(r, p, e.target.textContent);
-    if (p === 'level') {
+    if (p === 'level' && !articleIs(r)) {
       const [title, hint] = _spgHigher(r);
       page.querySelector('[data-fold="sp-higher"] .ui-heading > .nm').textContent = _spgW(title);
-      page.querySelector('[data-p="higher"]').dataset.ph = t(hint);
+      page.querySelectorAll('[data-fold="sp-higher"] [data-em]').forEach(f => { f.dataset.ph = t(hint); });
     }
     ed.edited(p);
   });
@@ -152,7 +158,9 @@ function spgWire(page, ed) {
   });
   page.addEventListener('click', e => {
     if (e.target.closest('.bp-ap') && naClick(e)) return;
-    const h = !e.target.closest('button') && e.target.closest('.ui-heading');
+    if (!ed.block() && refPillClick(e, gsOf(ed.spell()))) return;
+    const h = !e.target.closest('button') && e.target.closest('.ui-heading:not(.em-hd)');
     if (h) h.setAttribute('aria-expanded', String(!h.closest('.bp-sec').classList.toggle('shut')));
   });
+  refTextWire(page, ed);
 }

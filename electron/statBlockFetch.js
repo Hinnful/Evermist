@@ -4,7 +4,7 @@
 // refused by every site's CORS.
 
 const { ipcMain, BrowserWindow } = require('electron');
-const { pageDrawn, pageListOf, pageTimedOut, pageRetry } = require('./pageKind.js');
+const { pageDrawn, ruleDrawn, pageListOf, pageTimedOut, pageRetry } = require('./pageKind.js');
 
 const LIMIT_MS = 20000;
 // One poll's pause was too short: a slow machine sees a site stop between two stages of drawing.
@@ -68,6 +68,23 @@ const TILES_JS = `(async () => {
   } catch (_) { return -1; }
 })()`;
 
+// A term of ttg.club's 2024 glossary, whose own page shows the list alone: asked of the site's API and written into the page
+// for reference/rulePage.js. True once it is there.
+const RULE_JS = path => `(async () => {
+  try {
+    const r = await fetch('/api/v2' + ${JSON.stringify(path)});
+    const d = r.ok ? await r.json() : null;
+    if (!d || !Array.isArray(d.description)) return false;
+    const s = document.createElement('script');
+    s.type = 'application/json';
+    s.id = 'evermist-rule';
+    s.textContent = JSON.stringify(d).replace(/</g, '\\\\u003c');
+    document.body.appendChild(s);
+    return true;
+  } catch (_) { return false; }
+})()`;
+const TTG_TERM = /(^|\.)ttg\.club$/;
+
 // The page as drawn; an Archives of Nethys list with its results written inside the search element, since a shadow
 // root is left out of outerHTML.
 const PAGE_JS = `(() => {
@@ -83,7 +100,8 @@ const PAGE_JS = `(() => {
 function register() {}
 
 function readPage(url) {
-  const want = new URL(url).pathname.replace(/\/+$/, ''), ownDetail = new URL(url).searchParams.has('detail');
+  const want = new URL(url).pathname.replace(/\/+$/, ''), ownDetail = new URL(url).searchParams.has('detail'),
+    term = TTG_TERM.test(new URL(url).hostname) && /^\/glossary\/[^/]+$/.test(want);
   // ⚠ NEVER SHOWN: nothing may put a window on the DM's screen. Its own in-memory session keeps
   // the site's cookies out of the app's.
   const win = new BrowserWindow({
@@ -100,7 +118,7 @@ function readPage(url) {
   const started = Date.now();
   return new Promise((resolve) => {
     let done = false, busy = false, lastLength = -1, changedAt = Date.now(), listing = false, lastCount = -1, countAt = Date.now(),
-      asked = false, committed = false;
+      asked = false, committed = false, termAsked = false;
     const finish = (r) => {
       if (done) return;
       done = true;
@@ -123,7 +141,11 @@ function readPage(url) {
       busy = true;
       try {
         const text = await run('document.body ? document.body.innerText : ""');
-        const list = pageListOf(await run(LIST_JS), text, want, ownDetail), drawn = pageDrawn(text);
+        if (term && !termAsked && committed) {
+          termAsked = true;
+          if (await run(RULE_JS(want))) return finish({ ok: true, text: await run(PAGE_JS) });
+        }
+        const list = pageListOf(await run(LIST_JS), text, want, ownDetail), drawn = pageDrawn(text) || ruleDrawn(want, text);
         const late = Date.now() - started > (listing ? LIST_LIMIT_MS : LIMIT_MS);
         // ⚠ A SITE CAN DRAW ITS HEADER FIRST: ttg.club serves every action name with no text or dice
         // and fills them in after, so the page is taken only once its text has also held still.

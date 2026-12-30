@@ -4,7 +4,7 @@
 // records the old state first, so undo_last_change brings it back. Mentions read back as @{Name} and written text
 // resolves @{Name} (mcpEntries.js).
 
-const _MCPN_LEVELS = 'level must be ' + mpeOr(['campaign', 'group', 'road', 'map', ...MPE_KINDS, 'monster', 'spell']) + '.';
+const _MCPN_LEVELS = 'level must be ' + mpeOr(['campaign', 'group', 'road', 'map', ...MPE_KINDS, 'monster', 'spell', 'article']) + '.';
 
 async function _mcpRead(args) {
   if (args.level === 'campaign') return _mcpOk(await mcpeShow(notesCampaignGet()) || '(no campaign notes yet)');
@@ -16,7 +16,7 @@ async function _mcpRead(args) {
     const f = _mcpRoadFor(args);
     return f.error ? _mcpNo(f.error) : _mcpOk(await mcpeShow(notesRoadGet(f.road.uid)) || '(no notes for this road yet)');
   }
-  if (neIsEntryKind(args.level) || args.level === 'monster' || args.level === 'spell') {
+  if (neIsEntryKind(args.level) || args.level === 'monster' || args.level === 'spell' || args.level === 'article') {
     const target = await _mcpTargetOf(args);
     return target.error ? _mcpNo(target.error) : _mcpOk(await mcpeShow(await target.get()) || '(no note yet)');
   }
@@ -83,7 +83,7 @@ function _mcpNotesTarget(args) {
   return { error: _MCPN_LEVELS };
 }
 
-// A spell's note lives on its record in the Spell Book's own store, found as the spell tools find it.
+// A spell's note lives on its record in the Reference's own store, found as the spell tools find it.
 async function _mcpSpellNotesTarget(args) {
   if (args.system !== undefined && args.system !== GS_DND && args.system !== GS_PF2) return { error: _MCP_SYSTEM_BAD };
   const f = mcpFindSpell(await spellStore.all(), args.name, args.source, args.system);
@@ -92,7 +92,14 @@ async function _mcpSpellNotesTarget(args) {
   return { where: 'the spell "' + f.spell.name + '"', get: async () => ((await spellStore.get(uid)) || {}).notes || '',
     put: async text => { const r = await spellStore.get(uid); if (r) await spellStore.save([Object.assign(r, { notes: text })]); } };
 }
-const _mcpTargetOf = args => (args.level === 'spell' ? _mcpSpellNotesTarget(args) : _mcpNotesTarget(args));
+async function _mcpArticleNotesTarget(args) {
+  const f = mcpFindArticle(await articleStore.all(), args);
+  if (f.error) return { error: f.error };
+  const uid = f.article.uid;
+  return { where: 'the article "' + f.article.name + '"', get: async () => ((await articleStore.get(uid)) || {}).notes || '',
+    put: async text => { const r = await articleStore.get(uid); if (r) await articleStore.save([Object.assign(r, { notes: text })]); } };
+}
+const _mcpTargetOf = args => (args.level === 'spell' ? _mcpSpellNotesTarget(args) : args.level === 'article' ? _mcpArticleNotesTarget(args) : _mcpNotesTarget(args));
 
 // `make(old)` is mcpAppend or mcpReplace on the old text; `verb` fills the reply and the toast.
 async function _mcpWriteNotes(args, make, verb) {

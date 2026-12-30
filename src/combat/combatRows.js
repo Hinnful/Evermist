@@ -21,7 +21,7 @@ function _cbCondChips(r) {
   const pf2 = gameSystemOfOpenFight() === GS_PF2, name = c => pf2 ? pf2CondText(c, r.condVals || {}, t) : t(c);
   const all = r.conds.map(name).join(', ');
   return uiThingHtml({ kind: 'warn', clip: true, cls: 'cb-chip', title: all, inner: _uiEsc(pf2 ? name(r.conds[0]) : r.conds[0]),
-    attrs: { 'data-cond': true, 'data-no-i18n': pf2 } }) + (r.conds.length > 1
+    attrs: { 'data-cond': true, 'data-no-i18n': pf2, 'data-rule-name': (pf2 ? pf2CondText(r.conds[0], null, t) : t(r.conds[0])) + '|' + r.conds[0] } }) + (r.conds.length > 1
     ? uiThingHtml({ clip: true, cls: 'cb-chip more', title: all, inner: '+' + (r.conds.length - 1), attrs: { 'data-cond': true, 'data-no-i18n': true } }) : '');
 }
 

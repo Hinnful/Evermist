@@ -1,6 +1,6 @@
 'use strict';
 // catalogueMenus.js — the menus of a catalogue window (ui/catalogue.js, `cat`): a filter's list of values or its range,
-// the folded filters, Import's and New's.
+// the folded filters, Load text's while a list is read, and New's.
 
 // One filter's list. `at` answers the button it hangs from: the filter's own, or the folded filters'.
 function catFilterPop(cat, at, k) {
@@ -74,13 +74,9 @@ function catFoldPop(cat) {
 
 const _catMenu = (a, rows) => uiMenuOpen(() => a, rows, { cls: 'bs-menu', gap: 6 });
 
-function catImportMenu(cat, a) {
-  const w = cat.o.words, file = cat.el('file');
-  _catMenu(a, [
-    { label: 'Paste links', hint: w.linksHint, run: () => cat.openLinks() },
-    { label: w.file, hint: w.fileHint, run: () => { file.value = ''; file.click(); } },
-    ...(cat.o.imp.job() ? [{ sep: true }, { label: 'Stop import', run: () => cat.o.imp.stop() }] : []),
-  ]);
+// While a list is read.
+function catLoadMenu(cat, a) {
+  _catMenu(a, [{ label: 'Load text', run: () => loadWindowOpen(a) }, { sep: true }, { label: 'Stop import', run: () => cat.o.imp.stop() }]);
 }
 
 // Where New offers kinds (`newRows`) it is a split button: its label makes an entry, its chevron opens the kinds.

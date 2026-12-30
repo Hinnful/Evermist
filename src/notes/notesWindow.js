@@ -57,7 +57,7 @@ function nwHide() {
   uiMenuClose();
   ntBlankDrop();
   libPicksDrop(_nwWin.el());
-  _neHideTip();
+  linkCardHide();
   _nwWin.hide();
   // Focus left inside the shut window keeps the map's keys: the window's own keydown swallows them.
   if (_nwWin.el().contains(document.activeElement)) document.activeElement.blur();

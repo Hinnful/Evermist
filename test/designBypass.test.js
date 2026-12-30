@@ -154,7 +154,7 @@ function drawnBy(tree, n, list, page, seen = new Set()) {
 // A message that is no failure: Evermist did what it was asked, or will not do it and says why. By file and title.
 const REFUSED = 'a refusal: nothing was tried', TOLD = 'what came of it, not something that could not be done';
 const NOTICES = {
-  'src/combat/statBlockImport.js': { 'No stat blocks in that book': TOLD }, 'src/spells/spellImport.js': { 'No spells in that book': TOLD },
+  'src/reference/bookImport.js': { 'Nothing to add in that book': TOLD },
   'src/notes/notesMapDrop.js': { 'Nothing changed': REFUSED }, 'src/shapes/shapeCommit.js': { 'Nothing changed': REFUSED }, 'src/world/worldMapStore.js': { 'Nothing changed': REFUSED },
   'src/player/panes.js': { 'That map is already open': REFUSED }, 'src/player/twoMaps.js': { 'Open a map first': REFUSED },
   'src/scenes/sceneDelete.js': { 'That map is open in a column': REFUSED }, 'src/world/worldMapMenu.js': { 'Close this map first': REFUSED },

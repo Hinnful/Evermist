@@ -180,10 +180,11 @@ async function doExport(selectedIds, opts) {
     const worldBg = await worldBackgroundBackupPayload();
     // The gallery belongs to no scene, so an export of picked scenes leaves it out.
     const gallery = opts && opts.partial ? null : await galleryBackupPayload();
-    // The Spell Book belongs to no map either.
+    // The spells and articles belong to no map either.
     const spells = opts && opts.partial ? null : await spellStore.backupPayload();
+    const articles = opts && opts.partial ? null : await articleStore.backupPayload();
     finishing = true;
-    const wrote = await window.electronAPI.backupZipFinish({ moduleText: moduleTextJson, combat: combatJson, campaign: campaignJson, worldBg, gallery, spells });
+    const wrote = await window.electronAPI.backupZipFinish({ moduleText: moduleTextJson, combat: combatJson, campaign: campaignJson, worldBg, gallery, spells, articles });
     hideMapProgress();
     if (wrote && wrote.cancelled) return;
     // ⚠ REPORTED, NEVER DROPPED: the record still exports, so the backup looks complete.

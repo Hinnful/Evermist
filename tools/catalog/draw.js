@@ -191,7 +191,8 @@ const CAT_DRAW_ATOMS = {
     if (s === 'off') r.attrs = { 'aria-disabled': 'true', title: _cdWhy };
     return _cdMenu(uiMenuRowHtml(r));
   },
-  'Tooltip': (v, s) => _cdRest(uiTipHtml({ title: 'Страд', kindWord: 'Монстр', label: 'Хозяин замка, знает о партии всё.' }))(s),
+  'Tooltip': (v, s) => _cdRest(v === 'rule' ? uiTipHtml({ kind: 'rule', title: 'Отравленный', kindWord: 'Состояние', html: '<p>Помеха на броски атаки.</p><p>Помеха на проверки характеристик.</p>' })
+    : uiTipHtml({ title: 'Страд', kindWord: 'Монстр', label: 'Хозяин замка, знает о партии всё.' }))(s),
   'List row': (v, s) => {
     const live = !['still', 'none', 'err'].includes(v);
     if (s === 'focus' || (s === 'hover' && !live) || (s === 'press' && v !== 'plate') || (s === 'on' && !['base', 'edge', 'tree'].includes(v)) || (s === 'off' && !['base', 'tree'].includes(v))) return null;
@@ -227,7 +228,7 @@ const CAT_DRAW_ATOMS = {
       sample: '<td class="ui-cell field"><input class="sample" placeholder="-12 урон"></td>', raised: '<td class="ui-cell field raised cb-cell"><input value="14"></td>',
       things: '<td class="ui-cell field things cb-cell"><input value="Огр" class="cx-num">' + uiThingHtml({ kind: 'warn', label: 'Яд' }) + '</td>',
       wrap: '<td class="ui-cell wrap">' + uiThingHtml({ label: 'Удар' }) + '</td>', wide: '<td class="ui-cell field wide cb-cell"><input value="Огр-вожак"></td>',
-      gone: _cdTd('nm', 'Огр') + _cdTd('', '11'),
+      found: uiCellHtml({ tag: 'td', kind: 'nm found', html: 'Огр' + uiNoteHtml({ tag: 'div', html: '…бьёт <b>палиц</b>ей и ревёт…' }) }), gone: _cdTd('nm', 'Огр') + _cdTd('', '11'),
     }[v];
     return _cdTab(s, td, v === 'sel' ? 'sel' : v === 'gone' ? 'gone' : '');
   },
@@ -255,13 +256,11 @@ const CAT_DRAW_ATOMS = {
   'Thing': (v, s) => {
     if (v === 'add') return s === 'rest' || s === 'hover' || s === 'focus' ? '<button type="button" class="ui-thing add ' + (_cdSt[s] || '') + '">' + _cdI('plus', 12) + '</button>' : null;
     if (s !== 'rest') return null;
-    if (v === 'layer') return _cdG('field', uiThingHtml({ kind: 'text layer', label: 'Щит' }));
     if (v === 'pf') return '<span class="ui-thing lift pf"><span>+12</span>' + _cdI('slash', 12) + '<span class="lo">7</span>' + _cdI('slash', 12) + '<span class="lo">2</span></span>';
     if (v === 'clip') return '<span class="cx-clip">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен' }) + '</span>';
     return uiThingHtml({ base: { label: '1/4' }, warn: { kind: 'warn', label: 'Ослеплён' }, lift: { kind: 'lift', label: '+7' }, mute: { kind: 'mute', label: 'Бонус' },
       dmg: { kind: 'dmg', label: '2к6+3', attrs: { style: '--c:#d98b5f' } },
-      recharge: { kind: 'recharge', label: '5–6' }, text: { kind: 'text', label: 'Огненный шар' }, done: { kind: 'text', done: true, label: 'Щит' },
-      miss: { kind: 'text miss', label: 'Свет' } }[v]);
+      recharge: { kind: 'recharge', label: '5–6' }, text: { kind: 'text', label: 'Нежить' } }[v]);
   },
   'Status word': (v) => _cdRest(v === 'over' ? _cdG('dark', uiStatusHtml({ kind: 'live over', label: 'TV' })) : uiStatusHtml({ kind: v === 'base' ? '' : v, label: { base: 'Пусто', on: 'Установлена', live: 'На ТВ' }[v] })),
   'Picture tile': (v, s) => {
@@ -270,7 +269,7 @@ const CAT_DRAW_ATOMS = {
     return uiTileHtml({ tag: 'button', cls: ['cx-tile', _cdCls(s)] });
   },
   'Thing control': (v) => _cdRest(v === 'lead' ? '<span class="cx-say">' + uiCtlHtml({ kind: 'lead', label: '1/день' }) + 'Дыхание огнём</span>'
-    : uiCtlHtml({ kind: v === 'miss' ? 'miss' : '', label: '3 уровень', note: v === 'note' ? 'как ритуал' : '', gems: v === 'gems' && { n: 3, spent: 1 } })),
+    : uiCtlHtml({ label: '3 уровень', gems: v === 'gems' && { n: 3, spent: 1 } })),
   'Key': (v) => _cdRest(v === 'arrow' ? uiKeyHtml({ icon: 'up' }) : uiKeyHtml({ label: 'Ctrl' }) + uiKeyHtml({ label: 'Shift+S' })),
   'Rail square': (v, s) => {
     if (v === 'win') return s === 'rest' ? '<div class="cx-rail">' + _cdRail(s, 'win', 'Заметки') + '</div>' : null;
@@ -373,12 +372,15 @@ const CAT_DRAW_MOLECULES = {
     '<div class="cx-prints" data-as-is>' + [['Склеп', ''], ['Мельница', 'cur'], ['Башня', 'sel']].map(([label, st], i) => uiMapCardHtml({ far: true, cls: 'cx-far ' + st, col: i === 1 && 'L', name: { label } })).join('') + '</div></div>',
   'Drag': () => _cdSurf(uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы' }) + '<div class="cx-insert">' + uiInsertHtml().replace(' hidden', '') + '</div>' + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Дождь над болотом' }) + uiRowHtml({ edge: true, cls: 'ui-ghost cx-ghost', icon: _cdSv('music'), label: 'Бой в подземелье' }), 'edge wide') +
     '<div class="cx-between">' + uiTileHtml({ cls: 'cx-tile' }) + uiInsertHtml({ up: true, cls: 'cx-upline' }).replace(' hidden', '') + uiTileHtml({ cls: 'cx-tile' }) + '</div>' + '<div class="cx-onmap cx-box">' + uiMarqueeHtml({ cls: 'cx-fill' }) + '</div>',
-  'Mention': () => _cdSurf('<div class="ui-text bare">Письмо от ' + uiMentionHtml({ label: 'Баровия' }) + ' унёс ' + uiMentionHtml({ label: 'Страд', attrs: { 'data-kind': 'monster' } }) + ', а не ' + uiMentionHtml({ kind: 'miss', label: 'Гость' }) + '</div>', 'section'),
+  'Mention': () => _cdSurf('<p>Письмо от ' + uiMentionHtml({ label: 'Баровия' }) + ' унёс ' + uiMentionHtml({ label: 'Страд', attrs: { 'data-kind': 'monster' } }) + ', а не ' + uiMentionHtml({ kind: 'miss', label: 'Гость' }) +
+    '. Цель получает состояние ' + uiMentionHtml({ label: 'Испуганный 2' }) + '.</p><div class="sp-grp">' + uiCtlHtml({ label: '3 ур.', gems: { n: 2 } }) + '<span class="sp-ln"><span>' + uiMentionHtml({ label: 'Огненный шар' }) + '</span></span><span class="sp-ln"><span>' +
+    uiMentionHtml({ html: 'Полёт' + uiGemsHtml({ n: 1 }) }) + '</span></span></div>', 'section'),
   'Screen': () => '<div class="cx-onmap cx-prints">' + ['tv-off', 'tv-live'].map((c) => '<div class="ui-screen cx-screen ' + c + '"><div class="ui-screen-in"></div></div>').join('') + '</div>',
   // Its own page, since it draws over a whole TV (turns.html).
   'Turn order': () => '<iframe class="cx-turns" src="catalog/turns.html" title="Очередь хода"></iframe>',
   'Screen frame': () => '<div class="cx-framed">' + uiFrameHtml({ cls: 'cx-frame', label: 'Вид игроков' }) + '</div><div class="cx-framed">' + uiFrameHtml({ kind: 'glow', cls: 'cx-frame', attrs: { style: '--fp-c:var(--cloud-reveal);--fp-glow:var(--cloud-reveal-glow)' } }) + '</div>',
-  'Drop zone': () => '<div class="cx-stack">' + uiDropzoneHtml({ cls: 'cx-zone', label: 'Отпустите, чтобы добавить' }) + uiDropzoneHtml({ kind: 'large', cls: 'cx-zone', label: 'Отпустите, чтобы загрузить' }) + '</div>',
+  'Drop zone': () => '<div class="cx-stack">' + uiDropzoneHtml({ cls: 'cx-zone', label: 'Отпустите, чтобы добавить' }) + uiDropzoneHtml({ kind: 'large', cls: 'cx-zone', label: 'Отпустите, чтобы загрузить' }) +
+    uiDropzoneHtml({ kind: 'still', html: uiNoteHtml({ label: 'Перетащите сюда PDF' }) + _cdB({ icon: 'file', label: 'Выбрать файл' }) }) + '</div>',
   'Reading page': () => _cdSurf(uiPageHtml({ cls: 'cx-stack', html: '<div class="mt">Большой зверь, без мировоззрения</div>' + uiKvHtml({ label: 'Скорость', html: '40 футов' }) + '<p><span class="n">Укус.</span> Попадание: <span class="hi">1d8 + 3</span> <span class="mt">колющего</span></p>' }), 'section'),
   'Page head': () => '<div class="cx-stack">' + _cdSurf(uiPageHeadHtml({ name: 'Огр', sub: 'MM 2024', end: _cdB({ kind: 'icon', icon: 'edit' }), shut: _cdB({ kind: 'icon', icon: 'collapse' }) }), 'edge wide') +
     _cdSurf(uiPageHeadHtml({ editing: { word: 'Правка', hint: 'Нажмите на значение' }, name: uiEditHtml({ value: 'Огр' }), sub: uiEditHtml({ value: 'MM 2024' }), end: _cdB({ kind: 'primary', icon: 'check', label: 'Готово' }) }), 'edge wide') + '</div>',

@@ -375,10 +375,13 @@ const sceneTrash = (() => {
     putItems(items, Date.now()).then(() => dropItems(back)).catch(err => uiSaveFailed('trash', err));
   }
 
-  // The Spell Book keeps its deleted spells in its own store (spellStore.js); a failure there leaves the rest listed.
-  async function _spells(call, none, ...args) {
-    if (typeof spellStore === 'undefined') return none;
-    try { return await spellStore[call](...args); } catch (err) { console.error('[trash] spells', err); return none; }
+  // The spells and articles keep their deleted ones in their own stores (recordStore.js); a failure in one leaves the rest
+  // listed.
+  const _stores = () => [typeof spellStore !== 'undefined' && spellStore, typeof articleStore !== 'undefined' && articleStore].filter(Boolean);
+  async function _reference(call, ...args) {
+    const out = [];
+    for (const s of _stores()) { try { out.push(await s[call](...args)); } catch (err) { console.error('[trash] reference', err); } }
+    return out;
   }
 
   const _itemRows = async () => ((await _itemTx('readonly', s => s.getAll())) || []).map(e => ({ id: e.id, at: e.at, name: e.name, kind: e.kind }));
@@ -400,7 +403,7 @@ const sceneTrash = (() => {
     for (const e of await _tracks()) out.push({ id: e.id, at: e.at, name: _sounds(e) ? soundLabel(e.name) : musicLabel(e.name), hash: e.hash, kind: _kindOf(e) });
     for (const e of await _moreAll()) out.push(e);
     for (const e of await _itemRows()) out.push(e);
-    for (const e of await _spells('trashRows', [])) out.push(e);
+    for (const rows of await _reference('trashRows')) out.push(...rows);
     return out.sort((a, b) => b.at - a.at);
   }
 
@@ -411,7 +414,7 @@ const sceneTrash = (() => {
     for (const id of trashDue(await _tracks(), now)) await purgeTrack(id);
     for (const id of trashDue(await _moreAll(), now)) await _moreDel(id);
     await _itemsDel(trashDue(await _itemRows(), now));
-    await _spells('purgeDue', null, now);
+    await _reference('purgeDue', now);
   }
 
   async function emptyAll() {
@@ -419,7 +422,7 @@ const sceneTrash = (() => {
     for (const e of await _tracks()) await purgeTrack(e.id);
     for (const e of await _moreAll()) await _moreDel(e.id);
     await _itemsDel((await _itemRows()).map(e => e.id));
-    await _spells('emptyTrash', null);
+    await _reference('emptyTrash');
     trashPanelRefresh();
   }
 

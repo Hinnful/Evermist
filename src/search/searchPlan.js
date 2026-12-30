@@ -2,23 +2,24 @@
 // searchPlan.js — what the search answers, in pure functions: which entries a query matches, how well, the
 // groups ordered by their strongest result, five a group, the words around a note hit, the recent list. No DOM.
 //
-// An entry is { key, kind, name, where, text }: `key` is unique ("map:<id>"), `text` the note a hit can land in.
+// An entry is { key, kind, name, where, text }: `key` is unique ("map:<id>"), `text` the note a hit can land in; `names`,
+// its other names, and `words()`, its text made ready (uiFoldWords), where it has them.
 
 const SP_PER_GROUP = 5;          // rows a group shows before "N more"
 const SP_RECENT = 6;             // recently opened things kept and shown
 const SP_NOTE = 4;               // the rank of a hit inside a note, below every kind of name hit
 
-const _SP_F = typeof uiFind === 'function' ? { uiFold, uiFind } : require('../ui/find.js');
+const _SP_F = typeof uiFind === 'function' ? { uiFold, uiFind, uiFindWords } : require('../ui/find.js');
 const _SP_KINDS = typeof NE_KINDS !== 'undefined' ? NE_KINDS : require('../notes/notesEntriesPlan.js').NE_KINDS;
 
 // The groups in the order a tie falls: maps first. A road sits with the groups; the campaign's own notes too.
 const SP_GROUPS = [
   { id: 'map', label: 'Maps' }, { id: 'room', label: 'Rooms' }, { id: 'place', label: 'Groups and roads' },
-  { id: 'monster', label: 'Monsters and NPCs' }, { id: 'spell', label: 'Spells' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
+  { id: 'monster', label: 'Monsters and NPCs' }, { id: 'spell', label: 'Reference' }, ..._SP_KINDS.map(k => ({ id: k.id, label: k.section })), { id: 'fight', label: 'Fights' },
   { id: 'music', label: 'Music' }, { id: 'sound', label: 'Sounds' }, { id: 'picture', label: 'Pictures' },
 ];
 
-function spGroupOf(kind) { return kind === 'road' || kind === 'campaign' ? 'place' : kind; }
+function spGroupOf(kind) { return kind === 'road' || kind === 'campaign' ? 'place' : kind === 'article' ? 'spell' : kind; }
 
 // How well a name fits the query: 0 is the whole name, 1 its start, 2 the start of a word in it, 3 anywhere in it or
 // its words in another order, -1 not at all. `q` is already folded (uiFold).
@@ -43,10 +44,11 @@ function _spPlain(text) {
   return (typeof mpPlain === 'function' ? mpPlain : require('../notes/mentionPlan.js').mpPlain)(text);
 }
 
-// An entry's rank: its name's, else SP_NOTE when its note holds the query, else -1.
+// An entry's rank: its best name's, else SP_NOTE when its note holds the query, else -1.
 function spRank(entry, q) {
-  const r = wfRank(entry.name, q);
-  if (r >= 0) return r;
+  const r = Math.min(...[entry.name, ...(entry.names || [])].map(n => (n ? wfRank(n, q) : -1)).filter(x => x >= 0));
+  if (r < Infinity) return r;
+  if (entry.words) return _SP_F.uiFindWords(q)(entry.words()) ? SP_NOTE : -1;
   return entry.text && _SP_F.uiFind(q)(_spPlain(String(entry.text))) ? SP_NOTE : -1;
 }
 

@@ -32,7 +32,7 @@ function _scSplit(body) {
 }
 
 // A Russian book prints the English name in square brackets: the label keeps the Russian one, and `en` the English
-// one the Spell Book matches first. Only on the read, never saved on the creature.
+// one the Reference matches first. Only on the read, never saved on the creature.
 function _scSpell(raw) {
   let s = raw.replace(/\s+/g, ' '), en = '';
   if (/[а-яё]/i.test(s.replace(/\[[^\]]*\]/g, ''))) { en = ((s.match(/\[([^\]]*)\]/) || [])[1] || '').trim(); s = s.replace(/\s*\[[^\]]*\]/g, ''); }

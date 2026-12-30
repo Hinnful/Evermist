@@ -26,7 +26,7 @@ async function _mcpList() {
     roads: worldRoadRecords().map(r => ({ name: r.name, from: _mcpEnd(r.ends[0]), to: _mcpEnd(r.ends[1]), hasNotes: !!notesRoadGet(r.uid), scenes: _mcpRoadMaps(r) })),
     fights: mcpFightsListed(),
     bestiaryMonsters: Object.keys(cbState.blocks).length,
-    spellBookSpells: (await spellStore.all()).length,
+    spellBookSpells: (await spellStore.all()).length, referenceArticles: (await articleStore.all()).length,
   });
 }
 

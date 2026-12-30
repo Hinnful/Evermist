@@ -159,10 +159,10 @@ Which selector is which atom, read by `test/designSystem.test.js` and `tools/rig
 | Number stepper | `.ui-stepper` | | | `.cp-stepper` `.dk-stepper` | |
 | Menu | `.ui-menu` | | | `.ui-menu-pop` `.bs-pop` `#mat-pal` `.rp-mt-dd` `.ne-pop` | `flush` (a head and foot edge to edge, the rows between them scrolling: `uiMenuHtml`'s `o.head`, `o.rows`, `o.foot`), `tint` (the pick in the blue tint with a blue name, no check column) |
 | Menu row | `.ui-menu-row` | | | `.bs-pop .o` `.rp-mt-opt` `#rp-mt-load` `.mt-tile` | `two` (a second line under the name), `used` (taken once already: dim, a blue dot at its end), `hue` (its icon in the colour of what it names: an effect), `danger` (the destructive one, last); num (what it goes by, before the name) |
-| Tooltip | `.ui-tip` | | | `.ne-tip` | what a mention under the pointer is: its name, its kind, the first lines of its note (`uiTipHtml`); a button's own name is the system's `title=` |
+| Tooltip | `.ui-tip` | | | | what a link under the pointer is: its name, its kind, the first lines of its note (`uiTipHtml`); `rule` (a record of the Reference under the pointer (a rule, a spell, an article), whole: 320 wide, a long text scrolling under its name); a button's own name is the system's `title=` |
 | List row | `.ui-row` | | | `.mu-row` `.nw-row` `.sr-row` `.lg-row` `.cl-row` `.dk-file` `.dk-link` `.ap` `.dk-trash-row` `.bs-q` `.tv-row2` | `edge` (a pane's list edge to edge), head (a group's heading: its own row below), `plate` (a source in a field), `flush` (a section's line that opens something), `tree` (the Notes tree, indented by `--depth`; `sec`, a section's title 12 under the rows before it), `two` (a second line), `still` (no hover), `none` (nothing loaded), `err` (a plate that failed), `warn` (a line that says something did not work, on the amber tint, with a way on), `ink` (in a window's or a note's padding, its words on the edge and its plate overhanging by 8), `found` (a search's result: `o.lines`); its parts, each an option of `uiRowHtml`: `.nm` the name, `.mt` the meta, `.ic` the icon, `.num` what it goes by, `.pic` a picture, a status word, `.ui-chev.fold` its arrow, `.sub` the words found, `.act` what Enter does |
 | List group heading | `.ui-row.head` | | `14` | `.lib-gh` `.cb-fold` | a group's heading, bold, at least 2px over its rows (the test and the board check hold the step); a library group shows no count |
-| Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | `nm`, `dim`, `head` (a column's title; `sort`, lit in the blue tint while its rows are out of order), `tick`, `field` (a cell you type in, a line on its right; `num`, centred; `things`, its value then things and the add square at its end; `calc`, what a line starts from, the line, what it comes to; its input strong, sample or short), `raised` (initiative), `wrap` (things or a line that runs on), `wide`; the Bestiary's and Spell Book's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim |
+| Table cell | `.ui-cell` `.bs-t td` `.bs-t th` | | | `.cb-cell` | `nm`, `dim`, `head` (a column's title; `sort`, lit in the blue tint while its rows are out of order), `tick`, `field` (a cell you type in, a line on its right; `num`, centred; `things`, its value then things and the add square at its end; `calc`, what a line starts from, the line, what it comes to; its input strong, sample or short), `found` (a row found by its text: the name over the words round the find), `raised` (initiative), `wrap` (things or a line that runs on), `wide`; the Bestiary's and Reference's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim |
 | Window | `.ui-win` | | | `.bsw` | `w-s` (360, a question or a progress bar), `w-m` (480, a list), `w-l` (720, a reference), `free` (over the map, at the DM's own size) |
 | Veil | `.ui-veil` | | | | the dark between the app and a window that holds it (`.ui-over`) |
 | Side list | `.ui-side` | | | `.cf-col` | `whole` (the list alone, over the whole window) |
@@ -177,10 +177,10 @@ Which selector is which atom, read by `test/designSystem.test.js` and `tools/rig
 | Header row | `.ui-hrow` | | | `.dk-sh` | |
 | Switch row | `.ui-swrow` | `28` | | | |
 | Switch row label | `.ui-swrow > span` | | `12` | | |
-| Thing | `.ui-thing` | | | `.cb-pill` `.cb-chip` `.bs-crb` `.cb-addcond` `.sp-sp` | `warn` (a condition), `lift` (to-hit), `mute` (a bonus action), `dmg` (a damage part in its type's colour), `recharge`, `pf` (a Pathfinder strike's three to-hits), `text` (24, a spell in reading text; its name opens the Spell Book; `layer`, inside an entry being edited), `done`, `miss` (a spell the Spell Book lacks: dashed, as `.ui-pill.fb`), `clip`, `add` (the dashed square); `.ui-pill` joins several |
+| Thing | `.ui-thing` | | | `.cb-pill` `.cb-chip` `.bs-crb` `.cb-addcond` | `warn` (a condition), `lift` (a to-hit), `mute` (a bonus action), `dmg` (a damage part in its type's colour), `recharge`, `pf` (a Pathfinder strike's three to-hits), `text` (24, a Pathfinder trait on a page), `clip`, `add` (the dashed square); `.ui-pill` joins several |
 | Status word | `.ui-status` | | `11` | `.bs-new` | on, `live`, `over` (on a picture's dark plate: a Pictures tile on the TV) |
 | Picture tile | `.ui-tile` | | | `.ga-th` | on (the pick: the 2px blue ring), `live` (on the TV: the green ring); no line at rest |
-| Thing control | `.ui-thing-ctl` | | | `.sp-lv` | `uiCtlHtml`: its words, a second part past a line, its crystals; `lead` (it opens its paragraph), `miss` (a Pathfinder prepared spell the Spell Book lacks, as the Thing's) |
+| Thing control | `.ui-thing-ctl` | | | `.sp-lv` | `uiCtlHtml`: its words, its crystals; `lead` (it opens its paragraph) |
 | Key | `.ui-key` | | | `kbd` | |
 | Rail square | `.ui-rail` | `28` | | `.rail-btn` `.rail-ind` | `win` (a free window's button while that is open: only the dot); the focus ring goes round the square |
 | Popover | `.ui-pop` | | | `.dk-pop` | `wide` (320) |
@@ -335,8 +335,8 @@ Which classes and builders make each:
 | Header row | `.ui-hrow` | `uiHrowHtml` | its 24 stands 4 into the space under it, so the title is 12 from the section's content |
 | Popover | `.ui-pop` | `uiPopHtml` | 260 or 320 wide |
 | Toast | `.ui-toast` | `uiToastHtml` | bottom centre, 12 over the toolbar or the row open over it, left of an open pane |
-| Free window | | `FreeWindow` (`freeWindow.js`) | Notes, the Bestiary and the Spell Book. The fight table is as wide as its columns, so it lays itself out and takes the drag, the handles, the place and the front rule from the same file |
-| Table row | `.ui-trow`; its cells `.ui-cell` | `uiTrowHtml`; `tag: 'tr'` in a `<table>` | 32 tall, hover `--g-raised` (a selected row hovers `--g-hover`); `.ui-trow.head`: the titles. The fight table's cells are fields, with an action bar on hover; a press on a row of the Bestiary or the Spell Book opens its page (open, in the blue tint), and a ticked one is `sel` |
+| Free window | | `FreeWindow` (`freeWindow.js`) | Notes, the Bestiary and the Reference. The fight table is as wide as its columns, so it lays itself out and takes the drag, the handles, the place and the front rule from the same file |
+| Table row | `.ui-trow`; its cells `.ui-cell` | `uiTrowHtml`; `tag: 'tr'` in a `<table>` | 32 tall, hover `--g-raised` (a selected row hovers `--g-hover`); `.ui-trow.head`: the titles. The fight table's cells are fields, with an action bar on hover; a press on a row of the Bestiary or the Reference opens its page (open, in the blue tint), and a ticked one is `sel` |
 | Dock | `.ui-dock` | `uiDockHtml`; its buttons `uiRailHtml` | design-evermist.md, "Molecules" |
 | Card | `.ui-card` | `uiCardHtml` | a floor plan; `.ui-card.fold`: a row that opens onto what it says, a release in What's new |
 | Player | `.ui-player`; its level bars `.ui-level` | `uiPlayerHtml`; `uiLevelHtml` | design-evermist.md, "Molecules" |
@@ -350,15 +350,15 @@ Which classes and builders make each:
 | Name plate | `.ui-plate` | `uiPlateHtml` | design-evermist.md, "Molecules" |
 | Map print | `.ui-print`; from afar the diamond `.ui-pin`; the whole of a map `.ui-mapcard` | `uiPrintHtml`; `uiPinHtml`; `uiMapCardHtml` | `.ui-print.more` says how many more a hand holds; `.ui-mapcard.far`: the diamond with the name beside; the rest in design-evermist.md, "Molecules" |
 | Drag | `.ui-ghost`; where it lands `.ui-insert`; the box over bare ground `.ui-marquee` | `uiGhost`; `uiInsertHtml`; `uiMarqueeHtml` | `.ui-insert.up`: between two that stand side by side |
-| Mention | `.ui-mention` | `uiMentionHtml` | a fight or a creature in the enemy's colour; `.ui-mention.miss`: nothing has its name |
+| Mention | `.ui-mention` | `uiMentionHtml` | a link to another page, one look wherever its name stands: a note, a stat block and its rows of spells, a spell's and an article's text; a rule and a condition too, its value in it. A fight or a creature in the enemy's colour; `.ui-mention.miss`: nothing has its name. Under the pointer its card (`notes/linkCard.js`) |
 | Screen | `.ui-screen`; its picture's box `.ui-screen-in` | | design-evermist.md, "Molecules" |
 | Turn order | `.ui-turns` | `initiativePanel.js` | design-evermist.md, "Molecules" |
 | Screen frame | `.ui-frame` | `uiFrameHtml` | `.ui-frame.glow`: what Reveal all or Hide all would leave; the rest in design-evermist.md, "Molecules" |
-| Drop zone | `.ui-dropzone` | `uiDropzoneHtml` | `.ui-dropzone.large` over a window |
+| Drop zone | `.ui-dropzone` | `uiDropzoneHtml` | `.ui-dropzone.large` over a window; `.ui-dropzone.still` stands in a window at rest, a button to choose the file in it; blue once a file is held over the window |
 | Split | `.ui-split` | | |
 | Floating bar | `.ui-tools` | `uiToolsHtml` | 6 inside: the toolbar, the row over it, a picked room's and effect's controls, the calibration's, a picked Campaign map's Open. `.ui-tools.over` lies on a shadow by what it is for, `.ui-tools.dense` closes to 2 round a button or two (a picked map's Open) |
 | Breadcrumbs | `.ui-crumbs`; a step `.ui-crumb` | `uiCrumbsHtml` | `.ui-crumb.last`: the place itself |
-| Bar | `.ui-bar` | `uiBarHtml` | 40 tall at least, 16 from its sides; the count is `.cnt`, the words at its right edge `.end`; `.ui-bar.head` with its line under it, `.ui-bar.foot` over it. The fight table's foot, the Bestiary's and Spell Book's filters, the search's field and its keys, a fight copy's `.ui-bar.strip`; `.ui-bar.rows`: plate rows one under another (the links being imported) |
+| Bar | `.ui-bar` | `uiBarHtml` | 40 tall at least, 16 from its sides; the count is `.cnt`, the words at its right edge `.end`; `.ui-bar.head` with its line under it, `.ui-bar.foot` over it. The fight table's foot, the Bestiary's and Reference's filters, the search's field and its keys, a fight copy's `.ui-bar.strip`; `.ui-bar.rows`: plate rows one under another (the links being imported) |
 | List under a block | `.ui-list` | | its rows hold their words in the middle of 32; it keeps 12 after its last row |
 | Window body | `.ui-wbody` | `uiBodyHtml` | 16 inside on every side; its blocks 16 apart with `.ui-wbody.blocks`; a question's footer stands 16 under its text |
 | Menu divider | `.ui-sep` | | 1px of the line token, 4 above and below; `.ui-sep.v` stands upright the full height of a strip (a toolbar's divider) |
@@ -374,12 +374,11 @@ The components a single screen uses, and why each is no one-off, read by `test/d
 <!-- One place table: written from docs/design-system/components.json by `node tools/design-registry.js`, never by hand -->
 | One place | Why |
 |---|---|
-| Tooltip | what a mention under the pointer is; a button says its name through the system's own `title` |
+| Tooltip | one card serves every link of the app, so one script draws it (`linkCard.js`) |
 | Switch row label | the words of a Switch row, which other screens draw through `uiSwitchRowHtml` |
 | Rail square | a button of that one dock, for each of the app's places |
 | Colour picker | only the grid's colour is free to choose; everywhere else a colour comes from the system. The next colour a DM picks takes it |
 | Dock | the app has one edge its places stand on |
-| Mention | only a note takes links, and every note is one editor |
 | Screen | there is one TV |
 | Turn order | the TV shows one fight |
 | Split | only a floor plan has two actions of equal weight in its card's foot |
@@ -390,7 +389,6 @@ The variants a single screen uses, with their reasons (`why` in the record):
 <!-- One-place variant table: written from docs/design-system/components.json by `node tools/design-registry.js`, never by hand -->
 | One-place variant | Why |
 |---|---|
-| `.ui-btn.large` | the one large primary button on a screen, Show on TV (the Height table's 36) |
 | `.ui-btn.inline` | only a Pathfinder action's cost is pressed inside a line of words |
 | `.ui-btn.solid` | the last button of a question that deletes, and every question is one dialog |
 | `.ui-btn.faint` | the minimap is the one picture whose tools stay in sight at rest |
@@ -399,43 +397,41 @@ The variants a single screen uses, with their reasons (`why` in the record):
 | `.ui-well-item.own` | a fog theme is picked by a picture in the theme's own colour |
 | `.ui-tool.labeled` | the toolbar is the one bar with room for words |
 | `.ui-field.large` | only the search is a window that is one field |
+| `.ui-field.name` | every rename is one shared part (`uiNameEdit`), which every screen calls |
 | `.ui-field.float` | only a corner's radius is typed on the map itself, beside the corner, with no bar round it |
 | `.ui-field.part` | only a room's corner radius can be of one part of the thing |
 | `.ui-menu.tint` | only the effect picker shows its pick on a plate: a column for the check would be a gap that does nothing most of the time |
 | `.ui-menu-row.used` | only a module's entry can be taken by another room already and taken again |
 | `.ui-menu-row.hue` | only effects have a colour of their own (the domain set) |
+| `.ui-tip.rule` | one script draws the card of every link and of the fight table's conditions (`linkCard.js`) |
 | `.ui-row.tree` `.ui-row.sec` | Notes is the one tree |
 | `.ui-row.err` | only an imported link fails on a row of its own, beside others that did not |
 | `.ui-row.warn` | only a search can miss a part and still answer: a map it could not read |
-| `.ui-row.found` | only a search's result says where a thing lies and which words were found |
-| `.ui-cell.nm` `.ui-cell.tick` | the Bestiary and the Spell Book are one table (`catalogue.js`), the only one read by its names and ticked |
+| `.ui-cell.nm` `.ui-cell.tick` | the Bestiary and the Reference are one table (`catalogue.js`), the only one read by its names and ticked |
 | `.ui-cell.field` `.ui-cell.num` `.ui-cell.things` `.ui-cell.calc` `.ui-cell.raised` `.ui-cell.wrap` `.ui-cell.wide` | the fight table is the one table typed into |
+| `.ui-cell.found` | the Bestiary and the Reference are one table (`catalogue.js`), the only one searched by its texts |
 | `.ui-win.w-l` | Help is the one window read as a reference |
-| `.ui-side.whole` | the Bestiary and the Spell Book, one window kind, are the only ones whose list folds over the page |
+| `.ui-side.whole` | the Bestiary and the Reference, one window kind, are the only ones whose list folds over the page |
 | `.ui-edge.left` | the dock is the one surface on the right edge |
 | `.ui-edge.bottom` `.ui-edge.col` | the fight table alone draws its own frame and has columns the DM sizes |
 | `.ui-edge.split` | two maps have one line between them |
-| `.ui-wfoot.dialog` | every question is one dialog |
 | `.ui-stitle.side-enemy` `.ui-stitle.side-ally` | a side is a fight's word (the domain set) |
 | `.ui-thing.lift` `.ui-thing.dmg` `.ui-thing.recharge` `.ui-pill.wrap` `.ui-pill.rows` `.ui-pill.fb` `.ui-pills.frame` | an attack's parts and outline: the fight table and the stat block draw them by one file |
 | `.ui-thing.mute` | only an attack says that it costs a bonus action: dimmed, the word is not read as part of the attack's name |
-| `.ui-thing.layer` `.ui-thing.done` | only a creature's page is edited round its things, and only its spells are spent |
-| `.ui-thing.miss` `.ui-thing-ctl.miss` | one file looks every spell up in the Spell Book, on every page |
 | `.ui-thing.clip` `.ui-thing.add` | only the fight table's Name cell is too narrow for its conditions and grows by one more |
 | `.ui-status.over` | only a picture's tile says a state over the picture |
 | `.ui-tile.live` | only a picture goes on the TV by its tile |
 | `.ui-thing-ctl.lead` | only a creature's page opens a paragraph with a counter: it stands on the paragraph's first line, before its words |
 | `.ui-rail.win` | the dock is one, and only its rail opens windows |
 | `.ui-toast.above` `.ui-toast.left` | only a first-time hint points at something |
-| `.ui-tick.done` | only a music list shows what the library already has |
 | `.ui-swatch.any` | the one colour that is free to choose is the grid's |
 | `.ui-card.fold` | a release in What's new is the one thing read by opening its card |
 | `.ui-pic.pick` | two maps are the one pair picked by its picture |
 | `.ui-stat.words` | only a hazard's card holds sentences |
 | `.ui-print.more` `.ui-mapcard.far` | only the Campaign lays maps out as a hand and is seen from afar |
-| `.ui-mention.miss` | only a note links to what may be deleted |
 | `.ui-frame.glow` | only Reveal all and Hide all show what they would leave before the press |
 | `.ui-dropzone.large` | only the Campaign takes a file over the whole window, so its words are read from across it |
+| `.ui-dropzone.still` | only Load text asks for a file before one is held over it |
 | `.ui-crumb.last` | one file draws the crumbs of every window |
 | `.ui-bar.strip` | only a fight's copy of a creature could be taken for the Bestiary's own: the lighter ground says it is the copy |
 | `.ui-bar.rows` | only an import reads several links at once |

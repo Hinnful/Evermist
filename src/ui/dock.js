@@ -91,7 +91,7 @@ function _dockWindowOpen(name) {
   return false;
 }
 
-// Bestiary, the Spell Book, the fight table and Help wire their own rail buttons; the world map and Notes are the dock's.
+// Bestiary, the Reference, the fight table and Help wire their own rail buttons; the world map and Notes are the dock's.
 function _dockToggleWindow(name) {
   if (name === 'world') worldMapToggle();
   else if (name === 'notes') nwToggle();
@@ -149,7 +149,7 @@ function dockPlacePop(el, row) {
 }
 
 // ─── Calibration ──────────────────────────────────────────────────────────────
-// Arming puts the pane, the Notes window, the Bestiary, the Spell Book and the minimap card away and leaving gives them back; a tab picked meanwhile wins (dm-ui skill).
+// Arming puts the pane, the Notes window, the Bestiary, the Reference and the minimap card away and leaving gives them back; a tab picked meanwhile wins (dm-ui skill).
 let _dockBeforeCal = null;
 
 function dockHoldForCalibration(on) {

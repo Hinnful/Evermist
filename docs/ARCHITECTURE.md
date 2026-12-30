@@ -134,8 +134,8 @@ a pick export leaves it out, and import sets it only when the library has none, 
 in, and shifts a free point with the layout.
 
 **The Notes window** (`notesWindow.js`, `notesTree.js`, `notesPanel.js`) is a free window the DM opens from the rail
-(Notes, after Campaign), sits on the shell the Bestiary and the Spell Book use (`freeWindow.js`: header drag, corner resize, back and forward,
-crumbs, and one front rule with the fight table, [spell-book.md](architecture/spell-book.md), "Front and hints"); its place, size, tree width and
+(Notes, after Campaign), sits on the shell the Bestiary and the Reference use (`freeWindow.js`: header drag, corner resize, back and forward,
+crumbs, and one front rule with the fight table, [reference.md](architecture/reference.md), "Front and hints"); its place, size, tree width and
 hidden tree are a viewing setting (`evermist.notesWin`). Every row but a section title has a ⋯, and every list reorders by drag (`notesTreeDrag.js`); rooms and roads take Notes-only groups, and a map dropped on a Campaign group moves its card inside the outline (`notesMapDrop.js`). The order is `evermist.notesOrder` (`notesOrder.js`, pure rules in `notesOrderPlan.js`), one record per list keyed by uids (the stored `monster` list is left untouched so a rollback shows the section as before) so a restore or undo finds its place; it never touches the fog, syncs as a `local:` record, merges per list and rides in a backup's `campaign.json`; a missing target is skipped, never pruned. Left is the tree of the whole campaign (groups nested
 by the outline that holds them, maps and rooms, roads, factions and lore; creatures are not here); right is
 the note of one thing, with its path as breadcrumbs in the header. What it shows is a target: what the DM picked, else
@@ -162,7 +162,7 @@ Every notes field in the window, room notes and the Bestiary page's included, is
 finds the entry's ref in their stored form; it ends every note in the Notes window and sits at the bottom of a Bestiary page under "Your notes" (entry page and a fight row's copy), same rows, a dim count in the title. A transfer import rewrites `map:`, `room:` and `group:` mentions to the ids it
 assigns, in every imported note.
 
-Every write of the DM's data that fails (`localStorage`, the maps, the Spell Book) goes through `uiSaveFailed`
+Every write of the DM's data that fails (`localStorage`, the maps, the Reference) goes through `uiSaveFailed`
 (`confirmDialog.js`): one message per kind per launch, logged with `console.warn`. What was typed stays on screen and the next
 save writes it: notes keep a pending copy that reads prefer, a spell waits in `_sbkUnsaved`, the other records already live in
 memory. Any other failure goes through `uiFailed`. A house-rule test refuses a write that reports nothing.
@@ -217,9 +217,9 @@ Moved to [architecture/module-text.md](architecture/module-text.md) - how a modu
 
 Moved to [architecture/fight-table.md](architecture/fight-table.md) - the fight table, the bestiary, spells, counters and the turn order on the TV.
 
-## The Spell Book
+## The Reference
 
-Moved to [architecture/spell-book.md](architecture/spell-book.md) - the Spell Book window, its spells, and how a creature's spell opens it.
+Moved to [architecture/reference.md](architecture/reference.md) - the Reference window, its spells and articles, the import of a book, and how a creature's spell opens it.
 
 ## The Claude connection
 
@@ -272,7 +272,7 @@ Every `src/` folder sits in exactly one row. A file named in another row belongs
 | Code | How it works now | Why it is this shape |
 |---|---|---|
 | `src/combat/`, `electron/statBlockFetch.js`, `electron/pageKind.js` | [fight-table.md](architecture/fight-table.md) | `axiom:evermist/combat`, `axiom:evermist/fights`, `axiom:evermist/bestiary`, `axiom:evermist/pathfinder` |
-| `src/spells/` | [spell-book.md](architecture/spell-book.md) | `axiom:evermist/combat` |
+| `src/reference/`, `src/spells/` | [reference.md](architecture/reference.md) | `axiom:evermist/combat` |
 | `src/world/`, `src/notes/`, `src/search/` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/campaigns` |
 | `src/ui/`, `src/i18n/`, `src/cursor/`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/interface`, `axiom:evermist/controls` |
 | `src/css/`, `src/ui/components.js`, `src/ui/controls.js`, `src/ui/pageParts.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/catalog.html`, `tools/catalog/`, `tools/board-check.js`, `tools/catalog-scope.js`, `tools/catalog-scope/`, `tools/behaviour-check.js`, `tools/headless.js`, `tools/coverage.js`, `tools/coverage/` | [design-method.md](../.claude/rules/design-method.md), [design-evermist.md](../.claude/rules/design-evermist.md), [registry.md](design-system/registry.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | `axiom:evermist/look`, `axiom:evermist/design-system`, `axiom:evermist/motion` |

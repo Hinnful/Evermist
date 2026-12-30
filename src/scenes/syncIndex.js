@@ -154,7 +154,7 @@ const syncIndex = (() => {
     });
   }
 
-  // The Spell Book's one `spells` record: its store's text (spellStore.js), hashed once for a burst of writes.
+  // The Reference's one `spells` record: its store's text (spellStore.js), hashed once for a burst of writes.
   let _spellsDue = false;
   function spellsChanged() {
     if (!_on || _spellsDue) return _chain;
@@ -165,6 +165,35 @@ const syncIndex = (() => {
       const hash = await _sha(text), prev = await get('index', 'spells');
       if (!prev || prev.hash !== hash) await put('index', { key: 'spells', hash, at: Date.now() });
     });
+  }
+
+  // The reference's articles, one record a book (articleStore.js). `rev` is the book's stamp as hashed, so a start reads
+  // only the books written to since.
+  // A pause in the typing is waited for, since a book's text is large.
+  const _booksDue = new Set();
+  let _booksSoon = 0;
+  function articlesChanged(ids) {
+    ids.forEach(id => _booksDue.add(id));
+    clearTimeout(_booksSoon);
+    if (_on && _booksDue.size) _booksSoon = setTimeout(_booksHash, 3000);
+  }
+  function _booksHash() {
+    const due = [..._booksDue];
+    _booksDue.clear();
+    return _later(async () => {
+      const rev = Object.fromEntries((await articleStore.books()).map(b => [b.id, b.rev]));
+      for (const [id, text] of Object.entries(due.length ? await articleStore.bookTexts(due) : {})) {
+        const key = 'articles:' + id;
+        if (text === null) { await del('index', key); continue; }
+        const hash = await _sha(text), prev = await get('index', key);
+        await put('index', { key, hash, rev: rev[id], at: prev && prev.hash === hash ? prev.at : Date.now() });
+      }
+    });
+  }
+  async function _articlesReconcile() {
+    const books = await articleStore.books(), index = Object.fromEntries((await all('index')).map(e => [e.key, e]));
+    for (const b of books) if ((index['articles:' + b.id] || {}).rev !== b.rev) _booksDue.add(b.id);
+    await _booksHash();
   }
 
   // Only the records syncMerge registers (`records`, `campaignParts`); any other key is not synced.
@@ -212,6 +241,7 @@ const syncIndex = (() => {
     for (const row of syncMerge.records()) await localChanged(row.key);
     await campaignChanged();
     await spellsChanged();
+    await _articlesReconcile();
   }
 
   // `_on` turns on only once the database is open, so no write can reach a null one.
@@ -224,7 +254,7 @@ const syncIndex = (() => {
     return true;
   }
 
-  return { init, reconcile, sceneSaved, sceneFileReplaced, sceneDeleted, picSaved, picDeleted, backdropChanged, localChanged, spellsChanged,
+  return { init, reconcile, sceneSaved, sceneFileReplaced, sceneDeleted, picSaved, picDeleted, backdropChanged, localChanged, spellsChanged, articlesChanged,
     goneRecords: () => all('gone'), isOn: () => _on, FIRST_KEY,
     // For sync.js: the writes finished, a callback after each change, and the stores it keeps its own marks in.
     idle: () => _chain, onChange: fn => { _listener = fn; }, sha: _sha, raw: { get, all, put, del } };

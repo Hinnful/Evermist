@@ -11,8 +11,6 @@ const NE_BURST_MS = 1000;
 const NE_CREATE = NE_KINDS.map(k => [k.id, k.label]).concat([['monster', 'Monster or NPC']]);
 
 let _nePick = null;       // the open picker: { el, node, start, end, items, at, pop }
-let _neTip = null;
-let _neTipTimer = 0;
 
 // ─── Stored form ↔ DOM ───────────────────────────────────────────────────────
 
@@ -248,7 +246,7 @@ function _neInsertMention(el, at, name, kind, id, replacing) {
 // else in the Notes window. `key` is the tree's, `target` what notesShow takes.
 function neOpen(key, target) {
   if (target.kind === 'monster') { bestiaryOpenOn(target.id); return; }
-  if (target.kind === 'spell') { spellBookOpenOn(target.id); return; }
+  if (target.kind === 'spell' || target.kind === 'article') { spellBookOpenOn(target.id); return; }
   nwShow();
   if (!ntGoKey(key)) notesShow(target);
 }
@@ -267,26 +265,6 @@ function _neMissMenu(el, label) {
     run: () => { const m = _neCreate(kind, name); if (m) _neInsertMention(el, null, m.name, m.kind, m.id, label); },
   })));
   uiMenuOpen(() => label, rows, { gap: 2, keepsFocus: true });
-}
-
-function _neHideTip() {
-  clearTimeout(_neTipTimer);
-  const tip = _neTip;
-  if (tip) motionHide(tip, 'popup', { done: () => { tip.hidden = true; } });
-}
-
-function _neShowTip(label) {
-  if (!label.isConnected) return;   // re-rendered meanwhile: a detached label measures at the corner
-  const r = mxResolve(label.dataset.kind, label.dataset.id);
-  const tip = _uiNode(uiTipHtml({ cls: 'ne-tip', title: r && r.name != null ? r.name : label.dataset.name, kindWord: r ? t(r.word) : t('Not found'),
-    label: r ? (mpPlain(r.note).trim().split('\n').slice(0, 4).join('\n').slice(0, 200) || t('No note yet.')) : t('Nothing by this name exists any more.'),
-    attrs: { hidden: true, 'data-no-i18n': true } }));
-  if (_neTip) _neTip.remove();
-  document.body.appendChild(_neTip = tip);
-  motionShow(tip, 'popup', { from: label, reveal: () => {
-    tip.hidden = false;
-    placeSurface(tip, label, { side: 'below', gap: 6 });
-  } });
 }
 
 // ─── Wiring ──────────────────────────────────────────────────────────────────
@@ -370,7 +348,7 @@ function neInit(el) {
     _neSnap(el, false);
     _nePickerUpdate(el);
   });
-  el.addEventListener('blur', () => { _neClosePickerOf(el); _neHideTip(); });
+  el.addEventListener('blur', () => { _neClosePickerOf(el); linkCardHide(); });
   el.addEventListener('copy', e => _neCopy(el, e, false));
   el.addEventListener('cut', e => _neCopy(el, e, true));
   el.addEventListener('paste', e => _nePaste(el, e));
@@ -378,19 +356,9 @@ function neInit(el) {
   el.addEventListener('click', e => {
     const label = e.target.closest('.mn');
     if (!label) return;
-    _neHideTip();
+    linkCardHide();
     if (label.classList.contains('miss')) _neMissMenu(el, label);
     else neOpenMention(label.dataset.kind, label.dataset.id);
-  });
-  el.addEventListener('mouseover', e => {
-    const label = e.target.closest('.mn');
-    if (!label || label.contains(e.relatedTarget)) return;
-    clearTimeout(_neTipTimer);
-    _neTipTimer = setTimeout(() => _neShowTip(label), 250);
-  });
-  el.addEventListener('mouseout', e => {
-    const label = e.target.closest('.mn');
-    if (label && !label.contains(e.relatedTarget)) _neHideTip();
   });
   return el;
 }

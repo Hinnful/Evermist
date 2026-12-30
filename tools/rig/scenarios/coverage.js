@@ -256,7 +256,7 @@ module.exports = async function coverage(rig) {
     if (await has('#nw-x')) await u.click('#nw-x');
   }
 
-  // ── The Bestiary and the Spell Book ────────────────────────────────────────
+  // ── The Bestiary and the Reference ────────────────────────────────────────
   if (await part('books')) {
     for (const [rail, p] of [['#btn-bestiary', 'bs'], ['#btn-spells', 'sb']]) {
       const win = '#' + p + '-panel';
@@ -282,10 +282,13 @@ module.exports = async function coverage(rig) {
       await putAway();
       await crawl(win, p + ' window', { max: 30, skip: /data-a=(?:close|del)/ });
       await crawl(win + ' .bs-filters', p + ' filters', { max: 14 });
-      await step(p + ': the import', async () => { await u.click(win + ' [data-a="import"]').catch(() => {}); await lib.hold(300, 'its menu'); });
-      if (await has('[data-a="import-links"], .ui-menu-pop .ui-menu-row')) await u.click('.ui-menu-pop .ui-menu-row');
-      await step(p + ': the import bar', () => lib.hold(300, 'the bar'));
-      await step(p + ': a link that fails', async () => { if (await has('#' + p + '-links')) { await u.click('#' + p + '-links'); await u.type('https://example.invalid/x'); await u.click(win + ' [data-a="go"]'); await lib.hold(1500, 'the read fails'); } });
+      await step(p + ': Load text', async () => { await u.click(win + ' [data-a="load"]'); await lib.hold(300, 'its window'); });
+      await step(p + ': a link that fails', async () => { await u.click('#ld-links'); await u.type('https://example.invalid/x'); await u.click('#ld-window [data-a="go"]'); await lib.hold(1500, 'the read fails'); });
+      await step(p + ': what of a book to add', async () => {
+        // setup: a book of the run's own, read as the extraction answers it, in place of a file window.
+        await dm.evaluate("bookOffer({ ok: true, text: '', articles: [{ name: 'Falling', kind: 'Rule', text: 'You fall.\\n| a | b |\\n| 1 | 2 |', page: 1 }] }, 'Book " + p + ".pdf'); 0");
+        await lib.hold(400, 'the question'); await u.click('#ld-ask [data-a="yes"]'); await lib.hold(500, 'it is in');
+      });
       for (let i = 0; i < 6 && await has(win); i++) await u.press('Escape');
     }
   }

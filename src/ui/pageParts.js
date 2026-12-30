@@ -39,9 +39,9 @@ const UI_GEM = '<svg class="sp-gem" viewBox="0 0 9 13"><polygon class="f" points
 const uiGemsHtml = o => _uiPart('ui-gems', Object.assign({}, o, { html: Array.from({ length: o.n }, (_, i) => '<i class="' + (i >= o.n - (o.spent || 0) ? 'off' : '') + '">' + UI_GEM + '</i>').join('') }), 'span');
 function uiGemsSet(el, spent) { [...el.children].forEach((c, i, all) => c.classList.toggle('off', i >= all.length - spent)); }
 
-// A plate that counts something: its words, a second part past a line (`note`), its crystals (`gems`: uiGemsHtml's option),
+// A plate that counts something: its words, its crystals (`gems`: uiGemsHtml's option),
 // `end` a screen's own. kind: 'lead' it opens its paragraph.
 function uiCtlHtml(o) {
   return _uiPart('ui-thing-ctl', Object.assign({}, o, { attrs: Object.assign({ title: o.title }, o.attrs), html: (o.label === undefined ? '' : '<span class="tx">' + _uiEsc(o.label) + '</span>') +
-    (o.note ? '<span class="nt"><span>' + _uiEsc(o.note) + '</span></span>' : '') + (o.gems ? uiGemsHtml(o.gems) : '') + (o.end || '') }), 'span');
+    (o.gems ? uiGemsHtml(o.gems) : '') + (o.end || '') }), 'span');
 }

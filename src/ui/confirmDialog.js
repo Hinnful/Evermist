@@ -69,7 +69,7 @@ const _CD_SAVES = {
   groups: 'The order of the groups could not be saved', music: 'Music could not be saved', sounds: 'Sounds could not be saved',
   fights: 'The order of the fights could not be saved', pictures: 'Pictures could not be saved', backdrop: 'The background picture could not be saved',
   fight: 'The fight and the Bestiary could not be saved', partySize: 'The party\'s size and level could not be saved',
-  gameSystem: 'The game system could not be saved', spells: 'The Spell Book could not be saved',
+  gameSystem: 'The game system could not be saved', spells: 'The spells could not be saved', articles: 'The articles could not be saved',
   trash: 'The Trash could not be saved', spellsGone: 'The deleted spells could not be saved', spent: 'The spent spell slots could not be saved',
 };
 const _cdSavesTold = new Set();

@@ -7,7 +7,7 @@
 // ⚠ NAMES AND NOTES REACH THE DOM THROUGH textContent ONLY: they are the DM's own text.
 
 // A kind's icon from icons.js: a group is the pin, a monster the horned head.
-const SR_ICON_KEY = { place: 'pin', monster: 'beast' };
+const SR_ICON_KEY = { article: 'book', place: 'pin', monster: 'beast' };
 
 let _srList = null, _srInput = null;
 let _srRows = [];                 // the picks on screen, in key order: { entry, rank }
@@ -41,7 +41,7 @@ function searchInit() {
 
 function searchIsOpen() { return document.body.classList.contains('searching'); }
 
-// Something the search finds was read again (the Spell Book's spells): the rows follow, the pick kept.
+// Something the search finds was read again (the Reference's spells): the rows follow, the pick kept.
 function searchRefresh() { if (searchIsOpen()) _srShow(true); }
 
 function searchOpen() {

@@ -325,6 +325,11 @@
       <span class="rail-ind"><i data-icon="campaign" data-size="18"></i></span>
       <span class="rail-lbl">Campaign</span>
     </button>
+    <button class="ui-rail rail-btn" id="dock-tab-scene" data-dock-pane="scene" title="Map settings">
+      <span class="rail-ind"><i data-icon="sliders" data-size="18"></i></span>
+      <span class="rail-lbl two">Map settings</span>
+    </button>
+    <div class="ui-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-notes" data-dock-win="notes" title="Notes">
       <span class="rail-ind"><i data-icon="notes" data-size="18"></i></span>
       <span class="rail-lbl">Notes</span>
@@ -333,16 +338,15 @@
       <span class="rail-ind"><i data-icon="beast" data-size="18"></i></span>
       <span class="rail-lbl">Bestiary</span>
     </button>
-    <button class="ui-rail rail-btn" id="btn-spells" title="Spells">
-      <span class="rail-ind"><i data-icon="spell" data-size="18"></i></span>
-      <span class="rail-lbl">Spells</span>
+    <button class="ui-rail rail-btn" id="btn-spells" title="Reference">
+      <span class="rail-ind"><i data-icon="book" data-size="18"></i></span>
+      <span class="rail-lbl">Reference</span>
     </button>
     <div class="ui-sep"></div>
-    <button class="ui-rail rail-btn" id="dock-tab-scene" data-dock-pane="scene" title="Map settings">
-      <span class="rail-ind"><i data-icon="sliders" data-size="18"></i></span>
-      <span class="rail-lbl two">Map settings</span>
+    <button class="ui-rail rail-btn" id="btn-combat" title="Fights">
+      <span class="rail-ind"><i data-icon="fight" data-size="18"></i></span>
+      <span class="rail-lbl">Fights</span>
     </button>
-    <div class="ui-sep"></div>
     <button class="ui-rail rail-btn" id="dock-tab-music" data-dock-pane="music" title="Music">
       <span class="rail-ind"><i data-icon="music" data-size="18"></i></span>
       <span class="rail-lbl">Music</span>
@@ -354,10 +358,6 @@
     <button class="ui-rail rail-btn" id="dock-tab-gallery" data-dock-pane="gallery" title="Pictures">
       <span class="rail-ind"><i data-icon="picture" data-size="18"></i></span>
       <span class="rail-lbl">Pictures</span>
-    </button>
-    <button class="ui-rail rail-btn" id="btn-combat" title="Fights">
-      <span class="rail-ind"><i data-icon="fight" data-size="18"></i></span>
-      <span class="rail-lbl">Fights</span>
     </button>
     <button class="ui-rail rail-btn rail-end" id="dock-tab-settings" data-dock-pane="settings" title="Settings">
       <span class="rail-ind"><i data-icon="gear" data-size="18"></i></span>
@@ -1213,6 +1213,7 @@
 <script src="src/combat/entryDrag.js"></script>
 <script src="src/combat/pf2HazardPage.js"></script>
 <script src="src/combat/bestiaryCopy.js"></script>
+<script src="src/ui/catalogueWindow.js"></script>
 <script src="src/ui/catalogue.js"></script>
 <script src="src/ui/catalogueMenus.js"></script>
 <script src="src/combat/bestiaryWindow.js"></script>
@@ -1225,13 +1226,26 @@
 <script src="src/combat/combatSort.js"></script>
 <script src="src/combat/initiativeTv.js"></script>
 <script src="src/combat/combatFooter.js"></script>
+<script src="src/reference/recordPlan.js"></script>
+<script src="src/reference/articlePlan.js"></script>
+<script src="src/reference/recordStore.js"></script>
+<script src="src/reference/articleStore.js"></script>
 <script src="src/spells/spellPlan.js"></script>
 <script src="src/spells/spellParse.js"></script>
 <script src="src/spells/spellPdf.js"></script>
 <script src="src/spells/spellList.js"></script>
 <script src="src/spells/spellStore.js"></script>
+<script src="src/reference/ruleTerms.js"></script>
+<script src="src/reference/articlePage.js"></script>
+<script src="src/reference/ruleLinks.js"></script>
+<script src="src/notes/linkCard.js"></script>
 <script src="src/spells/spellPage.js"></script>
 <script src="src/spells/spellImport.js"></script>
+<script src="src/reference/rulePage.js"></script>
+<script src="src/reference/bookParts.js"></script>
+<script src="src/reference/bookImport.js"></script>
+<script src="src/reference/loadWindow.js"></script>
+<script src="src/reference/pageImport.js"></script>
 <script src="src/spells/spellBook.js"></script>
 <script src="src/spells/spellLinks.js"></script>
 <script src="src/mcp/mcpPlan.js"></script>
@@ -1259,6 +1273,8 @@
 <script src="src/mcp/mcpBestiary.js"></script>
 <script src="src/mcp/mcpSpellsPlan.js"></script>
 <script src="src/mcp/mcpSpells.js"></script>
+<script src="src/mcp/mcpArticlesPlan.js"></script>
+<script src="src/mcp/mcpArticles.js"></script>
 <script src="src/mcp/mcpSeePlan.js"></script>
 <script src="src/mcp/mcpSee.js"></script>
 <script src="src/mcp/mcpMusicPlan.js"></script>

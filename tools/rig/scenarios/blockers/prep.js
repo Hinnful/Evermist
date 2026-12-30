@@ -13,7 +13,7 @@
 //   D. Notes: Esc leaves the note being typed in, then shuts the window (esc.notes).
 //   E. The Bestiary: Backspace and Delete off the text of the page being edited delete nothing (keys.backspace); Esc ends
 //      the editing, then shuts the window (esc.bestiary).
-//   F. The Spell Book, the same (keys.backspace, esc.spells).
+//   F. The Reference, the same (keys.backspace, esc.spells).
 //   G. The fight table: Esc leaves the cell and keeps what was typed, then drops the picked row, then shuts the table; from the
 //      map it shuts the table too, once nothing on the map is picked (esc.fight, esc.window).
 //   H. Letters typed in a field reach no shortcut, and the shortcuts work right after a slider was dragged (keys.typing). Esc
@@ -79,13 +79,15 @@ module.exports = async function prep(rig) {
     if (await page.evaluate(shown('#notes-window'))) { await u.click('#nw-x'); await goes('#notes-window'); }
   });
 
-  // ── E, F. The Bestiary and the Spell Book ─────────────────────────────────
+  // ── E, F. The Bestiary and the Reference ──────────────────────────────────
   const book = async (at, rail, p, rule) => {
     const win = '#' + p + '-panel', head = win + ' .bs-page-head', edited = head + '.editing', row = '#' + p + '-table tbody tr';
     const rows = () => page.evaluate(`[...document.querySelectorAll('${row}')].filter(e => e.getClientRects().length).length`);
     await u.click(rail);
     rig.check(await comes(win), at + ': the rail button did not open the window');
-    await u.click(win + ' [data-a="new"]');
+    // The Reference makes two kinds of page, and a narrow window's New opens their list.
+    const anew = async () => { await u.click(win + ' [data-a="new"]'); if (await page.evaluate(shown('.ui-menu-pop'))) await u.click({ sel: '.ui-menu-pop .ui-menu-row', nth: 0 }); };
+    await anew();
     rig.check(await comes(edited), at + ': New did not open a page to edit');
     // Beside the text: a press there takes the keys off every field, and the window has them.
     await u.click(edited + ' .bs-mode');
@@ -96,7 +98,7 @@ module.exports = async function prep(rig) {
     await lib.hold(600, 'long enough for the entry to have gone to the Trash');
     rig.check(was > 0 && await rows() === was && await page.evaluate(shown(edited)),
               at + ': keys.backspace: Backspace off the text of the page being edited deleted it (rows ' + was + ', then ' + await rows() + ')');
-    if (!await page.evaluate(shown(edited))) { await u.click(win + ' [data-a="new"]'); await comes(edited); await u.click(edited + ' .bs-mode'); }
+    if (!await page.evaluate(shown(edited))) { await anew(); await comes(edited); await u.click(edited + ' .bs-mode'); }
     await u.press('Escape');
     rig.check(await goes(edited) && await page.evaluate(shown(head)), at + ': ' + rule + ': the first Esc did not end the editing alone');
     // A pick in a menu first: the window keeps the keys (menu.pick). A narrow window folds the filters under one button.
@@ -110,7 +112,7 @@ module.exports = async function prep(rig) {
     if (await page.evaluate(shown(win))) { await u.click(win + ' [data-a="close"]'); await goes(win); }
   };
   await lib.step(rig, 'E: the Bestiary', () => book('E', '#btn-bestiary', 'bs', 'esc.bestiary'));
-  await lib.step(rig, 'F: the Spell Book', () => book('F', '#btn-spells', 'sb', 'esc.spells'));
+  await lib.step(rig, 'F: the Reference', () => book('F', '#btn-spells', 'sb', 'esc.spells'));
 
   // ── G. The fight table ────────────────────────────────────────────────────
   await lib.step(rig, 'G: the fight table', async () => {

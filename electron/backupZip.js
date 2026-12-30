@@ -120,7 +120,7 @@ ipcMain.handle('backup-zip-add-scene', async (event, s, done, total) => {
 
 // rest is null to abandon the export, or the campaign-level entries that land at the zip root beside manifest.json:
 // moduleText, combat and campaign as JSON text, worldBg as { meta, buffer } or null, gallery as { meta, files: [{ name, buffer }], layout? } or null,
-// spells as the Spell Book's JSON text or null.
+// spells and articles as JSON text or null.
 ipcMain.handle('backup-zip-finish', async (_event, rest) => {
   const job = exp;
   if (!job) return { cancelled: true };
@@ -145,8 +145,9 @@ ipcMain.handle('backup-zip-finish', async (_event, rest) => {
           if (p && PICTURE_NAME_RE.test(p.name) && p.buffer) archive.append(Buffer.from(p.buffer), { name: `gallery/${p.name}` });
         }
       }
-      // A root entry the previous release does not name, so it skips it.
+      // Root entries a previous release does not name, so it skips them.
       if (typeof rest.spells === 'string') archive.append(rest.spells, { name: 'spells.json' });
+      if (typeof rest.articles === 'string') archive.append(rest.articles, { name: 'articles.json' });
       // Its failures arrive on 'error' too.
       archive.finalize().catch(() => {});
     }
@@ -215,8 +216,9 @@ function readRootEntry(zipPath, name, asBuffer) {
 ipcMain.handle('read-backup-module-text', (_event, zipPath) => readRootEntry(zipPath, 'moduleText.json'));
 ipcMain.handle('read-backup-combat', (_event, zipPath) => readRootEntry(zipPath, 'combat.json'));
 ipcMain.handle('read-backup-campaign', (_event, zipPath) => readRootEntry(zipPath, 'campaign.json'));
-// The Spell Book's text; spellPlan.js cleans every spell and uid it holds.
+// The Reference's text; spellPlan.js cleans every spell and uid it holds.
 ipcMain.handle('read-backup-spells', (_event, zipPath) => readRootEntry(zipPath, 'spells.json'));
+ipcMain.handle('read-backup-articles', (_event, zipPath) => readRootEntry(zipPath, 'articles.json'));
 // The backdrop: its numbers and its picture, or null when the backup has none.
 ipcMain.handle('read-backup-world-background', async (_event, zipPath) => {
   const meta = await readRootEntry(zipPath, 'world-background.json');

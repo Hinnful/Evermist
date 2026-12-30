@@ -1,5 +1,5 @@
 'use strict';
-// mcpSpellsPlan.js — pure rules behind Claude's Spell Book tools: a spell found by name, a list row, a new spell built
+// mcpSpellsPlan.js — pure rules behind Claude's Reference tools: a spell found by name, a list row, a new spell built
 // from Claude's fields and a patch to one, each checked as an import checks a page (spellParse.js), what an undo would
 // erase, and the delete and long-list questions. No DOM, no storage. Tested.
 
@@ -16,7 +16,7 @@ function mcpFindSpell(spells, name, source, system) {
   if (!q) return { error: 'Name the spell.' };
   const hits = (spells || []).filter(r => (_mslFold(r.name) === q || _mslFold(r.nameEn) === q)
     && (!source || _mslFold(r.source) === _mslFold(source)) && (!system || _MSL.gsOf(r) === system));
-  if (!hits.length) return { error: 'No spell is called "' + name + '" in the Spell Book' + (source ? ' with the source "' + source + '"' : '') + '. list_spells searches it.' };
+  if (!hits.length) return { error: 'No spell is called "' + name + '" in the Reference' + (source ? ' with the source "' + source + '"' : '') + '. list_spells searches it.' };
   if (hits.length > 1) return { error: 'More than one spell is called "' + name + '". Give its source or system: ' + hits.map(_mslWho).join(', ') + '.' };
   return { spell: hits[0] };
 }
@@ -112,7 +112,7 @@ const mcpSpellsLeft = recs => Object.fromEntries(recs.map(r => [r.uid, r.edited]
 const mcpSpellsChanged = (now, left) => now.filter(r => r.uid in left && r.edited !== left[r.uid]).map(r => r.name);
 
 function mcpWouldDeleteSpell(r) {
-  return 'Would delete the spell "' + r.name + '" (' + _mslWho(r) + ') from the Spell Book; it goes to Recently deleted. Nothing was deleted. Tell the DM and, on their yes, call again with confirmed: true.';
+  return 'Would delete the spell "' + r.name + '" (' + _mslWho(r) + ') from the Reference; it goes to Recently deleted. Nothing was deleted. Tell the DM and, on their yes, call again with confirmed: true.';
 }
 
 // A list's pages read one at a time: the Book's own question in import_spells' words, the same sum as its dialog's.

@@ -261,8 +261,9 @@ describe('house rules: docs and maps', () => {
     assert.equal(savesUnreported('x.js', 'try { localStorage.setItem(NEW_KEY, v); } catch (_) {}').length, 1);
     const faults = shipped.filter((rel) => /^src\/(?!mcp|dev)/.test(rel)).flatMap((rel) => savesUnreported(rel, read(rel)));
     assert.deepEqual(faults, [], 'a failed save must reach the DM: call uiSaveFailed(kind, err) in its catch, or name the key in VIEW_KEYS');
-    const stores = [['src/spells/spellStore.js', 'spells'], ['src/scenes/sceneStore.js', 'maps']];
-    assert.deepEqual(stores.filter(([rel, kind]) => !read(rel).includes("uiSaveFailed('" + kind + "'")), [], 'the maps and the spells report theirs from the store');
+    const stores = [['src/reference/recordStore.js', 'uiSaveFailed(o.failed'], ['src/spells/spellStore.js', "failed: 'spells'"],
+      ['src/reference/articleStore.js', "failed: 'articles'"], ['src/scenes/sceneStore.js', "uiSaveFailed('maps'"]];
+    assert.deepEqual(stores.filter(([rel, call]) => !read(rel).includes(call)), [], 'the maps, the spells and the articles report theirs from the store');
   });
 
   // Both load into every session and every agent; past 200 lines a memory file is followed less reliably.

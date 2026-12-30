@@ -81,8 +81,8 @@ const _xPageOf = (head, vitals, rest, ed) => '<div class="cx-surf flat cx-read">
 const _xPage = _xPageOf(uiPageHeadHtml({ name: 'Молодой дракон', sub: 'MM 2024', end: _xB({ kind: 'icon', icon: 'edit' }), shut: _xB({ kind: 'icon', icon: 'collapse' }) }),
   uiStatHtml({ label: 'Класс доспеха', value: '18', note: 'природный доспех' }) + uiStatHtml({ label: 'Хиты', value: '178', note: 'много' }) + uiStatHtml({ kind: 'line', label: 'Инициатива', value: '+4' }) + uiStatHtml({ kind: 'line', label: 'Скорость', value: '40 футов' }),
   uiKvHtml({ label: 'Языки', html: 'Общий, Драконий' }) + uiHeadingHtml({ fold: true, label: 'Действия' }) +
-  '<p>' + uiCtlHtml({ kind: 'lead', label: '1/день', gems: { n: 1 } }) + '<b>Дыхание огнём.</b> Конус 15 футов, спасбросок Ловкости СЛ 13. ' + uiThingHtml({ kind: 'recharge', label: '5–6' }) + '</p><p><b>Колдовство.</b> По желанию: ' + uiThingHtml({ kind: 'text', label: 'Огненный шар' }) + ' ' +
-  uiThingHtml({ kind: 'text', done: true, label: 'Щит' }) + ' ' + uiThingHtml({ kind: 'text miss', label: 'Свет' }) + '</p>');
+  '<p>' + uiCtlHtml({ kind: 'lead', label: '1/день', gems: { n: 1 } }) + '<b>Дыхание огнём.</b> Конус 15 футов, спасбросок Ловкости СЛ 13. ' + uiThingHtml({ kind: 'recharge', label: '5–6' }) + '</p><p><b>Колдовство.</b> По желанию: ' + uiMentionHtml({ label: 'Огненный шар' }) + ' ' +
+  uiMentionHtml({ label: 'Щит' }) + ' ' + uiMentionHtml({ kind: 'miss', label: 'Свет' }) + '</p>');
 // The minimap with its buttons over the map.
 const _xMini = _cdG('dark pic cx-mini', _xB({ over: true, cls: 'faint', icon: 'cell', label: 'Клетка 1″' }) + _xB({ kind: 'icon', over: true, cls: 'faint onair', icon: 'gear' }));
 // The notes window: a header with tools, the note's title field, a tree.

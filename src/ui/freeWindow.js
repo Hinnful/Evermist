@@ -1,5 +1,5 @@
 'use strict';
-// freeWindow.js — the shell of every free window with a list beside its page (Notes, the Bestiary, the Spell Book):
+// freeWindow.js — the shell of every free window with a list beside its page (Notes, the Bestiary, the Reference):
 // open and shut, back and forward, the crumbs, the list's edge. The drag by the header, the resize by a handle, the place 8px
 // inside the app, Esc and which window is in front are functions of their own, the fight table's too. What a window shows is its own module's; its
 // ids are `<p>-panel`, `<p>-head` and so on.

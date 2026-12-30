@@ -103,6 +103,16 @@ const BLOCKS = [
   [ENTRY, [["txt('#bs-page .em-ul')", 'one two'], ["many('#bs-page .em-li')", 2]], typed('one /list', 'Enter', 'Enter', 'two', 'Enter', 'Enter', 'after')],
   [{ sel: ENTRY + ' .em-li', nth: 1 }, [["txt('#bs-page .em-tb')", 'a b c d e'], ["many('#bs-page .em-td')", 6]], typed('Enter', '/table', 'Enter', 'a', 'Tab', 'b', 'Tab', 'c', 'Tab', 'd', 'Tab', 'e')],
 ];
+// A spell's texts are typed as an entry is: a sidebar from the / menu, a word made bold by its key, one taken out.
+const REF_ED = '#sb-page [data-fold="sp-text"] .em-ed', REF_TEXT = [
+  ...['text', 'higher'].map((k) => [`#sb-page [data-fold="sp-${k}"] [data-addentry]`, `↑ many('#sb-page [data-fold="sp-${k}"] .em-ed')`]),
+  [`#sb-page [data-fold="sp-higher"] .em-ed`, [["txt('#sb-page [data-fold=\"sp-higher\"] .em-ed')", 'More']], async (k, at) => { await k.u.click(at); await k.u.type('More'); }],
+  [REF_ED, [["txt('#sb-page .em-box .em-bl')", 'aside']], async (k, at) => { await k.u.click(at); await k.u.type('It glows'); await k.u.press('Enter'); await k.u.type('/sidebar'); await k.u.press('Enter'); await k.u.type('aside'); await k.ev('_sbkCat.renderPage(); 0'); }],
+  [{ sel: '#sb-page .em-box .em-bl' }, '+#sb-page .em-box b', async (k, at) => { await k.u.dblclick(at); await k.u.press('b', { ctrl: true }); }],
+  // Its cross shows under the pointer.
+  (k) => k.u.hover(FIRST('#sb-page [data-fold="sp-higher"] .em-ed')),
+  [FIRST('#sb-page [data-fold="sp-higher"] [data-delentry]'), `↓ many('#sb-page [data-fold="sp-higher"] .em-ed')`],
+];
 // RED ON: the menu whose row under the pointer stayed lit beside the one the keys were on - 2026-12-28
 const ONE_LIT = [ENTRY, [["[...document.querySelectorAll('.ui-menu-pop .ui-menu-row')].filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.innerText.trim()).join()", 'Table']],
   async (k, at) => { await k.u.click(at); await k.u.press('End', { ctrl: true }); await k.u.type(' /'); await k.u.hover({ sel: '.ui-menu-pop .ui-menu-row', text: 'List' }); await k.u.press('ArrowDown'); }];
@@ -120,22 +130,24 @@ const book = (p, cat, rail, vals, rank, tags, more = []) => {
   const [win, head, page, table] = ['panel', 'head', 'page', 'table'].map((s) => `#${p}-${s}`), bar = win + ' .bs-acts ', rows = `many('${table} [data-id]')`, said = `${win} .bs-picked`;
   const names = `[...document.querySelectorAll('${table} .nm')].map((e) => e.textContent).join()`, item = (v) => `.ui-menu-pop [data-v="${v}"]`, pop = (f) => `.bs-fold [data-filter=${f}]`;
   return [
-    rail, ...['Aaa', 'Zzz'].flatMap((name) => [[head + ' [data-a=new]', `↑ ${rows}`], [`${page} [data-p=name]`, [[`${names}.includes('${name}')`, true]], type(name, 'Escape')]]),
+    rail, ...['Aaa', 'Zzz'].flatMap((name) => [...(p === 'sb' ? [[head + ' [data-a=new]', LIST], [MENU(name === 'Aaa' ? 0 : 1), `↑ ${rows}`]] : [[head + ' [data-a=new]', `↑ ${rows}`]]), [`${page} [data-p=name]`, [[`${names}.includes('${name}')`, true]], type(name, 'Escape')]]),
     ...vals.map(([f, v]) => value(cat + '.renderPage()', `${page} [data-p="${f}"]`, v)), value(cat + '.renderPage()', page + ' [data-notes]', 'Sleeps by day'), ...more,
     [page + ' .primary[data-a=edit]', ['-' + page + ' .editing', `+${page} .bs-tools`]], [page + ' [data-a=edit]', '+' + page + ' .editing'], page + ' .primary[data-a=edit]',
     [page + ' .ui-heading', `≠ many('${page} .bp-sec-b')`], [page + ' .ui-heading', `≠ many('${page} .bp-sec-b')`],
     [page + ' [data-a=dup-open]', `↑ ${rows}`], [page + ' [data-a=del-open]', [`↓ ${rows}`, '+#scene-undo-toast']], [FIRST(table + ' [data-id]'), '+' + page], [page + ' [data-a=unpage]', '-' + page],
     FIRST(table + ' [data-id]'), ...frame(win, p, head, `#${p}-list`), { sel: table + ' [data-id]', nth: 1 }, [`#${p}-back`, words(page + ' h2')], [`#${p}-fwd`, words(page + ' h2')],
     [`#${p}-list-btn`, `-#${p}-list`], [`#${p}-list-btn`, `+#${p}-list`],
-    [`#${p}-search`, [[rows, 0]], type('qqqq')], async (k) => { await k.u.selectAll(); await k.u.press('Delete'); }, ...['name', rank].map((c) => [`${table} [data-sort=${c}]`, '≠ ' + names]),
-    [FIRST(table + ' [data-tick]'), [words(said, '1 selected')]], [bar + '[data-a=dup]', ['↑ ' + rows, '-' + said]], FIRST(table + ' [data-tick]'), [bar + '[data-a=del]', '↓ ' + rows], [`#${p}-tickall`, '+' + said], [`#${p}-tickall`, '-' + said],
+    [`#${p}-search`, [[rows, 0]], type('qqqq')], async (k) => { await k.u.selectAll(); await k.u.press('Delete'); }, ...(p === 'sb' ? [rank, 'name'] : ['name', rank]).map((c) => [`${table} [data-sort=${c}]`, '≠ ' + names]),
+    [FIRST(table + ' [data-tick]'), [words(said, '1 selected')]], [bar + '[data-a=dup]', ['↑ ' + rows, '-' + said]], FIRST(table + ' [data-tick]'), [bar + '[data-a=del]', '↓ ' + rows],
+    // RED ON: the keys that left the window with the hidden Delete button: Ctrl+Z went to the map - 2026-12-30
+    [win, '↑ ' + rows, undo], FIRST(table + ' [data-tick]'), [bar + '[data-a=del]', '↓ ' + rows], [`#${p}-tickall`, '+' + said], [`#${p}-tickall`, '-' + said],
     [`#${p}-fold`, '+.bs-fold'], ...(p === 'bs' ? [['.bs-fold [data-a=more]', "↑ many('.bs-fold [data-filter]')"],
       [pop('cr'), '+.bs-pop select'], ['.bs-pop select', '↓ ' + rows, async (k, at) => { await k.u.click(at); await press('ArrowDown', 'ArrowDown', 'Enter')(k); }], ['.ui-menu-pop [data-p=none]', '↑ ' + rows], `#${p}-fold`] : []),
     ...tags.flatMap(([f, v]) => [[pop(f), '+' + item(v)], ['.ui-menu-pop [data-p=all]', "↑ many('.bs-pop [data-v] .on')"], ['.ui-menu-pop [data-p=none]', '-' + item(v)],
       `#${p}-fold`, pop(f), [item(v), '↓ ' + rows], ['.ui-menu-pop [data-p=none]', '↑ ' + rows], `#${p}-fold`]), press('Escape'),
-    [head + ' [data-a=import]', LIST], ['.ui-menu-pop .two', `+#${p}-links`], [win + ' [data-a=no-import]', `-#${p}-links`], ...[
-      [`#${p}-links`, async (k, at) => { await type('nonsense')(k, at); await k.u.press('Enter', { ctrl: true }); }], [win + ' [data-a=go]', undefined, (k) => type('nonsense')(k, `#${p}-links`)]].flatMap(([at, input, before]) => [
-      head + ' [data-a=import]', '.ui-menu-pop .two', ...(before ? [before] : []), [at, [`-#${p}-links`, `↑ many('#${p}-queue .ui-row')`], input]]),
+    ...['.ui-whead [data-a=close]', '.ui-wfoot [data-a=close]'].flatMap((x) => [[head + ' [data-a=load]', '+#ld-window'], ['#ld-window ' + x, '-#ld-window']]), ...[
+      ['#ld-links', async (k, at) => { await type('nonsense')(k, at); await k.u.press('Enter', { ctrl: true }); }], ['#ld-window [data-a=go]', undefined, (k) => type('nonsense')(k, '#ld-links')]].flatMap(([at, input, before]) => [
+      head + ' [data-a=load]', ...(before ? [before] : []), [at, ['-#ld-window', `↑ many('#${p}-queue .ui-row')`], input]]),
     [head + ' [data-a=close]', '-' + win],
   ];
 };
@@ -260,9 +272,9 @@ const PARTS = {
   ],
   monsters: book('bs', '_bsCat', '#btn-bestiary', [['source', 'My notes'], ['meta', 'Large Beast'], ['ac.n', '15'], ['speed', '40 ft.'], ['lore', 'It waits.']], 'cr', [['size', 'Large'], ['type', 'Beast'], ['source', 'SRD 5.2.1']], ['addline', 'addsec'].flatMap((a) => [[`#bs-page [data-${a}]`, LIST, held], [MENU(0), "≠ txt('#bs-page')"]]).concat([ONE_LIT, press('Escape'), async (k) => { for (const x of ['Backspace', 'Backspace']) await k.u.press(x); }], BLOCKS)).concat(SHEET),
   spells: book('sb', '_sbkCat', '#btn-spells', [['source', 'My notes'], ['level', '3'], ['school', 'Illusion'], ['castTime', '1 action'], ['range', '30 ft.'], ['components', 'V, S'], ['duration', '1 hour'],
-    ['material', 'a feather'], ['classes', 'Wizard'], ['text', 'It glows.'], ['higher', 'It glows more.']], 'level', [['level', '3'], ['school', 'Illusion']],
+    ['material', 'a feather'], ['classes', 'Wizard']], 'level', [['level', '3'], ['kind', 'spell']], REF_TEXT.concat(
     // RED ON: the last heading that kept the level the page was drawn with - 2026-12-28
-    [['0', 'Cantrip upgrade'], ['3', 'At higher levels']].map(([v, title]) => ['#sb-page [data-p=level]', [["txt('#sb-page [data-fold=sp-higher] .ui-heading .nm')", title]], type(v)])),
+    [['0', 'Cantrip upgrade'], ['3', 'At higher levels']].map(([v, title]) => ['#sb-page [data-p=level]', [["txt('#sb-page [data-fold=sp-higher] .ui-heading .nm')", title]], type(v)]))),
   fights: [
     '#btn-combat', ['#cf-new', ["↑ many('.cf-row')", '+#cf-list input.name']], press('Enter'), ...list([], '#cf-col', '#cf-list', '#cf-find', '.cf-row', { fold: 0, n: 1 }), { sel: '#cf-list .lib-name', text: 'Spider Hall' },
     ['#cf-list-btn', '-#cf-list'], ['#cf-list-btn', '+#cf-list'], ['#cb-fight .cb-head', "↑ document.querySelector('#cb-fight').getBoundingClientRect().top", async (k) => { const p = await k.u.at('#cf-list-btn'); await k.u.drag({ x: p.x + 30, y: p.y }, { x: p.x + 30, y: p.y + 20 }); }],
@@ -450,7 +462,7 @@ module.exports.family = [
 ];
 // What no row can press, and why.
 module.exports.left = [
-  [/^#(?:cp-src-plan|cp-plan-head|wm-bg-pick|wm-bg-line|wm-bk-restore|btn-mt-file|btn-sb-add|btn-ga-add|wm-add|wm-empty-add)$|^#ga-grid .*dk-addb$/, 'a native file window'],
+  [/^#(?:cp-src-plan|cp-plan-head|wm-bg-pick|wm-bg-line|wm-bk-restore|btn-mt-file|ld-window .*data-a="?file"?.*|btn-sb-add|btn-ga-add|wm-add|wm-empty-add)$|^#ga-grid .*dk-addb$/, 'a native file window'],
   [/^#wm-bk-export$|^#bs-list .*data-a=export/, 'a native save window'],
   [/^#(?:mcp|sy)-connect$/, 'another program or the browser'],
   [/^#btn-mu-get$/, 'the network'],

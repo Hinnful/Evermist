@@ -18,7 +18,7 @@ const _edEntry = (b, path) => { const a = _edAt(path); return (b.secs[a.s] || []
 
 // Where an entry may land: any D&D section; on a Pathfinder page a section that draws its kind, which names the list.
 function _edList(b, e, sec) {
-  if (gsOf(b) !== GS_PF2) return sec.dataset.sec || null;
+  if (b.ref || gsOf(b) !== GS_PF2) return sec.dataset.sec || null;
   const rule = _PFE_SEC[(sec.dataset.fold || '').replace(/^pf-/, '')];
   return rule && rule[1](e) ? rule[0] : null;
 }
@@ -113,8 +113,7 @@ function _edUp(d, moved, cancelled) {
   const k = keyOf(d.item);
   motionRows(d.root, '.bp-ent[data-ent]', keyOf, () => {
     if (!emMove(b.secs, from, to)) return;
-    d.ed.edited('secs');
-    cbSave();
+    emSaved(d.ed);
     d.ed.redraw();
   }, { from: { [k]: { left: g.left, top: g.top } } });
 }
@@ -123,11 +122,10 @@ function _edUp(d, moved, cancelled) {
 function _edMenu(d) {
   const b = d.b, path = d.item.dataset.ent, a = _edAt(path), e = _edEntry(b, path);
   if (!e) return;
-  const changed = () => { d.ed.edited('secs'); cbSave(); d.ed.redraw(); };
+  const changed = () => { emSaved(d.ed); d.ed.redraw(); };
   const turn = kind => () => { b.secs[a.s].splice(a.i, 1, ...emTurn(e, kind)); changed(); };
   const rows = e.kind ? [] : [{ head: 'Turn into' },
-    ...[['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ['Section', 'head', 'heading']]
-      .map(([label, kind, icon]) => ({ label, icon, run: turn(kind) })), { sep: true }];
+    ...emKinds(b).map(([label, kind, icon]) => ({ label, icon, run: turn(kind) })), { sep: true }];
   rows.push({ label: 'Delete', danger: true, run: () => {
     b.secs[a.s].splice(a.i, 1);
     if (e.kind === 'spells') _pfeClearSpent(b, e.n);

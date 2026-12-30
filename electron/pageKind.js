@@ -10,6 +10,10 @@ const STAT_DRAWN = /armor class|класс (доспеха|защиты|брон
 // A D&D spell's casting time label; a Pathfinder spell's kind and rank in its title ("Spell 3", «Заклинание 3»).
 const SPELL_DRAWN = /время (накладывания|сотворения)|casting time|(^|[^\p{L}])(Spell|Cantrip|Focus|Ritual|Заклинание|Фокус|Ритуал)\s+\d+(?![\p{L}\d])/iu;
 
+// A site's page of rules, by its address: it prints none of those words, so its text standing still is the sign.
+const RULE_PATH = /^\/(?:glossary|articles|rules|conditions|actions|traits)(?:\/|$)|^\/(?:Rules|Conditions|Actions|Traits|Skills|Feats|Equipment)\.aspx$/i;
+const ruleDrawn = (path, text) => RULE_PATH.test(path) && String(text || '').length > 400;
+
 const pageDrawn = text => STAT_DRAWN.test(text) || SPELL_DRAWN.test(text);
 
 // The list facts the page reported (`found`, see LIST_JS in statBlockFetch.js) as { n, loading, tiles? }, or null for
@@ -35,4 +39,4 @@ const PAGE_TIMEOUT_CODES = [-7, -118];
 const pageTimedOut = code => PAGE_TIMEOUT_CODES.includes(code);
 const pageRetry = (r, tries) => tries < 1 && !!r && r.late === true;
 
-module.exports = { STAT_DRAWN, SPELL_DRAWN, pageDrawn, pageListOf, pageTimedOut, pageRetry };
+module.exports = { STAT_DRAWN, SPELL_DRAWN, pageDrawn, ruleDrawn, pageListOf, pageTimedOut, pageRetry };

@@ -287,8 +287,8 @@ function spellsOfBook(blockText) {
   const spells = [], unread = [];
   for (const { h, body, boxes } of parts) {
     const rec = h.rec.system === 'pf2' ? _spfPfFinish(h, body, wrap) : _spfDndFinish(h.rec, body, wrap);
-    // After the description, never inside "At Higher Levels".
-    for (const box of boxes || []) rec.text += '\n' + _spfParas(box, wrap).join('\n');
+    // The creature it summons is the Bestiary's; the spell names it (reference/bookParts.js).
+    if (boxes) rec.creatures = boxes.map(b => b[0].t.replace(/\s*\[[^\]]*\]\s*/g, ' ').trim());
     (SPF.spellUnclean(rec) ? unread : spells).push(rec);
   }
   return { spells, unread };

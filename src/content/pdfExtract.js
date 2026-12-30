@@ -14,6 +14,7 @@ const { plDocumentLines, plDocumentBlockText, plDocumentBoxText } = require('./p
 const { statBlockHeadAt } = require('../combat/statBlockBook.js');
 const { pf2LevelRun } = require('../combat/pf2Book.js');
 const { _sbSection } = require('../combat/statBlockParse.js');
+const { articlesOfBook } = require('./bookArticles.js');
 
 let _pdfjs = null;
 
@@ -33,6 +34,22 @@ async function loadPdfjs(buildDir) {
   return _pdfjs;
 }
 
+// The real names of the page's fonts, which say what is bold: pdf.js knows them only once the page's drawing is read, so
+// only a page with a font not met yet has it read.
+async function _fontNames(page, items, fonts) {
+  if (items.every(i => i.f in fonts)) return;
+  try { await page.getOperatorList(); } catch (_) { /* a page that does not draw still has its text */ }
+  for (const { f } of items) {
+    if (f in fonts) continue;
+    try { fonts[f] = page.commonObjs.get(f).name || ''; } catch (_) { fonts[f] = ''; }
+  }
+}
+
+// The book's articles; a fault in reading them leaves the rooms, monsters and spells as they are.
+function _articles(pages, fonts) {
+  try { return articlesOfBook(pages, fonts); } catch (err) { console.error('Reading the articles failed:', err); return []; }
+}
+
 // Exported so a BUILT tree can be exercised without an Electron host, which is the only
 // way to check the packaged pdfjs paths.
 async function extractPdfText(bytes, buildDir) {
@@ -47,20 +64,20 @@ async function extractPdfText(bytes, buildDir) {
   }).promise;
 
   try {
-    const pages = [];
+    const pages = [], fonts = {};
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
       try {
         const content = await page.getTextContent();
-        pages.push({
-          width: page.getViewport({ scale: 1 }).width,
-          // Only these six fields cross into the pure layer, which is what keeps pdfLayout.js free of
-          // any pdf.js shape. transform[4]/[5] are the run's x/y; its type size is the height of [2]/[3].
-          items: content.items
-            .filter(it => it && typeof it.str === 'string')
-            .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, f: it.fontName,
-              s: Math.round(Math.hypot(it.transform[2], it.transform[3]) * 10) / 10 })),
-        });
+        const view = page.getViewport({ scale: 1 });
+        // Only these six fields cross into the pure layer, which is what keeps pdfLayout.js free of
+        // any pdf.js shape. transform[4]/[5] are the run's x/y; its type size is the height of [2]/[3].
+        const items = content.items
+          .filter(it => it && typeof it.str === 'string')
+          .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, f: it.fontName,
+            s: Math.round(Math.hypot(it.transform[2], it.transform[3]) * 10) / 10 }));
+        await _fontNames(page, items, fonts);
+        pages.push({ width: view.width, height: view.height, items });
       } finally {
         // Without this, every page's operator list is held until the document is
         // destroyed — a few hundred MB of garbage on a 16MB module.
@@ -69,7 +86,7 @@ async function extractPdfText(bytes, buildDir) {
     }
     const { text, sizes } = plDocumentLines(pages);
     // boxText holds a Pathfinder book's boxed stat blocks, and is empty for any other book.
-    return { ok: true, text, sizes, blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection),
+    return { ok: true, text, sizes, articles: _articles(pages, fonts), blockText: plDocumentBlockText(pages, statBlockHeadAt, _sbSection),
       boxText: plDocumentBoxText(pages, pf2LevelRun), pages: doc.numPages };
   } finally {
     await doc.destroy();

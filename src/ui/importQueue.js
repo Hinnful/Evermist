@@ -1,8 +1,8 @@
 'use strict';
-// importQueue.js — pages read from pasted links into a catalogue (the Bestiary, the Spell Book): a queue of links, and a
+// importQueue.js — pages read from pasted links into a catalogue (the Bestiary, the Reference): a queue of links, and a
 // list link as one job, its pages read one at a time at the site's pace, each saved as it lands, the job's progress on the
-// Import button and Stop in its menu. A page that is not read stays in the queue with why. An import never replaces a
-// thing already there. The PDF book both take is read here too.
+// Load text button and Stop in its menu. A page that is not read stays in the queue with why. An import never replaces a
+// thing already there.
 
 const impHost = href => { try { return new URL(href).hostname.replace(/^www\./, ''); } catch (_) { return href; } };
 
@@ -26,7 +26,7 @@ function importQueue(o) {
   const queue = [];
   // The list being read: { book, total, at, added, had, unread, stop, full, systems }. Links pasted meanwhile wait.
   let job = null;
-  let next = 1, busy = false, reading = null;
+  let next = 1, busy = false;
 
   const put = q => queue.push(Object.assign({ id: next++, host: impHost(q.url), name: '', why: '' }, q));
   const drop = id => { const at = queue.findIndex(q => q.id === id); if (at >= 0) queue.splice(at, 1); };
@@ -49,7 +49,7 @@ function importQueue(o) {
     const minutes = Math.max(1, Math.round(n * (pace + 3000) / 60000));
     return new Promise(done => confirmDialog({
       title: o.words.many(n) + ', ' + t.plural(minutes, 'about {n} minute', 'about {n} minutes') + '. ' + t('Import?'),
-      message: t('They are read one page at a time. Stop the import from the Import button\'s menu.'),
+      message: t('They are read one page at a time. Stop the import from the Load text button\'s menu.'),
       confirmLabel: 'Import', onConfirm: () => done(true), onCancel: () => done(false),
     }));
   }
@@ -115,8 +115,6 @@ function importQueue(o) {
     // One link read at once, past the queue: Claude's import.
     page: url => page({ url }),
     job: () => (job && !job.stop ? job : null),
-    // The file name of the book being read.
-    reading: () => reading,
     links(urls) {
       for (const url of urls) put({ url, state: 'waiting' });
       o.landed(null);
@@ -131,22 +129,6 @@ function importQueue(o) {
     stop() {
       if (job) job.stop = true;
       o.landed(null);
-    },
-    // A PDF book's text handed to take(res). Its path goes to the extraction process, so 300MB never crosses into this
-    // window.
-    async book(file, take) {
-      const api = window.electronAPI || {}, path = api.getPathForFile && api.getPathForFile(file);
-      if (!path || !api.extractPdfTextPath) {
-        uiFailed('The book could not be read', null, 'Evermist reads PDF books only in the desktop app. Nothing was added.');
-        return;
-      }
-      reading = file.name;
-      o.landed(null);
-      let res;
-      try { res = await api.extractPdfTextPath(path); } catch (err) { res = { ok: false, error: String((err && err.message) || err) }; }
-      reading = null;
-      o.landed(null);
-      if (res.ok) take(res); else uiFailed('The book could not be read', t(res.error), 'Nothing was added.');
     },
   };
 }

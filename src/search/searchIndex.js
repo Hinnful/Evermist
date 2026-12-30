@@ -116,9 +116,13 @@ function searchEntries() {
   }
   for (const r of worldRoadRecords()) out.push({ key: 'road:' + r.uid, kind: 'road', id: r.uid, name: r.name, where: t('Road'), text: notesRoadGet(r.uid) });
   for (const b of Object.values(cbState.blocks)) {
-    out.push({ key: 'monster:' + b.id, kind: 'monster', id: b.id, name: b.name, where: (gsOf(b) === GS_PF2 ? t('Level {n}', { n: bsRank(b) }) : t('CR {cr}', { cr: bsCr(b) })) + ', ' + (gsOf(b) === GS_PF2 ? pf2Types(b).map(k => t(pf2TraitLabel(k))).join(', ') : t(bsType(b))), text: b.notes || '' });
+    out.push({ key: 'monster:' + b.id, kind: 'monster', id: b.id, name: b.name, where: (gsOf(b) === GS_PF2 ? t('Level {n}', { n: bsRank(b) }) : t('CR {cr}', { cr: bsCr(b) })) + ', ' + (gsOf(b) === GS_PF2 ? pf2Types(b).map(k => t(pf2TraitLabel(k))).join(', ') : t(bsType(b))),
+      get text() { return emPlain(bsTextOf(b)); }, words: () => catWords(b, bsTextOf(b)) });
   }
-  for (const r of spellBookIndex() || []) out.push({ key: 'spell:' + r.uid, kind: 'spell', id: r.uid, name: r.name, where: spellWhere(r), text: r.notes || '' });
+  // The Reference's records: found by either name, then by their whole text, folded once (ui/catalogue.js).
+  for (const r of (spellBookIndex() || []).concat(articleIndex())) {
+    out.push({ key: 'spell:' + r.uid, kind: articleIs(r) ? 'article' : 'spell', id: r.uid, name: r.name, names: [r.nameEn], where: spellWhere(r), get text() { return emPlain(refTextOf(r)); }, words: () => catWords(r, refTextOf(r)) });
+  }
   out.push(...spNoteRows(notesEntriesAll(), k => t(neKind(k).section)));
   for (const f of cbState.fights) out.push({ key: 'fight:' + f.id, kind: 'fight', id: f.id, name: _cfName(f), where: _cfCount(f), text: '' });
   for (const m of _muTracks) out.push({ key: 'music:' + m.name, kind: 'music', id: m.name, name: musicLabel(m.name), where: musicGroupOf(m.name), text: '' });

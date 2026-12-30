@@ -1,58 +1,16 @@
 'use strict';
-// The Spell Book's storage: its own IndexedDB store and trash (spellStore.js, run here on a small in-memory IndexedDB),
+// The Reference's storage: its own IndexedDB store and trash (spellStore.js, run here on a small in-memory IndexedDB),
 // the merge per spell that sync and a backup share (spellPlan.js), the backup round trip, and Recently deleted.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const P = require('../src/spells/spellPlan.js');
+const { fakeIndexedDB } = require('./support-idb.js');
+const P = { ...require('../src/reference/recordPlan.js'), ...require('../src/spells/spellPlan.js') };
 const { trashDue, trashKindOf, trashSectionOf, TRASH_DAY_MS } = require('../src/scenes/trashPlan.js');
 // What the store hands back, out of its own realm, for a deep comparison.
 const plain = v => JSON.parse(JSON.stringify(v));
-
-// Just what spellStore.js asks of IndexedDB: open with an upgrade, keyed stores, a transaction's requests and its end.
-function fakeIndexedDB() {
-  const dbs = {};
-  const later = fn => setImmediate(fn);
-  return {
-    open(name) {
-      const req = {};
-      later(() => {
-        const fresh = !dbs[name];
-        const data = dbs[name] = dbs[name] || {};
-        const db = {
-          objectStoreNames: { contains: n => n in data },
-          createObjectStore: (n, o) => { data[n] = { key: o.keyPath, rows: new Map() }; },
-          transaction(names) {
-            const tx = {};
-            let pending = 0;
-            const done = () => later(() => { if (!pending && tx.oncomplete) tx.oncomplete(); });
-            const ask = fn => { const r = {}; pending++; later(() => { r.result = fn(); pending--; done(); }); return r; };
-            const copy = v => (v === undefined ? undefined : structuredClone(v));
-            tx.objectStore = n => {
-              const s = data[n];
-              if (!s || ![].concat(names).includes(n)) throw new Error('no store ' + n);
-              return {
-                get: k => ask(() => copy(s.rows.get(k))),
-                getAll: () => ask(() => [...s.rows.values()].map(copy)),
-                put: v => ask(() => { s.rows.set(v[s.key], copy(v)); return v[s.key]; }),
-                delete: k => ask(() => { s.rows.delete(k); }),
-              };
-            };
-            done();
-            return tx;
-          },
-          close() {},
-        };
-        req.result = db;
-        if (fresh && req.onupgradeneeded) req.onupgradeneeded();
-        req.onsuccess();
-      });
-      return req;
-    },
-  };
-}
 
 // spellStore.js loaded as the page loads it, on its own fake storage: a backup zip is the `zip` text it reads.
 function loadStore() {
@@ -67,8 +25,9 @@ function loadStore() {
     window: { electronAPI: { readBackupSpells: async () => zip.spells } },
   });
   const gs = fs.readFileSync(path.join(__dirname, '../src/combat/gameSystemPlan.js'), 'utf8');
+  const rs = fs.readFileSync(path.join(__dirname, '../src/reference/recordStore.js'), 'utf8');
   const src = fs.readFileSync(path.join(__dirname, '../src/spells/spellStore.js'), 'utf8');
-  const store = vm.runInContext(gs + '\n;' + src + '\n;spellStore', ctx);
+  const store = vm.runInContext(gs + '\n;' + rs + '\n;' + src + '\n;spellStore', ctx);
   return { store, ls, seen, zip };
 }
 
@@ -80,7 +39,7 @@ describe('the spell store', () => {
   it('saves spells and loads them back, each with a uid and an edit time, Pathfinder\'s stamped and D&D\'s not', async () => {
     const { store, seen } = loadStore();
     const [d, p] = await store.save([DND, PF]);
-    assert.match(d.uid, P.SPELL_UID_RE);
+    assert.match(d.uid, P.RECORD_UID_RE);
     assert.ok(d.edited > 0);
     assert.equal(d.system, undefined);
     assert.equal(p.system, 'pf2');
@@ -140,32 +99,32 @@ describe('merging two copies of the book (sync and a backup)', () => {
   const spell = (uid, edited, text) => ({ uid, name: 'Spell ' + uid, level: 1, text, edited });
 
   it('edit here, delete there later: the deletion wins, in either order of merging', () => {
-    const here = { spells: { a: spell('a', 100, 'edited here') }, gone: {} };
-    const there = { spells: {}, gone: { a: 200 } };
-    const m1 = P.spellsMerge(here, there), m2 = P.spellsMerge(there, here);
-    assert.deepEqual([Object.keys(m1.spells), m1.gone, m1.remove], [[], { a: 200 }, ['a']]);
-    assert.deepEqual([Object.keys(m2.spells), m2.gone, m2.put], [[], { a: 200 }, []]);
+    const here = { recs: { a: spell('a', 100, 'edited here') }, gone: {} };
+    const there = { recs: {}, gone: { a: 200 } };
+    const m1 = P.recordsMerge(here, there), m2 = P.recordsMerge(there, here);
+    assert.deepEqual([Object.keys(m1.recs), m1.gone, m1.remove], [[], { a: 200 }, ['a']]);
+    assert.deepEqual([Object.keys(m2.recs), m2.gone, m2.put], [[], { a: 200 }, []]);
   });
 
   it('delete there, edit here later: the edit wins, in either order, and leaves this trash', () => {
-    const here = { spells: { a: spell('a', 300, 'edited after') }, gone: {} };
-    const there = { spells: {}, gone: { a: 200 } };
-    const m1 = P.spellsMerge(here, there), m2 = P.spellsMerge(there, here);
-    assert.deepEqual([m1.spells.a.text, m1.gone, m1.remove], ['edited after', {}, []]);
-    assert.deepEqual([m2.spells.a.text, m2.gone, m2.put.map(r => r.uid), m2.back], ['edited after', {}, ['a'], ['a']]);
+    const here = { recs: { a: spell('a', 300, 'edited after') }, gone: {} };
+    const there = { recs: {}, gone: { a: 200 } };
+    const m1 = P.recordsMerge(here, there), m2 = P.recordsMerge(there, here);
+    assert.deepEqual([m1.recs.a.text, m1.gone, m1.remove], ['edited after', {}, []]);
+    assert.deepEqual([m2.recs.a.text, m2.gone, m2.put.map(r => r.uid), m2.back], ['edited after', {}, ['a'], ['a']]);
   });
 
   it('takes each spell\'s later edit and keeps the spells only one side has', () => {
-    const m = P.spellsMerge({ spells: { a: spell('a', 100, 'old'), b: spell('b', 500, 'mine') }, gone: {} },
-      { spells: { a: spell('a', 400, 'new'), c: spell('c', 50, 'theirs') }, gone: {} });
-    assert.deepEqual(Object.values(m.spells).map(r => r.text).sort(), ['mine', 'new', 'theirs']);
+    const m = P.recordsMerge({ recs: { a: spell('a', 100, 'old'), b: spell('b', 500, 'mine') }, gone: {} },
+      { recs: { a: spell('a', 400, 'new'), c: spell('c', 50, 'theirs') }, gone: {} });
+    assert.deepEqual(Object.values(m.recs).map(r => r.text).sort(), ['mine', 'new', 'theirs']);
     assert.deepEqual(m.put.map(r => r.uid).sort(), ['a', 'c']);
   });
 
   it('writes and reads one canonical text, and refuses what is not one', () => {
     const text = P.spellsPayload({ b: spell('b', 2, 'x'), a: spell('a', 1, 'y') }, { z: 9, 'bad id!': 3 });
     assert.equal(text, P.spellsPayload({ a: spell('a', 1, 'y'), b: spell('b', 2, 'x') }, { z: 9 }));
-    assert.deepEqual(Object.keys(P.spellsParse(text).spells), ['a', 'b']);
+    assert.deepEqual(Object.keys(P.spellsParse(text).recs), ['a', 'b']);
     assert.deepEqual(P.spellsParse(text).gone, { z: 9 });
     assert.equal(P.spellsParse('{"format":99,"spells":[]}'), null);
     assert.equal(P.spellsParse('not json'), null);

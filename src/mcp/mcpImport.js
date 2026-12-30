@@ -63,7 +63,7 @@ async function _mcpModuleFileText(path) {
   if (read.pdf || _mtIsPdf(buf)) {
     const res = read.pdf ? await window.electronAPI.extractPdfTextPath(path) : await window.electronAPI.extractPdfText(buf);
     if (!res || !res.ok) return { error: 'Could not read that PDF' + (res && res.error ? ': ' + res.error : '.') };
-    return { text: res.text, blockText: res.blockText, sizes: res.sizes, boxText: res.boxText };
+    return { text: res.text, blockText: res.blockText, sizes: res.sizes, boxText: res.boxText, articles: res.articles };
   }
   return mtBytesToText(buf);
 }

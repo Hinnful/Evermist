@@ -185,7 +185,7 @@ const CAT_ICONS = {
   campaign: 'Кампания', notes: 'Заметки', beast: 'Чудовище', spell: 'Заклинание', sliders: 'Настройки сцены',
   music: 'Музыка', sound: 'Звук', picture: 'Картинка', fight: 'Бой', gear: 'Шестерёнка', help: 'Справка', room: 'Комната',
   pin: 'Булавка', road: 'Дорога', map: 'Карта', folder: 'Папка', faction: 'Фракция', lore: 'Описание', paragraph: 'Абзац',
-  list: 'Список', table: 'Таблица', heading: 'Заголовок', grip: 'Ручка', warn: 'Предупреждение', sidebar: 'Боковая панель',
+  list: 'Список', table: 'Таблица', heading: 'Заголовок', boxed: 'Врезка', bold: 'Жирный', italic: 'Курсив', grip: 'Ручка', warn: 'Предупреждение', sidebar: 'Боковая панель',
   back: 'Назад', up: 'Вверх', down: 'Вниз', edit: 'Править', swap: 'Поменять', twoMaps: 'Две карты', pause: 'Пауза',
   volume: 'Громкость', gridSquare: 'Сетка квадратов', gridHex: 'Сетка шестиугольников', fit: 'Вписать', none: 'Ничего',
   day: 'День', dusk: 'Сумерки', night: 'Ночь', drops: 'Капли', flask: 'Колба', icicles: 'Сосульки', fire: 'Огонь',
@@ -260,7 +260,7 @@ const CAT_LOOPS = { uiSpin: 'Вертушка', tvPulse: 'Пульс точки 
 // The screen each source file draws: a file's own name first, then its folder's. components.css and components.js
 // are the atoms themselves (usage.js names the atom).
 const CAT_SCREEN_DIRS = {
-  'src/combat/': 'Бои', 'src/spells/': 'Книга заклинаний', 'src/notes/': 'Заметки', 'src/world/': 'Кампания', 'src/gallery/': 'Картинки',
+  'src/combat/': 'Бои', 'src/spells/': 'Справочник', 'src/reference/': 'Справочник', 'src/notes/': 'Заметки', 'src/world/': 'Кампания', 'src/gallery/': 'Картинки',
   'src/player/': 'Телевизор и миникарта', 'src/render/': 'Карта', 'src/fog/': 'Туман', 'src/shapes/': 'Комнаты и инструменты',
   'src/rooms/': 'Комнаты', 'src/scenes/': 'Карты и библиотека', 'src/search/': 'Поиск', 'src/mcp/': 'Связь с Claude', 'src/cursor/': 'Указатель',
   'src/i18n/': 'Язык', 'src/content/': 'Текст модуля', 'src/dev/': 'Проверки разработчика', 'src/ui/': 'Интерфейс', 'src/css/': 'Интерфейс', 'src/': 'Общее',
@@ -275,7 +275,7 @@ const CAT_SCREEN_FILES = {
   'src/ui/dock.js': 'Док', 'src/ui/toolbar.js': 'Панель инструментов', 'src/ui/controlPanel.js': 'Настройки сцены', 'src/ui/colorPicker.js': 'Настройки сцены',
   'src/ui/hints.js': 'Подсказки', 'src/ui/hintsCues.js': 'Подсказки', 'src/ui/hintsFirstMap.js': 'Подсказки', 'src/ui/hintsPlan.js': 'Подсказки', 'src/ui/gpuNotice.js': 'Подсказки',
   'src/ui/about.js': 'Справка', 'src/ui/changelog.js': 'Справка', 'src/ui/changelogData.js': 'Справка', 'src/ui/updater.js': 'Обновление',
-  'src/ui/confirmDialog.js': 'Окна и диалоги', 'src/ui/freeWindow.js': 'Окна и диалоги', 'src/ui/catalogue.js': 'Бестиарий и Книга заклинаний', 'src/ui/catalogueMenus.js': 'Бестиарий и Книга заклинаний', 'src/ui/place.js': 'Окна и диалоги', 'src/ui/menu.js': 'Окна и диалоги', 'src/ui/placePlan.js': 'Окна и диалоги',
+  'src/ui/confirmDialog.js': 'Окна и диалоги', 'src/ui/freeWindow.js': 'Окна и диалоги', 'src/ui/catalogue.js': 'Бестиарий и Справочник', 'src/ui/catalogueMenus.js': 'Бестиарий и Книга заклинаний', 'src/ui/place.js': 'Окна и диалоги', 'src/ui/menu.js': 'Окна и диалоги', 'src/ui/placePlan.js': 'Окна и диалоги',
   'src/ui/effectPickerPlan.js': 'Эффекты', 'src/ui/effectPopup.js': 'Эффекты', 'src/ui/effectsRow.js': 'Эффекты', 'src/ui/effectsTool.js': 'Эффекты', 'src/ui/sizeField.js': 'Эффекты',
   'src/ui/editRow.js': 'Правка комнаты', 'src/ui/editRowPane.js': 'Правка комнаты', 'src/ui/modeFrame.js': 'Ряд над панелью инструментов', 'src/ui/fogBar.js': 'Туман',
   'src/ui/libraryList.js': 'Списки библиотек', 'src/ui/libraryPane.js': 'Списки библиотек', 'src/ui/libraryPlan.js': 'Списки библиотек',

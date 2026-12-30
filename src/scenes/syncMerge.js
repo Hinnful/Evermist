@@ -6,7 +6,7 @@
 // slice; every stretch that holds the page is timed, and none may pass 50 ms.
 // A pulled record is { format, key, ... }. scene: `rec` (the stored record, no Blobs), `thumb` (base64), `blobs`
 // { map, fog } as { name, mime }. pic: `pic`, `blob`. local: `text`, `at`. campaign: `text` (syncCampaignText).
-// backdrop: `meta`, `blob`. spells: `text` (spellStore.exportText). sync.js packs them.
+// backdrop: `meta`, `blob`. spells: `text` (spellStore.exportText); articles: `text`, one book's (articleStore.bookTexts). sync.js packs them.
 
 const syncMerge = (() => {
   const SLICE_WARN_MS = 50;
@@ -222,11 +222,26 @@ const syncMerge = (() => {
     return { applied: await worldBackgroundAdopt(r.meta, () => io.blob(b.name, b.type || ''), null, Date.now(), say) === 'took' };
   }
 
-  // The Spell Book's spells, merged spell by spell (spellPlan.js): the later of an edit and a deletion wins.
+  // The Reference's spells, merged spell by spell (spellPlan.js): the later of an edit and a deletion wins.
   async function _spells(r, ctx) {
     if (typeof r.text !== 'string') return { skipped: 'bad' };
     if (ctx.keep) await ctx.keep(r.key, await spellStore.exportText());
     const res = await spellStore.mergeText(r.text);
+    return res.ok ? { applied: res.changed } : { skipped: 'bad' };
+  }
+
+  const _bookOf = key => key.slice('articles:'.length);
+  // What a record held as one text sends: the Campaign's, the spells' or one book's articles; null for none.
+  async function recordText(key) {
+    if (key === 'spells') return spellStore.exportText();
+    return key === 'campaign' ? syncCampaignText() : (await articleStore.bookTexts([_bookOf(key)]))[_bookOf(key)];
+  }
+
+  // One book's articles, merged article by article as the spells are.
+  async function _articles(r, ctx) {
+    if (typeof r.text !== 'string') return { skipped: 'bad' };
+    if (ctx.keep) await ctx.keep(r.key, await recordText(r.key));
+    const res = await articleStore.mergeText(r.text, _bookOf(r.key));
     return res.ok ? { applied: res.changed } : { skipped: 'bad' };
   }
 
@@ -301,7 +316,7 @@ const syncMerge = (() => {
   }
 
   // The kinds this release applies; the rest are neither sent nor taken.
-  const supported = key => key.startsWith('scene:') || key.startsWith('pic:') || key === 'campaign' || key === 'backdrop' || key === 'spells' ||
+  const supported = key => key.startsWith('scene:') || key.startsWith('pic:') || key.startsWith('articles:') || key === 'campaign' || key === 'backdrop' || key === 'spells' ||
     (key.startsWith('local:') && !!record(key.slice(6)));
 
   // `ctx`: firstSync, keep(key, copy), remoteAt, localAt. Never throws for a record it cannot read: it answers skipped.
@@ -315,10 +330,11 @@ const syncMerge = (() => {
     if (r.key === 'campaign') return _campaign(r, ctx || {});
     if (r.key === 'backdrop') return _backdrop(r, io, ctx || {});
     if (r.key === 'spells') return _spells(r, ctx || {});
+    if (r.key.startsWith('articles:')) return _articles(r, ctx || {});
     const row = r.key.startsWith('local:') && record(r.key.slice(6));
     if (!row) return { skipped: 'kind' };
     return slice('local', () => row.adopt(r, ctx || {}));
   }
 
-  return { apply, drop, held, deferred, context, idle, slice, supported, records, record, campaignParts, picturesLanded, cardUpdated: _cardUpdated, pause, resume, importing: () => importing > 0 };
+  return { apply, drop, held, deferred, context, idle, slice, supported, records, record, recordText, campaignParts, picturesLanded, cardUpdated: _cardUpdated, pause, resume, importing: () => importing > 0 };
 })();

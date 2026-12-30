@@ -1,85 +1,43 @@
 'use strict';
 
-// spellPlan.js — pure rules for the Spell Book's records and its list (filters, sort, the names a search finds): a spell cleaned as it comes from a backup or another
-// computer, the deletion records, the one text sync and a backup carry, and two copies merged per spell, the later of
-// its edit and its deletion winning. No DOM, no storage. Tested.
+// spellPlan.js — pure rules for the Reference's records and its list (filters, sort, the names a search finds): a spell cleaned as it comes from a backup or another
+// computer, and the one text sync and a backup carry. What it shares with an article is reference/recordPlan.js. No DOM,
+// no storage. Tested.
 
 const _SPN_NODE = typeof module !== 'undefined' && module.exports;
+const _SPN_RC = _SPN_NODE ? require('../reference/recordPlan.js') : { recordClean, recordGoneClean, recordsCanon };
 const _SPN_GS = _SPN_NODE ? require('../combat/gameSystemPlan.js') : { gsStamp, gsOf };
+const _SPN_A = _SPN_NODE ? require('../reference/articlePlan.js') : { articleIs };
 const _SPN_F = _SPN_NODE ? require('../ui/find.js') : { uiFold, uiFind };
 const _SPN_SC = _SPN_NODE ? require('../combat/spellcasting.js') : { spellcastingRead };
 
 // The deletion records, this computer's and synced in the Campaign record: { uid: when deleted }. The previous release
 // never reads it.
 const SPELLS_GONE_KEY = 'evermist.spellsGone';
-// As sync's SY_ID_RE: a uid is safe in a file name and a record key.
-const SPELL_UID_RE = /^[0-9a-zA-Z_-]{1,80}$/;
 const SPELLS_FORMAT = 1;
-
-const _spnTime = v => (Number.isFinite(v) && v > 0 ? v : 0);
-const _spnValue = v => typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
-  || (Array.isArray(v) && v.every(x => typeof x === 'string'));
 
 // A stored spell, every field a plain value kept as it is and anything else dropped; Pathfinder's stamped as
 // gameSystemPlan.js stamps a creature. Null for what is no spell.
 function spellClean(rec) {
-  if (!rec || typeof rec !== 'object' || !SPELL_UID_RE.test(rec.uid) || typeof rec.name !== 'string' || !rec.name.trim()) return null;
-  const out = {};
-  for (const [k, v] of Object.entries(rec)) if (_spnValue(v)) out[k] = Array.isArray(v) ? v.slice() : v;
-  out.edited = _spnTime(rec.edited);
-  return _SPN_GS.gsStamp(out, rec.system);
-}
-
-function spellsGoneClean(raw) {
-  const out = {};
-  if (!raw || typeof raw !== 'object') return out;
-  for (const uid of Object.keys(raw).sort()) if (SPELL_UID_RE.test(uid) && _spnTime(raw[uid])) out[uid] = raw[uid];
-  return out;
+  const out = _SPN_RC.recordClean(rec);
+  return out && _SPN_GS.gsStamp(out, rec.system);
 }
 
 // The spells and their deletion records as one text, the same bytes for the same content: what sync hashes and sends
 // and a backup's spells.json holds.
 function spellsPayload(spells, gone) {
-  const list = Object.values(spells || {}).map(spellClean).filter(Boolean).sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
-  const canon = r => Object.fromEntries(Object.keys(r).sort().map(k => [k, r[k]]));
-  return JSON.stringify({ format: SPELLS_FORMAT, spells: list.map(canon), gone: spellsGoneClean(gone) });
+  return JSON.stringify({ format: SPELLS_FORMAT, spells: _SPN_RC.recordsCanon(Object.values(spells || {}), spellClean), gone: _SPN_RC.recordGoneClean(gone) });
 }
 
-// That text read back as { spells: { uid: spell }, gone }, a spell that does not clean left out; null for text that is
+// That text read back as { recs: { uid: spell }, gone }, a spell that does not clean left out; null for text that is
 // no spells payload, or comes from a newer format.
 function spellsParse(text) {
   let d;
   try { d = JSON.parse(text); } catch (_) { return null; }
   if (!d || typeof d !== 'object' || !Array.isArray(d.spells) || !(d.format <= SPELLS_FORMAT)) return null;
-  const spells = {};
-  for (const r of d.spells.map(spellClean)) if (r) spells[r.uid] = r;
-  return { spells, gone: spellsGoneClean(d.gone) };
-}
-
-// Two copies merged spell by spell. A spell's later edit, wherever it was made, is its content; its deletion wins when
-// it came after every edit of it. `mine` and `theirs` are { spells, gone }. Answers the merged copy and what changes
-// here: `put` the spells to write, `remove` the ones to take out (into this computer's trash), `back` the ones a later
-// edit elsewhere brings back while they sit in this computer's trash.
-function spellsMerge(mine, theirs) {
-  const a = { spells: (mine && mine.spells) || {}, gone: (mine && mine.gone) || {} };
-  const b = { spells: (theirs && theirs.spells) || {}, gone: (theirs && theirs.gone) || {} };
-  const spells = { ...a.spells }, gone = { ...a.gone }, put = [], remove = [], back = [];
-  const uids = new Set([...Object.keys(a.spells), ...Object.keys(a.gone), ...Object.keys(b.spells), ...Object.keys(b.gone)]);
-  for (const uid of [...uids].sort()) {
-    const here = a.spells[uid], there = b.spells[uid];
-    const deleted = Math.max(_spnTime(a.gone[uid]), _spnTime(b.gone[uid]));
-    const edit = [here, there].filter(Boolean).sort((x, y) => _spnTime(y.edited) - _spnTime(x.edited))[0];
-    if (deleted && (!edit || deleted >= _spnTime(edit.edited))) {
-      gone[uid] = deleted;
-      if (here) { delete spells[uid]; remove.push(uid); }
-      continue;
-    }
-    if (!edit) continue;
-    delete gone[uid];
-    if (here !== edit) { spells[uid] = edit; put.push(edit); }
-    if (!here && a.gone[uid]) back.push(uid);
-  }
-  return { spells, gone, put, remove, back };
+  const recs = {};
+  for (const r of d.spells.map(spellClean)) if (r) recs[r.uid] = r;
+  return { recs, gone: _SPN_RC.recordGoneClean(d.gone) };
 }
 
 // ── The Book's list ─────────────────────────────────────────────────────────
@@ -87,19 +45,29 @@ function spellsMerge(mine, theirs) {
 // Each system's filters, in the row's order: `of(spell)` its values; Traits keep the spells with every ticked one.
 const _spnList = v => (Array.isArray(v) ? v : String(v || '').split(/\s*,\s*/)).map(x => String(x).trim()).filter(Boolean);
 const _spnCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+// The kind every spell has in the filter; an article's is its own word.
+const SPELL_KIND = 'spell';
+const _spnKind = r => (_SPN_A.articleIs(r) ? _spnList([r.kind]) : [SPELL_KIND]);
+const _spnSource = { k: 'source', of: r => _spnList([r.source]) }, _spnLevel = { k: 'level', of: r => (r.level == null ? [] : [String(r.level)]) };
+// `spells`: only while the list shows nothing but spells.
 const SPELL_FILTERS = {
-  dnd: [{ k: 'level', of: r => [String(r.level)] }, { k: 'school', of: r => _spnList(r.school).map(_spnCap) }, { k: 'source', of: r => _spnList([r.source]) }],
-  pf2: [{ k: 'level', of: r => [String(r.level)] }, { k: 'tradition', of: r => _spnList(r.traditions).map(_spnCap) },
-    { k: 'trait', of: r => _spnList(r.traits).map(_spnCap), all: true, search: true }, { k: 'source', of: r => _spnList([r.source]) }],
+  dnd: [_spnLevel, { k: 'kind', of: _spnKind }, { k: 'school', spells: true, of: r => _spnList(r.school).map(_spnCap) }, _spnSource],
+  pf2: [_spnLevel, { k: 'kind', of: _spnKind }, { k: 'tradition', spells: true, of: r => _spnList(r.traditions).map(_spnCap) },
+    { k: 'trait', spells: true, of: r => _spnList(r.traits).map(_spnCap), all: true, search: true }, _spnSource],
 };
-const spellFilters = system => SPELL_FILTERS[system === 'pf2' ? 'pf2' : 'dnd'];
+const _spnAll = system => SPELL_FILTERS[system === 'pf2' ? 'pf2' : 'dnd'];
+// The filters in the row for the picks `f`; one that is not in the row filters nothing.
+function spellFilters(system, f) {
+  const only = !!f && f.kind.length === 1 && f.kind[0] === SPELL_KIND;
+  return _spnAll(system).filter(F => !F.spells || only);
+}
 
 function spellNoFilter(system) {
   const f = { system: system === 'pf2' ? 'pf2' : 'dnd', q: '' };
-  for (const F of spellFilters(f.system)) f[F.k] = [];
+  for (const F of _spnAll(f.system)) f[F.k] = [];
   return f;
 }
-const spellFiltered = f => spellFilters(f.system).some(F => f[F.k].length);
+const spellFiltered = f => spellFilters(f.system, f).some(F => f[F.k].length);
 
 // An alias that names a page (a link key) points at another version of the spell; any other alias is an old name.
 const _spnIsLink = a => /^[^\s/]+\.[^\s/]+\//.test(a);
@@ -127,7 +95,7 @@ function spellSearchNames(spells) {
 // `names` from spellSearchNames; `skip` leaves one filter out, so its own list can count what picking each would show.
 function spellMatches(r, f, names, skip) {
   if (!(names.get(r) || [r.name]).some(_SPN_F.uiFind(f.q))) return false;
-  for (const F of spellFilters(f.system)) {
+  for (const F of spellFilters(f.system, f)) {
     if (F.k === skip || !f[F.k].length) continue;
     const vals = F.of(r);
     if (F.all ? !f[F.k].every(v => vals.includes(v)) : !vals.some(v => f[F.k].includes(v))) return false;
@@ -138,7 +106,7 @@ function spellMatches(r, f, names, skip) {
 // A filter's values among the spells the other filters leave, with their counts; a picked one stays at 0. Levels in
 // order, the rest A to Z.
 function spellOptions(spells, f, k, names) {
-  const F = spellFilters(f.system).find(x => x.k === k), counts = new Map();
+  const F = spellFilters(f.system, f).find(x => x.k === k), counts = new Map();
   for (const r of spells) {
     if (!spellMatches(r, f, names, k)) continue;
     const vals = F.of(r);
@@ -146,12 +114,12 @@ function spellOptions(spells, f, k, names) {
     for (const v of vals) counts.set(v, (counts.get(v) || 0) + 1);
   }
   for (const v of f[k]) if (!counts.has(v)) counts.set(v, 0);
-  const cmp = k === 'level' ? (a, b) => +a - +b : (a, b) => a.localeCompare(b);
+  const cmp = k === 'level' ? (a, b) => +a - +b : (a, b) => (b === SPELL_KIND) - (a === SPELL_KIND) || a.localeCompare(b, undefined, { numeric: true });
   return [...counts.entries()].sort((a, b) => cmp(a[0], b[0])).map(([value, count]) => ({ value, count }));
 }
 
 const SPELL_SORT = { level: r => (Number.isInteger(r.level) ? r.level : 99), name: r => _SPN_F.uiFold(r.name),
-  school: r => _SPN_F.uiFold(r.school), tradition: r => _SPN_F.uiFold(_spnList(r.traditions).join(', ')), source: r => _SPN_F.uiFold(r.source) };
+  kind: r => (_SPN_A.articleIs(r) ? _SPN_F.uiFold(r.kind) : ''), source: r => _SPN_F.uiFold(r.source) };
 function spellSorted(spells, key, dir) {
   const val = SPELL_SORT[key] || SPELL_SORT.name;
   return spells.slice().sort((a, b) => {
@@ -217,7 +185,7 @@ function spellFind(idx, ref, system, edition) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { SPELLS_GONE_KEY, SPELL_UID_RE, SPELLS_FORMAT, spellClean, spellsGoneClean, spellsPayload, spellsParse, spellsMerge,
-    spellFilters, spellNoFilter, spellFiltered, spellSearchNames, spellMatches, spellOptions, spellSorted,
+  module.exports = { SPELLS_GONE_KEY, SPELLS_FORMAT, spellClean, spellsPayload, spellsParse,
+    SPELL_KIND, spellFilters, spellNoFilter, spellFiltered, spellSearchNames, spellMatches, spellOptions, spellSorted,
     SPELL_EDITIONS, spellEditionOf, spellLinkIndex, spellFind };
 }

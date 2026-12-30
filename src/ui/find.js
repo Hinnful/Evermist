@@ -15,10 +15,19 @@ function uiFind(query) {
   return name => { const n = query ? uiFold(name) : ''; return words.every(w => n.includes(w)); };
 }
 
+// A long text made ready to be searched many times: folded once, its words apart by one space each.
+const uiFoldWords = s => ' ' + uiFold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// A test for such texts: every word typed begins a word of the text ("яд" is no part of "снаряд"). None is found by fewer than two letters.
+function uiFindWords(query) {
+  const words = uiFoldWords(query).split(' ').filter(Boolean);
+  return text => words.length > 0 && words.join('').length > 1 && words.every(w => text.includes(' ' + w));
+}
+
 // The entries found by `name`: those that start with what was typed first, each half in the order given.
 function uiFindFirst(list, query) {
   const has = uiFind(query), q = uiFold(query), hits = list.filter(e => has(e.name)), starts = e => uiFold(e.name).startsWith(q);
   return hits.filter(starts).concat(hits.filter(e => !starts(e)));
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { uiFold, uiFind, uiFindFirst };
+if (typeof module !== 'undefined' && module.exports) module.exports = { uiFold, uiFoldWords, uiFindWords, uiFind, uiFindFirst };

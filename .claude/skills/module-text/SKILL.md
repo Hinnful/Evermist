@@ -155,3 +155,15 @@ decode.
   preventDefault stops the pointer blurring the name field and closing the list; acting one
   event later keeps a dialog out of the middle of a mouse gesture.
 
+## Articles of a book (`bookPages.js`, `bookTables.js`, `bookArticles.js`)
+
+- **Nothing names a book.** Every size, face and place is learned from the book in hand; a fault in one book is fixed by
+  a rule another book could have.
+- **Run `node tools/book-quality.js <pdf>` on every book on this machine after a change.** Articles with no fault a program sees:
+  D&D books at least 97%, Pathfinder books at least 95%. The counts miss faults a look at the page finds, so read a few
+  pages beside the book too (`--page N`).
+- **A table is taken out before the columns are split.** Its rows are cut by the numbers in the first column, which stand
+  level with the middle of a row or with its first line; both are met in one book.
+- **A line that comes back on many pages inside the text is the book's own** ("Price 340 gp"); only one outside it, or at
+  the page's edge, is furniture.
+- These modules read copies of a page: the rooms, monsters and spells are read from the same runs.

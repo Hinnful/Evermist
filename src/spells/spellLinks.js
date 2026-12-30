@@ -1,5 +1,5 @@
 'use strict';
-// spellLinks.js — a creature's spell and the Spell Book. On a creature's page, and on a fight row's copy, a spell's
+// spellLinks.js — a creature's spell and the Reference. On a creature's page, and on a fight row's copy, a spell's
 // name opens its page in the Book, narrow and page only, beside the Bestiary; a spell the Book lacks wears a dashed
 // outline, and its click opens the Book with its name in the search and Import. Which spell a label means is
 // spellPlan.js `spellFind`; the crystals stay bestiaryPage.js's.
@@ -38,6 +38,9 @@ function _slkRef(el) {
 
 function _slkFind(ref) { return sbk.links ? spellFind(sbk.links, ref, ref.system, ref.edition) : null; }
 
+// The record a link to a spell opens, or null: in the Reference's own pages by the page's system alone.
+function slkRecord(el) { return _slkFind(_slkRef(el)); }
+
 // Every spell label under `root` dashed or not; nothing until the store has been read once, so none flashes dashed.
 function slkMark(root) {
   const labels = root ? root.querySelectorAll('[data-spell]') : [];
@@ -73,10 +76,16 @@ async function slkOpen(el) {
   _sbkCat.closePage();
 }
 
+// A record of the Reference by its uid, beside the Bestiary the same way.
+function slkOpenOn(uid) {
+  if (!spellBookIsOpen()) sbk.open = uid;
+  if (spellBookSetOpen(true, _slkBeside)) _sbkCat.show(uid);
+}
+
 // A click on a spell's name, from bestiaryPage.js's listener: true when it was one.
 function slkClick(e) {
-  const name = !bs.editing && e.target.closest('[data-spell] > .tx');
-  if (!name) return false;
-  slkOpen(name.parentElement);
+  const link = !bs.editing && !e.target.closest('.ui-gems') && e.target.closest('[data-spell]');
+  if (!link) return false;
+  slkOpen(link);
   return true;
 }

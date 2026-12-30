@@ -55,7 +55,7 @@ module.exports = (at) => {
     async calibrate() { await o.pane('scene'); await at().u.click('#cp-grid-calibrate'); await lib.hold(400, 'its bar'); },
     async calibrateSquare() { const c = await ev('({ x: innerWidth * 0.35, y: innerHeight * 0.4 })'); await at().u.drag(c, { x: c.x + 120, y: c.y + 120 }); },
     // ── What a native picker or the web would hand over ──
-    moduleText: () => ev("_mtImport('The Example Dungeon\\n\\n1. Cell\\nA cold cell with a bench.\\n\\n2. Guard Hall\\nTwo guards by the fire.\\n\\n3. Treasury\\nA chest.', 'Example.txt'); 0"),
+    moduleText: () => ev("mtImportText('The Example Dungeon\\n\\n1. Cell\\nA cold cell with a bench.\\n\\n2. Guard Hall\\nTwo guards by the fire.\\n\\n3. Treasury\\nA chest.', 'Example.txt'); _mtRenderModal(); 0"),
     // A picture into a file input: the Campaign's backdrop, or Pictures.
     picture: (input, name) => ev(`(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; c.getContext('2d').fillRect(0, 0, 400, 300);
       const f = new File([await new Promise(r => c.toBlob(r))], ${JSON.stringify(name)}, { type: 'image/png' }), d = new DataTransfer(); d.items.add(f); const i = document.getElementById('${input}'); i.files = d.files; // setup: the native picker hands it over

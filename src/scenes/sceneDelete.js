@@ -170,13 +170,17 @@ const _TRASHED = {
   sound: n => t.plural(n, '{n} sound moved to Trash', '{n} sounds moved to Trash'), picture: n => t.plural(n, '{n} picture moved to Trash', '{n} pictures moved to Trash'),
   fight: n => t.plural(n, '{n} fight moved to Trash', '{n} fights moved to Trash'), monster: n => t.plural(n, '{n} monster moved to Trash', '{n} monsters moved to Trash'),
   spell: n => t.plural(n, '{n} spell moved to Trash', '{n} spells moved to Trash'),
+  article: n => t.plural(n, '{n} article moved to Trash', '{n} articles moved to Trash'),
 };
 const _trashedSay = (kind, names) => (names.length === 1 ? t('“{name}” moved to Trash', { name: names[0] }) : _TRASHED[kind](names.length));
 
 // Things of one `kind` just put in the Trash, by name: the one toast, whose Undo runs back(). Answers that Undo for
 // the screen's Ctrl+Z, undo.used() once it ran. A map delete still pending
 // is finalised first, so its Undo is not replaced silently.
-function uiTrashed(kind, names, back) {
+const uiTrashed = (kind, names, back) => _smUndoStep(_trashedSay(kind, names), names, back);
+// Something added at once (a whole book), `say` its toast.
+const uiAdded = (say, back) => _smUndoStep(say, [say], back, true);
+function _smUndoStep(say, names, back, noTrash) {
   commitPendingDelete();
   let used = false;
   const undo = async () => {
@@ -186,7 +190,7 @@ function uiTrashed(kind, names, back) {
     try { await back(); } catch (err) { uiTrashRefused(names, err, true); }
     if (syncIndex.isOn()) syncEngine.now().catch(() => {});
   };
-  showUndoToast(_trashedSay(kind, names), undo);
+  showUndoToast(say, undo, noTrash);
   clearTimeout(smUndoTimer);
   smUndoTimer = setTimeout(() => { if (smToastUndo === undo) hideUndoToast(); }, SM_UNDO_MS);
   return Object.assign(undo, { used: () => used });

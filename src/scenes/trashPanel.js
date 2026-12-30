@@ -1,6 +1,6 @@
 'use strict';
 // trashPanel.js — Campaign's Trash line and its pop-out: this computer's maps, tracks, sounds, pictures, fights,
-// monsters and spells (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
+// monsters, spells and articles (sceneTrash.js), plus, while sync is signed in, the ones only the Drive holds (syncEngine.trash()). Each row: name,
 // days left, Restore, under a section title per kind; then Empty now, which asks first. Works with no Google client.
 
 let _tpReady = false;
@@ -18,13 +18,16 @@ function trashPanelDrive(on) {
 
 // Each kind under its own section title, named as the search names it.
 const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'Pictures', fight: 'Fights', monster: 'Monsters and NPCs',
-  spell: 'Spells', entry: 'Notes', campaign: 'Campaign' };
+  spell: 'Spells', article: 'Rules and chapters', entry: 'Notes', campaign: 'Campaign' };
+
+// A book's worth that went in one deletion is one row.
+const _TP_MANY = { spell: n => t.plural(n, '{n} spell', '{n} spells'), article: n => t.plural(n, '{n} article', '{n} articles') };
 
 const _tpHead = id => uiSection({ tag: 'div', kind: 'row', label: t(_TP_SECTIONS[id]) });
 
 function _tpRow(item) {
   const name = item.name || t('Unnamed map');
-  const row = uiRow({ two: true, still: true, lines: true, cls: 'dk-trash-row', label: name, sub: _uiEsc(t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left')),
+  const row = uiRow({ two: true, still: true, lines: true, cls: 'dk-trash-row', label: name, sub: _uiEsc((item.n ? _TP_MANY[item.kind](item.n) + ', ' : '') + t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left')),
     end: uiButtonHtml({ layer: true, label: t('Restore'), attrs: { 'data-restore': item.id } }) });
   row.querySelector('button').addEventListener('click', () => _tpRun(() => _tpRestore(item), err => uiTrashRefused([name], err, true)));
   return row;
@@ -37,9 +40,9 @@ async function _tpRestore(item) {
   if (!item.local) { await syncEngine.restore(item.id); return; }
   const synced = syncIndex.isOn(), kind = trashKindOf(item.id);
   if (synced && kind === 'map') await syncEngine.markRestored(item.id);
-  // A spell comes back from the Spell Book's own trash, never the map restore. Each comes back as an edit made now, which
+  // A spell or an article comes back from its own store's trash, never the map restore. Each comes back as an edit made now, which
   // the next tick carries to every computer.
-  await (kind === 'spell' ? spellStore.restore(item.id.slice(6)) : kind === 'track' ? sceneTrash.bringTrack(item.id)
+  await (kind === 'spell' ? spellStore.restore(item.id.slice(6)) : kind === 'article' ? articleStore.restore(item.id.slice(8)) : kind === 'track' ? sceneTrash.bringTrack(item.id)
     : kind === 'picture' ? sceneTrash.restorePicture(item.id) : kind === 'builtin' ? sceneTrash.restoreBuiltin(item.id)
     : kind === 'map' ? sceneTrash.restore(item.id) : sceneTrash.restoreItem(item.id));
   if (synced) syncEngine.now().catch(() => {});
