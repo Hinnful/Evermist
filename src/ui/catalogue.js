@@ -165,7 +165,7 @@ class Catalogue {
   }
 
   cell(r, [k, , cls]) {
-    const td = (kind, html, status) => uiCellHtml({ tag: 'td', kind, html, status });
+    const td = (kind, html, status) => uiCellHtml({ tag: 'td', kind, html, status, words: k !== this.o.rank });
     if (k === 'name') return td('nm', _uiEsc(r.name), this.s.fresh.has(this.id(r)) && { kind: 'on', cls: 'bs-new', label: this.o.words.fresh() });
     return k === 'source' ? td(['dim', 'src'], _uiEsc(r.source || '')) : td(cls, this.o.cell(r, k));
   }

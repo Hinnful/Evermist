@@ -146,4 +146,35 @@ function walled(env) {
   return env;
 }
 
-module.exports = { noDesktop, walled, asked, onLinuxDesktop, takeTurn, confine, hiddenDisplay };
+// ─── The font the DM's desktop gives the app ─────────────────────────────────
+// ⚠ `system-ui` IS NOT ONE FONT. The app takes it from the desktop's own setting, through GTK; a headless Chromium has no
+// desktop to ask and takes fontconfig's default, so on one machine a word stood 0.77px low in the app and 0.31px high in
+// the check. The family the desktop names, read where GTK reads it: null off a Linux desktop, where both take one font.
+const familyOf = (value) => String(value || '').trim().replace(/^'|'$/g, '').replace(/,?\s*[\d.]+$/, '')
+  .replace(/(?:,?\s+(?:Thin|Light|Regular|Medium|Semi-?Bold|Bold|Italic|Oblique))+$/i, '').trim() || null;
+function desktopFont() {
+  if (!onLinuxDesktop()) return null;
+  const asked = spawnSync('gsettings', ['get', 'org.gnome.desktop.interface', 'font-name'], { encoding: 'utf8' });
+  if (asked.status === 0 && familyOf(asked.stdout)) return familyOf(asked.stdout);
+  const home = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  for (const gtk of ['gtk-4.0', 'gtk-3.0']) {
+    let ini = '';
+    try { ini = fs.readFileSync(path.join(home, gtk, 'settings.ini'), 'utf8'); } catch (_) { continue; }
+    const m = /^gtk-font-name\s*=\s*(.+)$/m.exec(ini);
+    if (m && familyOf(m[1])) return familyOf(m[1]);
+  }
+  return null;
+}
+// The environment that gives a headless page that font. ⚠ Chromium with no desktop asks fontconfig for a font of NO family and
+// calls the answer its system font, so the rule answers that question: `qual="all"` holds for a pattern that names none.
+function fontEnv(dir, family = desktopFont()) {
+  if (!family) return {};
+  const file = path.join(dir, 'fonts.conf'), xml = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  fs.writeFileSync(file, '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n' +
+    '<match target="pattern"><test qual="all" name="family" compare="eq"><string>no family</string></test>' +
+    '<edit name="family" mode="prepend" binding="strong"><string>' + xml(family) + '</string></edit></match>\n' +
+    '<include>' + xml(process.env.FONTCONFIG_FILE || '/etc/fonts/fonts.conf') + '</include>\n</fontconfig>\n');
+  return { FONTCONFIG_FILE: file, EVERMIST_CHECK_FONT: family };
+}
+
+module.exports = { familyOf, desktopFont, fontEnv, noDesktop, walled, asked, onLinuxDesktop, takeTurn, confine, hiddenDisplay };

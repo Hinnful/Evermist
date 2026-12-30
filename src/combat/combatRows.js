@@ -49,7 +49,7 @@ function _cbRowHtml(r, shown, ex) {
   const hp = combatRowHpState(max, r.hp), hint = max || ac || (sb && sb.kind === 'hazard') ? combatInitMod(view) : '';
   const cls = ['cb-row', 'side-' + (r.side === 'ally' ? 'ally' : 'enemy'), _cbHpClass(r, hp), r.id === shown ? 'shown' : '', r.id === cbPickedId() ? 'picked' : '',
     combatIsDefeated(r) ? 'gone' : '', combatIsCleaned(r) ? 'cleaned' : ''].join(' ');
-  const cell = (kind, f, input, html, before) => uiCellHtml({ kind: ['field', 'ruled'].concat(kind), cls: 'cb-cell ' + f, input: Object.assign({ attrs: { 'data-f': f } }, input), html, before });
+  const cell = (kind, f, input, html, before) => uiCellHtml({ kind: ['field'].concat(kind), cls: 'cb-cell ' + f, input: Object.assign({ attrs: { 'data-f': f } }, input), html, before });
   return uiTrowHtml({ cls, attrs: { 'data-id': r.id }, html: `
       ${cell(['raised', 'num'], 'init', { value: r.init, ph: hint, number: true })}
       ${cell('things', 'name', { value: r.name, ph: 'Name' }, `<span class="cb-conds">${_cbCondChips(r)}</span>${_cbAddCond(sb)}`)}
@@ -71,7 +71,7 @@ function _cbDraw(list) {
   const shown = bcRowId(), ex = cbState.rows.filter(r => r.side !== 'ally' && !String(r.hp || '').trim() && combatFirstNum(cbRowBlock(r).hp)).slice(0, 2);   // the HP line's sample
   const { live, gone } = combatRenderOrder(cbState.rows);
   list.innerHTML = (cbState.rows.length ? '' : uiEmptyHtml({ kind: 'lined', label: 'No creatures yet.' })) + live.map(r => _cbRowHtml(r, shown, ex)).join('') +
-    (gone.length ? uiRowHtml({ head: true, edge: true, lined: true, cls: 'cb-fold', fold: _cbFoldOpen, label: t('Defeated'), meta: gone.length, attrs: { 'data-fold': true } }) +
+    (gone.length ? uiRowHtml({ head: true, edge: true, cls: 'cb-fold', fold: _cbFoldOpen, label: t('Defeated'), meta: gone.length, attrs: { 'data-fold': true } }) +
       (_cbFoldOpen ? gone.map(r => _cbRowHtml(r, shown, ex)).join('') : '') : '');
   _cbFitHp([...list.querySelectorAll('[data-f="hp"]')]);
   _cbFitPills(list);

@@ -317,12 +317,6 @@ function initToolbar() {
     document.getElementById('grid-opacity-num').value = v;
     commitGridChange();
   });
-  document.getElementById('grid-opacity-num').oninput = e => {
-    if (e.target.value.trim() === '') return;
-    const v = Math.max(0, Math.min(100, parseInt(e.target.value) || 0));
-    gridOpacity = v / 100; uiSliderSet(document.getElementById('grid-opacity'), v);
-    commitGridChange();
-  };
   uiNumberWire(document.getElementById('grid-opacity-num'), { min: 0, max: 100, get: () => Math.round(gridOpacity * 100), set: v => {
     gridOpacity = v / 100; uiSliderSet(document.getElementById('grid-opacity'), v);
     commitGridChange();

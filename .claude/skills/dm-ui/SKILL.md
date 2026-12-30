@@ -1,6 +1,6 @@
 ---
 name: dm-ui
-description: Load BEFORE editing src/ui/dock.js, src/css/dock.css, src/rooms/roomCard.js, src/rooms/roomPanel.js, src/ui/controlPanel.js, src/ui/colorPicker.js, src/fog/fogControls.js, src/render/gridCalibrate.js, src/ui/toolbar.js, src/ui/fogBar.js, src/ui/editRow.js, src/ui/effectsRow.js, src/ui/effectPopup.js, src/rooms/roomSwitcher.js, src/render/playersView.js, src/shapes/shapeMenu.js, src/shapes/repairKeys.js, src/shapes/toolPreset.js, src/css/toolbar.css, src/css/roomCard.css, src/css/sceneManager.css, src/css/music.css, src/css/panes.css, src/css/worldMap.css, src/css/search.css, src/search/search.js, src/notes/notesPanel.js, src/notes/notesTree.js, src/notes/notesTreeDrag.js, src/notes/notesMapDrop.js, src/ui/libraryList.js, src/notes/notesWindow.js, src/notes/notesEditor.js, src/notes/notesAppears.js, src/css/notesWindow.css, src/world/worldMap.js, src/world/worldMapEdit.js, src/world/worldMist.js, or the half-shroud paths in src/fog/fog.js. Also load when the task mentions the dock, its rail or a pane, the Room tab, Scene control, Settings, room labels, the notes field, corner radius, half-shroud or fogHalfAlpha, toolbar toggles, chevrons or their lists, the edit row, the size field, the material palette, which tools a placement mode shows, the fog clouds, the music or sounds player, the world map's toolbar, the two-maps toggle, the minimap's 1 inch and Sync, or the calibration HUD and what arming calibration puts away. Carries layout and behaviour rules that are invisible in code review; button identity and the rest of the look are in .claude/rules/design-system.md.
+description: Load BEFORE editing src/ui/dock.js, src/css/dock.css, src/rooms/roomCard.js, src/rooms/roomPanel.js, src/ui/controlPanel.js, src/ui/colorPicker.js, src/fog/fogControls.js, src/render/gridCalibrate.js, src/ui/toolbar.js, src/ui/fogBar.js, src/ui/editRow.js, src/ui/effectsRow.js, src/ui/effectPopup.js, src/rooms/roomSwitcher.js, src/render/playersView.js, src/shapes/shapeMenu.js, src/shapes/repairKeys.js, src/shapes/toolPreset.js, src/css/toolbar.css, src/css/roomCard.css, src/css/sceneManager.css, src/css/music.css, src/css/panes.css, src/css/worldMap.css, src/css/search.css, src/search/search.js, src/notes/notesPanel.js, src/notes/notesTree.js, src/notes/notesTreeDrag.js, src/notes/notesMapDrop.js, src/ui/libraryList.js, src/notes/notesWindow.js, src/notes/notesEditor.js, src/notes/notesAppears.js, src/css/notesWindow.css, src/world/worldMap.js, src/world/worldMapEdit.js, src/world/worldMist.js, or the half-shroud paths in src/fog/fog.js. Also load when the task mentions the dock, its rail or a pane, the Room tab, Scene control, Settings, room labels, the notes field, corner radius, half-shroud or fogHalfAlpha, toolbar toggles, chevrons or their lists, the edit row, the size field, the material palette, which tools a placement mode shows, the fog clouds, the music or sounds player, the world map's toolbar, the two-maps toggle, the minimap's 1 inch and Sync, or the calibration HUD and what arming calibration puts away. Carries layout and behaviour rules that are invisible in code review; button identity and the rest of the look are in .claude/rules/design-method.md and design-evermist.md.
 ---
 
 # DM interface identity and layout
@@ -9,7 +9,7 @@ Binding rules for the DM-facing interface. The look comes from the dock prototyp
 picked; each rule below was settled with them, and most by building the alternative first.
 
 This skill holds layout and behaviour. The look (button identity, tokens, sizes, wells, dividers, colours,
-row heights, contrast) is [.claude/rules/design-system.md](../../rules/design-system.md), loaded with UI code.
+row heights, contrast) is [design-method.md](../../rules/design-method.md) and [design-evermist.md](../../rules/design-evermist.md), loaded with UI code.
 
 ## The dock (`dock.js`, `dock.css`)
 
@@ -126,7 +126,7 @@ The room card's module renders into the Notes window's room level; there is no f
   and Monster or NPC, and the mention stays. A mention is a label, **blue while its entry exists and red when it does not**
   (`--b-tint`, `--r-tint`); a click opens a blue one and offers the same three kinds on a red one; hovering shows kind and the first
   lines of the note. The editor's `value` is the stored form, its Ctrl+Z is its own, paste is plain text. Its keys and Esc
-  are `field.js`'s (design-system.md, "Behaviour").
+  are `field.js`'s (design-method.md, "Behaviour").
 - **Each note ends with "Appears in"** (`notesAppears.js`): a count and the notes that mention it, folded state kept in `evermist.notesWin`.
 - **Hidden in `body.player-mode` and `body.pane-mode`**, and absent from `stage.html`.
 
@@ -255,7 +255,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
 - **Empty it lists the 6 most recently opened things** on every view, no Clear; first use says "Type a name or words from a note".
 - **Typing lists groups by their own strongest result, ties maps first**; the best match is the first row of the first group, selected, and a result appears once. Five a group; "N more" opens the rest in place and typing again folds it. A note hit shows its words from a whole word.
 - **The selected row names its action in blue** (Open, Open and send in Auto, Open map, Show on Campaign, Stat block, Fight table, Pick track, Open picture, Show notes).
-- **A map or a room opens by the Manual/Auto rule on every view**: Manual opens it on the DM's screen and the TV waits for Send; Auto asks through `confirmDialog`. The map on the TV wears the minimap gear's pulsing dot and "Live" and opens without asking.
+- **A map or a room opens by the Manual/Auto rule on every view**: Manual opens it on the DM's screen and the TV waits for Send; Auto asks through `confirmDialog`. The map on the TV wears the green dot and "Live", as a picture on the TV does, and opens without asking.
 - **Short text only**: "Nothing matches", "Reading maps, 14 of 40" with a thin bar under the field, "N maps could not be read" with Try again. The footer is "↑↓ to move", "Enter to open".
 - **A music track or a picture the search picks is marked blue and scrolled to, never played or shown on the TV.**
 
@@ -320,7 +320,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   It owns its sub-toolbar: while on, the button wears the blue tint of a tool that is on (`.on`), its glyph blue with it,
   and `#context-row` stays up with every tool, Select included. Esc puts an armed effect down (Select; mode and row stay), then
   drops the pick, then leaves the mode.
-- **The row wears the mode frame** (`modeFrame.js`, design-system.md "The mode frame"): magenta while it shows the Effects
+- **The row wears the mode frame** (`modeFrame.js`, design-evermist.md, "The mode frame"): magenta while it shows the Effects
   controls, blue while an edit is open; the toolbar itself has no frame.
 - **Taking a button off a mode's bar means disarming what it held.** An armed mode with no
   button on screen swallows the next shape the DM draws.
@@ -374,12 +374,12 @@ Notes, the Bestiary, the Spell Book and the fight table are free windows. The fi
 corner, kept 8px inside the app during a drag too, each with its place and size under its own key. The fight table is as
 wide as its columns, so it lays itself out, with the same file's drag (`fwDrag`), handles (`fwEdge`) and place (`fwHold`).
 Every free window stops left of the rail (`dockFreeRight`), never over it.
-Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-system.md`, "Behaviour". The open function
+Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-method.md`, "Behaviour", and `design-evermist.md`, "Behaviour". The open function
 raises a window (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
 and grid calibration gives the windows back in the order they stood in. The Bestiary switches by its own width (`catalogue.js`:
 wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bestiaryCopy.js`). Backup Export and Import are in Settings' Campaign section.
 
-- **A creature's, a hazard's and a spell's page is built by `pageParts.js`** (`design-system.md`, "Reading page"): `combat.css` holds only
+- **A creature's, a hazard's and a spell's page is built by `pageParts.js`** (`design-method.md`, "Reading page"): `combat.css` holds only
   where its parts stand. Words go in already through `t()`: the page is `data-no-i18n`.
 - **Every window is made by `uiWinHtml`** (`components.js`; `index.html` holds the same markup, and a test compares the two):
   a screen gives a title, a body and buttons. Over a veil it is `uiOverHtml`, opened and closed by `uiVeilOpen` and
@@ -400,7 +400,7 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`bes
 ## Menus
 
 - **Every menu, list and pop-out closes in `menu.js`, never by a listener of its own.** What closes one and what it keeps
-  from the map: `design-system.md`, "Behaviour".
+  from the map: `design-evermist.md`, "Behaviour".
 - **What Esc puts down on the map or the Campaign (a drawing, a tool, a pick, a mode) is a step given to `uiEscSteps`**; the
   order is `escape.js`'s one list, never a handler of its own.
 - **An action menu is rows given to `uiMenuOpen`.** The button that opens it is its `owner`, a function, so a second

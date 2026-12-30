@@ -257,7 +257,6 @@
   .cb-hard .cb-addcond { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); z-index: 1; }
   .cb-cell.name:has(> .cb-hard) input { min-width: 0; }
   /* Defeated (.gone, components.css): dimmed and struck through in place until Clean up puts it in the Defeated line. */
-  /* The Defeated line is a group's heading with its line (.ui-row.head.edge.lined, combatRows.js). */
   /* HP: a line too long for the cell widens over AC and Attacks while it is typed in. */
   .cb-cell.hp.wide { z-index: 3; width: calc(100% + var(--cb-over, 0px)); }
   /* ── Bestiary: table and page in the dock's type and greys ── */

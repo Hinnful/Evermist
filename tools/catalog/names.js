@@ -1,9 +1,10 @@
 'use strict';
-// names.js — the catalog's words: a Russian name and use for every value, icon, atom, molecule and motion kind of
-// .claude/rules/design-system.md, and the screen each source file draws. Data only; test/catalog.test.js holds it to the
-// rules file, base.css and icons.js. Shown text never carries a code name: those sit in keys and data- attributes.
+// names.js — the catalog's words: a Russian name and use for every value, icon and motion kind, and the screen each source file
+// draws; test/catalog.test.js holds them to values.json, the registry and icons.js. A component's own words, its section and its
+// samples stand in its record (docs/design-system/components.json) and are only read here. Shown text never carries a code name:
+// those sit in keys and data- attributes.
 
-// Every :root value of base.css: [name, use, group]. A group places it in its section (catalog.js, CAT_GROUPS).
+// Every role of docs/design-system/values.json: [name, use, group]; what it holds is written there alone. A group places it in its section (catalog.js, CAT_GROUPS).
 const CAT_TOKENS = {
   '--ui-zoom': ['Масштаб интерфейса', 'во сколько раз окна и панели крупнее своих размеров', 'zoom'],
   '--icon-12': ['Иконка 12', 'строка списка, дерево Заметок, клавиша, в тексте', 'icon'],
@@ -92,6 +93,7 @@ const CAT_TOKENS = {
   '--t-face': ['Шрифт интерфейса', 'системный шрифт каждого стиля текста', 'face'],
   '--t-rail': ['Подпись рельса', 'имена под иконками рельса', 'text'],
   '--t-meta': ['Мета', 'число, клавиша, значок, тусклый подзаголовок над элементом', 'text'],
+  '--t-meta-strong': ['Мета, выделенная', 'попадание в атаке', 'text'],
   '--t-sample': ['Пример', 'образец того, что вводить, внутри пустого поля', 'text'],
   '--t-control': ['Элемент', 'кнопка, колодец, поле, строка списка, подпись переключателя', 'text'],
   '--t-plain': ['Простой текст', 'меню, тост, текст окна, введённое значение, заметка', 'text'],
@@ -154,22 +156,17 @@ const CAT_GROUPS = [
   ['motion', 'Движение', [['motion', 'Времена и сдвиги'], ['curve', 'Кривые']]],
 ];
 
-// The components by task: every atom and molecule in exactly one section, in the order its tiles show.
+// The sections of the components, by task. A record says which one it stands in (`section`), in the records' order, or right
+// after the one its `after` names.
 const CAT_SECTIONS = [
-  ['actions', 'Действия', 'То, что нажимают: от самой важной кнопки к самой тихой.',
-    ['Primary button', 'Secondary button', 'Tertiary button', 'Destructive button', 'Icon button', 'Link', 'Tool']],
-  ['choice', 'Выбор', 'Выбрать один вариант из нескольких или сказать да и нет.', ['Well', 'Well item', 'Switch', 'Checkbox']],
-  ['input', 'Ввод', 'То, во что вводят число, слово или цвет.', ['Field', 'Long text', 'Editable text', 'Number stepper', 'Slider', 'Colour swatch', 'Colour picker']],
-  ['lists', 'Списки и таблицы', 'Строки списков, таблицы и то, что их прокручивает.',
-    ['List row', 'List group heading', 'Table cell', 'Table row', 'List under a block', 'Scrollbar']],
-  ['menus', 'Меню и всплывающее', 'То, что открывается поверх: меню, панель рядом с кнопкой, сообщение внизу.',
-    ['Menu', 'Menu row', 'Menu divider', 'Tooltip', 'Popover', 'Toast']],
-  ['windows', 'Окна и панели', 'Из чего собраны окна, панели дока и их разделы.',
-    ['Window', 'Veil', 'Free window', 'Side list', 'Resize handle', 'Window header', 'Window title', 'Window footer', 'Window body', 'Section title', 'Sub-header', 'Note', 'Labelled', 'Header row', 'Switch row',
-      'Switch row label', 'Dock', 'Dock section', 'Card', 'Player', 'Floating bar', 'Breadcrumbs', 'Bar', 'Split', 'Message', 'Empty state', 'Progress', 'Rail square', 'Add']],
-  ['page', 'Страница', 'Из чего собраны страницы существа, опасности и заклинания.', ['Reading page', 'Page head', 'Stat', 'Heading', 'Crystals']],
-  ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.',
-    ['Thing', 'Pill', 'Thing control', 'Status word', 'Key', 'Picture tile', 'Over a picture', 'Rename in place', 'Name plate', 'Map print', 'Drag', 'Drop zone', 'Mention', 'Screen', 'Turn order', 'Screen frame']],
+  ['actions', 'Действия', 'То, что нажимают: от самой важной кнопки к самой тихой.'],
+  ['choice', 'Выбор', 'Выбрать один вариант из нескольких или сказать да и нет.'],
+  ['input', 'Ввод', 'То, во что вводят число, слово или цвет.'],
+  ['lists', 'Списки и таблицы', 'Строки списков, таблицы и то, что их прокручивает.'],
+  ['menus', 'Меню и всплывающее', 'То, что открывается поверх: меню, панель рядом с кнопкой, сообщение внизу.'],
+  ['windows', 'Окна и панели', 'Из чего собраны окна, панели дока и их разделы.'],
+  ['page', 'Страница', 'Из чего собраны страницы существа, опасности и заклинания.'],
+  ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.'],
 ];
 
 // The Russian name of every icon of icons.js.
@@ -179,7 +176,7 @@ const CAT_ICONS = {
   collapse: 'Свернуть', undo: 'Отменить', reset: 'Сбросить', dup: 'Копия', brush: 'Кисть', sky: 'Небо', cloud: 'Облако',
   door: 'Дверь', cloudOff: 'Облако открыто', cloudHalf: 'Облако наполовину', cloudSolid: 'Облако закрыто',
   cloudOutside: 'Облако снаружи', pen: 'Перо', bend: 'Изгиб', intersect: 'Пересечение', exclude: 'Исключение',
-  chev: 'Стрелка вниз', next: 'Дальше', check: 'Галочка', dash: 'Минус', equals: 'Равно', scrub: 'Перетаскивание',
+  chev: 'Стрелка вниз', next: 'Дальше', check: 'Галочка', dash: 'Минус', blank: 'Прочерк', equals: 'Равно', scrub: 'Перетаскивание',
   line: 'Линия', wall: 'Стена', open: 'Открыть', more: 'Ещё', play: 'Играть', stop: 'Стоп', 
   broom: 'Метла', shield: 'Щит', book: 'Книга', tv: 'Телевизор', folderPlus: 'Новая папка',
   select: 'Выбор', snap: 'Привязка', straight: 'Выпрямить', polygon: 'Многоугольник', rect: 'Прямоугольник', circle: 'Круг',
@@ -202,152 +199,41 @@ const CAT_ICONS = {
 
 // Each form a button takes, in each size: the rows of every button tier's table.
 const CAT_FORMS = [['word', 'Слово'], ['icon', 'Иконка и слово'], ['chev', 'Слово и стрелка'], ['iconchev', 'Иконка, слово и стрелка'], ['only', 'Только иконка']];
-const catFormVariants = (extra) => Object.assign(Object.fromEntries(CAT_FORMS.flatMap(([k, n]) => [[k, n + ', 28'], [k + '-d', n + ', плотная 24']])),
-  { open: 'Меню открыто' }, extra);
+const _cnForms = () => Object.assign(Object.fromEntries(CAT_FORMS.flatMap(([k, n]) => [[k, n + ', 28'], [k + '-d', n + ', плотная 24']])), { open: 'Меню открыто' });
 
-// Every atom of the registry: its name, its use, its Selectors and Hooks cells (test/catalog.test.js holds them to the
-// rules file; usage.js counts creation sites by them), its builder and its variants, one table row each.
-const CAT_ATOMS = {
-  'Primary button': { ru: 'Основная кнопка', use: 'синяя: действие, ради которого есть окно или ряд', sel: ['.ui-btn.primary'],
-    hooks: ['.tv-go', '.wm-bar-open', '.about-update-btn', '#btn-edit-done', '#cb-clean'], kinds: ['primary'],
-    variants: catFormVariants({ large: 'Большая 36: Показать на ТВ' }) },
-  'Secondary button': { ru: 'Вторичная кнопка', use: 'серая плашка вокруг одной подписи', sel: ['.ui-btn'],
-    hooks: ['.cp-btn', '.dk-load', '.dk-addb', '.nw-newb', '.tv-btn', '.bs-f', '.cb-save', '.rs', '.bp-add', '.bp-addsec', '.bp-addline', '.bsw-lb', '.pl-play', '.sb-stop', '.tv-sub'], kinds: [''],
-    variants: catFormVariants({ layer: 'Слоем на строке под указателем', round: 'Круглая 36: Музыка и Звуки', overLight: 'Поверх светлой картинки', overDark: 'Поверх тёмной картинки', second: 'Второе слово тусклым: колонки Кампании' }) },
-  'Tertiary button': { ru: 'Третичная кнопка', use: 'без заливки до наведения, внутри того, что уже нажимается', sel: ['.ui-btn.tertiary', '.ui-btn.accent'],
-    hooks: ['.undo-btn', '.hintcall-ok'], kinds: ['tertiary', 'accent'],
-    variants: catFormVariants({ accent: 'Действие тоста, синее', inline: 'В строке слов: цена действия Pathfinder', onField: 'На сером поле' }) },
-  'Destructive button': { ru: 'Опасная кнопка', use: 'удаление: красная только под указателем, справа в подвале', sel: ['.ui-btn.danger'],
-    hooks: [], kinds: ['danger'], variants: catFormVariants({ solid: 'Красная: последняя кнопка вопроса об удалении' }) },
-  'Icon button': { ru: 'Кнопка-иконка', use: 'одна иконка, без плашки в покое; закрыть, ещё', sel: ['.ui-btn.icon'],
-    hooks: ['.lib-more', '.pane-close', '.tv-ov', '.bp-x', '.bp-sx', '.bsw-ic', '.wm-bar-more', '.undo-x'], kinds: ['icon'],
-    variants: { base: '28', dense: 'Плотная 24', trash: 'Опасная: корзина', onField: 'На сером поле: степпер', open: 'Меню открыто', overLight: 'Поверх светлой картинки', overDark: 'Поверх тёмной картинки' } },
-  'Link': { ru: 'Ссылка', use: 'слова, которые действуют, без плашки', sel: ['.ui-btn.link'], hooks: ['.tv-lnk'], kinds: ['link'],
-    variants: { alone: 'Отдельно', inText: 'В предложении' } },
-  'Well': { ru: 'Колодец', use: 'выбор одного из нескольких', sel: ['.ui-well'], hooks: ['.cp-seg', '.cp-tabs', '.fx-track'], builders: ['uiWellHtml'],
-    variants: { words: 'Слова', icons: 'Иконки', tint: 'Режим в руке синим, со стрелкой списка', clouds: 'Облака тумана в своих цветах', dense: 'Плотный 24: сила состояния в меню', need: 'Ждёт ответа' } },
-  'Well item': { ru: 'Пункт колодца', use: 'один вариант в колодце', sel: ['.ui-well-item'], hooks: ['.cp-segtab', '.mode-btn', '.cp-iconbtn', '.fx-dir'], builders: ['uiWellItemHtml', 'uiWellItem'],
-    variants: { word: 'Слово', icon: 'Иконка', tint: 'В синем колодце', cloud: 'Облако тумана', enemy: 'Враг', ally: 'Союзник', dense: 'В плотном колодце' } },
-  'Tool': { ru: 'Инструмент', use: 'инструмент панели: квадрат вокруг иконки 18', sel: ['.ui-tool'], builders: ['uiToolHtml'], hooks: ['.tool-btn', '.tb-toggle', '.tb-chev', '.rf-door', '.rf-sky', '.tb-labeled'],
-    variants: { icon: 'Иконка', labeled: 'Со словом', list: 'Со словом и стрелкой списка', chev: 'Стрелка в поле', open: 'Список открыт' } },
-  'Field': { ru: 'Поле', use: 'утопленный прямоугольник, в который вводят или из которого выбирают', sel: ['.ui-field'],
-    hooks: ['.sm-field', '.tvs-field', '.sz-field', '.cp-chip', '.cp-chip-pre', '#mat-find', '#corner-field', '.rp-name', '.nw-title', '.mu-filterfield', '.brush-size', '.cb-pnum', '#mat-pick', '#fxp-mat', '.mt-btn'],
-    builders: ['uiFieldHtml', 'uiField', 'uiSearchHtml', 'uiPickHtml', 'uiSelectHtml'],
-    variants: { icon: 'Поиск', input: 'Само поле ввода', empty: 'Пустое, с подсказкой', unit: 'С приставкой и единицей', number: 'Число: вводят, тянут за стрелку, берут из списка', code: 'Код цвета и прозрачность', name: 'Имя прямо в строке', off: 'Выключено: вручную', pick: 'Поле выбора', select: 'Список', large: 'Большое 36: поиск', float: 'Над картой, на своей тени', part: 'Число для одной части: один угол комнаты', need: 'Ждёт ответа', title: 'Заголовок: имя заметки' } },
-  'Long text': { ru: 'Длинный текст', use: 'слова на много строк: заметка, вставленные ссылки', sel: ['.ui-text'], hooks: ['.rp-desc', '.bp-notes'], builders: ['uiTextHtml'],
-    variants: { box: 'На своей плашке', empty: 'Пустой, с подсказкой', bare: 'Прямо в окне: плашка под указателем' } },
-  'Editable text': { ru: 'Правка на месте', use: 'значение на странице монстра или заклинания, которое правят там же, где читают', sel: ['.ui-edit'], hooks: ['.em-ed'], builders: ['uiEditHtml'],
-    variants: { value: 'Значение в строке', empty: 'Пустое, с подсказкой', card: 'На карточке', long: 'Длинное: светится весь абзац' } },
-  'Number stepper': { ru: 'Степпер', use: 'число между минусом и плюсом', sel: ['.ui-stepper'], hooks: ['.cp-stepper', '.dk-stepper'], variants: { base: 'Значение с единицей' } },
-  'Menu': { ru: 'Меню', use: 'одна обёртка каждого меню', sel: ['.ui-menu'], hooks: ['.ui-menu-pop', '.bs-pop', '#mat-pal', '.rp-mt-dd', '.ne-pop'], builders: ['uiMenuHtml', 'uiMenu', 'uiMenuOpen'],
-    variants: { ticks: 'С галочками, иконками и клавишами', two: 'Две строки', plain: 'Без галочек', flush: 'Шапка и подвал во всю ширину', tint: 'Выбор синим, без галочек' } },
-  'Menu row': { ru: 'Строка меню', use: 'одна строка меню, 28', sel: ['.ui-menu-row'], hooks: ['.bs-pop .o', '.rp-mt-opt', '#rp-mt-load', '.mt-tile'],
-    builders: ['uiMenuRowHtml', 'uiMenuRow'],
-    variants: { name: 'Имя', iconKey: 'Иконка и клавиша', hot: 'Строка клавиш', two: 'Две строки', danger: 'Опасная', sub: 'Стрелка подменю', num: 'С номером', hue: 'Иконка в цвете эффекта', used: 'Уже на карте' } },
-  'Tooltip': { ru: 'Подсказка об упоминании', use: 'что под указателем: имя, вид, первые строки заметки', sel: ['.ui-tip'], hooks: ['.ne-tip'], builders: ['uiTipHtml'], variants: { base: 'Имя, вид и заметка' } },
-  'List row': { ru: 'Строка списка', use: 'иконка, имя, мета и «ещё» под указателем', sel: ['.ui-row'],
-    hooks: ['.mu-row', '.nw-row', '.sr-row', '.lg-row', '.cl-row', '.dk-file', '.dk-link', '.ap', '.dk-trash-row', '.bs-q', '.tv-row2'],
-    builders: ['uiRowHtml', 'uiRow'],
-    variants: { base: 'Иконка, имя, мета', hot: 'Строка клавиш', sel: 'Отмечена', play: 'Играет', lit: 'Держит наведение', edge: 'Во всю ширину панели', peek: 'Кнопка меню под указателем',
-      plate: 'На плашке: источник в поле', none: 'Ничего не загружено', err: 'Ошибка', flush: 'Строка-ссылка в разделе', flushOpen: 'Строка-ссылка открыта', tree: 'Дерево Заметок, 28', two: 'Две строки', still: 'Без наведения, с номером и состоянием', found: 'Найденное: имя, где лежит, слова из заметки, действие', warn: 'Что-то не вышло', ink: 'В отступе окна' } },
-  'List group heading': { ru: 'Заголовок группы', use: 'заголовок группы в списке, на 2 крупнее строк', sel: ['.ui-row.head'], hooks: ['.lib-gh', '.cb-fold'],
-    variants: { base: 'Заголовок над строками', lined: 'С линией под ним' } },
-  'Table cell': { ru: 'Ячейка таблицы', use: 'ячейка таблицы Бестиария, Книги заклинаний и боя', sel: ['.ui-cell', '.bs-t td', '.bs-t th'], hooks: ['.cb-cell'], builders: ['uiCellHtml'],
-    variants: { nm: 'Имя', plain: 'Значение', dim: 'Источник, тусклая', head: 'Заголовок столбца', sort: 'Заголовок, который сортирует', lit: 'Строки не по порядку', tick: 'Галочка',
-      sel: 'Строка отмечена', field: 'Поле', num: 'Число по центру', calc: 'Счёт: от чего, строка, итог', sample: 'Подсказка, что вводить', raised: 'Инициатива', things: 'Значение и вещи', wrap: 'Перенос', wide: 'Шире соседей', ruled: 'С линией справа', gone: 'Побеждённая строка' } },
-  'Window header': { ru: 'Шапка окна', use: 'заголовок, кнопки-иконки, закрыть последним', sel: ['.ui-whead'], hooks: ['.cb-head', '.dk-head'], builders: ['uiHeadHtml'],
-    variants: { base: 'Окно 48', tools: 'С кнопками слева', dock: 'В доке 42', list: 'Шапка списка рядом с окном' } },
-  'Window title': { ru: 'Заголовок окна', use: 'имя окна в его шапке', sel: ['.ui-wtitle'], hooks: ['.cf-title'], builders: ['uiTitleHtml', 'uiTitle'], variants: { base: 'В шапке', two: 'Вопрос в несколько строк' } },
-  'Window footer': { ru: 'Подвал окна', use: 'кнопки окна внизу, основная справа', sel: ['.ui-wfoot'], hooks: [], builders: ['uiFootHtml', 'uiFoot'],
-    variants: { base: 'Подвал с линией', dialog: 'Вопрос: без линии' } },
-  'Section title': { ru: 'Заголовок раздела', use: 'раздел дока, группа в окне', sel: ['.ui-stitle'], hooks: ['.aph'], builders: ['uiSectionHtml', 'uiSection'], variants: { base: 'Заголовок', fold: 'Со стрелкой и числом', row: 'Среди строк списка' } },
-  'Sub-header': { ru: 'Подзаголовок', use: 'тусклое 11 над тем, что оно называет', sel: ['.ui-sub'], hooks: ['.dk-sub', '.cb-pfsub'], builders: ['uiSubHtml'], variants: { base: 'Тусклый', ask: 'Синий: ждёт ответа' } },
-  'Note': { ru: 'Пояснение', use: 'тусклое предложение-подсказка', sel: ['.ui-note'], hooks: [], builders: ['uiNoteHtml', 'uiNote'],
-    variants: { base: 'Пояснение', read: 'Сообщение, которое читают целиком', err: 'Что пошло не так', line: 'Одна строка среди кнопок' } },
-  'Labelled': { ru: 'Подпись над элементом', use: 'подзаголовок в 6 над тем, что он называет', sel: ['.ui-labelled'], builders: ['uiLabelledHtml', 'uiLabelled'], hooks: ['.dk-blk', '.tvs-size', '.cb-pfgrp'],
-    variants: { well: 'Над колодцем', field: 'Над полем', rows: 'Над строками списка' } },
-  'Header row': { ru: 'Строка заголовка', use: 'заголовок, кнопка-слово и переключатель на одной линии', sel: ['.ui-hrow'], builders: ['uiHrowHtml'], hooks: ['.dk-sh'], variants: { base: 'Заголовок, кнопка, переключатель' } },
-  'Switch row': { ru: 'Строка переключателя', use: 'подпись и её переключатель, 28', sel: ['.ui-swrow'], hooks: [], builders: ['uiSwitchRowHtml'], variants: { on: 'Включено', off: 'Выключено' } },
-  'Switch row label': { ru: 'Подпись переключателя', use: 'слова строки переключателя', sel: ['.ui-swrow > span'], hooks: [], variants: { base: 'Подпись' } },
-  'Thing': { ru: 'Вещь', use: 'пилюля, у которой под указателем есть подробности', sel: ['.ui-thing'], hooks: ['.cb-pill', '.cb-chip', '.bs-crb', '.cb-addcond', '.sp-sp'], builders: ['uiThingHtml'],
-    variants: { base: 'Вещь', warn: 'Состояние', lift: 'Попадание', mute: 'Бонусное действие', dmg: 'Урон в цвете вида', weapon: 'Урон оружием', recharge: 'Перезарядка', pf: 'Три бонуса попадания',
-      text: 'Заклинание в тексте', layer: 'В тексте, который правят', done: 'Потрачено', miss: 'Нет в Книге заклинаний', clip: 'Обрезано многоточием', add: 'Квадрат добавления' } },
-  'Status word': { ru: 'Слово состояния', use: 'точка и слово', sel: ['.ui-status'], hooks: ['.bs-new'], builders: ['uiStatusHtml'], variants: { base: 'Тусклое', pulse: 'Идёт сейчас: точка мигает', on: 'Синее', live: 'Зелёное: на ТВ', over: 'На тёмной плашке поверх картинки' } },
-  'Picture tile': { ru: 'Плитка с картинкой', use: 'картинка, которую выбирают', sel: ['.ui-tile'], builders: ['uiTileHtml'], hooks: ['.ga-th'], variants: { base: 'Плитка', live: 'На ТВ' } },
-  'Thing control': { ru: 'Управление вещью', use: 'плашка, которая ведёт вещи и считает: уровень заклинаний', sel: ['.ui-thing-ctl'], hooks: ['.sp-lv'], builders: ['uiCtlHtml'],
-    variants: { base: 'Уровень', gems: 'С кристаллами', note: 'Со второй частью', miss: 'Нет в Книге заклинаний', lead: 'Перед абзацем' } },
-  'Key': { ru: 'Клавиша', use: 'клавиша, которую нажать', sel: ['.ui-key'], builders: ['uiKeyHtml', 'uiKey'], hooks: ['kbd'], variants: { word: 'Слово', arrow: 'Стрелка' } },
-  'Rail square': { ru: 'Кнопка рельса', use: 'вкладка дока на рельсе', sel: ['.ui-rail'], hooks: ['.rail-btn', '.rail-ind'], builders: ['uiRailHtml'],
-    variants: { base: 'Вкладка', win: 'Окно открыто' } },
-  'Popover': { ru: 'Всплывающая панель', use: 'панель кнопок и полей рядом с тем, что её открыло', sel: ['.ui-pop'], hooks: ['.dk-pop'], builders: ['uiPopHtml'], variants: { base: '260', wide: 'Широкая 320' } },
-  'Toast': { ru: 'Тост', use: 'сообщение внизу по центру', sel: ['.ui-toast'], hooks: ['.sm-toast', '.hintcall'], builders: ['uiToastHtml', 'toastEl'],
-    variants: { base: 'Иконка, текст, действие, закрыть', solo: 'Одиночный', plain: 'Заголовок и текст, без стрелки', above: 'Подсказка над тем, что назвала', below: 'Под ним', left: 'Слева от него', right: 'Справа от него' } },
-  'Window': { ru: 'Окно', use: 'шапка, тело и подвал: над затемнением или свободно над картой', sel: ['.ui-win'], hooks: ['.bsw'], builders: ['uiWinHtml'],
-    variants: { 'w-s': 'Вопрос, 360', 'w-m': 'Список, 480', 'w-l': 'Справка, 720', free: 'Свободное: размер задаёт ведущий' } },
-  'Veil': { ru: 'Затемнение', use: 'темнота под окном, которое ждёт ответа', sel: ['.ui-veil'], hooks: [], builders: ['uiOverHtml'], variants: { base: 'Затемнение' } },
-  'Side list': { ru: 'Список сбоку', use: 'столбец строк рядом со страницей или таблицей', sel: ['.ui-side'], hooks: ['.cf-col'], builders: ['uiSideHtml'], variants: { base: 'Рядом со страницей', whole: 'Один во всё окно' } },
-  'Resize handle': { ru: 'Край, за который тянут', use: 'меняет размер окна, списка, столбца или двух карт', sel: ['.ui-edge'], hooks: [], builders: ['uiEdgeHtml'],
-    variants: { right: 'Правый край списка', left: 'Левый край дока', bottom: 'Низ окна', corner: 'Угол окна', col: 'Столбец таблицы', split: 'Между двумя картами' } },
-  'Switch': { ru: 'Переключатель', use: 'да или нет: включено или выключено', sel: ['.ui-switch'], hooks: [], builders: ['uiSwitchHtml', 'uiSwitchRowHtml'], variants: { off: 'Выключен', on: 'Включён' } },
-  'Checkbox': { ru: 'Флажок', use: 'отметить строку или пункт', sel: ['.ui-tick'], hooks: [], builders: ['uiTickHtml'],
-    variants: { empty: 'Пустой', on: 'Отмечен', part: 'Отмечена часть', done: 'Уже есть, второй раз не выбрать', mark: 'В строке меню' } },
-  'Slider': { ru: 'Ползунок', use: 'значение между краями: громкость, прозрачность, размер кисти', sel: ['.ui-slider'], hooks: [], builders: ['uiSliderHtml'],
-    variants: { base: 'Линия', hue: 'Полоса оттенка', alpha: 'Полоса прозрачности' } },
-  'Colour swatch': { ru: 'Образец цвета', use: 'взять готовый цвет или открыть выбор любого', sel: ['.ui-swatch'], hooks: [], builders: ['uiSwatchHtml'],
-    variants: { base: 'Цвет', dark: 'Чёрный: виден по кромке', any: 'Любой цвет', sample: 'Образец в поле' } },
-  'Colour picker': { ru: 'Выбор цвета', use: 'любой цвет: квадрат, оттенок, прозрачность и код', sel: ['.ui-picker'], hooks: [], builders: ['uiPickerHtml'], variants: { base: 'Целиком' } },
-  'Progress': { ru: 'Ход дела', use: 'сколько уже сделано, пока приходится ждать', sel: ['.ui-progress'], hooks: [], builders: ['uiProgressHtml'],
-    variants: { base: 'Известно, сколько осталось', wait: 'Конец неизвестен', line: 'Линия по краю окна' } },
-  'Scrollbar': { ru: 'Полоса прокрутки', use: 'одна тонкая полоса без стрелок у всего, что прокручивается', sel: ['[data-nobar]'], hooks: [], variants: { base: 'Видна', bare: 'Спрятана' } },
-};
+// ── The components, out of their records ──
+// Read as the page reads the app's sources (catalog.js, catSources), or from the disk under Node.
+const _cnRecords = (() => {
+  const file = 'docs/design-system/components.json';
+  if (typeof XMLHttpRequest === 'undefined') return require('../../' + file).components;
+  const x = new XMLHttpRequest();
+  x.open('GET', '../' + file, false);
+  x.send();
+  return JSON.parse(x.responseText).components;
+})();
+const _cnMade = (r) => Object.values(r.builder).map(([fn]) => fn);
 
-// Every molecule of the Molecules section, with the marks its creation sites carry.
-const CAT_MOLECULES = {
-  'Window': { ru: 'Окно', use: 'экран даёт заголовок, тело и кнопки, остальное собирается само', marks: ['.ui-win'], builders: ['uiWinHtml', 'uiOverHtml'] },
-  'Side list': { ru: 'Список сбоку', use: 'шапка, поиск, строки и край, за который тянут', marks: ['.ui-side'], builders: ['uiSideHtml'] },
-  'Free window': { ru: 'Свободное окно', use: 'Заметки, Бестиарий, Заклинания и таблица боя: стоят над картой, их двигают за шапку', marks: ['.ui-win.free'], builders: ['NotesWindow', 'CatalogueWindow'] },
-  'Window header': { ru: 'Шапка окна', use: 'заголовок, кнопки-иконки, закрыть последним', marks: ['.ui-whead'], builders: ['uiHeadHtml'] },
-  'Window footer': { ru: 'Подвал окна', use: 'вторичные кнопки, основная справа, одна', marks: ['.ui-wfoot'], builders: ['uiFootHtml', 'uiFoot'] },
-  'Menu': { ru: 'Меню', use: 'одна обёртка каждого меню: строки 28, галочки, клавиши, опасная последней', marks: ['.ui-menu'], builders: ['uiMenuHtml', 'uiMenu', 'uiMenuOpen'] },
-  'List row': { ru: 'Строка списка', use: 'иконка, имя, мета, «ещё» под указателем; выбранная синяя', marks: ['.ui-row'], builders: ['uiRowHtml', 'uiRow'] },
-  'Table row': { ru: 'Строка таблицы', use: 'строка Бестиария, Книги заклинаний и таблицы боя, 32: нажатие открывает или выбирает её', marks: ['.ui-trow'], builders: ['uiTrowHtml'] },
-  'Labelled': { ru: 'Подпись над элементом', use: 'подзаголовок в 6 над тем, что он называет', marks: ['.ui-labelled'] },
-  'Floating bar': { ru: 'Плавающая панель', use: 'ряд инструментов на своей поверхности над картой', marks: ['.ui-tools'], builders: ['uiToolsHtml'] },
-  'Breadcrumbs': { ru: 'Крошки', use: 'путь к тому, что показано в окне; каждый шаг открывается', marks: ['.ui-crumbs', '.ui-crumb'], builders: ['uiCrumbsHtml', 'uiCrumbHtml'] },
-  'Dock': { ru: 'Док', use: 'рельс с кнопками и панель рядом, у правого края', marks: ['.ui-dock'], builders: ['uiDockHtml'] },
-  'Card': { ru: 'Карточка', use: 'загруженное со своими действиями: имя, что внутри, действия под линией', marks: ['.ui-card'], builders: ['uiCardHtml'] },
-  'Player': { ru: 'Плеер', use: 'что звучит, круглая кнопка и громкость', marks: ['.ui-player'], builders: ['uiPlayerHtml'] },
-  'Dock section': { ru: 'Раздел дока', use: 'заголовок, переключатель, блоки, колодцы и поля', marks: ['.ui-sec'], builders: ['uiSecHtml'] },
-  'Header row': { ru: 'Строка заголовка', use: 'заголовок, кнопка-слово и переключатель', marks: ['.ui-hrow'] },
-  'Over a picture': { ru: 'Поверх картинки', use: 'кнопки на картинке: бледные, видные под указателем, свечение', marks: ['.ui-pic'], builders: ['uiPicHtml'] },
-  'Reading page': { ru: 'Страница для чтения', use: 'существо, опасность, заклинание: крупный текст, имена и броски ярче', marks: ['.ui-page', '.ui-kv'], builders: ['uiPageHtml', 'uiKvHtml'] },
-  'Page head': { ru: 'Шапка страницы', use: 'имя над источником, кнопки страницы; в правке синяя', marks: ['.ui-phead'], builders: ['uiPageHeadHtml'] },
-  'Stat': { ru: 'Показатель', use: 'значение на плашке под своей подписью: КД, хиты, характеристика', marks: ['.ui-stat'], builders: ['uiStatHtml'] },
-  'Heading': { ru: 'Заголовок на странице', use: 'раздел страницы: стрелка, слово, число, линия под ним', marks: ['.ui-heading'], builders: ['uiHeadingHtml'] },
-  'Crystals': { ru: 'Кристаллы', use: 'то, что тратят по одному: ячейки заклинаний, применения', marks: ['.ui-gems'], builders: ['uiGemsHtml'] },
-  'Name plate': { ru: 'Табличка с именем', use: 'имя поверх карты или картинки: группа, карта, дорога; выбранная синяя', marks: ['.ui-plate'], builders: ['uiPlateHtml'] },
-  'Map print': { ru: 'Карта на Кампании', use: 'картинка карты в чёрной рамке с именем, издали ромб; L или R - в какой она колонке', marks: ['.ui-mapcard', '.ui-print', '.ui-pin'], builders: ['uiMapCardHtml', 'uiPrintHtml', 'uiPinHtml'] },
-  'Drag': { ru: 'Перетаскивание', use: 'то, что несут, линия, куда оно встанет, и рамка, которой выбирают', marks: ['.ui-ghost', '.ui-insert', '.ui-marquee'], builders: ['uiGhost', 'uiInsertHtml', 'uiMarqueeHtml'] },
-  'Mention': { ru: 'Ссылка в заметке', use: 'имя карты, существа или боя в тексте; пунктир, если такого нет', marks: ['.ui-mention'], builders: ['uiMentionHtml'] },
-  'Screen': { ru: 'Экран телевизора', use: 'телевизор, нарисованный маленьким: свечение говорит, включён ли он', marks: ['.ui-screen'] },
-  'Turn order': { ru: 'Очередь хода на ТВ', use: 'имена у краёв телевизора: чей ход и кто следующий', marks: ['.ui-turns'] },
-  'Screen frame': { ru: 'Рамка вокруг карты', use: 'карта показана не как есть: вид игроков, предпросмотр тумана', marks: ['.ui-frame'], builders: ['uiFrameHtml'] },
-  'Drop zone': { ru: 'Место для файлов', use: 'поверхность, которая примет файлы', marks: ['.ui-dropzone'], builders: ['uiDropzoneHtml'] },
-  'Split': { ru: 'Разделённый подвал', use: 'действия в подвале карточки во всю ширину, через линию', marks: ['.ui-split'] },
-  'Bar': { ru: 'Полоса', use: 'ряд элементов у края окна или панели, 40', marks: ['.ui-bar'], builders: ['uiBarHtml'] },
-  'List under a block': { ru: 'Список под блоком', use: 'список панели под её поиском', marks: ['.ui-list'] },
-  'Window body': { ru: 'Тело окна', use: '16 со всех сторон', marks: ['.ui-wbody'], builders: ['uiBodyHtml', 'uiWinHtml'] },
-  'Menu divider': { ru: 'Разделитель', use: 'линия между группами меню или в полосе', marks: ['.ui-sep'], builders: ['uiSepHtml'] },
-  'Pill': { ru: 'Пилюля из вещей', use: 'несколько вещей в одной обводке: атака', marks: ['.ui-pill', '.ui-pills'], builders: ['uiPillHtml', 'uiPillsHtml'] },
-  'Popover': { ru: 'Всплывающая панель', use: 'поверхность кнопок и полей, 260 или 320', marks: ['.ui-pop'], builders: ['uiPopHtml'] },
-  'Add': { ru: 'Добавить', use: 'вторичная кнопка с плюсом и словом везде, где растёт список', marks: ['.dk-addb', '.bp-add', '.bp-addsec', '.bp-addline'], builders: ['uiEmptyHtml', 'uiEmpty', 'libEmptyState'] },
-  'Empty state': { ru: 'Пусто', use: 'заголовок 14, одна строка, кнопка Добавить', marks: ['.ui-empty'], builders: ['uiEmptyHtml', 'uiEmpty', 'libEmptyState'] },
-  'Toast': { ru: 'Тост', use: 'текст, действие, закрыть; полоса таймера', marks: ['.ui-toast'], builders: ['uiToastHtml', 'toastEl'] },
-  'Message': { ru: 'Сообщение', use: 'заголовок, текст, одна основная кнопка, по центру', marks: ['.ui-message'], builders: ['uiMessageHtml'] },
-  'Rename in place': { ru: 'Переименование на месте', use: 'кольцо вводимого имени на табличке', marks: ['.ui-field.name'], builders: ['uiNameEdit'] },
-};
+// Every atom: its name, its use, its selectors and the old classes that name it (usage.js counts its places by them, by its
+// `builders` and by a button's `kinds`), and its samples, one table row each.
+const CAT_ATOMS = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'atom').map((r) => { const c = r.catalog;
+  return [r.name, { ru: c.ru, use: c.use, sel: r.selectors, hooks: r.hooks, kinds: c.kinds, builders: c.calls || (c.kinds ? [] : _cnMade(r)), variants: Object.assign(c.forms ? _cnForms() : {}, c.samples) }]; }));
 
-// Every item of the rules file in its section's order: an atom, a molecule, or both under one name.
+// Every molecule, an atom taken whole included, with the marks its creation sites carry.
+const CAT_MOLECULES = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'molecule' || r.whole).map((r) => { const c = r.catalog, m = r.whole || c;
+  return [r.name, { ru: c.ru, use: m.use, marks: m.marks || r.selectors, builders: m.calls || c.calls || _cnMade(r) }]; }));
+
+// The names of one section, in the order its tiles show.
+function _cnPlaced(sec) {
+  const own = _cnRecords.filter((r) => r.catalog.section === sec), out = own.filter((r) => !r.catalog.after).map((r) => r.name);
+  for (let left = own.filter((r) => r.catalog.after), n = -1; left.length && left.length !== n;) {
+    n = left.length;
+    left = left.filter((r) => { const at = out.indexOf(r.catalog.after); if (at >= 0) out.splice(at + 1, 0, r.name); return at < 0; });
+  }
+  return out;
+}
+for (const s of CAT_SECTIONS) s.push(_cnPlaced(s[0]));
+
+// Every item in its section's order: an atom, a molecule, or both under one name.
 function catItems() {
   return CAT_SECTIONS.flatMap(([sec, , , keys]) => keys.map((key) => {
     const atom = CAT_ATOMS[key], mol = CAT_MOLECULES[key], own = atom || mol || {};

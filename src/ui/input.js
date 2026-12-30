@@ -55,7 +55,7 @@ function updateContextPanels() {
   // ⚠ visibility, NEVER display. A hidden box keeps its place, so the bar below does not jump up
   // by this strip's height every time the DM picks Select and drop back on the next shape.
   if (row) {
-    // It rises out of the toolbar and goes back into it (design-system.md, "Motion", bar). The first call only sets it.
+    // It rises out of the toolbar and goes back into it (registry.md, "Motion", bar). The first call only sets it.
     const first = row._ctxShown === undefined;
     if (want !== row._ctxShown) {
       row._ctxShown = want;

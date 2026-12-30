@@ -38,7 +38,7 @@ function _catOptionsMenu(cat, F, clear) {
     const has = uiFind(query);
     el.querySelector('.opts').innerHTML = list().filter(o => has(name(o.value))).map((o, i, all) => `${
       o.after && i && !all[i - 1].after ? uiSepHtml() : ''}${uiMenuRowHtml({ tag: 'div', check: false, cls: 'o',
-      icon: uiTickHtml({ on: f()[k].includes(o.value), mark: true }), label: name(o.value), keyHtml: String(o.count),
+      icon: uiTickHtml({ on: f()[k].includes(o.value), mark: true }), html: name(o.value) === '—' ? uiIcon('blank', 12) : _uiEsc(name(o.value)), keyHtml: String(o.count),
       attrs: { 'data-v': o.value } })}`).join('') || uiNoMatchHtml();
   };
   draw();

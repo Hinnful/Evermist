@@ -16,12 +16,11 @@ const CB_DAMAGE_LOOK = {
   radiant: '#f2d46b',
   thunder: '#b089f2',
 };
-const CB_WEAPON_TYPES = ['slashing', 'piercing', 'bludgeoning'];
 
 function _cbDamageSeg(p) {
   const look = CB_DAMAGE_LOOK[p.type];
   if (!look) return uiThingHtml({ kind: 'dmg', label: p.dmg });
-  return uiThingHtml({ kind: 'dmg', cls: CB_WEAPON_TYPES.includes(p.type) ? 'weapon' : '', icon: uiIcon('dmg' + p.type[0].toUpperCase() + p.type.slice(1), 12),
+  return uiThingHtml({ kind: 'dmg', icon: uiIcon('dmg' + p.type[0].toUpperCase() + p.type.slice(1), 12),
     label: p.dmg, attrs: { style: '--c:' + look } });
 }
 

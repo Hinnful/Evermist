@@ -1,16 +1,15 @@
 'use strict';
 
-// The local gate, stamped with the app's files it ran on. `/release` runs it as `release.gate`; it runs the same
-// checks the release gate runs in CI, here on the working files: `npm test`, lint, the size guards, the components
-// catalog (tools/catalog.html) through board-check, its live examples' rules through behaviour-check, and the rig's blocker
-// set at low priority. A clean run writes the stamp, and ship.js
-// refuses a release whose app files changed since. CI adds the packaged app and the other platforms.
+// The local gate, stamped with the app's files it ran on. `/release` runs it as `release.gate`, on the working files:
+// unit tests, lint and the size guards always, and the rest only for a change that can break it (gateSteps below).
+// A clean run writes the stamp, and ship.js refuses a release whose app files changed since. CI adds the packaged app and
+// the other platforms.
 //
 //   node .claude/commit/gateStamp.js [--full]
 //
-// The catalog, its rules and the blocker set run only when the change touches what they check: the app, the rig,
-// or the catalog itself. A change to tests, docs or other tools runs unit tests, lint and size guards
-// alone. `--full` runs all of them anyway.
+// The gate must stay short: the walks over the whole app (WALKS in tools/rig/run.js) and the exam (tools/exam.js) are run
+// by hand and never belong here, since a sweep of every screen grows with the app.
+// `--full` runs every step whatever changed.
 //
 // Exit 0 clean and stamped, 1 when a check failed (nothing is stamped).
 
@@ -19,6 +18,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { sessionCheckout, runDir } = require('./shipRules.js');
+const { changedPaths, changeScope, isEmpty, behaviourFiles } = require('../../tools/catalog-scope.js');
 
 // Rewritten by every npm test and rig run, and changes no screen.
 const SKIP = new Set(['src/ui/changelogData.js']);
@@ -60,37 +60,37 @@ function appHash(root) {
   return h.digest('hex');
 }
 
-// Every file this change touches against the base branch, committed or not.
-function changedPaths(root) {
-  const run = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
-  let base = 'HEAD';
-  try { base = run('merge-base', 'HEAD', 'main')[0] || 'HEAD'; } catch { /* no main: fall back to uncommitted */ }
-  return [...new Set([...run('diff', '--name-only', base), ...run('ls-files', '--others', '--exclude-standard')])];
+const ROOT = path.join(__dirname, '..', '..');
+const win = process.platform === 'win32';
+const npm = win ? 'npm.cmd' : 'npm';
+
+const drivesTheApp = (p) => isApp(p) || p.startsWith('tools/rig/');
+
+// The gate's steps for a change to these paths, in order, as { name, cmd, args }; `full` takes every step, the catalog whole.
+// `scope` is what of the catalog the change can have moved (tools/catalog-scope.js); board-check reads the same by itself.
+// test/heldBy.test.js reads the same list, so a check left out of it holds no rule.
+function gateSteps(changed, full = false, scope = full ? null : changeScope(ROOT, changed)) {
+  const acts = behaviourFiles(ROOT);
+  const node = (name, file, ...args) => ({ name, cmd: process.execPath, args: [path.join(ROOT, file), ...args] });
+  return [
+    { name: 'unit tests', cmd: npm, args: ['test'] },
+    { name: 'lint', cmd: npm, args: ['run', 'lint'] },
+    node('size guards', 'tools/check-guards.js'),
+    ...(full ? [node('catalog', 'tools/board-check.js', path.join(ROOT, 'tools', 'catalog.html') + '?all')] : isEmpty(scope) ? [] : [node('catalog', 'tools/board-check.js', '--changed')]),
+    ...(full || changed.some((p) => acts.has(p)) ? [node('behaviour', 'tools/behaviour-check.js')] : []),
+    ...(full || changed.some(drivesTheApp) ? [{ name: 'blockers', cmd: npm, args: ['run', 'rig', '--', 'blockers', '--low-priority'] }] : []),
+  ];
 }
 
-const checkedByBoardOrRig = (p) => isApp(p) || p.startsWith('tools/rig/') || p === 'tools/catalog.html' || p.startsWith('tools/catalog/') ||
-  ['tools/board-check.js', 'tools/behaviour-check.js', 'tools/headless.js'].includes(p);
-
 function main() {
-  const root = path.join(__dirname, '..', '..');
-  const win = process.platform === 'win32';
-  const npm = win ? 'npm.cmd' : 'npm';
-  const node = (file, ...args) => [process.execPath, [path.join(root, file), ...args]];
-  const full = process.argv.includes('--full') || changedPaths(root).some(checkedByBoardOrRig);
-  const steps = [
-    ['unit tests', npm, ['test']],
-    ['lint', npm, ['run', 'lint']],
-    ['size guards', ...node('tools/check-guards.js')],
-    ...(full ? [
-      ['catalog', ...node('tools/board-check.js', path.join(root, 'tools', 'catalog.html') + '?all')],
-      ['behaviour', ...node('tools/behaviour-check.js')],
-      ['blockers', npm, ['run', 'rig', '--', 'blockers', '--low-priority']],
-    ] : []),
-  ];
-  if (!full) console.log('gate: the change touches no app, rig or catalog file; catalog, behaviour and blockers skipped');
+  const root = ROOT;
+  const steps = gateSteps(changedPaths(root), process.argv.includes('--full')), runs = (name) => steps.some((s) => s.name === name);
+  const skipped = [['catalog', 'nothing of the interface moved'], ['behaviour', 'no part its rules are performed on changed'], ['blockers', 'no app or rig file changed']]
+    .filter(([name]) => !runs(name)).map(([name, why]) => name + ': ' + why);
+  if (skipped.length) console.log('gate: skipped, ' + skipped.join('; '));
   const times = [];
   try {
-    for (const [name, cmd, args] of steps) {
+    for (const { name, cmd, args } of steps) {
       const t0 = Date.now();
       const r = spawnSync(cmd, args, { cwd: root, stdio: 'inherit', shell: win && cmd === npm });
       const secs = ((Date.now() - t0) / 1000).toFixed(0);
@@ -104,9 +104,9 @@ function main() {
   const run = runDir(sessionCheckout(root) || root, process.env.CLAUDE_CODE_SESSION_ID);
   fs.mkdirSync(run, { recursive: true });
   fs.writeFileSync(path.join(run, STAMP), JSON.stringify({ time: new Date().toISOString(), hash: appHash(root), times }) + '\n');
-  console.log('gate: clean (' + times.join(', ') + '), stamped for ship.js');
+  console.log('gate: clean (' + times.join(', ') + '), stamped for ship.js' + (skipped.length ? '; ' + skipped.join('; ') : ''));
 }
 
 if (require.main === module) main();
 
-module.exports = { isApp, appHash, STAMP };
+module.exports = { isApp, appHash, STAMP, gateSteps };

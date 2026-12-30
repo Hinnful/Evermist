@@ -2,7 +2,9 @@
 
 Scoped to `src/css/`. The root [CLAUDE.md](../../CLAUDE.md) carries everything else. What a stylesheet may
 say (tokens, sizes, radii, contrast, which selector is which atom) is
-[.claude/rules/design-system.md](../../.claude/rules/design-system.md), which `test/designSystem.test.js` holds.
+[docs/design-system/registry.md](../../docs/design-system/registry.md), which `test/designSystem.test.js` holds. The
+`:root` of `base.css` is written from [values.json](../../docs/design-system/values.json) by
+`node tools/design-registry.js`: change a value there.
 
 ## CSS
 
@@ -17,7 +19,7 @@ say (tokens, sizes, radii, contrast, which selector is which atom) is
   every stylesheet whose controls it reskins.
 - **No stylesheet opens or closes a surface.** A window, menu, popup, pane, dialog or toast moves through
   `motion.js`; a `transition` or `animation` here rides the `--m-*` tokens, is the hover colour, plays a Loop or sits on
-  an Exempt selector (design-system.md, "Motion"), and `designSystem.test.js` fails anything else.
+  an Exempt selector (registry.md, "Motion"), and `designSystem.test.js` fails anything else.
 - **No `player-mode.css`.** The `body.player-mode` overrides deliberately sit next to what
   they override, in `toolbar.css`, `sceneManager.css` and `music.css`.
 - No `@import`, no preprocessor, no runtime style injection.

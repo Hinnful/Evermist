@@ -1,7 +1,7 @@
 'use strict';
 
 // states.js — the pointer's states, forced on every component of a page (CSS.forcePseudoState) and measured against
-// design-system.md's "States" and "Contrast": rest, hover on the outermost components (the pointer on a row, not its
+// design-method.md, "States" and "Contrast": rest, hover on the outermost components (the pointer on a row, not its
 // plate), hover on all of them (the pointer on the plate) and pressed. In each one:
 // - text holds 4.5:1 on what it is drawn on (3:1 at 24px, or 18.66px bold), an icon 3:1; disabled is exempt;
 // - a plate inside a component never merges with what it lies on (MERGE);
@@ -16,7 +16,7 @@
 
 const MERGE = 1.06;
 // .lit is the hover look held while a row's menu is open, so it is no state of its own under the pointer; neither is
-// .open on a button, a tool, a thing or a flush row, which holds that same hover look (design-system.md, "Button identity").
+// .open on a button, a tool, a thing or a flush row, which holds that same hover look (design-evermist.md, "Components in code").
 const STATE_WORDS = ['on', 'open', 'sel', 'play', 'active', 'checked', 'ticked', 'picked'];
 const HELD_OPEN = '.ui-btn, .ui-tool, .ui-thing, .ui-row.flush';
 
@@ -53,7 +53,7 @@ const PAGE = (merge, words, heldOpen) => `(() => {
     const p = over(group(0), base);
     return [p[0], p[1], p[2]];
   };
-  // Disabled and spent stay dim on purpose (design-system.md, "Contrast"), and an as-is option is today's look.
+  // Disabled and spent stay dim on purpose (registry.md, "Contrast"), and an as-is option is today's look.
   // A faint control over a picture at rest only shows it is there, and a peek one is hidden until the pointer comes.
   const off = (e) => e.closest(':disabled, [aria-disabled=true], .disabled, .off, .done, .gone, [data-as-is], .ui-btn.over.faint:not(.on, .active, .hot), .ui-pic .ui-btn.over.peek');
   const name = (e) => e.tagName.toLowerCase() + [...e.classList].slice(0, 3).map((c) => '.' + c).join('');
@@ -159,6 +159,10 @@ const PAGE = (merge, words, heldOpen) => `(() => {
   };
 })()`;
 
+// Which components stand elsewhere, or are of another size, than in `rest`.
+const moves = (rects, rest) => rects.map((b, i) => (b.some((v, k) => Math.abs(v - rest[i][k]) > 0.5) ? i : -1)).filter((i) => i >= 0);
+const RECTS = '[...document.querySelectorAll("[data-ss]")].map((c) => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight])';
+
 async function stateSweep(session) {
   const ev = (js) => session.evaluate(js);
   await ev(`(() => {
@@ -196,13 +200,23 @@ async function stateSweep(session) {
   for (const [state, pick] of STATES) {
     await force(pick);
     await settle();
-    const r = await ev('window.__rigStates(' + JSON.stringify(state) + ')');
+    let r = await ev('window.__rigStates(' + JSON.stringify(state) + ')');
+    // ⚠ THE PAGE MAY LAY ITSELF OUT AGAIN BETWEEN TWO STATES (a long one does, now and then), and everything under the change
+    // then reads as moved by the pointer. So what moved is held to the page at rest as it stands now, not as it stood first.
+    if (rest && moves(r.rects, rest).length) {
+      await force(() => []);
+      await settle();
+      rest = await ev(RECTS);
+      await force(pick);
+      await settle();
+      r = await ev('window.__rigStates(' + JSON.stringify(state) + ')');
+    }
     faults.push(...r.faults);
     measured += r.measured;
     unmeasured += r.unmeasured;
     if (!rest) rest = r.rects;
     else {
-      const moved = r.rects.map((b, i) => (b.some((v, k) => Math.abs(v - rest[i][k]) > 0.5) ? i : -1)).filter((i) => i >= 0);
+      const moved = moves(r.rects, rest);
       if (moved.length) {
         const names = await ev('(' + JSON.stringify(moved) + ').map((i) => { const e = document.querySelector(\'[data-ss="\' + i + \'"]\'); ' +
           'return e.tagName.toLowerCase() + [...e.classList].slice(0, 3).map((c) => "." + c).join("") + " \\"" + e.textContent.trim().slice(0, 24) + "\\""; })');

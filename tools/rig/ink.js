@@ -179,6 +179,7 @@ function measureRow(img, clip, row, dy) {
     // A block of two or more lines stands as laid out, by the middle of its first line box's top and its last one's
     // bottom (lib.alignSweep reads them), which no snap moves; its ink is not where align-items centres a box on it.
     if (it.kind === 'block') { items.push({ j, what: it.what, block: true, c: (it.top + it.bottom) / 2 }); return; }
+    if (it.kind === 'moving') { items.push({ j, what: it.what, box: true, c: (it.y0 + it.y1) / 2, lay: (it.y0 + it.y1) / 2 }); return; }
     if (it.kind === 'plate') {
       const X0 = Math.max(0, Math.round((it.x0 - clip.x) * S)), X1 = Math.min(img.w, Math.round((it.x1 - clip.x) * S));
       let c = plateMiddle(img, X0, X1, Math.round((it.y0 + at(j) - clip.y) * S), Math.round((it.y1 + at(j) - clip.y) * S), Math.round(S));
@@ -278,6 +279,17 @@ function judgeRow(row, readings) {
   return out;
 }
 
+// Whether a row moved as one picture. ⚠ A LAYER OF ITS OWN (a focused control's) SNAPS AGAINST ITSELF, not the window: a layout
+// offset carries its texts whole, every reading holds the one snap it was drawn with, and their mean says nothing of where
+// the code put them. A text on the window's own layer comes out of the
+// offsets a quarter of a pixel apart at least; one in a layer half a pixel of the shot, 0.125.
+function movedWhole(readings) {
+  const at = new Map();
+  for (const r of readings) for (const i of r.items) if (i.base !== undefined) at.set(i.j, (at.get(i.j) || []).concat([[i.c, i.base]]));
+  const spread = (v, k) => Math.max(...v.map((x) => x[k])) - Math.min(...v.map((x) => x[k]));
+  return readings.length > 1 && at.size > 0 && [...at.values()].every((v) => Math.min(spread(v, 0), spread(v, 1)) < 0.2);
+}
+
 // A callout's ink as blocks of rows, in CSS px from its surface's top: rows off the surface's commonest colour by more
 // than anything faint, read between `side` px in from each edge so the rounded corners and the border stay out.
 // Returns { blocks: [[top, bottom]], top, bottom }, where top and bottom are the ink's insets from the surface's edges.
@@ -309,4 +321,4 @@ function inkBlocks(img, scale, side) {
   return { blocks: css, top: css.length ? css[0][0] : null, bottom: css.length ? img.h / scale - css[css.length - 1][1] : null };
 }
 
-module.exports = { decodePng, measureRow, judgeRow, sizesApart, inkBlocks, BOX_LIMIT, PLATE_STEP };
+module.exports = { decodePng, measureRow, judgeRow, movedWhole, sizesApart, inkBlocks, BOX_LIMIT, PLATE_STEP };

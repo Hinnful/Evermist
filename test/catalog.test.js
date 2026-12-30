@@ -1,7 +1,7 @@
 'use strict';
 
-// The design system's catalog (tools/catalog.html) holds everything the rules file, base.css and icons.js hold, each
-// under a Russian name, and its usage counter calls nothing unused that the source still mentions.
+// The design system's catalog (tools/catalog.html) draws every component of components.json and names every value of values.json and
+// every icon of icons.js in Russian, and its usage counter calls nothing unused that the source still mentions.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,10 +15,10 @@ const { catalogUsage, _cuWinners } = require('../tools/catalog/usage.js');
 const { CAT_BEHAVIOUR } = require('../tools/catalog/behaviour.js');
 const { PERFORM } = require('../tools/behaviour-check.js');
 const registry = require('../tools/coverage/registry');
-const RULES = read('.claude/rules/design-system.md');
+const RULES = registry.registryText();
 const BASE = read('src/css/base.css');
 const ROOT_BLOCK = (BASE.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1];
-const ROOT_TOKENS = [...ROOT_BLOCK.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+const VALUES = Object.keys(require('../tools/design-registry').readData().roles);
 
 const table = (first) => registry.table(RULES, first), { ticks } = registry;
 const RU = /[А-Яа-яЁё]/;
@@ -38,12 +38,11 @@ const { CAT_EXAMPLES, CAT_TILES } = vm.runInThisContext('({ CAT_EXAMPLES, CAT_TI
 const { catEditsText } = require('../tools/catalog/edits.js');
 
 describe('the catalog: everything in it, by its Russian name', () => {
-  it('names every value of base.css and draws it in a section', () => {
+  it('names every value of values.json and draws it in a section', () => {
     const groups = new Set(N.CAT_GROUPS.flatMap(([, , g]) => g.map(([k]) => k)));
-    assert.deepEqual(ROOT_TOKENS.filter((t) => !N.CAT_TOKENS[t]), [], 'a value of base.css has no Russian name in tools/catalog/names.js');
-    assert.deepEqual(Object.keys(N.CAT_TOKENS).filter((t) => !ROOT_TOKENS.includes(t)), [], 'names.js names a value base.css no longer has');
+    assert.deepEqual(VALUES.filter((t) => !N.CAT_TOKENS[t]), [], 'a role of docs/design-system/values.json has no Russian name in tools/catalog/names.js');
+    assert.deepEqual(Object.keys(N.CAT_TOKENS).filter((t) => !VALUES.includes(t)), [], 'names.js names a value the data no longer has');
     assert.deepEqual(Object.entries(N.CAT_TOKENS).filter(([, r]) => !groups.has(r[2])).map(([t]) => t), [], 'a value whose group no section shows');
-    for (const t of table('Style').flatMap((r) => ticks(r[4]))) if (t.startsWith('--t-')) assert.ok(N.CAT_TOKENS[t], 'text style ' + t + ' has no name');
   });
 
   it('names every icon of icons.js', () => {
@@ -53,47 +52,31 @@ describe('the catalog: everything in it, by its Russian name', () => {
     assert.deepEqual(Object.keys(N.CAT_ICONS).filter((k) => !keys.includes(k)), [], 'names.js names an icon icons.js no longer has');
   });
 
-  it('draws every atom of the registry in every variant, its selectors and hooks the registry\'s', () => {
-    const rows = table('Atom');
-    assert.deepEqual(rows.map((r) => r[0]).filter((a) => !N.CAT_ATOMS[a]), [], 'an atom of the registry is missing from names.js');
-    assert.deepEqual(Object.keys(N.CAT_ATOMS).filter((a) => !rows.some((r) => r[0] === a)), [], 'names.js holds an atom the registry no longer has');
-    for (const r of rows) {
-      const a = N.CAT_ATOMS[r[0]];
-      assert.deepEqual([a.sel, a.hooks], [ticks(r[1]), ticks(r[4])], r[0] + ': its selectors and hooks in names.js differ from the registry');
-      assert.ok(Object.keys(a.variants).length, r[0] + ' has no variant');
-      for (const v of Object.keys(a.variants)) {
-        const rest = D.CAT_DRAW_ATOMS[r[0]](v, 'rest');
-        assert.ok(typeof rest === 'string' && rest.length, r[0] + ', ' + v + ': not drawn at rest');
-        for (const [s] of D.CAT_STATES) { const h = D.CAT_DRAW_ATOMS[r[0]](v, s); assert.ok(h === null || typeof h === 'string', r[0] + ', ' + v + ', ' + s); }
-      }
+  it('draws every atom in every sample of its record', () => {
+    for (const [k, a] of Object.entries(N.CAT_ATOMS)) for (const v of Object.keys(a.variants)) {
+      assert.ok(D.CAT_DRAW_ATOMS[k], k + ' is not drawn in tools/catalog/draw.js');
+      const rest = D.CAT_DRAW_ATOMS[k](v, 'rest');
+      assert.ok(typeof rest === 'string' && rest.length, k + ', ' + v + ': not drawn at rest');
+      for (const [s] of D.CAT_STATES) { const h = D.CAT_DRAW_ATOMS[k](v, s); assert.ok(h === null || typeof h === 'string', k + ', ' + v + ', ' + s); }
     }
   });
 
   it('draws every molecule, and every one has marks its places are counted by', () => {
-    const section = RULES.split('\n## Molecules')[1].split('\n## ')[0];
-    const names = [...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
-    assert.ok(names.length > 10);
-    assert.deepEqual(names.filter((n) => !N.CAT_MOLECULES[n] || !D.CAT_DRAW_MOLECULES[n]), [], 'a molecule is missing from the catalog');
-    assert.deepEqual(Object.keys(N.CAT_MOLECULES).filter((n) => !names.includes(n)), [], 'the catalog holds a molecule the rules file no longer has');
-    for (const [n, m] of Object.entries(N.CAT_MOLECULES)) assert.ok(m.marks.length || (m.builders || []).length, n + ' has nothing to count it by');
+    assert.deepEqual(Object.keys(N.CAT_MOLECULES).filter((n) => !D.CAT_DRAW_MOLECULES[n]), [], 'a molecule is not drawn in tools/catalog/draw.js');
+    for (const [n, m] of Object.entries(N.CAT_MOLECULES)) assert.ok(m.marks.length || m.builders.length, n + ' has nothing to count it by');
   });
 
-  it('puts every item of the rules file in exactly one section, with a Russian name and an example from the app', () => {
-    const section = RULES.split('\n## Molecules')[1].split('\n## ')[0];
-    const all = [...new Set(table('Atom').map((r) => r[0]).concat([...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1])))];
-    const placed = N.CAT_SECTIONS.flatMap(([, , , keys]) => keys);
-    assert.deepEqual(all.filter((k) => placed.filter((p) => p === k).length !== 1), [], 'an item sits in no section or in two: give it one in CAT_SECTIONS (tools/catalog/names.js)');
-    assert.deepEqual(placed.filter((k) => !all.includes(k)), [], 'CAT_SECTIONS names an item the rules file no longer has');
+  it('shows every component once, with an example from the app', () => {
+    const shown = N.catItems().map((it) => it.key);
+    assert.deepEqual(shown.slice().sort(), [...new Set([...Object.keys(N.CAT_ATOMS), ...Object.keys(N.CAT_MOLECULES)])].sort(), 'a component its section does not show: see `after` of its record');
     for (const it of N.catItems()) {
-      assert.ok(it.ru && RU.test(it.ru) && it.use, it.key + ' has no Russian name or use');
       assert.ok(CAT_EXAMPLES[it.key] && /<\w/.test(CAT_EXAMPLES[it.key]()), it.key + ' has no example from the app in tools/catalog/examples.js');
       assert.ok(it.atom || CAT_TILES[it.key] || D.CAT_DRAW_MOLECULES[it.key], it.key + ' has no tile');
     }
   });
 
-  it('names every motion kind, curve and loop', () => {
+  it('names every motion kind and loop', () => {
     assert.deepEqual(table('Motion').map((r) => ticks(r[0])[0]).filter((k) => !N.CAT_MOTION[k]), []);
-    assert.deepEqual(table('Curve').map((r) => ticks(r[0])[0]).filter((c) => c.startsWith('--') && !N.CAT_TOKENS[c]), []);
     assert.deepEqual(table('Loop').flatMap((r) => ticks(r[1])).filter((k) => !N.CAT_LOOPS[k]), []);
   });
 
@@ -118,11 +101,11 @@ describe('the catalog: everything in it, by its Russian name', () => {
 
 describe('the catalog: how it behaves', () => {
   it('performs every rule of the Behaviour section, on the page or in the app', () => {
-    const section = RULES.split('\n## Behaviour\n')[1].split('\n## ')[0];
-    const written = section.split('\n').filter((l) => l.startsWith('- `')).flatMap((l) => ticks(l.slice(0, l.indexOf(':'))));
+    const written = registry.PROSE.flatMap((rel) => registry.behaviourIds(registry.readRules(rel)));
+    assert.deepEqual(written.filter((id, i) => written.indexOf(id) !== i), [], 'a rule written in both files of the rules, or twice in one');
     const shown = Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.map((r) => p.id + '.' + r.id));
     const pages = new Set(Object.values(CAT_BEHAVIOUR).map((p) => p.id));
-    assert.deepEqual(written.filter((id) => pages.has(id.split('.')[0])).sort(), shown.slice().sort(), 'design-system.md\'s "Behaviour" and tools/catalog/behaviour.js name different rules');
+    assert.deepEqual(written.filter((id) => pages.has(id.split('.')[0])).sort(), shown.slice().sort(), 'the rules\' "Behaviour" (design-method.md, design-evermist.md) and tools/catalog/behaviour.js name different rules');
     assert.deepEqual(Object.keys(PERFORM).sort(), shown.slice().sort(), 'a rule of tools/catalog/behaviour.js that tools/behaviour-check.js never performs, or one it performs that is gone');
     const held = table('Rule').flatMap((r) => [...r[1].matchAll(/"'?([a-z]+\.[a-z]+)'?"/g)].map((m) => m[1]));
     assert.deepEqual(written.filter((id) => !held.includes(id)), [], 'a rule of "Behaviour" with no check in "Held by"');
@@ -194,7 +177,7 @@ describe('the catalog: edits', () => {
   it('writes each edit as its Russian name, its code name, old and new, and each note under its component', () => {
     const text = catEditsText([{ tok: '--b-solid-h', from: '#0868ad', to: 'var(--b-solid)' }, { tok: '--sp-m', from: '8px', to: '10px' },
       { item: 'Primary button', note: 'Сделать ниже' }], N.CAT_TOKENS, { 'Primary button': 'Основная кнопка' });
-    assert.equal(text, '# Правки из каталога\n\nЗначения:\n- Синяя заливка, наведение (`--b-solid-h`): #0868ad → «Синяя заливка» (`var(--b-solid)`)\n' +
+    assert.equal(text, '# Правки из каталога\n\nЗначения (пишутся в `docs/design-system/values.json`, затем `node tools/design-registry.js`):\n- Синяя заливка, наведение (`--b-solid-h`): #0868ad → «Синяя заливка» (`var(--b-solid)`)\n' +
       '- Отступ 8 (`--sp-m`): 8px → 10px\n\nКомпоненты:\n- Основная кнопка (Primary button): Сделать ниже\n');
   });
 });

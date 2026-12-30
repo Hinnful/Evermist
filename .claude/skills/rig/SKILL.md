@@ -32,11 +32,14 @@ take one look only where code cannot answer, and a look-and-feel change gets one
 **In a cloud session**, `CLAUDE_CODE_REMOTE=true` marks one. Linux there has no display, so launch
 through `xvfb-run -a` as `release.yml`'s Linux job does.
 
-**THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `/release` runs it (`scenarios/blockers/`:
-example-map, keeps-work, launch, prep, table-session) on the working files at low priority, inside its local gate
-(`.claude/commit/gateStamp.js`), when the change touches the app, the rig or the catalog; a change to tests,
-docs or other tools skips it. CI runs `launch` alone, on the installed app, on Windows, Linux and Mac
+**THE BLOCKER SET IS THE RELEASE GATE, and the only set there is.** `/release` runs it (`scenarios/blockers/`: example-map,
+keeps-work, launch, prep, table-session) on the working files at low priority, inside its local gate
+(`.claude/commit/gateStamp.js`), when the change touches the app or the rig; any other change skips it. CI runs `launch` alone, on the installed app, on Windows, Linux and Mac
 (`.github/workflows/release.yml`): a file missing from the installer shows only there.
+
+**Three walks are an audit's tools, run by hand when the DM asks for an audit** (`WALKS` in `run.js`), a run each: `twins`
+(controls that look alike answer alike, `--dm-size 1600x900`), `coverage` (every surface) and `controls` (every control pressed).
+No gate runs them, and a new control owes them nothing: whoever runs the audit brings their rows up to date first.
 
 **The blocker set stays small, and a blocker that fails while the app works is rewritten or
 deleted the same day, never loosened.** No longer timeout, no wider tolerance, no rerun count. A
@@ -170,8 +173,8 @@ covers the same packaging bugs and needs no portable step.
 
 ## Writing a scenario
 
-`scenarios/blockers/*.js` is the release set, one file per journey. Any other file under `scenarios/`
-is run by name as a one-scenario probe.
+`scenarios/blockers/*.js` is the release set, one file per journey; the audit's three walks stand beside it. Any other file under
+`scenarios/` is run by name as a one-scenario probe.
 
 **Every DM window a run opens carries the observer** (`look.js`), installed at boot and again after `rig.restart`.
 Each time the page comes to rest it reads what is on screen for clipped text (cut vertically, or sideways with no
@@ -180,12 +183,23 @@ ellipsis), a floating surface within 8px of the window's edge or past it, a visi
 never fails one. Read them after every run, as you read its notes.
 
 **`lib.alignSweep` and `lib.inkSweep` (`ink.js`) are `board-check`'s**: they measure the rows of a page in one
-window. **The ink is judged on the mean of readings taken with the entry moved down by fractions of a pixel by
+window (at the gate, the catalog's pages of what the change can have moved: `--changed`). **The ink is judged on the mean of readings taken with the entry moved down by fractions of a pixel by
 layout, never one reading**: Chromium snaps a text's baseline and an svg's top to whole pixels apart, so one reading
-of a row flips with where its window lands.
+of a row flips with where its window lands. Animations are held at their start while the ink is read, and what never
+stands still is judged by its box.
 
-**A build's scenario is run once and then deleted, data guards included.** Only `blockers/`, the two that go over the whole
-app (`coverage.js`, `controls.js`, whose ways in are `openings.js`) and `record.js` (the recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
+**`lines.js` reads the same rule off the layout, with no screenshot**: `lineSweep` for one page, `lineLog` for a walk.
+Texts with no plate share a baseline, so do the segments of a pill; a plate alone centres on the capitals. Which
+component has a plate is its record's `plate` (`docs/design-system/components.json`), never a list in the rig. The
+coverage walk runs it on every surface, prints each faulty kind of row as `LINE:` and fails.
+
+**⚠ `system-ui` is not one font.** The app takes the desktop's (through GTK), a headless page fontconfig's default, and a
+word's offset changes size and sign with the font. `host.fontEnv` gives `board-check` and `behaviour-check` the
+desktop's; the coverage walk fails when the two part. Where no desktop names a font, CI among them, both take the machine's
+default. **A font's ascent rounds to a whole pixel at the size drawn**, so compare readings at one zoom.
+
+**A build's scenario is run once and then deleted, data guards included.** Only `blockers/`, the walks
+(`twins.js`, `coverage.js`, `controls.js`, whose ways in are `openings.js`) and `record.js` (the recording tool's) stay; a kept scenario breaks on the next interface change and nobody runs it.
 
 **A file's criteria ARE its header.** Plain-language lines at the top, each with its check directly
 beneath, in the same order. There is no separate criteria document.

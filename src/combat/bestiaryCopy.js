@@ -71,7 +71,7 @@ function _bcStripHtml(row, e) {
   if (d.ac) say.push(`<b>${_uiEsc(t('AC'))} ${v(d.ac[0])}</b>, ${_uiEsc(t('the entry has {n}.', { n: d.ac[1] || '—' }))}`);
   if (d.hp) say.push(`<b>${_uiEsc(t('HP'))} ${v(d.hp[0])}</b>, ${_uiEsc(t('the entry has {n}.', { n: d.hp[1] || '—' }))}`);
   const saved = _bcSavedRow === row.id && !row.sbChanged;
-  return `<span class="t" data-no-i18n>${say.join(' ')}</span>` + uiButtonHtml({ cls: 'cb-save', label: t(saved ? 'Saved' : 'Save to Bestiary'),
+  return `<span class="t" data-no-i18n>${say.join(' ')}</span>` + uiButtonHtml({ layer: true, cls: 'cb-save', label: t(saved ? 'Saved' : 'Save to Bestiary'),
     noI18n: true, disabled: !row.sbChanged && 'No changes to save', attrs: { 'data-save': true } });
 }
 

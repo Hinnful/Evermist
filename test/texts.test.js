@@ -1,5 +1,5 @@
 'use strict';
-// The words on the screen (design-system.md, "Texts"): the marks they are written with, in English and in Russian, one
+// The words on the screen (design-method.md, "Texts"): the marks they are written with, in English and in Russian, one
 // wording for what failed, and a size of a file in the interface's language.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');

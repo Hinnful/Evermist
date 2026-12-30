@@ -5,41 +5,40 @@
 // - text cut: vertically, or sideways with no ellipsis, by a box that hides what overflows (a field by its value);
 // - a floating surface within 8px of the window's edge or past it (a square edge flush with the window is docked);
 // - a visible control that something else covers at its middle (a veil over the whole window is a dialog's);
-// - a <button> or <input> with no component class (design-system.md, "Atoms");
-// - a sub-header outside the Labelled molecule, or not 6 (at its zoom) from the thing under it (design-system.md,
+// - a <button> or <input> with no component class (registry.md, "Atoms");
+// - a sub-header outside the Labelled molecule, or not 6 (at its zoom) from the thing under it (design-method.md,
 //   "Molecules"); a sub-header with its value on the right is measured whole;
-// - text whose size and weight match no row of the Style table (design-system.md, "Scales"), once per kind of element;
+// - text whose size and weight match no row of the Style table (registry.md, "Scales"), once per kind of element;
 // - an icon outside the set (an svg not from icons.js) or off its size (no row of the Icon size table), Icon exempt aside;
-// - text on its ground under the Contrast minimums (design-system.md): the colour read against what is painted under its
+// - text on its ground under the minimums (design-method.md, "Contrast"): the colour read against what is painted under its
 //   middle (the hit stack there, opacity groups composed, a picture or canvas as the worse of black and white), once per
 //   kind of element; disabled, spent, the Contrast section's dim-on-purpose marks and the Icon exempt marks aside;
 // - a disabled control with no why: no title and no second line, or a native disabled one whose tooltip never shows
-//   (design-system.md, "States"); a menu whose destructive row is not last; a footer with more than one main button,
-//   or its main one not last (design-system.md, "Molecules").
+//   (design-method.md, "States"); a menu whose destructive row is not last; a footer with more than one main button,
+//   or its main one not last (design-method.md, "Molecules").
 // run.js prints the lines as `LOOK:` in the run's report. It never fails a scenario and never touches the page.
 
-const { rulesText, table, ticks } = require('../coverage/registry');
+const { registryText, table, ticks } = require('../coverage/registry');
 
 const MARGIN = 8;
 const SUB_GAP = 6;
 
 // The Style table's rows as [size from, size to, weight from, weight to].
 function styleRoles() {
-  return table(rulesText(), 'Style').map(([, size, weight]) => [/`([\d.]+)(?:-([\d.]+))?`/.exec(size), /^(\d{3})(?:-(\d{3}))?/.exec(weight)])
+  return table(registryText(), 'Style').map(([, size, weight]) => [/`([\d.]+)(?:-([\d.]+))?`/.exec(size), /^(\d{3})(?:-(\d{3}))?/.exec(weight)])
     .filter(([s, w]) => s && w).map(([s, w]) => [+s[1], +(s[2] || s[1]), +w[1], +(w[2] || w[1])]);
 }
 
 // The Icon size table's sizes and the Icon exempt table's marks that are selectors.
 function iconRules() {
-  const md = rulesText();
+  const md = registryText();
   return { sizes: table(md, 'Icon size').map((r) => +ticks(r[0])[0]), exempt: table(md, 'Icon exempt').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
 }
 
-// The Contrast section: its table's pairs as [text token, ground token, minimum], and the marks it keeps dim on purpose.
+// The table of pairs as [text token, ground token, minimum], and the marks the Kept dim table keeps dim on purpose.
 function contrastRules() {
-  const md = rulesText(), pairs = table(md, 'Text').map(([t, on, min]) => [t.replace(/`/g, ''), on.replace(/`/g, ''), +min]);
-  const para = ((md.split('\n\n').find((p) => p.includes('Exempt and kept dim on purpose')) || '').split('Exempt and kept dim on purpose')[1] || '').split('. ')[0];
-  return { pairs, dim: ticks(para).filter((t) => /^[.#]/.test(t)) };
+  const md = registryText(), pairs = table(md, 'Text').map(([t, on, min]) => [t.replace(/`/g, ''), on.replace(/`/g, ''), +min]);
+  return { pairs, dim: table(md, 'Kept dim').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
 }
 
 const OBSERVER = (roles, icons, contrast) => `(() => {
@@ -104,7 +103,7 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
   const edges = (e) => {
     const cs = getComputedStyle(e);
     if (!/fixed|absolute/.test(cs.position)) return;
-    // The Campaign's cards and marks ride its camera past the window on purpose (design-system.md, Exempt).
+    // The Campaign's cards and marks ride its camera past the window on purpose (registry.md, "Exempt").
     if (e.closest('.wm-card, .wm-fc, .wm-lm, .wp-here')) return;
     const r = e.getBoundingClientRect();
     if (r.width < 40 || r.height < 20 || (r.width >= innerWidth - 1 && r.height >= innerHeight - 1)) return;
@@ -162,7 +161,7 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
   // The same kind of element says it once, and these lines stop at 40 so they never crowd out the rest.
   const kinds = new Set();
   const role = (e) => {
-    // The Campaign's cards and marks wear the map's own plate type at the camera's scale (design-system.md, Exempt).
+    // The Campaign's cards and marks wear the map's own plate type at the camera's scale (registry.md, "Exempt").
     if (kinds.size >= 40 || e.closest('svg, canvas, script, style, [data-rig-look-skip], .wm-card, .wm-fc, .wm-lm, .wp-here')) return;
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !(/^(INPUT|TEXTAREA)$/.test(e.tagName) && e.value)) return;
     const cs = getComputedStyle(e), w = parseInt(cs.fontWeight, 10), z = e.currentCSSZoom || 1;

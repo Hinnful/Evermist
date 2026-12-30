@@ -78,7 +78,8 @@ it was taken back out.
 The bottom-left corner carries a small live preview of what the Player camera is framing,
 and dragging or scrolling it **drives** the TV. It's a remote control rather than a second
 independent camera: it feeds the same camera message the Player already listens for. Each
-camera move on the TV travels back to it, from a Send and a new map to a finished snap.
+camera move on the TV travels back to it, from a Send and a new map to a finished snap. Esc in a drag puts the
+TV's view back where the press found it.
 
 The preview **is the TV**: its box has the TV's shape (16:9 with no TV known) and the picture
 fills it edge to edge, with no frame and no margin of map around it. Seat alignment swaps the box's sides at 90 and 270 and turns the

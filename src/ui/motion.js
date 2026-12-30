@@ -1,6 +1,6 @@
 'use strict';
 // motion.js — the one code path every surface opens and closes through, by its kind (menu, popup, window, pane,
-// dialog, toast), from its trigger. The rules are .claude/rules/design-system.md, "Motion"; the numbers are the
+// dialog, toast), from its trigger. The rules are design-method.md, "Motion"; the numbers are the
 // --m-* tokens in base.css; the arithmetic is motionPlan.js.
 //
 // ⚠ OPEN STATE FLIPS AT THE PRESS; ONLY THE PICTURE LINGERS. A leaving surface stays in the DOM until its exit

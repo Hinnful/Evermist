@@ -258,3 +258,31 @@ describe('the local gate stamp', () => {
     } finally { fs.rmSync(repo, { recursive: true, force: true }); }
   });
 });
+
+describe('the local gate runs what the change can break', () => {
+  const { gateSteps } = require('../.claude/commit/gateStamp.js');
+  const ALWAYS = ['unit tests', 'lint', 'size guards'], NONE = { whole: [], components: {}, marks: [] };
+  const steps = (scope, ...changed) => gateSteps(changed, false, scope), runs = (scope, ...changed) => steps(scope, ...changed).map((s) => s.name);
+
+  it('checks the app alone for code that draws nothing of the interface', () => {
+    for (const p of ['src/fog/fogGeometry.js', 'src/ui/soundboard.js', 'tools/rig/run.js']) assert.deepEqual(runs(NONE, p), [...ALWAYS, 'blockers'], p);
+  });
+  it('reads the catalog when something of it can have moved, by the scope and never whole', () => {
+    const got = steps({ ...NONE, components: { Key: ['its record changed'] } }, 'src/css/components.css');
+    assert.deepEqual(got.map((s) => s.name), [...ALWAYS, 'catalog', 'blockers']);
+    assert.deepEqual(got.find((s) => s.name === 'catalog').args.slice(1), ['--changed']);
+    assert.ok(runs({ ...NONE, whole: ['x'] }, 'tools/board-check.js').includes('catalog'));
+    assert.match(gateSteps([], true).find((s) => s.name === 'catalog').args[1], /catalog\.html\?all$/);
+  });
+  it('performs the rules of behaviour for a part they are performed on, never for a stylesheet', () => {
+    assert.deepEqual(runs(NONE, 'src/ui/menu.js'), [...ALWAYS, 'behaviour', 'blockers']);
+    assert.deepEqual(runs(NONE, 'tools/catalog/stage.js'), [...ALWAYS, 'behaviour']);
+    assert.deepEqual(runs(NONE, 'src/css/music.css'), [...ALWAYS, 'blockers']);
+  });
+  it('checks no app for a document, a test or another tool', () => {
+    assert.deepEqual(gateSteps(['docs/x.md', 'test/x.test.js', 'tools/exam/faults.js', 'tools/coverage/report.js']).map((s) => s.name), ALWAYS);
+  });
+  it('runs no walk and no exam, asked for everything too', () => {
+    assert.deepEqual(gateSteps([], true).map((s) => s.name), [...ALWAYS, 'catalog', 'behaviour', 'blockers']);
+  });
+});

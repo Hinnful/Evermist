@@ -68,7 +68,7 @@ async function _tiAdoptCampaign(raw, readFailed, plans, shift, items, noNotes, s
   if (entries.broken) parts.push(t('The factions and lore in this file could not be read, so they are left out.'));
   if (b.placeNotes) parts.push(t('Some group notes in this file could not be read, so those groups came without them.'));
   if (mentions.skipped()) parts.push(t.plural(mentions.skipped(), '{n} link in the imported notes still points at the old map or group, because its note is full.', '{n} links in the imported notes still point at the old map or group, because their notes are full.'));
-  if (parts.length) say({ title: 'Some notes could not be imported', message: parts.join(nl + nl) });
+  if (parts.length) uiFailed('Some notes could not be imported', null, parts.join(nl + nl), say);
 }
 
 // The places, roads and party marker of a campaign.json, as Import and sync both take them in. `sceneMap` is { id: id }
@@ -262,10 +262,8 @@ async function _tiFinish(zipPath, plan, done, say, claude) {
     title: t.plural(done.noMap.length, 'One map came back without its image', '{n} maps came back without their images'),
     message: t('The file carried no image for these, so they came in empty. Everything else came in:') + String.fromCharCode(10, 10) + done.noMap.join(String.fromCharCode(10)),
   });
-  if (done.mapFailed.length) say({
-    title: 'A map could not be replaced',
-    message: t('The file had a newer image for these maps, but it could not be put in place, so they kept their old one:') + String.fromCharCode(10, 10) + done.mapFailed.join(String.fromCharCode(10)),
-  });
+  if (done.mapFailed.length) uiFailed('A map could not be replaced', null,
+    t('The file had a newer image for these maps, but it could not be put in place, so they kept their old one:') + String.fromCharCode(10, 10) + done.mapFailed.join(String.fromCharCode(10)), say);
   await adoptModuleTextFromZip(zipPath, claude ? say : undefined);
   await adoptCombatFromZip(zipPath, say, plan.mentions.remap);
   await _tiAdoptCampaign(plan.raw, plan.readFailed, { ...plan.plans, moment: plan.moment }, plan.shift, plan.items, plan.noNotes, say, plan.mentions, done.overwritten);

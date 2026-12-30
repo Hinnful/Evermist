@@ -26,7 +26,7 @@
     position: relative;
   }
   body.player-mode { background: var(--fog-base); }
-  /* Every action's disabled look, once (its keyboard focus is components.css's: .claude/rules/design-system.md, States). A disabled
+  /* Every action's disabled look, once (its keyboard focus is components.css's: design-method.md, "States"). A disabled
      control or field is aria-disabled with its why as the title (uiDisable); its own hover rule carries both
      :not(:disabled) and the aria form, so the pointer changes nothing on it. */
   :is(button, [role="button"]):disabled, [aria-disabled="true"] { opacity: 0.4; cursor: var(--cur-arrow); }
@@ -34,15 +34,16 @@
   /* ===== FLOATING PANELS ===== */
   /* ONE surface for every floating thing, defined here so they cannot drift. A panel that
      writes its own hex instead of these is the bug this replaced. */
+  /* :root: written from docs/design-system/values.json by `node tools/design-registry.js`, never by hand */
   :root {
     --ui-zoom: 1.2;
-    /* The Icon size table (design-system.md) and the one line width, in CSS px: a place takes a size as --ic. */
+    /* The Icon size table (registry.md, "Icons") and the one line width, in CSS px: a place takes a size as --ic. */
     --icon-12: 12;
     --icon-14: 14;
     --icon-16: 16;
     --icon-18: 18;
     --icon-stroke: 1.2;
-    /* The Gap, Height and Radius tables (design-system.md): every space, control height and corner is one of these. */
+    /* The Gap, Height and Radius tables (registry.md, "Scales"): every space, control height and corner is one of these. */
     --sp-xxs: 2px;
     --sp-xs: 4px;
     --sp-s: 6px;
@@ -101,7 +102,7 @@
     --veil: rgba(6, 7, 9, 0.62);
     --win-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
     --pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    /* Motion: the values of every kind (design-system.md, "Motion"; motion.js reads them). Opacity is linear. */
+    /* Motion: the values of every kind (registry.md, "Motion"; motion.js reads them). Opacity is linear. */
     --m-enter: cubic-bezier(0, 0, 0, 1);
     --m-move: cubic-bezier(0, 0, .2, 1);
     --m-menu-in: 90ms;
@@ -133,11 +134,12 @@
     --m-press-out: 150ms;
     --m-press-scale: 0.97;
     --m-press-scale-small: 0.92;
-    /* Text: one font per row of the Style table (design-system.md, "Scales"); components and screens write only
+    /* Text: one font per row of the Style table (registry.md, "Scales"); components and screens write only
        `font: var(--t-…)`, so a style changes here in one line. A Note is Plain in --g-dim. */
     --t-face: system-ui, -apple-system, sans-serif;
     --t-rail: 500 9.5px/11px var(--t-face);
     --t-meta: 500 11px/16px var(--t-face);
+    --t-meta-strong: 600 11px/16px var(--t-face);
     --t-sample: italic 400 11px/16px var(--t-face);
     --t-control: 500 12px/16px var(--t-face);
     --t-plain: 400 12px/16px var(--t-face);
@@ -194,8 +196,9 @@
     --plate-edit-select: rgba(12, 140, 233, 0.55);
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
+  /* :root: end */
 
-  /* ===== PRESS (design-system.md, Motion "press") ===== */
+  /* ===== PRESS (registry.md, "Motion", press) ===== */
   /* The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
      The transition list replaces each atom's own, so it carries their colour, and the three below their extra track. */
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }

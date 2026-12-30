@@ -6,8 +6,9 @@
 //   1. Every member of a group is given the group's presses by real input, and each comes to the group's one answer.
 //   2. A member that answers otherwise stands in `apart` with its reason, or it is a fault.
 //
-// EVERMIST_TWINS_PART names the groups to run, with commas. A new control joins the group of what the DM does to it (opens a
-// list, takes a tool, opens a window, stands in a list), never a group of its own screen. Not in the blocker set.
+// EVERMIST_TWINS_PART names the groups to run, with commas. An audit's tool, run by hand: no gate runs it. Whoever runs the
+// audit puts a new control in the group of what the DM does to it (opens a list, takes a tool, opens a window, stands in a
+// list), never a group of its own screen.
 
 const lib = require('../lib');
 const { user } = require('../user');
@@ -32,6 +33,8 @@ module.exports = async function twins(rig) {
   const camp = async () => { await u.press('m'); await lib.settle(dm, 'worldMapOpen && !_wmAnim', 8000); await rest(); };
   const fx = async () => { await press('#btn-effects')(); await u.press('o'); await u.press('v'); await rest(150); }, fight = async () => { await press('#btn-combat')(); if (await go.has('#cf-list')) await u.click({ sel: '#cf-list .cf-row .lib-name', text: 'Spider Hall' }).catch(() => {}); await rest(); };
   const picked = async () => { await fx(); await u.click('#fx-sizes .sz-chev'); await u.click('.ui-menu-pop [data-id="20"]'); const p = await go.inRoom(); await u.click(await u.map(p.x, p.y)); await rest(); };
+  // A picked room opens Notes unless the DM shut it (notesWindow.js, followShut), and the window lies over the room's own tools.
+  const roomUp = async () => { const p = await go.inRoom(); await u.click(await u.map(p.x, p.y)); await rest(500); if (await go.has('#nw-x')) { await u.click('#nw-x'); await rest(); } };
   // As wide as the app lets it be, where its buttons wear their words.
   const wide = async () => { await press('#btn-bestiary')(); await ev('_bsCat.win.size(0, 0, 2000, 600); 0'); await rest(); }; // setup: as a drag of its corner leaves it
   const page = async () => { await press('#btn-bestiary')(); await press('#bs-panel [data-a=edit]')(); };
@@ -71,7 +74,8 @@ module.exports = async function twins(rig) {
       'Bestiary import': [wide, '#bs-panel .bsw-lb[data-a=import] span', '#bs-panel .bsw-lb[data-a=import] .ui-chev'], 'Add line': [page, '#bs-page .bp-addline span', '#bs-page .bp-addline .ui-chev'],
     }, chevron),
     // twins.tools. A tool: one press takes it, a second puts it down; from Effects one press is enough.
-    tools: map({ Brush: ['#btn-brush', 'brush/rooms'], Room: ['#btn-shape .tb-shape-glyph', null], Effects: ['#btn-effects', 'select/effects'], Group: ['#btn-shape .tb-shape-glyph', null, camp], Road: ['#wm-road', 'road', camp], Marker: ['#wm-marker', 'marker', camp] }, ([sel, tool, before]) => async () => {
+    tools: map({ Brush: ['#btn-brush', 'brush/rooms'], Room: ['#btn-shape .tb-shape-glyph', null], Effects: ['#btn-effects', 'select/effects'], Group: ['#btn-shape .tb-shape-glyph', null, camp], Road: ['#wm-road', 'road', camp], Marker: ['#wm-marker', 'marker', camp],
+      Door: ['#room-fog .rf-door', 'door/rooms', roomUp] }, ([sel, tool, before]) => async () => {
       if (before) await before();
       const none = await ev(TOOL);
       await u.click(sel); await rest();
@@ -121,6 +125,8 @@ module.exports = async function twins(rig) {
     numbers: { apart: { 'Fight HP': 'it takes a sum: -12, +5' }, ...map({
       'Brush size': [press('#btn-brush'), '#brush-size-num'], 'Effect size': [async () => { await fx(); await u.click('#fx-shapes .fx-shape svg'); await rest(); }, '#fx-sizes input'], 'Grid size': [pane('scene'), '#grid-size-num'],
       'Fight initiative': [fight, '#cb-list .cb-row [data-f=init]'], 'Fight AC': [fight, '#cb-list .cb-row [data-f=ac]'], 'Party level': [fight, '#cb-foot [data-p=level]'], 'Fight HP': [],
+      'Door width': [async () => { await roomUp(); await press('#room-fog .rf-door')(); }, '#door-width-num'], 'Grid opacity': [async () => { await pane('scene')(); await press('#cp-grid-custom')(); }, '#grid-opacity-num'],
+      'Grid fit': [async () => { await go.calibrate(); await go.calibrateSquare(); await rest(); }, '#gridcal-count'], 'A picked effect: size': [picked, '#fxp-size input'], 'Party size': [fight, '#cb-foot [data-p=count]'],
     }, ([before, sel]) => async () => {
       await before(); const v = `document.querySelector('${sel}').value`, was = await ev(v);
       await u.click(sel); await u.selectAll(); await u.type('abc'); await u.press('Enter'); await is(was, v, 'letters are refused and the number stays');
@@ -144,6 +150,8 @@ module.exports = async function twins(rig) {
   const entries = async () => { await page(); if (await many('#bs-page [data-grip]') < 2) throw new Error('no two entries to drag'); };
   const roomAt = "JSON.stringify(polygons.map((p) => p.vertices))", points = async () => { const p = await go.inRoom(); await u.click(await u.map(p.x, p.y)); await rest(500); if (await go.has('#nw-x')) await u.click('#nw-x'); await rest(); await u.press('Enter'); await rest(); return p; };
   const corner = async (of) => { const v = await ev(of); if (!v) throw new Error('no corner in reach'); return v; };
+  const BARE = "(() => { const c = document.getElementById('minimap-canvas'), r = c.getBoundingClientRect(); for (let y = r.top + 8; y < r.bottom; y += 8) for (let x = r.left + 8; x < r.right; x += 8) if (document.elementFromPoint(x, y) === c) return { x, y }; return null; })()";
+  // Each: how it is reached, where it is taken, what must stand, what must stay open; `live` for one whose value goes with the pointer.
   const CARRIED = {
     'Music row': [pane('music'), () => u.at({ sel: '#mu-list .mu-row .lib-name', nth: 0 }), order('#mu-list .mu-row'), "_dockPane === 'music'"],
     'Notes row': [LISTS.Notes.before, () => u.at({ sel: '#nw-tl .nw-tn', nth: 3 }), order('#nw-tl .nw-row'), 'nwIsOpen()'],
@@ -152,11 +160,14 @@ module.exports = async function twins(rig) {
     Window: [press('#dock-tab-notes'), () => u.at('#nw-crumbs'), boxOf('#notes-window'), 'nwIsOpen()'],
     Room: [async () => {}, async () => { const p = await go.inRoom(); return u.map(p.x, p.y); }, roomAt, 'true'],
     'Campaign map': [camp, () => u.at('.wm-card .wm-nm').then((q) => ({ x: q.x, y: q.y + 40 })), 'JSON.stringify(allScenes.map((s) => s.worldPos))', 'worldMapOpen'],
+    // The TV's view goes as the pointer does; the pane and the picked room beside it are what an Esc would put down next.
+    Minimap: [async () => { await pane('music')(); await roomUp(); }, () => corner(BARE), 'JSON.stringify(minimapView)', "_dockPane === 'music' && selectedPolygonId !== null", true],
   };
-  GROUPS.drags = map(CARRIED, ([before, from, was, open], name) => async () => {
-    await before(); const a = await from(), held = await ev(was), steps = await ev(name === 'Room' ? 'undoStack.length' : '0');
-    await u.drag(a, { x: a.x + 60, y: a.y + 70 }, { steps: 8, during: async () => { await rest(150); await u.press('Escape'); await rest(150); } });
+  GROUPS.drags = map(CARRIED, ([before, from, was, open, live], name) => async () => {
+    await before(); await is(true, open, 'it is there to lose'); const a = await from(), held = await ev(was), steps = await ev(name === 'Room' ? 'undoStack.length' : '0');
+    await u.drag(a, { x: a.x + 60, y: a.y + 70 }, { steps: 8, during: async () => { await rest(150); if (live) await is(false, `(${was}) === ${JSON.stringify(held)}`, 'it goes with the pointer'); await u.press('Escape'); await rest(150); } });
     await rest(500); await is(held, was, 'what was carried stands where it stood'); await is(true, open, 'nothing closed');
+    if (live) { await u.click('#btn-brush'); await is('brush', 'shape', 'the next press lands'); }
     if (name === 'Room') await is(steps, 'undoStack.length', 'no step is left behind');
   });
   // twins.outside. A drop outside the list changes nothing.

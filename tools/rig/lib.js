@@ -2,6 +2,8 @@
 
 const ink = require('./ink');
 const { user } = require('./user');
+const { readPlates } = require('../coverage/registry');
+const { lineSweep } = require('./lines');
 
 // lib.js — the one page-side helper set, and the blockers' shared setup, that every
 // blocker scenario uses. Nothing here asserts; it only puts the app into a state a scenario can read.
@@ -98,7 +100,7 @@ const TV_FOG = `((mx, my) => fogDataCtx.getImageData(
   Math.round(mx / FOG_SCALE), Math.round(my / FOG_SCALE), 1, 1).data[3])`;
 
 // ─── The alignment sweep ─────────────────────────────────────────────────────
-// .claude/rules/design-system.md, "Alignment": texts in a row share one baseline, and a box, an icon or a glyph with
+// .claude/rules/design-method.md, "Alignment": texts in a row share one baseline, and a box, an icon or a glyph with
 // no capitals centres on the capitals of the row's main (largest) text. A row is any visible flex row with two or more
 // in-flow items; a field and a graphic taller than 30 CSS px are left out, and an item holding two or more lines of
 // text is one block, beside which a box centres on the block. Two faults need no tolerance: bare texts in one row more
@@ -107,20 +109,59 @@ const TV_FOG = `((mx, my) => fogDataCtx.getImageData(
 // Each row also comes back as items for ink.js to measure on the rendered pixels.
 // A box item (`boxSel`: a button, a link, a label round a control, an atom) is a box whether filled or not: its text
 // is no bare text of the row, and a filled one is measured by its painted edges.
-const ALIGN_SWEEP = `
-globalThis.__rigAlignSweep = (rootSel, boxSel) => {
-  const sizesApart = ${ink.sizesApart.toString()};
-  const BOX = boxSel.split(/,(?![^(]*\\))/).filter((s) => { try { document.querySelector(s); return true; } catch (e) { return false; } }).join(',');
-  const boxOf = (from, to) => { for (let e = from; e; e = e.parentElement) { if (e.matches(BOX)) return e; if (e === to) break; } return null; };
+// What both page-side sweeps read an element or a text by.
+const PAGE_KIT = `
+  // A zero-width probe one cap tall, set on the text's own line: its bottom is the baseline. A text that is a
+  // flex item on its own is wrapped in a span for the read, which lays out the same, and unwrapped after.
+  const metrics = (node) => {
+    const parent = node.parentElement;
+    let host = parent, wrap = null;
+    if (/flex|grid/.test(getComputedStyle(parent).display)) {
+      wrap = document.createElement('span'); node.replaceWith(wrap); wrap.appendChild(node); host = wrap;
+    }
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display:inline-block;width:0;height:1cap;padding:0;margin:0;border:0;vertical-align:baseline';
+    host.insertBefore(probe, node.nextSibling);
+    const r = probe.getBoundingClientRect();
+    probe.remove();
+    if (wrap) { wrap.replaceWith(node); }
+    return { capH: r.height, base: r.bottom, text: node.textContent.trim().slice(0, 24) };
+  };
   const LETTER = /[\\p{L}\\p{N}]/u;
-  // A word with no letter made only of these is punctuation; any other mark in it is a glyph.
-  const PUNCT = /^[.,:;!?…"'«»„“”()\\[\\]{}–—\\-\\/%]+$/;
   const shown = (e) => {
     const r = e.getBoundingClientRect();
     if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
     const cs = getComputedStyle(e);
     return cs.visibility !== 'hidden' && +cs.opacity > 0;
   };
+  const rangeRect = (n, a, b) => { const rg = document.createRange();
+    if (a === undefined) rg.selectNodeContents(n); else { rg.setStart(n, a); rg.setEnd(n, b); }
+    return [...rg.getClientRects()].find((r) => r.width > 0) || null; };
+  const name = (e) => {
+    const bits = [];
+    for (let x = e; x && x !== document.body && bits.length < 3; x = x.parentElement) {
+      bits.unshift(x.id ? '#' + x.id : x.tagName.toLowerCase() + (x.classList.length ? '.' + [...x.classList].slice(0, 2).join('.') : ''));
+      if (x.id) break;
+    }
+    return bits.join(' > ');
+  };
+  // A box the eye reads as a box: a fill, a shadow or a border all round.
+  const plate = (e) => {
+    const cs = getComputedStyle(e), bg = cs.backgroundColor.match(/[\\d.]+/g);
+    if ((bg && (bg.length < 4 || +bg[3] > 0.02)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
+    return ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none');
+  };
+  // The one character of a key to press, where a key stands: a text on its row's line, never a glyph.
+  const keyChar = (n) => n.textContent.trim().length === 1 && !!n.parentElement.closest('.ui-key, .ky');
+  const skipText = (n) => !!n.parentElement.closest('select, option, textarea, svg, [contenteditable=""], [contenteditable=true]');
+`;
+const ALIGN_SWEEP = `
+globalThis.__rigAlignSweep = (rootSel, boxSel) => {
+${PAGE_KIT}  const sizesApart = ${ink.sizesApart.toString()};
+  const BOX = boxSel.filter((s) => { try { document.querySelector(s); return true; } catch (e) { return false; } }).join(',');
+  const boxOf = (from, to) => { for (let e = from; e; e = e.parentElement) { if (e.matches(BOX)) return e; if (e === to) break; } return null; };
+  // A word with no letter made only of these is punctuation; any other mark in it is a glyph.
+  const PUNCT = /^[.,:;!?…"'«»„“”()\\[\\]{}–—\\-\\/%]+$/;
   const firstText = (e) => {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, {
       // A sign hung outside its number (position: absolute) is not where the row's text stands.
@@ -137,43 +178,9 @@ globalThis.__rigAlignSweep = (rootSel, boxSel) => {
     }
     return tops.size;
   };
-  const rangeRect = (n, a, b) => { const rg = document.createRange();
-    if (a === undefined) rg.selectNodeContents(n); else { rg.setStart(n, a); rg.setEnd(n, b); }
-    return [...rg.getClientRects()].find((r) => r.width > 0) || null; };
-  // A zero-width probe one cap tall, set on the text's own line: its bottom is the baseline. A text that is a
-  // flex item on its own is wrapped in a span for the read, which lays out the same, and unwrapped after.
-  const metrics = (node) => {
-    const parent = node.parentElement;
-    let host = parent, wrap = null;
-    if (/flex|grid/.test(getComputedStyle(parent).display)) {
-      wrap = document.createElement('span'); node.replaceWith(wrap); wrap.appendChild(node); host = wrap;
-    }
-    const probe = document.createElement('span');
-    probe.style.cssText = 'display:inline-block;width:0;height:1cap;padding:0;margin:0;border:0;vertical-align:baseline';
-    host.insertBefore(probe, node.nextSibling);
-    const r = probe.getBoundingClientRect();
-    probe.remove();
-    if (wrap) { wrap.replaceWith(node); }
-    return { capH: r.height, text: node.textContent.trim().slice(0, 24) };
-  };
-  const name = (e) => {
-    const bits = [];
-    for (let x = e; x && x !== document.body && bits.length < 3; x = x.parentElement) {
-      bits.unshift(x.id ? '#' + x.id : x.tagName.toLowerCase() + (x.classList.length ? '.' + [...x.classList].slice(0, 2).join('.') : ''));
-      if (x.id) break;
-    }
-    return bits.join(' > ');
-  };
-  // A box the eye reads as a box: a fill, a shadow or a border all round.
-  const plate = (e) => {
-    const cs = getComputedStyle(e), bg = cs.backgroundColor.match(/[\\d.]+/g);
-    if ((bg && (bg.length < 4 || +bg[3] > 0.02)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
-    return ['Top', 'Right', 'Bottom', 'Left'].every((s) => parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none');
-  };
   // Height in CSS px: a screen rect carries the UI zoom, and the graphic cutoff is a CSS size.
   const cssH = (e) => e.getBoundingClientRect().height / (e.currentCSSZoom || 1);
   const pseudoText = (cs) => [...cs.content.matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]).join('');
-  const skipText = (n) => !!n.parentElement.closest('select, option, textarea, svg, [contenteditable=""], [contenteditable=true]');
   const roots = rootSel ? [...document.querySelectorAll(rootSel)] : [document.body];
   const faults = [], ink = [], mixed = new Map(), glyphs = new Set();
   globalThis.__rigInkEls = []; globalThis.__rigInkRoots = roots;
@@ -197,7 +204,7 @@ globalThis.__rigAlignSweep = (rootSel, boxSel) => {
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const t = n.textContent.trim();
-      if (!t || !shown(n.parentElement) || skipText(n)) continue;
+      if (!t || !shown(n.parentElement) || skipText(n) || keyChar(n)) continue;
       if (LETTER.test(t)) {
         const g = glyphWord(t);
         if (g.length) glyphs.add(name(n.parentElement) + ': "' + t.slice(0, 24) + '" writes ' + g.map((x) => '"' + x + '"').join(', ') + ' as text; a glyph with no capitals beside text is an icon (icons.js)');
@@ -284,6 +291,7 @@ globalThis.__rigAlignSweep = (rootSel, boxSel) => {
           }
           if (x1 - x0 < 1) return null;
           const t = n.textContent;
+          if (keyChar(n) && !LETTER.test(t)) return null;
           if (!LETTER.test(t)) return { kind: 'glyph', what, x0, x1, y0, y1, el: n.parentElement };
           // Each letter's span and the letter itself, for ink.js to read its baseline and cap top per letter, since the
           // bar of an Н is not its top. Only the letters on its first line.
@@ -375,6 +383,8 @@ globalThis.__rigAlignSweep = (rootSel, boxSel) => {
             if ([c, ...c.querySelectorAll('*')].some((e) => !e.firstChild && getComputedStyle(e, '::before').content.startsWith('"'))) continue;
             const r = c.getBoundingClientRect();
             if (cssH(c) > 30) continue;
+            // What never stands still (the bars of what plays) has no ink of its own: it stands where its box is laid out.
+            if (c.getAnimations({ subtree: true }).some((a) => a.effect.getComputedTiming().iterations === Infinity)) { inkBox(c, 'moving'); continue; }
             // A switch or a dot inside a bare box is the plate the eye reads.
             const fill = plate(c) ? c : [...c.querySelectorAll('*')].find((d) => { const q = d.getBoundingClientRect();
               return shown(d) && !d.closest('svg') && plate(d) && q.width * q.height >= 0.5 * r.width * r.height; });
@@ -450,13 +460,10 @@ globalThis.__rigInkShift = (d) => {
 };
 0`;
 
-// What the alignment rule calls a box item beyond the tags: the buttons, plates, switches and checkboxes of
-// design-system.md's atom registry, read from it so a control that joins the registry is a box here too.
-const BOX_ATOMS = /button|^Link$|^Well|^Tool$|^Number stepper$|^Thing|^Status word$|^Key$|^Switch$|^Checkbox$/;
-const BOX_ITEMS = ['button', '[role=button]', 'a', 'label:has(input, select, textarea, button)'].concat(
-  (require('fs').readFileSync(require('path').join(__dirname, '../../.claude/rules/design-system.md'), 'utf8').split('\n## Atoms')[1] || '')
-    .split('\n## ')[0].split('\n').map((l) => l.split('|')).filter((c) => c.length > 3 && BOX_ATOMS.test(c[1].trim()))
-    .flatMap((c) => [...c[2].matchAll(/`([^`]+)`/g)].map((m) => m[1]))).join(',');
+// What the alignment rule calls a box item: what a component's record says stands on a plate, a link or a button of no
+// component, and a label round a control. A component whose record says it has none (a Status word, a Link) is a text.
+const PLATES = readPlates();
+const BOX_ITEMS = ['button', '[role=button]', 'a', 'label:has(input, select, textarea, button)'].concat(PLATES.on).map((s) => s + ':not(' + PLATES.off.join(', ') + ')');
 
 // Every visible row under `rootSel` (the whole page when omitted) measured against the alignment rule.
 // Resolves with { rows, faults, ink }: the faults that need no measuring (sizes too far apart, capless glyphs) and the rows as
@@ -466,7 +473,7 @@ async function alignSweep(session, rootSel) {
   return session.evaluate('__rigAlignSweep(' + JSON.stringify(rootSel || null) + ', ' + JSON.stringify(BOX_ITEMS) + ')');
 }
 
-// design-system.md, "Each level is a visible step": every visible list group heading (`.ui-row.head`) under `rootSel`
+// design-method.md, "Each level is a visible step": every visible list group heading (`.ui-row.head`) under `rootSel`
 // stands at least 2px over the rows of its section, by the computed size of its name against each row's name. A
 // section is the heading's `.lib-sec` body (a library's items, a Pictures tile's name included), else the rows that
 // follow the heading up to the next one. Resolves with { measured, faults }.
@@ -498,10 +505,14 @@ async function headingSweep(session, rootSel) {
 // (ink.js) with the swept roots moved down by a layout offset at each fraction of OFFSETS, so the judgment is the same
 // wherever the window lands. A row whose mean lies within 1/N of a limit is read again at the fractions in between,
 // twice at most: it then tips only within 1/16px of the limit. Rows are shot in bands, so a tall pane never becomes one
-// huge image. Resolves with { faults, measured, unmoved }; `unmoved` names a root no layout offset moved, whose rows
+// huge image. Resolves with { faults, measured, unmoved, whole }; `whole` counts the rows on a layer of their own (ink.movedWhole), `unmoved` names a root no layout offset moved, whose rows
 // were judged at the positions it did reach. Resolves with { relaid: true } when the entry's layout changed on its own
 // while it was read, and nothing it read counts.
 const OFFSETS = [0, 0.25, 0.5, 0.75];
+// ⚠ AN ANIMATION IS HELD WHILE THE INK IS READ, or a row's verdict hangs on the moment of the screenshot: each at its start,
+// and played on after.
+const HOLD_STILL = `(() => { globalThis.__rigMoving = document.getAnimations().filter((a) => a.playState === 'running');
+  for (const a of __rigMoving) { a.pause(); if (a.effect.getComputedTiming().iterations === Infinity) a.currentTime = 0; } return 1; })()`;
 async function inkSweep(session, rows) {
   const dpr = await session.evaluate('devicePixelRatio');
   const scale = 4 / dpr, unmoved = [];
@@ -555,6 +566,7 @@ async function inkSweep(session, rows) {
   // dimmed below the judge's fill step would be read by its letters instead of its edges.
   await session.evaluate(`(() => { for (const e of document.querySelectorAll('*')) { const o = +getComputedStyle(e).opacity;
     if (o > 0.05 && o < 1) { e.dataset.rigInkOpacity = e.style.opacity; e.style.opacity = '1'; } } return 1; })()`);
+  await session.evaluate(HOLD_STILL);
   try {
     let list = rows, offsets = OFFSETS;
     for (let pass = 0; pass < 3 && list.length; pass++) {
@@ -568,16 +580,20 @@ async function inkSweep(session, rows) {
     }
   } finally {
     await session.evaluate('__rigInkShift(null), 1');
+    await session.evaluate('globalThis.__rigMoving.forEach((a) => a.play()), 1');
     await session.evaluate(`(() => { for (const e of document.querySelectorAll('[data-rig-ink-opacity]')) { e.style.opacity = e.dataset.rigInkOpacity; delete e.dataset.rigInkOpacity; if (!e.getAttribute('style')) e.removeAttribute('style'); } return 1; })()`);
   }
   const faults = [], measured = [];
+  let whole = 0;
   for (const row of rows) {
     const m = judge(row);
     if (!m) continue;
     measured.push(m);
+    // Its place is lineSweep's to tell.
+    if (ink.movedWhole(readings.get(row))) { whole++; continue; }
     if (m.fault) faults.push(m.fault);
   }
-  return { faults, measured, unmoved };
+  return { faults, measured, unmoved, whole };
 }
 
 // ─── The preamble ────────────────────────────────────────────────────────────
@@ -755,7 +771,7 @@ function wav(seconds, tone) {
   return buf;
 }
 
-// design-system.md, Proximity: a gap inside a callout is smaller than the space around it, both on ink. Each
+// design-method.md, "Proximity": a gap inside a callout is smaller than the space around it, both on ink. Each
 // `.ui-toast.callout` on screen is shot at 4x and its ink rows grouped into blocks (ink.inkBlocks); a gap between two
 // blocks as large as the ink's inset from the surface's top or bottom is a fault. `band` (board-check's slice of a tall
 // page) keeps the ones whose top lies in it, whole on screen.
@@ -808,4 +824,4 @@ async function listSweep(session, band) {
   return { measured: boxes.length, faults };
 }
 
-module.exports = { DM_MAP, wav, alignSweep, inkSweep, calloutSweep, listSweep, headingSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };
+module.exports = { DM_MAP, wav, alignSweep, inkSweep, lineSweep, calloutSweep, listSweep, headingSweep, installHelpers, settle, poll, hold, inRussian, importWithPlan, drawRooms, step, tvFog, connectOpens, consentFaults, openPane, closePane };

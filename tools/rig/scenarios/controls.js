@@ -7,7 +7,8 @@
 //   2. No row asks for a file window.
 //
 // EVERMIST_CONTROLS_PART names the parts to run, with commas (the names in PARTS), the example map
-// opened first; nothing runs them all, some seven minutes of the run's thirteen. Not in the blocker set: it answers "is every control wired", not "may this go out".
+// opened first; nothing runs them all, in about seven minutes. An audit's tool, run by hand: no
+// gate runs it, and whoever runs the audit gives a row to each control tools/coverage.js says nobody presses.
 //
 // A ROW is [control, sees, input]. `control`: what user.js aims at, a selector or { sel, text, nth }. `sees`: one sight or a
 // list of them: '+sel' it comes up, '-sel' it goes, '≠ expr' any change, '↑ expr' '↓ expr' a number up or down, '= expr' no
@@ -106,6 +107,14 @@ const BLOCKS = [
 const ONE_LIT = [ENTRY, [["[...document.querySelectorAll('.ui-menu-pop .ui-menu-row')].filter((e) => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)').map((e) => e.innerText.trim()).join()", 'Table']],
   async (k, at) => { await k.u.click(at); await k.u.press('End', { ctrl: true }); await k.u.type(' /'); await k.u.hover({ sel: '.ui-menu-pop .ui-menu-row', text: 'List' }); await k.u.press('ArrowDown'); }];
 const PAGE = ([f, v]) => value('_bsCat.renderPage()', `#bs-page [data-p="${f}"]`, v);
+// The lines of a monster's page and its entries, on a page of its own: the values change what the filters above find.
+const ENTRIES = "many('#bs-page .bp-ent')", overEntry = (k) => k.u.hover(FIRST('#bs-page .bp-ent'));
+const SHEET = [
+  '#btn-bestiary', '#bs-head [data-a=new]', ...[['skills', 'Skills', 'Stealth +6'], ['senses', 'Senses', 'Darkvision 60 ft.'], ['languages', 'Languages', 'Common'], ['cr', 'Challenge', '2']]
+    .flatMap(([f, line, v]) => ['#bs-page [data-addline]', { sel: '.ui-menu-pop .ui-menu-row .nm', text: line }, PAGE([f, v])]),
+  '#bs-page [data-addsec]', MENU(0), [FIRST('#bs-page [data-addentry]'), '↑ ' + ENTRIES], overEntry, [FIRST('#bs-page [data-grip]'), LIST], press('Escape'),
+  overEntry, [FIRST('#bs-page [data-delentry]'), '↓ ' + ENTRIES], '#bs-page .primary[data-a=edit]', '#bs-head [data-a=close]',
+];
 // One of the two books: a page made, typed, copied and deleted; the list searched, sorted, ticked and filtered; links pasted.
 const book = (p, cat, rail, vals, rank, tags, more = []) => {
   const [win, head, page, table] = ['panel', 'head', 'page', 'table'].map((s) => `#${p}-${s}`), bar = win + ' .bs-acts ', rows = `many('${table} [data-id]')`, said = `${win} .bs-picked`;
@@ -190,7 +199,9 @@ const PARTS = {
   ],
   // A room picked, its own controls, its menu, a corner's radius, its edit row; a second one picked for the booleans; an effect.
   room: [
-    press('f'), mapPoints, onRoom('click'), '#nw-x',
+    press('f'), mapPoints, onRoom('click'),
+    // A picked room opens Notes unless the DM shut it (notesWindow.js, followShut), as the part before may have.
+    async (k) => { await lib.hold(400, 'the note comes up beside the room'); if (await k.go.has('#nw-x')) await k.u.click('#nw-x'); },
     ...['half', 'shroud', 'reveal'].map((d) => well('room-fog', 'dir=' + d, '≠ __rigFog(IN.x, IN.y)')), ['.rf-sky', seen('.rf-sky')], ['.rf-door', [seen('.rf-door'), '+#door-width-num']],
     ['#door-width-num', FOGS, type('200', 'Enter')], ['#door-depth-num', FOGS, type('60', 'Enter')], press('Escape'),
     ...[[2, '↑'], [1, '↓'], [3, '↓']].flatMap(([n, way]) => [onRoom('rightClick'), [MENU(n), way + ' polygons.length'], undo]),
@@ -247,7 +258,7 @@ const PARTS = {
     ['#sy-trash-open', '+#sy-trash-pop'], ['#sy-trash-pop [data-pop-close]', '-#sy-trash-pop'], '#sy-trash-open',
     [FIRST('#sy-trash [data-restore]'), ["↓ many('#sy-trash [data-restore]')", "↓ txt('#sy-trash-count')"]], ['#sy-empty', DIALOG], ['#cd-ok', [words('#sy-trash-count', 'Empty')]],
   ],
-  monsters: book('bs', '_bsCat', '#btn-bestiary', [['source', 'My notes'], ['meta', 'Large Beast'], ['ac.n', '15'], ['speed', '40 ft.'], ['lore', 'It waits.']], 'cr', [['size', 'Large'], ['type', 'Beast'], ['source', 'SRD 5.2.1']], ['addline', 'addsec'].flatMap((a) => [[`#bs-page [data-${a}]`, LIST, held], [MENU(0), "≠ txt('#bs-page')"]]).concat([ONE_LIT, press('Escape'), async (k) => { for (const x of ['Backspace', 'Backspace']) await k.u.press(x); }], BLOCKS)),
+  monsters: book('bs', '_bsCat', '#btn-bestiary', [['source', 'My notes'], ['meta', 'Large Beast'], ['ac.n', '15'], ['speed', '40 ft.'], ['lore', 'It waits.']], 'cr', [['size', 'Large'], ['type', 'Beast'], ['source', 'SRD 5.2.1']], ['addline', 'addsec'].flatMap((a) => [[`#bs-page [data-${a}]`, LIST, held], [MENU(0), "≠ txt('#bs-page')"]]).concat([ONE_LIT, press('Escape'), async (k) => { for (const x of ['Backspace', 'Backspace']) await k.u.press(x); }], BLOCKS)).concat(SHEET),
   spells: book('sb', '_sbkCat', '#btn-spells', [['source', 'My notes'], ['level', '3'], ['school', 'Illusion'], ['castTime', '1 action'], ['range', '30 ft.'], ['components', 'V, S'], ['duration', '1 hour'],
     ['material', 'a feather'], ['classes', 'Wizard'], ['text', 'It glows.'], ['higher', 'It glows more.']], 'level', [['level', '3'], ['school', 'Illusion']],
     // RED ON: the last heading that kept the level the page was drawn with - 2026-12-28

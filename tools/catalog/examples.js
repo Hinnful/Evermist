@@ -46,17 +46,17 @@ const _xMusic = (rows = _xLibRows) => _xDock('Музыка', _xB({ kind: 'tertia
 // The fight table: its header (combatHead.js), rows and the footer bar.
 const _xFightHead = '<div class="ui-whead cb-head"><span class="cb-hl"><label class="ui-field sm-field">' + _xI('plus') + '<input placeholder="Добавить существо"></label></span>' +
   _xB({ kind: 'primary', icon: 'play', label: 'Начать бой' }) + _xB({ kind: 'icon', icon: 'x' }) + '</div>';
-const _xFightRow = (g) => '<div class="ui-trow cb-row side-enemy ' + g + '"><div class="ui-cell field raised ruled cb-cell num init"><input value="14"></div>' +
-  '<div class="ui-cell field things ruled cb-cell name"><input value="Огр" class="cx-num"><span class="cb-conds">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + '</span>' +
-  '<button class="ui-thing add cb-addcond">' + _xI('plus', 12) + '</button></div><div class="ui-cell field ruled cb-cell hp"><input value="-12"></div>' +
-  '<div class="ui-cell field ruled cb-cell num ac"><input value="11"></div><div class="ui-cell wrap cb-cell atk">' + uiPillsHtml(_cdPill, { cls: 'cb-atk' }) + '</div></div>';
+const _xFightRow = (g) => '<div class="ui-trow cb-row side-enemy ' + g + '"><div class="ui-cell field raised cb-cell num init"><input value="14"></div>' +
+  '<div class="ui-cell field things cb-cell name"><input value="Огр" class="cx-num"><span class="cb-conds">' + uiThingHtml({ kind: 'warn', clip: true, label: 'Отравлен', cls: 'cb-chip' }) + '</span>' +
+  '<button class="ui-thing add cb-addcond">' + _xI('plus', 12) + '</button></div><div class="ui-cell field cb-cell hp"><input value="-12"></div>' +
+  '<div class="ui-cell field cb-cell num ac"><input value="11"></div><div class="ui-cell wrap cb-cell atk">' + uiPillsHtml(_cdPill, { cls: 'cb-atk' }) + '</div></div>';
 const _xFight = '<div class="cx-fight">' + _xFightHead + '<div class="cx-grid">' + _xFightRow('') + _xFightRow('gone') + '</div>' +
   '<div class="ui-bar foot cb-foot"><span class="cb-xp"><span class="w">Умеренный</span></span><span class="cb-fsp"></span>' + _xB({ kind: 'tertiary', icon: 'dup', label: 'Копия' }) + '</div></div>';
 
 // The Bestiary's list: its toolbar bar, its table.
 const _xBeast = (rows = ['', 'sel', 'open']) => '<div class="cx-surf flat cx-wide">' + uiBarHtml({ kind: 'head', tick: { on: 'part' }, picked: true, count: 'Выбрано 1', html: _xB({ kind: 'link', label: 'Ещё фильтры' }), end: '12 существ' }) + '<table class="bs-t"><thead><tr><th class="ui-cell head tick"></th><th class="ui-cell head sort">Имя</th><th class="ui-cell head sort lit">Размер</th>' +
   '<th class="ui-cell head">Источник</th></tr></thead><tbody>' + rows.map((c) => '<tr class="' + c + '"><td class="ui-cell tick">' + uiTickHtml({ on: c === 'sel' }) + '</td>' +
-    uiCellHtml({ tag: 'td', kind: 'nm', html: { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c], status: c === 'open' && { kind: 'on', cls: 'bs-new', label: 'Новое' } }) + '<td class="ui-cell">Средний</td><td class="ui-cell dim">MM 2024</td></tr>').join('') + '</tbody></table></div>';
+    uiCellHtml({ tag: 'td', kind: 'nm', words: true, html: { '': 'Гоблин', sel: 'Огр', open: 'Вампир' }[c], status: c === 'open' && { kind: 'on', cls: 'bs-new', label: 'Новое' } }) + _cdTd('', 'Средний') + _cdTd('dim', 'MM 2024') + '</tr>').join('') + '</tbody></table></div>';
 
 // A list row's menu, open beside the row that called it (libraryList.js, shapeMenu.js).
 const _xMenu = '<div class="ui-menu cx-m">' + uiMenuRowHtml({ label: 'Переименовать', key: 'Ctrl+R' }) + uiMenuRowHtml({ label: 'В группу', keyHtml: _xI('next', 12) }) +
@@ -166,7 +166,7 @@ const CAT_EXAMPLES = {
   'Rail square': () => _xRail,
   'Add': () => _xMusic(),
   'Thing': () => _xStage(_xFight, _xPage),
-  'Pill': () => _xFight,
+  'Pill': () => _xFight + _cdAttacks(),
   'Thing control': () => _xPage,
   'Name plate': () => _xStage(_xGallery(), CAT_DRAW_MOLECULES['Name plate']()),
   'Map print': () => CAT_DRAW_MOLECULES['Map print'](),
@@ -181,11 +181,11 @@ const CAT_EXAMPLES = {
   'Stat': () => _xPage,
   'Heading': () => _xPage,
   'Crystals': () => _xPage,
-  'Status word': () => _xStage(_xBeast(), _xGallery()),
+  'Status word': () => _xStage(_xBeast(), _xGallery()) + _cdFoundRow(),
   'Key': () => _xMenuBy,
   'Picture tile': () => _xGallery(),
   'Over a picture': () => _xStage(_xGallery(), _xMini),
-  'Rename in place': () => _xGallery(true),
+  'Rename in place': () => _xGallery(true) + _cdPlaying(),
 };
 
 // A tile's drawing: the item at rest, small. An atom's first variant, else these.

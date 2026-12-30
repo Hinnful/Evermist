@@ -7,6 +7,7 @@ const { _cuRules } = require('../catalog/usage');
 const { readRegistry, UNSEEN } = require('./registry');
 const { isLook } = require('./judge');
 const { code, lineOf } = require('./surfaces');
+const espree = require('espree');
 
 const classesOf = (sel) => [...sel.matchAll(/\.(-?[a-z][\w-]*)/gi)].map((m) => m[1]);
 // The classes and the tag of a selector's last part, its :not() and :has() arguments left out.
@@ -116,4 +117,41 @@ function handScan(files, reg = readRegistry()) {
   return { found, where, by };
 }
 
-module.exports = { tally, lookScan, bareScan, handScan };
+// ─── A script read as a tree ─────────────────────────────────────────────────
+
+const FN = /^(?:FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
+// Each script as { file, raw, ast }, every node knowing its `parent`. A page is its own inline scripts, its lines kept.
+function trees(files) {
+  return files.map(([file, raw]) => {
+    const text = file.endsWith('.js') ? raw : raw.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '))
+      .split(/(<script(?![^>]*\ssrc=)[^>]*>[\s\S]*?<\/script>)/).map((p, i) => i % 2 ? p.replace(/^<script[^>]*>|<\/script>$/g, (m) => ' '.repeat(m.length)) : p.replace(/[^\n]/g, ' ')).join('');
+    const ast = espree.parse(text, { ecmaVersion: 'latest', sourceType: 'script', range: true });
+    each(ast, (n, parent) => { n.parent = parent; });
+    return { file, raw: text, ast };
+  });
+}
+function each(node, see, parent = null) {
+  see(node, parent);
+  for (const k in node) {
+    if (k === 'parent') continue;
+    for (const c of Array.isArray(node[k]) ? node[k] : [node[k]]) if (c && typeof c.type === 'string') each(c, see, node);
+  }
+}
+const find = (node, test) => { const out = []; each(node, (n) => { if (test(n)) out.push(n); }, node.parent); return out; };
+const above = (node, test) => { for (let n = node.parent; n; n = n.parent) if (test(n)) return n; return null; };
+const isFn = (n) => !!n && FN.test(n.type);
+const textOf = (tree, n) => tree.raw.slice(n.range[0], n.range[1]);
+// The last name of what is called or read: `b` of a.b, `f` of f, and '' for a computed one that is no string.
+const nameOf = (n) => !n ? '' : n.type === 'Identifier' ? n.name : n.type === 'ChainExpression' ? nameOf(n.expression) : n.type !== 'MemberExpression' ? ''
+  : n.computed ? stringOf(n.property) || '' : n.property.name;
+const isCall = (n, name) => n.type === 'CallExpression' && (name instanceof RegExp ? name.test(nameOf(n.callee)) : nameOf(n.callee) === name);
+// The words of a string: a literal, a template with nothing in it, or t('…') and t.plural(n, '…') round one. Else null.
+function stringOf(n) {
+  if (!n) return null;
+  if (n.type === 'Literal') return typeof n.value === 'string' ? n.value : null;
+  if (n.type === 'TemplateLiteral') return n.expressions.length ? null : n.quasis[0].value.cooked;
+  if (n.type === 'CallExpression') return n.callee.name === 't' ? stringOf(n.arguments[0]) : nameOf(n.callee) === 'plural' ? stringOf(n.arguments[1]) : null;
+  return null;
+}
+
+module.exports = { tally, lookScan, bareScan, handScan, trees, find, above, isFn, textOf, nameOf, isCall, stringOf };

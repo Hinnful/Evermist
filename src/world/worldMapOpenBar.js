@@ -5,7 +5,7 @@
 let _wmBar = null;
 
 function worldMapOpenBarInit() {
-  _wmBar = _uiNode(uiToolsHtml({ id: 'wm-bar', kind: ['over', 'above', 'dense'], attrs: { 'data-no-i18n': true }, html:
+  _wmBar = _uiNode(uiToolsHtml({ id: 'wm-bar', kind: ['over', 'dense'], attrs: { 'data-no-i18n': true }, html:
     uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
     uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' }) }));
   _wmBar.addEventListener('mousedown', e => e.stopPropagation());

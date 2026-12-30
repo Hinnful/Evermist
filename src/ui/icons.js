@@ -1,7 +1,7 @@
 'use strict';
 // Every icon on the DM's screens, one drawing per thing on a 24 box. index.html writes `<i data-icon="key">`, filled
 // here before the splash lifts. Size and line width are the stylesheets': `--ic` picks a row of the Icon size table
-// (design-system.md), and `.ui-icon` draws every line at `--icon-stroke` CSS px whatever the size.
+// (registry.md, "Icons"), and `.ui-icon` draws every line at `--icon-stroke` CSS px whatever the size.
 
 const UI_ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -19,15 +19,15 @@ const UI_ICON_PATHS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
   plan: '<path d="M12 3.75l8.5 6.2-3.2 10.3H6.7L3.5 9.95z"/>',
   collapse: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M8 10l2 2-2 2"/>',
-  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  undo: '<path d="M9 13.5L4 8.5l5-5"/><path d="M4 8.5h10a6 6 0 010 12h-3"/>',
   // ↺, before the word on every Reset.
   reset: '<path d="M4.5 12.5a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/>',
   dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
-  brush: '<path d="M20.5 3.5c-2 .4-6.6 4.6-8.7 7.4l2.3 2.3c2.8-2.1 7-6.7 6.4-9.7z"/><path d="M10.9 12.4c-1.9-.3-3.6 1-3.9 3-.2 1.6-1 2.6-3.5 3.1 3.6 1.9 8.3.6 9.2-2.6.3-1.3-.2-2.6-1.8-3.5z"/>',
+  brush: '<path d="M20.5 4.058c-2 .4-6.6 4.6-8.7 7.4l2.3 2.3c2.8-2.1 7-6.7 6.4-9.7z"/><path d="M10.9 12.958c-1.9-.3-3.6 1-3.9 3-.2 1.6-1 2.6-3.5 3.1 3.6 1.9 8.3.6 9.2-2.6.3-1.3-.2-2.6-1.8-3.5z"/>',
   // Open sky: a room with no top, drops falling in.
   sky: '<path d="M4 11v9h16v-9"/><path d="M8.6 3.5l-1 2.6M12.6 6l-1 2.6M16.6 3.5l-1 2.6M10.6 11.5l-1 2.6M14.6 11.5l-1 2.6"/>',
   cloud: '<path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/>',
-  door: '<path d="M6.5 20V10.5a5.5 5.5 0 0 1 11 0V20"/><path d="M3.5 20h17"/><circle cx="14.6" cy="14" r="1.05" fill="currentColor" stroke="none"/>',
+  door: '<path d="M6.5 19.5V10a5.5 5.5 0 0 1 11 0V19.5"/><path d="M3.5 19.5h17"/><circle cx="14.6" cy="13.5" r="1.05" fill="currentColor" stroke="none"/>',
   // The fog's three states as one cloud: struck out (Reveal), striped (Half), solid (Hide). The stripes
   // are clipped to the cloud, and @ID@ gives every copy of the icon a clip of its own.
   cloudOff: '<path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/><path d="M3.5 3.5l17 17"/>',
@@ -36,13 +36,16 @@ const UI_ICON_PATHS = {
   cloudOutside: '<defs><clipPath id="@ID@b"><rect x="11.8" width="13" height="24"/></clipPath><clipPath id="@ID@c"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z"/></clipPath></defs><path d="M9.6 5.852A6 6 0 0 0 6.3 9.6A4.2 4.2 0 0 0 7 18H9.6" pathLength="100" stroke-dasharray="8.5714 14.2857"/><g clip-path="url(#@ID@b)"><path d="M7 18h10.5a4 4 0 0 0 .4-7.98A6 6 0 0 0 6.3 9.6 4.2 4.2 0 0 0 7 18z" fill="currentColor" fill-opacity=".65"/></g><g clip-path="url(#@ID@c)"><path d="M12.6 2V20"/></g>',
   // The edit row's own: Pen and Bend in its well, Intersect and Exclude beside Merge and Cut out.
   pen: '<path d="M12 3.2l5.4 8.4-3.2 5.6H9.8l-3.2-5.6z"/><circle cx="12" cy="11.4" r="1.3" fill="currentColor" stroke="none"/><path d="M12 3.2v6.6M9.6 20.6h4.8"/>',
-  bend: '<path d="M4 18.5c2-8.5 14-8.5 16 0"/><circle cx="12" cy="12.1" r="1.5" fill="currentColor" stroke="none"/><path d="M6 8h12" opacity=".45"/>',
+  bend: '<path d="M4 17.25c2-8.5 14-8.5 16 0"/><circle cx="12" cy="10.85" r="1.5" fill="currentColor" stroke="none"/><path d="M6 6.75h12" opacity=".45"/>',
   intersect: '<rect x="4" y="4" width="11" height="11" rx="1.5" stroke-dasharray="2.5 2.5"/><rect x="9" y="9" width="11" height="11" rx="1.5" stroke-dasharray="2.5 2.5"/><rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none"/>',
   exclude: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h8A1.5 1.5 0 0 1 15 5.5V9H9v6H5.5A1.5 1.5 0 0 1 4 13.5zM20 18.5a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 9 18.5V15h6V9h3.5A1.5 1.5 0 0 1 20 10.5z" fill="currentColor" fill-opacity=".55"/><rect x="9" y="9" width="6" height="6" stroke-dasharray="2 2"/>',
-  chev: '<path d="M7 10l5 5 5-5"/>',
+  chev: '<path d="M7 9.5l5 5 5-5"/>',
   next: '<path d="M10 7l5 5-5 5"/>',
   check: '<path d="M5 12.25l4.5 4.5L19 7.25"/>',
   dash: '<path d="M6 12h12"/>',
+  // Nothing stands here, in a list of names: a dash as long as the text's own, from the box's left edge. ⚠ Its end stops
+  // short of the right one: the browser cuts the box to whole pixels, and the round end with it.
+  blank: '<path d="M1.2 12h20.4"/>',
   equals: '<path d="M6 9.5h12M6 14.5h12"/>',
   scrub: '<path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/>',
   line: '<path d="M5 12h16"/><circle cx="3.6" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
@@ -55,13 +58,13 @@ const UI_ICON_PATHS = {
   stop: '<rect x="6.2" y="6.2" width="11.6" height="11.6" rx="1.6" fill="currentColor"/>',
   broom: '<path d="M19 3l-7 7"/><path d="M8.5 9.5l6 6"/><path d="M8.5 9.5c-2 1-4.5 1.5-6 1.5 1 4.5 4 8 8.5 10 .5-2 1-4.5 3.5-5.5"/><path d="M6 14l2 2"/>',
   shield: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',
-  book: '<path d="M3 5.5h6A3 3 0 0 1 12 8.5v11a2 2 0 0 0-2-2H3z"/><path d="M21 5.5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/>',
-  tv: '<rect x="2.8" y="5.2" width="18.4" height="12.6" rx="2"/><path d="M12 17.8v3M8 20.8h8"/>',
+  book: '<path d="M3 5h6A3 3 0 0 1 12 8v11a2 2 0 0 0-2-2H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/>',
+  tv: '<rect x="2.8" y="4.2" width="18.4" height="12.6" rx="2"/><path d="M12 16.8v3M8 19.8h8"/>',
   folderPlus: '<path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v9.3a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M12 10.5v5.4M9.3 13.2h5.4"/>',
   // The toolbar and the edit row: the tools and the repairs.
-  select: '<path d="M5 3l6.4 15.6 2.1-6.1 6.1-2.1L5 3z"/>',
+  select: '<path d="M5 4.2l6.4 15.6 2.1-6.1 6.1-2.1L5 4.2z"/>',
   snap: '<path d="M9 3.5v17M15 3.5v17M3.5 9h17M3.5 15h17" opacity=".55"/><circle cx="15" cy="9" r="2.6" fill="currentColor" stroke="none"/>',
-  straight: '<path d="M5 4v15h15"/><path d="M5 14h5v5"/>',
+  straight: '<path d="M5 4.5v15h15"/><path d="M5 14.5h5v5"/>',
   polygon: '<path d="M12 4.4l8 5.8-3.05 9.4H7.05L4 10.2z"/><circle cx="12" cy="4.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="20" cy="10.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.95" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.05" cy="19.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4" cy="10.2" r="1.5" fill="currentColor" stroke="none"/>',
   rect: '<rect x="4.5" y="5.5" width="15" height="13" rx="1.6"/>',
   circle: '<circle cx="12" cy="12" r="8"/>',
@@ -71,16 +74,16 @@ const UI_ICON_PATHS = {
   merge: '<path d="M5 5h10v4h4v10H9v-4H5z"/>',
   cutout: '<path d="M5 5h10v4H9v6H5z"/><path d="M9 9h10v10H9z" stroke-dasharray="2.5 2.5"/>',
   split: '<rect x="4.5" y="5.5" width="15" height="13" rx="1.6"/><path d="M8.5 3.5l3.5 8-2.5 4.5 2.5 4.5" stroke-dasharray="3 2.5"/>',
-  roadDraw: '<path d="M5 19c5-1 2-7 7-8s3-6 7-7" stroke-dasharray="3 2.5"/><circle cx="5" cy="19" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="4" r="1.7" fill="currentColor" stroke="none"/>',
+  roadDraw: '<path d="M5 19.5c5-1 2-7 7-8s3-6 7-7" stroke-dasharray="3 2.5"/><circle cx="5" cy="19.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="4.5" r="1.7" fill="currentColor" stroke="none"/>',
   marker: '<path d="M12 1.333L14.333 10.333L22.667 12.667L14.333 15L12 24L9.667 15L1.333 12.667L9.667 10.333Z"/><circle cx="12" cy="12.667" r="2.133" fill="currentColor" stroke="none"/>',
   cornerAll: '<path d="M3 9V6.75A3.75 3.75 0 0 1 6.75 3H9"/><path d="M15 3h2.25A3.75 3.75 0 0 1 21 6.75V9"/><path d="M21 15v2.25a3.75 3.75 0 0 1-3.75 3.75H15"/><path d="M9 21H6.75A3.75 3.75 0 0 1 3 17.25V15"/>',
-  cornerOne: '<path d="M3.75 21V9.75A6 6 0 0 1 9.75 3.75H21"/>',
+  cornerOne: '<path d="M3.75 20.625V9.375A6 6 0 0 1 9.75 3.375H21"/>',
   // The rail, and the kinds of thing the Notes tree and the search list.
   campaign: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9S14.6 18.4 12 21c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/>',
   notes: '<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 17h5"/>',
-  beast: '<path d="M6 10.5a6 6 0 0 1 12 0V15l-2.6 4.5H8.6L6 15z"/><path d="M6.6 8.2C4.8 7.4 3.8 5.6 3.9 3.5M17.4 8.2c1.8-.8 2.8-2.6 2.7-4.7"/><path d="M9 12.2l1.6.9M15 12.2l-1.6.9M10.2 16.5h3.6"/>',
-  spell: '<path d="M3.857 20.143l11.143-11.143"/><path d="M17.571 2.743l.943 2.571 2.571.943-2.571.943-.943 2.571-.943-2.571-2.571-.943 2.571-.943z" fill="currentColor"/><path d="M8.571 4.286v2.4M7.371 5.486h2.4M19.714 14.571v2.4M18.514 15.771h2.4"/>',
-  sliders: '<path d="M2.571 6.857h18.857M2.571 12.857h18.857M2.571 18.857h18.857"/><circle cx="14.571" cy="6.857" r="2.571"/><circle cx="7.714" cy="12.857" r="2.571"/><circle cx="16.286" cy="18.857" r="2.571"/>',
+  beast: '<path d="M6 11a6 6 0 0 1 12 0V15.5l-2.6 4.5H8.6L6 15.5z"/><path d="M6.6 8.7C4.8 7.9 3.8 6.1 3.9 4M17.4 8.7c1.8-.8 2.8-2.6 2.7-4.7"/><path d="M9 12.7l1.6.9M15 12.7l-1.6.9M10.2 17h3.6"/>',
+  spell: '<path d="M3.857 20.7l11.143-11.143"/><path d="M17.571 3.3l.943 2.571 2.571.943-2.571.943-.943 2.571-.943-2.571-2.571-.943 2.571-.943z" fill="currentColor"/><path d="M8.571 4.843v2.4M7.371 6.043h2.4M19.714 15.128v2.4M18.514 16.328h2.4"/>',
+  sliders: '<path d="M2.571 6h18.857M2.571 12h18.857M2.571 18h18.857"/><circle cx="14.571" cy="6" r="2.571"/><circle cx="7.714" cy="12" r="2.571"/><circle cx="16.286" cy="18" r="2.571"/>',
   music: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V5l12-2v13"/>',
   sound: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',
   picture: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
@@ -95,7 +98,7 @@ const UI_ICON_PATHS = {
   faction: '<path d="M5 20.5v-17h11l-2 4 2 4H5"/>',
   lore: '<path d="M6 3h10l4 4v14H6z"/><path d="M9 11h8M9 15h8"/>',
   // The blocks an entry's text turns a line into (entryEditor.js): a paragraph, a list, a table, a section heading.
-  paragraph: '<path d="M5 6h14M5 11h14M5 16h9"/>',
+  paragraph: '<path d="M5 7h14M5 12h14M5 17h9"/>',
   list: '<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
   table: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M10 5v14"/>',
   heading: '<path d="M5 6v12M13 6v12M5 12h8M17 10l2.5-1.5V18"/>',
@@ -118,12 +121,12 @@ const UI_ICON_PATHS = {
   fit: '<path d="M2.571 7.714V2.571h5.143M16.286 2.571h5.143v5.143M21.429 16.286v5.143h-5.143M7.714 21.429H2.571v-5.143"/><path d="M12 7.2v9.6M7.2 12h9.6"/>',
   none: '<circle cx="12" cy="12" r="8.571"/><path d="M6 18L18 6"/>',
   day: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.25v2.4M12 19.35v2.4M2.25 12h2.4M19.35 12h2.4M5.1 5.1l1.65 1.65M17.25 17.25l1.65 1.65M5.1 18.9l1.65-1.65M17.25 6.75l1.65-1.65"/>',
-  dusk: '<path d="M2.25 17.25h19.5"/><path d="M6.9 17.25a5.1 5.1 0 0 1 10.2 0"/><path d="M12 6.3v2.4M4.95 9.6l1.65 1.65M19.05 9.6l-1.65 1.65"/><path d="M7.5 21h9"/>',
+  dusk: '<path d="M2.25 15.6h19.5"/><path d="M6.9 15.6a5.1 5.1 0 0 1 10.2 0"/><path d="M12 4.65v2.4M4.95 7.95l1.65 1.65M19.05 7.95l-1.65 1.65"/><path d="M7.5 19.35h9"/>',
   night: '<path d="M19.2 15.45A7.95 7.95 0 0 1 8.55 4.8a7.95 7.95 0 1 0 10.65 10.65z"/>',
-  drops: '<path d="M9 6.04C10.29 9.48 13.3 12.49 13.3 15.5A4.3 4.3 0 0 1 4.7 15.5C4.7 12.49 7.71 9.48 9 6.04z"/><path d="M17.2 5C17.95 7 19.7 8.75 19.7 10.5A2.5 2.5 0 0 1 14.7 10.5C14.7 8.75 16.45 7 17.2 5z"/><path d="M17 15.9C17.45 17.1 18.5 18.15 18.5 19.2A1.5 1.5 0 0 1 15.5 19.2C15.5 18.15 16.55 17.1 17 15.9z"/>',
+  drops: '<path d="M9 5.19C10.29 8.63 13.3 11.64 13.3 14.65A4.3 4.3 0 0 1 4.7 14.65C4.7 11.64 7.71 8.63 9 5.19z"/><path d="M17.2 4.15C17.95 6.15 19.7 7.9 19.7 9.65A2.5 2.5 0 0 1 14.7 9.65C14.7 7.9 16.45 6.15 17.2 4.15z"/><path d="M17 15.05C17.45 16.25 18.5 17.3 18.5 18.35A1.5 1.5 0 0 1 15.5 18.35C15.5 17.3 16.55 16.25 17 15.05z"/>',
   flask: '<path d="M9.8 3h4.4" fill="none"/><path d="M10.6 3v5.8a6.5 6.5 0 1 0 2.8 0V3"/><path d="M6.4 14.5h11.2" fill="none"/><circle cx="10" cy="17.5" r="0.9"/><circle cx="14" cy="16.6" r="0.7"/>',
   icicles: '<path d="M3 4.5h18" fill="none"/><path d="M4.5 4.5l1.9 8.5 1.9-8.5M9.6 4.5l2.4 15 2.4-15M15.8 4.5l1.8 6.5 1.8-6.5"/>',
-  fire: '<path d="M12 3c1.2 3.6 5.5 5.6 5.5 10.3a5.5 5.5 0 0 1-11 0c0-2.6 1.5-4.2 2.6-5.2.3 1.7 1.3 2.7 2.6 3.1-.1-3.1-1-5.6.3-8.2z"/>',
+  fire: '<path d="M12 4.1c1.2 3.6 5.5 5.6 5.5 10.3a5.5 5.5 0 0 1-11 0c0-2.6 1.5-4.2 2.6-5.2.3 1.7 1.3 2.7 2.6 3.1-.1-3.1-1-5.6.3-8.2z"/>',
   // Settings' seat at the TV: the TV, and the chair on one side of it.
   seatBelow: '<rect x="4.5" y="3.75" width="15" height="10.5" rx="1.5"/><rect x="9" y="17.25" width="6" height="3.75" rx="1.2" fill="currentColor" stroke="none"/>',
   seatAbove: '<rect x="4.5" y="9.75" width="15" height="10.5" rx="1.5"/><rect x="9" y="3" width="6" height="3.75" rx="1.2" fill="currentColor" stroke="none"/>',
@@ -142,7 +145,7 @@ const UI_ICON_PATHS = {
   dmgBludgeoning: '<path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385"/><path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0z"/>',
   dmgAcid: '<path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z"/>',
   dmgCold: '<path d="M10 4l2 1l2 -1"/><path d="M12 2v6.5l3 1.72"/><path d="M17.928 6.268l.134 2.232l1.866 1.232"/><path d="M20.66 7l-5.629 3.25l.01 3.458"/><path d="M19.928 14.268l-1.866 1.232l-.134 2.232"/><path d="M20.66 17l-5.629 -3.25l-2.99 1.738"/><path d="M14 20l-2 -1l-2 1"/><path d="M12 22v-6.5l-3 -1.72"/><path d="M6.072 17.732l-.134 -2.232l-1.866 -1.232"/><path d="M3.34 17l5.629 -3.25l-.01 -3.458"/><path d="M4.072 9.732l1.866 -1.232l.134 -2.232"/><path d="M3.34 7l5.629 3.25l2.99 -1.738"/>',
-  dmgFire: '<path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/>',
+  dmgFire: '<path d="M12 11.5c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/>',
   dmgForce: '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
   dmgLightning: '<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/>',
   dmgNecrotic: '<path d="M12 4c4.418 0 8 3.358 8 7.5c0 1.901 -.755 3.637 -2 4.96l0 2.54a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-2.54c-1.245 -1.322 -2 -3.058 -2 -4.96c0 -4.142 3.582 -7.5 8 -7.5z"/><path d="M10 17v3"/><path d="M14 17v3"/><path d="M9 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M15 11m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/>',

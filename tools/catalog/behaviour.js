@@ -1,7 +1,7 @@
 'use strict';
 // behaviour.js — the rules a component keeps when it is used, per catalog page: what to do in the live example (stage.js)
 // and what then happens. The page lists them, tools/behaviour-check.js performs each, and test/catalog.test.js holds their
-// ids, `<page>.<rule>`, to design-system.md's "Behaviour".
+// ids, `<page>.<rule>`, to design-method.md, "Behaviour", and design-evermist.md, "Behaviour".
 
 const CAT_BEHAVIOUR = {
   'Field': { id: 'field', rules: [

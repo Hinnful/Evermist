@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 const fs = require('fs');
 const path = require('path');
-const { judgeRow, measureRow, sizesApart, BOX_LIMIT, PLATE_STEP } = require('../tools/rig/ink.js');
+const { judgeRow, movedWhole, measureRow, sizesApart, BOX_LIMIT, PLATE_STEP } = require('../tools/rig/ink.js');
 
 // Chromium lands a text's baseline and an svg's top on whole pixels each on its own. A row read where it lands
 // at `at`, moved down by each of the sweep's four offsets: every item's centre snapped from where the code put it. A
@@ -301,5 +301,15 @@ describe('the ink judge reads an all-digit text\'s cap line from its flat-topped
     const it = digits([['8', 11], ['0', 11]]);
     assert.equal(it.capsFrom, 'font');
     assert.ok(Math.abs(it.c - 6.375) < 0.01, 'read at ' + it.c);
+  });
+});
+
+describe('a row on a layer of its own', () => {
+  it('is told from one on the window\'s: its texts come through every offset with one snap', () => {
+    const row = [{ what: 'icon', box: true, y: 10.4 }, { what: '"Reset"', size: 12, y: 10.5 }];
+    assert.equal(movedWhole(readings(row, 0.1)), false);
+    const one = readings(row, 0.1)[0];
+    assert.equal(movedWhole(OFFSETS.map(() => one)), true);
+    assert.equal(movedWhole([one]), false, 'one reading says nothing either way');
   });
 });

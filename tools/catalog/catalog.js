@@ -2,7 +2,9 @@
 // catalog.js — the design system's catalog: an index by task on the side, one view at a time in the main area, chosen
 // by the address's hash (#s- a section, #i- an item's page, #v- a value's row, #edits the list of edits). Every part is
 // drawn by the app's components on the app's own stylesheets; the counts come from the source files, read at open
-// (usage.js). With ?all the page draws every view stacked, every table of combinations open: board-check reads that.
+// (usage.js). With ?all the page draws every view stacked, every table of combinations open: board-check reads that. With
+// ?all&only=Player,Menu it draws those components alone, each its tile and its page, those named in &samples too by their
+// samples alone and in &tables with the table of combinations: what a change can have moved.
 
 (function catFreezeStates() {
   // Hover, pressed and focus frozen: each rule copied under a class, so the frozen look is the app's own rule.
@@ -51,6 +53,7 @@ const _catVars = (s) => [...s.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
 
 const CAT = { places: {} };
 const CAT_CHECK = new URLSearchParams(location.search).has('all');
+const [CAT_ONLY, CAT_HOLDS, CAT_HOLD_TABLES] = ['only', 'samples', 'tables'].map((k) => (new URLSearchParams(location.search).get(k) || '').split(',').filter(Boolean));
 
 function catalogBuild() {
   const cs = getComputedStyle(document.documentElement), files = catSources();
@@ -119,17 +122,21 @@ function catRoute() {
 // open and two sample edits listed: what board-check measures.
 function catDrawAll() {
   const sec = (title, html) => '<section class="cs">' + (title ? '<h2 class="ui-stitle cs-t">' + title + '</h2>' : '') + html + '</section>';
+  const main = document.getElementById('cat-main'), pages = (items) => items.map((it) => sec('', catItemView(it, true, CAT_HOLDS.includes(catSlug(it.key)), CAT_HOLD_TABLES.includes(catSlug(it.key))))).join('');
+  if (CAT_ONLY.length) {
+    const items = CAT.items.filter((it) => CAT_ONLY.includes(catSlug(it.key)));
+    main.innerHTML = sec('', '<div class="tls">' + items.map(catTileHtml).join('') + '</div>') + pages(items);
+    uiPillFit(main);
+    return;
+  }
   const sample = [{ tok: '--b-solid-h', from: CAT.val('--b-solid-h'), to: 'var(--b-solid)' }, { item: 'Primary button', note: 'Сделать ниже' }];
-  let html = CAT_SECTIONS.map((s) => sec('', catSectionView(s))).join('') + CAT_GROUPS.map(([g]) => sec('', catValuesView(g))).join('') + sec('', catReviewView()) +
-    sec('', catEditsView(sample)) + CAT.items.map((it) => sec('', catItemView(it, true))).join('');
-  const main = document.getElementById('cat-main');
-  main.innerHTML = html;
+  main.innerHTML = CAT_SECTIONS.map((s) => sec('', catSectionView(s))).join('') + CAT_GROUPS.map(([g]) => sec('', catValuesView(g))).join('') + sec('', catReviewView()) +
+    sec('', catEditsView(sample)) + pages(CAT.items);
   for (const t of ['--b-solid-h', '--sp-m', '--t-control', '--m-menu-in']) {
     const r = main.querySelector('[data-tok="' + t + '"]');
     if (r) r.insertAdjacentHTML('afterend', catEditFormHtml(t));
   }
   uiPillFit(main);
-  html = null;
 }
 
 // ── Review: what step 9 looks at ──

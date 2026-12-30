@@ -34,7 +34,7 @@ function main() {
   const run = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'board-check.js'), file], { encoding: 'utf8', timeout: 80000 });
   if (run.status === 0) process.exit(0);
   if (run.status === 1) {
-    process.stderr.write('BOARD GUARD - refused: the board has rows that break design-system.md "Alignment".\n\n' + run.stdout.trim() +
+    process.stderr.write('BOARD GUARD - refused: the board has rows that break design-method.md, "Alignment".\n\n' + run.stdout.trim() +
       '\n\nFix each named row on the board, then publish again. Nothing reached the DM.\n');
     process.exit(2);
   }

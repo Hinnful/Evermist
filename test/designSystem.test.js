@@ -2,7 +2,7 @@
 
 // The design system, checked against every stylesheet. The lists (radii, heights, type sizes, the atom
 // registry, the contrast pairs) are the tables in
-// .claude/rules/design-system.md. Nothing breaks a rule today, so one break fails.
+// docs/design-system/registry.md. Nothing breaks a rule today, so one break fails.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,11 +10,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { lookScan, bareScan, handScan, tally } = require('../tools/coverage/scan');
-const { MAKERS, rulesText, table, ticks } = require('../tools/coverage/registry');
+const { registryText, table, ticks } = require('../tools/coverage/registry');
 
 const ROOT = path.join(__dirname, '..');
 const CSS_DIR = path.join(ROOT, 'src/css');
-const RULES = rulesText();
+const RULES = registryText();
 
 function readLists(md) {
   const num = (v) => (v.endsWith('%') || v.endsWith('px') && v !== '0px' ? v : String(parseFloat(v)));
@@ -177,7 +177,7 @@ function motionOk(prop, value) {
   });
 }
 
-// Every time and shift of motion is one of a few steps (design-system.md, Motion).
+// Every time and shift of motion is one of a few steps (registry.md, "Motion").
 const MOTION_STEPS = ['40ms', '60ms', '90ms', '100ms', '150ms', '6px', '12px', '20px'];
 function motionStepFaults(map) {
   return Object.entries(map).filter(([t, v]) => t.startsWith('--m-') && /^[\d.]+(?:ms|s|px)$/.test(v) && !MOTION_STEPS.includes(v)).map(([t, v]) => t + ' is ' + v);
@@ -305,7 +305,10 @@ function ownedScan(dir, skip = 'components.css') {
   return { found, where };
 }
 
-// A sub-header sets no space below itself: the Labelled molecule's gap is the space to what it names (design-system.md,
+// Typed text lifted onto its capitals (uiTypedLine): the same padding above and below, less and plus the lift.
+const TYPED_LIFT = /^calc\((var\(--[\w-]+\)) - var\(--low\)\) calc\(\1 \+ var\(--low\)\)$/;
+
+// A sub-header sets no space below itself: the Labelled molecule's gap is the space to what it names (design-method.md,
 // "Molecules"). A margin or padding whose bottom part is not zero, on a rule whose subject is a sub-header, is a fault.
 const bottomOf = (prop, value) => {
   if (/^(?:margin|padding)-(?:bottom|block-end)$/.test(prop)) return value;
@@ -397,7 +400,7 @@ const styleValue = (prop, value) => {
   return prop === 'font' ? STYLE_VAR.test(v) || v === 'inherit' : prop === 'font-size' && /^0(?:px)?$/.test(v);
 };
 
-// Every font in components.css is a Style value (design-system.md, "One text style is one value"): `font: var(--t-…)`
+// Every font in components.css is a Style value (design-method.md, "One text style is one value"): `font: var(--t-…)`
 // naming a token base.css defines, `inherit`, a zero font-size, or a unitless line height for text that wraps.
 function fontValueFaults(css, toks = TEXT_TOKENS) {
   const faults = [];
@@ -414,22 +417,7 @@ function fontValueFaults(css, toks = TEXT_TOKENS) {
   return faults;
 }
 
-// Each Style row names its tokens, each is defined, and its size is the row's.
-function styleTokenFaults(rows, toks = TEXT_TOKENS) {
-  const faults = [];
-  for (const r of rows) {
-    const names = ticks(r[4] || '').filter((n) => n.startsWith('--t-'));
-    if (!names.length) faults.push(r[0] + ': no --t- token in its Token cell');
-    const sizes = ticks(r[1]).flatMap((x) => x.split('-').map(parseFloat));
-    for (const n of names) {
-      if (!toks[n]) { faults.push(r[0] + ': base.css defines no ' + n); continue; }
-      const px = parseFloat(fontPx('font', 'var(' + n + ')', toks));
-      if (!(px >= Math.min(...sizes) - 0.01 && px <= Math.max(...sizes) + 0.01)) faults.push(r[0] + ': ' + n + ' is ' + px + 'px');
-    }
-  }
-  return faults;
-}
-// ── Space, heights and radii: one token each (design-system.md, "Scales") ──
+// ── Space, heights and radii: one token each (registry.md, "Scales") ──
 // A gap, padding, margin or radius anywhere, and an atom's height, takes a token from :root in base.css; what stays a
 // literal is zero, a 1px hairline, and a size the Campaign scales with the map (--wz --iz --gs --uz). A ::before or ::after draws its own
 // (a hint's arrow, a mark).
@@ -474,6 +462,8 @@ function padScan(src) {
     for (const rule of parseCss(css, file)) {
       if (rule.sels[0].startsWith('@')) continue;
       for (const { prop, value } of rule.decls) {
+        // What is typed is lifted onto its capitals by its font's own measure (uiTypedLine, controls.js).
+        if (prop === 'padding-block' && (value === 'max(0px, -2 * var(--low)) max(0px, 2 * var(--low))' || TYPED_LIFT.test(value))) continue;
         const w = words(value);
         const bad = /^padding-(?:top|right|bottom|left|(?:block|inline)-(?:start|end))$/.test(prop) ||
           (/^padding-(?:block|inline)$/.test(prop) && w.length > 1 && w[0] !== w[1]) ||
@@ -507,21 +497,6 @@ function spacerScan(src) {
   return { found, where };
 }
 
-// Each Gap, Height and Radius row names its token in its last cell, defined on :root in base.css at the row's value; a
-// row of 0 needs none.
-function tokenTableFaults(rows, toks) {
-  const faults = [];
-  for (const r of rows) {
-    const value = ticks(r[0])[0], names = ticks(r[r.length - 1]).filter((n) => n.startsWith('--'));
-    if (!names.length) { if (parseFloat(value) !== 0) faults.push(value + ': no token in its Token cell'); continue; }
-    for (const n of names) {
-      const v = toks[n];
-      if (v === undefined) faults.push(value + ': base.css defines no ' + n);
-      else if (parseFloat(v) !== parseFloat(value) || v.endsWith('%') !== value.endsWith('%')) faults.push(value + ': ' + n + ' is ' + v);
-    }
-  }
-  return faults;
-}
 const setsSpace = (value) => value.replace(/\s*!important$/, '').split(/\s+/).some((v) => !/^(?:-?0(?:px)?|auto)$/.test(v));
 function screenScan(src) {
   const found = { text: {}, margins: {}, padding: {} }, where = {};
@@ -611,7 +586,7 @@ function builderScan(files) {
 }
 const pageFiles = () => appFiles().concat(['stage.html', 'splash.html'].map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
 
-// ── Icons: every icon from icons.js at a size of the Icon size table (design-system.md, "Icons") ──
+// ── Icons: every icon from icons.js at a size of the Icon size table (registry.md, "Icons") ──
 const ICON_SIZES = table(RULES, 'Icon size').map((r) => parseFloat(ticks(r[0])[0]));
 const ICON_EXEMPT = table(RULES, 'Icon exempt').flatMap((r) => ticks(r[1]));
 const exemptFile = (rel) => ICON_EXEMPT.includes(rel);
@@ -634,8 +609,8 @@ function svgScan(files) {
 }
 
 // An icon sized off the table: a width or height on an svg or an icon outside the .ui-icon rule, an --ic that is no
-// size token, a uiIcon(k, n) or data-size off the table, and base.css's tokens against the table.
-function iconSizeFaults(css, files, base) {
+// size token, or a uiIcon(k, n) or data-size off the table.
+function iconSizeFaults(css, files) {
   const faults = [];
   const ok = (v) => { const m = /^var\(--icon-(\d+)\)$/.exec(v); return !!m && ICON_SIZES.includes(+m[1]); };
   for (const [file, text] of css) {
@@ -657,9 +632,6 @@ function iconSizeFaults(css, files, base) {
     for (const m of text.matchAll(/uiIcon\([^,()]+,\s*(\d+(?:\.\d+)?)\s*[,)]/g)) if (!ICON_SIZES.includes(+m[1])) faults.push(rel + ': ' + m[0]);
     for (const m of text.matchAll(/data-icon="[^"]*" data-size="([\d.]+)"/g)) if (!ICON_SIZES.includes(+m[1])) faults.push(rel + ': ' + m[0]);
   }
-  const map = tokens(base);
-  for (const n of ICON_SIZES) if (map['--icon-' + n] !== String(n)) faults.push('base.css: --icon-' + n + ' is ' + map['--icon-' + n] + ', the Icon size table says ' + n);
-  for (const k of Object.keys(map)) if (/^--icon-\d+$/.test(k) && !ICON_SIZES.includes(+k.slice(7))) faults.push('base.css: ' + k + ' is no row of the Icon size table');
   return faults;
 }
 
@@ -687,10 +659,10 @@ const WHY = {
   roles: 'an atom with a Type cell takes that size: window titles 16, section titles 14, sub-headers 11',
   uppercase: 'headings are sentence case; no text-transform: uppercase',
   borderLeft: 'no coloured stripe on a block\'s left edge; a divider is a grey line',
-  motion: 'a transition or animation rides the --m-* tokens, is the hover colour at 120ms, plays a Loop keyframe or sits on an Exempt selector (design-system.md, "Motion")',
+  motion: 'a transition or animation rides the --m-* tokens, is the hover colour at 120ms, plays a Loop keyframe or sits on an Exempt selector (registry.md, "Motion")',
 };
 
-// A list's group heading stands at least 2px over its rows (design-system.md, "Each level is a visible step"): the size
+// A list's group heading stands at least 2px over its rows (design-method.md, "Each level is a visible step"): the size
 // components.css gives `.ui-row.head` and the List group heading's Type cell, each against the rows' own `.ui-row` size.
 function headingStepFaults(css, type = LISTS.atoms.find((a) => a.sel === '.ui-row.head')?.type) {
   const rules = parseCss(css.replace(/\/\*[\s\S]*?\*\//g, ''), 'components.css');
@@ -753,22 +725,6 @@ function closingScan(files) {
 // Every place a scan found breaking `rule`, a line per file; with no rule, of all it looked for.
 const broken = ({ where }, rule = '') => Object.entries(where).filter(([k]) => k.startsWith(rule)).map(([k, list]) => k + ': ' + list.slice(0, 120).join(' | '));
 
-// The "Held by" table: each row's file-and-phrase pairs must resolve; a row with none is a rule nothing holds.
-function heldByFaults(rows, read) {
-  const faults = [];
-  for (const [rule, cell] of rows) {
-    const pairs = [...cell.matchAll(/`([^`]+)`\s*"([^"]+)"/g)];
-    if (!pairs.length) faults.push(rule + ': names no check');
-    for (const [, rel, phrase] of pairs) {
-      if (rel.startsWith('axiom:')) continue;                 // a decision in the brain, checked by the axiom plugin's gate
-      const text = read(rel);
-      if (text === null) faults.push(rule + ': ' + rel + ' does not exist');
-      else if (!text.includes(phrase)) faults.push(rule + ': ' + rel + ' has no "' + phrase + '"');
-    }
-  }
-  return faults;
-}
-
 // WCAG 2 relative luminance, as .claude/private/prototypes/design-system/contrast.py.
 function tokens(baseCss) {
   const css = baseCss.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -826,21 +782,10 @@ describe('design system: stylesheets', () => {
     assert.deepEqual(gone, [], 'a registry row names a class no stylesheet has, so its checks pass on nothing - fix the row');
   });
 
-  it('reads the Motion, Curve, Loop and Exempt tables, and base.css holds their values', () => {
-    const map = tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'));
-    const faults = [];
+  it('names in the Loop table only keyframes a stylesheet has', () => {
     assert.ok(LISTS.motion.length >= 9 && LISTS.curves.length >= 3 && LISTS.loops.length && LISTS.exempt.length, 'a motion table is empty');
-    for (const m of LISTS.motion) {
-      const want = m.out ? [['--m-' + m.kind + '-in', m.in], ['--m-' + m.kind + '-out', m.out]] : m.in ? [['--m-' + m.kind, m.in]] : [];
-      for (const [tok, val] of want) if (map[tok] !== val) faults.push(tok + ' is ' + map[tok] + ', the Motion table says ' + val);
-    }
-    for (const c of LISTS.curves) {
-      if (!c.name.startsWith('--')) continue;
-      if ((map[c.name] || '').replace(/\s+/g, '') !== c.value.replace(/\s+/g, '')) faults.push(c.name + ' is ' + map[c.name] + ', the Curve table says ' + c.value);
-    }
     const css = fs.readdirSync(CSS_DIR).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(CSS_DIR, f), 'utf8')).join('\n');
-    for (const k of LISTS.loops) if (!new RegExp('@keyframes\\s+' + k + '\\b').test(css)) faults.push('Loop names ' + k + ', which no stylesheet defines');
-    assert.deepEqual(faults, []);
+    assert.deepEqual(LISTS.loops.filter((k) => !new RegExp('@keyframes\\s+' + k + '\\b').test(css)), []);
   });
 
   it('moves in five times and three shifts, no more', () => {
@@ -859,14 +804,7 @@ describe('design system: stylesheets', () => {
       'a title is at least 2px larger than what sits under it, never only bolder: .ui-row.head over .ui-row');
   });
 
-  it('holds every rule by a check that exists', () => {
-    const faults = heldByFaults(table(RULES, 'Rule'), (rel) => {
-      try { return fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (_) { return null; }
-    });
-    assert.deepEqual(faults, [], 'each "Held by" cell names a file and a phrase in it (design-system.md, "Held by")');
-  });
-
-  it('meets each contrast pair in .claude/rules/design-system.md', () => {
+  it('meets each contrast pair of the registry', () => {
     const map = tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'));
     assert.deepEqual(contrastFaults(map, LISTS.pairs), [],
       'lift the text token or move it to a surface it can be read on');
@@ -877,13 +815,13 @@ describe('design system: components', () => {
   it('sets an atom\'s own properties only in components.css', () => {
     assert.deepEqual(broken(ownedScan(CSS_DIR)), [], 'an atom\'s height, padding, radius, fill, colour, font, line height, text-box, gap, ' +
       'align-items and icon size live in src/css/components.css; a screen keeps only width, margins and place ' +
-      '(design-system.md, "Atoms")');
+      '(registry.md, "Atoms")');
   });
 
   it('gives a sub-header no space below it; the Labelled molecule sets it', () => {
     assert.deepEqual(broken(subScan(CSS_DIR)), [], 'a sub-header stands 6 from what it names through the Labelled ' +
       'molecule (.ui-labelled, components.css): put the sub-header and its control in one, and drop the margin or padding ' +
-      'under the sub-header (design-system.md, "Molecules")');
+      'under the sub-header (design-method.md, "Molecules")');
   });
 
   it('builds every button as a component', () => {
@@ -893,15 +831,15 @@ describe('design system: components', () => {
 
   it('nudges nothing up or down by a few pixels', () => {
     assert.deepEqual(broken(nudgeScan(CSS_DIR)), [], 'a 0.5-4px top, bottom, margin-top, margin-bottom or ' +
-      'translateY centres by hand; centre with align-items and the text trimmed to its capitals (design-system.md, "Alignment")');
+      'translateY centres by hand; centre with align-items and the text trimmed to its capitals (design-method.md, "Alignment")');
   });
 
   const screens = screenScan(CSS_DIR);
   const SCREEN_WHY = {
-    text: 'a screen takes its text from a component\'s Style role (design-system.md, "Scales"); a new font, size, weight, ' +
+    text: 'a screen takes its text from a component\'s Style role (registry.md, "Scales"); a new font, size, weight, ' +
       'style, line height or letter spacing on a screen selector is a new role nobody picked',
     margins: 'space between things comes from a component, a molecule or a gap from the Gap table on the parent ' +
-      '(design-system.md, "Molecules"); a margin places by hand what slips between two correct components',
+      '(design-method.md, "Molecules"); a margin places by hand what slips between two correct components',
     padding: 'padding on a screen selector is a value from the Gap table',
   };
   for (const rule of Object.keys(SCREEN_WHY)) {
@@ -912,9 +850,8 @@ describe('design system: components', () => {
 
   it('takes every font from a Style value', () => {
     assert.deepEqual(fontValueFaults(fs.readFileSync(path.join(CSS_DIR, 'components.css'), 'utf8')), [],
-      'an atom writes `font: var(--t-…)` from the Style table and nothing of its own (design-system.md, "One text style ' +
-      'is one value"); a new style is a new row and a new --t- token in base.css');
-    assert.deepEqual(styleTokenFaults(table(RULES, 'Style')), [], 'each Style row names its --t- token, defined on :root in base.css at the row\'s size');
+      'an atom writes `font: var(--t-…)` from the Style table and nothing of its own (design-method.md, "One text style ' +
+      'is one value"); a new style is a new role with its row in docs/design-system/values.json');
   });
 
   // The words on the map are painted by scripts, which the catalog cannot show: their font is the interface's too (_rpLabelFont,
@@ -927,25 +864,19 @@ describe('design system: components', () => {
   });
   it('takes every space, height and radius from a token', () => {
     assert.deepEqual(broken(spaceScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'a gap, padding, margin, radius or an atom\'s height is a token ' +
-      '(--sp-, --h-, --rad- on :root in base.css): var(--sp-m), calc(-1 * var(--sp-l)) (design-system.md, "Scales")');
+      '(--sp-, --h-, --rad-): var(--sp-m), calc(-1 * var(--sp-l)) (registry.md, "Scales")');
   });
 
   it('pads every part with one or two values', () => {
     assert.deepEqual(broken(padScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'a padding is one value or two (vertical, horizontal); a control ' +
       'with no plate at an edge overhangs its frame by a negative margin from its own padding, written in components.css ' +
-      '(design-system.md, "Molecules")');
+      '(design-method.md, "Molecules")');
   });
 
   it('builds no space from an empty spacer', () => {
     assert.deepEqual(broken(spacerScan(sheets(CSS_DIR, { splash: SPLASH }))), [], 'an empty ::before or ::after that only holds space, or a ' +
       'text-indent, is a gap or padding said another way: give the parent its gap or the part its padding, or draw a real ' +
-      'element (design-system.md, "Molecules")');
-  });
-
-  it('names a token in base.css for every Gap, Height and Radius row', () => {
-    const toks = tokens(fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8'));
-    assert.deepEqual(['Gap', 'Height', 'Radius'].flatMap((t) => tokenTableFaults(table(RULES, t), toks)), [],
-      'each row\'s Token cell names its --sp-, --h- or --rad- token, defined on :root in base.css at the row\'s value');
+      'element (design-method.md, "Molecules")');
   });
 
   it('restyles no component under another class name the markup puts on it', () => {
@@ -967,7 +898,7 @@ describe('design system: components', () => {
   it('closes menus and windows only in the shared modules', () => {
     assert.deepEqual(broken(closingScan(appFiles().filter(([rel]) => rel.startsWith('src/')))), [], 'a menu or a list closes through uiMenuOpen, a pop-out through ' +
       'uiSurfaceOpen (src/ui/menu.js), a free window is a FreeWindow (src/ui/freeWindow.js), a mode, a tool or a pick is a step of uiEscSteps (src/ui/escape.js): none has an Esc handler or a press ' +
-      'listener of its own; a new window\'s Esc is decided in design-system.md, "Behaviour", first');
+      'listener of its own; a new window\'s Esc is decided in design-evermist.md, "Behaviour", first');
   });
 
   it('names in the Hooks column only classes and ids the app still uses', () => {
@@ -983,16 +914,16 @@ describe('design system: coverage', () => {
   const src = sheets(CSS_DIR, { splash: SPLASH });
   it('writes no look outside components.css', () => {
     assert.deepEqual(broken(lookScan(src)), [], 'a colour, a font, a line, a radius, a shadow or a fill belongs to a component: ' +
-      'use the one that has this role (design-system.md, "Atoms", "Molecules"), or draw its variant in src/css/components.css; a ' +
+      'use the one that has this role (registry.md, "Atoms", "Molecules"), or draw its variant in src/css/components.css; a ' +
       'screen\'s stylesheet keeps width, margins and place.');
   });
   it('makes no painted or pressed element without a component', () => {
     assert.deepEqual(broken(bareScan(pageFiles(), src)), [], 'give the element its component\'s class (ui-…) or build it with src/ui/components.js; ' +
-      'if no component has its role, that is a decision for design-system.md first.');
+      'if no component has its role, that is a decision for docs/design-system/components.json first.');
   });
   it('writes no component\'s class by hand in a script', () => {
-    assert.deepEqual(broken(handScan(pageFiles())), [], 'call the component\'s one function (src/ui/components.js; the list is MAKERS in ' +
-      'tools/coverage/registry.js); one with no function yet gets it first.');
+    assert.deepEqual(broken(handScan(pageFiles())), [], 'call the component\'s one function (src/ui/components.js; `builder` of its record in ' +
+      'docs/design-system/components.json); one with no function yet gets it first.');
   });
   // index.html cannot call one, so every common control in it is read back into options and made again.
   it('holds in index.html the markup its function makes', () => {
@@ -1042,7 +973,7 @@ describe('design system: coverage', () => {
   });
   it('draws the scrollbar in components.css alone', () => {
     const bars = (list) => list.filter(([f, css]) => f !== 'components.css' && /::-webkit-scrollbar|scrollbar-(?:width|color)\s*:/.test(css)).map(([f]) => f);
-    assert.deepEqual(bars(src), [], 'every scroller wears the one bar; [data-nobar] hides it (design-system.md, "Scrollbar")');
+    assert.deepEqual(bars(src), [], 'every scroller wears the one bar; [data-nobar] hides it (registry.md, "Atoms")');
     assert.deepEqual(bars([['x.css', '.a::-webkit-scrollbar { width: 0; }'], ['y.css', '.b { scrollbar-width: none; }'], ['z.css', '.c { scrollbar-gutter: stable; }']]), ['x.css', 'y.css']);
   });
   it('writes a reason for each component one screen alone uses', () => {
@@ -1050,14 +981,10 @@ describe('design system: coverage', () => {
     const faults = (list, rows) => { const why = new Map(rows.map(([name, reason]) => [name, reason])), alone = list.filter((r) => r.files === 1).map((r) => r.name);
       return [...alone.filter((n) => !(why.get(n) || '').trim()).map((n) => n + ': used by ' + list.find((r) => r.name === n).only + ' alone, and no reason is written'),
         ...[...why.keys()].filter((n) => !alone.includes(n)).map((n) => n + ': no longer used by one screen alone, or gone - drop its row')]; };
-    assert.deepEqual(faults(reuse(), table(RULES, 'One place')), [], 'design-system.md, "Molecules", the One place table: use the component where its role is met, ' +
-      'fold a one-off into the component that has its role, or write why one place is enough');
+    assert.deepEqual(faults(reuse(), table(RULES, 'One place')), [], 'use the component where its role is met, fold a one-off into the component that has its role, ' +
+      'or write why one place is enough (`onePlace` of its record, docs/design-system/components.json)');
     const list = [{ name: 'Dock', files: 1, only: 'dock' }, { name: 'Bar', files: 1, only: 'x.js' }, { name: 'Row', files: 3 }];
     assert.equal(faults(list, [['Dock', 'one edge'], ['Bar', ''], ['Row', 'why']]).length, 2);
-  });
-  it('names for each component a function its file still has', () => {
-    const gone = Object.entries(MAKERS).filter(([, [fn, file]]) => !new RegExp('(?:function ' + fn + '\\(|const ' + fn + ' = )').test(fs.readFileSync(path.join(ROOT, file), 'utf8')));
-    assert.deepEqual(gone, []);
   });
   it('sees a component\'s class in a script\'s string, not a selector, a question, a comment, a part, a variable or its own file', () => {
     const { found, by } = handScan([['src/a.js', '`<b class="ui-btn primary"><i class="ui-ic"></i></b>` e.className = \'ui-note\'; q(\'.ui-btn\'); e.classList.contains(\'ui-row\'); // \'ui-btn\'\n v(\'--ui-zoom\')'],
@@ -1085,15 +1012,15 @@ describe('design system: coverage', () => {
 describe('design system: icons', () => {
   it('draws every icon from icons.js', () => {
     assert.deepEqual(broken(svgScan(pageFiles())), [], 'draw an icon with uiIcon (src/ui/icons.js), or write <i data-icon="key"> in ' +
-      'index.html; a new drawing is a new key there. Only the Icon exempt table in design-system.md draws its own');
+      'index.html; a new drawing is a new key there. Only the Icon exempt table in docs/design-system/registry.md draws its own');
   });
 
   it('sizes every icon from the Icon size table', () => {
     const files = pageFiles().concat(['tools/catalog.html', 'tools/catalog/catalog.js', 'tools/catalog/draw.js']
       .map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
-    assert.deepEqual(iconSizeFaults(sheets(CSS_DIR), files, fs.readFileSync(path.join(CSS_DIR, 'base.css'), 'utf8')), [],
+    assert.deepEqual(iconSizeFaults(sheets(CSS_DIR), files), [],
       'a place sizes its icons with --ic: var(--icon-12|14|16|18) and nothing else; uiIcon(k, n) and data-size take a size ' +
-      'of the Icon size table (design-system.md, "Icons")');
+      'of the Icon size table (registry.md, "Icons")');
   });
 
   it('draws each thing once, every line round at its ends and corners', () => {
@@ -1105,8 +1032,8 @@ describe('design system: icons', () => {
     assert.deepEqual(svgScan([['a.js', 'x = \'<svg width="3">\';\ndocument.createElementNS(NS, \'svg\');\n\'<svg class="fx-glyph">\''],
       ['src/world/worldParty.js', '<svg>'], ['src/ui/icons.js', '<svg>']]).found, { 'a.js': 2 });
     const css = [['x.css', '.a svg { width: 13px; } .b svg { --ic: 15px; } .c .ui-icon { height: 2px; } .ui-btn svg { --ic: var(--icon-14); } .sp-pp > i svg.sp-gem { width: 9px; }']];
-    const faults = iconSizeFaults(css, [['a.js', "uiIcon('x', 17) uiIcon('x', 12) uiIcon(k) <i data-icon=\"x\" data-size=\"11\">"]], ':root { --icon-12: 12; --icon-14: 14; --icon-16: 16; --icon-18: 18; --icon-20: 20; }');
-    assert.equal(faults.length, 6, faults.join('\n'));
+    const faults = iconSizeFaults(css, [['a.js', "uiIcon('x', 17) uiIcon('x', 12) uiIcon(k) <i data-icon=\"x\" data-size=\"11\">"]]);
+    assert.equal(faults.length, 5, faults.join('\n'));
     const lib = 'const UI_ICON_PATHS = { a: \'<path d="M1 1"/>\', b: \'<path d="M1  1"/>\', c: \'<path stroke-linecap="butt" d="M2 2"/>\' };\n' +
       'function uiIcon(k) { return \'<svg stroke-linecap="round" stroke-linejoin="round">\' + UI_ICON_PATHS[k] + \'</svg>\'; }\nconst UI_WEATHER_ICONS = {};\nfunction uiWeatherIcon() {}';
     assert.equal(libraryFaults(lib).length, 2);
@@ -1190,8 +1117,6 @@ describe('design system: the component scans bite', () => {
       '.d { font: var(--t-nope); } .e { letter-spacing: .02em; } .f { font: var(--t-plain); line-height: 1.5; } .g { font-size: 0; }',
       '.h input { font: inherit; } .i { line-height: inherit; }'].join('\n'), toks);
     assert.equal(faults.length, 5, faults.join('\n'));
-    assert.equal(styleTokenFaults([['Plain', '`12`', '400', 'x', '`--t-plain`'], ['Big', '`20`', '700', 'x', '`--t-big`'],
-      ['Small', '`11`', '400', 'x', '`--t-plain`'], ['None', '`9`', '400', 'x', '']], toks).length, 3);
   });
   it('sees a space, radius or atom height written as a literal, not zero, a hairline, a token or the Campaign\'s --wz', () => {
     const { found } = spaceScan([['components.css', ['.ui-btn { padding: 0 12px; gap: var(--sp-s); border-radius: 6px; height: 28px; margin: -1px 0; }',
@@ -1202,7 +1127,7 @@ describe('design system: the component scans bite', () => {
   it('sees a padding of three or four different sides or one side alone, not one or two values or an even pair', () => {
     const { found } = padScan([['x.css', ['.a { padding: 4px 8px 6px; } .b { padding-left: 4px; } .c { padding: 2px 4px 2px; }',
       '.d { padding: 1px 2px 3px 2px; } .e { padding-block: 2px 4px; } .f { padding-inline: 4px; } .g { padding: 0 var(--sp-s); }',
-      '.h { padding: 0 calc(var(--d) * 2px) 0 calc(var(--d) * 2px); } .dk-switch { padding-left: 2px; }'].join('\n')]]);
+      '.h { padding: 0 calc(var(--d) * 2px) 0 calc(var(--d) * 2px); } .dk-switch { padding-left: 2px; }', '.i { padding-block: max(0px, -2 * var(--low)) max(0px, 2 * var(--low)); }', '.j { padding-block: calc(var(--plate-pad-y) - var(--low)) calc(var(--plate-pad-y) + var(--low)); }'].join('\n')]]);
     assert.deepEqual(found, { 'x.css': 5 });
   });
   it('sees an empty spacer and a text-indent, not a drawn mark, a placed bridge or a pseudo-element with words', () => {
@@ -1211,12 +1136,6 @@ describe('design system: the component scans bite', () => {
       '.f::before { content: \'\'; position: absolute; height: 10px; } .g::after { content: "TV"; padding: 0 var(--sp-m); }',
       '.h::after { content: \'\'; width: 8px; height: 4px; border: 2px solid var(--b-icon); } .i::before { content: \'\'; width: 10px; -webkit-mask: var(--chev); }'].join('\n')]]);
     assert.deepEqual(found, { 'x.css': 3 });
-  });
-  it('fails a Gap, Height or Radius row with no token, an undefined one or one at another value', () => {
-    const toks = { '--sp-m': '8px', '--half': '50%', '--h-bar': '40px' };
-    const rows = [['`0`', 'x', ''], ['`8`', 'x', '`--sp-m`'], ['`50%`', 'x', '`--half`'], ['`12`', 'x', ''],
-      ['`16`', 'x', '`--sp-xl`'], ['`50%`', 'x', '`--sp-m`'], ['`36`', 'x', '`--h-bar`']];
-    assert.equal(tokenTableFaults(rows, toks).length, 4);
   });
   it('sees a component restyled under a class its markup carries, not a variant word, a hook or a pseudo-element', () => {
     const co = coClasses([['a.js', '`<label class="ui-field mu-ff dense">` \'ui-row cb-r\' "plain words"']], '.ui-field.dense { height: 24px; }');
@@ -1291,10 +1210,6 @@ describe('design system: the scan bites', () => {
     assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 13px; }', 14).length, 1);
     assert.equal(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 12).length, 1);
     assert.deepEqual(headingStepFaults(rows + ' .ui-row.head { font-size: 14px; }', 14), []);
-  });
-  it('fails a Held by row with no check, a missing file or a missing phrase', () => {
-    const read = (rel) => (rel === 'a.js' ? 'function scan(' : null);
-    assert.equal(heldByFaults([['A', '`a.js` "function scan("'], ['B', 'care'], ['C', '`b.js` "x"'], ['D', '`a.js` "gone"']], read).length, 3);
   });
   it('fails a pair under its threshold and one with no token', () => {
     const map = { '--g-bg': '#1e1e21', '--g-dim': '#8b9099', '--g-text': '#e4e6ea' };

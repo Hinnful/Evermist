@@ -155,6 +155,9 @@ const BLOCKERS_DIR = path.join(SCEN_DIR, 'blockers');
 // The release blockers, in the order they run: the app starts, every effect builds in time, a map can be prepared, a
 // table session works, and the DM's work survives a restart and a backup.
 const BLOCKERS = ['launch', 'prep', 'example-map', 'table-session', 'keeps-work'];
+// The look-alikes, every surface and every control: an audit's tools, run by hand and never by a gate, a run each, since each
+// wants a geometry or a log of its own.
+const WALKS = ['twins', 'coverage', 'controls'];
 const blockerFiles = () => BLOCKERS.map(b => path.join(BLOCKERS_DIR, b + '.js'));
 
 function resolveScenarios(names) {
@@ -1115,7 +1118,8 @@ async function main() {
       attempts.push({ failed, booted: done.booted });
       if (!failed && tally.consoleErrors.length === firstErr) dropProfiles(path.join(outDir, name), profileName);
 
-      if (failed && attempt === 1 && file && rerunsLeft > 0) {
+      // A walk that failed ran for minutes and names its own step, so only one whose app never started runs again.
+      if (failed && attempt === 1 && file && rerunsLeft > 0 && !(done.booted && WALKS.includes(name))) {
         rerunsLeft--;
         firstFailure = lines.join('; ');
         for (const f of lines) console.log('  FAILED (rerunning once in a fresh app): ' + f);
@@ -1221,9 +1225,12 @@ function die(err) {
   killAll();
   process.exit(1);
 }
-process.on('unhandledRejection', die);
-process.on('uncaughtException', die);
-process.on('SIGINT', () => { killAll(); process.exit(130); });
-process.on('exit', killAll);
+if (require.main === module) {
+  process.on('unhandledRejection', die);
+  process.on('uncaughtException', die);
+  process.on('SIGINT', () => { killAll(); process.exit(130); });
+  process.on('exit', killAll);
+  if (!host.confine()) main().catch(die);
+}
 
-if (!host.confine()) main().catch(die);
+module.exports = { BLOCKERS, WALKS };

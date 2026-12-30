@@ -79,7 +79,7 @@ function initEditRow() {
     };
   });
   const done = document.getElementById('btn-edit-done');
-  done.textContent = t('Done');
+  done.querySelector('span').textContent = t('Done');
   done.title = t('Done (Enter or Esc)');
   done.onclick = () => { done.blur(); editRowClose(); };
 }

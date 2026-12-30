@@ -154,7 +154,7 @@ function _sharesEnough(a, b) {
 }
 
 // The shapes a floor plan starts with, as { vertices, holes? }. Indoor lights of one room blob
-// together; the rest keep their own shapes. The rules are in ARCHITECTURE.md, "Lights".
+// together; the rest keep their own shapes. The rules are in sync.md, "Lights".
 function seedLightShapes(lights, rooms) {
   const byRoom = new Map(), outdoor = [];
   for (const l of lights) {

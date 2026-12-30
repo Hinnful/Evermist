@@ -10,7 +10,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { noDesktop, walled } = require('./rig/host');
+const { noDesktop, walled, fontEnv } = require('./rig/host');
 
 // From Node: starts Electron on `script` with `arg` and ends this process with its verdict.
 function relaunch(script, arg) {
@@ -21,7 +21,7 @@ function relaunch(script, arg) {
     process.exit(3);
   }
   const desktop = fs.mkdtempSync(path.join(os.tmpdir(), 'evermist-desktop-'));
-  const env = Object.assign({}, process.env, noDesktop(desktop));
+  const env = Object.assign({}, process.env, noDesktop(desktop), fontEnv(desktop));
   // No display to reach: Chromium cannot open a connection to the desktop it was never told about.
   for (const k of ['ELECTRON_RUN_AS_NODE', 'WAYLAND_DISPLAY', 'DISPLAY']) delete env[k];
   // ⚠ ROOM FOR EVERY LINE OF stderr: Chromium logs each try at the dead session bus, and past the default 1 MB, some four

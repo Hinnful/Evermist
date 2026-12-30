@@ -39,12 +39,13 @@ function screens(html) {
   return [...out].map(([k, t]) => [k.replace('index.html#', '') + (k === 'index.html' ? '' : '.html'), t]);
 }
 
+// The screens a use is counted by, as [name, text]: index.html's own, the splash and every script (design-growth.js counts variants by them).
+reuse.screens = (root = ROOT) => [...screens(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), ['splash.html', fs.readFileSync(path.join(root, 'splash.html'), 'utf8')], ...scripts(root)];
 // Places of each component in the page and the scripts (catalog/usage.js): `only` is the one screen or file that uses it, or nothing.
 function reuse(root = ROOT) {
   const { catalogUsage } = require('../catalog/usage');
   const names = require('../catalog/names');
-  const files = [...screens(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), ['splash.html', fs.readFileSync(path.join(root, 'splash.html'), 'utf8')],
-    ...scripts(root), ['src/css/components.css', '']];
+  const files = [...reuse.screens(root), ['src/css/components.css', '']];
   const u = catalogUsage(files, names), out = [];
   for (const [kind, bucket] of [['atom', u.atoms], ['molecule', u.molecules]]) for (const [name, places] of Object.entries(bucket)) {
     out.push({ kind, name, files: places.length, places: places.reduce((n, p) => n + p.count, 0), only: places.length === 1 ? places[0].file : '' });
@@ -54,9 +55,10 @@ function reuse(root = ROOT) {
 
 // The controls seen, each with how it is operated: `logs` are user.js's records, one file a run, named by its scenario.
 // OPERATED is the last control touched before a check that passed: the check judged its result. One pressed on the way to
-// another has no check of its own and counts for nothing. A control greyed, lit or on the TV is the same control (`base`).
+// another has no check of its own and counts for nothing. A control greyed, lit, on the TV, with its words or without them, or a
+// cell with its number in bold or dimmed, is the same control (`base`).
 // `family` are the sets whose two members stand for all, `left` the controls no row can press, each with its reason.
-const base = (k) => k.replace(/\[data-ui-(?:title|why)[^\]]*\]|\.(?:live|onair)(?![\w-])/g, '');
+const base = (k) => k.replace(/\[data-ui-(?:title|why)[^\]]*\]|\.(?:live|onair|icon-only|strong|sample)(?![\w-])/g, '');
 function operated(all, logs, { family = [], left = [] } = {}) {
   const by = {}, keys = {}, add = (o, k, v) => (o[k] = o[k] || new Set()).add(v);
   for (const [name, text] of logs) {

@@ -64,7 +64,7 @@ Browser modules live in `src/<subsystem>/`; only `state.js` and `undo.js` sit at
 `preload.js` and `package.json` stay at the root. `tools/` is outside the build glob and must stay that way.
 
 Rules kept with the code they bind: the module map and load order in `.claude/rules/modules.md`; button
-identity and the look in `.claude/rules/design-system.md`; the cascade in `src/css/CLAUDE.md`; the dock,
+identity and the look in `.claude/rules/design-*.md`; the cascade in `src/css/CLAUDE.md`; the dock,
 room labels and half-shroud in the `dm-ui` skill; module text, PDFs and the import panel in `module-text`;
 UVTT coordinates and the room import in `floor-plan`; driving the rig in `rig`.
 

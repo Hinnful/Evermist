@@ -86,7 +86,7 @@ function catTokenSample(t, g) {
   return catKind(t) === 'colour' ? '<span class="cx-sw" style="background:var(' + t + ')"></span>' : '';
 }
 // A sample word for each text style.
-const CAT_SAMPLES = { '--t-rail': 'Музыка', '--t-meta': '12 комнат', '--t-sample': '-12 урон', '--t-control': 'Добавить карту',
+const CAT_SAMPLES = { '--t-rail': 'Музыка', '--t-meta': '12 комнат', '--t-meta-strong': '+5', '--t-sample': '-12 урон', '--t-control': 'Добавить карту',
   '--t-plain': 'Карта откроется на ТВ', '--t-strong': 'Гоблин-лучник', '--t-reading': 'Дверь заперта, ключ у стражника.', '--t-reading-strong': 'Мультиатака.',
   '--t-section': 'Комнаты', '--t-field-large': 'паук', '--t-wtitle': 'Корзина', '--t-heading': 'Действия', '--t-page': 'Вампир',
   '--t-number': '15' };
@@ -134,7 +134,9 @@ function catRuleSeen(e) {
 }
 
 // ── One item's page ──
-function catItemView(it, all) {
+// `samples` is a page read for a part it holds: its drawings with no list of its own words, its table only when `table` says.
+// They are left out whole: board-check cannot place a hidden box.
+function catItemView(it, all, samples, table) {
   const sec = CAT_SECTIONS.find((s) => s[0] === it.sec), id = 'i-' + catSlug(it.key);
   const vr = (pairs) => '<div class="vr">' + pairs.map(([h, n]) => '<div class="vr-i"><div class="cx-cell">' + h + '</div><span class="k">' + _ve(n) + '</span></div>').join('') + '</div>';
   const block = (title, html) => '<div class="ui-labelled"><span class="ui-sub">' + title + '</span>' + html + '</div>';
@@ -145,8 +147,8 @@ function catItemView(it, all) {
     const states = CAT_STATES.map(([s, n]) => [draw(main, s), n]).filter(([h]) => h !== null);
     if (states.length > 1) body += block('Состояния', vr(states));
   } else body += block('Как выглядит', vr([[CAT_DRAW_MOLECULES[it.key](), 'Целиком']]));
-  body += block('Из чего сделана', '<div class="pts">' + catPartsHtml(it) + '</div>');
-  if (it.atom) {
+  if (!samples) body += block('Из чего сделана', '<div class="pts">' + catPartsHtml(it) + '</div>');
+  if (it.atom && (!samples || table)) {
     body += '<div class="el-acts">' + uiButtonHtml({ kind: 'tertiary', icon: 'table', label: 'Все сочетания', chevron: true, cls: all ? 'open' : '', attrs: { 'data-matrix': id } }) + '</div>' +
       '<div class="cx-mxs" data-mx="' + id + '"' + (all ? '' : ' hidden') + '>' + (all ? catMatrixHtml(it) : '') + '</div>';
   }
@@ -155,7 +157,7 @@ function catItemView(it, all) {
     // The still example gives its place to a live one, and stays with every view stacked, where board-check measures it.
     (CAT_BEHAVIOUR[it.key] ? catBehaviourHtml(it) : '') +
     (CAT_BEHAVIOUR[it.key] && !all ? '' : '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + CAT_EXAMPLES[it.key]() + '</div>') +
-    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + catCountHtml(it.places, id) + '</div><div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places) : '') + '</div>' +
+    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + catCountHtml(it.places, id) + '</div>' + (samples ? '' : '<div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places) : '') + '</div>') +
     '<div class="el-use">' + _ve(it.use[0].toUpperCase() + it.use.slice(1)) + '.</div>' + body + catNoteFormHtml(it) + '</div>';
 }
 // The values its drawings really wear (of two rules of components.css that set one property, the winner's), and those of

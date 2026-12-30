@@ -7,6 +7,8 @@
 //   EVERMIST_RIG_CONTROLS=<log> npm run rig -- controls   operates every control and writes down which
 //   node tools/coverage.js <coverage.json> [log …]        violations, surfaces nobody opened, reuse, controls nobody operates
 //
+// An audit's tool, run by hand; no gate runs it.
+//
 // A log is what EVERMIST_RIG_CONTROLS=<file> had a scenario or tools/behaviour-check.js write, named after it.
 
 const fs = require('fs');
@@ -30,7 +32,7 @@ function report(all, logs) {
   say('\n# Painting rules no element on screen met: ' + s.unmet.length);
   for (const r of s.unmet) say('- ' + r.file + ' ' + r.sel + (r.pseudo ? '::' + r.pseudo : ''));
   say('\n# Reuse: places in the code that use each component');
-  for (const r of reuse()) say('- ' + r.name + ' (' + r.kind + '): ' + r.places + (r.only ? ', only in ' + r.only + ' (why: design-system.md, "One place")' : ' in ' + r.files + ' files'));
+  for (const r of reuse()) say('- ' + r.name + ' (' + r.kind + '): ' + r.places + (r.only ? ', only in ' + r.only + ' (why: registry.md, "One place")' : ' in ' + r.files + ' files'));
   const c = operated(all, logs, controls), done = (l) => l.filter((x) => x.by.length), open = c.filter((x) => !x.by.length && !x.left), on = {};
   for (const x of c) (on[x.surface] = on[x.surface] || []).push(x);
   say('\n# Controls whose result a check saw: ' + done(c).length + ' of ' + c.length + '; left with a reason ' + c.filter((x) => !x.by.length && x.left).length + '; nobody operates ' + open.length);

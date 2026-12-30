@@ -9,6 +9,22 @@ function _uiInputHtml(o, cls) {
   return '<input' + _uiAttrs(Object.assign({ class: cls || null, id: o.id, type: 'text', inputmode: o.number ? 'numeric' : null, value: o.value,
     placeholder: o.ph, maxlength: o.max, title: o.title, spellcheck: 'false', autocomplete: 'off' }, o.attrs)) + '>';
 }
+// What is typed cannot be trimmed to its capitals: an <input> clips at its line, the tails of у and р with it. So its line is lifted by
+// how far the font's capitals stand under the middle of its own line, measured for each type size and handed to components.css as
+// --low-12 and the like. ⚠ Measured at the size it is drawn at: the browser rounds a font's ascent there to a whole pixel.
+function uiTypedLine() {
+  const root = getComputedStyle(document.documentElement), k = (parseFloat(root.getPropertyValue('--ui-zoom')) || 1) * devicePixelRatio;
+  const ruler = document.createElement('canvas'), c = ruler.getContext('2d'), face = root.getPropertyValue('--t-face');
+  c.font = '500 1000px ' + face;
+  const cap = c.measureText('H').actualBoundingBoxAscent / 1000;
+  for (const size of [11, 12, 14]) {
+    c.font = `500 ${size * k}px ${face}`;
+    const m = c.measureText('H');
+    document.documentElement.style.setProperty('--low-' + size, (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent - cap * size * k) / 2 / k + 'px');
+  }
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', uiTypedLine, { once: true });
+}
+if (typeof document !== 'undefined' && document.documentElement) uiTypedLine();
 const _uiUnitHtml = s => s === undefined ? '' : '<span class="ui-unit">' + _uiEsc(s) + '</span>';
 
 // One line of text or a number. kind: 'large' | 'title' | 'name' (typed where a name stands); need: it waits for an answer.
@@ -50,16 +66,17 @@ function uiEditHtml(o) {
     spellcheck: 'false', 'data-ph': o.ph || '', 'data-one': !!o.one }, o.attrs)) + '>' + (o.html !== undefined ? o.html : _uiEsc(o.value == null ? '' : o.value)) + '</span>';
 }
 
-// A table's cell. kind: its variants ('field ruled'); `input` makes it typed into, an uiFieldHtml option, `state` that input's
-// own word (strong, sample); `before` and `html` stand on its two sides, a `status` word after the `html`, which gives way to it. tag: 'td' or 'th' in a table of rows.
+// A table's cell. kind: its variants ('field num'); `input` makes it typed into, an uiFieldHtml option, `state` that input's
+// own word (strong, sample); `before` and `html` stand on its two sides, `words`: the `html` is one line of bare words, a
+// `status` word after it, which it gives way to. tag: 'td' or 'th' in a table of rows.
 function uiCellHtml(o) {
   const tag = o.tag || 'div';
   return '<' + tag + _uiAttrs(Object.assign({ class: ['ui-cell'].concat(o.kind || [], o.cls || []).join(' ') }, o.attrs)) + '>' +
-    (o.before || '') + (o.input ? _uiInputHtml(o.input, o.input.state) : '') + (o.status ? '<div class="l1"><span class="nm">' + o.html + '</span>' + uiStatusHtml(o.status) + '</div>' : o.html || '') + '</' + tag + '>';
+    (o.before || '') + (o.input ? _uiInputHtml(o.input, o.input.state) : '') + (o.status ? '<div class="l1"><span class="nm">' + o.html + '</span>' + uiStatusHtml(o.status) + '</div>' : o.words ? '<span class="tx">' + o.html + '</span>' : o.html || '') + '</' + tag + '>';
 }
 
 // ─── Common controls ──────────────────────────────────────────────────────────
-// A switch, a checkbox, a slider, a swatch and a progress line: the markup, what a press and a key do (design-system.md,
+// A switch, a checkbox, a slider, a swatch and a progress line: the markup, what a press and a key do (design-method.md,
 // "Behaviour"), and a …Set for a value that came from elsewhere. index.html holds the markup these make; the picker's own
 // behaviour is colorPicker.js. `set` applies and saves at once, `get` reads what holds now.
 
@@ -111,11 +128,17 @@ function _uiDragEsc(e) {
   e.preventDefault();
   e.stopImmediatePropagation();
   d.cancel();
-  window.addEventListener('mouseup', () => {
+  // ⚠ pointerup, never mouseup: a drag that prevents its pointerdown gets no mouseup, and the wait then ate the next click
+  // the DM made. A release that never came is over with the next press.
+  const ends = ['pointerup', 'pointercancel', 'pointerdown'];
+  const over = p => {
+    ends.forEach(k => window.removeEventListener(k, over, true));
+    if (p.type !== 'pointerup') return;
     const eat = c => { c.preventDefault(); c.stopPropagation(); };
     window.addEventListener('click', eat, { capture: true, once: true });
     setTimeout(() => window.removeEventListener('click', eat, true));
-  }, { capture: true, once: true });
+  };
+  ends.forEach(k => window.addEventListener(k, over, true));
 }
 if (typeof window !== 'undefined') window.addEventListener('keydown', _uiDragEsc, true);
 

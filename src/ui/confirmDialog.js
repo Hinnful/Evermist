@@ -55,7 +55,7 @@ function _cdShowConfirm(o) {
 // so every exit runs onClose.
 function messageDialog(opts) { _cdRequest('message', opts || {}); }
 
-// Every failure is told here in one shape (design-system.md, "Texts"): `title` is what could not be done, `todo` why or
+// Every failure is told here in one shape (design-method.md, "Texts"): `title` is what could not be done, `todo` why or
 // what to do now, `err` what the system answered. `say` stands in for the dialog when Claude imports.
 function uiFailed(title, err, todo, say = messageDialog) {
   say({ title: t(title), message: [todo && t(todo), err && (err.message || String(err))].filter(Boolean).join('\n\n') });

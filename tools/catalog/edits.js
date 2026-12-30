@@ -1,7 +1,8 @@
 'use strict';
 // edits.js — live edits in the catalog: a value changed or replaced by another sets it on :root, so every drawing
 // follows; a component takes a note. The list survives the window (localStorage), and «Сохранить для Claude» writes
-// it to .claude/private/catalog-edits.md through the catalog window's preload, or copies it in a plain browser.
+// it to .claude/private/catalog-edits.md through the catalog window's preload, or copies it in a plain browser. The app takes a value
+// from docs/design-system/values.json, so the list says where each is written.
 
 const CAT_EDITS_KEY = 'evermist-catalog-edits';
 const _edColour = /^(#[\da-f]{3,8}|rgba?\(|hsla?\()/i;
@@ -26,7 +27,7 @@ function catEditsText(edits, tokens, items) {
   const ru = (v) => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m && tokens[m[1]] ? '«' + tokens[m[1]][0] + '» (`' + v + '`)' : v; };
   const vals = edits.filter((e) => e.tok), notes = edits.filter((e) => e.item);
   const out = ['# Правки из каталога', ''];
-  if (vals.length) out.push('Значения:', ...vals.map((e) => '- ' + tokens[e.tok][0] + ' (`' + e.tok + '`): ' + ru(e.from) + ' → ' + ru(e.to)), '');
+  if (vals.length) out.push('Значения (пишутся в `docs/design-system/values.json`, затем `node tools/design-registry.js`):', ...vals.map((e) => '- ' + tokens[e.tok][0] + ' (`' + e.tok + '`): ' + ru(e.from) + ' → ' + ru(e.to)), '');
   if (notes.length) out.push('Компоненты:', ...notes.map((e) => '- ' + items[e.item] + ' (' + e.item + '): ' + e.note), '');
   if (!vals.length && !notes.length) out.push('Правок нет.', '');
   return out.join('\n');

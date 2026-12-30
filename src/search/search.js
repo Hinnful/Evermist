@@ -100,7 +100,7 @@ const _srMark = (pre, hit, post) => _uiEsc(pre) + '<b>' + _uiEsc(hit) + '</b>' +
 function _srRow(row, q, i) {
   const e = row.entry, map = e.kind === 'map', snip = q && row.rank === SP_NOTE ? spSnippet(e.text, q) : null;
   return uiRow({ cls: 'sr-row', found: true, lines: true, two: !!snip, pic: map ? thumbURLs.get(e.id) || '' : undefined, icon: map ? '' : SR_ICON_KEY[e.kind] || e.kind,
-    nmHtml: _srBold(e.label || e.name, q && wfRank(e.name, q) >= 0 ? q : ''), status: map && sceneOnTv(e.id) && { kind: 'on pulse', label: t('Live') },
+    nmHtml: _srBold(e.label || e.name, q && wfRank(e.name, q) >= 0 ? q : ''), status: map && sceneOnTv(e.id) && { kind: 'live', label: t('Live') },
     meta: e.where || undefined, sub: snip && _srMark(snip.pre, snip.hit, snip.post), act: searchActionWord(row), attrs: { 'data-i': i } });
 }
 

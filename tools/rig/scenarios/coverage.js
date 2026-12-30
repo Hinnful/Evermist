@@ -6,6 +6,9 @@
 //      button and a real field beside them are not.
 //   2. Every window, pane, mode, menu, pop-out, dialog, toast and empty state is opened and read (coverage/judge.js).
 //   3. Nothing on them is a violation.
+//   4. A word off its row's line, a pill's word off its neighbour's, a plate off its row and a dot of no whole size, planted, are
+//      named and a right row is not; no row of any surface stands off its line (lines.js).
+//   5. The app draws in the font board-check and behaviour-check draw in.
 //
 // What it read goes to coverage.json in the scenario's folder; `node tools/coverage.js <file>` reports it. The library
 // is the example map and a second one, on the run's own profile. After each surface the walk presses what stands on it
@@ -16,6 +19,8 @@ const path = require('path');
 const lib = require('../lib');
 const { user } = require('../user');
 const openings = require('../openings');
+const { planted, fontDrawn, lineLog } = require('../lines');
+const { desktopFont } = require('../host');
 const { judgeSource, namesSource } = require('../../coverage/judge');
 const { openers, ran } = require('../../coverage/surfaces');
 const { merge } = require('../../coverage/report');
@@ -25,6 +30,7 @@ const LEAVE = /mcp-connect|sy-connect|btn-player|btn-fullscreen|cd-ok|about-bran
 
 module.exports = async function coverage(rig) {
   const missed = [];
+  const lines = lineLog();
   const all = { faults: {}, controls: {}, boxes: [], unmet: null, openers: [] };
   const list = openers(), opened = new Set(), pressed = new Set();
   let dm = rig.dm, hands = user(dm);
@@ -50,6 +56,7 @@ module.exports = async function coverage(rig) {
     await lib.settle(page, '!document.getAnimations().some((a) => a.playState === "running" && a.effect && a.effect.getComputedTiming().iterations !== Infinity)', 600);
     const r = await page.evaluate('__coverage()');
     merge(all, r, name);
+    await lines.read(page, name);
     return r;
   };
   const tally = async (page = dm) => { const { result } = await page.send('Profiler.takePreciseCoverage'); ran(list, result).forEach((i) => opened.add(i)); };
@@ -74,6 +81,17 @@ module.exports = async function coverage(rig) {
     rig.check(why('pl-chip').startsWith('fake control'), '1: a box that looks like a field and takes no typing is not named: ' + why('pl-chip'));
     rig.check(why('pl-dead').startsWith('fake control'), '1: a Field with nothing to type into is not named: ' + why('pl-dead'));
     rig.check(!why('pl-real') && !why('pl-field') && !why('pl-lay'), '1: a real button, a real field or a plain box is named: ' + JSON.stringify(r));
+  });
+
+  await lib.step(rig, '4: the planted rows', async () => {
+    const read = await planted(dm);
+    rig.check(read.word === 'base' && read.pill === 'pill' && read.plate === 'centre' && read.dot === 'round' && read.right === '', '4: the planted rows read ' + JSON.stringify(read));
+  });
+
+  await lib.step(rig, '5: the font', async () => {
+    const drawn = await fontDrawn(dm), asked = desktopFont();
+    rig.note('the app draws in ' + drawn);
+    rig.check(!asked || String(drawn).startsWith(asked), '5: the app draws in ' + drawn + ' and the checks draw in another font, ' + asked + ' (host.desktopFont)');
   });
 
   // What stands inside `root` pressed once, each kind of control in turn: what opens is read and put away.
@@ -467,4 +485,9 @@ module.exports = async function coverage(rig) {
   rig.check(!missed.length, '2: the walk could not do ' + missed.length + ' steps: ' + missed.join(' | '));
   const faults = Object.keys(all.faults).sort();
   rig.check(!faults.length, '3: ' + faults.length + ' kinds of element are no component: ' + faults.slice(0, 8).join(' | '));
+  const { log } = lines, off = lines.faults();
+  rig.note('rows read: ' + log.lines + ' of ' + Object.keys(log.kinds).length + ' kinds on ' + log.surfaces + ' surfaces in ' + (log.ms / 1000).toFixed(1) + ' s; unread: ' +
+    log.unread + ' values not typed yet, long or picked from a list, ' + log.inflow + ' keys or icons in a sentence, ' + log.bare + ' words no component holds');
+  for (const f of off) console.log('  LINE: ' + f);
+  rig.check(!off.length, '4: rows off their line: ' + off.length + ' faults, each on a LINE: above');
 };

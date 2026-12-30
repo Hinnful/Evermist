@@ -357,6 +357,15 @@ function _onPointerUp(e) {
   _dragPointerId = null;
 }
 
+// Esc in the drag: the TV's view goes back to where the press found it. A press that has not travelled is no drag.
+const _dragMoved = () => _isDragging && (minimapView.mapCX !== _dragStartCX || minimapView.mapCY !== _dragStartCY);
+function _dragCancel() {
+  _isDragging = false;
+  minimapView = { mapCX: _dragStartCX, mapCY: _dragStartCY, zoom: minimapView.zoom };
+  _markDirty();
+  _postSnapThrottled();
+}
+
 // ⚠ Zoom about the view CENTRE, never the cursor. This canvas is a remote control for the TV, and
 // pivoting about an off-centre cursor shifts mapCX/mapCY, so zooming would also pan what the
 // players see.
@@ -390,6 +399,7 @@ function initMinimap() {
   _canvas.addEventListener('pointermove', _onPointerMove);
   _canvas.addEventListener('pointerup',   _onPointerUp);
   _canvas.addEventListener('pointercancel', _onPointerUp);
+  uiDragWire(_dragMoved, _dragCancel);
 
   _canvas.addEventListener('wheel', _onWheel, { passive: false });
 

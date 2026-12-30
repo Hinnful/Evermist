@@ -1,7 +1,7 @@
 'use strict';
 // motionPlan.js — pure kernel of the interface's motion (motion.js): where a surface grows from, which way it
 // shifts, its resting, starting and leaving states, a curve read at a moment, and the time a turn-back takes.
-// Values in, numbers out; the rules are in .claude/rules/design-system.md, "Motion".
+// Values in, numbers out; the rules are in design-method.md, "Motion".
 
 // Per kind: shift names the distance token (none: scale only), scale whether it grows, aim where it grows from,
 // exit how much of the way in it travels back on the way out, fade whether it fades in. A menu or popup answers a

@@ -23,7 +23,7 @@
 //   J. Esc on the map drops a line half drawn, then the tool; the door, then the picked room (esc.order). On the Campaign it drops
 //      a group half drawn, then the tool, then the pick, then goes back to the map (esc.campaign).
 //
-// The ids are design-system.md's "Behaviour".
+// The ids are of design-method.md, "Behaviour", and design-evermist.md, "Behaviour".
 //
 // ⚠ THE DISK LOOKUP FOR THE .dd2vtt IS STUBBED, AND NOTHING ELSE IS (lib.importWithPlan): a File built in
 // the page has no path on disk, so the app can never find a plan beside it.

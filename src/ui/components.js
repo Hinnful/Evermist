@@ -176,7 +176,7 @@ const uiInsertHtml = (o = {}) => _uiPart('ui-insert', { kind: o.up ? 'up' : '', 
 // The box dragged over the ground: what it touches is picked.
 const uiMarqueeHtml = o => _uiPart('ui-marquee', o, 'div');
 const uiDropzoneHtml = o => _uiPart('ui-dropzone', o, 'div');
-// A floating bar over the map. kind: 'over' on a shadow by the thing it is for, 'above' with an arrow down at it, 'dense' round 24 controls. `html` its controls.
+// A floating bar over the map. kind: 'over' on a shadow by the thing it is for, 'dense' round 24 controls. `html` its controls.
 const uiToolsHtml = o => _uiPart('ui-tools', o, o.tag || 'div');
 const uiWellItem = o => _uiNode(uiWellItemHtml(o));
 const uiWellHtml = (items, o = {}) => _uiPart('ui-well', { kind: ['tint', 'dense'].filter(k => o[k]), cls: o.cls, attrs: o.attrs, html: items.map(uiWellItemHtml).join('') }, 'span');
@@ -190,8 +190,8 @@ function uiChevHtml(o = {}) { return '<span class="ui-chev' + (o.fold ? ' fold' 
 // word beside it, the `meta` (`metaErr`: what went wrong), a second line `sub`, `end` a screen's own controls, `act` what
 // Enter does while the keys are on it. A tree row takes `tog`, the key its arrow folds, '' for the empty place of one.
 // `lines` puts the name's own line over `sub`. tag: 'div' or 'button'; `html` is a screen's own markup in place of all.
-// Variants: edge, head, plate, flush, tree, found (a search's result), two, still, none, err, warn, ink, sec, lined; states: on, sel, play.
-const _UI_ROW_KINDS = ['edge', 'head', 'plate', 'flush', 'tree', 'found', 'two', 'still', 'none', 'err', 'warn', 'ink', 'sec', 'lined', 'on', 'sel', 'play'];
+// Variants: edge, head, plate, flush, tree, found (a search's result), two, still, none, err, warn, ink, sec; states: on, sel, play.
+const _UI_ROW_KINDS = ['edge', 'head', 'plate', 'flush', 'tree', 'found', 'two', 'still', 'none', 'err', 'warn', 'ink', 'sec', 'on', 'sel', 'play'];
 function _uiRowInner(o) {
   const name = '<span' + _uiAttrs({ class: 'nm' + (o.nmCls ? ' ' + o.nmCls : ''), title: o.nmTitle, 'data-no-i18n': !!o.noI18n }) + '>' + (o.nmHtml !== undefined ? o.nmHtml : _uiEsc(o.label || '')) + '</span>';
   const fold = o.fold === undefined ? '' : uiChevHtml({ fold: true }), status = o.status ? uiStatusHtml(o.status) : '';
@@ -270,7 +270,7 @@ const uiNoteHtml = o => _uiPart('ui-note', o, o.tag || 'span');
 const uiTitle = o => _uiNode(uiTitleHtml(o));
 const uiSection = o => _uiNode(uiSectionHtml(o));
 const uiNote = o => _uiNode(uiNoteHtml(o));
-// A dot and its word. kind: 'on' blue, 'live' green, 'over' on a picture's dark plate, 'pulse' its dot beats.
+// A dot and its word. kind: 'on' blue, 'live' green, 'over' on a picture's dark plate.
 const uiStatusHtml = o => _uiPart('ui-status', o, 'span');
 // Nothing here: a line of words (`label`, or `html`), over it a `title` and under it the button that adds one (`action`,
 // uiButton's option).

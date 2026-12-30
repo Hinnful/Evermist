@@ -1,0 +1,2084 @@
+{
+  "about": [
+    "The one place a component of the design system is described. `node tools/design-registry.js` writes the registry's component tables from it, and the catalog reads its names and samples here.",
+    "A component is `core` (any application has it) or `domain` (it belongs to this one's subject). `states` are the words of the registry's State table its styles write on it.",
+    "A variant says what it is for; one that a single screen uses says `why` it is no one-off, or stands `open` with what it could become. `cell` is the words of a table's row, where {x} is what the variant x is for.",
+    "`whole` is an atom taken whole as a molecule. `parts` are what stands inside one component alone; the last list holds the parts any component may hold."
+  ],
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn.primary"],
+      "hooks": [".tv-go", ".wm-bar-open", ".about-update-btn", "#btn-edit-done", "#cb-clean"],
+      "plate": [".ui-btn.primary"],
+      "builder": {},
+      "variants": {
+        ".ui-btn.large": { "for": "36, Show on TV", "why": "the one large primary button on a screen, Show on TV (the Height table's 36)" }
+      },
+      "states": [".ui-btn.on", ".ui-btn.active"],
+      "catalog": {
+        "ru": "Основная кнопка",
+        "use": "синяя: действие, ради которого есть окно или ряд",
+        "section": "actions",
+        "kinds": ["primary"],
+        "forms": true,
+        "samples": {
+          "large": "Большая 36: Показать на ТВ"
+        }
+      }
+    },
+    {
+      "name": "Secondary button",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn"],
+      "hooks": [".cp-btn", ".dk-load", ".dk-addb", ".nw-newb", ".tv-btn", ".bs-f", ".cb-save", ".rs", ".bp-add", ".bp-addsec", ".bp-addline", ".bsw-lb", ".pl-play", ".sb-stop", ".tv-sub"],
+      "plate": [".ui-btn"],
+      "builder": {
+        "ui-btn": ["uiButton", "src/ui/components.js"]
+      },
+      "cell": "`layer` ({layer}), `round` ({round}), `over` ({over}); a `.mt` part is a second word in the dim colour; `dense` ({dense}) and `icon-only` ({icon-only}) go with every tier",
+      "variants": {
+        ".ui-btn.layer": { "for": "on a row that lights" },
+        ".ui-btn.round": { "for": "the players' 36 circle; play is Music's white one" },
+        ".ui-btn.over": { "for": "on a picture: the Campaign's column chips" },
+        ".ui-btn.dense": { "for": "24" },
+        ".ui-btn.icon-only": { "for": "squared round its icon" }
+      },
+      "states": [".ui-btn.on", ".ui-btn.active", ".ui-btn.open", ".ui-btn.lit", ".ui-btn.hot", ".ui-btn.play"],
+      "catalog": {
+        "ru": "Вторичная кнопка",
+        "use": "серая плашка вокруг одной подписи",
+        "section": "actions",
+        "kinds": [""],
+        "forms": true,
+        "samples": {
+          "layer": "Слоем на строке под указателем",
+          "round": "Круглая 36: Музыка и Звуки",
+          "overLight": "Поверх светлой картинки",
+          "overDark": "Поверх тёмной картинки",
+          "second": "Второе слово тусклым: колонки Кампании"
+        }
+      }
+    },
+    {
+      "name": "Tertiary button",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn.tertiary", ".ui-btn.accent"],
+      "hooks": [".undo-btn", ".hintcall-ok"],
+      "plate": [".ui-btn.tertiary", ".ui-btn.accent"],
+      "builder": {},
+      "cell": "accent (a toast's action), `on-field`, `inline` ({inline}; `none`, {none})",
+      "variants": {
+        ".ui-btn.on-field": { "for": "on a field-grey surface, its hover one step further" },
+        ".ui-btn.inline": { "for": "dense, in a line of words, its plate overhanging: a Pathfinder action's cost", "why": "only a Pathfinder action's cost is pressed inside a line of words" },
+        ".ui-btn.none": { "for": "while it has none" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Третичная кнопка",
+        "use": "без заливки до наведения, внутри того, что уже нажимается",
+        "section": "actions",
+        "kinds": ["tertiary", "accent"],
+        "forms": true,
+        "samples": {
+          "accent": "Действие тоста, синее",
+          "inline": "В строке слов: цена действия Pathfinder",
+          "none": "В строке слов: цены пока нет",
+          "onField": "На сером поле"
+        }
+      }
+    },
+    {
+      "name": "Destructive button",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn.danger"],
+      "hooks": [],
+      "plate": [".ui-btn.danger"],
+      "builder": {},
+      "variants": {
+        ".ui-btn.solid": { "for": "a delete question's last button", "why": "the last button of a question that deletes, and every question is one dialog" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Опасная кнопка",
+        "use": "удаление: красная только под указателем, справа в подвале",
+        "section": "actions",
+        "kinds": ["danger"],
+        "forms": true,
+        "samples": {
+          "solid": "Красная: последняя кнопка вопроса об удалении"
+        }
+      }
+    },
+    {
+      "name": "Icon button",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn.icon"],
+      "hooks": [".lib-more", ".pane-close", ".tv-ov", ".bp-x", ".bp-sx", ".bsw-ic", ".wm-bar-more", ".undo-x"],
+      "plate": [".ui-btn.icon"],
+      "builder": {},
+      "cell": "`over` ({over}; `faint`: {faint}), `on-field`",
+      "variants": {
+        ".ui-btn.over": { "for": "on a picture" },
+        ".ui-btn.faint": { "for": "the over-a-picture molecule", "why": "the minimap is the one picture whose tools stay in sight at rest" },
+        ".ui-btn.on-field": { "for": "on a field-grey surface, its hover one step further" }
+      },
+      "states": [".ui-btn.open", ".ui-btn.lit", ".ui-btn.hot", ".ui-btn.peek", ".ui-btn.onair"],
+      "catalog": {
+        "ru": "Кнопка-иконка",
+        "use": "одна иконка, без плашки в покое; закрыть, ещё",
+        "section": "actions",
+        "kinds": ["icon"],
+        "samples": {
+          "base": "28",
+          "dense": "Плотная 24",
+          "trash": "Опасная: корзина",
+          "onField": "На сером поле: степпер",
+          "open": "Меню открыто",
+          "overLight": "Поверх светлой картинки",
+          "overDark": "Поверх тёмной картинки"
+        }
+      }
+    },
+    {
+      "name": "Link",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-btn.link"],
+      "hooks": [".tv-lnk"],
+      "plate": [],
+      "builder": {},
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Ссылка",
+        "use": "слова, которые действуют, без плашки",
+        "section": "actions",
+        "kinds": ["link"],
+        "samples": {
+          "alone": "Отдельно",
+          "inText": "В предложении"
+        }
+      }
+    },
+    {
+      "name": "Well",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-well"],
+      "hooks": [".cp-seg", ".cp-tabs", ".fx-track"],
+      "plate": [".ui-well"],
+      "builder": {
+        "ui-well": ["uiWellHtml", "src/ui/components.js"]
+      },
+      "variants": {
+        ".ui-well.tint": { "for": "a mode or tool in hand, in the blue tint" },
+        ".ui-well.dense": { "for": "24, a row's action bar, 20 items", "why": "a well inside a 28 menu row, which leaves it 24: a Pathfinder condition's strength" },
+        ".ui-well.need": { "for": "waits for an answer: the 2px blue ring", "why": "only the 1 inch setup cannot go on without an answer" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Колодец",
+        "use": "выбор одного из нескольких",
+        "section": "choice",
+        "samples": {
+          "words": "Слова",
+          "icons": "Иконки",
+          "tint": "Режим в руке синим, со стрелкой списка",
+          "clouds": "Облака тумана в своих цветах",
+          "dense": "Плотный 24: сила состояния в меню",
+          "need": "Ждёт ответа"
+        }
+      }
+    },
+    {
+      "name": "Well item",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-well-item"],
+      "hooks": [".cp-segtab", ".mode-btn", ".cp-iconbtn", ".fx-dir"],
+      "plate": [".ui-well-item"],
+      "builder": {
+        "ui-well-item": ["uiWellItem", "src/ui/components.js"]
+      },
+      "cell": "`own` ({own}); a fog cloud and Enemy / Ally keep their domain colours",
+      "variants": {
+        ".ui-well-item.own": { "for": "a picture in its own colour, dim until picked: a fog theme", "why": "a fog theme is picked by a picture in the theme's own colour" }
+      },
+      "states": [".ui-well-item.on", ".ui-well-item.active"],
+      "catalog": {
+        "ru": "Пункт колодца",
+        "use": "один вариант в колодце",
+        "section": "choice",
+        "calls": ["uiWellItemHtml", "uiWellItem"],
+        "samples": {
+          "word": "Слово",
+          "icon": "Иконка",
+          "tint": "В синем колодце",
+          "own": "Картинка в своём цвете: тема тумана",
+          "cloud": "Облако тумана",
+          "enemy": "Враг",
+          "ally": "Союзник",
+          "dense": "В плотном колодце"
+        }
+      }
+    },
+    {
+      "name": "Tool",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-tool"],
+      "hooks": [".tool-btn", ".tb-toggle", ".tb-chev", ".rf-door", ".rf-sky", ".tb-labeled"],
+      "plate": [".ui-tool"],
+      "builder": {
+        "ui-tool": ["uiToolHtml", "src/ui/components.js"]
+      },
+      "variants": {
+        ".ui-tool.labeled": { "for": "its word beside the icon, and its arrow when it opens a list", "why": "the toolbar is the one bar with room for words" },
+        ".ui-tool.chev": { "for": "the arrow inside a field" }
+      },
+      "states": [".ui-tool.on", ".ui-tool.active", ".ui-tool.open", ".ui-tool.lit"],
+      "catalog": {
+        "ru": "Инструмент",
+        "use": "инструмент панели: квадрат вокруг иконки 18",
+        "section": "actions",
+        "samples": {
+          "icon": "Иконка",
+          "labeled": "Со словом",
+          "list": "Со словом и стрелкой списка",
+          "chev": "Стрелка в поле",
+          "open": "Список открыт"
+        }
+      }
+    },
+    {
+      "name": "Field",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-field"],
+      "hooks": [".sm-field", ".tvs-field", ".sz-field", ".cp-chip", ".cp-chip-pre", "#mat-find", "#corner-field", ".rp-name", ".nw-title", ".mu-filterfield", ".brush-size", ".cb-pnum", "#mat-pick", "#fxp-mat", ".mt-btn"],
+      "plate": [".ui-field"],
+      "builder": {
+        "ui-field": ["uiFieldHtml", "src/ui/controls.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-unit", ".ui-field-value", ".ui-scrub"], "what": "a field's prefix or unit, its value picked from a list, the arrow that drags its number" }
+      ],
+      "cell": "`pick` ({pick}), `large` ({large}), `title` ({title}), `name` ({name}), off, `float` ({float}), `part` ({part}), `need` ({need}); a `<select>`; inside, `.ui-unit` is a prefix or unit, `.ui-scrub` the arrow that drags the number, `.ui-sep.v` the line between two values",
+      "variants": {
+        ".ui-field.pick": { "for": "a field you pick from" },
+        ".ui-field.large": { "for": "36, the search", "why": "only the search is a window that is one field" },
+        ".ui-field.title": { "for": "a note's or a room's name" },
+        ".ui-field.name": { "for": "typed where a name stands: 24, the plate's edit ring, the type of the name" },
+        ".ui-field.float": { "for": "alone over the map, on its own shadow: a corner's radius", "why": "only a corner's radius is typed on the map itself, beside the corner, with no bar round it" },
+        ".ui-field.part": { "for": "for one part of the thing alone, its icon blue: one corner of a room", "why": "only a room's corner radius can be of one part of the thing" },
+        ".ui-field.need": { "for": "waits for an answer: the 2px blue ring", "why": "only the 1 inch setup cannot go on without an answer" }
+      },
+      "states": [".ui-field.off"],
+      "catalog": {
+        "ru": "Поле",
+        "use": "утопленный прямоугольник, в который вводят или из которого выбирают",
+        "section": "input",
+        "calls": ["uiFieldHtml", "uiField", "uiSearchHtml", "uiPickHtml", "uiSelectHtml"],
+        "samples": {
+          "icon": "Поиск",
+          "input": "Само поле ввода",
+          "empty": "Пустое, с подсказкой",
+          "unit": "С приставкой и единицей",
+          "number": "Число: вводят, тянут за стрелку, берут из списка",
+          "code": "Код цвета и прозрачность",
+          "name": "Имя прямо в строке",
+          "off": "Выключено: вручную",
+          "pick": "Поле выбора",
+          "select": "Список",
+          "large": "Большое 36: поиск",
+          "float": "Над картой, на своей тени",
+          "part": "Число для одной части: один угол комнаты",
+          "need": "Ждёт ответа",
+          "title": "Заголовок: имя заметки"
+        }
+      }
+    },
+    {
+      "name": "Long text",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-text"],
+      "hooks": [".rp-desc", ".bp-notes"],
+      "builder": {
+        "ui-text": ["uiTextHtml", "src/ui/controls.js"]
+      },
+      "cell": "`bare` ({bare}); Reading type; off at 50%",
+      "variants": {
+        ".ui-text.bare": { "for": "a note on the window's own ground: its plate shows under the pointer and while typing" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Длинный текст",
+        "use": "слова на много строк: заметка, вставленные ссылки",
+        "section": "input",
+        "samples": {
+          "box": "На своей плашке",
+          "empty": "Пустой, с подсказкой",
+          "bare": "Прямо в окне: плашка под указателем"
+        }
+      }
+    },
+    {
+      "name": "Editable text",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-edit"],
+      "hooks": [".em-ed"],
+      "builder": {
+        "ui-edit": ["uiEditHtml", "src/ui/controls.js"]
+      },
+      "cell": "`long` ({long}); a value on a page being edited, in the type of the words round it; `--edit` is its plate on a card",
+      "variants": {
+        ".ui-edit.long": { "for": "runs on, and lights the paragraph it is in once" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Правка на месте",
+        "use": "значение на странице монстра или заклинания, которое правят там же, где читают",
+        "section": "input",
+        "samples": {
+          "value": "Значение в строке",
+          "empty": "Пустое, с подсказкой",
+          "card": "На карточке",
+          "long": "Длинное: светится весь абзац"
+        }
+      }
+    },
+    {
+      "name": "Number stepper",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-stepper"],
+      "hooks": [".cp-stepper", ".dk-stepper"],
+      "plate": [".ui-stepper"],
+      "builder": {},
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Степпер",
+        "use": "число между минусом и плюсом",
+        "section": "input",
+        "samples": {
+          "base": "Значение с единицей"
+        }
+      }
+    },
+    {
+      "name": "Menu",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-menu"],
+      "hooks": [".ui-menu-pop", ".bs-pop", "#mat-pal", ".rp-mt-dd", ".ne-pop"],
+      "builder": {
+        "ui-menu": ["uiMenuHtml", "src/ui/components.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-menu-head", ".ui-menu-rows", ".ui-menu-foot", ".ui-menu-pop"], "what": "a flush menu's head, rows and foot; a menu as it stands over the app" }
+      ],
+      "variants": {
+        ".ui-menu.flush": { "for": "a head and foot edge to edge, the rows between them scrolling: `uiMenuHtml`'s `o.head`, `o.rows`, `o.foot`" },
+        ".ui-menu.tint": { "for": "the pick in the blue tint with a blue name, no check column", "why": "only the effect picker shows its pick on a plate: a column for the check would be a gap that does nothing most of the time" }
+      },
+      "states": [],
+      "whole": {
+        "with": { ".ui-menu-row": "its rows" },
+        "built": "`uiMenuHtml`; an action menu `uiMenuOpen`; a row `uiMenuRow` where a script builds one",
+        "cell": "28 rows, one width, 200; the Pathfinder conditions menu alone is 260, as its longest name and the 1-4 well on a ticked row do not fit in 200. A destructive row under the pointer is `--r-text` on `--r-tint`. It stands 10 from the frame its button sits in: measured from a chevron, the list stood 2px off the bar",
+        "use": "одна обёртка каждого меню: строки 28, галочки, клавиши, опасная последней"
+      },
+      "catalog": {
+        "ru": "Меню",
+        "use": "одна обёртка каждого меню",
+        "section": "menus",
+        "calls": ["uiMenuHtml", "uiMenu", "uiMenuOpen"],
+        "samples": {
+          "ticks": "С галочками, иконками и клавишами",
+          "two": "Две строки",
+          "plain": "Без галочек",
+          "flush": "Шапка и подвал во всю ширину",
+          "tint": "Выбор синим, без галочек"
+        }
+      }
+    },
+    {
+      "name": "Menu row",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-menu-row"],
+      "hooks": [".bs-pop .o", ".rp-mt-opt", "#rp-mt-load", ".mt-tile"],
+      "builder": {
+        "ui-menu-row": ["uiMenuRow", "src/ui/components.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-mk"], "what": "a menu row's check column" }
+      ],
+      "cell": "`two` ({two}), `used` ({used}), `hue` ({hue}), `danger` ({danger}); num (what it goes by, before the name)",
+      "variants": {
+        ".ui-menu-row.two": { "for": "a second line under the name" },
+        ".ui-menu-row.used": { "for": "taken once already: dim, a blue dot at its end", "why": "only a module's entry can be taken by another room already and taken again" },
+        ".ui-menu-row.hue": { "for": "its icon in the colour of what it names: an effect", "why": "only effects have a colour of their own (the domain set)" },
+        ".ui-menu-row.danger": { "for": "the destructive one, last" }
+      },
+      "states": [".ui-menu-row.on", ".ui-menu-row.hot", ".ui-menu-row.off"],
+      "catalog": {
+        "ru": "Строка меню",
+        "use": "одна строка меню, 28",
+        "section": "menus",
+        "calls": ["uiMenuRowHtml", "uiMenuRow"],
+        "samples": {
+          "name": "Имя",
+          "iconKey": "Иконка и клавиша",
+          "hot": "Строка клавиш",
+          "two": "Две строки",
+          "danger": "Опасная",
+          "sub": "Стрелка подменю",
+          "num": "С номером",
+          "hue": "Иконка в цвете эффекта",
+          "used": "Уже на карте"
+        }
+      }
+    },
+    {
+      "name": "Tooltip",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-tip"],
+      "hooks": [".ne-tip"],
+      "builder": {
+        "ui-tip": ["uiTipHtml", "src/ui/components.js"]
+      },
+      "cell": "what a mention under the pointer is: its name, its kind, the first lines of its note (`uiTipHtml`); a button's own name is the system's `title=`",
+      "variants": {},
+      "states": [],
+      "onePlace": "what a mention under the pointer is; a button says its name through the system's own `title`",
+      "catalog": {
+        "ru": "Подсказка об упоминании",
+        "use": "что под указателем: имя, вид, первые строки заметки",
+        "section": "menus",
+        "samples": {
+          "base": "Имя, вид и заметка"
+        }
+      }
+    },
+    {
+      "name": "List row",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-row"],
+      "hooks": [".mu-row", ".nw-row", ".sr-row", ".lg-row", ".cl-row", ".dk-file", ".dk-link", ".ap", ".dk-trash-row", ".bs-q", ".tv-row2"],
+      "builder": {
+        "ui-row": ["uiRow", "src/ui/components.js"]
+      },
+      "cell": "`edge` ({edge}), head (a group's heading: its own row below), `plate` ({plate}), `flush` ({flush}), `tree` ({tree}; `sec`, {sec}), `two` ({two}), `still` ({still}), `none` ({none}), `err` ({err}), `warn` ({warn}), `ink` ({ink}), `found` ({found}); its parts, each an option of `uiRowHtml`: `.nm` the name, `.mt` the meta, `.ic` the icon, `.num` what it goes by, `.pic` a picture, a status word, `.ui-chev.fold` its arrow, `.sub` the words found, `.act` what Enter does",
+      "variants": {
+        ".ui-row.edge": { "for": "a pane's list edge to edge" },
+        ".ui-row.plate": { "for": "a source in a field" },
+        ".ui-row.flush": { "for": "a section's line that opens something" },
+        ".ui-row.tree": { "for": "the Notes tree, indented by `--depth`", "why": "Notes is the one tree" },
+        ".ui-row.sec": { "for": "a section's title 12 under the rows before it", "why": "Notes is the one tree" },
+        ".ui-row.two": { "for": "a second line" },
+        ".ui-row.still": { "for": "no hover" },
+        ".ui-row.none": { "for": "nothing loaded" },
+        ".ui-row.err": { "for": "a plate that failed", "why": "only an imported link fails on a row of its own, beside others that did not" },
+        ".ui-row.warn": { "for": "a line that says something did not work, on the amber tint, with a way on", "why": "only a search can miss a part and still answer: a map it could not read" },
+        ".ui-row.ink": { "for": "in a window's or a note's padding, its words on the edge and its plate overhanging by 8" },
+        ".ui-row.found": { "for": "a search's result: `o.lines`", "why": "only a search's result says where a thing lies and which words were found" }
+      },
+      "states": [".ui-row.on", ".ui-row.active", ".ui-row.open", ".ui-row.lit", ".ui-row.hot", ".ui-row.sel", ".ui-row.play", ".ui-row.off", ".ui-row.lib-join", ".ui-row.lib-merge", ".ui-row.lib-pick"],
+      "whole": {
+        "built": "`uiRow` where a script builds one",
+        "cell": "in Music and Sounds a playing item's menu starts with Stop; playing now is a grey plate",
+        "use": "иконка, имя, мета, «ещё» под указателем; выбранная синяя"
+      },
+      "catalog": {
+        "ru": "Строка списка",
+        "use": "иконка, имя, мета и «ещё» под указателем",
+        "section": "lists",
+        "calls": ["uiRowHtml", "uiRow"],
+        "samples": {
+          "base": "Иконка, имя, мета",
+          "hot": "Строка клавиш",
+          "sel": "Отмечена",
+          "play": "Играет",
+          "lit": "Держит наведение",
+          "edge": "Во всю ширину панели",
+          "peek": "Кнопка меню под указателем",
+          "plate": "На плашке: источник в поле",
+          "none": "Ничего не загружено",
+          "err": "Ошибка",
+          "flush": "Строка-ссылка в разделе",
+          "flushOpen": "Строка-ссылка открыта",
+          "tree": "Дерево Заметок, 28",
+          "two": "Две строки",
+          "still": "Без наведения, с номером и состоянием",
+          "found": "Найденное: имя, где лежит, слова из заметки, действие",
+          "warn": "Что-то не вышло",
+          "ink": "В отступе окна"
+        }
+      }
+    },
+    {
+      "name": "List group heading",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-row.head"],
+      "hooks": [".lib-gh", ".cb-fold"],
+      "type": 14,
+      "builder": {},
+      "cell": "a group's heading, bold, at least 2px over its rows (the test and the board check hold the step); a library group shows no count",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Заголовок группы",
+        "use": "заголовок группы в списке, на 2 крупнее строк",
+        "section": "lists",
+        "samples": {
+          "base": "Заголовок над строками"
+        }
+      }
+    },
+    {
+      "name": "Table cell",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-cell", ".bs-t td", ".bs-t th"],
+      "hooks": [".cb-cell"],
+      "builder": {
+        "ui-cell": ["uiCellHtml", "src/ui/controls.js"]
+      },
+      "cell": "`nm`, `dim`, `head` ({head}; `sort`, {sort}), `tick`, `field` ({field}; `num`, {num}; `things`, {things}; `calc`, {calc}; its input strong, sample or short), `raised` ({raised}), `wrap` ({wrap}), `wide`; the Bestiary's and Spell Book's rows (`.bs-t`) each draw a line under them; a defeated row's (`.gone`) cells dim",
+      "variants": {
+        ".ui-cell.nm": { "for": "the name column", "why": "the Bestiary and the Spell Book are one table (`catalogue.js`), the only one read by its names and ticked" },
+        ".ui-cell.dim": { "for": "a source, in the dim colour" },
+        ".ui-cell.head": { "for": "a column's title" },
+        ".ui-cell.sort": { "for": "lit in the blue tint while its rows are out of order" },
+        ".ui-cell.tick": { "for": "the narrow column of ticks", "why": "the Bestiary and the Spell Book are one table (`catalogue.js`), the only one read by its names and ticked" },
+        ".ui-cell.field": { "for": "a cell you type in, a line on its right", "why": "the fight table is the one table typed into" },
+        ".ui-cell.num": { "for": "centred", "why": "the fight table is the one table typed into" },
+        ".ui-cell.things": { "for": "its value then things and the add square at its end", "why": "the fight table is the one table typed into" },
+        ".ui-cell.calc": { "for": "what a line starts from, the line, what it comes to", "why": "the fight table is the one table typed into" },
+        ".ui-cell.raised": { "for": "initiative", "why": "the fight table is the one table typed into" },
+        ".ui-cell.wrap": { "for": "things or a line that runs on", "why": "the fight table is the one table typed into" },
+        ".ui-cell.wide": { "for": "typed past its width, over its neighbours", "why": "the fight table is the one table typed into" }
+      },
+      "states": [".ui-cell.open", ".ui-cell.lit", ".ui-cell.blink"],
+      "catalog": {
+        "ru": "Ячейка таблицы",
+        "use": "ячейка таблицы Бестиария, Книги заклинаний и боя",
+        "section": "lists",
+        "samples": {
+          "nm": "Имя",
+          "plain": "Значение",
+          "dim": "Источник, тусклая",
+          "head": "Заголовок столбца",
+          "sort": "Заголовок, который сортирует",
+          "lit": "Строки не по порядку",
+          "tick": "Галочка",
+          "sel": "Строка отмечена",
+          "field": "Поле",
+          "num": "Число по центру",
+          "calc": "Счёт: от чего, строка, итог",
+          "sample": "Подсказка, что вводить",
+          "raised": "Инициатива",
+          "things": "Значение и вещи",
+          "wrap": "Перенос",
+          "wide": "Шире соседей",
+          "gone": "Побеждённая строка"
+        }
+      }
+    },
+    {
+      "name": "Window",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-win"],
+      "hooks": [".bsw"],
+      "builder": {
+        "ui-win": ["uiWinHtml", "src/ui/components.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-win-row"], "what": "a window's list beside its page" }
+      ],
+      "variants": {
+        ".ui-win.w-s": { "for": "360, a question or a progress bar" },
+        ".ui-win.w-m": { "for": "480, a list" },
+        ".ui-win.w-l": { "for": "720, a reference", "why": "Help is the one window read as a reference" },
+        ".ui-win.free": { "for": "over the map, at the DM's own size" }
+      },
+      "states": [],
+      "whole": {
+        "built": "`uiWinHtml`; over a veil `uiOverHtml`",
+        "use": "экран даёт заголовок, тело и кнопки, остальное собирается само",
+        "calls": ["uiWinHtml", "uiOverHtml"]
+      },
+      "catalog": {
+        "ru": "Окно",
+        "use": "шапка, тело и подвал: над затемнением или свободно над картой",
+        "section": "windows",
+        "samples": {
+          "w-s": "Вопрос, 360",
+          "w-m": "Список, 480",
+          "w-l": "Справка, 720",
+          "free": "Свободное: размер задаёт ведущий"
+        }
+      }
+    },
+    {
+      "name": "Veil",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-veil"],
+      "hooks": [],
+      "builder": {
+        "ui-veil": ["uiOverHtml", "src/ui/components.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-over"], "what": "the box of a veil and its window" }
+      ],
+      "cell": "the dark between the app and a window that holds it (`.ui-over`)",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Затемнение",
+        "use": "темнота под окном, которое ждёт ответа",
+        "section": "windows",
+        "samples": {
+          "base": "Затемнение"
+        }
+      }
+    },
+    {
+      "name": "Side list",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-side"],
+      "hooks": [".cf-col"],
+      "builder": {
+        "ui-side": ["uiSideHtml", "src/ui/components.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-side-find"], "what": "a side list's search" }
+      ],
+      "variants": {
+        ".ui-side.whole": { "for": "the list alone, over the whole window", "why": "the Bestiary and the Spell Book, one window kind, are the only ones whose list folds over the page" }
+      },
+      "states": [],
+      "whole": {
+        "cell": "its header is the `list` one, its search 6 from its edges",
+        "use": "шапка, поиск, строки и край, за который тянут"
+      },
+      "catalog": {
+        "ru": "Список сбоку",
+        "use": "столбец строк рядом со страницей или таблицей",
+        "section": "windows",
+        "samples": {
+          "base": "Рядом со страницей",
+          "whole": "Один во всё окно"
+        }
+      }
+    },
+    {
+      "name": "Resize handle",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-edge"],
+      "hooks": [],
+      "builder": {
+        "ui-edge": ["uiEdgeHtml", "src/ui/components.js"]
+      },
+      "cell": "on the right side when it names none, `left` ({left}), `in` ({in}, `bottom`, `corner`), `col` ({col}), `split` ({split}); lit in the blue tint under the pointer and while it is dragged",
+      "variants": {
+        ".ui-edge.left": { "for": "the dock", "why": "the dock is the one surface on the right edge" },
+        ".ui-edge.in": { "for": "a window's own, inside its frame: its right side" },
+        ".ui-edge.bottom": { "for": "a window's bottom", "why": "the fight table alone draws its own frame and has columns the DM sizes" },
+        ".ui-edge.corner": { "for": "a window's corner" },
+        ".ui-edge.col": { "for": "a table's column: a line on its divider", "why": "the fight table alone draws its own frame and has columns the DM sizes" },
+        ".ui-edge.split": { "for": "the bar between two maps, always seen", "why": "two maps have one line between them" }
+      },
+      "states": [".ui-edge.drag"],
+      "catalog": {
+        "ru": "Край, за который тянут",
+        "use": "меняет размер окна, списка, столбца или двух карт",
+        "section": "windows",
+        "samples": {
+          "right": "Правый край списка",
+          "left": "Левый край дока",
+          "bottom": "Низ окна",
+          "corner": "Угол окна",
+          "col": "Столбец таблицы",
+          "split": "Между двумя картами"
+        }
+      }
+    },
+    {
+      "name": "Window header",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-whead"],
+      "hooks": [".cb-head", ".dk-head"],
+      "heights": [40],
+      "builder": {
+        "ui-whead": ["uiHeadHtml", "src/ui/components.js"]
+      },
+      "variants": {
+        ".ui-whead.dock": { "for": "its line drawn inside" },
+        ".ui-whead.list": { "for": "a list's head beside a window's" }
+      },
+      "states": [],
+      "whole": {
+        "with": { ".ui-wtitle": "its title" },
+        "use": "заголовок, кнопки-иконки, закрыть последним"
+      },
+      "catalog": {
+        "ru": "Шапка окна",
+        "use": "заголовок, кнопки-иконки, закрыть последним",
+        "section": "windows",
+        "samples": {
+          "base": "Окно 48",
+          "tools": "С кнопками слева",
+          "dock": "В доке 42",
+          "list": "Шапка списка рядом с окном"
+        }
+      }
+    },
+    {
+      "name": "Window title",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-wtitle"],
+      "hooks": [".cf-title"],
+      "type": 16,
+      "builder": {
+        "ui-wtitle": ["uiTitleHtml", "src/ui/components.js"]
+      },
+      "cell": "`two` ({two}); a `.mt` part is how many it holds",
+      "variants": {
+        ".ui-wtitle.two": { "for": "a question that runs onto more lines in a dialog" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Заголовок окна",
+        "use": "имя окна в его шапке",
+        "section": "windows",
+        "calls": ["uiTitleHtml", "uiTitle"],
+        "samples": {
+          "base": "В шапке",
+          "two": "Вопрос в несколько строк"
+        }
+      }
+    },
+    {
+      "name": "Window footer",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-wfoot"],
+      "hooks": [],
+      "builder": {
+        "ui-wfoot": ["uiFoot", "src/ui/components.js"]
+      },
+      "variants": {
+        ".ui-wfoot.dialog": { "for": "a question's buttons, no line over them", "why": "every question is one dialog" }
+      },
+      "states": [],
+      "whole": {
+        "built": "`uiFoot` where a script builds one",
+        "use": "вторичные кнопки, основная справа, одна"
+      },
+      "catalog": {
+        "ru": "Подвал окна",
+        "use": "кнопки окна внизу, основная справа",
+        "section": "windows",
+        "calls": ["uiFootHtml", "uiFoot"],
+        "samples": {
+          "base": "Подвал с линией",
+          "dialog": "Вопрос: без линии"
+        }
+      }
+    },
+    {
+      "name": "Section title",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-stitle"],
+      "hooks": [".aph"],
+      "type": 14,
+      "builder": {
+        "ui-stitle": ["uiSectionHtml", "src/ui/components.js"]
+      },
+      "cell": "fold (its arrow and how many: \"Appears in\"), `row` ({row}), `side-enemy` and `side-ally` ({side-ally})",
+      "variants": {
+        ".ui-stitle.row": { "for": "among list rows, a link at its end" },
+        ".ui-stitle.side-enemy": { "for": "an enemy's name on a fight's card, in the side's colour", "why": "a side is a fight's word (the domain set)" },
+        ".ui-stitle.side-ally": { "for": "whose creatures a fight's card shows, in the side's colour", "why": "a side is a fight's word (the domain set)" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Заголовок раздела",
+        "use": "раздел дока, группа в окне",
+        "section": "windows",
+        "calls": ["uiSectionHtml", "uiSection"],
+        "samples": {
+          "base": "Заголовок",
+          "fold": "Со стрелкой и числом",
+          "row": "Среди строк списка",
+          "sideEnemy": "Враг в подвале боя",
+          "sideAlly": "Союзник в подвале боя"
+        }
+      }
+    },
+    {
+      "name": "Sub-header",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-sub"],
+      "hooks": [".dk-sub", ".cb-pfsub"],
+      "type": 11,
+      "builder": {
+        "ui-sub": ["uiSubHtml", "src/ui/components.js"]
+      },
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Подзаголовок",
+        "use": "тусклое 11 над тем, что оно называет",
+        "section": "windows",
+        "samples": {
+          "base": "Тусклый",
+          "ask": "Синий: ждёт ответа"
+        }
+      }
+    },
+    {
+      "name": "Note",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-note"],
+      "hooks": [],
+      "type": 12,
+      "builder": {
+        "ui-note": ["uiNoteHtml", "src/ui/components.js"]
+      },
+      "cell": "`read` ({read}), `err` ({err}), `line` ({line}); an empty one takes no room",
+      "variants": {
+        ".ui-note.read": { "for": "a message read in full, in the main colour, its line breaks kept" },
+        ".ui-note.err": { "for": "what went wrong" },
+        ".ui-note.line": { "for": "one line among controls, trimmed to its capitals" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Пояснение",
+        "use": "тусклое предложение-подсказка",
+        "section": "windows",
+        "calls": ["uiNoteHtml", "uiNote"],
+        "samples": {
+          "base": "Пояснение",
+          "read": "Сообщение, которое читают целиком",
+          "err": "Что пошло не так",
+          "line": "Одна строка среди кнопок"
+        }
+      }
+    },
+    {
+      "name": "Labelled",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-labelled"],
+      "hooks": [".dk-blk", ".tvs-size", ".cb-pfgrp"],
+      "builder": {
+        "ui-labelled": ["uiLabelledHtml", "src/ui/components.js"]
+      },
+      "variants": {},
+      "states": [],
+      "whole": {
+        "cell": "6 apart, the value at its right `value`; its 16 below comes from its parent's gap",
+        "use": "подзаголовок в 6 над тем, что он называет",
+        "calls": []
+      },
+      "catalog": {
+        "ru": "Подпись над элементом",
+        "use": "подзаголовок в 6 над тем, что он называет",
+        "section": "windows",
+        "calls": ["uiLabelledHtml", "uiLabelled"],
+        "samples": {
+          "well": "Над колодцем",
+          "field": "Над полем",
+          "rows": "Над строками списка"
+        }
+      }
+    },
+    {
+      "name": "Header row",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-hrow"],
+      "hooks": [".dk-sh"],
+      "builder": {
+        "ui-hrow": ["uiHrowHtml", "src/ui/components.js"]
+      },
+      "variants": {},
+      "states": [],
+      "whole": {
+        "cell": "its 24 stands 4 into the space under it, so the title is 12 from the section's content",
+        "use": "заголовок, кнопка-слово и переключатель",
+        "calls": []
+      },
+      "catalog": {
+        "ru": "Строка заголовка",
+        "use": "заголовок, кнопка-слово и переключатель на одной линии",
+        "section": "windows",
+        "samples": {
+          "base": "Заголовок, кнопка, переключатель"
+        }
+      }
+    },
+    {
+      "name": "Switch row",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-swrow"],
+      "hooks": [],
+      "heights": [28],
+      "builder": {
+        "ui-swrow": ["uiSwitchRowHtml", "src/ui/controls.js"]
+      },
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Строка переключателя",
+        "use": "подпись и её переключатель, 28",
+        "section": "windows",
+        "samples": {
+          "on": "Включено",
+          "off": "Выключено"
+        }
+      }
+    },
+    {
+      "name": "Switch row label",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-swrow > span"],
+      "hooks": [],
+      "type": 12,
+      "builder": {},
+      "variants": {},
+      "states": [],
+      "onePlace": "the words of a Switch row, which other screens draw through `uiSwitchRowHtml`",
+      "catalog": {
+        "ru": "Подпись переключателя",
+        "use": "слова строки переключателя",
+        "section": "windows",
+        "samples": {
+          "base": "Подпись"
+        }
+      }
+    },
+    {
+      "name": "Thing",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-thing"],
+      "hooks": [".cb-pill", ".cb-chip", ".bs-crb", ".cb-addcond", ".sp-sp"],
+      "plate": [".ui-thing"],
+      "builder": {
+        "ui-thing": ["uiThingHtml", "src/ui/components.js"]
+      },
+      "cell": "`warn` ({warn}), `lift` ({lift}), `mute` ({mute}), `dmg` ({dmg}), `recharge`, `pf` ({pf}), `text` ({text}; `layer`, {layer}), `done`, `miss` ({miss}), `clip`, `add` ({add}); `.ui-pill` joins several",
+      "variants": {
+        ".ui-thing.warn": { "for": "a condition" },
+        ".ui-thing.lift": { "for": "to-hit", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-thing.mute": { "for": "a bonus action", "why": "only an attack says that it costs a bonus action: dimmed, the word is not read as part of the attack's name" },
+        ".ui-thing.dmg": { "for": "a damage part in its type's colour", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-thing.recharge": { "for": "a recharge, in its own orange", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-thing.pf": { "for": "a Pathfinder strike's three to-hits" },
+        ".ui-thing.text": { "for": "24, a spell in reading text; its name opens the Spell Book" },
+        ".ui-thing.layer": { "for": "inside an entry being edited", "why": "only a creature's page is edited round its things, and only its spells are spent" },
+        ".ui-thing.done": { "for": "spent", "why": "only a creature's page is edited round its things, and only its spells are spent" },
+        ".ui-thing.miss": { "for": "a spell the Spell Book lacks: dashed, as `.ui-pill.fb`", "why": "one file looks every spell up in the Spell Book, on every page" },
+        ".ui-thing.clip": { "for": "ends in an ellipsis in a narrow place", "why": "only the fight table's Name cell is too narrow for its conditions and grows by one more" },
+        ".ui-thing.add": { "for": "the dashed square", "why": "only the fight table's Name cell is too narrow for its conditions and grows by one more" }
+      },
+      "states": [".ui-thing.open"],
+      "catalog": {
+        "ru": "Вещь",
+        "use": "пилюля, у которой под указателем есть подробности",
+        "section": "marks",
+        "samples": {
+          "base": "Вещь",
+          "warn": "Состояние",
+          "lift": "Попадание",
+          "mute": "Бонусное действие",
+          "dmg": "Урон в цвете вида",
+          "recharge": "Перезарядка",
+          "pf": "Три бонуса попадания",
+          "text": "Заклинание в тексте",
+          "layer": "В тексте, который правят",
+          "done": "Потрачено",
+          "miss": "Нет в Книге заклинаний",
+          "clip": "Обрезано многоточием",
+          "add": "Квадрат добавления"
+        }
+      }
+    },
+    {
+      "name": "Status word",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-status"],
+      "hooks": [".bs-new"],
+      "type": 11,
+      "plate": [".ui-status.over"],
+      "builder": {
+        "ui-status": ["uiStatusHtml", "src/ui/components.js"]
+      },
+      "cell": "on, `live`, `over` ({over})",
+      "variants": {
+        ".ui-status.live": { "for": "on the TV, green" },
+        ".ui-status.over": { "for": "on a picture's dark plate: a Pictures tile on the TV", "why": "only a picture's tile says a state over the picture" }
+      },
+      "states": [".ui-status.on"],
+      "catalog": {
+        "ru": "Слово состояния",
+        "use": "точка и слово",
+        "section": "marks",
+        "samples": {
+          "base": "Тусклое",
+          "on": "Синее",
+          "live": "Зелёное: на ТВ",
+          "over": "На тёмной плашке поверх картинки"
+        }
+      }
+    },
+    {
+      "name": "Picture tile",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-tile"],
+      "hooks": [".ga-th"],
+      "builder": {
+        "ui-tile": ["uiTileHtml", "src/ui/components.js"]
+      },
+      "cell": "on (the pick: the 2px blue ring), `live` ({live}); no line at rest",
+      "variants": {
+        ".ui-tile.live": { "for": "on the TV: the green ring", "why": "only a picture goes on the TV by its tile" }
+      },
+      "states": [".ui-tile.on"],
+      "catalog": {
+        "ru": "Плитка с картинкой",
+        "use": "картинка, которую выбирают",
+        "section": "marks",
+        "samples": {
+          "base": "Плитка",
+          "live": "На ТВ"
+        }
+      }
+    },
+    {
+      "name": "Thing control",
+      "kind": "atom",
+      "of": "domain",
+      "selectors": [".ui-thing-ctl"],
+      "hooks": [".sp-lv"],
+      "plate": [".ui-thing-ctl"],
+      "builder": {
+        "ui-thing-ctl": ["uiCtlHtml", "src/ui/pageParts.js"]
+      },
+      "cell": "`uiCtlHtml`: its words, a second part past a line, its crystals; `lead` ({lead}), `miss` ({miss})",
+      "variants": {
+        ".ui-thing-ctl.lead": { "for": "it opens its paragraph", "why": "only a creature's page opens a paragraph with a counter: it stands on the paragraph's first line, before its words" },
+        ".ui-thing-ctl.miss": { "for": "a Pathfinder prepared spell the Spell Book lacks, as the Thing's", "why": "one file looks every spell up in the Spell Book, on every page" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Управление вещью",
+        "use": "плашка, которая ведёт вещи и считает: уровень заклинаний",
+        "section": "marks",
+        "after": "Pill",
+        "samples": {
+          "base": "Уровень",
+          "gems": "С кристаллами",
+          "note": "Со второй частью",
+          "miss": "Нет в Книге заклинаний",
+          "lead": "Перед абзацем"
+        }
+      }
+    },
+    {
+      "name": "Key",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-key"],
+      "hooks": ["kbd"],
+      "plate": [".ui-key"],
+      "builder": {
+        "ui-key": ["uiKeyHtml", "src/ui/components.js"]
+      },
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Клавиша",
+        "use": "клавиша, которую нажать",
+        "section": "marks",
+        "after": "Status word",
+        "calls": ["uiKeyHtml", "uiKey"],
+        "samples": {
+          "word": "Слово",
+          "arrow": "Стрелка"
+        }
+      }
+    },
+    {
+      "name": "Rail square",
+      "kind": "atom",
+      "of": "domain",
+      "selectors": [".ui-rail"],
+      "hooks": [".rail-btn", ".rail-ind"],
+      "heights": [28],
+      "builder": {
+        "ui-rail": ["uiRailHtml", "src/ui/components.js"]
+      },
+      "cell": "`win` ({win}); the focus ring goes round the square",
+      "variants": {
+        ".ui-rail.win": { "for": "a free window's button while that is open: only the dot", "why": "the dock is one, and only its rail opens windows" }
+      },
+      "states": [".ui-rail.active"],
+      "onePlace": "a button of that one dock, for each of the app's places",
+      "catalog": {
+        "ru": "Кнопка рельса",
+        "use": "вкладка дока на рельсе",
+        "section": "windows",
+        "samples": {
+          "base": "Вкладка",
+          "win": "Окно открыто"
+        }
+      }
+    },
+    {
+      "name": "Popover",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-pop"],
+      "hooks": [".dk-pop"],
+      "builder": {
+        "ui-pop": ["uiPopHtml", "src/ui/components.js"]
+      },
+      "variants": {
+        ".ui-pop.wide": { "for": "320" }
+      },
+      "states": [],
+      "whole": {
+        "cell": "260 or 320 wide",
+        "use": "поверхность кнопок и полей, 260 или 320"
+      },
+      "catalog": {
+        "ru": "Всплывающая панель",
+        "use": "панель кнопок и полей рядом с тем, что её открыло",
+        "section": "menus",
+        "samples": {
+          "base": "260",
+          "wide": "Широкая 320"
+        }
+      }
+    },
+    {
+      "name": "Toast",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-toast"],
+      "hooks": [".sm-toast", ".hintcall"],
+      "heights": [40],
+      "builder": {
+        "ui-toast": ["uiToastHtml", "src/ui/components.js"]
+      },
+      "cell": "solo, `callout` ({callout}); `above`, `below`, `left`, `right` (the side it stands on: an arrow at what it points to; with none, a note in the toast stack)",
+      "variants": {
+        ".ui-toast.callout": { "for": "a title over its text and the action" },
+        ".ui-toast.above": { "for": "it stands over what it points to", "why": "only a first-time hint points at something" },
+        ".ui-toast.below": { "for": "under it" },
+        ".ui-toast.left": { "for": "on its left", "why": "only a first-time hint points at something" },
+        ".ui-toast.right": { "for": "on its right" }
+      },
+      "states": [],
+      "whole": {
+        "cell": "bottom centre, 12 over the toolbar or the row open over it, left of an open pane",
+        "use": "текст, действие, закрыть; полоса таймера"
+      },
+      "catalog": {
+        "ru": "Тост",
+        "use": "сообщение внизу по центру",
+        "section": "menus",
+        "calls": ["uiToastHtml", "toastEl"],
+        "samples": {
+          "base": "Иконка, текст, действие, закрыть",
+          "solo": "Одиночный",
+          "plain": "Заголовок и текст, без стрелки",
+          "above": "Подсказка над тем, что назвала",
+          "below": "Под ним",
+          "left": "Слева от него",
+          "right": "Справа от него"
+        }
+      }
+    },
+    {
+      "name": "Switch",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-switch"],
+      "hooks": [],
+      "plate": [".ui-switch"],
+      "builder": {
+        "ui-switch": ["uiSwitchHtml", "src/ui/controls.js"]
+      },
+      "cell": "a yes or no, its state in `aria-checked=`; its right edge stands where a dense icon button's ink ends",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Переключатель",
+        "use": "да или нет: включено или выключено",
+        "section": "choice",
+        "calls": ["uiSwitchHtml", "uiSwitchRowHtml"],
+        "samples": {
+          "off": "Выключен",
+          "on": "Включён"
+        }
+      }
+    },
+    {
+      "name": "Checkbox",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-tick"],
+      "hooks": [],
+      "plate": [".ui-tick"],
+      "builder": {
+        "ui-tick": ["uiTickHtml", "src/ui/controls.js"]
+      },
+      "cell": "on, `part` ({part}), `done` ({done}); a picture (`o.mark`) in a menu row, which is pressed whole",
+      "variants": {
+        ".ui-tick.part": { "for": "some of what it stands for" },
+        ".ui-tick.done": { "for": "cannot be picked again", "why": "only a music list shows what the library already has" }
+      },
+      "states": [".ui-tick.on"],
+      "catalog": {
+        "ru": "Флажок",
+        "use": "отметить строку или пункт",
+        "section": "choice",
+        "samples": {
+          "empty": "Пустой",
+          "on": "Отмечен",
+          "part": "Отмечена часть",
+          "done": "Уже есть, второй раз не выбрать",
+          "mark": "В строке меню"
+        }
+      }
+    },
+    {
+      "name": "Slider",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-slider"],
+      "hooks": [],
+      "builder": {
+        "ui-slider": ["uiSliderHtml", "src/ui/controls.js"]
+      },
+      "cell": "a value between two ends: a line, its filled part and the knob; `hue` and `alpha` are the colour picker's strips, the knob inside them",
+      "variants": {
+        ".ui-slider.hue": { "for": "the colour picker's strip of hues, the knob inside it" },
+        ".ui-slider.alpha": { "for": "the colour picker's strip of opacity, the knob inside it" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Ползунок",
+        "use": "значение между краями: громкость, прозрачность, размер кисти",
+        "section": "input",
+        "samples": {
+          "base": "Линия",
+          "hue": "Полоса оттенка",
+          "alpha": "Полоса прозрачности"
+        }
+      }
+    },
+    {
+      "name": "Colour swatch",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-swatch"],
+      "hooks": [],
+      "plate": [".ui-swatch"],
+      "builder": {
+        "ui-swatch": ["uiSwatchHtml", "src/ui/controls.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-swatches"], "what": "a row of swatches" }
+      ],
+      "cell": "on (the 2px blue ring), `any` ({any}), `sample` ({sample}); a row of them is `.ui-swatches`",
+      "variants": {
+        ".ui-swatch.any": { "for": "every hue: opens the picker", "why": "the one colour that is free to choose is the grid's" },
+        ".ui-swatch.sample": { "for": "a colour shown in a field, 14, never pressed" }
+      },
+      "states": [".ui-swatch.on"],
+      "catalog": {
+        "ru": "Образец цвета",
+        "use": "взять готовый цвет или открыть выбор любого",
+        "section": "input",
+        "samples": {
+          "base": "Цвет",
+          "dark": "Чёрный: виден по кромке",
+          "any": "Любой цвет",
+          "sample": "Образец в поле"
+        }
+      }
+    },
+    {
+      "name": "Colour picker",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-picker"],
+      "hooks": [],
+      "builder": {
+        "ui-picker": ["uiPickerHtml", "src/ui/controls.js"]
+      },
+      "parts": [
+        { "selectors": [".ui-picker-area", ".ui-picker-code", ".ui-picker-num"], "what": "the colour picker's square, code and opacity" }
+      ],
+      "cell": "the square of one hue (`.ui-picker-area`), the hue strip, the opacity strip and the code's field, top to bottom",
+      "variants": {},
+      "states": [],
+      "onePlace": "only the grid's colour is free to choose; everywhere else a colour comes from the system. The next colour a DM picks takes it",
+      "catalog": {
+        "ru": "Выбор цвета",
+        "use": "любой цвет: квадрат, оттенок, прозрачность и код",
+        "section": "input",
+        "samples": {
+          "base": "Целиком"
+        }
+      }
+    },
+    {
+      "name": "Progress",
+      "kind": "atom",
+      "of": "core",
+      "selectors": [".ui-progress"],
+      "hooks": [],
+      "builder": {
+        "ui-progress": ["uiProgressHtml", "src/ui/controls.js"]
+      },
+      "cell": "how far a wait has come; `line` ({line}), `wait` ({wait})",
+      "variants": {
+        ".ui-progress.line": { "for": "2, along an edge, seen only while it waits" },
+        ".ui-progress.wait": { "for": "no end known: a piece runs along it" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Ход дела",
+        "use": "сколько уже сделано, пока приходится ждать",
+        "section": "windows",
+        "after": "Empty state",
+        "samples": {
+          "base": "Известно, сколько осталось",
+          "wait": "Конец неизвестен",
+          "line": "Линия по краю окна"
+        }
+      }
+    },
+    {
+      "name": "Scrollbar",
+      "kind": "atom",
+      "of": "core",
+      "selectors": ["[data-nobar]"],
+      "hooks": [],
+      "builder": {},
+      "cell": "every box that scrolls wears the one bar, 8 wide with no arrows, and names nothing; this mark hides it (the rail, the dock's panes, the filter buttons)",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Полоса прокрутки",
+        "use": "одна тонкая полоса без стрелок у всего, что прокручивается",
+        "section": "lists",
+        "samples": {
+          "base": "Видна",
+          "bare": "Спрятана"
+        }
+      }
+    },
+    {
+      "name": "Free window",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [],
+      "builder": {},
+      "built": "`FreeWindow` (`freeWindow.js`)",
+      "cell": "Notes, the Bestiary and the Spell Book. The fight table is as wide as its columns, so it lays itself out and takes the drag, the handles, the place and the front rule from the same file",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Свободное окно",
+        "use": "Заметки, Бестиарий, Заклинания и таблица боя: стоят над картой, их двигают за шапку",
+        "section": "windows",
+        "after": "Veil",
+        "marks": [".ui-win.free"],
+        "calls": ["NotesWindow", "CatalogueWindow"]
+      }
+    },
+    {
+      "name": "Table row",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-trow"],
+      "with": { ".ui-cell": "its cells" },
+      "builder": {
+        "ui-trow": ["uiTrowHtml", "src/ui/components.js"]
+      },
+      "built": "`uiTrowHtml`; `tag: 'tr'` in a `<table>`",
+      "cell": "32 tall, hover `--g-raised` (a selected row hovers `--g-hover`); `.ui-trow.head`: {head}. The fight table's cells are fields, with an action bar on hover; a press on a row of the Bestiary or the Spell Book opens its page (open, in the blue tint), and a ticked one is `sel`",
+      "variants": {
+        ".ui-trow.head": { "for": "the titles" }
+      },
+      "states": [".ui-trow.open", ".ui-trow.sel", ".ui-trow.picked", ".ui-trow.drop-above", ".ui-trow.drop-below"],
+      "catalog": {
+        "ru": "Строка таблицы",
+        "use": "строка Бестиария, Книги заклинаний и таблицы боя, 32: нажатие открывает или выбирает её",
+        "section": "lists",
+        "after": "Table cell"
+      }
+    },
+    {
+      "name": "Dock",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-dock"],
+      "builder": {
+        "ui-dock": ["uiDockHtml", "src/ui/components.js"]
+      },
+      "built": "`uiDockHtml`; its buttons `uiRailHtml`",
+      "parts": [
+        { "selectors": [".ui-dock-rail", ".ui-dock-pane"], "what": "the dock's rail and pane" }
+      ],
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [".ui-dock.open"],
+      "onePlace": "the app has one edge its places stand on",
+      "catalog": {
+        "ru": "Док",
+        "use": "рельс с кнопками и панель рядом, у правого края",
+        "section": "windows",
+        "after": "Switch row label"
+      }
+    },
+    {
+      "name": "Card",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-card"],
+      "builder": {
+        "ui-card": ["uiCardHtml", "src/ui/components.js"]
+      },
+      "cell": "a floor plan; `.ui-card.fold`: {fold}",
+      "variants": {
+        ".ui-card.fold": { "for": "a row that opens onto what it says, a release in What's new", "why": "a release in What's new is the one thing read by opening its card" }
+      },
+      "states": [".ui-card.open"],
+      "catalog": {
+        "ru": "Карточка",
+        "use": "загруженное со своими действиями: имя, что внутри, действия под линией",
+        "section": "windows",
+        "after": "Dock section"
+      }
+    },
+    {
+      "name": "Player",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-player", ".ui-level"],
+      "says": { ".ui-level": "its level bars" },
+      "builder": {
+        "ui-player": ["uiPlayerHtml", "src/ui/components.js"],
+        "ui-level": ["uiLevelHtml", "src/ui/components.js"]
+      },
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [".ui-player.rest"],
+      "catalog": {
+        "ru": "Плеер",
+        "use": "что звучит, круглая кнопка и громкость",
+        "section": "windows",
+        "after": "Card",
+        "marks": [".ui-player"],
+        "calls": ["uiPlayerHtml"]
+      }
+    },
+    {
+      "name": "Dock section",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-sec"],
+      "builder": {
+        "ui-sec": ["uiSecHtml", "src/ui/components.js"]
+      },
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Раздел дока",
+        "use": "заголовок, переключатель, блоки, колодцы и поля",
+        "section": "windows",
+        "after": "Dock"
+      }
+    },
+    {
+      "name": "Over a picture",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-pic"],
+      "with": { ".ui-btn.over": "its buttons" },
+      "builder": {
+        "ui-pic": ["uiPicHtml", "src/ui/components.js"]
+      },
+      "cell": "a faint one (`.faint`, the minimap's tools) rests at 40% (`.onair`'s blinking dot stays bright); a peek one is `.peek`: a column's close, a Pictures tile's ⋯; `.ui-pic.pick` is {pick}, the picked one (`on`) in the blue line, and ··· glows for a moment after TV setup flew into it (`.hot`)",
+      "variants": {
+        ".ui-pic.pick": { "for": "one of two maps side by side", "why": "two maps are the one pair picked by its picture" }
+      },
+      "states": [".ui-pic.on"],
+      "catalog": {
+        "ru": "Поверх картинки",
+        "use": "кнопки на картинке: бледные, видные под указателем, свечение",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Reading page",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-page", ".ui-kv"],
+      "says": { ".ui-kv": "a line of it" },
+      "with": { ".ui-edit": "a value being edited" },
+      "builder": {
+        "ui-page": ["uiPageHtml", "src/ui/pageParts.js"],
+        "ui-kv": ["uiKvHtml", "src/ui/pageParts.js"]
+      },
+      "cell": "a creature, a hazard, a spell. The roles of its words: `.n` a name, `.hi` what is reached for (dice, a to-hit), `.mt` what stands beside (`.small` one size down), `.k` a row's label",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Страница для чтения",
+        "use": "существо, опасность, заклинание: крупный текст, имена и броски ярче",
+        "section": "page"
+      }
+    },
+    {
+      "name": "Page head",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-phead"],
+      "builder": {
+        "ui-phead": ["uiPageHeadHtml", "src/ui/pageParts.js"]
+      },
+      "variants": {},
+      "states": [".ui-phead.editing"],
+      "catalog": {
+        "ru": "Шапка страницы",
+        "use": "имя над источником, кнопки страницы; в правке синяя",
+        "section": "page"
+      }
+    },
+    {
+      "name": "Stat",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-stat"],
+      "builder": {
+        "ui-stat": ["uiStatHtml", "src/ui/pageParts.js"]
+      },
+      "cell": "`.ui-stat.line` is {line}, `.ui-stat.cell` {cell}, `.ui-stat.words` {words}",
+      "variants": {
+        ".ui-stat.line": { "for": "a value of a few words" },
+        ".ui-stat.cell": { "for": "one of a row of them with a strip under it (an ability and its save)" },
+        ".ui-stat.words": { "for": "runs on", "why": "only a hazard's card holds sentences" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Показатель",
+        "use": "значение на плашке под своей подписью: КД, хиты, характеристика",
+        "section": "page"
+      }
+    },
+    {
+      "name": "Heading",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-heading"],
+      "builder": {
+        "ui-heading": ["uiHeadingHtml", "src/ui/pageParts.js"]
+      },
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Заголовок на странице",
+        "use": "раздел страницы: стрелка, слово, число, линия под ним",
+        "section": "page"
+      }
+    },
+    {
+      "name": "Crystals",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-gems"],
+      "builder": {
+        "ui-gems": ["uiGemsHtml", "src/ui/pageParts.js"]
+      },
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Кристаллы",
+        "use": "то, что тратят по одному: ячейки заклинаний, применения",
+        "section": "page"
+      }
+    },
+    {
+      "name": "Name plate",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-plate"],
+      "builder": {
+        "ui-plate": ["uiPlateHtml", "src/ui/components.js"]
+      },
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [".ui-plate.sel", ".ui-plate.editing"],
+      "catalog": {
+        "ru": "Табличка с именем",
+        "use": "имя поверх карты или картинки: группа, карта, дорога; выбранная синяя",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Map print",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-print", ".ui-pin", ".ui-mapcard"],
+      "says": { ".ui-pin": "from afar the diamond", ".ui-mapcard": "the whole of a map" },
+      "builder": {
+        "ui-print": ["uiPrintHtml", "src/ui/components.js"],
+        "ui-pin": ["uiPinHtml", "src/ui/components.js"],
+        "ui-mapcard": ["uiMapCardHtml", "src/ui/components.js"]
+      },
+      "cell": "`.ui-print.more` {more}; `.ui-mapcard.far`: {far}; the rest in design-evermist.md, \"Molecules\"",
+      "variants": {
+        ".ui-print.more": { "for": "says how many more a hand holds", "why": "only the Campaign lays maps out as a hand and is seen from afar" },
+        ".ui-mapcard.far": { "for": "the diamond with the name beside", "why": "only the Campaign lays maps out as a hand and is seen from afar" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Карта на Кампании",
+        "use": "картинка карты в чёрной рамке с именем, издали ромб; L или R - в какой она колонке",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Drag",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-ghost", ".ui-insert", ".ui-marquee"],
+      "says": { ".ui-insert": "where it lands", ".ui-marquee": "the box over bare ground" },
+      "builder": {
+        "ui-ghost": ["uiGhost", "src/ui/components.js"],
+        "ui-insert": ["uiInsertHtml", "src/ui/components.js"],
+        "ui-marquee": ["uiMarqueeHtml", "src/ui/components.js"]
+      },
+      "cell": "`.ui-insert.up`: {up}",
+      "variants": {
+        ".ui-insert.up": { "for": "between two that stand side by side" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Перетаскивание",
+        "use": "то, что несут, линия, куда оно встанет, и рамка, которой выбирают",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Mention",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-mention"],
+      "builder": {
+        "ui-mention": ["uiMentionHtml", "src/ui/components.js"]
+      },
+      "cell": "a fight or a creature in the enemy's colour; `.ui-mention.miss`: {miss}",
+      "variants": {
+        ".ui-mention.miss": { "for": "nothing has its name", "why": "only a note links to what may be deleted" }
+      },
+      "states": [],
+      "onePlace": "only a note takes links, and every note is one editor",
+      "catalog": {
+        "ru": "Ссылка в заметке",
+        "use": "имя карты, существа или боя в тексте; пунктир, если такого нет",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Screen",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-screen", ".ui-screen-in"],
+      "says": { ".ui-screen-in": "its picture's box" },
+      "builder": {},
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [".ui-screen.tv-off", ".ui-screen.tv-live"],
+      "onePlace": "there is one TV",
+      "catalog": {
+        "ru": "Экран телевизора",
+        "use": "телевизор, нарисованный маленьким: свечение говорит, включён ли он",
+        "section": "marks",
+        "marks": [".ui-screen"]
+      }
+    },
+    {
+      "name": "Turn order",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-turns"],
+      "builder": {
+        "ui-turns": ["_inpEnsure", "src/player/initiativePanel.js"]
+      },
+      "built": "`initiativePanel.js`",
+      "cell": "design-evermist.md, \"Molecules\"",
+      "variants": {},
+      "states": [],
+      "onePlace": "the TV shows one fight",
+      "catalog": {
+        "ru": "Очередь хода на ТВ",
+        "use": "имена у краёв телевизора: чей ход и кто следующий",
+        "section": "marks",
+        "calls": []
+      }
+    },
+    {
+      "name": "Screen frame",
+      "kind": "molecule",
+      "of": "domain",
+      "selectors": [".ui-frame"],
+      "builder": {
+        "ui-frame": ["uiFrameHtml", "src/ui/components.js"]
+      },
+      "cell": "`.ui-frame.glow`: {glow}; the rest in design-evermist.md, \"Molecules\"",
+      "variants": {
+        ".ui-frame.glow": { "for": "what Reveal all or Hide all would leave", "why": "only Reveal all and Hide all show what they would leave before the press" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Рамка вокруг карты",
+        "use": "карта показана не как есть: вид игроков, предпросмотр тумана",
+        "section": "marks"
+      }
+    },
+    {
+      "name": "Drop zone",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-dropzone"],
+      "builder": {
+        "ui-dropzone": ["uiDropzoneHtml", "src/ui/components.js"]
+      },
+      "cell": "`.ui-dropzone.large` {large}",
+      "variants": {
+        ".ui-dropzone.large": { "for": "over a window", "why": "only the Campaign takes a file over the whole window, so its words are read from across it" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Место для файлов",
+        "use": "поверхность, которая примет файлы",
+        "section": "marks",
+        "after": "Drag"
+      }
+    },
+    {
+      "name": "Split",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-split"],
+      "builder": {},
+      "variants": {},
+      "states": [],
+      "onePlace": "only a floor plan has two actions of equal weight in its card's foot",
+      "catalog": {
+        "ru": "Разделённый подвал",
+        "use": "действия в подвале карточки во всю ширину, через линию",
+        "section": "windows",
+        "after": "Bar"
+      }
+    },
+    {
+      "name": "Floating bar",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-tools"],
+      "builder": {
+        "ui-tools": ["uiToolsHtml", "src/ui/components.js"]
+      },
+      "cell": "6 inside: the toolbar, the row over it, a picked room's and effect's controls, the calibration's, a picked Campaign map's Open. `.ui-tools.over` {over}, `.ui-tools.dense` {dense}",
+      "variants": {
+        ".ui-tools.over": { "for": "lies on a shadow by what it is for" },
+        ".ui-tools.dense": { "for": "closes to 2 round a button or two (a picked map's Open)" }
+      },
+      "states": [".ui-tools.mf-fx", ".ui-tools.mf-edit"],
+      "catalog": {
+        "ru": "Плавающая панель",
+        "use": "ряд инструментов на своей поверхности над картой",
+        "section": "windows",
+        "after": "Player"
+      }
+    },
+    {
+      "name": "Breadcrumbs",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-crumbs", ".ui-crumb"],
+      "says": { ".ui-crumb": "a step" },
+      "plate": [".ui-crumb"],
+      "builder": {
+        "ui-crumbs": ["uiCrumbsHtml", "src/ui/components.js"],
+        "ui-crumb": ["uiCrumbHtml", "src/ui/components.js"]
+      },
+      "built": "`uiCrumbsHtml`",
+      "cell": "`.ui-crumb.last`: {last}",
+      "variants": {
+        ".ui-crumb.last": { "for": "the place itself", "why": "one file draws the crumbs of every window" }
+      },
+      "states": [".ui-crumb.open"],
+      "catalog": {
+        "ru": "Крошки",
+        "use": "путь к тому, что показано в окне; каждый шаг открывается",
+        "section": "windows",
+        "after": "Floating bar"
+      }
+    },
+    {
+      "name": "Bar",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-bar"],
+      "builder": {
+        "ui-bar": ["uiBarHtml", "src/ui/components.js"]
+      },
+      "cell": "40 tall at least, 16 from its sides; the count is `.cnt`, the words at its right edge `.end`; `.ui-bar.head` {head}, `.ui-bar.foot` {foot}. The fight table's foot, the Bestiary's and Spell Book's filters, the search's field and its keys, a fight copy's `.ui-bar.strip`; `.ui-bar.rows`: {rows}",
+      "variants": {
+        ".ui-bar.head": { "for": "with its line under it" },
+        ".ui-bar.foot": { "for": "over it" },
+        ".ui-bar.strip": { "for": "the words over a fight copy, on a raised ground", "why": "only a fight's copy of a creature could be taken for the Bestiary's own: the lighter ground says it is the copy" },
+        ".ui-bar.rows": { "for": "plate rows one under another (the links being imported)", "why": "only an import reads several links at once" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Полоса",
+        "use": "ряд элементов у края окна или панели, 40",
+        "section": "windows",
+        "after": "Breadcrumbs"
+      }
+    },
+    {
+      "name": "List under a block",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-list"],
+      "builder": {},
+      "cell": "its rows hold their words in the middle of 32; it keeps 12 after its last row",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Список под блоком",
+        "use": "список панели под её поиском",
+        "section": "lists",
+        "after": "Table row"
+      }
+    },
+    {
+      "name": "Window body",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-wbody"],
+      "builder": {
+        "ui-wbody": ["uiBodyHtml", "src/ui/components.js"]
+      },
+      "cell": "16 inside on every side; its blocks 16 apart with `.ui-wbody.blocks`; a question's footer stands 16 under its text",
+      "variants": {
+        ".ui-wbody.blocks": { "for": "its blocks 16 apart" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Тело окна",
+        "use": "16 со всех сторон",
+        "section": "windows",
+        "after": "Window footer",
+        "calls": ["uiBodyHtml", "uiWinHtml"]
+      }
+    },
+    {
+      "name": "Menu divider",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-sep"],
+      "builder": {
+        "ui-sep": ["uiSepHtml", "src/ui/components.js"]
+      },
+      "built": "",
+      "cell": "1px of the line token, 4 above and below; `.ui-sep.v` {v}",
+      "variants": {
+        ".ui-sep.v": { "for": "stands upright the full height of a strip (a toolbar's divider)" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Разделитель",
+        "use": "линия между группами меню или в полосе",
+        "section": "menus",
+        "after": "Menu row"
+      }
+    },
+    {
+      "name": "Pill",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-pill", ".ui-pills"],
+      "says": { ".ui-pills": "several stand in" },
+      "builder": {
+        "ui-pill": ["uiPillHtml", "src/ui/components.js"],
+        "ui-pills": ["uiPillsHtml", "src/ui/components.js"]
+      },
+      "built": "`uiPillHtml`, each thing by `uiThingHtml`; `uiPillsHtml`",
+      "cell": "`.ui-pill.wrap` {wrap} `.ui-pill.rows`; `.ui-pill.fb` is {fb}; `.ui-pills.frame` {frame}",
+      "variants": {
+        ".ui-pill.wrap": { "for": "breaks across", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-pill.rows": { "for": "an outline that stands on several rows", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-pill.fb": { "for": "dashed: a strike the reader did not parse", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" },
+        ".ui-pills.frame": { "for": "makes one thing of several (a Multiattack)", "why": "an attack's parts and outline: the fight table and the stat block draw them by one file" }
+      },
+      "states": [".ui-pills.editing"],
+      "catalog": {
+        "ru": "Пилюля из вещей",
+        "use": "несколько вещей в одной обводке: атака",
+        "section": "marks",
+        "after": "Thing"
+      }
+    },
+    {
+      "name": "Add",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [],
+      "builder": {},
+      "cell": "Music, Sounds, Pictures, the Notes tree's New, an empty Campaign",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Добавить",
+        "use": "вторичная кнопка с плюсом и словом везде, где растёт список",
+        "section": "windows",
+        "marks": [".dk-addb", ".bp-add", ".bp-addsec", ".bp-addline"],
+        "calls": ["uiEmptyHtml", "uiEmpty", "libEmptyState"]
+      }
+    },
+    {
+      "name": "Empty state",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-empty"],
+      "builder": {
+        "ui-empty": ["uiEmptyHtml", "src/ui/components.js"]
+      },
+      "built": "`uiEmptyHtml`; a search that finds nothing `uiNoMatchHtml`",
+      "cell": "its title at 14, 24 from what is above and below and 16 from the sides; the same in every library and on an empty Campaign; an empty fight, Bestiary, a list's \"none\"; `.ui-empty.lined` {lined}, `.ui-empty.over` {over}",
+      "variants": {
+        ".ui-empty.lined": { "for": "as a row of the fight table", "why": "only the fight table's empty line stands over a footer, and it keeps its line over it" },
+        ".ui-empty.over": { "for": "over the Campaign's ground", "why": "only the Campaign's ground is a surface with no plate under its words" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Пусто",
+        "use": "заголовок 14, одна строка, кнопка Добавить",
+        "section": "windows",
+        "after": "Message",
+        "calls": ["uiEmptyHtml", "uiEmpty", "libEmptyState"]
+      }
+    },
+    {
+      "name": "Message",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [".ui-message"],
+      "builder": {
+        "ui-message": ["uiMessageHtml", "src/ui/components.js"]
+      },
+      "cell": "its title at 16, its text at 12. The splash's error; `.ui-message.over`, {over}; `.ui-message.large`, {large}",
+      "variants": {
+        ".ui-message.over": { "for": "on the dark over a picture (the TV is waited for)", "why": "only the wait for the TV stands over a picture" },
+        ".ui-message.large": { "for": "over the map while there is none", "why": "only the window with no map open has nothing else to read on it" }
+      },
+      "states": [],
+      "catalog": {
+        "ru": "Сообщение",
+        "use": "заголовок, текст, одна основная кнопка, по центру",
+        "section": "windows",
+        "after": "Split"
+      }
+    },
+    {
+      "name": "Rename in place",
+      "kind": "molecule",
+      "of": "core",
+      "selectors": [],
+      "with": { ".ui-field.name": "" },
+      "builder": {},
+      "built": "`uiNameEdit`",
+      "cell": "`--g-field` with a 1.5px inset `--b-icon`. A name on the Campaign keeps its own plate and takes the ring (`uiEditHere`)",
+      "variants": {},
+      "states": [],
+      "catalog": {
+        "ru": "Переименование на месте",
+        "use": "кольцо вводимого имени на табличке",
+        "section": "marks",
+        "after": "Over a picture",
+        "marks": [".ui-field.name"],
+        "calls": ["uiNameEdit"]
+      }
+    }
+  ],
+  "parts": [
+    {
+      "selectors": [".ui-icon", ".ui-ic"],
+      "what": "an icon and its box",
+      "variants": {
+        ".ui-icon.i-wx": { "for": "a weather glyph, its own box", "why": "the weather's glyphs are the one set with a box of its own (the Icon exempt table)" }
+      },
+      "states": []
+    },
+    {
+      "selectors": [".ui-chev"],
+      "what": "the arrow that says something opens",
+      "variants": {
+        ".ui-chev.fold": { "for": "turned while its rows are shut" },
+        ".ui-chev.side": { "for": "it opens beside" }
+      },
+      "states": [".ui-chev.open"]
+    },
+    {
+      "selectors": [".ui-spin"],
+      "what": "the spinner",
+      "variants": {},
+      "states": [".ui-spin.idle"]
+    }
+  ]
+}

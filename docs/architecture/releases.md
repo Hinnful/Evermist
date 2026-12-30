@@ -20,7 +20,7 @@ the Restart button, walks back and forward again, and checks that each swapped c
 opens on a stock Ubuntu, with no kernel setting changed and no FUSE added. A file missing from the installer shows
 only here; the local gate runs the loose sources.
 
-The rig's blocker set runs only in the local gate (`.claude/commit/gateStamp.js`), before the push, and `ship.js`
+The rig's blocker set (`docs/architecture/testing.md`) runs only in the local gate (`.claude/commit/gateStamp.js`), before the push, and `ship.js`
 refuses a push whose app files changed since its last clean run. Bugs that show only on Windows, or only on a slow
 machine, are the price: CI no longer drives the app's features.
 

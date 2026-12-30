@@ -1,5 +1,5 @@
 'use strict';
-// field.js — how every field that is typed into answers a key and keeps what was typed (design-system.md, "Behaviour").
+// field.js — how every field that is typed into answers a key and keeps what was typed (design-method.md, "Behaviour").
 // Enter, Esc and a press elsewhere all do one thing: the text stays, it is saved, the field lets the keys go. A screen
 // says what saving means (`uiFieldWire`) and handles no key of its own; the markup is controls.js's, or the same in
 // index.html. Loaded right after menu.js, whose menus and windows over a veil take Esc first.
