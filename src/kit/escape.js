@@ -1,7 +1,7 @@
 'use strict';
 // escape.js — what one Esc puts down on the map and on the Campaign when no menu, window over a veil, field or free window
 // inside which the keys are took it (menu.js, field.js, freeWindow.js). Every screen says here what it can put down and reads no Esc of its own; the
-// order is this list for both, the nearest thing first (design-evermist.md, "Behaviour"). Loaded right after field.js.
+// order is this list for both, the nearest thing first (design-evermist.md, "Behaviour in the app"). Loaded right after field.js.
 
 const UI_ESC_ORDER = [
   'picks',         // the rows ticked in the list in use

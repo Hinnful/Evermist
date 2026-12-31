@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { extractPdfText } = require('../src/content/pdfExtract.js');
+const { extractPdfText } = require('../electron/pdfExtract.js');
 const { articlesLeft } = require('../src/reference/articlePlan.js');
 const { spellsOfBook } = require('../src/spells/spellPdf.js');
 const { statBlocksOfBook } = require('../src/combat/statBlockBook.js');

@@ -15,7 +15,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { extractPdfText } = require('../src/content/pdfExtract.js');
+const { extractPdfText } = require('../electron/pdfExtract.js');
 const { parseModuleText, mtCanonPrefix } = require('../src/content/moduleText.js');
 const { uiFold } = require('../src/ui/find.js');
 

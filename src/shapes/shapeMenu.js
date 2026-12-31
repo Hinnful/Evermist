@@ -18,10 +18,10 @@ const _shapeWorn = () => (placeMode === 'rooms' && shapeMenuItems().indexOf(shap
 // It says its own word whatever was picked, and is lit while its shape is in hand.
 function shapeTool() {
   const inHand = shapeMenuItems().indexOf(shape) >= 0;
-  return kit.listTool({ name: 'btn-shape', icon: shapeIcon(_shapeWorn()), label: worldMapOpen ? t('Group') : t('Room'),
+  return kit.tool({ kind: 'labeled', name: 'btn-shape', icon: shapeIcon(_shapeWorn()), label: worldMapOpen ? t('Group') : t('Room'),
     title: worldMapOpen ? t('Group - gathers maps together: a kingdom, a village or one tavern. The arrow picks the shape')
       : t('Room - hides part of the map from the players until you reveal it. The arrow picks the shape'),
-    on: _shapeToolLit(inHand), act: 'shape', list: 'shapes', listTitle: 'Shapes' });
+    on: _shapeToolLit(inHand), act: 'shape', list: { act: 'shapes', title: 'Shapes' } });
 }
 const _shapeToolLit = inHand => (worldMapOpen ? inHand : placeMode === 'rooms' && (inHand || shape === 'cut'));
 

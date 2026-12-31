@@ -26,4 +26,5 @@
   .mini-line.foot > .on-mini.last { margin-left: auto; }
   .mini-wait { pointer-events: auto; position: absolute; inset: 0; z-index: 6; }
   .mini-say { pointer-events: auto; position: absolute; z-index: 6; left: var(--sp-m); right: var(--sp-m); bottom: var(--sp-m); }
+  /* A live dot beats for as long as it is live (components.css, .onair). */
   @keyframes tvPulse { 50% { opacity: 0.3; } }

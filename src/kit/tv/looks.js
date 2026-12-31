@@ -9,5 +9,7 @@
 // changed pixel (fogTransitionPlan.js fogShapeRank; vn is value noise).
 const FOG_LOOKS = {};
 function fogLook(id, rec) { FOG_LOOKS[id] = rec; }
+// The facts of the fog `id` names, as the app handed them (`kit.answers`, frame.js); Default's for an id nobody has.
+const fogFacts = id => _kitAsk.fogs.find(f => f.id === id) || _kitAsk.fogs.find(f => f.id === 'default');
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { FOG_LOOKS, fogLook };

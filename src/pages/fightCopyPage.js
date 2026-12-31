@@ -65,12 +65,12 @@ function _bcStrip(row, e) {
   const d = combatCopyDiffs(row.sb, e), saved = _bcSavedRow === row.id && !row.sbChanged;
   const say = (word, x) => x && [' ', kit.bold(`${t(word)} ${x[0] || '—'}`), ', ', t('the entry has {n}.', { n: x[1] || '—' })];
   return kit.strip([t('The fight\'s copy.'), say('AC', d.ac), say('HP', d.hp)],
-    kit.button({ layer: true, label: t(saved ? 'Saved' : 'Save to Bestiary'), disabled: !row.sbChanged && 'No changes to save', act: 'save' }));
+    kit.press({ layer: true, own: true, label: t(saved ? 'Saved' : 'Save to Bestiary'), disabled: !row.sbChanged && 'No changes to save', act: 'save' }));
 }
 
 // Editing types into the creature's own numbers; reading shows an elite or weak row's version (pf2Adjust.js).
 function _bcSheet(row, e) {
-  const icon = (act, name, title) => kit.button({ kind: 'icon', icon: name, title, act });
+  const icon = (act, name, title) => kit.press({ kind: 'icon', own: true, icon: name, title, act });
   return kit.sheet({
     head: bs.editing ? kit.editHead(cbRowBlock(row), 'edit')
       : kit.head({ name: row.name, restore: kit.restore('restore'), tools: [icon('edit', 'edit', 'Edit'), e && icon('book', 'beast', 'Open the Bestiary entry')] }),

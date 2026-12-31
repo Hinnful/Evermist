@@ -1,6 +1,7 @@
 'use strict';
 // fogThemes.js - the fog themes' registry: each theme file in this folder registers one record, and the dock's
-// dropdown and a scene's saved id read the list here. How each is drawn is the library's (kit/tv/looks.js). Pure. Unit-tested.
+// dropdown and a scene's saved id read the list here. The library is handed it once, on every page that has fog, and draws each its
+// own way (kit/tv/looks.js). Unit-tested.
 
 // A record: id, label, swatch and hex (the picked colour), tint (colour strength, 0..1), anim (the motion: speed, drift, morph, warpStr,
 // warpRad, pulse), rise (optional: the clouds climb instead of drifting sideways), doorLight (the colour a lit door glows in, and its
@@ -21,4 +22,7 @@ function fogThemeRecord(id) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { FOG_THEMES, registerFogTheme, fogThemeNormalize, fogThemeRecord };
+} else {
+  // The list itself, so a theme file added after this line is in it.
+  kit.answers({ fogs: FOG_THEMES });
 }

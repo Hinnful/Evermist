@@ -1,26 +1,13 @@
 'use strict';
-// usage.js — where each value, icon and component is used, counted from the source at open. A screen takes a component through the
-// kit, so its places are the screens' calls of the parts that draw it, read out of the library itself. Pure: files in as [path, text]
-// pairs and the catalog's names (names.js), places out as { file, count, atom? } per item, an atom set where the place is a rule of
-// components.css.
+// usage.js — where each value, icon and part is used, counted from the source at open. A screen takes a part through the kit, so its places
+// are the screens' calls of the parts of the kit that come to it, read out of the library itself. Pure: files in as [path, text] pairs and
+// the catalog's names (names.js), places out as { file, count, part? } per item, `part` set where the place is a rule of a stylesheet that
+// draws one.
 
 const _CU_STR = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
 const _cuStrings = (text) => (text.match(_CU_STR) || []).map((s) => s.slice(1, -1));
 const _cuEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const _cuWord = (w) => new RegExp('(?<![\\w-])' + _cuEsc(w) + '(?![\\w-])', 'g');
-
-// A selector's last compound as the words a class or id attribute carries; a bare element is counted by its tag.
-function _cuMark(sel) {
-  const last = sel.trim().split(/\s*[\s>]\s*/).filter(Boolean);
-  for (let i = last.length - 1; i >= 0; i--) {
-    const words = (last[i].match(/[.#][\w-]+/g) || []).map((w) => w.slice(1));
-    if (words.length) return { words };
-    const attr = /^\[([\w-]+)\]$/.exec(last[i]);
-    if (attr) return { attr: attr[1] };
-    if (i === last.length - 1 && last.length === 1) return { tag: last[i] };
-  }
-  return null;
-}
 
 // The CSS rules of a sheet as [selector, body], @media opened.
 function _cuRules(css) {
@@ -69,14 +56,6 @@ function _cuWinners(hits) {
   return [...new Set([...best.values()].flatMap((on) => Object.values(on).flatMap((d) => d.vars)))];
 }
 
-// Which atoms one group of class words creates: the most specific selector wins.
-function _cuAtomsOf(words, marks) {
-  const set = new Set(words), hit = [];
-  for (const m of marks) if (m.words && m.words.every((w) => set.has(w))) hit.push(m);
-  return [...new Set(hit.filter((a) => !hit.some((b) => b !== a && b.sel && a.sel && b.words.length > a.words.length && a.words.every((w) => b.words.includes(w))))
-    .map((m) => m.item))];
-}
-
 // The argument text of each call to `fn` in `text`.
 function _cuCalls(text, fn) {
   const out = [], re = new RegExp('(?<![\\w$.])' + _cuEsc(fn) + '\\s*\\(', 'g');
@@ -87,26 +66,6 @@ function _cuCalls(text, fn) {
     out.push(text.slice(m.index + m[0].length, j - 1));
   }
   return out;
-}
-
-// Every atom's and molecule's selectors as class words, and the part of the system one selector of components.css draws:
-// the atom it names most specifically, else its molecule, else the atom whose class it extends (.ui-field-value).
-function catMarks(names) {
-  const atomMarks = [], molMarks = [];
-  for (const [name, a] of Object.entries(names.CAT_ATOMS)) {
-    for (const s of a.sel) { const m = _cuMark(s); if (m) atomMarks.push(Object.assign({ item: name, sel: true }, m)); }
-  }
-  for (const [name, m] of Object.entries(names.CAT_MOLECULES)) for (const s of m.marks) { const k = _cuMark(s); if (k) molMarks.push(Object.assign({ item: name, sel: true }, k)); }
-  const partOf = (sel) => {
-    const words = (sel.match(/\.[\w-]+/g) || []).map((w) => w.slice(1));
-    const atom = _cuAtomsOf(words, atomMarks)[0];
-    if (atom) return { atom };
-    const molecule = _cuAtomsOf(words, molMarks)[0];
-    if (molecule) return { molecule };
-    const base = atomMarks.filter((m) => m.words && m.words.length === 1 && words.some((w) => w.startsWith(m.words[0] + '-')));
-    return base.length ? { atom: base[0].item } : undefined;
-  };
-  return { atomMarks, molMarks, partOf };
 }
 
 // ── The parts of the kit, and what each draws ──
@@ -121,46 +80,42 @@ function _cuParts(files) {
   }
   return parts;
 }
-// The `ui-…` classes a part writes, itself or through what it calls, and the words beside them.
-function _cuDraws(parts) {
-  const had = Object.create(null);
-  return function draws(name) {
+// Which parts of the catalog each part of the kit comes to: it calls the builder, itself or through what it calls, or writes its class. A
+// part asked for with a kind (`uiRowHtml head`) is come to where the kind is said.
+function _cuDraws(parts, keys) {
+  const wants = keys.map((key) => {
+    const [fn, kind] = key.split(' '), cls = fn.replace(/Html$/, '').replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    // One with no builder of its own is come to by its name alone.
+    if (cls === fn) return [key, () => false];
+    const is = new RegExp('(?<![\\w$.-])(?:' + fn + '|' + cls + ')(?![\\w-])'), said = kind && new RegExp("\\b" + kind + ": true|'" + kind + "'");
+    return [key, (text) => is.test(text) && (!said || said.test(text))];
+  }), had = Object.create(null);
+  const draws = (name) => {
     if (had[name]) return had[name];
-    const text = parts[name] || '', out = had[name] = { classes: new Set(), words: new Set() };
-    for (const [, c] of text.matchAll(/(?<![.\w-])(ui-[\w-]+)/g)) out.classes.add(c);
-    for (const m of text.matchAll(/(\w+):|'([\w -]+)'/g)) for (const w of (m[1] || m[2]).split(' ')) out.words.add(w);
-    for (const [, called] of text.matchAll(/(?<![\w$'-]|[\w$)\]]\.)(kit\.\w+|_\w+|ui[A-Z]\w+)/g)) {
-      if (parts[called] === undefined || called === name) continue;
-      const of = draws(called);
-      for (const k of ['classes', 'words']) of[k].forEach((x) => out[k].add(x));
-    }
+    const text = parts[name] || '', out = had[name] = new Set(wants.filter(([key, is]) => name === 'kit.' + key || is(text)).map(([key]) => key));
+    for (const [, called] of text.matchAll(/(?<![\w$'-]|[\w$)\]]\.)(kit\.\w+|_\w+|ui[A-Z]\w+)/g)) if (parts[called] !== undefined && called !== name) for (const key of draws(called)) out.add(key);
     return out;
   };
+  return { draws, wants };
 }
-// A file that draws a class: it writes it, or calls its builder (`ui-map-card`, uiMapCardHtml).
-const _cuShows = (text, c) => new RegExp('(?<![.\\w-])' + c + '(?![\\w-])|\\b' + c.replace(/-(\w)/g, (m, l) => l.toUpperCase()) + '(?:Html)?\\(', 'i').test(text);
 
-function catalogUsage(files, names) {
-  const tokens = Object.keys(names.CAT_TOKENS), icons = Object.keys(names.CAT_ICONS), empty = (o) => Object.fromEntries(Object.keys(o).map((k) => [k, []]));
-  const res = { tokens: empty(names.CAT_TOKENS), icons: empty(names.CAT_ICONS), atoms: empty(names.CAT_ATOMS), molecules: empty(names.CAT_MOLECULES) };
+// `partOf(selector)`: the part of the catalog a rule draws, or nothing.
+function catalogUsage(files, names, partOf) {
+  const tokens = Object.keys(names.CAT_TOKENS), icons = Object.keys(names.CAT_ICONS), keys = names.catItems().map((it) => it.key), empty = (list) => Object.fromEntries(list.map((k) => [k, []]));
+  const res = { tokens: empty(tokens), icons: empty(icons), parts: empty(keys) };
   const put = (list, file, n, part) => {
     if (!n) return;
-    const at = list.find((p) => p.file === file && p.atom === (part && part.atom) && p.molecule === (part && part.molecule));
-    if (at) at.count += n; else list.push(Object.assign({ file, count: n }, part));
+    const at = list.find((p) => p.file === file && p.part === part);
+    if (at) at.count += n; else list.push(part ? { file, count: n, part } : { file, count: n });
   };
-  const { partOf } = catMarks(names), draws = _cuDraws(_cuParts(files));
-  // Each component by its classes, `.ui-row.head` as [ui-row, head]; a button's tiers are told by its kind.
-  const shape = (sels) => sels.filter((s) => /^(?:\.[\w-]+)+$/.test(s)).map((s) => s.split('.').slice(1));
-  const shapes = [...Object.entries(names.CAT_ATOMS).filter(([, a]) => !a.kinds).map(([n, a]) => [res.atoms, n, shape(a.sel)]), ...Object.entries(names.CAT_MOLECULES).map(([n, m]) => [res.molecules, n, shape(m.marks)])];
-  const tiers = Object.fromEntries(Object.entries(names.CAT_ATOMS).flatMap(([name, a]) => (a.kinds || []).map((k) => [k, name])));
-
-  // One named by no class of its own cannot be counted.
-  for (const [bucket, item, all] of shapes) if (!all.length) bucket[item] = null;
-
+  // A button is told by the kind it is asked for; the rest by what the call comes to.
+  const press = keys.filter((k) => k.split(' ')[0] === 'press').map((k) => [k, k.split(' ')[1]]);
+  const { draws, wants } = _cuDraws(_cuParts(files), keys.filter((k) => !press.some(([p]) => p === k)));
+  // One with no function, and one that stands on a page by itself, cannot be counted.
+  for (const k of ['scrollbar', 'tv.turns']) res.parts[k] = null;
   for (const [file, text] of files) {
     if (file.endsWith('.css')) {
-      const comp = file.endsWith('components.css');
-      for (const [sel, body] of _cuRules(text)) for (const m of body.matchAll(/var\(\s*(--[\w-]+)/g)) if (res.tokens[m[1]]) put(res.tokens[m[1]], file, 1, comp ? partOf(sel) : undefined);
+      for (const [sel, body] of _cuRules(text)) for (const m of body.matchAll(/var\(\s*(--[\w-]+)/g)) if (res.tokens[m[1]]) put(res.tokens[m[1]], file, 1, partOf(sel));
       continue;
     }
     // Values and icons by any mention, a name built from a prefix ('--m-' + kind, 'dmg' + type) too.
@@ -171,19 +126,21 @@ function catalogUsage(files, names) {
     }
     if (!file.endsWith('icons.js')) for (const k of icons) put(res.icons[k], file, lits.filter((l) => l === k).length || (built.some((b) => k !== b && k.startsWith(b) && /^[A-Z]/.test(k.slice(b.length))) ? 1 : 0));
     if (_CU_LIBRARY.test(file)) continue;
-    // Components: each call of a part, by what the part draws; a button by the tier it is said to be.
     for (const name of new Set([...text.matchAll(/(?<![\w$.])kit\.(\w+)\s*\(/g)].map((m) => m[1]))) {
-      const { classes, words } = draws('kit.' + name), n = _cuCalls(text, 'kit.' + name).length;
-      for (const [bucket, item, all] of shapes) if (all.some(([c, ...more]) => classes.has(c) && more.every((w) => words.has(w)))) put(bucket[item], file, n);
+      const n = _cuCalls(text, 'kit.' + name).length;
+      for (const key of draws('kit.' + name)) put(res.parts[key], file, n);
     }
-    for (const [k, item] of Object.entries(tiers)) put(res.atoms[item], file, k ? (text.match(new RegExp('\\bkind: \'' + k + '\'', 'g')) || []).length
-      : ['press', 'button', 'add'].flatMap((p) => _cuCalls(text, 'kit.' + p)).filter((args) => !/^\s*\{[^{}]*\bkind:/.test(args)).length);
+    for (const [key, kind] of press) put(res.parts[key], file, kind ? (text.match(new RegExp("\\bkind: '" + kind + "'" + (kind === 'danger' ? '|\\bdanger: true' : kind === 'tertiary' ? "|\\bkind: 'accent'" : ''), 'g')) || []).length
+      : ['press', 'button', 'add'].flatMap((p) => _cuCalls(text, 'kit.' + p)).filter((args) => !/^\s*\{[^{}]*\b(?:kind|danger):/.test(args)).length);
   }
-  // What no screen asks for through a part stands in the files that draw it.
-  for (const [bucket, item, all] of shapes) if (all.length && !bucket[item].length) for (const [file, text] of files) {
-    if (!file.endsWith('.css') && !/\/(?:components|controls|pageParts)\.js$/.test(file)) put(bucket[item], file, all.some(([c, ...more]) => _cuShows(text, c) && more.every((w) => _cuWord(w).test(text))) ? 1 : 0);
+  // What no screen asks for (the card of a link, a map on the board) stands in the files of the library that draw it.
+  for (const [key, is] of wants) if (res.parts[key] && !res.parts[key].length) for (const [file, text] of files) {
+    if (file.endsWith('.js') && _CU_LIBRARY.test(file) && !/\/(?:components|controls|pageParts)\.js$/.test(file) && is(text)) put(res.parts[key], file, 1);
   }
+  // What each part is put together from: the parts its builder calls itself.
+  const own = _cuParts(files);
+  res.holds = Object.fromEntries(keys.map((key) => { const fn = key.split(' ')[0], text = own[fn] || own['kit.' + fn] || ''; return [key, wants.filter(([k, is]) => !k.startsWith(fn) && !k.includes(' ') && is(text)).map(([k]) => k)]; }));
   return res;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { catalogUsage, catMarks, _cuRules, _cuAtomsOf, _cuWinners };
+if (typeof module !== 'undefined' && module.exports) module.exports = { catalogUsage, _cuRules, _cuWinners };

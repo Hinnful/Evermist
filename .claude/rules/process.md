@@ -64,7 +64,7 @@ in the brain's process topic.
   text, a surface at the window's edge, a covered control and a text that cannot be read on its ground, and never
   fail a scenario.
 - **An audit is run when the DM asks for one**. It opens every screen, never a sample; its close-ups go to a fresh reviewer with
-  only `design-method.md`, `design-evermist.md` and `docs/design-system/registry.md`; its report opens with what it did not check; a finding the DM makes afterwards gets a
+  only `design-method.md`, `design-evermist.md` and `src/kit/values.css`; its report opens with what it did not check; a finding the DM makes afterwards gets a
   line in the brain's audit misses topic.
 - **A capped measurement uses software rendering** under `systemd-run --user --scope`. Judge speed from the work
   per pixel and per frame and from weak-machine reports.
@@ -80,8 +80,7 @@ in the brain's process topic.
   is always today's. «Открой каталог» from the DM still means the browser pane, for work not yet on main:
   `preview_start` `evermist`, then `http://localhost:<port>/tools/catalog.html`.
 - **«Правки из каталога» means: read `.claude/private/catalog-edits.md`**, apply each line, a value in
-  `docs/design-system/values.json`, a component's look in its sheet of `src/kit/` and its words in its record of `components.json`, then `node tools/design-registry.js` (another role on the same raw value moves with it: point this
-  one at a raw value of its own unless both should), run the checks the change can break, and show the DM what moved.
+  `src/kit/values.css`, a part's look in its sheet of `src/kit/` and its Russian name in `tools/catalog/names.js`, run the checks the change can break, and show the DM what moved.
 - **Describe a change by what the DM sees at the table**, and ask only questions whose answers look different at
   the table.
 

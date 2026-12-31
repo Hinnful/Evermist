@@ -1,7 +1,7 @@
 'use strict';
 // bookPages.js — a book's pages for the article reader: runs into rows of cells, and what the book itself says about its
 // type: the size of its text, of its chapters, articles and sub-headings, its boxed text, the furniture its pages repeat.
-// Told nothing about any book. Pure; no <script> tag, it runs in the extraction process (pdfExtract.js).
+// Told nothing about any book. Pure; it runs in the extraction process (pdfExtract.js).
 //
 // A page is { width, height, items: [{ str, x, y, w, s, f }] }, y upward; `fonts` maps a run's `f` to the font's real name.
 

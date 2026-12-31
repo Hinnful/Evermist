@@ -18,7 +18,7 @@ editor (`entryEditor.js`) on every block: Enter, the «/» menu, «@», the drag
 through `refBlockWrite`, so a table edited cell by cell stays one text.
 
 **A book.** Load text takes a PDF from either window or from Map settings and reads it once
-(`content/pdfExtract.js`, a process of its own): the text, the blocks, and the articles (`bookPages.js` finds the book's own text size, headings, boxes and
+(`electron/pdfExtract.js`, a process of its own): the text, the blocks, and the articles (`bookPages.js` finds the book's own text size, headings, boxes and
 furniture; `bookTables.js` its tables; `bookArticles.js` cuts it). Nothing in the reader knows a book by name.
 `bookParts.js` runs every reader over that one answer and gives each piece to one of them: a stat block to the Bestiary, a spell to the spells, a
 numbered place to the rooms, and what is left to the articles. Rooms are offered only where they are more than the book's spells and more than

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {
   plGroupLines, plClassify, plPageLines, plDocumentText,
   PL_LINE_TOL, PL_SPAN_MARGIN,
-} = require('../src/content/pdfLayout.js');
+} = require('../electron/pdfLayout.js');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 //
@@ -222,7 +222,7 @@ describe('pdfLayout feeding moduleText', () => {
 // Geometry from the 2024 Monster Manual: lore in both columns up top, then a wide stat block box
 // whose own two columns start lower down, leaving a gap in the right column at the box's name.
 describe('plDocumentBlockText', () => {
-  const { plDocumentBlockText } = require('../src/content/pdfLayout.js');
+  const { plDocumentBlockText } = require('../electron/pdfLayout.js');
   const { statBlockHeadAt } = require('../src/combat/statBlockBook.js');
   const f = (str, x, y, font) => Object.assign(run(str, x, y, 200), { f: font });
   const box = {
@@ -290,7 +290,7 @@ describe('plDocumentBlockText', () => {
 });
 
 describe('plDocumentBlockText on free modules’ own layouts', () => {
-  const { plDocumentBlockText } = require('../src/content/pdfLayout.js');
+  const { plDocumentBlockText } = require('../electron/pdfLayout.js');
   const { statBlockHeadAt } = require('../src/combat/statBlockBook.js');
   const { _sbSection } = require('../src/combat/statBlockParse.js');
   const f = (str, x, y, font, w = 200) => Object.assign(run(str, x, y, w), { f: font });

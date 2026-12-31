@@ -125,10 +125,10 @@ function uiWellItemHtml(o) {
   return '<button type="button" class="ui-well-item' + (o.on ? ' on' : '') + (o.cls ? ' ' + o.cls : '') + '"' +
     _uiOffAttrs(o) + _uiAttrs(o.attrs) + '>' + _uiIconHtml(o.icon) + label + '</button>';
 }
-// A tool of a bar: a square round its icon. kind: 'labeled' with its word beside it, and its arrow when it has a list
-// (`chevron`); 'chev' the arrow of a field.
+// A tool of a bar: a square round its icon. kind: 'labeled' with its word beside it; 'chev' the arrow of a field. `list`: its arrow,
+// when it has a list.
 function uiToolHtml(o) {
-  const inner = o.kind === 'chev' ? uiIcon('chev', 12) : _uiIconHtml(o.icon) + (o.label === undefined ? '' : '<span>' + _uiEsc(o.label) + '</span>') + (o.chevron ? uiChevHtml() : '');
+  const inner = o.kind === 'chev' ? uiIcon('chev', 12) : _uiIconHtml(o.icon) + (o.label === undefined ? '' : '<span>' + _uiEsc(o.label) + '</span>') + (o.list || '');
   return '<button type="button" class="' + ['ui-tool', o.kind, o.on ? 'on' : '', o.cls].filter(Boolean).join(' ') + '"' + _uiOffAttrs(o) + '>' + inner + '</button>';
 }
 // A bar along a window's edge: kind 'head' over what it is for, 'foot' under it, 'strip' a raised line of words. In order: a

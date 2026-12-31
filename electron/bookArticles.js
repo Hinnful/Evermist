@@ -7,9 +7,9 @@
 
 const { bkHalf, bkLearn, bkWithoutFurniture, bkFullStops, bkDropCaps, bkLines } = require('./bookPages.js');
 const { bkTables, bkTitleStyles } = require('./bookTables.js');
-const { emWrite, emInlineText } = require('../combat/entryMarks.js');
-const { statBlockHeadAt } = require('../combat/statBlockBook.js');
-const { _sprLevel } = require('../spells/spellParse.js');
+const { emWrite, emInlineText } = require('../src/combat/entryMarks.js');
+const { statBlockHeadAt } = require('../src/combat/statBlockBook.js');
+const { _sprLevel } = require('../src/spells/spellParse.js');
 
 const BK_MIN_TEXT = 60;          // a shorter article is a heading with nothing under it
 const BK_COLUMN = 230;           // how wide a full line of a column is, at least

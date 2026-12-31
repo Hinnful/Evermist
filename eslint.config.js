@@ -82,8 +82,6 @@ module.exports = [
     },
     rules: shippedRules,
   },
-  // Runs as an Electron utility process as well as in the page.
-  { files: ['src/content/pdfExtract.js'], languageOptions: { globals: { process: 'readonly' } } },
   {
     files: ['main.js', 'preload.js', 'electron/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'commonjs', globals: { ...globals.node } },

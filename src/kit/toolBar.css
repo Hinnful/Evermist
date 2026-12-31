@@ -16,7 +16,6 @@
   .tb-group.apart { gap: var(--sp-m); }
   .tb-group.far { gap: var(--sp-l); }
   .tb-group > .ui-slider { width: var(--tool-slider); }
-  .tb-shape-wrap { display: flex; align-items: center; gap: var(--sp-xxs); }
   /* The arrow of the pointer leans left in its box, so it stands a hair to the right. */
   .i-select { transform: translateX(var(--arrow-lean)); }
 

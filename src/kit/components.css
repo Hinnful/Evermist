@@ -11,11 +11,11 @@
 ::selection { background: var(--plate-edit-select); color: var(--g-text); }
 
 /* ===== FOCUS ===== */
-/* Every action's ring, on keyboard focus only (design-method.md, "States"). */
+/* Every action's ring, on keyboard focus only. */
 :is(button, [role="button"], a[href], summary, select):focus-visible { outline: var(--href-outline) solid var(--b-icon); outline-offset: var(--href-off); }
 
 /* ===== ICON ===== */
-/* Every icon from icons.js: its place sets --ic to a row of the Icon size table, and every line it draws is
+/* Every icon from icons.js: its place sets --ic to one of the four --icon-*, and every line it draws is
    --icon-stroke CSS px at any size (a 24 box; a weather glyph's is 16). An effect's own picture takes the size only. */
 .ui-icon { flex: none; stroke-width: calc(var(--icon-stroke) * var(--vb, 24) / var(--ic)); }
 :where(.ic-12) { --ic: var(--icon-12); }
@@ -221,7 +221,7 @@
 .ui-tools.over { box-shadow: var(--pop-shadow); }
 .ui-tools.dense { --p-gap: var(--sp-xxs); --p-min: 0; --p-y: var(--sp-xxs); --p-x: var(--sp-xxs); }
 .ui-tools > .ui-note, .ui-tools .tb-group > .ui-note { --p-y: 0; --p-x: var(--sp-s); }
-/* The mode frame's line (design-evermist.md, "The mode frame"). */
+/* The mode frame's line (modeFrame.js). */
 .ui-tools.mf-fx { border-color: var(--frame-fx); }
 .ui-tools.mf-edit { border-color: var(--frame-edit); }
 
@@ -1084,6 +1084,7 @@ button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-t
 .ui-stitle > .mt { color: var(--g-dim); font: var(--t-field-large); }
 .ui-stitle[aria-expanded] { cursor: var(--cur-pointer); }
 .ui-stitle > .ui-btn { margin-left: auto; }
+/* The picked row's name under the fight table, in the colour of its side. */
 .ui-stitle.side-enemy { color: var(--enemy); }
 .ui-stitle.side-ally { color: var(--ally); }
 /* Row: a section title among list rows (a kind in Recently deleted), on the rows' 8 edge. */
@@ -1270,7 +1271,7 @@ button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-t
 /* A plateless action or close at the end stands 6 from the edge, its own padding overhanging the toast's. */
 .ui-toast:not(.callout) > .ui-btn:last-of-type { margin-right: calc(var(--sp-s) - var(--sp-l)); }
 /* Callout: a title over its text and the toast's action under them, the action lined up by its ink: its own padding
-   overhangs the callout's 16 (design-method.md, "Molecules"). The side it stands on puts an arrow at what it points to,
+   overhangs the callout's 16. The side it stands on puts an arrow at what it points to,
    --a along that side; with no side it has none, a note in the toast stack. */
 .ui-toast.callout { overflow: visible; width: var(--callout-width); --p-y: var(--sp-xl); --p-x: var(--sp-xl); pointer-events: none; }
 .ui-toast.callout > b { margin: 0 0 var(--sp-s); color: var(--g-text); font: var(--t-section); }

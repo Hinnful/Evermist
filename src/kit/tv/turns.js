@@ -25,7 +25,7 @@ const _inpCanvas = (w, h) => _mapCanvas(Math.max(1, w), Math.max(1, h));
 
 // The colours, from the fog's own: hex is the fog, rim its living edge, doorLight the door glow.
 function _inpPalette(id) {
-  const th = fogThemeRecord(id), fog = _mapRgb(th.hex), door = th.doorLight.map(v => v * 255), rim = FOG_LOOKS[th.id].rim.map(v => v * 255);
+  const th = fogFacts(id), fog = _mapRgb(th.hex), door = th.doorLight.map(v => v * 255), rim = FOG_LOOKS[th.id].rim.map(v => v * 255);
   // Blood's rim is black (a dark edge); the panel takes its light from the door glow instead.
   const accent = _inpLum(rim) > 0.15 ? rim : door.map(v => v * 0.85);
   const lit = fog.map(v => v * 1.55), grey = c => Array(3).fill(_inpLum(c) * 255);

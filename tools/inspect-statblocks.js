@@ -16,7 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const src = p => path.join(__dirname, '..', 'src', p);
-const { extractPdfText } = require(src('content/pdfExtract.js'));
+const { extractPdfText } = require('../electron/pdfExtract.js');
 const { statBlocksInText, statBlockUnclean } = require(src('combat/statBlockBook.js'));
 const { SB_SIZE } = require(src('combat/statBlockParse.js'));
 

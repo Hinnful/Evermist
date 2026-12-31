@@ -1,12 +1,11 @@
 'use strict';
 // catalog.js — the design system's catalog: an index by task on the side, one view at a time in the main area, chosen
-// by the address's hash (#s- a section, #i- an item's page, #v- a value's row, #edits the list of edits). Every part is
-// drawn by the app's components on the app's own stylesheets; the counts come from the source files, read at open
-// (usage.js). With ?all the page draws every view stacked, every table of combinations open: board-check reads that. With
-// ?all&only=Player,Menu it draws those components alone, each its tile and its page, those named in &samples too by their
-// samples alone and in &tables with the table of combinations: what a change can have moved.
+// by the address's hash (#s- a section, #i- a part's page, #v- a value's row, #edits the list of edits). Every part is
+// drawn by the library on its own stylesheets (samples.js); the counts come from the source files, read at open
+// (usage.js). With ?all the page draws every view stacked, for behaviour-check, which looks at them all at once.
 
-(function catFreezeStates() {
+const CAT = { places: {}, held: { 'st-hover': [], 'st-press': [], 'st-focus': [] } };
+function catFreezeStates() {
   // Hover, pressed and focus frozen: each rule copied under a class, so the frozen look is the app's own rule.
   const add = [];
   for (const sh of document.styleSheets) {
@@ -16,6 +15,8 @@
       if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
       const s = r.selectorText;
       if (!s || !/:hover|:active|:focus-visible|:focus-within|:focus\b/.test(s)) continue;
+      // Whom each state is held on (views.js, catStates): the element before the word of the state.
+      for (const [re, cls] of [[/:hover/, 'st-hover'], [/:active/, 'st-press'], [/:focus-visible|:focus-within|:focus\b/, 'st-focus']]) for (const one of _catSplit(s)) if (re.test(one) && !/^\.(?:tl|rv)/.test(one)) CAT.held[cls].push(one.split(re)[0]);
       // The press's shrink is motion, replayed in Motion; a frozen cell keeps the pressed colours only.
       const body = /:active/.test(s) ? r.style.cssText.replace(/(^|;\s*)scale:[^;]*;?/g, '$1') : r.style.cssText;
       // Of a list that several components stand in, the ones of a state alone: the rest already wear the rule.
@@ -27,10 +28,10 @@
   const st = document.createElement('style');
   st.textContent = add.join('\n');
   document.head.appendChild(st);
-})();
+}
 
 // The app's pages and every script and stylesheet they list, read over the page's own scheme (http in the browser
-// pane, file in the catalog window and under board-check); synchronous, so the page is whole when its load ends.
+// pane, file in the catalog window); synchronous, so the page is whole when its load ends.
 function catSources() {
   const read = (p) => { const x = new XMLHttpRequest(); x.open('GET', '../' + p, false); x.send(); return x.status === 200 || x.status === 0 ? x.responseText : null; };
   const files = [], seen = new Set();
@@ -53,24 +54,25 @@ const _catSplit = (s) => { const out = []; let d = 0, at = 0; for (let i = 0; i 
 
 const _catVars = (s) => [...s.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
 
-const CAT = { places: {} };
 const CAT_CHECK = new URLSearchParams(location.search).has('all');
-const [CAT_ONLY, CAT_HOLDS, CAT_HOLD_TABLES] = ['only', 'samples', 'tables'].map((k) => (new URLSearchParams(location.search).get(k) || '').split(',').filter(Boolean));
 
 function catalogBuild() {
-  const cs = getComputedStyle(document.documentElement), files = catSources();
-  const names = { CAT_TOKENS, CAT_ICONS, CAT_ATOMS, CAT_MOLECULES };
-  CAT.use = catalogUsage(files, names);
-  CAT.marks = catMarks(names);
-  CAT.declared = {};
-  const base = (files.find((f) => f[0] === 'src/kit/values.css') || ['', ''])[1];
-  for (const m of (base.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) CAT.declared[m[1]] = m[2].trim();
-  CAT.val = (t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim() || cs.getPropertyValue(t).trim() || CAT.declared[t] || '';
-  // components.css as one rule per selector: what it draws, in which state, with which values.
-  const comp = (files.find((f) => f[0] === 'src/kit/components.css') || ['', ''])[1];
-  CAT.rules = _cuRules(comp).flatMap(([sel, body]) => _catSplit(sel).map((s) => ({ sel: s, part: CAT.marks.partOf(s), vars: new Set(_catVars(body)),
-    decls: body.split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), _catVars(d)]).filter(([p]) => p) })));
-  CAT.items = catItems().map((it) => Object.assign(it, { places: it.atom ? CAT.use.atoms[it.key] : CAT.use.molecules[it.key] }));
+  const say = (s, vars) => i18nFill(typeof RU[s] === 'string' ? RU[s] : s, vars);
+  kit.speak({ say: Object.assign(say, { plural: (n, one, other, vars) => i18nPlural('ru', RU[one], n, one, other, vars) }) });
+  catFreezeStates();
+  const files = catSources(), text = (name) => (files.find((f) => f[0] === name) || ['', ''])[1];
+  CAT.declared = Object.fromEntries([...(text('src/kit/values.css').replace(/\/\*[\s\S]*?\*\//g, '').match(/:root\s*\{([^}]*)\}/) || ['', ''])[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  CAT.val = (t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim() || CAT.declared[t] || '';
+  // The sheets as one rule per selector: with which values it draws, and the smallest sample it is seen on.
+  const seen = catItems().flatMap((it) => CAT_SAMPLES[it.key].map((s) => { const html = catDraw(s); return { key: it.key, html, page: _vParse(html) }; })).sort((a, b) => a.html.length - b.html.length);
+  const on = (sel) => { try { return seen.find((s) => s.page.querySelector(sel)); } catch { return undefined; } };
+  CAT.rules = files.filter(([f]) => /^src\/kit\/.*\.css$/.test(f)).flatMap(([, css]) => _cuRules(css)).flatMap(([list, body]) => {
+    const decls = body.split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), _catVars(d)]).filter(([p]) => p);
+    return decls.some(([, v]) => v.length) ? _catSplit(list).filter((sel) => !/^@|^:root/.test(sel)).map((sel) => ({ sel, decls, vars: new Set(_catVars(body)), shown: on(_vFrozenSel(sel).replace(/\.st-(?:hover|press|focus)/g, '') || ':not(*)') })) : [];
+  });
+  const part = new Map(CAT.rules.map((r) => [r.sel, r.shown && r.shown.key]));
+  CAT.use = catalogUsage(files, { CAT_TOKENS, CAT_ICONS, catItems }, (list) => _catSplit(list).map((s) => part.get(s)).find(Boolean));
+  CAT.items = catItems().map((it) => Object.assign(it, { places: CAT.use.parts[it.key] }));
   for (const it of CAT.items) it.count = it.places && _vSum(it.places);
   CAT.byKey = Object.fromEntries(CAT.items.map((it) => [it.key, it]));
   CAT.bySlug = Object.fromEntries(CAT.items.map((it) => [catSlug(it.key), it]));
@@ -85,7 +87,7 @@ function catIndexDraw() {
   const ix = document.getElementById('cat-ix-rows'), on = CAT.on || '';
   const row = (go, label, meta) => uiRowHtml({ tag: 'button', label, meta: meta === undefined ? undefined : String(meta), on: go === on, attrs: { 'data-go': go } });
   const head = (t) => uiRowHtml({ head: true, still: true, html: '<span class="nm">' + t + '</span>' });
-  ix.innerHTML = head('Компоненты') + CAT_SECTIONS.map(([id, t, , keys]) => row('#s-' + id, t, keys.length)).join('') +
+  ix.innerHTML = head('Компоненты') + CAT_SECTIONS.map(([id, t, , parts]) => row('#s-' + id, t, Object.keys(parts).length)).join('') +
     head('Основа') + CAT_GROUPS.map(([id, t, g]) => row('#s-' + id, t, id === 'icons' ? Object.keys(CAT_ICONS).length : Object.values(CAT_TOKENS).filter((r) => g.some(([k]) => k === r[2])).length)).join('') +
     head('Проверка') + row('#s-review', 'На пересмотр') + row('#edits', 'Мои правки', CAT_EDITS.length);
 }
@@ -120,28 +122,14 @@ function catRoute() {
     row.animate([{ backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--b-tint') }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-out' });
   } else scrollTo(0, 0);
 }
-// Every view, one under another, every table of combinations and list of places open, one edit form of each kind
-// open and two sample edits listed: what board-check measures.
+// Every view, one under another.
 function catDrawAll() {
-  const sec = (title, html) => '<section class="cs">' + (title ? '<h2 class="ui-stitle cs-t">' + title + '</h2>' : '') + html + '</section>';
-  const main = document.getElementById('cat-main'), pages = (items) => items.map((it) => sec('', catItemView(it, true, CAT_HOLDS.includes(catSlug(it.key)), CAT_HOLD_TABLES.includes(catSlug(it.key))))).join('');
-  if (CAT_ONLY.length) {
-    const items = CAT.items.filter((it) => CAT_ONLY.includes(catSlug(it.key)));
-    main.innerHTML = sec('', '<div class="tls">' + items.map(catTileHtml).join('') + '</div>') + pages(items);
-    uiPillFit(main);
-    return;
-  }
-  const sample = [{ tok: '--b-solid-h', from: CAT.val('--b-solid-h'), to: 'var(--b-solid)' }, { item: 'Primary button', note: 'Сделать ниже' }];
-  main.innerHTML = CAT_SECTIONS.map((s) => sec('', catSectionView(s))).join('') + CAT_GROUPS.map(([g]) => sec('', catValuesView(g))).join('') + sec('', catReviewView()) +
-    sec('', catEditsView(sample)) + pages(CAT.items);
-  for (const t of ['--b-solid-h', '--sp-m', '--t-control', '--m-menu-in']) {
-    const r = main.querySelector('[data-tok="' + t + '"]');
-    if (r) r.insertAdjacentHTML('afterend', catEditFormHtml(t));
-  }
+  const main = document.getElementById('cat-main');
+  main.innerHTML = [...CAT_SECTIONS.map(catSectionView), ...CAT_GROUPS.map(([g]) => catValuesView(g)), catReviewView(), catEditsView(), ...CAT.items.map((it) => catItemView(it, true))].map((html) => '<section class="cs">' + html + '</section>').join('');
   uiPillFit(main);
 }
 
-// ── Review: what step 9 looks at ──
+// ── Review: what nobody uses, and what is told apart by nobody ──
 // Colours composed over the window's ground, in Lab, for the look-alike pairs.
 function _catLab(c, bg) {
   const m = (c.match(/[\d.]+/g) || []).map(Number);
@@ -153,7 +141,7 @@ function _catLab(c, bg) {
   const [x, y, z] = [xyz[0] / 0.95047, xyz[1], xyz[2] / 1.08883].map(f);
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
-// Everything counted: components, values and icons, each with where it jumps to.
+// Everything counted: parts, values and icons, each with where it jumps to.
 function catReviewView() {
   const val = CAT.val, declared = CAT.declared, groupOf = (g) => (CAT_GROUPS.find(([, , gs]) => gs.some(([k]) => k === g)) || [0, 'Основа'])[1];
   const items = CAT.items.map((it) => ({ id: '#i-' + catSlug(it.key), name: it.ru, kind: CAT_SECTIONS.find((s) => s[0] === it.sec)[1], count: it.count }))
@@ -216,17 +204,12 @@ function catWire() {
     else if (num) catEditAndReopen(num.dataset.num, () => catEditNumber(num.dataset.num, num));
   });
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-places], [data-go], [data-matrix], [data-edit], [data-undo], [data-add-note], [data-drop], [data-save], [data-reset], [data-play]');
+    const t = e.target.closest('[data-places], [data-go], [data-edit], [data-undo], [data-add-note], [data-drop], [data-save], [data-reset], [data-play]');
     if (!t) return;
     const d = t.dataset;
     if (d.places !== undefined) catTogglePlaces(t);
     else if (d.go) go(d.go);
-    else if (d.matrix) {
-      const box = main.querySelector('[data-mx="' + d.matrix + '"]');
-      if (!box.innerHTML) box.innerHTML = catMatrixHtml(CAT.bySlug[d.matrix.slice(2)]);
-      box.hidden = !box.hidden;
-      t.classList.toggle('open', !box.hidden);
-    } else if (d.edit) {
+    else if (d.edit) {
       const open = main.querySelector('[data-form="v-' + catSlug(d.edit) + '"]');
       if (open) open.remove(); else t.closest('tr').insertAdjacentHTML('afterend', catEditFormHtml(d.edit));
       t.classList.toggle('open', !open);

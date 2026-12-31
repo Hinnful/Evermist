@@ -4,8 +4,7 @@
 // A PDF has no lines and no paragraphs, only glyph runs at coordinates. pdf.js recovers the text;
 // recovering the READING ORDER of a two-column book is this file. Pure, so it can be tested.
 //
-// Not browser code despite living in src/ — main.js requires it and there is no <script> tag. It
-// stays dependency-free so either side can require it.
+// Runs in the extraction process (pdfExtract.js) and stays dependency-free.
 //
 // ⚠ COLUMNS FIRST, LINES SECOND. On a two-column page the left and right lines share a baseline, so
 // grouping by y merges them into one double-width line, the column split never fires, and the
@@ -372,11 +371,9 @@ function plDocumentBoxText(pages, levelAt) {
   return boxes.join('\n\n');
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    _plPageLineObjs,
-    plDocumentBoxText, BOX_CONT,
-    plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentLines, plDocumentBlockText,
-    PL_LINE_TOL, PL_SPAN_MARGIN,
-  };
-}
+module.exports = {
+  _plPageLineObjs,
+  plDocumentBoxText, BOX_CONT,
+  plGroupLines, plClassify, plPageLines, plDocumentText, plDocumentLines, plDocumentBlockText,
+  PL_LINE_TOL, PL_SPAN_MARGIN,
+};

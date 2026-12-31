@@ -3,6 +3,11 @@
 // shifts, its resting, starting and leaving states, a curve read at a moment, and the time a turn-back takes.
 // Values in, numbers out; the rules are in design-method.md, "Motion".
 
+// A menu comes from what was pressed, a popup from its anchor, a window from its rail button or opener, which glows once as it goes back,
+// the dock's pane from the rail, a dialog from the centre, its veil darkening on the same time, a toast from under itself, a bar out of the
+// toolbar. What is no surface has times of its own in values.css: another pane in the dock (pane-switch), the Campaign over the map
+// (layer), a row gliding to its place (list), a colour under the pointer (hover), a held control (press). All else stays still.
+//
 // Per kind: shift names the distance token (none: scale only), scale whether it grows, aim where it grows from,
 // exit how much of the way in it travels back on the way out, fade whether it fades in. A menu or popup answers a
 // click and is there at once, only settling into place; a fade on something that small reads as a delay.

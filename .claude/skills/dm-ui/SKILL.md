@@ -303,7 +303,7 @@ One box from any view: Ctrl+F (not while a text field has focus), the bar's last
   It owns its sub-toolbar: while on, the button wears the blue tint of a tool that is on, its glyph blue with it,
   and the row stays up with every tool, Select included. Esc puts an armed effect down (Select; mode and row stay), then
   drops the pick, then leaves the mode.
-- **The row wears the mode frame** (`modeFrame.js`, design-evermist.md, "The mode frame"): magenta while it shows the Effects
+- **The row wears the mode frame** (`modeFrame.js`): magenta while it shows the Effects
   controls, blue while an edit is open; the toolbar itself has no frame.
 - **Taking a button off a mode's bar means disarming what it held.** An armed mode with no
   button on screen swallows the next shape the DM draws.
@@ -350,7 +350,7 @@ Notes, the Bestiary, the Reference and the fight table are free windows. The fir
 corner, kept 8px inside the app during a drag too, each with its place and size under its own key. The fight table is as
 wide as its columns, so it lays itself out, with the same file's drag (`fwDrag`), handles (`fwEdge`) and place (`fwHold`).
 Every free window stops left of the rail, never over it.
-Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-method.md`, "Behaviour", and `design-evermist.md`, "Behaviour". The open function
+Which one is in front, what the rail button, Esc, Alt+Left and Alt+Right do: `design-method.md`, "Behaviour", and `design-evermist.md`, "Behaviour in the app". The open function
 raises a window (`FreeWindow.show`, `cbSetOpen`), so a caller never does. Notes following a room pick while open is not raised,
 and grid calibration gives the windows back in the order they stood in. The Bestiary switches by its own width (`catalogue.js`:
 wide, medium, narrow). A fight row's stat block opens as a copy page in it (`fightCopyPage.js`). Backup Export and Import are in Settings' Campaign section.
@@ -368,7 +368,7 @@ wide, medium, narrow). A fight row's stat block opens as a copy page in it (`fig
 
 ## Menus and Esc
 
-- **An action menu is rows given to `kit.menu`**; what closes it and what it keeps from the map: `design-evermist.md`, "Behaviour".
+- **An action menu is rows given to `kit.menu`**; what closes it and what it keeps from the map: `design-method.md`, "Behaviour".
 - **What Esc puts down on the map or the Campaign (a drawing, a tool, a pick, a mode) is a step of the one order** in `escape.js`, handed
   over with the keys.
 

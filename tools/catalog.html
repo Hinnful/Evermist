@@ -3,13 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <title>Каталог дизайн-системы</title>
-<!-- The design system's catalog: every component of docs/design-system/components.json by task, each with an example from
-     the app, and every value in its role table, drawn by the library (src/kit/) on its own stylesheets in index.html's
-     order, with how many places use each (tools/catalog/). Outside the build; `npm start catalog` opens it.
-     `node tools/board-check.js "tools/catalog.html?all"` holds every view to "Alignment", "States" and "Contrast",
-     `--changed` in its place the components a change can have moved,
-     and `node tools/behaviour-check.js` performs every rule of the live examples (catalog/stage.html).
-     ⚠ Of the library's scripts only what draws a part stands here, so a change of any other reads no page again. -->
+<!-- The design system's catalog: every part of the library by task, each with a place from the app, and every shared value in its table,
+     drawn by the library (src/kit/) on its own stylesheets in index.html's order, with how many places use each (tools/catalog/). Outside
+     the build; `npm start catalog` opens it. `node tools/behaviour-check.js` performs every rule of the live examples (catalog/stage.html). -->
 <link rel="stylesheet" href="../src/kit/values.css">
 <link rel="stylesheet" href="../src/kit/base.css">
 <link rel="stylesheet" href="../src/kit/primitives.css">
@@ -36,6 +32,10 @@
 <link rel="stylesheet" href="../src/kit/companion.css">
 <link rel="stylesheet" href="catalog/catalog.css">
 <script src="../src/i18n/i18nPlan.js" defer></script>
+<script src="../src/i18n/ru.js" defer></script>
+<script src="../src/notes/mentionPlan.js" defer></script>
+<script src="../src/combat/entryMarks.js" defer></script>
+<script src="../src/combat/gameSystemPlan.js" defer></script>
 <script src="../src/kit/icons.js" defer></script>
 <script src="../src/kit/components.js" defer></script>
 <script src="../src/kit/controls.js" defer></script>
@@ -49,14 +49,22 @@
 <script src="../src/kit/motionPlan.js" defer></script>
 <script src="../src/kit/motion.js" defer></script>
 <script src="../src/kit/lines.js" defer></script>
+<script src="../src/kit/richText.js" defer></script>
+<script src="../src/kit/windows.js" defer></script>
+<script src="../src/kit/list.js" defer></script>
+<script src="../src/kit/table.js" defer></script>
+<script src="../src/kit/tableFilters.js" defer></script>
+<script src="../src/kit/note.js" defer></script>
+<script src="../src/kit/sound.js" defer></script>
+<script src="../src/kit/board.js" defer></script>
+<script src="../src/kit/minimap.js" defer></script>
 <script src="../src/kit/readingPage.js" defer></script>
 <script src="../src/kit/toolBar.js" defer></script>
 <script src="../src/kit/cellTable.js" defer></script>
 <script src="catalog/names.js" defer></script>
 <script src="catalog/behaviour.js" defer></script>
 <script src="catalog/usage.js" defer></script>
-<script src="catalog/draw.js" defer></script>
-<script src="catalog/examples.js" defer></script>
+<script src="catalog/samples.js" defer></script>
 <script src="catalog/views.js" defer></script>
 <script src="catalog/edits.js" defer></script>
 <script src="catalog/catalog.js" defer></script>

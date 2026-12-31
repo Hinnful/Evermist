@@ -1,7 +1,7 @@
 'use strict';
-// views.js — the catalog's views, each drawn on demand into the main area: a section's tiles, one item's page, the
-// role tables of the values, the motion, the review and the search results. CAT (catalog.js) holds what the source
-// said at open: the items, the counts, the values and the rules of components.css.
+// views.js — the catalog's views, each drawn on demand into the main area: a section's tiles, one part's page, the tables of the values,
+// the motion, the review and the search results. CAT (catalog.js) holds what the source said at open: the parts, the counts, the values and
+// the rules of the stylesheets.
 
 const _ve = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const _vPlural = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'место' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'места' : 'мест');
@@ -16,11 +16,11 @@ function catCountHtml(places, id) {
   if (!n) return '<span class="cx-zero">не используется</span>';
   return uiButtonHtml({ kind: 'tertiary', dense: true, label: n + ' ' + _vPlural(n), chevron: true, attrs: { 'data-places': id } });
 }
-// The places by screen, most first; a place inside a component links to that component's page.
+// The places by screen, most first; a place inside a part links to that part's page.
 function catPlacesHtml(places) {
   const by = new Map();
   for (const p of places) {
-    const k = p.atom ? 'i:' + p.atom : p.molecule ? 'i:' + p.molecule : catScreenOf(p.file) || 'Другое';
+    const k = p.part ? 'i:' + p.part : catScreenOf(p.file) || 'Другое';
     by.set(k, (by.get(k) || 0) + p.count);
   }
   return [...by].sort((a, b) => b[1] - a[1]).map(([k, n]) => '<div class="pl">' + (k.startsWith('i:') ? uiButtonHtml({ kind: 'link', label: 'В компоненте «' + CAT.byKey[k.slice(2)].ru + '»',
@@ -28,46 +28,37 @@ function catPlacesHtml(places) {
 }
 
 // ── Drawings ──
-// An item at rest, small: its own tile drawing, its first variant, or the molecule whole.
-function catTileDraw(it) {
-  if (CAT_TILES[it.key]) return CAT_TILES[it.key]();
-  if (it.atom) return CAT_DRAW_ATOMS[it.key](Object.keys(it.atom.variants)[0], 'rest');
-  return CAT_DRAW_MOLECULES[it.key]();
-}
-const _vTpl = new Map();
-// One drawing parsed once, to ask which of the atom's rules it meets.
-function _vParsed(html) {
-  if (!_vTpl.has(html)) { const t = document.createElement('template'); t.innerHTML = html; _vTpl.set(html, t.content); }
-  return _vTpl.get(html);
+// One sample as markup: `o` is what the state asks of the part, and the ground is laid round it.
+const catDraw = ([, draw, ground], o = {}) => { const html = _sH(draw(o)); return ground ? '<div class="' + ground + '">' + html + '</div>' : html; };
+const _vParse = (html) => { const t = document.createElement('template'); t.innerHTML = html; return t.content; };
+// What a part answers in each state: asked of the part itself, or, for the pointer and the keys, its own rule held on it (catalog.js, catFreezeStates).
+const CAT_STATES = [['В покое'], ['Наведение', 'st-hover'], ['Нажата', 'st-hover st-press'], ['Выбрана', null, { on: true }], ['Недоступна', null, { disabled: 'Причина в подсказке' }], ['Фокус', 'st-focus']];
+// The first sample of a part in every state it has: one that draws nothing new is a state the part never has, and a state of what only
+// stands in it is shown on that part's own page.
+function catStates(it) {
+  const sample = CAT_SAMPLES[it.key][0], rest = catDraw(sample), seen = new Set([rest]), cls = it.key.startsWith('press') ? 'ui-btn' : it.key.split(' ')[0].replace(/Html$/, '').replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+  const own = (e) => [e, e.parentElement].some((x, up) => x && (!up || e.matches('input')) && [...x.classList].some((c) => c.startsWith(cls)));
+  return CAT_STATES.flatMap(([name, held, o]) => {
+    if (!held && !o) return [[rest, name]];
+    let html = catDraw(sample, o);
+    if (held) {
+      const page = _vParse(rest), box = document.createElement('div'), el = [...page.querySelectorAll('*')].find((e) => own(e) && CAT.held[held.split(' ').pop()].some((s) => { try { return e.matches(s); } catch { return false; } }));
+      if (!el) return [];
+      el.classList.add(...held.split(' '));
+      box.append(page);
+      html = box.innerHTML;
+    }
+    return seen.size === seen.add(html).size ? [] : [[html, name]];
+  });
 }
 // A rule's selector as the frozen classes the drawings carry; pseudo-elements dropped, they match no element.
 const _vFrozenSel = (s) => s.replace(/::?(?:before|after|placeholder|selection|marker|-webkit-[\w-]+)(?:\([^)]*\))?/g, '')
   .replace(/:hover/g, '.st-hover').replace(/:active/g, '.st-press').replace(/:focus-visible|:focus-within|:focus\b/g, '.st-focus');
-const catStateOf = (s) => (/:active/.test(s) ? 'press' : /:hover/.test(s) ? 'hover' : /:focus/.test(s) ? 'focus' :
-  /aria-disabled|:disabled|\.off\b/.test(s) ? 'off' : /\.on\b|aria-pressed="?true|aria-checked="?true|\.active\b/.test(s) ? 'on' : 'rest');
-// The atom drawn in the variant whose markup meets the rule, in the state the rule names.
-function catAtomFor(key, sel) {
-  const draw = CAT_DRAW_ATOMS[key], vs = Object.keys(CAT_ATOMS[key].variants), want = catStateOf(sel), css = _vFrozenSel(sel);
-  for (const s of [want, 'rest']) for (const v of vs) {
-    const h = draw(v, s);
-    if (h === null) continue;
-    try { if (_vParsed(h).querySelector(css)) return h; } catch { break; }
-  }
-  for (const s of [want, 'rest']) { const h = draw(vs[0], s); if (h !== null) return h; }
-  return '';
-}
-// A value at work: up to two components whose rules use it, else the screens that use it, in words.
+// A value at work: up to two parts whose rules use it, else the screens that use it, in words.
 function catTokenExample(t) {
-  const out = [], seen = new Set();
-  for (const r of CAT.rules) {
-    if (out.length === 2) break;
-    if (!r.vars.has(t) || !r.part) continue;
-    const key = r.part.atom || r.part.molecule;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(r.part.atom ? catAtomFor(key, r.sel) : CAT_TILES[key] ? CAT_TILES[key]() : CAT_DRAW_MOLECULES[key]());
-  }
-  if (out.length) return '<span class="exw">' + out.join('') + '</span>';
+  const out = new Map();
+  for (const r of CAT.rules) if (out.size < 2 && r.vars.has(t) && r.shown && !out.has(r.shown.key)) out.set(r.shown.key, r.shown.html);
+  if (out.size) return '<span class="exw">' + [...out.values()].join('') + '</span>';
   const screens = [...new Set((CAT.use.tokens[t] || []).map((p) => catScreenOf(p.file)).filter(Boolean))];
   return '<span class="k">' + (screens.length ? 'На экране: ' + screens.slice(0, 3).join(', ') : 'Нигде не используется') + '</span>';
 }
@@ -81,12 +72,12 @@ function catTokenSample(t, g) {
   if (g === 'line') return '<span class="cx-ic cx-big">' + uiIcon('map') + '</span>';
   if (g === 'picker') return '<span class="cx-sw" style="background:' + (t === '--hues' ? 'linear-gradient(to right, var(--hues))' : 'var(--shades), var(--b-solid)') + '"></span>';
   if (g === 'chev') return '<span class="ui-chev cx-chev"></span>';
-  if (g === 'text') return '<span class="cx-txt" style="font:var(' + t + ')">' + (CAT_SAMPLES[t] || 'Гоблин') + '</span>';
+  if (g === 'text') return '<span class="cx-txt" style="font:var(' + t + ')">' + (CAT_WORDS[t] || 'Гоблин') + '</span>';
   if (g === 'face') return '<span class="cx-txt" style="font:var(--t-section)">Аа Бб 123</span>';
   return catKind(t) === 'colour' ? '<span class="cx-sw" style="background:var(' + t + ')"></span>' : '';
 }
 // A sample word for each text style.
-const CAT_SAMPLES = { '--t-rail': 'Музыка', '--t-meta': '12 комнат', '--t-meta-strong': '+5', '--t-sample': '-12 урон', '--t-control': 'Добавить карту',
+const CAT_WORDS = { '--t-rail': 'Музыка', '--t-meta': '12 комнат', '--t-meta-strong': '+5', '--t-sample': '-12 урон', '--t-control': 'Добавить карту',
   '--t-plain': 'Карта откроется на ТВ', '--t-strong': 'Гоблин-лучник', '--t-reading': 'Дверь заперта, ключ у стражника.', '--t-reading-strong': 'Мультиатака.',
   '--t-section': 'Комнаты', '--t-field-large': 'паук', '--t-wtitle': 'Корзина', '--t-heading': 'Действия', '--t-page': 'Вампир',
   '--t-number': '15' };
@@ -105,12 +96,12 @@ function catValue(tok, v) {
 
 // ── A section: its tiles ──
 function catTileHtml(it) {
-  return '<div class="tl" role="button" tabindex="0" data-go="#i-' + catSlug(it.key) + '"><div class="tl-ex">' + catTileDraw(it) + '</div><div class="tl-hd"><span class="nm">' + _ve(it.ru) +
+  return '<div class="tl" role="button" tabindex="0" data-go="#i-' + catSlug(it.key) + '"><div class="tl-ex">' + catDraw(CAT_SAMPLES[it.key][0]) + '</div><div class="tl-hd"><span class="nm">' + _ve(it.ru) +
     '</span><span class="cnt">' + (it.count ? it.count + ' ' + _vPlural(it.count) : it.places ? 'не используется' : '') + '</span></div><span class="tl-use">' + _ve(it.use) + '</span></div>';
 }
 function catSectionView(sec) {
-  const [, title, note, keys] = sec;
-  return '<div class="pg-hd"><span class="ui-wtitle">' + title + '</span><span class="ui-note">' + note + '</span></div><div class="tls">' + keys.map((k) => catTileHtml(CAT.byKey[k])).join('') + '</div>';
+  const [, title, note, parts] = sec;
+  return '<div class="pg-hd"><span class="ui-wtitle">' + title + '</span><span class="ui-note">' + note + '</span></div><div class="tls">' + Object.keys(parts).map((k) => catTileHtml(CAT.byKey[k])).join('') + '</div>';
 }
 
 // ── How it behaves ──
@@ -133,63 +124,26 @@ function catRuleSeen(e) {
   bh.querySelector('.bh-n').textContent = _vTried(bh.querySelectorAll('.rl.done').length, bh.querySelectorAll('.rl').length);
 }
 
-// ── One item's page ──
-// `samples` is a page read for a part it holds: its drawings with no list of its own words, its table only when `table` says.
-// They are left out whole: board-check cannot place a hidden box.
-function catItemView(it, all, samples, table) {
-  const sec = CAT_SECTIONS.find((s) => s[0] === it.sec), id = 'i-' + catSlug(it.key);
+// ── One part's page ──
+function catItemView(it, all) {
+  const sec = CAT_SECTIONS.find((s) => s[0] === it.sec), id = 'i-' + catSlug(it.key), scenes = catScenesOf(it.key), states = catStates(it);
   const vr = (pairs) => '<div class="vr">' + pairs.map(([h, n]) => '<div class="vr-i"><div class="cx-cell">' + h + '</div><span class="k">' + _ve(n) + '</span></div>').join('') + '</div>';
   const block = (title, html) => '<div class="ui-labelled"><span class="ui-sub">' + title + '</span>' + html + '</div>';
-  let body = '';
-  if (it.atom) {
-    const draw = CAT_DRAW_ATOMS[it.key], vs = Object.entries(it.atom.variants), main = vs[0][0];
-    body += block('Варианты', vr(vs.map(([v, n]) => [draw(v, 'rest'), n]).concat(it.mol ? [[CAT_DRAW_MOLECULES[it.key](), 'Целиком']] : [])));
-    const states = CAT_STATES.map(([s, n]) => [draw(main, s), n]).filter(([h]) => h !== null);
-    if (states.length > 1) body += block('Состояния', vr(states));
-  } else body += block('Как выглядит', vr([[CAT_DRAW_MOLECULES[it.key](), 'Целиком']]));
-  if (!samples) body += block('Из чего сделана', '<div class="pts">' + catPartsHtml(it) + '</div>');
-  if (it.atom && (!samples || table)) {
-    body += '<div class="el-acts">' + uiButtonHtml({ kind: 'tertiary', icon: 'table', label: 'Все сочетания', chevron: true, cls: all ? 'open' : '', attrs: { 'data-matrix': id } }) + '</div>' +
-      '<div class="cx-mxs" data-mx="' + id + '"' + (all ? '' : ' hidden') + '>' + (all ? catMatrixHtml(it) : '') + '</div>';
-  }
   return '<div class="el" data-item="' + _ve(it.key) + '"><div class="crumb">' + uiButtonHtml({ kind: 'link', label: sec[1], attrs: { 'data-go': '#s-' + sec[0] } }) +
     '<span class="crumb-sep">' + uiIcon('next', 12) + '</span><span class="k">' + _ve(it.ru) + '</span></div>' +
-    // The still example gives its place to a live one, and stays with every view stacked, where board-check measures it.
-    (CAT_BEHAVIOUR[it.key] ? catBehaviourHtml(it) : '') +
-    (CAT_BEHAVIOUR[it.key] && !all ? '' : '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + CAT_EXAMPLES[it.key]() + '</div>') +
-    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + (it.places ? catCountHtml(it.places, id) : '') + '</div>' + (samples ? '' : '<div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places || []) : '') + '</div>') +
-    '<div class="el-use">' + _ve(it.use[0].toUpperCase() + it.use.slice(1)) + '.</div>' + body + catNoteFormHtml(it) + '</div>';
+    // The live example stands in for the still one.
+    (CAT_BEHAVIOUR[it.key] && !all ? catBehaviourHtml(it) : scenes.length ? '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + scenes.join('') + '</div>' : '') +
+    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + (it.places ? catCountHtml(it.places, id) : '') + '</div><div class="el-places" hidden></div>' +
+    '<div class="el-use">' + _ve(it.use[0].toUpperCase() + it.use.slice(1)) + '.</div>' + block('Как бывает', vr(CAT_SAMPLES[it.key].map((s) => [catDraw(s), s[0]]))) +
+    (states.length > 1 ? block('Состояния', vr(states)) : '') + block('Из чего сделана', '<div class="pts">' + catPartsHtml(it, states) + '</div>') + catNoteFormHtml(it) + '</div>';
 }
-// The values its drawings really wear (of two rules of components.css that set one property, the winner's), and those of
-// its own rules no drawing meets, each a link to its row; a molecule's atoms, each a link to its page.
-function catPartsHtml(it) {
-  const draws = [catTileDraw(it)];
-  if (it.atom) {
-    const d = CAT_DRAW_ATOMS[it.key], main = Object.keys(it.atom.variants)[0];
-    draws.push(...Object.keys(it.atom.variants).map((v) => d(v, 'rest')), ...CAT_STATES.map(([s]) => d(main, s)).filter((h) => h !== null));
-  } else if (it.mol) draws.push(CAT_DRAW_MOLECULES[it.key]());
-  const frag = _vParsed(draws.join(''));
-  const met = (r) => { try { return [...frag.querySelectorAll(_vFrozenSel(r.sel) || '*:not(*)')]; } catch { return []; } };
-  const own = CAT.rules.filter((r) => r.part && (r.part.atom === it.key || r.part.molecule === it.key));
-  const hits = CAT.rules.map((r) => [r, met(r)]), won = _cuWinners(hits.filter(([, els]) => els.length));
-  const toks = [...new Set(own.filter((r) => !hits.find(([h]) => h === r)[1].length).flatMap((r) => [...r.vars]).concat(won))].filter((t) => CAT_TOKENS[t]);
-  const parts = toks.map((t) => '<span class="pt">' + (catKind(t) === 'colour' ? catTokenSample(t, CAT_TOKENS[t][2]) : '<span class="cx-dotk"></span>') +
-    uiButtonHtml({ kind: 'link', label: CAT_TOKENS[t][0], attrs: { 'data-go': '#v-' + catSlug(t) } }) + '</span>');
-  if (it.mol && !it.atom) {
-    const found = new Set();
-    for (const el of frag.querySelectorAll('[class]')) for (const a of _cuAtomsOf([...el.classList], CAT.marks.atomMarks.filter((m) => m.sel))) if (a !== it.key) found.add(a);
-    for (const a of found) parts.push('<span class="pt"><span class="k">компонент</span>' + uiButtonHtml({ kind: 'link', label: CAT_ATOMS[a].ru, attrs: { 'data-go': '#i-' + catSlug(a) } }) + '</span>');
-  }
-  return parts.join('') || '<span class="k">Своих правил нет: собрана из других частей приложения</span>';
-}
-// Every variant in every state.
-function catMatrixHtml(it) {
-  const draw = CAT_DRAW_ATOMS[it.key];
-  return '<table class="cx-mx"><thead><tr><th></th>' + CAT_STATES.map(([, n]) => '<th>' + n + '</th>').join('') + '</tr></thead><tbody>' +
-    Object.entries(it.atom.variants).map(([v, vn]) => '<tr><td class="vn">' + _ve(vn) + '</td>' + CAT_STATES.map(([s]) => {
-      const h = draw(v, s);
-      return '<td>' + (h === null ? '<span class="cx-na">не бывает</span>' : '<div class="cx-cell">' + h + '</div>') + '</td>';
-    }).join('') + '</tr>').join('') + '</tbody></table>';
+// The values its drawings really wear (of two rules that set one property, the winner's) and the parts it is put together from, each a link.
+function catPartsHtml(it, states) {
+  const frag = _vParse(CAT_SAMPLES[it.key].map((s) => catDraw(s)).concat(states.map(([h]) => h)).join(''));
+  const hits = CAT.rules.map((r) => { try { return [r, [...frag.querySelectorAll(_vFrozenSel(r.sel) || '*:not(*)')]]; } catch { return [r, []]; } }).filter(([, els]) => els.length);
+  const link = (label, go) => uiButtonHtml({ kind: 'link', label, attrs: { 'data-go': go } });
+  return _cuWinners(hits).filter((t) => CAT_TOKENS[t]).map((t) => '<span class="pt">' + (catKind(t) === 'colour' ? catTokenSample(t, CAT_TOKENS[t][2]) : '<span class="cx-dotk"></span>') + link(CAT_TOKENS[t][0], '#v-' + catSlug(t)) + '</span>')
+    .concat((CAT.use.holds[it.key] || []).map((k) => '<span class="pt"><span class="k">компонент</span>' + link(CAT.byKey[k].ru, '#i-' + catSlug(k)) + '</span>')).join('') || '<span class="k">Своих правил нет: собрана из других частей приложения</span>';
 }
 
 // ── Values: tables by role ──
@@ -242,7 +196,7 @@ function catMotionHtml() {
 // ── Search: tiles and value rows ──
 function catResultsView(q) {
   const hit = (s) => String(s || '').toLowerCase().includes(q);
-  const items = CAT.items.filter((it) => hit(it.ru) || hit(it.use) || (it.atom && Object.values(it.atom.variants).some(hit)));
+  const items = CAT.items.filter((it) => hit(it.ru) || hit(it.use) || CAT_SAMPLES[it.key].some(([name]) => hit(name)));
   const toks = Object.keys(CAT_TOKENS).filter((t) => hit(CAT_TOKENS[t][0]) || hit(CAT_TOKENS[t][1]));
   const icons = Object.entries(CAT_ICONS).filter(([, n]) => hit(n));
   let html = '<div class="pg-hd"><span class="ui-wtitle">Найдено: ' + (items.length + toks.length + icons.length) + '</span><span class="ui-note">По имени и по тому, для чего это.</span></div>';
@@ -252,5 +206,3 @@ function catResultsView(q) {
     uiButtonHtml({ kind: 'link', label: n, attrs: { 'data-go': '#v-icon-' + k } }) + '</td><td class="exc"></td><td class="n">' + catCountHtml(CAT.use.icons[k], 'v-icon-' + k) + '</td><td class="ed-c"></td></tr>').join(''));
   return html;
 }
-
-if (typeof module !== 'undefined' && module.exports) module.exports = { catValue, catStateOf };

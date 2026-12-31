@@ -1,0 +1,104 @@
+{
+  "technology": "js",
+  "library": "src/kit",
+  "screens": [
+    "index.html",
+    "splash.html",
+    "stage.html",
+    "src"
+  ],
+  "values": "src/kit/values.css",
+  "outside": [
+    "electronAPI"
+  ],
+  "reckons": {
+    "polygonClipping": "polygon-clipping"
+  },
+  "action": "`kit.view(place, { show, acts })` draws what `show()` answers, and `acts` names what each press does.",
+  "contrast": {
+    "apca": false,
+    "under": "--g-bg",
+    "main": {
+      "--g-text": [
+        "--g-bg",
+        "--g-raised",
+        "--g-field",
+        "--g-hover",
+        "--g-pick",
+        "--b-tint",
+        "--b-tint-h",
+        "--g-lay-field"
+      ]
+    },
+    "rest": {
+      "--g-dim": [
+        "--g-bg",
+        "--g-raised",
+        "--g-field",
+        "--g-hover",
+        "--b-tint",
+        "--r-tint",
+        "--g-lay-raised"
+      ],
+      "--b-icon": [
+        "--g-bg",
+        "--g-field",
+        "--g-hover",
+        "--b-tint",
+        "--b-tint-h",
+        "--plate-sel-bg"
+      ],
+      "--r-text": [
+        "--g-bg",
+        "--g-raised",
+        "--r-tint",
+        "--r-tint-p"
+      ],
+      "--y-text": [
+        "--g-bg",
+        "--g-raised",
+        "--y-tint"
+      ],
+      "white": [
+        "--b-solid",
+        "--b-solid-h",
+        "--b-solid-p",
+        "--r-solid",
+        "--r-solid-h",
+        "--r-solid-p"
+      ],
+      "--cloud-reveal": [
+        "--cloud-reveal-tint"
+      ],
+      "--cloud-half": [
+        "--cloud-half-tint"
+      ],
+      "--cloud-hide": [
+        "--cloud-hide-tint"
+      ],
+      "--enemy": [
+        "--enemy-tint"
+      ],
+      "--ally": [
+        "--ally-tint"
+      ],
+      "--g-text": [
+        "--plate-edit-select"
+      ]
+    },
+    "drawing": {
+      "--b-icon": [
+        "--g-pick"
+      ],
+      "--b-solid": [
+        "--g-bg"
+      ],
+      "--live": [
+        "--g-bg"
+      ],
+      "--g-bg": [
+        "--g-text"
+      ]
+    }
+  }
+}

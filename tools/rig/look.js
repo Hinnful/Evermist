@@ -5,15 +5,15 @@
 // - text cut: vertically, or sideways with no ellipsis, by a box that hides what overflows (a field by its value);
 // - a floating surface within 8px of the window's edge or past it (a square edge flush with the window is docked);
 // - a visible control that something else covers at its middle (a veil over the whole window is a dialog's);
-// - text on its ground under the minimums (design-method.md, "Contrast"): the colour read against what is painted under its
+// - text on its ground under the minimums (contrast.js): the colour read against what is painted under its
 //   middle (the hit stack there, opacity groups composed, a picture or canvas as the worse of black and white), once per
-//   kind of element; what is kept dim on purpose (registry.md, "Contrast") and a drawing that is no icon aside;
+//   kind of element; what is kept dim on purpose and a drawing that is no icon aside;
 // - a disabled control with no why: no title and no second line, or a native disabled one whose tooltip never shows
-//   (design-method.md, "States"); a menu whose destructive row is not last; a footer with more than one main button,
-//   or its main one not last (design-method.md, "Molecules").
+//   (design-method.md, "How it stands"); a menu whose destructive row is not last; a footer with more than one main button,
+//   or its main one not last (design-method.md, "What is put together one way").
 // run.js prints the lines as `LOOK:` in the run's report. It never fails a scenario and never touches the page.
 
-const { readPairs, readDim } = require('../design-registry/registry');
+const { PAIRS, KEPT_DIM } = require('./contrast');
 
 const MARGIN = 8;
 
@@ -258,7 +258,7 @@ const OBSERVER = (pairs, dim) => `(() => {
 
 // On a DM window's page now, and on every page it loads after (a reload starts a fresh document).
 async function install(session) {
-  const js = OBSERVER(readPairs(), readDim().flatMap((d) => d.marks).filter((m) => !m.includes('::')));
+  const js = OBSERVER(PAIRS, KEPT_DIM.flatMap((d) => d.marks).filter((m) => !m.includes('::')));
   try {
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: js });
     await session.evaluate(js);

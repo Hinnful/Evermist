@@ -5,7 +5,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { plDocumentBoxText } = require('../src/content/pdfLayout.js');
+const { plDocumentBoxText } = require('../electron/pdfLayout.js');
 const { pf2BlocksInText, pf2BoxLines } = require('../src/combat/pf2Book.js');
 
 const { pf2LevelRun: levelAt } = require('../src/combat/pf2Book.js');

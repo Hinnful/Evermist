@@ -20,9 +20,6 @@ const _kitPic = (x, size) => (x instanceof _KitPart ? x.html : x[0] === '<' ? x 
 const _kitChev = o => `<span${_uiAttrs({ class: 'ui-chev tb-chev', id: o.name, title: o.title, 'data-act': o.act })}></span>`;
 
 Object.assign(kit, {
-  // o: { name, icon, label, title, on, act: its press, does, list: its arrow's, listTitle }. A tool with one thing to be has no arrow.
-  listTool: o => _kn(`<div class="tb-shape-wrap"><button${_uiAttrs({ type: 'button', class: 'ui-tool labeled tb-labeled' + (o.on ? ' on' : ''), title: o.title, ..._ka(o) })}>`
-    + `<span class="ui-ic tb-shape-glyph">${_kitPic(o.icon, 18)}</span><span class="tb-shape-label">${_uiEsc(o.label)}</span>${o.list ? _kitChev({ act: o.list, title: o.listTitle }) : ''}</button></div>`),
   // `box`: a name on the page, `from`: the arrow's, or its sealed place (an act's `how.from`).
   toolList: (box, from, rows, picked, pick) => uiToolList(_kitEl(box), _kitEl(from), rows, picked, pick),
 });

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 
 const { mtHeadingCandidate } = require('../src/content/moduleHeadings.js');
 const { parseModuleText, mtSerialize, mtDeserialize } = require('../src/content/moduleText.js');
-const { plDocumentLines } = require('../src/content/pdfLayout.js');
+const { plDocumentLines } = require('../electron/pdfLayout.js');
 
 // SYNTHETIC text shaped like the headings of real adventures; every name and sentence is invented.
 

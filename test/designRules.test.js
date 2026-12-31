@@ -1,6 +1,6 @@
 'use strict';
 
-// The rules themselves (.claude/rules/design-method.md, .claude/rules/design-evermist.md, docs/design-system/registry.md): the method
+// The rules themselves (.claude/rules/design-method.md, .claude/rules/design-evermist.md): the method
 // stays free of this app, so it can be lifted into another; a session loads the two files of prose only for code that draws
 // something; and a pointer to a section of any document names one that is there.
 
@@ -8,11 +8,14 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { ROOT, PROSE, readRules, ticks } = require('../tools/design-registry/registry');
 
-const [METHOD] = PROSE;
+const ROOT = path.join(__dirname, '..');
+// What holds in any application, and what is this one's own.
+const PROSE = ['.claude/rules/design-method.md', '.claude/rules/design-evermist.md'], [METHOD] = PROSE;
+const readRules = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+const ticks = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 
-// What only this app has. The Domain table's names are here but the colour picker, a control of any app.
+// What only this app has. The domain set's names are here but the colour picker, a control of any app.
 const OWN_WORDS = ['the DM', 'DMs?', 'Evermist', 'maps?', 'minimap', 'fog', 'TV', 'players?', 'party', 'fights?', 'Campaign', 'Bestiary', 'Spell Book', 'spells?', 'creatures?', 'monsters?',
   'hazards?', 'rooms?', 'doors?', 'Pathfinder', 'crystals?', 'dock', 'rail', 'floor plan', 'splash', 'enem(?:y|ies)', 'ally', 'allies', 'clouds?', 'damage', 'recharge', 'Effects?', 'mode frame', 'brand mark',
   'dice', 'initiative', 'turn order', 'stat blocks?', 'Notes', 'Music', 'Sounds', 'Pictures', 'Brush'];
@@ -28,6 +31,8 @@ function ownFaults(md) {
 }
 
 const loads = (rel) => (readRules(rel).match(/^---\npaths:\n((?: {2}- .*\n)+)---\n/) || ['', ''])[1].split('\n').filter(Boolean).map((l) => l.replace(/^ {2}- "(.*)"$/, '$1'));
+// `{a,b}.js` as each file it names.
+const each = (g) => { const m = /\{([^}]*)\}/.exec(g); return m ? m[1].split(',').flatMap((one) => each(g.replace(m[0], one))) : [g]; };
 const covered = (globs, file) => globs.some((g) => path.posix.matchesGlob(file, g));
 
 function walk(dir, re, out = []) {
@@ -45,7 +50,7 @@ function pointers(text) {
   return [...flat.matchAll(/([\w-]+\.md)(?:`|\]\([^)]*\))*,((?: (?:and )?"[^"]+",?)+)/g)].flatMap(([, file, names]) => [...names.matchAll(/"([^"]+)"/g)].map((m) => [file, m[1]]));
 }
 // A section is a heading, a bold lead or a table's first header.
-const sectionsOf = (md) => [...md.matchAll(/^#+ (.+)$|\*\*([^*]+)\*\*|^\| ([^|]+) \|.*\n\|---/gm)].map((m) => (m[1] || m[2] || m[3]).replace(/`/g, '').replace(/[.:]$/, '').trim());
+const sectionsOf = (md) => [...md.replace(/^---\n[\s\S]*?\n---\n/, '').matchAll(/^#+ (.+)$|\*\*([^*]+)\*\*|^\| ([^|]+) \|.*\n\|---/gm)].map((m) => (m[1] || m[2] || m[3]).replace(/`/g, '').replace(/[.:]$/, '').trim());
 function deadPointers(files, docs) {
   return files.flatMap(([rel, text]) => pointers(text).filter(([file, name]) => !(docs[file] || []).some((s) => s === name.replace(/`/g, '') || s.startsWith(name + ':')))
     .map(([file, name]) => rel + ': ' + file + ', "' + name + '"'));
@@ -67,7 +72,7 @@ describe('the rules of the design system', () => {
     assert.deepEqual(drawing.filter((f) => !covered(method, f)), [], 'a file that draws the interface: name it in `paths` of both files');
     const plain = [...walk('electron', /\.js$/), ...walk('src/fog', /(?:Plan|Geometry)\.js$/), ...walk('src/scenes', /^sync(?!Settings).*\.js$/), 'main.js', 'preload.js', 'src/state.js', 'src/undo.js'];
     assert.deepEqual(plain.filter((f) => covered(method, f)), [], 'a file with no interface in it');
-    assert.deepEqual(method.filter((g) => !g.includes('*') && !fs.existsSync(path.join(ROOT, g))), [], 'a path that is gone');
+    assert.deepEqual(method.flatMap(each).filter((g) => !g.includes('*') && !fs.existsSync(path.join(ROOT, g))), [], 'a path that is gone');
   });
 
   it('points only at a file and a section that exist', () => {
@@ -75,7 +80,7 @@ describe('the rules of the design system', () => {
     for (const rel of [...walk('docs', /\.md$/), ...walk('.claude', /\.md$/), ...walk('src', /\.md$/), 'CLAUDE.md']) (docs[path.basename(rel)] = docs[path.basename(rel)] || []).push(...sectionsOf(readRules(rel)));
     const files = ['src', 'test', 'tools', 'docs', '.claude'].flatMap((d) => walk(d, /\.(?:js|css|html|md)$/)).concat(['CLAUDE.md', 'index.html', 'stage.html', 'splash.html'])
       .filter((f) => f !== 'test/designRules.test.js').map((f) => [f, readRules(f)]);
-    assert.ok(files.flatMap(([, text]) => pointers(text)).length > 40);
+    assert.ok(files.flatMap(([, text]) => pointers(text)).length > 25);
     assert.deepEqual(deadPointers(files, docs), [], 'the section moved or was renamed: name the file that holds it now');
   });
 

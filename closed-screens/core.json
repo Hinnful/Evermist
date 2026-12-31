@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "files": {
+    "closed-screens/check.mjs": "d170031a4b4cef0f526797e774b897a9fd9b0b4910f52fa1c460e3ce08f57f3e",
+    "closed-screens/contrast.test.mjs": "f9e63ca77105144e9b9c75c42a65439f5a7747e9a0fb1b7ca90c64aa0b943987",
+    ".claude/rules/closed-screens.md": "37fa7bf906b5e910dfe774616f10a90fa413801e45397cbadab51e1028f97a38"
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: module-text
-description: Load BEFORE editing src/content/moduleText.js, src/content/moduleHeadings.js, src/content/moduleTextPanel.js, src/content/pdfLayout.js, src/content/pdfExtract.js, or the pdfjs handling in electron/pdfText.js. Also load when the task mentions module text import, the room name-field dropdown, heading or sub-location parsing, PDF text extraction, reading order, or the import panel. Carries binding rules whose violation silently corrupts parsed module entries or breaks the packaged .exe only.
+description: Load BEFORE editing src/content/moduleText.js, src/content/moduleHeadings.js, src/content/moduleTextPanel.js, electron/pdfLayout.js, electron/pdfExtract.js, or the pdfjs handling in electron/pdfText.js. Also load when the task mentions module text import, the room name-field dropdown, heading or sub-location parsing, PDF text extraction, reading order, or the import panel. Carries binding rules whose violation silently corrupts parsed module entries or breaks the packaged .exe only.
 ---
 
 # Module text import
@@ -108,7 +108,7 @@ as UTF-8 into replacement characters rather than an error, so the order is the s
 `_mtIsPdf` checks raw magic bytes in the first KB and routes to the converter before any
 decode.
 
-- **The parse runs in a `utilityProcess`** (`src/content/pdfExtract.js`), forked per import and
+- **The parse runs in a `utilityProcess`** (`electron/pdfExtract.js`), forked per import and
   killed on reply, with a `PDF_EXTRACT_TIMEOUT_MS` backstop. Do not move it back into the
   main process. It can't go in the renderer either: pdfjs-dist is ESM-only.
 - electron/pdfText.js resolves the pdfjs directory and hands it to the child. It is the only place that
@@ -154,7 +154,9 @@ decode.
   preventDefault stops the pointer blurring the name field and closing the list; acting one
   event later keeps a dialog out of the middle of a mouse gesture.
 
-## Articles of a book (`bookPages.js`, `bookTables.js`, `bookArticles.js`)
+## Articles of a book (`electron/bookPages.js`, `bookTables.js`, `bookArticles.js`)
+
+- **The whole reader stands in `electron/`**, beside `pdfText.js` that forks it: no page loads any of it, so none of it belongs to a screen's folder.
 
 - **Nothing names a book.** Every size, face and place is learned from the book in hand; a fault in one book is fixed by
   a rule another book could have.

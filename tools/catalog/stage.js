@@ -56,7 +56,7 @@ function _sgRowMenu(key) {
 }
 
 function _sgLibraryBuild() {
-  document.getElementById('sg').insertAdjacentHTML('beforeend', _xMusic(''));
+  document.getElementById('sg').insertAdjacentHTML('beforeend', catMusicPane(''));
   _sgMapDraw();
   _sgRowsDraw();
   _sgPick(0);

@@ -34,7 +34,7 @@ ipcMain.handle('extract-pdf-text-path', (_event, filePath) => extractInChild({ p
 
 function extractInChild(job) {
   return new Promise(resolve => {
-    const child = utilityProcess.fork(path.join(__dirname, '..', 'src', 'content', 'pdfExtract.js'));
+    const child = utilityProcess.fork(path.join(__dirname, 'pdfExtract.js'));
     let settled = false;
     const finish = (res) => {
       if (settled) return;      // whichever of message / exit / timeout lands first wins

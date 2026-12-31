@@ -1,10 +1,10 @@
 'use strict';
-// A book read into articles (content/bookArticles.js over bookPages.js and bookTables.js), on pages made up for the test in
+// A book read into articles (electron/bookArticles.js over bookPages.js and bookTables.js), on pages made up for the test in
 // the shapes real books set theirs in. No book text.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { articlesOfBook } = require('../src/content/bookArticles.js');
-const { bkGrid } = require('../src/content/bookTables.js');
+const { articlesOfBook } = require('../electron/bookArticles.js');
+const { bkGrid } = require('../electron/bookTables.js');
 
 const FONTS = { t: 'AAA+Body-Regular', b: 'AAA+Body-Bold', i: 'AAA+Body-Italic', h: 'AAA+Head-Regular', c: 'AAA+Caption-Bold' };
 // A run at x, y: about half its size a letter wide.

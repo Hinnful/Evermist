@@ -36,8 +36,7 @@ Object.assign(kit, {
 
   // A thing kept for a while: its name over what is said of it (`sub`), and what can be done with it.
   keptLine: o => _kn(uiRowHtml({ two: true, still: true, lines: true, label: o.label, noI18n: !!o.own, sub: _kh(o.sub), end: _kh(kit.press({ layer: true, ...o.press })), attrs: { 'data-key': o.key } })),
-  // The title of a kind among such lines, and the box of a list in a pop-out, which scrolls.
-  kindTitle: (label, key) => _kn(uiSectionHtml({ tag: 'div', kind: 'row', html: _kh(label), attrs: { 'data-key': key } })),
+  // The box of a list in a pop-out, which scrolls.
   popList: (x, o = {}) => _kbox('dk-poplist', x, { id: o.name }),
 
   // Files held over the whole of the place `name`: a zone over it says `say` while `may(files)` takes them, each { kind, type } since nothing

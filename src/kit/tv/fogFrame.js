@@ -111,7 +111,7 @@ function _tvFogDraw(o) {
 
   // Screen pixel → cloud UV, per pass: the context's translate/rotate/scale chain, inverted.
   const tile = cloudBlendCanvas ? cloudBlendCanvas.width : 512;
-  const rec = fogThemeRecord(o.look), drawn = FOG_LOOKS[rec.id];
+  const rec = fogFacts(o.look), drawn = FOG_LOOKS[rec.id];
   for (let i = 0; i < CLOUD_PASSES.length; i++) {
     const p = CLOUD_PASSES[i];
     const off = fogAnimOffsets[i];

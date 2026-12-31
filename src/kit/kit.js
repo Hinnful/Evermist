@@ -14,13 +14,11 @@ const _kitAct = o => _kitDoes(o);   // view.js
 const kit = {
   // A place drawn whole, whatever stood there. A screen that changes under the pointer is a `kit.view` (view.js).
   draw(place, part) { const root = _kitEl(place); _kitDrawn.delete(root); root.innerHTML = _kh(part); },
-  // Words of a line.
+  // Words of a line. `strong`: a name, or what is reached for.
   strong: x => _kn(`<span class="n">${_kh(x)}</span>`),
   bold: x => _kn(`<b>${_kh(x)}</b>`),
-  high: x => _kn(`<span class="hi">${_kh(x)}</span>`),
   dim: x => _kn(`<span class="mt">${_kh(x)}</span>`),
-  // Buttons: an action's own, one that adds (`list`: it opens one), one that takes away.
-  button: o => _kn(uiButtonHtml({ kind: o.kind, icon: o.icon, label: o.label, title: o.title, layer: o.layer, disabled: o.disabled, noI18n: true, attrs: _kitAct(o) })),
+  // A button that adds (`list`: it opens one).
   add: (label, act, at, list) => _kn(uiButtonHtml({ icon: 'plus', label: _kt(label), chevron: !!list, attrs: { tabindex: -1, ..._kitAct({ act, at }) } })),
   // A value typed in place, `path` in the record. look: 'strong', 'small'; long: it runs on and lights its paragraph;
   // lines: Enter breaks its line.

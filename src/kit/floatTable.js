@@ -136,9 +136,8 @@ function _floatTable(p, o) {
   // ── What is drawn ──
   function drawHead() {
     const s = o.head();
-    _kitDraw(el(N.head), [kit.press({ kind: 'icon', name: N.listBtn, icon: 'sidebar', title: _kt(o.words[S.listHidden ? 0 : 1]), on: !S.listHidden, act: '_list' }),
-      _kn(`<span class="tabled-name">${uiTitleHtml({ id: N.title, label: s.title, attrs: { 'data-no-i18n': true } })}${_kh(s.find)}</span>`), s.tools,
-      kit.press({ kind: 'icon', name: N.close, icon: 'x', title: 'Close (Esc)', act: '_shut' })]);
+    _floatHead(el(N.head), { name: N.listBtn, title: _kt(o.words[S.listHidden ? 0 : 1]), on: !S.listHidden }, [
+      _kn(`<span class="tabled-name">${uiTitleHtml({ id: N.title, label: s.title, attrs: { 'data-no-i18n': true } })}${_kh(s.find)}</span>`), s.tools], N.close);
     fitHead();
   }
   const drawList = () => _kitDraw(el(N.list), [o.list(), _kn(uiEdgeHtml({ id: N.edge, attrs: { title: 'Drag to resize' } }))]);

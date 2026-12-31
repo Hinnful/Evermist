@@ -26,13 +26,8 @@ function _floatPair(p, o) {
   let list = null, page = null;
 
   function head() {
-    const { hist, hi } = win.s, hidden = win.listHidden(), icon = (name, i, title, more) => kit.press({ kind: 'icon', name, icon: i, title, ...more });
-    _kitDraw(el(p + '-head'), [
-      icon(N.listBtn, 'sidebar', _kt(o.words[hidden ? 0 : 1]), { on: !hidden, act: '_list' }),
-      icon(p + '-back', 'back', 'Back (Alt+Left)', { disabled: hi <= 0 && 'Nothing to go back to' }),
-      icon(p + '-fwd', 'next', 'Forward (Alt+Right)', { disabled: hi >= hist.length - 1 && 'Nothing to go forward to' }),
-      _kn(uiCrumbsHtml([], { id: p + '-crumbs', attrs: { 'data-own': true } })),
-      kit.press({ kind: 'icon', name: N.close, icon: 'x', title: 'Close (Esc)', act: '_shut' })]);
+    const hidden = win.listHidden();
+    _floatHead(el(p + '-head'), { name: N.listBtn, title: _kt(o.words[hidden ? 0 : 1]), on: !hidden }, _floatWay(p, win.s), N.close);
   }
 
   function layOut() {

@@ -70,10 +70,10 @@ describe('the library: how a surface moves', () => {
   it('moves from a script only through motion.js', () => {
     assert.deepEqual(TREES.filter((t) => t.file !== 'motion.js').flatMap((t) => t.all.filter((n) => calls(n, 'animate') && n.callee.type === 'MemberExpression').map((n) => t.file + ':' + n.loc.start.line)), []);
   });
-  // What lies on the board, on the map and on the players' screen, drawn small or whole, moves in times of its own; everything else in the Motion table's.
+  // What lies on the board, on the map and on the players' screen, drawn small or whole, moves in times of its own; everything else in the times of values.css.
   it('takes the time of a transition from the values of motion', () => {
     const timed = (prop, value) => prop === 'transition' && value !== 'none' && value.split(/,(?![^(]*\))/).some((one) => !/^\s*[\w-]+ var\(--m-[\w-]+\)(?: (?:var\(--m-[\w-]+\)|linear))?\s*$/.test(one));
-    assert.deepEqual(said(timed, SHEETS.filter(([f]) => !/^(?:board\.css|minimap\.css|map\/|tv\/)/.test(f))), [], 'registry.md, "Motion"');
+    assert.deepEqual(said(timed, SHEETS.filter(([f]) => !/^(?:board\.css|minimap\.css|map\/|tv\/)/.test(f))), [], 'take a time of --m-* in values.css');
   });
   it('sees one cut short, not one started hidden, settled first or ended by its motion', () => {
     const at = (code) => cutShort(tree(['x.js', 'let el; function shut() { motionHide(el, "popup", { done: () => { el.hidden = true; } }); }\n' + code])).length;

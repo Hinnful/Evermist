@@ -8,7 +8,7 @@
 const FX_SHAPE_ORDER = fxShapeOrder(s => !!PRESET_MIN[s]);   // tools.js; a shape with a size has a minimum (presetGeometry.js)
 
 function effectsTool() {
-  return kit.listTool({ name: 'btn-effects', icon: kit.effects.glyph(currentMaterial), label: t('Effects'), on: placeMode === 'effects', act: 'effects', does: { right: 'effectsList' },
+  return kit.tool({ kind: 'labeled', name: 'btn-effects', icon: kit.effects.glyph(currentMaterial), label: t('Effects'), on: placeMode === 'effects', act: 'effects', does: { right: 'effectsList' },
     title: placeMode === 'effects' ? 'Effects (E) - click again to leave Effects' : 'Effects (E) - fire, acid, light and more on the map. Its options appear above' });
 }
 const effectsToolActs = {

@@ -11,7 +11,7 @@ const pixiPFogWarmed = new Set();
 function pixiWarmFogTheme(id) {
   if (!pixiApp || pixiPFogWarmed.has(id)) return;
   pixiPFogWarmed.add(id);
-  const i = FOG_THEMES.findIndex(r => r.id === id), rec = FOG_THEMES[i];
+  const i = _kitAsk.fogs.findIndex(r => r.id === id), rec = _kitAsk.fogs[i];
   if (!rec) return;
   for (const prog of [pixiPlayerFogProgram(d => playerFogFrag(FOG_LOOKS[id], i, d)), pixiPlayerFogProgram(d => playerFogBakeFrag(FOG_LOOKS[id], d))]) {
     pixiApp.renderer.shader.bind(new PIXI.Shader(prog), true);
@@ -20,7 +20,7 @@ function pixiWarmFogTheme(id) {
 }
 // The next theme not yet compiled; false when none is left.
 function pixiWarmFogThemeNext() {
-  const rec = FOG_THEMES.find(r => !pixiPFogWarmed.has(r.id));
+  const rec = _kitAsk.fogs.find(r => !pixiPFogWarmed.has(r.id));
   if (!rec) return false;
   pixiWarmFogTheme(rec.id);
   return true;

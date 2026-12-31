@@ -74,7 +74,7 @@ let pixiPFogDoorBT   = null;
 let pixiPFogDoorKey  = null;   // what it was last built from, so an unchanged list costs no upload
 const PLAYER_FOG_DOOR_MAX = 2048;   // px on its long side; the mask's UV, so any size lines up
 
-const _tvLookOf = id => FOG_LOOKS[fogThemeNormalize(id)];
+const _tvLookOf = id => FOG_LOOKS[fogFacts(id).id];
 // What a mask is painted with, by its name in values.css: one channel, all of them, or none.
 const _tvMasks = {};
 const _tvMaskInk = name => _tvMasks[name] || (_tvMasks[name] = _mapValue('--mask-' + name));
@@ -328,7 +328,7 @@ function pixiInitPlayerFog(blurCvs, cloudCvs, o) {
 
   pixiPFogShaders = {}; pixiPFogShadersOut = {}; pixiPFogBakeShaders = {};
   pixiPFogDrawn = false;
-  FOG_THEMES.forEach((rec, i) => {
+  _kitAsk.fogs.forEach((rec, i) => {
     // Nested group: the per-frame uniforms stay shared, each shader owns its uFade.
     const prog = pixiPlayerFogProgram(d => playerFogFrag(FOG_LOOKS[rec.id], i, d));
     pixiPFogShaders[rec.id]    = new PIXI.Shader(prog, { uFade: 1, uSwap: -1, uShared: pixiPFogUniforms, uColors: pixiPFogColors });
@@ -336,7 +336,7 @@ function pixiInitPlayerFog(blurCvs, cloudCvs, o) {
     pixiPFogBakeShaders[rec.id] = new PIXI.Shader(pixiPlayerFogProgram(d => playerFogBakeFrag(FOG_LOOKS[rec.id], d)),
       { uShared: pixiPFogUniforms, uOldCur: PIXI.Texture.WHITE, uTake: PIXI.Texture.WHITE, uGrid: new Float32Array([1, 1]), uBakeNow: 0, uMode: 0 });
   });
-  pixiPFogThemeId = keep ? keep.themeId : fogThemeNormalize(o.look);
+  pixiPFogThemeId = keep ? keep.themeId : fogFacts(o.look).id;
   pixiPFogShader = pixiPFogShaders[pixiPFogThemeId];
   if (keep) {
     pixiPFogDrawn = keep.drawn;
@@ -393,7 +393,7 @@ function pixiClearPlayerFogPrev() {
 // Every per-frame number the shader reads. `u` is built in fogFrame.js, which owns the cloud transform.
 function pixiUpdatePlayerFog(u) {
   if (!pixiPFogShader) return;
-  const id = fogThemeNormalize(u.theme);
+  const id = fogFacts(u.theme).id;
   if (id !== pixiPFogThemeId) {
     // The outgoing look keeps drawing and gives way to the new one: it fades out over it, or, under a
     // map switch's cover, the new one washes over it. A second change restarts it.
@@ -405,7 +405,7 @@ function pixiUpdatePlayerFog(u) {
   // The drift is the theme on screen's, and through a swap the outgoing one's.
   if (!pixiPFogSwapAt && pixiPFogMotionId !== pixiPFogThemeId) {
     pixiPFogMotionId = pixiPFogThemeId;
-    const an = fogThemeRecord(pixiPFogThemeId).anim;
+    const an = fogFacts(pixiPFogThemeId).anim;
     kit.fog.pace({ speed: an.speed, drift: an.drift, morph: an.morph, pulse: an.pulse, warp: { strength: an.warpStr, radius: an.warpRad } });
     kit.fog.run();
   }
@@ -489,7 +489,7 @@ function pixiResetPlayerFogSwap() {
 
 // A swap is running, or the theme was changed and the shader has not seen it yet.
 function pixiPlayerFogSwapping(look) {
-  return pixiPFogSwapAt > 0 || (!!pixiPFogShader && pixiPFogThemeId !== fogThemeNormalize(look));
+  return pixiPFogSwapAt > 0 || (!!pixiPFogShader && pixiPFogThemeId !== fogFacts(look).id);
 }
 
 function pixiStopPlayerFogThemeFade() {
@@ -524,7 +524,7 @@ function pixiStepPlayerFogThemeFade() {
 function pixiEasePlayerFogMotion(e) {
   const f = pixiPFogMotionFrom;
   if (!f) return;
-  const to = fogThemeRecord(pixiPFogThemeId).anim;
+  const to = fogFacts(pixiPFogThemeId).anim;
   const at = k => f[k] + (to[k] - f[k]) * e;
   kit.fog.pace({ speed: at('speed'), drift: at('drift'), morph: at('morph'), pulse: at('pulse') });
 }

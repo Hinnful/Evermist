@@ -62,6 +62,15 @@ function _floatLinesFit(lines, cap) {
   lines.style.maxHeight = fit + end + 'px';
 }
 
+// The header of every one of them: its list's button { name, title, on, disabled }, what stands between (`x`), the close by its name.
+const _floatHead = (el, list, x, close) => _kitDraw(el, [kit.press({ kind: 'icon', icon: 'sidebar', act: '_list', ...list }), x,
+  kit.press({ kind: 'icon', name: close, icon: 'x', title: 'Close (Esc)', act: '_shut' })]);
+// Back and Forward through what was shown, and the way down to what is.
+const _floatWay = (p, { hist, hi }) => [
+  kit.press({ kind: 'icon', name: p + '-back', icon: 'back', title: 'Back (Alt+Left)', disabled: hi <= 0 && 'Nothing to go back to' }),
+  kit.press({ kind: 'icon', name: p + '-fwd', icon: 'next', title: 'Forward (Alt+Right)', disabled: hi >= hist.length - 1 && 'Nothing to go forward to' }),
+  _kn(uiCrumbsHtml([], { id: p + '-crumbs', attrs: { 'data-own': true } }))];
+
 const _floatHtml = p => uiWinHtml({ id: p + '-panel', kind: 'free', cls: 'bsw', attrs: { hidden: true },
   html: uiHeadHtml({ id: p + '-head', html: '' }) + _kh(_kbox('bsw-top', '', { id: p + '-top' }))
     + _kh(_kbox('ui-win-row', [_kn(uiSideHtml({ id: p + '-list', html: '' })), _kbox('bsw-page', '', { id: p + '-page', hidden: true })]))
@@ -86,14 +95,9 @@ kit.float = (p, o) => {
 
   function head() {
     if (!el('head')) return;
-    const { hist, hi, mode } = win.s, shown = mode !== 'narrow', icon = (name, i, title, more) => kit.press({ kind: 'icon', name: p + '-' + name, icon: i, title, ...more });
-    _kitDraw(el('head'), [
-      icon('list-btn', 'sidebar', shown ? 'Hide the list' : 'Show the list', { on: shown, disabled: !o.paged() && 'Open a page to hide the list', act: '_list' }),
-      icon('back', 'back', 'Back (Alt+Left)', { disabled: hi <= 0 && 'Nothing to go back to' }),
-      icon('fwd', 'next', 'Forward (Alt+Right)', { disabled: hi >= hist.length - 1 && 'Nothing to go forward to' }),
-      _kn(uiCrumbsHtml([], { id: p + '-crumbs', attrs: { 'data-own': true } })),
-      mode === 'wide' && said.find && _kbox('bsw-hslot', said.find), said.tools,
-      kit.press({ kind: 'icon', icon: 'x', title: 'Close (Esc)', act: '_shut' })]);
+    const mode = win.s.mode, shown = mode !== 'narrow';
+    _floatHead(el('head'), { name: p + '-list-btn', title: shown ? 'Hide the list' : 'Show the list', on: shown, disabled: !o.paged() && 'Open a page to hide the list' },
+      [_floatWay(p, win.s), mode === 'wide' && said.find && _kbox('bsw-hslot', said.find), said.tools]);
   }
 
   // Answers whether the width class changed, which draws the window again.

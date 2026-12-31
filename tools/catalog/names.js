@@ -1,10 +1,9 @@
 'use strict';
-// names.js — the catalog's words: a Russian name and use for every value, icon and motion kind, and the screen each source file
-// draws; test/catalog.test.js holds them to values.json, the registry and icons.js. A component's own words, its section and its
-// samples stand in its record (docs/design-system/components.json) and are only read here. Shown text never carries a code name:
-// those sit in keys and data- attributes.
+// names.js — the catalog's words, plain translations keyed by what they name: a part of the library, a value of values.css, an icon, a
+// kind of motion, a source file. What a part looks like and when it is used is the comment over it in src/kit/; test/catalog.test.js holds
+// each key to a real thing. Shown text never carries a code name: those sit in keys and data- attributes.
 
-// Every role of docs/design-system/values.json: [name, use, group]; what it holds is written there alone. A group places it in its section (catalog.js, CAT_GROUPS).
+// The values many parts share, the first block of values.css: [name, use, group]. A group places it in its section (CAT_GROUPS).
 const CAT_TOKENS = {
   '--ui-zoom': ['Масштаб интерфейса', 'во сколько раз окна и панели крупнее своих размеров', 'zoom'],
   '--icon-12': ['Иконка 12', 'строка списка, дерево Заметок, клавиша, в тексте', 'icon'],
@@ -161,18 +160,107 @@ const CAT_GROUPS = [
   ['motion', 'Движение', [['motion', 'Времена и сдвиги'], ['curve', 'Кривые']]],
 ];
 
-// The sections of the components, by task. A record says which one it stands in (`section`), in the records' order, or right
-// after the one its `after` names.
+// The parts, by task, in the order their tiles show: [section, its title, what stands in it, { part: [name, use] }]. A part goes by
+// the function that draws it, the library's builder or, where it has none of its own, `kit`'s; a word after it is the kind it is asked for.
+// The scrollbar has no function: it goes by its heading in components.css.
 const CAT_SECTIONS = [
-  ['actions', 'Действия', 'То, что нажимают: от самой важной кнопки к самой тихой.'],
-  ['choice', 'Выбор', 'Выбрать один вариант из нескольких или сказать да и нет.'],
-  ['input', 'Ввод', 'То, во что вводят число, слово или цвет.'],
-  ['lists', 'Списки и таблицы', 'Строки списков, таблицы и то, что их прокручивает.'],
-  ['menus', 'Меню и всплывающее', 'То, что открывается поверх: меню, панель рядом с кнопкой, сообщение внизу.'],
-  ['windows', 'Окна и панели', 'Из чего собраны окна, панели дока и их разделы.'],
-  ['page', 'Страница', 'Из чего собраны страницы существа, опасности и заклинания.'],
-  ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.'],
+  ['actions', 'Действия', 'То, что нажимают: от самой важной кнопки к самой тихой.', {
+    'press primary': ['Основная кнопка', 'синяя: действие, ради которого есть окно или ряд'],
+    'press': ['Вторичная кнопка', 'серая плашка вокруг одной подписи'],
+    'press tertiary': ['Третичная кнопка', 'без заливки до наведения, внутри того, что уже нажимается'],
+    'press danger': ['Опасная кнопка', 'удаление: красная только под указателем, справа в подвале'],
+    'press icon': ['Кнопка-иконка', 'одна иконка, без плашки в покое; закрыть, ещё'],
+    'press link': ['Ссылка', 'слова, которые действуют, без плашки'],
+    'uiToolHtml': ['Инструмент', 'инструмент панели: квадрат вокруг иконки 18'],
+  }],
+  ['choice', 'Выбор', 'Выбрать один вариант из нескольких или сказать да и нет.', {
+    'uiWellHtml': ['Колодец', 'выбор одного из нескольких'],
+    'uiWellItemHtml': ['Пункт колодца', 'один вариант в колодце'],
+    'uiSwitchHtml': ['Переключатель', 'да или нет: включено или выключено'],
+    'uiTickHtml': ['Флажок', 'отметить строку или пункт'],
+  }],
+  ['input', 'Ввод', 'То, во что вводят число, слово или цвет.', {
+    'uiFieldHtml': ['Поле', 'утопленный прямоугольник, в который вводят или из которого выбирают'],
+    'uiTextHtml': ['Длинный текст', 'слова на много строк: заметка, вставленные ссылки'],
+    'uiEditHtml': ['Правка на месте', 'значение на странице монстра или заклинания, которое правят там же, где читают'],
+    'stepper': ['Степпер', 'число между минусом и плюсом'],
+    'uiSliderHtml': ['Ползунок', 'значение между краями: громкость, прозрачность, размер кисти'],
+    'uiSwatchHtml': ['Образец цвета', 'взять готовый цвет или открыть выбор любого'],
+    'uiPickerHtml': ['Выбор цвета', 'любой цвет: квадрат, оттенок, прозрачность и код'],
+  }],
+  ['lists', 'Списки и таблицы', 'Строки списков, таблицы и то, что их прокручивает.', {
+    'uiRowHtml': ['Строка списка', 'иконка, имя, мета и «ещё» под указателем'],
+    'uiRowHtml head': ['Заголовок группы', 'заголовок группы в списке, на 2 крупнее строк'],
+    'uiCellHtml': ['Ячейка таблицы', 'ячейка таблицы Бестиария, Справочника и боя'],
+    'uiTrowHtml': ['Строка таблицы', 'строка Бестиария, Книги заклинаний и таблицы боя, 32: нажатие открывает или выбирает её'],
+    'library': ['Список под блоком', 'список панели под её поиском'],
+    'scrollbar': ['Полоса прокрутки', 'одна тонкая полоса без стрелок у всего, что прокручивается'],
+  }],
+  ['menus', 'Меню и всплывающее', 'То, что открывается поверх: меню, панель рядом с кнопкой, сообщение внизу.', {
+    'uiMenuHtml': ['Меню', 'одна обёртка каждого меню'],
+    'uiMenuRowHtml': ['Строка меню', 'одна строка меню, 28'],
+    'uiSepHtml': ['Разделитель', 'линия между группами меню или в полосе'],
+    'uiTipHtml': ['Подсказка', 'что под указателем: у ссылки имя, вид и первые строки заметки, у правила и заклинания текст целиком'],
+    'uiPopHtml': ['Всплывающая панель', 'панель кнопок и полей рядом с тем, что её открыло'],
+    'uiToastHtml': ['Тост', 'сообщение внизу по центру'],
+  }],
+  ['windows', 'Окна и панели', 'Из чего собраны окна, панели дока и их разделы.', {
+    'uiWinHtml': ['Окно', 'шапка, тело и подвал: над затемнением или свободно над картой'],
+    'uiOverHtml': ['Затемнение', 'темнота под окном, которое ждёт ответа'],
+    'float': ['Свободное окно', 'Заметки, Бестиарий, Заклинания и таблица боя: стоят над картой, их двигают за шапку'],
+    'uiSideHtml': ['Список сбоку', 'столбец строк рядом со страницей или таблицей'],
+    'uiEdgeHtml': ['Край, за который тянут', 'меняет размер окна, списка, столбца или двух карт'],
+    'uiHeadHtml': ['Шапка окна', 'заголовок, кнопки-иконки, закрыть последним'],
+    'uiTitleHtml': ['Заголовок окна', 'имя окна в его шапке'],
+    'uiFootHtml': ['Подвал окна', 'кнопки окна внизу, основная справа'],
+    'uiBodyHtml': ['Тело окна', '16 со всех сторон'],
+    'uiSectionHtml': ['Заголовок раздела', 'раздел дока, группа в окне'],
+    'uiSubHtml': ['Подзаголовок', 'тусклое 11 над тем, что оно называет'],
+    'uiNoteHtml': ['Пояснение', 'тусклое предложение-подсказка'],
+    'uiLabelledHtml': ['Подпись над элементом', 'подзаголовок в 6 над тем, что он называет'],
+    'uiHrowHtml': ['Строка заголовка', 'заголовок, кнопка-слово и переключатель на одной линии'],
+    'uiSwitchRowHtml': ['Строка переключателя', 'подпись и её переключатель, 28'],
+    'uiDockHtml': ['Док', 'рельс с кнопками и панель рядом, у правого края'],
+    'uiSecHtml': ['Раздел дока', 'заголовок, переключатель, блоки, колодцы и поля'],
+    'uiCardHtml': ['Карточка', 'загруженное со своими действиями: имя, что внутри, действия под линией'],
+    'uiPlayerHtml': ['Плеер', 'что звучит, круглая кнопка и громкость'],
+    'uiToolsHtml': ['Плавающая панель', 'ряд инструментов на своей поверхности над картой'],
+    'uiCrumbsHtml': ['Крошки', 'путь к тому, что показано в окне; каждый шаг открывается'],
+    'uiBarHtml': ['Полоса', 'ряд элементов у края окна или панели, 40'],
+    'uiMessageHtml': ['Сообщение', 'заголовок, текст, одна основная кнопка, по центру'],
+    'uiEmptyHtml': ['Пусто', 'заголовок 14, одна строка, кнопка Добавить'],
+    'uiProgressHtml': ['Ход дела', 'сколько уже сделано, пока приходится ждать'],
+    'uiRailHtml': ['Кнопка рельса', 'вкладка дока на рельсе'],
+    'add': ['Добавить', 'вторичная кнопка с плюсом и словом везде, где растёт список'],
+  }],
+  ['page', 'Страница', 'Из чего собраны страницы существа, опасности и заклинания.', {
+    'uiPageHtml': ['Страница для чтения', 'существо, опасность, заклинание: крупный текст, имена и броски ярче'],
+    'uiPageHeadHtml': ['Шапка страницы', 'имя над источником, кнопки страницы; в правке синяя'],
+    'uiStatHtml': ['Показатель', 'значение на плашке под своей подписью: КД, хиты, характеристика'],
+    'uiHeadingHtml': ['Заголовок на странице', 'раздел страницы: стрелка, слово, число, линия под ним'],
+    'uiGemsHtml': ['Кристаллы', 'то, что тратят по одному: ячейки заклинаний, применения'],
+  }],
+  ['marks', 'Метки', 'Маленькие пилюли и таблички: состояния, клавиши, имена, ТВ.', {
+    'uiThingHtml': ['Вещь', 'пилюля, у которой под указателем есть подробности'],
+    'uiPillHtml': ['Пилюля из вещей', 'несколько вещей в одной обводке: атака'],
+    'uiCtlHtml': ['Счётчик', 'серая пилюля: что тратят и сколько осталось'],
+    'uiStatusHtml': ['Слово состояния', 'точка и слово'],
+    'uiKeyHtml': ['Клавиша', 'клавиша, которую нажать'],
+    'uiTileHtml': ['Плитка с картинкой', 'картинка, которую выбирают'],
+    'uiPicHtml': ['Поверх картинки', 'кнопки на картинке: бледные, видные под указателем, свечение'],
+    'uiFieldHtml name': ['Переименование на месте', 'кольцо вводимого имени на табличке'],
+    'uiPlateHtml': ['Табличка с именем', 'имя поверх карты или картинки: группа, карта, дорога; выбранная синяя'],
+    'uiMapCardHtml': ['Карта на Кампании', 'картинка карты в чёрной рамке с именем, издали ромб; L или R - в какой она колонке'],
+    'uiInsertHtml': ['Перетаскивание', 'то, что несут, линия, куда оно встанет, и рамка, которой выбирают'],
+    'uiDropzoneHtml': ['Место для файлов', 'поверхность, которая примет файлы'],
+    'uiMentionHtml': ['Ссылка на страницу', 'имя, которое открывает другую страницу: карта, существо, бой, заклинание, правило; у заклинания со своим счётом дальше стоят кристаллы; пунктир, если такого нет'],
+    'minimap': ['Экран телевизора', 'телевизор, нарисованный маленьким: свечение говорит, включён ли он'],
+    'tv.turns': ['Очередь хода на ТВ', 'имена у краёв телевизора: чей ход и кто следующий'],
+    'uiFrameHtml': ['Рамка вокруг карты', 'карта показана не как есть: вид игроков, предпросмотр тумана'],
+  }],
 ];
+// Every part in that order: { key, sec, ru, use }.
+const catItems = () => CAT_SECTIONS.flatMap(([sec, , , parts]) => Object.entries(parts).map(([key, [ru, use]]) => ({ key, sec, ru, use })));
 
 // The Russian name of every icon of icons.js.
 const CAT_ICONS = {
@@ -202,49 +290,7 @@ const CAT_ICONS = {
   dmgThunder: 'Урон звуком',
 };
 
-// Each form a button takes, in each size: the rows of every button tier's table.
-const CAT_FORMS = [['word', 'Слово'], ['icon', 'Иконка и слово'], ['chev', 'Слово и стрелка'], ['iconchev', 'Иконка, слово и стрелка'], ['only', 'Только иконка']];
-const _cnForms = () => Object.assign(Object.fromEntries(CAT_FORMS.flatMap(([k, n]) => [[k, n + ', 28'], [k + '-d', n + ', плотная 24']])), { open: 'Меню открыто' });
-
-// ── The components, out of their records ──
-// Read as the page reads the app's sources (catalog.js, catSources), or from the disk under Node.
-const _cnRecords = (() => {
-  const file = 'docs/design-system/components.json';
-  if (typeof XMLHttpRequest === 'undefined') return require('../../' + file).components;
-  const x = new XMLHttpRequest();
-  x.open('GET', '../' + file, false);
-  x.send();
-  return JSON.parse(x.responseText).components;
-})();
-
-// Every atom: its name, its use, its selectors, a button's `kinds`, and its samples, one table row each.
-const CAT_ATOMS = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'atom').map((r) => { const c = r.catalog;
-  return [r.name, { ru: c.ru, use: c.use, sel: r.selectors, kinds: c.kinds, variants: Object.assign(c.forms ? _cnForms() : {}, c.samples) }]; }));
-
-// Every molecule, an atom taken whole included, with the marks its creation sites carry.
-const CAT_MOLECULES = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'molecule' || r.whole).map((r) => { const c = r.catalog, m = r.whole || c;
-  return [r.name, { ru: c.ru, use: m.use, marks: m.marks || r.selectors }]; }));
-
-// The names of one section, in the order its tiles show.
-function _cnPlaced(sec) {
-  const own = _cnRecords.filter((r) => r.catalog.section === sec), out = own.filter((r) => !r.catalog.after).map((r) => r.name);
-  for (let left = own.filter((r) => r.catalog.after), n = -1; left.length && left.length !== n;) {
-    n = left.length;
-    left = left.filter((r) => { const at = out.indexOf(r.catalog.after); if (at >= 0) out.splice(at + 1, 0, r.name); return at < 0; });
-  }
-  return out;
-}
-for (const s of CAT_SECTIONS) s.push(_cnPlaced(s[0]));
-
-// Every item in its section's order: an atom, a molecule, or both under one name.
-function catItems() {
-  return CAT_SECTIONS.flatMap(([sec, , , keys]) => keys.map((key) => {
-    const atom = CAT_ATOMS[key], mol = CAT_MOLECULES[key], own = atom || mol || {};
-    return { key, sec, ru: own.ru, use: own.use, atom, mol };
-  }));
-}
-
-// The Motion table's kinds; the values are their tokens.
+// The kinds of motion (motionPlan.js); their times are values.
 const CAT_MOTION = {
   menu: ['Меню', 'растёт от того, что нажали'], popup: ['Всплывающее', 'приезжает от того, к чему привязано'],
   window: ['Окно', 'приезжает от своей кнопки'], pane: ['Панель дока', 'выезжает от рельса'],
@@ -254,9 +300,9 @@ const CAT_MOTION = {
   hover: ['Наведение', 'цвет меняется под указателем'], press: ['Нажатие', 'кнопка сжимается под указателем'],
   still: ['Неподвижное', 'то, что не открывается: рельс, полосы, миникарта'],
 };
-// The Curve table's fourth row, which is no token.
+// How a surface fades, which is no value.
 const CAT_OPACITY = ['Прозрачность', 'отдельно: при открытии прямая, при закрытии по кривой ухода'];
-// The Loop table's keyframes.
+// What plays for as long as it lasts, by its @keyframes.
 const CAT_LOOPS = { uiSpin: 'Вертушка', tvPulse: 'Пульс точки «на ТВ»', tvBreathe: 'Дыхание миникарты',
   'board-bob': 'Покачивание метки отряда', plBar: 'Полоски громкости', srSlide: 'Полоса поиска', rings: 'Мигание кнопки подсказки', headBlink: 'Мигание столбца' };
 
@@ -294,5 +340,5 @@ function catScreenOf(file) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CAT_TOKENS, CAT_GROUPS, CAT_SECTIONS, CAT_ICONS, CAT_FORMS, CAT_ATOMS, CAT_MOLECULES, CAT_MOTION, CAT_OPACITY, CAT_LOOPS, catScreenOf, catItems };
+  module.exports = { CAT_TOKENS, CAT_GROUPS, CAT_SECTIONS, CAT_ICONS, CAT_MOTION, CAT_OPACITY, CAT_LOOPS, catScreenOf, catItems };
 }

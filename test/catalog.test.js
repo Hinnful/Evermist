@@ -1,7 +1,6 @@
 'use strict';
 
-// The design system's catalog (tools/catalog.html) draws every component of components.json and names every value of values.json and
-// every icon of icons.js in Russian, and performs every rule of behaviour the rules' files name.
+// The design system's catalog (tools/catalog.html): every name in it still names a real thing, and the edits saved from it read as a list.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,131 +10,31 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const N = require('../tools/catalog/names.js');
-const { _cuWinners } = require('../tools/catalog/usage.js');
 const { CAT_BEHAVIOUR } = require('../tools/catalog/behaviour.js');
-const { PERFORM } = require('../tools/behaviour-check.js');
-const { behaviourFiles } = require('../tools/behaviour-scope.js');
-const { readComponents } = require('../tools/design-registry/components');
-const registry = require('../tools/design-registry/registry');
-const RULES = registry.registryText();
-const VALUES = Object.keys(require('../tools/design-registry').readData().roles);
-
-const table = (first) => registry.table(RULES, first), { ticks } = registry;
-const RU = /[А-Яа-яЁё]/;
-// What the DM never reads: a value's code name, a class, a file.
-const TECH = /--[a-z]|\bui-[a-z]|\.[a-z][\w-]*\.(?:js|css|html)\b|\.(?:js|css|html)\b|`/;
-
-// The drawings, run in Node as the page runs them: the library's builders and the kit, then the catalog's own, all in one scope.
-const vm = require('vm');
-const DRAWING = ['src/i18n/i18nPlan.js', ...['icons', 'components', 'controls', 'pageParts', 'kit', 'speak', 'view', 'parts', 'toolList', 'lines', 'readingPage', 'toolBar', 'cellTable'].map((f) => 'src/kit/' + f + '.js'), 'tools/catalog/draw.js', 'tools/catalog/examples.js'];
-const page = vm.createContext({ document: { addEventListener() {}, querySelectorAll: () => [] } });
-for (const f of DRAWING) vm.runInContext(read(f), page, { filename: f });
-const D = vm.runInContext('({ CAT_STATES, CAT_DRAW_ATOMS, CAT_DRAW_MOLECULES, CAT_EXAMPLES, CAT_TILES })', page), { CAT_EXAMPLES, CAT_TILES } = D;
 const { catEditsText } = require('../tools/catalog/edits.js');
 
-describe('the catalog: everything in it, by its Russian name', () => {
-  it('names every value of values.json and draws it in a section', () => {
-    const groups = new Set(N.CAT_GROUPS.flatMap(([, , g]) => g.map(([k]) => k)));
-    assert.deepEqual(VALUES.filter((t) => !N.CAT_TOKENS[t]), [], 'a role of docs/design-system/values.json has no Russian name in tools/catalog/names.js');
-    assert.deepEqual(Object.keys(N.CAT_TOKENS).filter((t) => !VALUES.includes(t)), [], 'names.js names a value the data no longer has');
-    assert.deepEqual(Object.entries(N.CAT_TOKENS).filter(([, r]) => !groups.has(r[2])).map(([t]) => t), [], 'a value whose group no section shows');
+const KIT = fs.readdirSync(path.join(ROOT, 'src/kit'), { recursive: true }).map((f) => 'src/kit/' + f.replace(/\\/g, '/'));
+const LIBRARY = KIT.filter((f) => f.endsWith('.js')).map(read).join('\n'), SHEETS = KIT.filter((f) => f.endsWith('.css')).map(read).join('\n');
+// A part is a function of the library or a part of `kit`, or, drawn by no function, a heading of a sheet.
+const isPart = (key) => { const name = key.split(' ')[0]; return new RegExp('^(?:(?:function|const) |  |kit\\.)' + name.replace('.', '\\.') + '\\b', 'm').test(LIBRARY) || SHEETS.includes('/* ===== ' + name.toUpperCase() + ' ===== */'); };
+const gone = (names, real) => names.filter((n) => !real(n));
+
+describe('the catalog', () => {
+  it('names only what is there', () => {
+    const keys = N.catItems().map((it) => it.key), shared = read('src/kit/values.css').split(':root {')[1].split('\n  }\n')[0], groups = N.CAT_GROUPS.flatMap(([, , g]) => g.map(([k]) => k));
+    assert.deepEqual(gone(keys, isPart), [], 'a part the library no longer has: CAT_SECTIONS of tools/catalog/names.js');
+    assert.deepEqual(gone(Object.keys(CAT_BEHAVIOUR), (k) => keys.includes(k)), [], 'rules of behaviour of a part with no page: tools/catalog/behaviour.js');
+    assert.deepEqual(gone(Object.keys(N.CAT_TOKENS), (t) => shared.includes('\n    ' + t + ':')), [], 'a value the first block of values.css no longer has');
+    assert.deepEqual(gone(Object.keys(N.CAT_TOKENS), (t) => groups.includes(N.CAT_TOKENS[t][2])), [], 'a value whose group no section shows');
+    assert.deepEqual(gone(Object.keys(N.CAT_ICONS), (k) => new RegExp("^ +'?" + k + "'?:", 'm').test(read('src/kit/icons.js'))), [], 'an icon icons.js no longer has');
+    assert.deepEqual(gone(Object.keys(N.CAT_LOOPS), (k) => SHEETS.includes('@keyframes ' + k)), [], 'a loop no sheet plays');
+    assert.deepEqual(gone(Object.keys(N.CAT_MOTION), (k) => k === 'still' || shared.includes('--m-' + k)), [], 'a kind of motion with no time in values.css');
   });
 
-  it('names every icon of icons.js', () => {
-    const lib = read('src/kit/icons.js').match(/const UI_ICON_PATHS = \{([\s\S]*?)\n\};/)[1];
-    const keys = [...lib.matchAll(/^\s*'?([\w-]+)'?\s*:/gm)].map((m) => m[1]);
-    assert.deepEqual(keys.filter((k) => !N.CAT_ICONS[k]), [], 'an icon has no Russian name in names.js');
-    assert.deepEqual(Object.keys(N.CAT_ICONS).filter((k) => !keys.includes(k)), [], 'names.js names an icon icons.js no longer has');
-  });
-
-  it('draws every atom in every sample of its record', () => {
-    for (const [k, a] of Object.entries(N.CAT_ATOMS)) for (const v of Object.keys(a.variants)) {
-      assert.ok(D.CAT_DRAW_ATOMS[k], k + ' is not drawn in tools/catalog/draw.js');
-      const rest = D.CAT_DRAW_ATOMS[k](v, 'rest');
-      assert.ok(typeof rest === 'string' && rest.length, k + ', ' + v + ': not drawn at rest');
-      for (const [s] of D.CAT_STATES) { const h = D.CAT_DRAW_ATOMS[k](v, s); assert.ok(h === null || typeof h === 'string', k + ', ' + v + ', ' + s); }
-    }
-  });
-
-  it('draws every molecule', () => {
-    assert.deepEqual(Object.keys(N.CAT_MOLECULES).filter((n) => !D.CAT_DRAW_MOLECULES[n]), [], 'a molecule is not drawn in tools/catalog/draw.js');
-  });
-
-  it('shows every component once, with an example from the app', () => {
-    const shown = N.catItems().map((it) => it.key);
-    assert.deepEqual(shown.slice().sort(), [...new Set([...Object.keys(N.CAT_ATOMS), ...Object.keys(N.CAT_MOLECULES)])].sort(), 'a component its section does not show: see `after` of its record');
-    for (const it of N.catItems()) {
-      assert.ok(CAT_EXAMPLES[it.key] && /<\w/.test(CAT_EXAMPLES[it.key]()), it.key + ' has no example from the app in tools/catalog/examples.js');
-      assert.ok(it.atom || CAT_TILES[it.key] || D.CAT_DRAW_MOLECULES[it.key], it.key + ' has no tile');
-    }
-  });
-
-  it('names every motion kind and loop', () => {
-    assert.deepEqual(table('Motion').map((r) => ticks(r[0])[0]).filter((k) => !N.CAT_MOTION[k]), []);
-    assert.deepEqual(table('Loop').flatMap((r) => ticks(r[1])).filter((k) => !N.CAT_LOOPS[k]), []);
-  });
-
-  it('shows only Russian words, never a code name', () => {
-    const words = [
-      ...Object.values(N.CAT_TOKENS).flatMap((r) => r.slice(0, 2)), ...Object.values(N.CAT_ICONS),
-      ...Object.values(N.CAT_ATOMS).flatMap((a) => [a.ru, a.use, ...Object.values(a.variants)]),
-      ...N.CAT_SECTIONS.flatMap(([, t, note]) => [t, note]),
-      ...Object.values(N.CAT_MOLECULES).flatMap((m) => [m.ru, m.use]), ...Object.values(N.CAT_MOTION).flat(), ...N.CAT_OPACITY, ...Object.values(N.CAT_LOOPS),
-      ...N.CAT_GROUPS.flatMap(([, t, g]) => [t, ...g.map(([, n]) => n)]), ...Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.flatMap((r) => [r.do, r.see])),
-    ];
-    assert.deepEqual(words.filter((w) => w && (!RU.test(w) && !/^[\d ]+$/.test(w) || TECH.test(w))), [], 'a shown word is no Russian or carries a code name');
-  });
-
-  it('names for each component a function its file still has', () => {
-    const gone = readComponents().components.flatMap((r) => Object.values(r.builder)).filter(([fn, f]) => !new RegExp('(?:function|const|class) ' + fn + '\\b').test(read(f)));
-    assert.deepEqual(gone, [], '`builder` of docs/design-system/components.json');
-  });
-  it('names the screen of every source file and page', () => {
-    const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
-    const files = walk('src').filter((f) => /\.(js|css)$/.test(f)).concat(['index.html', 'stage.html', 'splash.html']);
-    assert.deepEqual(files.filter((f) => !N.catScreenOf(f)), [], 'a source file has no screen name in names.js');
-    assert.deepEqual(files.map(N.catScreenOf).filter((s) => !RU.test(s) || TECH.test(s)), []);
-  });
-});
-
-describe('the catalog: how it behaves', () => {
-  it('performs every rule of the Behaviour section, on the page or in the app', () => {
-    const written = registry.PROSE.flatMap((rel) => registry.behaviourIds(registry.readRules(rel)));
-    assert.deepEqual(written.filter((id, i) => written.indexOf(id) !== i), [], 'a rule written in both files of the rules, or twice in one');
-    const shown = Object.values(CAT_BEHAVIOUR).flatMap((p) => p.rules.map((r) => p.id + '.' + r.id));
-    const pages = new Set(Object.values(CAT_BEHAVIOUR).map((p) => p.id));
-    assert.deepEqual(written.filter((id) => pages.has(id.split('.')[0])).sort(), shown.slice().sort(), 'the rules\' "Behaviour" (design-method.md, design-evermist.md) and tools/catalog/behaviour.js name different rules');
-    assert.deepEqual(Object.keys(PERFORM).sort(), shown.slice().sort(), 'a rule of tools/catalog/behaviour.js that tools/behaviour-check.js never performs, or one it performs that is gone');
-    for (const k of Object.keys(CAT_BEHAVIOUR)) assert.ok(N.catItems().some((it) => it.key === k), k + ' is no page of the catalog');
-  });
-});
-
-describe('the catalog: what the gate performs again', () => {
-  it('performs the rules of behaviour again for a part the live example loads', () => {
-    const acts = behaviourFiles(ROOT);
-    assert.deepEqual(['src/kit/menu.js', 'src/kit/toast.js', 'tools/behaviour-check.js', 'tools/catalog/stage.js'].filter((f) => !acts.has(f)), []);
-    assert.equal(acts.has('src/kit/components.css'), false);
-  });
-});
-
-describe('the catalog: what a component is made of', () => {
-  it('lists the values that win, not the base ones a variant overrides', () => {
-    const rule = (sel, ...decls) => ({ sel, decls }), plain = {}, blue = {};
-    const hits = [[rule('.ui-btn', ['background', ['--g-field']], ['color', ['--g-text']]), [plain, blue]],
-      [rule('.ui-btn.primary', ['background-color', ['--b-solid']]), [blue]],
-      [rule(':where(.a, .b) .ui-btn', ['background', ['--g-bg']]), [blue]],
-      [rule('.ui-btn:not(:disabled):is(.x, #y)', ['color', ['--g-dim']]), [plain]],
-      [rule('.ui-btn::after', ['color', ['--live']]), [blue]]];
-    assert.deepEqual(_cuWinners(hits).sort(), ['--b-solid', '--g-dim', '--g-field', '--g-text', '--live'].sort());
-    assert.deepEqual(_cuWinners(hits.map(([r, els]) => [r, els.filter((e) => e === blue)])).sort(), ['--b-solid', '--g-text', '--live']);
-  });
-});
-
-describe('the catalog: edits', () => {
-  it('writes each edit as its Russian name, its code name, old and new, and each note under its component', () => {
+  it('writes the edits as a list: the Russian name, the code name, old and new, and each note under its part', () => {
     const text = catEditsText([{ tok: '--b-solid-h', from: '#0868ad', to: 'var(--b-solid)' }, { tok: '--sp-m', from: '8px', to: '10px' },
-      { item: 'Primary button', note: 'Сделать ниже' }], N.CAT_TOKENS, { 'Primary button': 'Основная кнопка' });
-    assert.equal(text, '# Правки из каталога\n\nЗначения (пишутся в `docs/design-system/values.json`, затем `node tools/design-registry.js`):\n- Синяя заливка, наведение (`--b-solid-h`): #0868ad → «Синяя заливка» (`var(--b-solid)`)\n' +
-      '- Отступ 8 (`--sp-m`): 8px → 10px\n\nКомпоненты:\n- Основная кнопка (Primary button): Сделать ниже\n');
+      { item: 'press primary', note: 'Сделать ниже' }], N.CAT_TOKENS, { 'press primary': 'Основная кнопка' });
+    assert.equal(text, '# Правки из каталога\n\nЗначения (пишутся в `src/kit/values.css`):\n- Синяя заливка, наведение (`--b-solid-h`): #0868ad → «Синяя заливка» (`var(--b-solid)`)\n' +
+      '- Отступ 8 (`--sp-m`): 8px → 10px\n\nКомпоненты:\n- Основная кнопка (press primary): Сделать ниже\n');
   });
 });

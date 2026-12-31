@@ -15,7 +15,6 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 /* The view. */
 #cat-main { padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .cs { display: flex; flex-direction: column; gap: 24px; padding-bottom: 40px; border-bottom: 1px solid var(--g-field); }
-.cs-t { font: var(--t-wtitle); }
 .pg-hd { display: flex; flex-direction: column; gap: 6px; }
 .k { color: var(--g-dim); font: var(--t-plain); }
 .cx-zero { color: var(--y-text); font: var(--t-plain); text-box: trim-both cap alphabetic; }
@@ -25,7 +24,8 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .tl { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 8px; background: var(--g-raised); min-width: 0; }
 .tl:hover { background: var(--g-hover); }
 .tl:focus-visible { outline: 2px solid var(--b-icon); outline-offset: 2px; }
-.tl-ex { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; border-radius: 6px; background: var(--g-bg); overflow: hidden; }
+.tl-ex { display: flex; align-items: safe center; gap: 8px; min-height: 64px; padding: 8px 12px; border-radius: 6px; background: var(--g-bg); overflow: hidden; }
+.tl-ex { max-height: 180px; box-sizing: border-box; }
 .tl-ex > * { flex: none; }
 .tl-hd { display: flex; align-items: center; gap: 8px; }
 .tl-hd > span { text-box: trim-both cap alphabetic; }
@@ -43,7 +43,7 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .el-hd > .nm { color: var(--g-text); font: var(--t-wtitle); text-box: trim-both cap alphabetic; }
 .el-use { color: var(--g-text); font: var(--t-plain); }
 .el-places { display: flex; flex-direction: column; gap: 6px; }
-.el-places[hidden], .cx-mxs[hidden] { display: none; }
+.el-places[hidden] { display: none; }
 .pl { display: flex; align-items: center; gap: 8px; min-height: 20px; }
 .pl > span { text-box: trim-both cap alphabetic; font: var(--t-plain); color: var(--g-text); }
 .pl > .k { color: var(--g-dim); }
@@ -54,7 +54,6 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .pt > .k { text-box: trim-both cap alphabetic; }
 .pt > .cx-sw, .ed-row > .cx-sw { width: 16px; height: 16px; border-radius: 4px; }
 .cx-dotk { width: 6px; height: 6px; border-radius: 50%; background: var(--g-dim); flex: none; }
-.el-acts { display: flex; }
 
 /* How it behaves: the live example in its frame, its rules beside it; a rule is what to do, then what happens, and takes
    its tick when it did. */
@@ -131,14 +130,7 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-surface { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 12px; border-radius: 8px; background: var(--g-field); color: var(--g-text); }
 .cx-surface[hidden] { display: flex; visibility: hidden; }
 
-/* Every combination: one row a variant, one column a state; a narrow view scrolls the table, never the page. The
-   padding keeps the focus ring inside the scroller's clip. */
-.cx-mxs { overflow-x: auto; padding: 4px; margin: -4px; }
-.cx-mx { width: 100%; table-layout: auto; border-collapse: collapse; }
-.cx-mx > * > tr > th { padding: 0 12px 8px 0; color: var(--g-dim); font: var(--t-meta); text-align: left; white-space: nowrap; }
-.cx-mx > * > tr > td { padding: 6px 12px 6px 0; vertical-align: middle; }
-.cx-mx > * > tr > td.vn { min-width: 160px; color: var(--g-dim); font: var(--t-plain); }
-.cx-na { color: var(--g-dim); font: var(--t-meta); }
+/* One drawing of a part. */
 .cx-cell { display: flex; align-items: center; gap: 6px; width: max-content; }
 .cx-g > * { flex: none; }
 .cx-cell > * { flex: none; }
@@ -146,7 +138,6 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 /* Grounds and surfaces a sample lies on. */
 .cx-g { display: inline-flex; align-items: center; gap: 6px; padding: 6px; border-radius: 8px; }
 .cx-g.lit { background: var(--g-hover); }
-.cx-g.field { background: var(--g-field); }
 .cx-g.snow { background: #eef1f4; }
 .cx-g.dark { background: #101114; }
 .cx-surf { width: 144px; padding: 4px; border-radius: 8px; background: var(--g-bg); box-shadow: inset 0 0 0 1px var(--g-field); box-sizing: border-box; }
@@ -158,37 +149,29 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-surf.section { width: 280px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .cx-surf.flat { width: 300px; padding: 0; overflow: hidden; }
 .cx-wide { width: 520px; }
-.cx-card-w { width: 260px; box-sizing: border-box; }
 .cx-card { width: 260px; background: var(--g-field); }
-.cx-col { display: flex; flex-direction: column; }
-.cx-stack { display: flex; flex-direction: column; gap: 12px; }
-.cx-top { display: flex; padding: 12px 16px; }
-.cx-grow { flex: 1; }
 .cx-flex { display: flex; align-items: center; gap: 6px; }
-.cx-menu { min-width: 0; width: 140px; }
 .cx-m { width: 220px; }
-.cx-tab { border-collapse: collapse; background: var(--g-bg); }
-.cx-tab td, .cx-tab th { min-width: 60px; }
 .cx-w { width: 120px; }
-.cx-n { width: 72px; }
-.cx-num { flex: none; width: 36px; }
+.cx-w > *, .cx-text > * { width: 100%; box-sizing: border-box; }
 .cx-step { width: 130px; }
-.cx-say { color: var(--g-text); }
 .cx-clip { display: block; width: 56px; }
 .cx-tile { width: 102px; height: 57px; }
-.cx-tl { position: absolute; left: 5px; top: 5px; }
 .cx-rail { width: 60px; padding: 8px 0; display: flex; justify-content: center; border-radius: 8px; background: var(--g-bg); }
 .cx-timer { width: 60%; }
 /* The fight table's columns: Init, Name, HP, AC; the attacks take the rest. */
 .cx-grid { width: 620px; background: var(--g-bg); --cells-cols: 48px 190px 70px 44px; }
+.cx-grid.cx-one { width: 160px; --cells-cols: 160px; }
 .cx-pf { width: 150px; }
 .cx-slider { display: block; width: 120px; }
-.cx-picker { width: 228px; }
+.cx-picker { width: 228px; --hue: hsl(28 100% 50%); --x: 100; --y: 0; --c: #ff7700; }
 .cx-scroll { width: 120px; height: 48px; overflow: auto; border-radius: 6px; background: var(--g-raised); }
 .cx-scroll > div { height: 160px; }
 
 /* Contexts from the app, in the page: the frames hold what the app pins to the screen. */
 .cx-exwin { flex: none; }
+.cx-exwin.ui-win { position: relative; }
+.cx-exwin.ui-win.free { width: 380px; }
 .cx-exwin .ui-wbody { display: flex; flex-direction: column; gap: 12px; }
 .cx-dock { position: relative; flex: none; width: 260px; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
 .cx-dock > .ui-dock-pane { width: 100%; box-shadow: none; }
@@ -197,17 +180,12 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-toasts { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 32px; }
 .cx-rail-frame { border-radius: 10px; background: var(--g-bg); box-shadow: inset 0 0 0 1px var(--g-field); }
 .cx-gal { width: 360px; }
-.cx-gth { position: relative; background: #2b2e33; }
 .cx-read { width: 420px; padding: 16px; display: flex; flex-direction: column; gap: 8px; color: var(--g-text); font: var(--t-reading); }
-.cx-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .cx-read p { margin: 0; }
 .cx-surf.cx-read > .ui-page { padding: 8px 24px 16px; }
-.cx-mini { width: 560px; height: 140px; align-items: flex-end; padding: 12px; }
 .cx-pair { display: flex; align-items: flex-start; gap: 8px; }
 .cx-pair > .ui-menu { margin-top: 128px; }
-.dk-pop.cx-pop { position: relative; z-index: auto; zoom: 1; margin-top: 96px; }
 .cx-scrolled { max-height: 120px; overflow-y: auto; }
-.cx-msgpad { padding: 24px 16px; }
 
 /* The review: lines that jump to their item. */
 .rv-list > div { display: flex; flex-direction: column; }
@@ -219,31 +197,24 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 
 /* A long text and a value typed in place, on a page's own ground. */
 .cx-text { width: 220px; }
-.cx-edit { max-width: 240px; padding: var(--sp-s); }
-.cx-card-edit { --edit: var(--g-bg); }
 /* Windows and their parts, taken out of the screen's corners and laid on the page. */
-.cx-win > .ui-win { position: relative; }
 .cx-veil { position: relative; width: 144px; height: 80px; overflow: hidden; border-radius: 8px; background: var(--g-pick); }
+.cx-veil > .ui-over { position: absolute; }
 .cx-veil.wide { width: auto; height: auto; padding: 32px; }
 .cx-veil.wide > .ui-win { position: relative; }
 .cx-side { display: flex; height: 180px; }
 .cx-side > .ui-side { width: 220px; }
 .cx-side > .ui-side.whole { width: auto; }
-.cx-siderows { padding: 0 6px; }
 .cx-edge { position: relative; width: 120px; height: 56px; overflow: visible; }
 .cx-edge > .ui-edge.split { height: 100%; }
-/* A bar with an arrow under it keeps the arrow's room. */
-.cx-over { position: relative; width: max-content; padding-bottom: 8px; }
-.cx-over > .ui-tools { position: relative; }
 /* A plate, a print and a drag, on a ground like the map's. */
 .cx-onmap { --wz: 1; --plate-fs: 17px; padding: 16px; border-radius: 8px; background: #0e1012; align-items: flex-start; }
-.cx-prints + .cx-prints { margin-top: 20px; }
 .cx-prints { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
 .cx-print { position: relative; width: 96px; height: 66px; }
 .cx-fill { position: absolute; inset: 0; }
 .cx-name { position: absolute; left: 6px; top: 6px; --plate-fs: 11px; }
 .cx-far { position: relative; display: flex; align-items: center; gap: 10px; }
-.cx-box { position: relative; height: 60px; }
+.cx-box { position: relative; width: 240px; height: 72px; }
 .cx-half { background: #0e1012; }
 .cx-insert { position: relative; }
 /* Two tiles side by side, 8 apart, the line of a drag between them. */
@@ -255,4 +226,3 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-screen { position: relative; width: 200px; height: 112px; margin: 30px; }
 .cx-framed { position: relative; width: 320px; height: 110px; margin: 4px; }
 .cx-frame { position: absolute; z-index: 0; }
-.cx-wait { height: 100px; }

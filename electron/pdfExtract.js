@@ -5,20 +5,19 @@
 // in main.js: forked for the one job, killed the moment it answers, with no Electron APIs. Honest
 // limit — this is still a Node process, so `fs` exists.
 //
-// NO <script src> tag; nothing here is browser code. Dependency-free apart from pdfLayout.js, so it
-// forks cleanly from inside app.asar.
+// No page is here. It requires only plain files the build ships, so it forks cleanly from inside app.asar.
 
 const path = require('path');
 const url = require('url');
 const { plDocumentLines, plDocumentBlockText, plDocumentBoxText } = require('./pdfLayout.js');
-const { statBlockHeadAt } = require('../combat/statBlockBook.js');
-const { pf2LevelRun } = require('../combat/pf2Book.js');
-const { _sbSection } = require('../combat/statBlockParse.js');
+const { statBlockHeadAt } = require('../src/combat/statBlockBook.js');
+const { pf2LevelRun } = require('../src/combat/pf2Book.js');
+const { _sbSection } = require('../src/combat/statBlockParse.js');
 const { articlesOfBook } = require('./bookArticles.js');
 
 let _pdfjs = null;
 
-// ⚠ pdf.js is loaded by EXPLICIT REAL PATH, handed in by main.js. The packaged app dies without
+// ⚠ pdf.js is loaded by EXPLICIT REAL PATH, handed in by pdfText.js. The packaged app dies without
 // both parts: pdfjs-dist is unpacked because ESM resolves through real filesystem paths, and
 // workerSrc must be set or pdf.js guesses a worker name that is not shipped. Dev hides both.
 function pdfjsFileUrl(buildDir, name) {

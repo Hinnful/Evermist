@@ -33,7 +33,7 @@ function _tpRow(item) {
 
 const _tpShow = () => ({
   title: 'Trash', note: 'Kept for 30 days',
-  body: kit.popList(trashSections(_tpList).flatMap(sec => [kit.kindTitle(t(_TP_SECTIONS[sec.id]), sec.id), ...sec.rows.map(_tpRow)]), { name: 'sy-trash' }),
+  body: kit.popList(trashSections(_tpList).flatMap(sec => [kit.rowsTitle(t(_TP_SECTIONS[sec.id]), null, sec.id), ...sec.rows.map(_tpRow)]), { name: 'sy-trash' }),
   foot: [{ name: 'sy-empty', kind: 'danger', icon: 'trash', label: 'Empty now', act: 'empty', disabled: !_tpList.length && 'The Trash is empty',
     title: t(_tpDrive ? 'Delete everything in the Trash for good, on every computer.' : 'Delete everything in the Trash for good.') }],
 });

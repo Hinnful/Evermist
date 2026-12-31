@@ -498,7 +498,6 @@ kit.fog = {
   },
   // The mask, for the one who draws the map small, and the ground it leaves clear.
   mask: () => fogBlurCanvas,
-  cleared: () => fogCleared(),
   // Whether the brush's layer has any cleared ground, read off 64 px so a huge map costs nothing.
   touched() {
     if (!baseFogCanvas) return false;

@@ -33,7 +33,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `fog/fogCloudPlan.js` | Pure cloud kernel: tiling noise, its turbulence, one cloud frame's pixels; also the cloud workers' source. Tested |
 | `fog/fogTransitionPlan.js` | Pure kernel: which pixels a TV fog change touches, their order, which pixels a change takes from one still running. Tested |
 | `fog/fogTheme.js` | The fog theme on a live window: the DM's pick, a map's restore, and the Player taking the theme it is sent |
-| `fog/themes/fogThemes.js` | The fog themes' registry: each theme's name, colour, strength and motion; the pure `fogThemeNormalize`. Tested |
+| `fog/themes/fogThemes.js` | The fog themes' registry: each theme's name, colour, strength and motion, handed to the library once; the pure `fogThemeNormalize`. Tested |
 | `fog/themes/default.js` | The Default fog theme as the DM picks it; its look is `kit/tv/looks/default.js`'s. One file per theme: `blood.js`, `toxic.js`, `ice.js` and `fire.js` beside it |
 | `fog/fogColor.js` | Pure fog colour kernel: base, tint, the step between two, a scene's settings. Tested |
 | `shapes/doorGeometry.js` | Pure door-notch kernel. Tested |
@@ -198,11 +198,6 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `content/moduleHeadings.js` | Pure: which lines of a module's text are its places' headings, an encounter's threat cut off. Tested |
 | `content/moduleText.js` | Module parsing, storage, name-field dropdown |
 | `content/moduleTextPanel.js` | The import panel and the name-field dropdown. Parses nothing |
-| `content/pdfLayout.js` | Pure PDF reading-order kernel, and a boxed stat block read by its box. Tested, dependency-free |
-| `content/bookPages.js` | Pure: a book's rows and lines, and what its own sizes and faces say: text, headings, boxes, furniture. Runs in the extraction process, no `<script>` tag; read through `bookArticles.js` |
-| `content/bookTables.js` | Pure: a book's tables by their columns or by the title style learned from them, cells cut into rows by the numbers in the first column. Same process. Tested |
-| `content/bookArticles.js` | Pure: a book cut into articles in `entryMarks.js`'s text, their names, kind and level. Same process. Tested |
-| `content/pdfExtract.js` | pdf.js in a `utilityProcess`: the text, the fonts' real names, the D&D block layout, the Pathfinder box layout and the articles. No `<script>` tag |
 | `ui/find.js` | The one search by name: `uiFind(query)` tests a name, `uiFindFirst` puts the names that start with it first, `uiFold` is how both compare text. Pure. Tested |
 | `ui/about.js` | Help: the keys, and a footer with what the app is, how its update stands, What's new and the Licences pop-out |
 | `ui/changelogData.js` | The release list. GENERATED; never edit it |
@@ -485,6 +480,11 @@ the windows, the display push and the app lifecycle, and hands every module its 
 | `electron/updates.js` | The update check, download, About's state |
 | `electron/macUpdate.js` | The Mac's swap and relaunch |
 | `electron/pdfText.js` | PDF text extraction, in a process of its own |
+| `electron/pdfExtract.js` | pdf.js in a `utilityProcess`: the text, the fonts' real names, the D&D block layout, the Pathfinder box layout and the articles. Forked by `pdfText.js` |
+| `electron/pdfLayout.js` | Pure PDF reading-order kernel, and a boxed stat block read by its box. Tested, dependency-free |
+| `electron/bookPages.js` | Pure: a book's rows and lines, and what its own sizes and faces say: text, headings, boxes, furniture. Runs in the extraction process; read through `bookArticles.js` |
+| `electron/bookTables.js` | Pure: a book's tables by their columns or by the title style learned from them, cells cut into rows by the numbers in the first column. Same process. Tested |
+| `electron/bookArticles.js` | Pure: a book cut into articles in `entryMarks.js`'s text, their names, kind and level. Same process. Tested |
 | `electron/backupZip.js` | What goes into a backup zip, and what comes back out |
 | `electron/statBlockFetch.js` | A monster or spell page, or a list of them, in a hidden window |
 | `electron/pageKind.js` | Pure: a page's drawn signals (stat block, spell) and whether its list facts make it a list, one still loading or a page. Tested |

@@ -113,7 +113,7 @@ function _pgRead(b, rc, noNotes, ed) {
       [{ kind: 'line', slot: 'init', label: t('Initiative'), value: _pgInit(b) }, { kind: 'line', label: t('Speed'), value: ed ? kit.field('speed', b.speed, '—') : b.speed }]]),
     _pgAbilities(b, ed),
     ed ? kit.lines([_pgEditLines(b)], { slot: 'lines' })
-      : kit.lines([...BP_LINES.map(([k, label]) => kit.line(t(label), kit.linked(b[k], rc))), kit.line(t('Challenge'), kit.high(b.cr || '—'))]),
+      : kit.lines([...BP_LINES.map(([k, label]) => kit.line(t(label), kit.linked(b[k], rc))), kit.line(t('Challenge'), kit.strong(b.cr || '—'))]),
     ed ? _pgEditSecs(b, rc) : secs.map(s => kit.section({ key: s, title: s, counter: s === 'Legendary actions' && _pgPool(b, rc) }, b.secs[s].map(e => _pgEntry(e, rc, ctrs.get(e))))),
     pageLore(b, ed), pageNotes(noNotes)];
 }

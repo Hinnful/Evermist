@@ -28,7 +28,8 @@ Some things this deliberately doesn't do:
 
 **PDFs get parsed in a separate isolated process.** A module is an untrusted file and pdf.js
 is a large parser, so it runs somewhere with no access to the filesystem helpers, the
-dialogs, or any window. The parse is forked per import and killed as soon as it answers.
+dialogs, or any window. The parse is forked per import and killed as soon as it answers. All of the reader stands in
+`electron/` beside `pdfText.js`, which forks it: no page loads it.
 
 The parser itself is full of rules that look arbitrary and aren't. Every one of them exists
 because a real 255-page book broke the previous version. Read them in the `module-text` skill

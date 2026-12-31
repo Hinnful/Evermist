@@ -25,7 +25,6 @@ Object.assign(kit, {
   note: (x, o = {}) => _kn(uiNoteHtml({ kind: o.kind, tag: o.tag, id: o.name, attrs: _ka(o), html: _kh(x) })),
   empty: o => _kn(o.none ? uiNoMatchHtml({ label: o.say, id: o.name, attrs: _ka(o) }) : uiEmptyHtml({ kind: o.kind, title: o.title, id: o.name, attrs: _ka(o), html: o.say === undefined ? undefined : _kh(o.say),
     action: o.press ? { ..._ko(o.press), attrs: _ka(o.press) } : o.add && { icon: o.add.icon || 'plus', label: o.add.label, attrs: _ka(o.add) } })),
-  status: (x, o = {}) => _kn(uiStatusHtml({ kind: o.kind, id: o.name, attrs: _ka(o), html: _kh(x) })),
   keycap: x => _kn(uiKeyHtml(typeof x === 'string' ? { label: x } : x)),
   icon: (name, size) => _kn(_kitPic(name, size)),
   weather: id => _kn('<span class="ui-ic">' + uiWeatherIcon(id) + '</span>'),
@@ -39,7 +38,8 @@ Object.assign(kit, {
   // ── Pressed ──
   // `held`: true or false for one that stays pressed.
   press: o => _kn(uiButtonHtml({ ..._ko(o), noI18n: !!o.own, attrs: _ka(o, { 'data-no-i18n': false, 'aria-pressed': o.held === undefined ? null : String(o.held) }) })),
-  tool: o => _kn(uiToolHtml({ ..._ko(o), html: undefined, label: o.label, cls: o.kind === 'labeled' ? 'tb-labeled' : '' }).replace('<button', () => '<button' + _uiAttrs(_ka(o)))),
+  // A tool of a bar; one that stands for several has a `list` { act, name, title } and ends in the arrow that opens it (toolList.js).
+  tool: o => _kn(uiToolHtml({ ..._ko(o), label: o.label, list: o.list && _kitChev(o.list) }).replace('<button', () => '<button' + _uiAttrs(_ka(o)))),
   // One of several, all in sight: items { value, icon, label, title, own, tone, cloud: what a fog's cloud does, in the colour of it, side: 'enemy' or 'ally', in its colour }; `value` the one
   // picked, `act` told which. An item with a `list` { act, name, title } ends in the arrow that opens it. `snug`: as wide as what it holds.
   // `byWords`: each item as wide as its words ask; `need`: it waits for an answer.
@@ -55,7 +55,6 @@ Object.assign(kit, {
   switch: o => _kn(uiSwitchHtml({ on: o.on, label: o.label, title: o.title, disabled: o.disabled }).replace('<button', () => '<button' + _uiAttrs(_ka(o)))),
   switchRow: o => _kn(uiSwitchRowHtml({ on: o.on, label: o.label, title: o.title, disabled: o.disabled, attrs: _ka(o) })),
   switches: list => _kbox('dk-swlist', list),
-  tick: o => _kn(uiTickHtml({ on: o.on, mark: o.mark, title: o.title, disabled: o.disabled, attrs: { 'data-tick': o.at, ..._ka(o) } })),
   slider: o => _kn(uiSliderHtml({ min: o.min, max: o.max, value: o.value, title: o.title, disabled: o.disabled }).replace('<input', () => '<input' + _uiAttrs(_ka({ name: o.name, does: { type: o.act }, at: o.at })))),
   progress: o => _kn(uiProgressHtml({ kind: o.kind, at: o.value, id: o.name })),
 

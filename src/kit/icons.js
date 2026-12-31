@@ -1,6 +1,6 @@
 'use strict';
-// Every icon on the DM's screens, one drawing per thing on a 24 box. Size and line width are the stylesheets': `--ic` picks a row of the Icon size table
-// (registry.md, "Scales"), and `.ui-icon` draws every line at `--icon-stroke` CSS px whatever the size.
+// Every icon on the DM's screens, one drawing per thing on a 24 box. Size and line width are the stylesheets': `--ic` takes one of the four
+// `--icon-*` of values.css, and `.ui-icon` draws every line at `--icon-stroke` CSS px whatever the size.
 
 const UI_ICON_PATHS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',

@@ -26,7 +26,7 @@
     position: relative;
   }
   body.player-mode { background: var(--fog-base); }
-  /* Every action's disabled look, once (its keyboard focus is components.css's: design-method.md, "States"). A disabled
+  /* Every action's disabled look, once (its keyboard focus is components.css's). A disabled
      control or field is aria-disabled with its why as the title (uiDisable); its own hover rule carries both
      :not(:disabled) and the aria form, so the pointer changes nothing on it. */
   :is(button, [role="button"]):disabled, [aria-disabled="true"] { opacity: 0.4; cursor: var(--cur-arrow); }
@@ -35,8 +35,9 @@
   /* ONE surface for every floating thing, defined here so they cannot drift. A panel that
      writes its own hex instead of these is the bug this replaced. */
 
-  /* ===== PRESS (registry.md, "Motion", press) ===== */
-  /* The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
+  /* ===== PRESS ===== */
+  /* A button, a labelled tool: .97; an icon button, a well item, a tool, a rail button: .92. Rows, fields, the switch, the box, the
+     slider and the colour never press, nor anything from the keyboard or while disabled. The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
      The transition list replaces each atom's own, so it carries their colour, and the three below their extra track. */
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }
   :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active, :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-in) var(--m-enter); }
