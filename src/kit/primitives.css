@@ -23,7 +23,7 @@
 .ui-row > :is(.nm, .mt, .tx):not(:has(input)), :is(.ui-row, .ui-menu-row) > .num, .ui-row > .act,
 .ui-row .l1 > :is(.nm, .mt), .ui-row > .ln > .sub,
 .ui-cell > .tx, .ui-cell.calc > .max, .ui-cell.calc > .sum > span, .ui-cell > .l1 > .nm,
-.ui-thing > span, .ui-thing-ctl > span, .ui-plate > :is(.nm, .mt), .ui-pills > b, .ui-pills > :is(small, .or),
+.ui-thing > span, .ui-plate > :is(.nm, .mt), .ui-pills > b, .ui-pills > :is(small, .or),
 .ui-key > span, .ui-note > .ui-key ~ span, .ui-note.line,
 .ui-status, .ui-crumb, .ui-rail > .rail-lbl,
 .ui-wtitle, .ui-stitle, .ui-stitle > span:not(.ui-chev), .ui-sub > .key > span,
@@ -60,7 +60,7 @@
 /* ===== TAG ===== */
 /* One word that is its own plate, with no element inside to trim: --p-h tall whatever its font, its capitals in the middle. In a line of
    words it breaks with them (a link), elsewhere it is a block that ends in an ellipsis or centres. */
-.ui-mention, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child, .ui-stat.line > .v, .ui-stat.cell > .foot,
+.ui-mention, .ui-thing-ctl > .tx, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child, .ui-stat.line > .v, .ui-stat.cell > .foot,
 .ui-heading > :is(.nm, .mt), .ui-player .state > span:last-child, .ui-mapcard > .col, .ui-frame > span, .ui-edit {
   text-box: trim-both cap alphabetic; min-height: var(--p-min, auto); padding: calc((var(--p-h) - 1cap) / 2) var(--p-x, 0); border-radius: var(--p-r, 0);
 }
@@ -74,7 +74,7 @@
   height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0);
 }
 /* In a line of words, or as wide as what it holds. */
-.ui-row > .ic, .ui-field-value, .ui-thing-ctl, .ui-pills > small, .ui-cell.calc > .sum:not(:empty), .ui-gems, .ui-pills.frame, .ui-bar > .ui-note:has(> .ui-key) { display: inline-flex; align-items: center; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
+.ui-row > .ic, .ui-field-value, .ui-pills > small, .ui-cell.calc > .sum:not(:empty), .ui-gems, .ui-pills.frame, .ui-bar > .ui-note:has(> .ui-key) { display: inline-flex; align-items: center; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
 /* A button on a line of its own. */
 .ui-toast.callout > .ui-btn { display: flex; }
 /* Where a pill runs onto rows, a thing is round only at a corner of the whole (pillFit.js). */
@@ -82,9 +82,9 @@
 .ui-pill.wrap.rows > .ui-thing:not(.c-tr) { border-top-right-radius: 0; }
 .ui-pill.wrap.rows > .ui-thing:not(.c-br) { border-bottom-right-radius: 0; }
 .ui-pill.wrap.rows > .ui-thing:not(.c-bl) { border-bottom-left-radius: 0; }
-/* Joined with no space between them: a pill of things, a card's actions, colours to take. */
-.ui-pill, .ui-split, .ui-swatches, .ui-win-row, .ui-side-find { display: flex; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
-.ui-pill { display: inline-flex; }
+/* Joined with no space between them: a pill of things, what is counted, a card's actions, colours to take. */
+.ui-pill, .ui-thing-ctl, .ui-counted, .ui-split, .ui-swatches, .ui-win-row, .ui-side-find { display: flex; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
+.ui-pill, .ui-thing-ctl, .ui-counted { display: inline-flex; }
 /* Bars on one foot. */
 .ui-level { display: inline-flex; align-items: flex-end; height: var(--p-h, auto); gap: var(--p-gap, 0); }
 /* Words alone, of whatever sizes, on one baseline. */
@@ -133,10 +133,11 @@
 .ui-icon, .fx-glyph { width: calc(var(--ic) * var(--hair)); height: calc(var(--ic) * var(--hair)); }
 
 /* ===== AMONG WORDS ===== */
-/* A drawing or a plate in a line of words stands on the middle of their capitals. */
+/* A drawing or a plate in a line of words stands on the middle of their capitals: a dot, a pill of crystals alone, which has the foot of its
+   crystals for a baseline, and one of 13 in a heading of 19. */
 .ui-status::before, .ui-sub > .key > span + span::before { vertical-align: calc(0.5cap - var(--d) / 2); }
-.ui-mention .ui-gems { vertical-align: calc(0.5cap - var(--gems-vertical-align)); }
-.ui-thing-ctl.lead { vertical-align: calc(1cap / 24); }
+.ui-thing-ctl:has(> .ui-gems:first-child) { vertical-align: calc(0.5cap - var(--gems-vertical-align)); }
+.ui-heading .ui-thing-ctl { vertical-align: calc(3cap / 13); }
 .ui-note > .ui-key { vertical-align: middle; }
 
 /* ===== SHOWN ===== */

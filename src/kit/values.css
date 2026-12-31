@@ -135,9 +135,15 @@
     --cloud-hide-glow: rgba(180, 140, 255, 0.35);
     --frame-fx: rgba(219, 92, 255, 0.55);
     --frame-edit: rgba(92, 177, 255, 0.6);
-    --crystal: #3d8fe0;
-    --crystal-top: #8cc8ff;
-    --crystal-off: #5d626b;
+    --crystal: #50a1f0;
+    --crystal-top: #a4d4ff;
+    --crystal-h: #8dc2f5;
+    --crystal-top-h: #fff;
+    /* The line of an empty one: on a link's tint, on the grey, and under the pointer with its faint filling. */
+    --crystal-off: #8fb4d6;
+    --crystal-off-g: #a9afb9;
+    --crystal-off-h: #e4e6ea;
+    --crystal-off-fill: rgba(80, 161, 240, 0.45);
     --recharge: #ff8a4c;
     /* What a colour is picked from: every hue once round, and the white to black laid over one of them. */
     --hues: #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00;
@@ -475,8 +481,13 @@
     --drop-below-shadow: -2px;
     --thing-i-slash-width: 10px;
     --add-width: 20px;
-    --gems-width: 9px;
+    --gems-width: 15px;
     --gems-p-h: 13px;
+    --gems-p-x: 3px;
+    --gems-press: -7px;
+    /* One pixel of the screen: a gap, unlike a line, is not rounded, and 1.2 of a pixel is drawn as one here and two there. */
+    --ctl-hair: calc(1px / var(--ui-zoom));
+    --ctl-heading-gap: 10px;
     --sp-gem-width: 9px;
     --sp-gem-p-h: 13px;
     --status-d: 7px;
@@ -642,6 +653,10 @@
     --scrollbar-width: 8px;
     --scrollbar-height: 8px;
     --bp-read-most: 760px;
+    --sp-list-gap: 7px;
+    --sp-lists-gap: 14px;
+    --sp-grp-gap: 5px;
+    --sp-ln-margin: -3px;
     --em-g-vertical-align: 5px;
     --em-pm-height: 8px;
     --pfe-mg-width: 46px;

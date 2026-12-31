@@ -62,19 +62,21 @@ is a decision for these rules, never a one-off.
 
 | Axis | Question | Answers | Never |
 |---|---|---|---|
-| Shape | How do I interact with it? | the shape rule below | promises what is not there: a pill with no hover details, a plate that does not press |
+| Shape | What is it: a thing, an action, a field, a container? | the shape rule below | promises what is not there: a pill that is nothing of the subject, a plate that does not press |
 | Fill | How important is it? | primary (the solid accent), secondary (grey plate), tertiary (no fill until hover) | says whether it is picked |
 | Colour | What state is it in? | the accent tint: picked, on, mode in hand; the solid accent: press this; red: danger; amber: warning | colours an action at rest, except the primary |
 | Line | Where is focus, what is being edited? | the keyboard focus ring, the edit ring of a field, the insertion line of a drag, the frame of a mode | frames a thing or a button at rest |
 
 ## The shape rule
 
-- **A plate round one label is a press.**
+- **A rounded rectangle round one label is an action of the application**: add, save, pick, type.
 - **A frame round several things is a container**: a menu, a well, a group's frame, a toast, a window, a pane. Its corner is
   larger than a press's (the Radius table).
-- **A pill is hover for details.** Only a thing whose hover shows more wears one.
+- **A pill is a thing of the subject.** The pointer on it tells more, and a press acts on that very thing: opens it or uses it up. In a pill that
+  counts only what is counted is pressed; the rest says under the pointer how much is left.
 - **A link that opens another page has one look**, whatever it opens and wherever its name stands, in a text or in a row: a tinted pill of
-  its line's height. The pointer on it shows its card, a press opens the page. A count beside it never changes it.
+  its line's height. The pointer on it shows its card, a press opens the page. What is counted of it goes on
+  after its name, past a hairline, and never changes the link.
 - **A sunk rectangle is a field you type into.** The well's pick-one pill never wraps a field.
 - **A lone icon is a press**, and at rest it has no plate; the plate comes only with a state.
 - **Plain text is text.** A count is plain dim text, never a badge.

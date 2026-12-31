@@ -709,30 +709,44 @@ tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
 .ui-mention:is([data-kind="fight"], [data-kind="monster"]):not(.miss):hover { background: var(--enemy-tint-h); }
 .ui-mention.miss { color: var(--g-dim); background: none; outline: var(--hair) dashed var(--g-mute); outline-offset: calc(-1 * var(--hair)); }
 .ui-mention.miss:hover { background: var(--g-field); }
-/* The crystals of a spell that runs out, on the middle of its capitals. */
-.ui-mention .ui-gems { margin-left: var(--sp-xs); }
+/* A link that goes on into what is counted (a spell with uses of its own): its name, a hairline, its crystals, one tint. It never splits.
+   Dashed, its line runs on three sides and the crystals close the fourth. */
+.ui-counted { --p-gap: var(--ctl-hair); white-space: nowrap; }
+.ui-counted > .ui-mention { --p-r: var(--rad-pill) 0 0 var(--rad-pill); }
+.ui-counted > .ui-mention.miss { position: relative; outline: none; }
+.ui-counted > .ui-mention.miss::before { content: ''; position: absolute; inset: 0; border: var(--hair) dashed var(--g-mute); border-right: 0; border-radius: inherit; }
 
 /* ===== THING CONTROL ===== */
-/* A plate that leads things and counts something (a spell level and its crystals): 24, bold Control type. */
-.ui-thing-ctl { --p-gap: var(--sp-s); --p-h: var(--h-dense); --p-y: 0; --p-x: var(--sp-m); box-sizing: border-box;
-  --p-r: var(--rad-control); background: var(--g-hover); color: var(--g-text); font: var(--t-strong);
-  white-space: nowrap;
-}
-/* Leading a paragraph (a limited ability's counter): 6 before its words, lifted onto the reading text's capitals, which
-   are 13/12 of the plate's label. */
-.ui-thing-ctl.lead { margin-right: var(--sp-s); }
+/* What is counted (a level's slots, an ability's uses), one grey pill of a link's height on the text's baseline: its words, a hairline, its
+   crystals, or the crystals alone. Only the crystals are pressed. Its grey is a layer, for the plate a typed text lights under it. */
+.ui-thing-ctl { --p-gap: var(--ctl-hair); --p-h: 2cap; font: var(--t-reading-strong); white-space: nowrap; cursor: var(--cur-arrow); }
+.ui-thing-ctl > .tx { --p-h: 2cap; --p-x: var(--sp-m); --p-r: var(--rad-pill) 0 0 var(--rad-pill); background: var(--g-lay-field); color: var(--g-text); }
+.ui-thing-ctl:has(> .out) > .tx { color: var(--g-dim); }
+/* After a heading's last word, which it never leaves. */
+.ui-heading .by { white-space: nowrap; }
+.ui-heading .ui-thing-ctl { margin-left: var(--ctl-heading-gap); }
 
 /* ===== CRYSTALS ===== */
-/* What is spent one at a time, a press each: a spell level's slots, a limited ability's uses. .off is spent. */
-.ui-gems { --p-gap: var(--sp-xs); }
-.ui-gems > i { flex: none; width: var(--gems-width); --p-h: var(--gems-p-h); cursor: var(--cur-pointer); }
-.ui-gems > i:hover { filter: brightness(1.3); }
-.ui-gems .sp-gem { width: var(--sp-gem-width); --p-h: var(--sp-gem-p-h); }
+/* What is spent one at a time, a press each: a spell level's slots, a limited ability's uses. .off is spent, .out all of them. The place a
+   press takes is wider than the drawing and taller than its pill, and the next one starts where it ends. */
+.ui-gems > i { position: relative; flex: none; box-sizing: border-box; width: var(--gems-width); --p-h: var(--gems-p-h); --p-x: var(--gems-p-x); cursor: var(--cur-pointer); }
+.ui-gems > i::before { content: ''; position: absolute; inset: var(--gems-press) 0; }
+.ui-gems .sp-gem { width: var(--sp-gem-width); --p-h: var(--sp-gem-p-h); overflow: visible; }
 .ui-gems .f { fill: var(--crystal); }
 .ui-gems .t { fill: var(--crystal-top); }
 .ui-gems .o { fill: none; stroke: none; }
 .ui-gems > .off :is(.f, .t) { fill: transparent; }
-.ui-gems > .off .o { stroke: var(--crystal-off); stroke-width: 1.3; }
+.ui-gems > .off .o { stroke: var(--crystal-off-g); stroke-width: 1.4; }
+/* The end of a pill: grey, or a link's tint while any is left. */
+:is(.ui-thing-ctl, .ui-counted) .ui-gems { --p-x: var(--sp-xs); --p-r: 0 var(--rad-pill) var(--rad-pill) 0; background: var(--g-lay-field); }
+.ui-thing-ctl > .ui-gems:first-child { --p-r: var(--rad-pill); }
+.ui-counted .ui-gems:not(.out) { background: var(--b-tint); }
+.ui-counted .ui-gems:not(.out) > .off .o { stroke: var(--crystal-off); }
+/* Under the pointer a full one lightens and an empty one shows what a press gives back; typed on, none is pressed. */
+.ui-gems > i:not(.off, .ui-edit *):hover .f { fill: var(--crystal-h); }
+.ui-gems > i:not(.off, .ui-edit *):hover .t { fill: var(--crystal-top-h); }
+.ui-gems > .off:not(.ui-edit *):hover .f { fill: var(--crystal-off-fill); }
+.ui-gems.ui-gems > .off:not(.ui-edit *):hover .o { stroke: var(--crystal-off-h); }
 
 /* ===== STATUS WORD ===== */
 /* A dot and the word, no plate; the dot stands 6 before the word at the middle of its capitals. ⚠ Its size is whole on
@@ -1115,6 +1129,9 @@ button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-t
 .ui-page :is(.n, .hi, p b) { color: var(--g-text); font: var(--t-reading-strong); }
 .ui-page .mt { color: var(--g-dim); }
 .ui-page .mt.small { font: var(--t-plain); }
+/* A way of casting's name, a step over the names in it, and the dim word over each of its lists. */
+.ui-page .sp-name { font: var(--t-wtitle); line-height: 1.25; }
+.ui-page .sp-lb { color: var(--g-dim); font: var(--t-plain); }
 .ui-page .k { color: var(--g-dim); font: var(--t-control); }
 /* A table in its words reads as the app's do: a line between rows, no frame, the first row dim as a column's title. */
 .ui-page .em-td { border-bottom: var(--hair) solid var(--g-field); }

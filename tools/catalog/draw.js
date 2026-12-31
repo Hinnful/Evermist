@@ -272,8 +272,9 @@ const CAT_DRAW_ATOMS = {
     if (s === 'hover' || s === 'press' || s === 'off') return null;
     return uiTileHtml({ tag: 'button', cls: ['cx-tile', _cdCls(s)] });
   },
-  'Thing control': (v) => _cdRest(v === 'lead' ? '<span class="cx-say">' + uiCtlHtml({ kind: 'lead', label: '1/день' }) + 'Дыхание огнём</span>'
-    : uiCtlHtml({ label: '3 уровень', gems: v === 'gems' && { n: 3, spent: 1 } })),
+  'Thing control': (v) => _cdRest({ base: uiCtlHtml({ what: '3 уровень', label: '3', gems: { n: 3, spent: 1 } }), out: uiCtlHtml({ what: '5 уровень', label: '5', gems: { n: 2, spent: 2 } }),
+    ability: _cdSurf('<p><b>Дыхание огнём</b> ' + uiCtlHtml({ what: 'Дыхание огнём', label: '1/день', gems: { n: 1 } }) + ' Конус 15 футов.</p>', 'section'),
+    bare: _cdSurf('<p>Панцирь держит ' + uiCtlHtml({ what: 'Панцирь', gems: { n: 4, spent: 1 } }) + ' попадания.</p>', 'section') }[v]),
   'Key': (v) => _cdRest(v === 'arrow' ? uiKeyHtml({ icon: 'up' }) : uiKeyHtml({ label: 'Ctrl' }) + uiKeyHtml({ label: 'Shift+S' })),
   'Rail square': (v, s) => {
     if (v === 'win') return s === 'rest' ? '<div class="cx-rail">' + _cdRail(s, 'win', 'Заметки') + '</div>' : null;
@@ -372,8 +373,8 @@ const CAT_DRAW_MOLECULES = {
   'Drag': () => _cdSurf(uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Катакомбы' }) + '<div class="cx-insert">' + uiInsertHtml().replace(' hidden', '') + '</div>' + uiRowHtml({ edge: true, icon: _cdSv('music'), label: 'Дождь над болотом' }) + uiRowHtml({ edge: true, cls: 'ui-ghost cx-ghost', icon: _cdSv('music'), label: 'Бой в подземелье' }), 'edge wide') +
     '<div class="cx-between">' + uiTileHtml({ cls: 'cx-tile' }) + uiInsertHtml({ up: true, cls: 'cx-upline' }).replace(' hidden', '') + uiTileHtml({ cls: 'cx-tile' }) + '</div>' + '<div class="cx-onmap cx-box">' + uiMarqueeHtml({ cls: 'cx-fill' }) + '</div>',
   'Mention': () => _cdSurf('<p>Письмо от ' + uiMentionHtml({ label: 'Баровия' }) + ' унёс ' + uiMentionHtml({ label: 'Страд', attrs: { 'data-kind': 'monster' } }) + ', а не ' + uiMentionHtml({ kind: 'miss', label: 'Гость' }) +
-    '. Цель получает состояние ' + uiMentionHtml({ label: 'Испуганный 2' }) + '.</p><div class="sp-grp">' + uiCtlHtml({ label: '3 ур.', gems: { n: 2 } }) + '<span class="sp-ln"><span>' + uiMentionHtml({ label: 'Огненный шар' }) + '</span></span><span class="sp-ln"><span>' +
-    uiMentionHtml({ html: 'Полёт' + uiGemsHtml({ n: 1 }) }) + '</span></span></div>', 'section'),
+    '. Цель получает состояние ' + uiMentionHtml({ label: 'Испуганный 2' }) + '.</p><div class="sp-grp">' + [{ label: 'Огненный шар' }, { label: 'Полёт', tail: uiGemsHtml({ n: 2, spent: 1 }) }, { label: 'Щит', tail: uiGemsHtml({ n: 1, spent: 1 }) },
+    { kind: 'miss', label: 'Гнев прилива', tail: uiGemsHtml({ n: 2 }) }].map(o => '<span class="sp-ln">' + uiMentionHtml(o) + '</span>').join('') + '</div>', 'section'),
   'Screen': () => '<div class="cx-onmap cx-prints">' + ['tv-off', 'tv-live'].map((c) => '<div class="ui-screen cx-screen ' + c + '"><div class="ui-screen-in"></div></div>').join('') + '</div>',
   // Its own page, since it draws over a whole TV (turns.html).
   'Turn order': () => '<iframe class="cx-turns" src="catalog/turns.html" title="Очередь хода"></iframe>',

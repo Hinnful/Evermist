@@ -40,11 +40,11 @@ Object.assign(kit, {
   linesIn: (list, add) => (add === undefined ? list : [list.some(Boolean) && _kn(_kd('bp-kvs', list)), add]),
   line(label, x) { const html = _kh(x); return html ? _kn(uiKvHtml({ label, html })) : null; },
 
-  // A section under a heading that folds it. `end`: at the heading's end; remove: { act, at }, its × while editing; sec: its
-  // name for the entry editor.
+  // A section under a heading that folds it. `counter`: after the heading's last word; remove: { act, at }, its × while editing;
+  // sec: its name for the entry editor.
   section(o, body) {
-    const shut = _kitShut.has(o.key), end = o.remove ? _kitX('bp-sx', 'Remove section', o.remove) : _kh(o.end);
-    return _kn(`<div${_uiAttrs({ class: 'bp-sec' + (shut ? ' shut' : ''), 'data-fold': o.key, 'data-sec': o.sec })}>${uiHeadingHtml({ fold: !shut, label: _kt(o.title), count: o.count, end })}${_kd('bp-sec-b', body)}</div>`);
+    const shut = _kitShut.has(o.key), end = o.remove ? _kitX('bp-sx', 'Remove section', o.remove) : '';
+    return _kn(`<div${_uiAttrs({ class: 'bp-sec' + (shut ? ' shut' : ''), 'data-fold': o.key, 'data-sec': o.sec })}>${uiHeadingHtml({ fold: !shut, label: _kt(o.title), by: _kh(o.counter), count: o.count, end })}${_kd('bp-sec-b', body)}</div>`);
   },
   group: (sec, body) => _kn(_kd('bp-sec', _kn(_kd('bp-sec-b', body)), { 'data-sec': sec })),
   para: x => _kn(`<p>${_kh(x)}</p>`),
@@ -54,8 +54,8 @@ Object.assign(kit, {
   dice: s => _kn(_rtDice(_uiEsc(s)).replace(/\n/g, '<br>')),
   linked: (s, rc) => _kn(s ? _rtRules(s, rc, false, _uiEsc) : ''),
 
-  // An entry's text read, with its marks. o: { name, lead (a counter), key (the name its crystals go by), bold }.
-  entry: (text, rc, o = {}) => _kn(`<p>${_kh(o.lead)}${o.name ? `<span class="n">${_uiEsc(o.name)}.</span> ` : ''}${_rtRead(text, rc, o.key || o.name, o.bold)}</p>`),
+  // An entry's text read, with its marks. o: { name, counter (after the name, in its dot's place), key (the name its crystals go by), bold }.
+  entry: (text, rc, o = {}) => _kn(`<p>${o.name ? `<span class="n">${_uiEsc(o.name)}${o.counter ? '' : '.'}</span> ` : ''}${o.counter ? _kh(o.counter) + ' ' : ''}${_rtRead(text, rc, o.key || o.name, o.bold)}</p>`),
   heading: x => _kn(uiHeadingHtml({ cls: 'em-hd', label: x })),
   // An entry while it is edited: its handle, what it holds, its ×, which tells `delEntry` its path. `block`: more than a paragraph.
   editEntry(path, x, block) {
@@ -77,13 +77,19 @@ Object.assign(kit, {
   hits: (first, rest, slot) => _kn(`<span class="pf-map">${_kh(first)}<span${_uiAttrs({ 'data-slot': slot })}>${_kh(kit.moreHits(rest))}</span></span>`),
   moreHits: rest => rest.map(v => _kn(`<span class="mt">/</span><span>${_uiEsc(v)}</span>`)),
 
-  // What is counted: a plate with its crystals. gems: { key, n, spent }; lead: it opens its paragraph; round: pressing it folds nothing.
-  counter: o => _kn(uiCtlHtml({ kind: o.lead && 'lead', cls: 'sp-lv ctr', title: o.title, label: o.label, gems: o.gems && _rtGems(o.gems.key, o.gems.n, o.gems.spent) })),
-  // A spell in a caster's row: a link with its own crystals in it, a note after it.
-  spell: o => _kn(`<span class="sp-ln"><span>${uiMentionHtml({ attrs: _rtSpell(o.name, o.en), html: _uiEsc(uiCapital(o.name)) + (o.gems ? rtCells(o.gems.key, o.gems.n, o.gems.spent) : '') })}${
-    o.note ? ` <span class="mt">${_uiEsc(o.note)}</span>` : ''}</span></span>`),
-  casting: (lead, rows, tail) => _kn(_kd('sp-cast', [_kn(`<p class="lead">${_kh(lead)}</p>`), rows.map(r => _kn(_kd('sp-grp', r))), tail && kit.para(tail)])),
-  // A way of casting with a row a rank: { name, notes, rows: [[label, what stands in it]] }; no row with a label, no label column.
+  // What is counted: its words (`label`) and crystals, gems: { key, n, spent }. `what`: what it counts, for its tooltip.
+  counter: o => _kn(uiCtlHtml({ cls: 'ctr', what: o.what, label: o.label, gems: _rtGems(o.gems.key, o.gems.n, o.gems.spent) })),
+  // A spell in a caster's list: a link going on into its own crystals, a note after it.
+  spell: o => _kn(`<span class="sp-ln">${uiMentionHtml({ attrs: _rtSpell(o.name, o.en), html: _uiEsc(uiCapital(o.name)), tail: o.gems && rtCells(o.gems.key, o.gems.n, o.gems.spent) })}${
+    o.note ? ` <span class="mt">${_uiEsc(o.note)}</span>` : ''}</span>`),
+  // A way of casting as it is read: its `name` and what it says (`lead`), the counters its spells share (`stocks`, `word` over them), which stay
+  // in sight while the lists under them scroll, its `lists`, each [label, spells], and what follows them (`tail`).
+  casting(o) {
+    const list = (label, things) => _kn(_kd('sp-list', [label && _kn(_kd('sp-lb', label)), _kn(_kd('sp-grp', things))]));
+    return _kn(_kd('sp-cast', [_kn(_kd('sp-head', [_kn(_kd('sp-name', o.name)), o.lead && kit.para(o.lead)])), o.stocks.length > 0 && _kn(_kd('sp-stock', list(o.word, o.stocks))),
+      _kn(_kd('sp-lists', [o.lists.map(([label, spells]) => list(label, spells)), o.tail && kit.para(o.tail)]))]));
+  },
+  // The same typed, a row a rank: { name, notes, rows: [[label, what stands in it]] }; no row with a label, no label column.
   ranks(o) {
     const bare = o.rows.every(([k]) => !_kh(k)), cell = ([k, v]) => [bare ? '' : _kn(`<div class="pfE-k k"><span>${_kh(k)}</span></div>`), _kn(_kd('pfE-v', v))];
     return _kn(_kd('pfE', [_kn(_kd('pfE-t', [kit.strong(o.name), o.notes.filter(Boolean).map(n => _kn(`<span class="m mt small">${_kh(n)}</span>`))])), _kn(_kd('pfE-g' + (bare ? ' bare' : ''), o.rows.map(cell)))]));

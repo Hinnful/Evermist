@@ -24,24 +24,31 @@ function uiStatHtml(o) {
 }
 
 // A heading over what it folds (`fold`, true: open) or over what follows it: its words, a `count`, then `end`. `before` stands
-// in front of the words.
+// in front of the words, `by` (a counter) after the last of them, on its line.
 function uiHeadingHtml(o) {
+  const words = _uiWords(o), last = words.lastIndexOf(' ') + 1;
   return _uiPart('ui-heading', Object.assign({}, o, { attrs: Object.assign(o.fold === undefined ? {} : { 'aria-expanded': String(o.fold) }, o.attrs),
-    html: (o.before || '') + (o.fold === undefined ? '' : uiChevHtml({ fold: true })) + '<span class="nm">' + _uiWords(o) + '</span>' +
+    html: (o.before || '') + (o.fold === undefined ? '' : uiChevHtml({ fold: true })) + '<span class="nm">' + (o.by ? words.slice(0, last) + '<span class="by">' + words.slice(last) + o.by + '</span>' : words) + '</span>' +
       (o.count === undefined ? '' : '<span class="mt">' + _uiEsc(o.count) + '</span>') + (o.end || '') }), 'div');
 }
 
 // A line of the page: what it is, dim, and what it says (`html`).
 const uiKvHtml = o => _uiPart('ui-kv', Object.assign({}, o, { html: '<b>' + _uiEsc(o.label) + ':</b> ' + o.html }), 'div');
 
-// What is spent one at a time: `n` crystals, `spent` of them out, from the right.
+// What is spent one at a time: `n` crystals, `spent` of them out, from the right; .out once all are.
 const UI_GEM = '<svg class="sp-gem" viewBox="0 0 9 13"><polygon class="f" points="4.5,0.6 8.4,4 8.4,9 4.5,12.4 0.6,9 0.6,4"/><polygon class="t" points="4.5,0.6 8.4,4 4.5,5.4 0.6,4"/><polygon class="o" points="4.5,0.8 8.3,4.05 8.3,8.95 4.5,12.2 0.7,8.95 0.7,4.05"/></svg>';
-const uiGemsHtml = o => _uiPart('ui-gems', Object.assign({}, o, { html: Array.from({ length: o.n }, (_, i) => '<i class="' + (i >= o.n - (o.spent || 0) ? 'off' : '') + '">' + UI_GEM + '</i>').join('') }), 'span');
-function uiGemsSet(el, spent) { [...el.children].forEach((c, i, all) => c.classList.toggle('off', i >= all.length - spent)); }
+const uiGemsHtml = o => _uiPart('ui-gems', Object.assign({}, o, { kind: o.spent >= o.n && 'out', html: Array.from({ length: o.n }, (_, i) => '<i class="' + (i >= o.n - (o.spent || 0) ? 'off' : '') + '">' + UI_GEM + '</i>').join('') }), 'span');
+function uiGemsSet(el, spent) {
+  const n = el.children.length, ctl = el.closest('.ui-thing-ctl');
+  [...el.children].forEach((c, i) => c.classList.toggle('off', i >= n - spent));
+  el.classList.toggle('out', spent >= n);
+  if (ctl && ctl.dataset.what !== undefined) ctl.title = _uiLeft(ctl.dataset.what, n, spent);
+}
+const _uiLeft = (what, n, spent) => _kt(what ? '{what}: {left} of {n} left' : '{left} of {n} left', { what, n, left: n - (spent || 0) });
 
-// A plate that counts something: its words, its crystals (`gems`: uiGemsHtml's option),
-// `end` a screen's own. kind: 'lead' it opens its paragraph.
+// What is counted, as one grey pill: its words (`label`), a hairline, its crystals (`gems`: uiGemsHtml's option), or the crystals alone.
+// `what`: what it counts, which its tooltip says with how many are left; `end` a screen's own.
 function uiCtlHtml(o) {
-  return _uiPart('ui-thing-ctl', Object.assign({}, o, { attrs: Object.assign({ title: o.title }, o.attrs), html: (o.label === undefined ? '' : '<span class="tx">' + _uiEsc(o.label) + '</span>') +
-    (o.gems ? uiGemsHtml(o.gems) : '') + (o.end || '') }), 'span');
+  return _uiPart('ui-thing-ctl', Object.assign({}, o, { attrs: Object.assign(o.what === undefined ? {} : { title: _uiLeft(o.what, o.gems.n, o.gems.spent), 'data-what': o.what }, o.attrs),
+    html: (o.label === undefined ? '' : '<span class="tx">' + _uiEsc(o.label) + '</span>') + uiGemsHtml(o.gems) + (o.end || '') }), 'span');
 }

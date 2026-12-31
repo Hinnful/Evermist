@@ -91,7 +91,10 @@ with the row (`bar`).
 
 ## The shape rule's examples
 
-- A pill is worn by a condition, a challenge rating. A Pathfinder trait wears it ahead of its details.
+- A pill is a thing of the game: a spell, a level's slots, an ability's uses, a condition, an attack, a challenge rating. A Pathfinder trait wears
+  it ahead of its details. A rounded rectangle is what the app does.
+- **What is counted is one grey pill** (Thing control): its words, a hairline, its crystals, or the crystals alone in a text. A spell with uses of
+  its own is its link going on into its crystals in the link's tint. A full crystal spends, an empty one gives one back.
 - **A spell, a rule, a condition, a creature, an article, a map named on any page is a Mention**, a caster's rows included; a creature
   and a fight are in the enemy's colour. Only a name's first mention on a page links. The fight table keeps its own pills: their
   parts carry an attack's logic.
@@ -150,7 +153,7 @@ These have no meaning without this app; every other part is described in the cat
 - **Player** (`.ui-player`): a round button beside what sounds now and its state, the
   volume under them, at the head of Music and Sounds; nothing playing dims the name. The bars alone stand in a row's icon place.
 - **Dock section** (`.ui-sec`): a title, its switch, its blocks (each a Labelled), wells and fields; 16 padding, a line under it.
-- **Crystals** (`.ui-gems`): what is spent one at a time, a press each; in a Thing control or in a spell's link.
+- **Crystals** (`.ui-gems`): what is spent one at a time, a press each; at the end of a Thing control or of a spell's link.
 - **Name plate** (`.ui-plate`): a name lying on the map or a picture: a group, a map, a road, a picture; a group's count after
   it. Blue while what it names is picked, the edit ring while it is typed.
 - **Map print** (`.ui-print`, `.ui-pin`): a map on the Campaign and in a group's hand of

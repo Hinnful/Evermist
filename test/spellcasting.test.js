@@ -70,6 +70,13 @@ describe('reading a spellcasting entry', () => {
     assert.equal(r.tail, '*Наложено до боя.');
   });
 
+  it('reads a spell picked with «@» as its name, under the keys it had before', () => {
+    const of = (shield, flight) => spellcastingRead('Заклинания', `Вступление:\nЗаговоры: Свет\n1 уровень (4 ячейки): ${shield}, Туман\n1/день каждое: ${flight} (только на себя)`);
+    const picked = of('@[Щит](spell:ab12)', '@[Полёт](spell:cd34)');
+    assert.deepEqual(shape(picked), [['will', 0, 'Свет'], ['slots', 4, 'Щит, Туман'], ['dayEach', 1, 'Полёт (только на себя)']]);
+    assert.deepEqual(spellKeys('Заклинания', picked.groups), spellKeys('Заклинания', of('Щит', 'Полёт').groups));
+  });
+
   it('returns the qualifier the book prints after a label, and none when it has none', () => {
     const r = spellcastingRead('Spellcasting', 'Lead:\nAt will: light\n1/Day Each (Sage form only): fly, haste\n2nd level (3 slots): web');
     assert.deepEqual(r.groups.map(g => g.qual), ['', '(Sage form only)', '']);

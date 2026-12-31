@@ -12,14 +12,14 @@ function kitLinkOf(el) {
   return d.rule || d.art ? { kind: 'article', id: d.rule || d.art, ...on } : { kind: 'monster', id: d.mon || '', ...on };
 }
 
-// A first mention's link; a counter right after a spell's stands inside it, as a caster's row shows it. In edit `tok` is
+// A first mention's link, which goes on into the counter right after a spell's (`cells`), as a caster's row shows it. In edit `tok` is
 // the «@» mention it stands for, written back as that token.
 function _rtLink(item, shown, cells, ed, tok) {
   // The words as the text has them, which edit writes back.
-  const attrs = Object.assign({ contenteditable: ed ? 'false' : null, 'data-said': ed ? shown : null },
-    tok ? { 'data-mk': tok.kind, 'data-mid': tok.id, 'data-mnm': item.name } : {},
-    item.kind === 'spell' ? _rtSpell(item.name) : item.kind === 'article' ? { 'data-art': item.id } : { 'data-mon': item.id || '', 'data-kind': 'monster' });
-  return uiMentionHtml({ kind: item.gone && 'miss', cls: 'em-mn', attrs, html: _uiEsc(uiCapital(shown)) + (item.kind === 'spell' ? cells : '') });
+  const atom = Object.assign({ contenteditable: ed ? 'false' : null, 'data-said': ed ? shown : null }, tok ? { 'data-mk': tok.kind, 'data-mid': tok.id, 'data-mnm': item.name } : {});
+  const to = item.kind === 'spell' ? _rtSpell(item.name) : item.kind === 'article' ? { 'data-art': item.id } : { 'data-mon': item.id || '', 'data-kind': 'monster' };
+  const link = { kind: item.gone && 'miss', html: _uiEsc(uiCapital(shown)) };
+  return uiMentionHtml(cells ? { ...link, attrs: to, tail: cells, whole: { cls: 'em-mn', attrs: atom } } : { ...link, cls: 'em-mn', attrs: { ...atom, ...to } });
 }
 
 // A rule's name as a link, a condition's value in it. In edit such a value is an atom whose bar changes the number
@@ -53,15 +53,15 @@ const _rtStyled = (r, h) => { const i = r.i && h ? `<i>${h}</i>` : h; return r.b
 const _rtGems = (key, n, spent) => ({ n, spent: emSpent(spent, key, n), cls: 'sp-pp', attrs: { 'data-sk': key, 'data-sn': n } });
 const rtCells = (key, n, spent) => uiGemsHtml(_rtGems(key, n, spent));
 
-// A counter while it is typed: the plate it has in reading, and the bar under its crystals from their left edge, so a count that
-// changes never moves it. Inside a spell's link (`bare`) it has no plate of its own, as in reading.
+// A counter while it is typed: the pill it has in reading, and the bar under its crystals from their left edge, so a count that
+// changes never moves it. After a spell's link (`bare`) it is that link's tail, as in reading.
 function _rtStepsHtml() {
   const b = (icon, d, title) => uiButtonHtml({ kind: 'icon', dense: true, icon, title: _kt(title), attrs: { 'data-d': d, tabindex: -1 } });
   return uiToolsHtml({ tag: 'span', kind: 'over dense', cls: 'em-pm', html: b('dash', -1, 'One fewer') + b('plus', 1, 'One more') });
 }
 function _rtCounterHtml(n, bare) {
   const bar = _rtStepsHtml(), attrs = { contenteditable: 'false', 'data-n': n };
-  return bare ? `<span class="em-ctr"${_uiAttrs(attrs)}>${rtCells('', n, null)}${bar}</span>` : uiCtlHtml({ cls: 'sp-lv em-ctr', attrs, gems: _rtGems('', n, null), end: bar });
+  return bare ? `<span class="em-ctr"${_uiAttrs(attrs)}>${rtCells('', n, null)}${bar}</span>` : uiCtlHtml({ cls: 'em-ctr', attrs, gems: _rtGems('', n, null), end: bar });
 }
 
 // One line's runs. Reading, `rc.n` keys the counters; editing (`ed`), every mark is an atom the caret steps over and the
@@ -84,9 +84,9 @@ function rtRuns(runs, rc, ed, bold) {
     const p = parts[i];
     if (p.s !== undefined) { h += _rtStyled(p, _rtRules(p.s, rc, ed, s => (ed ? _uiEsc(s) : lit(_uiEsc(s))))); continue; }
     if (p.h) { h += p.h; continue; }
-    if (p.ctr) { h += ed ? _rtCounterHtml(p.ctr) : uiCtlHtml({ cls: 'sp-lv em-ctr', gems: _rtGems(emCounterKey(rc.n, rc.ci++), p.ctr, rc.spent) }); continue; }
+    if (p.ctr) { h += ed ? _rtCounterHtml(p.ctr) : uiCtlHtml({ what: rc.n, gems: _rtGems(emCounterKey(rc.n, rc.ci++), p.ctr, rc.spent) }); continue; }
     const gap = parts[i + 1], next = gap && gap.s !== undefined && !gap.s.trim() ? parts[i + 2] : gap;
-    // A counter right after a spell sits inside its link, editing too; the stored gap between them comes back on save.
+    // A counter right after a spell is its link's tail, editing too; the stored gap between them comes back on save.
     const inside = p.link.kind === 'spell' && next && next.ctr;
     const cells = !inside ? '' : ed ? _rtCounterHtml(next.ctr, true) : rtCells(emCounterKey(rc.n, rc.ci++), next.ctr, rc.spent);
     let link = _rtLink(p.link, p.shown, cells, ed, ed && p.tok);

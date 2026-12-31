@@ -976,19 +976,18 @@
       "builder": {
         "ui-thing-ctl": ["uiCtlHtml", "src/kit/pageParts.js"]
       },
-      "variants": {
-        ".ui-thing-ctl.lead": "it opens its paragraph"
-      },
+      "variants": {},
       "states": [],
       "catalog": {
-        "ru": "Управление вещью",
-        "use": "плашка, которая ведёт вещи и считает: уровень заклинаний",
+        "ru": "Счётчик",
+        "use": "серая пилюля: что тратят и сколько осталось",
         "section": "marks",
         "after": "Pill",
         "samples": {
-          "base": "Уровень",
-          "gems": "С кристаллами",
-          "lead": "Перед абзацем"
+          "base": "Ячейки уровня",
+          "ability": "После имени способности",
+          "bare": "Без слов, в тексте",
+          "out": "Всё потрачено"
         }
       }
     },
@@ -1525,10 +1524,11 @@
     {
       "name": "Mention",
       "kind": "molecule",
-      "selectors": [".ui-mention"],
+      "selectors": [".ui-mention", ".ui-counted"],
       "plate": [".ui-mention"],
       "builder": {
-        "ui-mention": ["uiMentionHtml", "src/kit/components.js"]
+        "ui-mention": ["uiMentionHtml", "src/kit/components.js"],
+        "ui-counted": ["uiMentionHtml", "src/kit/components.js"]
       },
       "variants": {
         ".ui-mention.miss": "nothing has its name"
@@ -1536,7 +1536,7 @@
       "states": [],
       "catalog": {
         "ru": "Ссылка на страницу",
-        "use": "имя, которое открывает другую страницу: карта, существо, бой, заклинание, правило; пунктир, если такого нет",
+        "use": "имя, которое открывает другую страницу: карта, существо, бой, заклинание, правило; у заклинания со своим счётом дальше стоят кристаллы; пунктир, если такого нет",
         "section": "marks"
       }
     },

@@ -1,6 +1,6 @@
 'use strict';
 // creaturePage.js — a creature's page in the Bestiary, on an entry and on a fight row's copy: AC and HP, the abilities, the
-// lines, its traits and actions with a caster's spells as rows of crystals, then its lore and the DM's notes. Edit keeps the
+// lines, its traits and actions with a caster's spells as lists under their levels, then its lore and the DM's notes. Edit keeps the
 // same page and makes each value typeable in place. Pathfinder's are pf2Page.js and hazardPage.js; the typing is wired here.
 const BP_LINES = [['skills', 'Skills'], ['vuln', 'Vulnerabilities'], ['resist', 'Resistances'], ['immune', 'Immunities'],
   ['senses', 'Senses'], ['languages', 'Languages']];
@@ -12,24 +12,24 @@ const BP_EDIT_LINES = [['saves', 'Saving Throws'], ...BP_LINES, ['cr', 'Challeng
 const pageAdded = new Set();
 let _pgAddedOf = null;
 
-// ── Spells as rows, and counters ──
-function _pgChip(g) {
-  const n = g.kind === 'slots' ? (g.label.replace(/^l/, '1').match(/\d/) || [''])[0] : g.n;
-  const chip = g.kind === 'will' ? '∞' : t(g.kind === 'slots' ? '{n} lvl' : g.kind === 'day' ? '{n}/day' : '{n}/day each', { n });
-  return g.qual ? chip + ' ' + g.qual : chip;
+// ── Spells by level, and counters ──
+const _pgLevel = g => (g.label.replace(/^l/, '1').match(/\d/) || [''])[0];
+function _pgListLabel(g) {
+  const says = g.kind === 'will' ? t(/заговор|cantrip/i.test(g.label) ? 'Cantrips' : 'At will') : g.kind === 'slots' ? t('Level {n} spells', { n: _pgLevel(g) }) : t('{n}/day', { n: g.n });
+  return g.qual ? says + ' ' + g.qual : says;
 }
 
 function _pgSpells(e, r, rc) {
   for (const g of r.groups) for (const sp of g.spells) emSee(rc.seen, sp.name);
   const keys = spellKeys(e.n, r.groups), gems = (key, n) => ({ key, n, spent: rc.spent });
-  const rows = r.groups.map((g, gi) => [
-    kit.counter({ title: g.label, label: _pgChip(g), gems: (g.kind === 'slots' || g.kind === 'day') && gems(keys[gi].key, g.n) }),
-    ...g.spells.map((sp, si) => kit.spell({ name: sp.name, en: sp.en, note: sp.note, gems: g.kind === 'dayEach' && gems(keys[gi].spells[si], g.n) }))]);
-  return kit.casting([e.n && [kit.strong(e.n + '.'), ' '], kit.dice(r.lead)], rows, r.tail && kit.dice(r.tail));
+  const shared = r.groups.map((g, gi) => [g, keys[gi].key]).filter(([g]) => g.kind === 'slots' || g.kind === 'day');
+  return kit.casting({ name: e.n, lead: r.lead && kit.dice(r.lead), tail: r.tail && kit.dice(r.tail), word: shared.some(([g]) => g.kind === 'slots') && t('Slots'),
+    stocks: shared.map(([g, key]) => kit.counter({ what: _pgListLabel(g), label: g.kind === 'slots' ? _pgLevel(g) : t('{n}/day', { n: g.n }), gems: gems(key, g.n) })),
+    lists: r.groups.map((g, gi) => [_pgListLabel(g), g.spells.map((sp, si) => kit.spell({ name: sp.name, en: sp.en, note: sp.note, gems: g.kind === 'dayEach' && gems(keys[gi].spells[si], g.n) }))]) });
 }
 
 const PG_USE_LABEL = { day: '{n}/day', shortRest: '{n}/short rest', longRest: '{n}/long rest', round: '{n}/round' };
-const _pgCounter = (key, n, kind, printed, rc, lead) => kit.counter({ lead, title: printed, label: t(PG_USE_LABEL[kind], { n }), gems: { key, n, spent: rc.spent } });
+const _pgCounter = (key, n, kind, what, rc) => kit.counter({ what, label: t(PG_USE_LABEL[kind], { n }), gems: { key, n, spent: rc.spent } });
 
 // Every counter on the page with its key, so a repeated name keys the same on every drawing.
 function _pgCounters(b, secs) {
@@ -42,10 +42,10 @@ function _pgCounters(b, secs) {
   return new Map(found.map(([e, u], i) => [e, { u, key: keys[i] }]));
 }
 
-// The legendary pool's plate sits in its heading; the count is read from the section's opening sentence.
+// The legendary pool stands in its heading; the count is read from the section's opening sentence.
 function _pgPool(b, rc) {
   const intro = (b.secs['Legendary actions'] || [])[0], n = intro && !intro.n && legendaryPool(intro.t);
-  return n ? _pgCounter(LU_POOL_KEY, n, 'round', String(intro.t).split(/(?<=\.)\s/)[0], rc) : null;
+  return n ? _pgCounter(LU_POOL_KEY, n, 'round', t('Legendary actions'), rc) : null;
 }
 
 // ── The page ──
@@ -53,7 +53,7 @@ function _pgEntry(e, rc, ctr) {
   if (e.h) return kit.heading(e.n);
   const r = spellcastingRead(e.n, e.t);
   if (r) return _pgSpells(e, r, rc);
-  return kit.entry(e.t, rc, { key: e.n, name: ctr ? ctr.u.name : e.n, lead: ctr && _pgCounter(ctr.key, ctr.u.n, ctr.u.kind, ctr.u.printed, rc, true) });
+  return kit.entry(e.t, rc, { key: e.n, name: ctr ? ctr.u.name : e.n, counter: ctr && _pgCounter(ctr.key, ctr.u.n, ctr.u.kind, e.n, rc) });
 }
 
 // Editing, a caster's spells are its text again, so the rows come back from what was typed.
@@ -114,7 +114,7 @@ function _pgRead(b, rc, noNotes, ed) {
     _pgAbilities(b, ed),
     ed ? kit.lines([_pgEditLines(b)], { slot: 'lines' })
       : kit.lines([...BP_LINES.map(([k, label]) => kit.line(t(label), kit.linked(b[k], rc))), kit.line(t('Challenge'), kit.high(b.cr || '—'))]),
-    ed ? _pgEditSecs(b, rc) : secs.map(s => kit.section({ key: s, title: s, end: s === 'Legendary actions' && _pgPool(b, rc) }, b.secs[s].map(e => _pgEntry(e, rc, ctrs.get(e))))),
+    ed ? _pgEditSecs(b, rc) : secs.map(s => kit.section({ key: s, title: s, counter: s === 'Legendary actions' && _pgPool(b, rc) }, b.secs[s].map(e => _pgEntry(e, rc, ctrs.get(e))))),
     pageLore(b, ed), pageNotes(noNotes)];
 }
 

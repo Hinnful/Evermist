@@ -14,20 +14,20 @@
 
   /* ===== STACKS AND ROWS ===== */
   /* Things one under another: the page's blocks 24 apart, inside a section 12, lines that read as one list 2. No margin anywhere. */
-  .bp-read, .bp-lines, .bp-kvs, .bp-sec, .bp-sec-b, .sp-cast, .pf-ab, .pfE { display: flex; flex-direction: column; gap: var(--gap); }
+  .bp-read, .bp-lines, .bp-kvs, .bp-sec, .bp-sec-b, .sp-cast, .sp-head, .sp-list, .sp-lists, .pf-ab, .pfE { display: flex; flex-direction: column; gap: var(--gap); }
   .bp-read { --gap: var(--sp-xxl); max-width: var(--bp-read-most); min-height: var(--page-tall, 0); padding: var(--sp-xl) var(--sp-xxl); }
   .bp-lines, .bp-kvs { --gap: var(--sp-xxs); }
-  .bp-sec, .bp-sec-b, .sp-cast, .pfE { --gap: var(--sp-l); }
+  .bp-sec, .bp-sec-b, .pfE { --gap: var(--sp-l); }
   .pf-ab { --gap: var(--sp-s); }
   .bp-read p { margin: 0; }
   :is(.bp-read, .bp-sec-b, .bp-lines) > .ui-btn { align-self: flex-start; }
   .bp-sec.shut { --gap: 0; }
   .bp-sec.shut > .bp-sec-b { display: none; }
-  /* Things in a row that runs on: tags, an action's head, a caster's row. */
+  /* Things in a row that runs on: tags, an action's head, a caster's list. */
   .pf-tags, .pf-ah, .sp-grp, .pfE-t, .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
   .pf-tags { --gap: var(--sp-xs); }
   .pf-ah { --gap: var(--sp-s); }
-  .sp-grp, .pfE-v { --gap: var(--sp-xs) var(--sp-m); }
+  .pfE-v { --gap: var(--sp-xs) var(--sp-m); }
   .pfE-t { --gap: 0 var(--sp-m); align-items: baseline; }
   .pfE-v { min-height: var(--h-dense); }
   .pfe-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-l); }
@@ -53,8 +53,20 @@
   .pf-ah .n { display: inline-flex; align-items: baseline; gap: var(--sp-m); }
   .pf-g { align-self: center; display: flex; align-items: center; }
   .pf-map { font-variant-numeric: tabular-nums; }
-  .sp-ln { position: relative; top: calc(-1cap / 22); display: flex; align-items: center; min-height: var(--h-dense); }
-  /* A row per rank, its label in a column of its own. */
+  /* A way of casting: its name over what it says, what its spells share, its lists, each under its dim label. A block of its own among the
+     entries, so it stands off them. */
+  .sp-cast { --gap: var(--sp-xl); }
+  .sp-head { --gap: var(--sp-xs); }
+  .sp-lists { --gap: var(--sp-lists-gap); }
+  .sp-list { --gap: var(--sp-list-gap); }
+  .sp-lb { text-box: trim-both cap alphabetic; }
+  .sp-cast:not(:first-child), .sp-cast + * { padding-top: var(--sp-l); }
+  /* What they share stays at the top of the page's body till the block ends; its ground reaches past it and takes no room. */
+  .sp-stock { position: sticky; top: 0; z-index: 1; padding-block: var(--sp-m); margin-block: calc(-1 * var(--sp-m)); background: var(--g-bg); }
+  .sp-grp { --gap: var(--sp-grp-gap) var(--sp-xs); align-items: flex-start; }
+  .sp-ln { line-height: var(--h-dense); margin-block: var(--sp-ln-margin); }
+  .sp-ln > .ui-mention { white-space: nowrap; }
+  /* Typed, a row per rank, its label in a column of its own. */
   .pfE-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-xl); align-items: start; }
   .pfE-g.bare { grid-template-columns: minmax(0, 1fr); }
   .pfE-k { display: flex; align-items: center; height: var(--h-dense); }
@@ -95,11 +107,12 @@
   .em-hd > .bp-x, .bp-sx { margin-left: auto; }
   .bp-x, .bp-sx, .em-gr, .pfe-cost.none:not(.open) { visibility: hidden; }
   .bp-ent:hover > .em-gr, .em-gr:has(.open), .bp-ent:hover .bp-x, .ui-heading:hover .bp-sx, .pf-ah:hover .pfe-cost { visibility: visible; }
-  .bp-ed .em-mn { cursor: var(--cur-text); }
+  .bp-ed .em-mn, .bp-ed .em-mn > .ui-mention { cursor: var(--cur-text); }
   .bp-ed .em-cv, .bp-ed .em-ctr .ui-gems > i { cursor: var(--cur-arrow); }
   /* A counter's minus and plus hang under the crystals from their left edge, so a count that grows or shrinks never moves them, and a
      bridge carries the pointer across the gap. */
   .bp-ed .em-ctr { position: relative; }
+  .ui-counted > .em-ctr { display: flex; }
   .em-pm { position: absolute; left: calc(-1 * var(--sp-xxs)); top: calc(100% + var(--sp-s)); z-index: 3; visibility: hidden; }
   .em-pm::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--em-pm-height); }
   .em-ctr.on .em-pm { visibility: visible; }

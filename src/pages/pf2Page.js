@@ -55,29 +55,27 @@ function pf2Strike(s, rc, noMap) {
     hit ? kit.para([kit.bold(t(s.damage ? 'Damage' : 'Effect')), ' ', hit]) : _pf2Text(s.bonus ? '' : s.t, rc));
 }
 
-// One block per way of casting, a row per rank. Every spell is a link, one cast once per copy with its crystals in it; a
-// spontaneous rank's slots and a focus pool lead their row as plates.
+// One block per way of casting, a list per rank from the highest, cantrips and constant spells last. A spell cast once per copy goes on into
+// its own crystals; a spontaneous rank's slots and a focus pool are what the block shares. ⚠ A crystal's key counts the rank's place in the
+// record, never in the sorted view.
 function _pf2Spells(sp, rc) {
-  const gems = (n, ...p) => ({ key: ['pf', sp.n, ...p].join('|'), n, spent: rc.spent }), plate = (label, g) => kit.counter({ label, gems: g });
+  const gems = (n, ...p) => ({ key: ['pf', sp.n, ...p].join('|'), n, spent: rc.spent });
   const bare = s => _p2Cap(s.replace(PF2_AT_WILL, '').replace(PF2_TIMES, '').trim()), noted = s => s.match(/^(.*?)\s*\((.+)\)$/) || [s, s, ''];
   const link = (s, g) => { const [, name, note] = noted(s); return kit.spell({ name, note, gems: g }); };
-  const ranked = new Map(), free = { cantrip: [], constant: [] };
+  const ranks = new Map(), pools = [];
   for (const r of sp.ranks) for (const x of r.spells) emSee(rc.seen, noted(bare(x))[1]);
-  let pool = !!sp.focus;
   sp.ranks.forEach((r, ri) => {
-    const kind = /^(?:Cantrips|Фокусы)/.test(r.rank) ? 'cantrip' : /^(?:Constant|Постоянные)/.test(r.rank) ? 'constant' : '';
-    if (kind) { free[kind].push(...r.spells.map(x => link(bare(x)))); return; }
-    const n = (r.rank.match(/\d+/) || [''])[0], row = ranked.get(n) || { lead: [], spent: [], free: [] }, once = x => !PF2_AT_WILL.test(x) && !sp.focus && !r.slots;
-    if (r.slots) row.lead.push(plate(t('Slots'), gems(+r.slots, ri)));
-    else if (pool && r.spells.some(x => !PF2_AT_WILL.test(x))) { row.lead = [plate(t('Focus points'), gems(+sp.focus, 'fp'))]; pool = false; }
-    r.spells.forEach((x, si) => { if (once(x)) row.spent.push(link(bare(x), gems(+((x.match(PF2_TIMES) || [])[1] || 1), ri, si))); else row.free.push(link(bare(x))); });
-    ranked.set(n, row);
+    const cantrips = /^(?:Cantrips|Фокусы)/.test(r.rank), free = cantrips || /^(?:Constant|Постоянные)/.test(r.rank), n = (r.rank.match(/\d+/) || [''])[0];
+    const label = free ? t(cantrips ? 'Cantrips' : 'Constant') : n && t('{n} rank', { n }), at = cantrips ? -1 : free ? -2 : +n, row = ranks.get(at) || [label, []];
+    const once = x => !free && !sp.focus && !r.slots && !PF2_AT_WILL.test(x);
+    if (r.slots && !free) pools.push([at, { what: label || t('Slots'), label: n || t('Slots'), gems: gems(+r.slots, ri) }]);
+    row[1].push(...r.spells.map((x, si) => link(bare(x), once(x) && gems(+((x.match(PF2_TIMES) || [])[1] || 1), ri, si))));
+    ranks.set(at, row);
   });
-  const rows = [...ranked].sort((a, b) => b[0] - a[0]).map(([n, r]) => [n && t('{n} rank', { n }), [r.lead, r.spent, r.free]]);
-  if (free.cantrip.length) rows.push([t('Cantrips'), free.cantrip]);
-  if (free.constant.length) rows.push([t('Constant'), free.constant]);
+  const down = (a, b) => b[0] - a[0], stocks = pools.sort(down).map(([, o]) => kit.counter(o));
+  if (+sp.focus > 0) stocks.push(kit.counter({ what: t('Focus points'), label: t('Focus points'), gems: gems(+sp.focus, 'fp') }));
   const dc = [sp.dc && t('DC {n}', { n: sp.dc }), sp.attack && t('attack {n}', { n: sp.attack })].filter(Boolean).join(', ');
-  return kit.ranks({ name: sp.n, notes: [dc], rows });
+  return kit.casting({ name: sp.n, lead: dc, word: pools.length > 0 && t('Slots'), stocks, lists: [...ranks].filter(([, [label, spells]]) => label || spells.length).sort(down).map(([, row]) => row) });
 }
 
 // «Recall Knowledge: DC 18, Humanoid (Society)», derived from the level, rarity and type (pf2Traits.js); no level, no line.

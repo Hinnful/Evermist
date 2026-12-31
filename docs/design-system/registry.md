@@ -62,7 +62,7 @@ The domain set (design-evermist.md, "The domain set"):
 | Recharge | `--recharge` |
 | Effect material | set per material in JS as `--c`, the effect picker's rows only |
 | Mode frame (Effects magenta, Edit blue) | `--frame-fx` `--frame-edit` |
-| Slot crystal | `--crystal` `--crystal-top` `--crystal-off` |
+| Slot crystal | `--crystal` `--crystal-top` `--crystal-h` `--crystal-top-h` `--crystal-off` `--crystal-off-g` `--crystal-off-h` `--crystal-off-fill` |
 | Colour picker (the colours a colour is picked from) | `--hues` `--shades` |
 | Brand mark (the About mark, the splash's word and its capital line, tracked) | `--brand-word-font` `--brand-word-track` `--brand-tag-track` |
 <!-- Domain table: end -->

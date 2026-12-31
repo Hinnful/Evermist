@@ -162,8 +162,12 @@ const uiFrameHtml = o => _uiPart('ui-frame', Object.assign({}, o, { html: o.labe
 // What the whole of a place says: `html` its words and its button, centred. kind 'over': on the dark, over a picture; 'large':
 // over the map while there is none.
 const uiMessageHtml = o => _uiPart('ui-message', o, 'div');
-// A link to another page, wherever its name stands: a note, a stat block, a spell's or an article's text.
-const uiMentionHtml = o => _uiPart('ui-mention', o, 'span');
+// A link to another page, wherever its name stands: a note, a stat block, a spell's or an article's text. `tail`: its crystals, which it goes
+// on into past a hairline; `whole`: the option of _uiPart for the two together.
+function uiMentionHtml(o) {
+  const link = _uiPart('ui-mention', o, 'span');
+  return o.tail ? _uiPart('ui-counted', Object.assign({}, o.whole, { html: link + o.tail }), 'span') : link;
+}
 // A name lying on the map or a picture: the plate, its size by --plate-fs. `count` stands after it. Picked: .sel.
 const uiPlateHtml = o => _uiPart('ui-plate', o.count === undefined ? o : Object.assign({}, o, { html: '<span class="nm">' + _uiEsc(o.label || '') + '</span><span class="mt">' + _uiEsc(o.count) + '</span>' }), o.tag || 'div');
 // A map on the Campaign: a framed print of its picture (kind 'more': how many more there are), or from afar a diamond.

@@ -68,8 +68,11 @@ function _scBodyAndTail(body, last) {
   return { list, tail };
 }
 
+// A spell picked with «@» is stored as a link, and is read as its name.
+const _scPlain = s => (typeof mpPlain === 'function' ? mpPlain : require('../notes/mentionPlan.js').mpPlain)(s);
+
 function spellcastingRead(name, text) {
-  const t = String(text || '');
+  const t = _scPlain(String(text || ''));
   if (!SC_NAME.test(String(name || ''))) return null;
   const ms = [...t.matchAll(SC_LABEL)];
   if (!ms.length) return null;
