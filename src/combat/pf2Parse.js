@@ -293,16 +293,20 @@ const PF_ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'
 const pfDecode = s => String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === '#'
   ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : PF_ENTITIES[e.toLowerCase()] !== undefined ? PF_ENTITIES[e.toLowerCase()] : m);
 
-// An Archives of Nethys creature page into the block's lines: from the heading that names the level to the
-// creature family's list, a lore sidebar, the spell button or the footer. A line ends at a break, a rule or an
-// ability's indent; bold that opens a line ends a label.
+const _pfBare = html => String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+
+// An Archives of Nethys creature page into the block's lines, from the heading that names the level.
 function pf2PageLines(html) {
-  const src = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+  const src = _pfBare(html);
   const at = src.search(/<h1[^>]*>(?:(?!<\/h1>)[\s\S])*?\b(?:Creature|Hazard)\s+-?\d+\s*(?:<[^>]*>\s*)*<\/h1>/i);
-  if (at < 0) return [];
-  let body = src.slice(at);
-  const end = body.slice(5).search(/<div class="(?:monster-family|footer|creature-spellbook-wrapper)"|<h3 class="title"|<h[12][\s>]/i);
-  if (end >= 0) body = body.slice(0, end + 5);
+  return at < 0 ? [] : _pfLinesOf(src.slice(at), 5);
+}
+
+// A page's text into lines, to the creature family's list, a lore sidebar, the spell button or the footer that stands after
+// its first `past` letters. A line ends at a break, a rule or an ability's indent; bold that opens a line ends a label.
+function _pfLinesOf(body, past) {
+  const end = body.slice(past).search(/<div class="(?:monster-family|footer|creature-spellbook-wrapper)"|<h3 class="title"|<h[12][\s>]/i);
+  if (end >= 0) body = body.slice(0, end + past);
   body = body.replace(/<h3[^>]*legacy-content-warning[\s\S]*?<\/h3>/i, '')
     // The multiple attack penalty AoN prints after a Strike's bonus: "+8 [+3/-2]".
     .replace(/\s*\[\s*(?:<[^>]*>\s*)*[+\-−–]\d+\/[+\-−–]\d+(?:\s*<[^>]*>)*\s*\]/g, '')
@@ -333,7 +337,7 @@ const PF_RU_GLYPHS = { 'Single Action': 'one-action', 'Two Actions': 'two-action
 function _pfRuPage(src) {
   const h1 = src.match(/<h1 class="h1-header">([\s\S]*?)<\/h1>/);
   const level = h1 && h1[1].match(/item-type">\s*(Существо|Опасность)\s+([-–−]?\d+)/);
-  const from = src.indexOf('class="item-output"'), to = src.indexOf('<div id="item-content-en"');
+  const from = src.indexOf('class="item-output"'), to = src.search(/<div id="item-content-en"/);
   if (!level || from < 0) return [];
   const name = pfDecode(h1[1].replace(/<span class="(?:sr-only|item-type)"[\s\S]*?<\/span>/g, '').replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
   const traits = (src.slice(src.indexOf('class="item-traits"'), from).match(/<span class="item-trait[^"]*">[\s\S]*?<\/span>/g) || [])
@@ -342,14 +346,14 @@ function _pfRuPage(src) {
   let body = src.slice(src.indexOf('>', from) + 1, to > from ? to : undefined).replace(/\s+/g, ' ');
   body = body.slice(0, (body.search(/<h3[\s>]/) + 1 || body.length + 1) - 1)
     .replace(/<span[^>]*aria-label="([^"]+)"[^>]*>[^<]*<\/span>/g, (m, a) => PF_RU_GLYPHS[a] ? ` [${PF_RU_GLYPHS[a]}] ` : ' ')
-    .replace(/<b>([\s\S]*?)<\/b>/g, (m, inner) => {
+    .replace(/(?<=<b>)[\s\S]*?(?=<\/b>)/g, inner => {
       const label = pfDecode(inner.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim().replace(/\s*:$/, '');
       // A part's own numbers: «Твёрдость люка», «ПЗ люка».
-      return `<b>${PF_RU_LABELS[label] || label.replace(/^Тв[её]рдость(?=\s)/, 'Hardness').replace(/^ПЗ(?=\s)/, 'HP')}</b>`;
+      return PF_RU_LABELS[label] || label.replace(/^Тв[её]рдость(?=\s)/, 'Hardness').replace(/^ПЗ(?=\s)/, 'HP');
     })
-    .replace(/<span[^>]*>\s*(?=<b>)/g, '<br>');
+    .replace(/<span[^>]*>\s*(?=<b>)/g, '\n');
   const fields = /^(?:Perception|Languages|Skills|Str|Items|AC|HP|Speed)\u0003/;
-  const lines = pf2PageLines(`<h1>${name} ${level[1] === 'Опасность' ? 'Hazard' : 'Creature'} ${pfSign(level[2])}</h1>${traits.join(' ')}<br>${body}`);
+  const lines = _pfLinesOf(_pfBare(`${name} ${level[1] === 'Опасность' ? 'Hazard' : 'Creature'} ${pfSign(level[2])}\n${traits.join(' ')}\n${body}`), 0);
   return lines.map(l => {
     // A link cut out of a compound leaves a space after its hyphen: "женщины- гуманоида".
     l = l.replace(/\u0003\s*((?:\[[a-z-]+\]\s*)*)[:.]\s*/, '\u0003 $1').replace(/(\p{L})- (?=\p{Ll})/gu, '$1-');

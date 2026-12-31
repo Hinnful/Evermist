@@ -126,7 +126,7 @@ async function startPeer(app, appDir, display, work) {
   { cwd: appDir || path.dirname(app), env: host.walled(env), stdio: 'ignore', detached: true });
   const t = await cdp.waitForTarget(port, x => x.url.includes('index.html') && !x.url.includes('mode=player'), 120000, 'the peer Evermist');
   const dm = await cdp.connect(t.webSocketDebuggerUrl, 'peer');
-  await dm.waitFor('typeof _cpGridPicker !== "undefined" && !!_cpGridPicker', 120000, 'the peer to start');
+  await dm.waitFor('typeof _msPicker !== "undefined" && !!_msPicker', 120000, 'the peer to start');
   const marker = 'peer-' + Date.now();
   await dm.evaluate('localStorage.setItem("loadprobe-peer", ' + JSON.stringify(marker) + '); 0');
   dm.close();

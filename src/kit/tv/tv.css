@@ -1,0 +1,19 @@
+/* tv.css — what covers the players' whole screen (kit/tv/): a picture for both sides of the table, the order of turns. */
+
+  /* Two copies side by side, each at the screen's full height in its half, the right one turned for the far side. Under the map's cover.
+     The map dims first on the way in and last on the way out. */
+  .both-sides {
+    position: fixed; inset: 0; z-index: 998; pointer-events: none;
+    display: grid; grid-template-columns: 1fr 1fr; place-items: center;
+    background: var(--both-sides-dim); opacity: 0; transition: opacity .6s ease-in .6s;
+  }
+  .both-sides.up { opacity: 1; transition: opacity .5s ease-out; }
+  .both-sides img { max-height: 100vh; max-width: 50vw; object-fit: contain; }
+  .both-sides > * { grid-row: 1; border-radius: var(--rad-small); }
+  .both-sides > .near { grid-column: 1; }
+  .both-sides > .far { grid-column: 2; transform: rotate(180deg); }
+  .both-sides img:not([src]) { display: none; }
+
+  /* One canvas over the window, under that picture, never hit. */
+  .ui-turns { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 997; }
+  .ui-turns[hidden] { display: none; }

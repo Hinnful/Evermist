@@ -1,0 +1,23 @@
+/* startCard.css — the page an app starts under: the card (startCard.js) and nothing else. */
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; height: 100%; -webkit-user-select: none; user-select: none; cursor: var(--cur-arrow); }
+  /* A window: 16 inside on every side; two groups, the brand and the loading line, laid by the scale's gaps; the fade is a
+     window's way in. */
+  .ui-win.starts {
+    --ui-zoom: 1; position: absolute; inset: 0; max-width: none; max-height: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: var(--sp-xl); padding: var(--sp-xl); box-sizing: border-box;
+    transition: opacity var(--m-window-in) linear;
+  }
+  @starting-style { .ui-win.starts { opacity: 0; } }
+  .starts > .brand { display: flex; flex-direction: column; align-items: center; gap: var(--sp-xl); }
+  .starts .words, .starts > .load { display: flex; flex-direction: column; align-items: center; gap: var(--sp-s); }
+  .starts .ui-brand { width: var(--brand-width); height: var(--brand-height); filter: drop-shadow(0 var(--brand-filter) var(--brand-filter-2) var(--brand-filter-3)); }
+  /* The brand mark (design-evermist.md, "The domain set"): the word, tracked, set in by its tracking so it centres. */
+  .starts .word { color: var(--g-text); font: var(--brand-word-font); letter-spacing: var(--brand-word-track); margin-left: var(--brand-word-track); }
+  .starts .line { color: var(--g-dim); font: var(--t-meta); letter-spacing: var(--brand-tag-track); }
+  .starts .ui-progress { width: var(--progress-width); }
+  .starts > .load > .ui-note { min-height: 1.3em; }
+  .starts > .load > .ui-note:empty { display: block; }
+  /* It cannot start: the message takes the loading line's place under the brand. */
+  .starts.wrong { gap: var(--sp-xxl); }
+  .starts.wrong :is(.line, .load) { display: none; }

@@ -7,7 +7,7 @@
 //   const u = user(dm);
 //   await u.click('#btn-reveal');                 // a selector
 //   await u.click({ text: 'Начать бой' });         // the visible text, label, title or placeholder
-//   await u.click({ sel: '#cb-list .cb-row', text: 'Гуль' });
+//   await u.click({ sel: '#cb-list .cells-row', text: 'Гуль' });
 //   await u.click({ sel: '#cb-list [data-f=hp]', nth: 1 });     // the second of several, counted from 0
 //   await u.type('Гуль'); await u.press('Enter'); await u.press('h', { ctrl: true });
 //   await u.drag('#a', { x: 400, y: 300 }); await u.wheel({ x: 400, y: 300 }, -120);
@@ -62,22 +62,6 @@ const OVER = (p) => `(() => { const hit = document.elementFromPoint(${p.x}, ${p.
   const name = (n) => n ? n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.classList[0] ? '.' + n.classList[0] : '') : 'nothing';
   return { x: ${p.x}, y: ${p.y}, covered: on && hit && on.contains(hit) ? '' : name(hit) }; })()`;
 
-// With EVERMIST_RIG_CONTROLS naming a file, every action writes down the control it lands on (its name from
-// tools/coverage/judge.js), so the coverage report can say which controls a scenario really operates.
-const CONTROLS = process.env.EVERMIST_RIG_CONTROLS;
-async function record(page, how, p) {
-  if (!CONTROLS) return;
-  const { namesSource } = require('../coverage/judge');
-  const at = p ? `document.elementFromPoint(${p.x}, ${p.y})` : 'document.activeElement';
-  const key = await page.evaluate(`(() => { ${namesSource()} let e = ${at}; while (e && e !== document.body && !takes(e)) e = e.parentElement;
-    return e && e !== document.body ? keyOf(e) : ''; })()`).catch(() => '');
-  require('fs').appendFileSync(CONTROLS, JSON.stringify({ how, key }) + '\n');
-}
-
-// A check that passed, written after the presses it judges: the last control pressed before it had its result seen, and
-// one pressed on the way to another did not (coverage/report.js).
-const proved = () => { if (CONTROLS) require('fs').appendFileSync(CONTROLS, '{"how":"check","key":""}\n'); };
-
 // ⚠ A PARKED WINDOW IS NEVER THE OS'S FOCUSED ONE, and Chromium then fires no focus or blur on a click. Focus
 // emulation makes the page behave as the window the DM is using, so a real click moves focus as it does for them.
 function user(page) {
@@ -111,7 +95,6 @@ function user(page) {
   async function click(target, { button = 'left', count = 1, ...m } = {}) {
     const p = await at(target);
     const modifiers = mods(m);
-    await record(page, button === 'left' ? 'click' : button + ' click', p);
     await mouse('mouseMoved', p, { modifiers });
     for (let i = 1; i <= count; i++) {
       await mouse('mousePressed', p, { button, buttons: BUTTONS[button], clickCount: i, modifiers });
@@ -136,7 +119,6 @@ function user(page) {
     };
   }
   async function press(key, m) {
-    await record(page, 'key ' + Object.keys(m || {}).filter((k) => m[k]).map((k) => k + '+').join('') + key);
     const k = keyEvents(key, m);
     await k.down();
     await k.up();
@@ -148,7 +130,7 @@ function user(page) {
     rightClick: (t, m) => click(t, { ...m, button: 'right' }),
     async hover(target) { const p = await at(target); await mouse('mouseMoved', p); return p; },
     // Text into whatever has focus, as the keyboard's IME would deliver it. Click the field first.
-    type: async (text) => { await record(page, 'type'); return page.send('Input.insertText', { text: String(text) }); },
+    type: (text) => page.send('Input.insertText', { text: String(text) }),
     press,
     // Everything in the focused field selected, by the platform's own keys. ⚠ ON A MAC CHROMIUM RUNS NO EDITING
     // COMMAND FROM A SYNTHESISED KEY: Cmd+A alone selects nothing, so the command travels with it.
@@ -166,7 +148,6 @@ function user(page) {
       const a = await at(from);
       const b = await at(to);
       const modifiers = mods(m);
-      await record(page, 'drag', a);
       await mouse('mouseMoved', a, { modifiers });
       await mouse('mousePressed', a, { button, buttons: BUTTONS[button], clickCount: 1, modifiers });
       for (let i = 1; i <= steps; i++) {
@@ -178,7 +159,6 @@ function user(page) {
     },
     async wheel(target, deltaY, { deltaX = 0, ...m } = {}) {
       const p = await at(target);
-      await record(page, 'wheel', p);
       await mouse('mouseMoved', p);
       await mouse('mouseWheel', p, { deltaX, deltaY, modifiers: mods(m) });
       return p;
@@ -190,4 +170,4 @@ function user(page) {
   };
 }
 
-module.exports = { user, proved };
+module.exports = { user };

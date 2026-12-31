@@ -3,24 +3,16 @@
 // one in the tint, each naming the scene its column holds. A double-click on a scene fills the active column and the map
 // closes on the columns. A scene a column holds wears an L or R on its print (worldMap.js).
 
-let _wmCols = null;              // the chips' bar, on the layer
+let _wmCols = null;              // the chips
 
-function worldMapColumnsInit() {
-  _wmCols = document.createElement('div');
-  _wmCols.id = 'wm-cols';
-  _wmCols.hidden = true;
-  for (const id of PANE_IDS) {
-    // The side word, then the map name as the button's dim part.
-    const b = uiButton({ over: true, html: '', attrs: { 'data-pane': id } });
-    b.innerHTML = '<span></span><span class="mt"></span>';
-    b.addEventListener('mousedown', e => e.stopPropagation());
-    b.addEventListener('click', () => { selectPane(id); worldMapColumnsSync(); });
-    _wmCols.appendChild(b);
-  }
-  _wm.appendChild(_wmCols);
+function _wmColChip(id) {
+  const s = allScenes.find(x => x.id === panes[id].sceneId);
+  return kit.boardChip({ act: 'column', at: id, on: id === panesSelected, side: t(id === 'A' ? 'Left' : 'Right'), holds: s ? s.name : t('Empty') });
 }
 
-const _wmColSide = id => t(id === 'A' ? 'Left' : 'Right');
+function worldMapColumnsInit() {
+  _wmCols = _wmBoard.chips('wm-cols', { show: () => (panesActive ? PANE_IDS.map(_wmColChip) : null), acts: { column(id) { selectPane(id); worldMapColumnsSync(); } } });
+}
 
 // The letter a scene's column wears, or '' for a scene no column holds.
 function worldMapColumnMark(sceneId) {
@@ -28,18 +20,7 @@ function worldMapColumnMark(sceneId) {
   return id ? t(id === 'A' ? 'L' : 'R') : '';
 }
 
-function worldMapColumnsSync() {
-  if (!_wmCols) return;
-  _wmCols.hidden = !panesActive;
-  if (!panesActive) return;
-  for (const b of _wmCols.children) {
-    const id = b.dataset.pane, s = allScenes.find(x => x.id === panes[id].sceneId);
-    b.classList.toggle('on', id === panesSelected);
-    b.firstChild.textContent = _wmColSide(id);
-    b.lastChild.textContent = s ? s.name : t('Empty');
-    b.classList.toggle('none', !s);
-  }
-}
+function worldMapColumnsSync() { if (_wmCols) _wmCols.draw(); }
 
 // A double-click on a scene with two maps on: it fills the active column, and the map closes on the columns.
 function worldMapColumnFill(sceneId) {

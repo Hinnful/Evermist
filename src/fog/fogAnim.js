@@ -1,205 +1,7 @@
 'use strict';
 
-// fogAnim.js — every fog animation on a clock: the drift, the reveal crossfade, the scene cover
-// and the colour ease across it. fog.js owns the canvases they paint; the RAF handles are state.js's.
-
-// ─── Durations and state ──────────────────────────────────────────────────────
-const FOG_DM_REVEAL_MS   =  800; // DM view: very quick either direction
-
-let fogAnimOffsets = CLOUD_PASSES.map(() => ({ x: 0, y: 0 }));
-let fogAnimAlphas  = CLOUD_PASSES.map(p => p.alpha);
-let fogAnimTime    = 0;
-let fogAnimLastTs  = 0;
-
-// The DM's crossfade of the fog before and after an operation. The Player's change runs on the GPU
-// (playerFogTrans.js), not here.
-let fogTransPrev        = null; // the DM's mask as it showed when the fade began
-let fogTransT           = 0;   // 0→1 during transition
-let fogTransStart       = 0;
-// fogTransRafId lives in state.js (fog RAF lifecycle handle)
-
-
-
-let fogAnimThrottleNext = 0;
-const FOG_ANIM_VIDEO_INTERVAL = 66; // ~15fps fog updates when video is active
-
-// Cloud crossfade rebuild rate: an every-tick rebuild repaints the same picture, because the
-// blend advances a few thousandths of a frame. Lower it if the morph reads as steppy.
-const FOG_CLOUD_BLEND_INTERVAL = 100; // ms → ~10Hz
-// Stall clamp for the morph step. MUST stay above the longest ordinary gap between
-// rebuilds, or it silently slows the morph instead of only catching stalls: with video
-// active the 66ms frame throttle pushes the next eligible tick past 100ms, so a clamp at
-// the interval itself would dock every single step.
-const FOG_CLOUD_BLEND_MAX_STEP = 0.25; // seconds
-let cloudBlendNext   = 0;
-let cloudBlendLastTs = 0;
-
-function fogAnimTick(ts) {
-  if (!fogAnimEnabled) { fogAnimRafId = null; return; }
-  try {
-    const dt = Math.min((ts - fogAnimLastTs) / 1000, 0.1);
-    fogAnimLastTs = ts;
-    fogAnimTime += dt * fogAnimSpeed;
-
-    // When video is active, throttle expensive fog work to ~15fps
-    var skipExpensiveWork = videoEnabled && ts < fogAnimThrottleNext;
-
-    const tile = cloudBlendCanvas ? cloudBlendCanvas.width : 512;
-    const rise = !!fogThemeRecord(fogTheme).rise;
-    for (let i = 0; i < CLOUD_PASSES.length; i++) {
-      const p = CLOUD_PASSES[i];
-      // Depth layers drift at their own pace on the Player.
-      const dd = isPlayer ? FOG_DEPTH.drift[i] : 1;
-      // A rising theme (Fire) climbs instead of drifting sideways.
-      const dx = rise ? p.driftX * 0.25 : p.driftX;
-      const dy = rise ? -(Math.abs(p.driftY) + 10) : p.driftY;
-      const nx = fogAnimOffsets[i].x + dx * dd * driftScale * dt * fogAnimSpeed;
-      const ny = fogAnimOffsets[i].y + dy * dd * driftScale * dt * fogAnimSpeed;
-      fogAnimOffsets[i].x = wrapOffset(nx, tile);
-      fogAnimOffsets[i].y = wrapOffset(ny, tile);
-
-      fogAnimAlphas[i] = pulseAlpha(p.alpha, alphaPulseAmp, fogAnimTime, p.alphaFreq, p.alphaPhase);
-    }
-
-    // The DM's clouds draw only in the players' view (dmFogLayer.js), so their morph and upload wait for it.
-    if (!skipExpensiveWork && (isPlayer || playersViewOn)) {
-      if (videoEnabled) fogAnimThrottleNext = ts + FOG_ANIM_VIDEO_INTERVAL;
-
-      // ⚠ One gate and one clock for both paths. The video throttle decides WHICH ticks get
-      // here; how far the morph advances comes from real elapsed time below. Feed this the
-      // per-tick dt instead and the morph crawls whenever the throttle skips ticks.
-      const rebuildBlend = shouldRebuildCloudBlend(ts, cloudBlendNext);
-      // Set only where the blend canvas is repainted, so the DM's GPU upload can be skipped.
-      let blendChanged = false;
-
-      if (rebuildBlend && cloudFrames.length > 1 && cloudBlendCtx) {
-        // Real elapsed time, so a throttled rebuild morphs at the every-tick rate.
-        const morphSec = cloudBlendElapsedSec(ts, cloudBlendLastTs, FOG_CLOUD_BLEND_MAX_STEP);
-        cloudBlendLastTs = ts;
-        cloudBlendNext   = ts + FOG_CLOUD_BLEND_INTERVAL;
-        cloudFramePos += morphSec * fogAnimSpeed * cloudFrameSpeed;
-        const { idxA, idxB, blend } = cloudBlendIndices(cloudFramePos, cloudFrames.length);
-
-        if (cloudFrames[idxA] && cloudFrames[idxB]) {
-          blendChanged = true;
-          const sz = cloudBlendCanvas.width;
-          cloudBlendCtx.globalAlpha = 1;
-          cloudBlendCtx.globalCompositeOperation = 'source-over';
-          cloudBlendCtx.clearRect(0, 0, sz, sz);
-          cloudBlendCtx.globalAlpha = 1 - blend;
-          cloudBlendCtx.drawImage(cloudFrames[idxA], 0, 0);
-          cloudBlendCtx.globalCompositeOperation = 'lighter';
-          cloudBlendCtx.globalAlpha = blend;
-          cloudBlendCtx.drawImage(cloudFrames[idxB], 0, 0);
-          cloudBlendCtx.globalCompositeOperation = 'source-over';
-          cloudBlendCtx.globalAlpha = 1;
-
-          // The Player's fog samples this canvas on the GPU; the loading card still fills with
-          // the pattern, so both are kept in step here.
-          if (isPlayer) {
-            cloudPattern = cloudFrames[0].getContext('2d').createPattern(cloudBlendCanvas, 'repeat');
-            pixiUploadPlayerFogCloud();
-          }
-        }
-      }
-
-      if (!isDrawing) {
-        if (!isPlayer) {
-          // DM GPU path: drift every tick, but re-upload the cloud texture only on the ticks
-          // where the blend canvas was repainted.
-          pixiUpdateFogAnim(fogAnimOffsets, fogAnimAlphas, blendChanged);
-        } else {
-          // Player draws clouds in renderFog.
-          fogDirty = true;
-          scheduleRender();
-        }
-      }
-    }
-  } catch (err) {
-    console.error('[fogAnimTick]', err);
-  }
-
-  fogAnimRafId = requestAnimationFrame(fogAnimTick);
-}
-
-function startFogAnim() {
-  if (fogAnimRafId) return;
-  fogAnimLastTs = performance.now();
-  fogAnimRafId = requestAnimationFrame(fogAnimTick);
-}
-
-function stopFogAnim() {
-  if (fogAnimRafId) { cancelAnimationFrame(fogAnimRafId); fogAnimRafId = null; }
-  for (let i = 0; i < CLOUD_PASSES.length; i++) fogAnimAlphas[i] = CLOUD_PASSES[i].alpha;
-  if (!isPlayer) {
-    // DM GPU path: freeze sprite alphas; tilePositions stay as they are.
-    pixiUpdateFogAnim(null, fogAnimAlphas);
-    return;
-  }
-  fogDirty = true;
-  scheduleRender();
-}
-
-// ─── Fog transition ───────────────────────────────────────────────────────────
-// The DM keeps the mask as it was before the rebuild and mixes it to the new one, per pixel, so only the
-// pixels whose fog changed move (dmFogLayer.js).
-
-function startFogTransition() {
-  // The Player keeps the outgoing mask and finds the change itself once the new mask lands, so
-  // changes in a row each run their own clock. The direction is read per pixel.
-  if (isPlayer) {
-    if (fogBlurCanvas) pixiPlayerFogChangeBegin(fogBlurCanvas);
-    return;
-  }
-  if (!fogBlurCanvas) return;
-
-  // A fade already running starts again from what it shows now, so nothing on screen jumps. ⚠ Called
-  // before rebuildFogEffect(), so fogBlurCanvas still holds the fade's target here.
-  fogTransPrev = fogTransRafId !== null && fogTransPrev ? fogMaskBetween(fogTransPrev, fogBlurCanvas, fogTransT) : cloneCanvas(fogBlurCanvas);
-  pixiSetFogTransition(fogTransPrev, 0);
-  fogTransT     = 0;
-  fogTransStart = performance.now();
-  if (!fogTransRafId) fogTransRafId = requestAnimationFrame(fogTransTick);
-}
-
-// (1 - t) x a + t x b in alpha: 'lighter' adds what source-over would only cover.
-function fogMaskBetween(a, b, t) {
-  const c = document.createElement('canvas');
-  c.width = b.width; c.height = b.height;
-  const ctx = c.getContext('2d');
-  ctx.globalAlpha = 1 - t;
-  ctx.drawImage(a, 0, 0);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = t;
-  ctx.drawImage(b, 0, 0);
-  return c;
-}
-
-function fogTransTick(ts) {
-  const t = Math.min((ts - fogTransStart) / FOG_DM_REVEAL_MS, 1);
-  fogTransT = t * t * (3 - 2 * t); // smoothstep 0→1
-  pixiSetFogTransition(null, fogTransT);
-
-  if (t < 1) {
-    fogTransRafId = requestAnimationFrame(fogTransTick);
-  } else {
-    fogTransRafId = null;
-    fogTransPrev  = null;
-    fogTransT     = 0;
-    pixiEndFogTransition();
-  }
-}
-
-// Abort an in-flight transition and release its snapshot canvases. Mirrors
-// stopFogAnim. Called on scene switch / window close so a crossfade from the
-// outgoing scene can't keep ticking against orphaned snapshots.
-function stopFogTransition() {
-  if (fogTransRafId) { cancelAnimationFrame(fogTransRafId); fogTransRafId = null; }
-  fogTransPrev     = null;
-  fogTransT        = 0;
-  if (isPlayer) pixiPlayerFogTransReset();
-  else pixiEndFogTransition();
-}
+// fogAnim.js — what the Player's fog does on a clock of the app's own: the scene cover and the colour ease across it. The drift and the
+// DM's crossfade are the library's (kit/map/fogMotion.js). A handle here is what kit.nextFrame answered, called to take the frame back.
 
 // ─── Scene-switch cover ───────────────────────────────────────────────────────
 // A scene switch is covered by THE FOG ITSELF, never by a DOM layer: the fog closes over the old
@@ -207,7 +9,7 @@ function stopFogTransition() {
 // the fog must sit at full shroud for however long the map takes to decode.
 // ⚠ COVER EARLY, at the transition's 'out' phase, not when the new fog finishes loading. Waiting
 // puts a flat navy blindfold on screen for the whole decode.
-// Player only; the DM's fog is a PixiJS sprite crossfade and is not covered.
+// Player only; the DM's fog is a crossfade and is not covered.
 // Both feed the ordinary transition a "previous" mask that is opaque everywhere.
 
 // Close + name hold + clear is the whole switch. Slow on purpose: this is the one beat the
@@ -215,57 +17,22 @@ function stopFogTransition() {
 const FOG_SCENE_COVER_MS   = 3000; // fog closes over the outgoing map
 const FOG_SCENE_UNCOVER_MS = 4000; // fog clears off the incoming one
 
-// THE CLOUD TEXTURE IS ANCHORED TO THE MAP — scale and origin come from mapWidth, zoom and pan.
-// A scene swap changes all of those in one frame, and under an opaque cover that jump is the only
-// thing on screen.
-// ⚠ THE JUMP IS REMOVED, NEVER ANIMATED ACROSS. Two maps fitted to one screen can sit several-fold
-// apart in zoom, so easing it reads as the whole fog zooming. The texture is PINNED for the length
-// of the switch and the incoming scene re-anchored onto that transform.
-// Cloud size therefore carries forward rather than tracking each map's fit-zoom. Pan and zoom
-// inside a scene still scale the clouds, because the adjustment is a multiplier.
-function freezeCloudTransform() {
-  if (!isPlayer || !fogCloudLast) return;
-  fogCloudHold = fogCloudLast;
-}
-
-// Adopt the pinned transform as the new scene's own, so releasing the pin changes nothing.
-function rebaseCloudTransform() {
-  if (!fogCloudHold) return;
-  const held = fogCloudHold;
-  fogCloudHold = null;
-  const rawS = zoom * FOG_SCALE;
-  if (!(rawS > 0)) return;   // no camera yet — leave the previous anchor in place
-  fogCloudAdj = {
-    k:  held.s / rawS,
-    dx: held.cx - (mapWidth  / 2 * zoom + panX),
-    dy: held.cy - (mapHeight / 2 * zoom + panY),
-    hw: held.hw,
-    hh: held.hh,
-    // The theme patterns' own pin, re-anchored the same way (renderFog).
-    pk:  held.pm * zoom * FOG_PATTERN_UNIT,
-    pdx: held.px - panX,
-    pdy: held.py - panY,
-  };
-  fogDirty = true;
-  scheduleRender();
-}
-
 function animateFogCover(to, durationMs, onDone) {
   fogCoverFrom  = fogCoverT;
   fogCoverTo    = to;
   fogCoverDur   = durationMs;
   fogCoverStart = performance.now();
   fogCoverDone  = onDone || null;
-  if (!fogCoverRafId) fogCoverRafId = requestAnimationFrame(fogCoverTick);
+  if (!fogCoverRafId) fogCoverRafId = kit.nextFrame(fogCoverTick);
 }
 
 function fogCoverTick(ts) {
   const raw = fogCoverDur > 0 ? Math.min((ts - fogCoverStart) / fogCoverDur, 1) : 1;
-  const e   = raw * raw * (3 - 2 * raw);   // smoothstep, same easing as fogTransTick
+  const e   = raw * raw * (3 - 2 * raw);   // smoothstep, same easing as every fog change
   fogCoverT = fogCoverFrom + (fogCoverTo - fogCoverFrom) * e;
   fogDirty  = true;
   scheduleRender();
-  if (raw < 1) { fogCoverRafId = requestAnimationFrame(fogCoverTick); return; }
+  if (raw < 1) { fogCoverRafId = kit.nextFrame(fogCoverTick); return; }
   fogCoverRafId = null;
   fogCoverT     = fogCoverTo;
   const cb = fogCoverDone; fogCoverDone = null;
@@ -276,9 +43,9 @@ function fogCoverTick(ts) {
 // session's first map), and only then may the caller fall back to the flat blind. onCovered fires
 // when the map is hidden, which is when the scene name may appear.
 function closeFogOverMap(onCovered) {
-  if (!isPlayer || !fogDataCanvas || !cloudPattern) return false;
+  if (!isPlayer || !kit.fog.has() || !kit.fog.cloudy()) return false;
   // The cover has to keep drifting to read as fog rather than a navy fill.
-  startFogAnim();
+  kit.fog.run();
   animateFogCover(1, FOG_SCENE_COVER_MS, onCovered);
   return true;
 }
@@ -286,7 +53,7 @@ function closeFogOverMap(onCovered) {
 // Skip straight to fully covered — the safety net for a payload arriving while the fog is still
 // closing. Finishing early is a small ugliness; a swap seen through a half-closed cover is not.
 function snapFogCover(v) {
-  if (fogCoverRafId) { cancelAnimationFrame(fogCoverRafId); fogCoverRafId = null; }
+  if (fogCoverRafId) { fogCoverRafId(); fogCoverRafId = null; }
   fogCoverDone = null;
   fogCoverT = v;
   fogDirty = true;
@@ -296,8 +63,10 @@ function snapFogCover(v) {
 // Clear the fog off the new map. Mirrors the close, so the switch is one movement.
 function openFogFromCover() {
   if (!isPlayer || fogCoverT <= 0) return;
-  // Every path that ends a switch reaches here, so the pin is never left held.
-  rebaseCloudTransform();
+  // Every path that ends a switch reaches here, so the clouds are never left held (applyFogUpdate).
+  kit.tv.fog.letGo();
+  fogDirty = true;
+  scheduleRender();
   animateFogCover(0, FOG_SCENE_UNCOVER_MS, null);
 }
 
@@ -325,21 +94,21 @@ function startFogColorEase(toHex) {
   fogColorToHex   = toHex;
   fogColorStart   = performance.now();
   fogColorDur     = Math.max(FOG_COLOR_EASE_MIN_MS, fogCloseRemainingMs());
-  if (!fogColorRafId) fogColorRafId = requestAnimationFrame(fogColorTick);
+  if (!fogColorRafId) fogColorRafId = kit.nextFrame(fogColorTick);
 }
 
 function fogColorTick(ts) {
   const raw = Math.min((ts - fogColorStart) / fogColorDur, 1);
   const e   = raw * raw * (3 - 2 * raw);   // smoothstep, same easing as the cover
   applyFogColor(lerpHex(fogColorFromHex, fogColorToHex, e));
-  if (raw < 1) { fogColorRafId = requestAnimationFrame(fogColorTick); return; }
+  if (raw < 1) { fogColorRafId = kit.nextFrame(fogColorTick); return; }
   fogColorRafId = null;
   endFogColorEase();
 }
 
 // Land on the destination exactly, and give up ownership of the colour.
 function endFogColorEase() {
-  if (fogColorRafId) { cancelAnimationFrame(fogColorRafId); fogColorRafId = null; }
+  if (fogColorRafId) { fogColorRafId(); fogColorRafId = null; }
   if (fogColorToHex) applyFogColor(fogColorToHex);
   fogColorFromHex = fogColorToHex = null;
   if (fogThemePending) { fogTheme = fogThemePending; fogThemePending = null; fogDirty = true; scheduleRender(); }

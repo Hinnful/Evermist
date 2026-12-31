@@ -28,7 +28,7 @@ pan and zoom smoothly. The fog, grid, and cursor are drawn separately and stacke
 
 ### Motion and start-up
 
-Every surface on the DM screen opens from what called it and leaves back to it, through `motion.js` and its pure kernel `motionPlan.js`, by kind: menu, popup, window, pane, dialog, toast, bar, layer and list. The kind sets the duration and curve; rows glide wherever a list reorders. The interface does not read reduced-motion. At start-up the splash waits for the last map to open (`scenesReady`, capped at 8 s) and for `bootUnderSplash` (`playerWindow.js`) to send `boot-idle`. Under it only the open map's effect kinds compile in the DM window, the toolbar fire builds, the cloud set builds in workers and the warm TV window copies it, and the TV window warms the DM's compiled kinds and compiles the open map's fog theme in its own context. Every other program compiles after the reveal, one at a time, once the DM has been idle 1.5 s (`fxWhenIdle`): effect kinds, then the TV's fog themes, then the toolbar fire's kinds. The splash shows a bar, not a sweep: the DM window reports `start`, `map`, `effects` and `clouds` (`bootProgress` in `preload.js`, `_bootReport` in `playerWindow.js`), and `main.js` (`relaySplashProgress`) relays each to the splash by `executeJavaScript`, since the splash has no preload, then sends `done` and waits 200 ms so the bar reaches its end. On the first start after an update a line under the bar says graphics are getting ready. A start with no WebGL starts again with `--enable-unsafe-swiftshader` (`main.js`), so a computer with no usable card draws in software, and the DM window shows a note after start-up (`gpuNotice.js`). If WebGL cannot start at all, the renderer sends `boot-failed`: `main.js` (`splashOnBootFailed`) stops the hand-off, grows the splash to 440x420 with a Message (`.ui-message`) and Close, shows it itself (`ready-to-show` never fires), and keeps the app window hidden; Close sets the splash page's title to `close`, which `main.js` watches, and quits.
+Every surface on the DM screen opens from what called it and leaves back to it, through `motion.js` and its pure kernel `motionPlan.js`, by kind: menu, popup, window, pane, dialog, toast, bar, layer and list. The kind sets the duration and curve; rows glide wherever a list reorders. The interface does not read reduced-motion. At start-up the splash waits for the last map to open (`scenesReady`, capped at 8 s) and for `bootUnderSplash` (`playerWindow.js`) to send `boot-idle`. Under it only the open map's effect kinds compile in the DM window, the toolbar fire builds, the cloud set builds in workers and the warm TV window copies it, and the TV window warms the DM's compiled kinds and compiles the open map's fog theme in its own context. Every other program compiles after the reveal, one at a time, once the DM has been idle 1.5 s (`kit.effects.warm`): effect kinds, then the TV's fog themes, then the toolbar fire's kinds. The splash shows a bar, not a sweep: the DM window reports `start`, `map`, `effects` and `clouds` (`bootProgress` in `preload.js`, `_bootReport` in `playerWindow.js`), and `main.js` (`relaySplashProgress`) relays each to the splash by `executeJavaScript`, since the splash has no preload, then sends `done` and waits 200 ms so the bar reaches its end. On the first start after an update a line under the bar says graphics are getting ready. A start with no WebGL starts again with `--enable-unsafe-swiftshader` (`main.js`), so a computer with no usable card draws in software, and the DM window shows a note after start-up (`gpuNotice.js`). If WebGL cannot start at all, the renderer sends `boot-failed`: `main.js` (`splashOnBootFailed`) stops the hand-off, grows the splash to 440x420 with a Message (`.ui-message`) and Close, shows it itself (`ready-to-show` never fires), and keeps the app window hidden; Close sets the splash page's title to `close`, which `main.js` watches, and quits.
 
 ### Floating surfaces
 
@@ -36,17 +36,19 @@ Every popup, list, menu, pop-out, hint and HUD of the DM window is placed by one
 
 Every menu, list and pop-out closes in one place, `menu.js`, which also builds every action menu from rows. A press outside, Esc or the wheel outside closes only the menu; a pop-out that holds content ignores the wheel. A press on the map or the Campaign that closes a menu does nothing else, no key but Esc leaves an open menu, and with two maps a menu open in one page closes on a press or wheel in another. Lists driven by typing keep their own keys. A question, What's new, module text, the music download and the search lie over a veil on the same register: one Esc closes what was opened last, and no key reaches what is under it.
 
+### How a screen is drawn
+
+A screen has nothing to draw with. It calls `kit`, the library in `src/kit/`, with words, facts and acts, and the library makes the elements, keeps them up to date and tells the screen what was pressed: `kit.view(place, { show, acts })` draws what `show()` answers, changing only what is new, so a caret, a scroll and an open menu stay. A check with no list of exceptions refuses the rest (`closed-screens/check.mjs`), and the library in its turn knows nothing of the app: what only the app can answer it is told once (`kit.answers`, `answers.js`). The map is drawn the same way: `src/kit/map/` holds the canvases, the fog, the effects, the weather and the film, and the app hands them facts (`kit.map`, `kit.fog`, `kit.effects`, `kit.sky`), and the Campaign is a board of the library (`kit.board`).
+
+Every component stands in a catalogue the DM opens with `npm start catalog`, drawn by the library itself, with a live example of how each answers a press and a key.
+
 ### Typing
 
-Everything the DM types into is made by one of the builders in `controls.js` and answers keys in one place, `field.js`: a line, a number with its unit, a search, a cell, a colour code, a name typed where it stands, a value on a page, a long text. Enter, Esc and a press elsewhere keep what was typed, save it and let the keys go; the next Esc is the window's. An emptied name keeps the old one, a number past its range takes the nearest end, a search keeps its words. A field opened with the caret in it (a menu's, the search's) goes with its surface on one Esc. `uiTyping` is the one answer to "is the DM typing" for every shortcut, the Campaign's included, and a slider is no field. Closing the app or a window and switching a map save the field the caret is still in.
+Everything the DM types into answers keys in one place, `field.js`: a line, a number with its unit, a search, a cell, a colour code, a name typed where it stands, a value on a page, a long text. Enter, Esc and a press elsewhere keep what was typed, save it and let the keys go; the next Esc is the window's. An emptied name keeps the old one, a number past its range takes the nearest end, a search keeps its words. A field opened with the caret in it (a menu's, the search's) goes with its surface on one Esc. `uiTyping` is the one answer to "is the DM typing" for every shortcut, the Campaign's included, and a slider is no field. Closing the app or a window and switching a map save the field the caret is still in.
 
-### Switches, sliders and colours
+### Switches, sliders and lists
 
-A switch, a checkbox, a slider, a colour swatch, the colour picker, a progress line and the scrollbar are one component each, made by the builders in `controls.js` (`index.html` holds the markup they make) and drawn in `components.css`. A press, a key and a drag apply and save the value at once. A switch turns by its whole row; a checkbox keeps the focus when its list is drawn again; a slider's knob stands under the pointer all along the line. Letters pressed after one was used are still the map's shortcuts, in a pop-out too. A greyed one says why and answers nothing.
-
-### Lists, menus, the dock and the bars
-
-What a list, a menu, the dock and a bar are made of comes from the same builders, so a screen hands over words and never writes a row, a menu's head or a section by hand. A list row takes whichever parts it has: a tick, a fold arrow, a number, an icon or a picture, the name, a state, a meta, a second line. The search's results, a library's tracks, the Notes tree and What's new are that one row. A pane is sections; a loaded floor plan is a card, Music and Sounds open on the player. The toolbar, the row over it, a picked room's and effect's controls, the calibration's and the Campaign's Open are one floating bar.
+A press, a key and a drag on a switch, a checkbox, a slider, a swatch or the colour picker apply and save the value at once. A switch turns by its whole row; a slider's knob stands under the pointer all along the line; letters pressed after one was used are still the map's shortcuts. A greyed one says why and answers nothing. The search's results, a library's tracks, the Notes tree and What's new are one row; the toolbar, the row over it, a picked room's and effect's controls and the Campaign's Open are one floating bar.
 
 ### The DM screen
 
@@ -61,7 +63,7 @@ dock sits over the map rather than beside it, so opening a pane never moves the 
 what the TV is sent. Its inner edge drags to resize it, and it gives way so the toolbar stays
 clear. The toolbar stays centred on the window whatever either side does.
 
-**Music, Sounds and Pictures share one list pattern.** `libraryList.js` is the DOM (the ⋯ on the item under the pointer, drag
+**Music, Sounds and Pictures share one list pattern.** `kit.list` draws it and hears the hands (the ⋯ on the item under the pointer, drag
 with a blue line, hold over a middle to group, edge autoscroll, inline rename, Ctrl+R); `libraryPlan.js` is the pure part
 (the stored shapes and their cleaners); the order and group kernel is `sceneGroups.js`. Four local keys hold the result,
 each a `local:` sync record (`syncIndex.js` LOCAL_KEYS, `syncMerge.js` KINDS; the whole record with the newer `at` wins):
@@ -79,7 +81,7 @@ file name). Sounds stay out of the backup zip.
 **Pictures** (`gallery.js`) is the only place pictures live: portraits, monsters, letters, kept
 under a name with no scene or room attached, in a database of their own (`galleryStore.js`). A
 find field narrows the grid by name, "+ Add" or a drop adds, the shared ⋯ renames, moves to a group and deletes; the tiles
-keep their size and gain groups and a hand-made order. Delete sends the picture to the Trash. A click puts the picture on the TV over the dimmed map (`tvPicture.js`), a second
+keep their size and gain groups and a hand-made order. Delete sends the picture to the Trash. A click puts the picture on the TV over the dimmed map (`kit/tv/picture.js`), a second
 click or Escape takes it down, and a Player that opens or reconnects gets the picture that is up.
 With Two maps on, the DM window has no Player of its own, so the picture goes to the shared Player
 window and covers both halves; Escape typed inside a column asks the DM window to take it down.
@@ -89,7 +91,7 @@ of a build with the gallery copies every picture the rooms of any saved scene ho
 the picture's own id (`galleryMigrate.js`), once. Scenes keep their rooms' `pictures` and
 `pictureBlobs` through every save, undo, paste and backup, so the previous release still shows them.
 
-**The Campaign** (the world map; `worldMap.js`, `worldMapEdit.js`) is a DOM layer over the map. It replaced the Scene library, which is gone.
+**The Campaign** (the world map; `worldMap.js`, `worldMapEdit.js`) is a board of the library over the map.
 A place IS a scene group (`scene.group`) and each scene stores where it sits as `worldPos`, written by one
 helper (`worldMapStore.js`) to the store, the open scene and, with two maps on, the column holding it. Scenes are
 framed 110x77 prints, shown only zoomed in, where they stand as the DM put them and wear their names inside the
@@ -102,15 +104,14 @@ the scenes level, while drawing, dragging or editing that place, and follows Fin
 a click picks the map and flies to it after a short delay a double-click cancels; a double-click opens it; "+N" flies into
 the place; a right-click opens the scene's menu.
 **One name plate** wears every renameable name: room labels (canvas), place plates, stray-map labels, road names, map-print names
-and picture names. Its look is one component (`.ui-plate`, `uiPlateHtml`) on the `--plate-*` tokens of `base.css`, which the canvas room label reads
-through `rpPlateSkin()`. Every fill is opaque in every state, so no map line or art shows through a name. States: pointer, picked, renaming, Find's dim; room labels have none of the first and last-but-one (rooms
+and picture names. Its look is one component on the `--plate-*` values, which the canvas room label reads too (`marks.js`). Every fill is opaque in every state, so no map line or art shows through a name. States: pointer, picked, renaming, Find's dim; room labels have none of the first and last-but-one (rooms
 are renamed in the Notes window). One size rule, `roomLabelFontPx(z, uz, small)` in `roomPanel.js`: 12 x interface zoom x clamp(z^0.4, 1, 2.5)
 for map names, 11 for names inside a picture, so every label follows the interface zoom and print names grow with the Campaign zoom.
 In the Pictures pane a picture's name is a small plate at its bottom left, renamed in place (a click on it does not toggle the TV; a
 double-click renames), the TV tag sits top left, and the picture on the TV wears the picked look. A scene with no place is
 a black diamond with its name beside it. The camera cannot leave the map: zoomed out until every card, place and the picture fit the window with about 30% room (a small map stops at the zoom split times 0.85), and the
 camera may go a fifth of the map's size beyond. The mist stops at the picture's edge. Zoomed in, the places wear no
-names. Under the prints sits the mist (`worldMist.js`): a drifting veil that thins
+names. Under the prints sits the mist (`boardMist.js`): a drifting veil that thins
 inside the places, over the backdrop, which is greyed outside them. A place's white 2px line is painted above by
 the room code. The bar is the scene's own toolbar lent to the layer and given back on closing,
 with words only on Map and Group: Select, Map (adds into the picked group), Group (Rectangle, Circle, Polygon), Road (L), Marker, a divider, Find. No Straight walls row. Places
@@ -129,12 +130,12 @@ as a point or a point tied to a map id. The Marker button places or moves it wit
 holds it); right-click the marker: "Remove the marker". Dragging moves it; released within a few screen pixels of a
 card it lands on that map (top edge centre), else it stays free. It follows its map, live during a card drag; a deleted
 map leaves it free at its last spot. World-map undo snapshots carry it. The mist thins in a soft circle of 280 world
-units around it (`worldMist.js`); the TV never shows it. "Back up everything" writes it to `campaign.json` as `party`,
+units around it; the TV never shows it. "Back up everything" writes it to `campaign.json` as `party`,
 a pick export leaves it out, and import sets it only when the library has none, keeps the map link when that map came
 in, and shifts a free point with the layout.
 
 **The Notes window** (`notesWindow.js`, `notesTree.js`, `notesPanel.js`) is a free window the DM opens from the rail
-(Notes, after Campaign), sits on the shell the Bestiary and the Reference use (`freeWindow.js`: header drag, corner resize, back and forward,
+(Notes, after Campaign), sits on the shell the Bestiary and the Reference use (`kit.float`: header drag, corner resize, back and forward,
 crumbs, and one front rule with the fight table, [reference.md](architecture/reference.md), "Front and hints"); its place, size, tree width and
 hidden tree are a viewing setting (`evermist.notesWin`). Every row but a section title has a ⋯, and every list reorders by drag (`notesTreeDrag.js`); rooms and roads take Notes-only groups, and a map dropped on a Campaign group moves its card inside the outline (`notesMapDrop.js`). The order is `evermist.notesOrder` (`notesOrder.js`, pure rules in `notesOrderPlan.js`), one record per list keyed by uids (the stored `monster` list is left untouched so a rollback shows the section as before) so a restore or undo finds its place; it never touches the fog, syncs as a `local:` record, merges per list and rides in a backup's `campaign.json`; a missing target is skipped, never pruned. Left is the tree of the whole campaign (groups nested
 by the outline that holds them, maps and rooms, roads, factions and lore; creatures are not here); right is
@@ -150,7 +151,7 @@ adds the entries the library lacks and never replaces one. Nothing in the window
 window follows the selected column, and an edit goes back to the column it was filled from. Grid calibration puts
 the window away and brings it back.
 
-**Mentions** (`notesEditor.js`, `mentionPlan.js`, `mentionIndex.js`, `notesAppears.js`) link any note to any entry. A mention is
+**Mentions** (`note.js`, `noteLinks.js`, `mentionPlan.js`, `mentionIndex.js`, `notesAppears.js`) link any note to any entry. A mention is
 stored inside the note's plain text as `@[Shown name](kind:id)`, so the field stays one string with its 20000 cap;
 `mentionPlan.js` parses, writes and remaps it, and a token that does not parse cleanly is plain words. Ids are ones the app
 never reuses: `fight:<fight id>`, `room:<scene id>:<room uid>`, `monster:<uid>` (a `uid` on the Bestiary entry, fresh on every copy), `group:<uid>`
@@ -163,9 +164,9 @@ finds the entry's ref in their stored form; it ends every note in the Notes wind
 assigns, in every imported note.
 
 Every write of the DM's data that fails (`localStorage`, the maps, the Reference) goes through `uiSaveFailed`
-(`confirmDialog.js`): one message per kind per launch, logged with `console.warn`. What was typed stays on screen and the next
+(`saveFailed.js`): one message per kind per launch, logged with `console.warn`. What was typed stays on screen and the next
 save writes it: notes keep a pending copy that reads prefer, a spell waits in `_sbkUnsaved`, the other records already live in
-memory. Any other failure goes through `uiFailed`. A house-rule test refuses a write that reports nothing.
+memory. Any other failure goes through `kit.failed`. A house-rule test refuses a write that reports nothing.
 
 ## The files
 
@@ -260,8 +261,8 @@ what a release asks of them.
   modules. The app runs straight off the local filesystem.
 - **Separate canvases for map, fog, grid, and cursor.** Each is its own layer the GPU stacks
   together, so painting fog doesn't force the expensive map to redraw.
-- **The code lives in `src/`, and `index.html` is only wiring.** A guard hook blocks any edit
-  that grows the inline script.
+- **The code lives in `src/`, and `index.html` holds empty places, sheets and scripts.** A guard hook blocks any edit
+  that grows its inline script.
 
 ---
 
@@ -272,19 +273,19 @@ Every `src/` folder sits in exactly one row. A file named in another row belongs
 | Code | How it works now | Why it is this shape |
 |---|---|---|
 | `src/combat/`, `electron/statBlockFetch.js`, `electron/pageKind.js` | [fight-table.md](architecture/fight-table.md) | `axiom:evermist/combat`, `axiom:evermist/fights`, `axiom:evermist/bestiary`, `axiom:evermist/pathfinder` |
-| `src/reference/`, `src/spells/` | [reference.md](architecture/reference.md) | `axiom:evermist/combat` |
+| `src/reference/`, `src/spells/`, `src/pages/` | [reference.md](architecture/reference.md) | `axiom:evermist/combat` |
 | `src/world/`, `src/notes/`, `src/search/` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/campaigns` |
-| `src/ui/`, `src/i18n/`, `src/cursor/`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/interface`, `axiom:evermist/controls` |
-| `src/css/`, `src/ui/components.js`, `src/ui/controls.js`, `src/ui/pageParts.js`, `src/ui/motion.js`, `src/ui/motionPlan.js`, `tools/catalog.html`, `tools/catalog/`, `tools/board-check.js`, `tools/catalog-scope.js`, `tools/catalog-scope/`, `tools/behaviour-check.js`, `tools/headless.js`, `tools/coverage.js`, `tools/coverage/` | [design-method.md](../.claude/rules/design-method.md), [design-evermist.md](../.claude/rules/design-evermist.md), [registry.md](design-system/registry.md), [src/css/CLAUDE.md](../src/css/CLAUDE.md) | `axiom:evermist/look`, `axiom:evermist/design-system`, `axiom:evermist/motion` |
-| `src/gallery/`, `src/ui/music.js`, `src/ui/musicDownload.js`, `src/ui/musicGroups.js`, `src/ui/musicPlan.js`, `src/ui/soundboard.js`, `src/ui/soundList.js`, `src/ui/libraryList.js`, `src/ui/libraryPlan.js`, `electron/music.js`, `electron/musicHashes.js`, `electron/sounds.js`, `electron/soundFiles.js`, `tools/fetch-ytdlp.js` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/libraries` |
+| `src/ui/`, `src/i18n/`, `src/cursor/`, `src/kit/pointers.js`, `src/kit/companion.js`, `src/kit/companionPlan.js`, `splash.html` | [hints.md](architecture/hints.md), [interface-language.md](architecture/interface-language.md), [pointer-companion.md](architecture/pointer-companion.md), [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/interface`, `axiom:evermist/controls` |
+| `src/kit/`, `closed-screens/`, `tools/catalog.html`, `tools/catalog/`, `tools/behaviour-scope.js`, `tools/behaviour-check.js`, `tools/headless.js`, `tools/design-registry.js`, `tools/design-registry/` | [closed-screens.md](../.claude/rules/closed-screens.md), [src/kit/CLAUDE.md](../src/kit/CLAUDE.md), [design-method.md](../.claude/rules/design-method.md), [design-evermist.md](../.claude/rules/design-evermist.md), [registry.md](design-system/registry.md) | `axiom:evermist/look`, `axiom:evermist/design-system`, `axiom:evermist/motion` |
+| `src/gallery/`, `src/ui/music.js`, `src/ui/musicDownload.js`, `src/ui/musicGroups.js`, `src/ui/musicPlan.js`, `src/ui/soundboard.js`, `src/ui/soundList.js`, `src/kit/libraryList.js`, `src/ui/libraryPlan.js`, `electron/music.js`, `electron/musicHashes.js`, `electron/sounds.js`, `electron/soundFiles.js`, `tools/fetch-ytdlp.js` | [ARCHITECTURE.md](ARCHITECTURE.md) | `axiom:evermist/libraries` |
 | `src/mcp/`, `electron/mcpBridge.js`, `electron/mcpConfig.js`, `electron/mcpShim.js` | [claude-connection.md](architecture/claude-connection.md) | `axiom:evermist/claude-connection` |
 | `src/shapes/`, `src/rooms/`, `src/ui/editRow.js`, `src/ui/editRowPane.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/rooms-and-room-card` |
 | `src/rooms/vttPlan.js`, `src/rooms/vttHoles.js`, `src/rooms/floorPlan.js`, `src/shapes/doorGeometry.js`, `electron/floorPlan.js` | [rooms.md](architecture/rooms.md) | `axiom:evermist/floor-plan` |
-| `src/render/effects.js`, `src/render/effectFlame.js`, `src/render/effectBolts.js`, `src/render/effectCloud.js`, `src/render/effectMaterials.js`, `src/render/effectShaderKinds.js`, `src/render/effectTemplate.js`, `src/render/effectTemplateUniforms.js`, `src/render/effectKinds/`, `src/ui/effectsRow.js`, `src/ui/effectsTool.js`, `src/ui/effectPopup.js`, `src/ui/effectPickerPlan.js` | [sync.md](architecture/sync.md), [rooms.md](architecture/rooms.md) | `axiom:evermist/map-effects`, `axiom:evermist/effects` |
+| `src/render/effects.js`, `src/render/effectMaterials.js`, `src/kit/map/effects.js`, `src/kit/map/effectLooks.js`, `src/kit/map/effectFlame.js`, `src/kit/map/effectBolts.js`, `src/kit/map/effectCloud.js`, `src/kit/map/effectShaderKinds.js`, `src/kit/map/effectTemplate.js`, `src/kit/map/effectTemplateUniforms.js`, `src/kit/map/effectKinds/`, `src/ui/effectsRow.js`, `src/ui/effectsTool.js`, `src/ui/effectPopup.js`, `src/ui/effectPickerPlan.js` | [sync.md](architecture/sync.md), [rooms.md](architecture/rooms.md) | `axiom:evermist/map-effects`, `axiom:evermist/effects` |
 | `src/content/`, `electron/pdfText.js` | [module-text.md](architecture/module-text.md) | `axiom:evermist/module-text` |
-| `src/render/video.js`, `src/render/videoDiag.js`, `electron/videoFiles.js` | [animated-maps.md](architecture/animated-maps.md) | `axiom:evermist/video` |
-| `src/player/`, `src/ui/seatAlignment.js`, `stage.html`, `electron/displays.js`, `electron/tvSize.js` | [sync.md](architecture/sync.md), [two-maps.md](architecture/two-maps.md) | `axiom:evermist/player-sync` |
-| `src/fog/`, `src/render/` | [fog.md](architecture/fog.md), [render-loop.md](architecture/render-loop.md), [weather.md](architecture/weather.md) | `axiom:evermist/rendering-and-fog`, `axiom:evermist/weather` |
+| `src/render/video.js`, `src/render/videoDiag.js`, `src/kit/map/film.js`, `src/kit/map/filmShrink.js`, `electron/videoFiles.js` | [animated-maps.md](architecture/animated-maps.md) | `axiom:evermist/video` |
+| `src/player/`, `src/kit/tv/`, `src/kit/minimap.js`, `src/kit/pagesPair.js`, `stage.html`, `electron/displays.js`, `electron/tvSize.js` | [sync.md](architecture/sync.md), [two-maps.md](architecture/two-maps.md) | `axiom:evermist/player-sync` |
+| `src/fog/`, `src/render/`, `src/kit/map/` | [fog.md](architecture/fog.md), [render-loop.md](architecture/render-loop.md), [weather.md](architecture/weather.md) | `axiom:evermist/rendering-and-fog`, `axiom:evermist/weather` |
 | `src/scenes/`, `electron/`, `main.js`, `preload.js`, `src/ui/updater.js` | [export-import.md](architecture/export-import.md), [drive-sync.md](architecture/drive-sync.md), [map-folders.md](architecture/map-folders.md) | `axiom:evermist/storage-and-packaging` |
 | `.github/workflows/`, `tools/check-release.js`, `tools/check-update-metadata.js`, `tools/ci-jobs.js`, `tools/release-page.js`, `tools/build-changelog.js`, `tools/release-notes.js`, `tools/rollback.js`, `.claude/commit/` | [releases.md](architecture/releases.md) | `axiom:evermist/storage-and-packaging`, `axiom:evermist/ci`, `axiom:evermist/build-process`, `axiom:evermist/auto-fix`, `axiom:evermist/testing-and-the-rig` |
 | `src/dev/`, `tools/rig/`, `test/` | [testing.md](architecture/testing.md) | `axiom:evermist/testing-and-the-rig` |

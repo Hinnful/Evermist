@@ -10,7 +10,8 @@
 const _shSteps = () => (typeof CURVE_SAMPLE_STEPS !== 'undefined' ? CURVE_SAMPLE_STEPS
   : require('../fog/fogGeometry').CURVE_SAMPLE_STEPS);
 
-var polyHoleRings, flattenRing, edgeIsCurved, edgeCubic, handleAt, sampleCubic;
+var { polyHoleRings, flattenRing, edgeIsCurved, edgeCubic, handleAt, sampleCubic } =
+  typeof module !== 'undefined' && module.exports ? require('../fog/fogGeometry') : window;
 function _shRingArea(v) {
   let s = 0;
   for (let i = 0, n = v.length; i < n; i++) s += v[i].x * v[(i + 1) % n].y - v[(i + 1) % n].x * v[i].y;
@@ -37,11 +38,6 @@ function roomsAt(list, x, y, holds) {
 function roomAfter(list, x, y, fromId) {
   const under = roomsAt(list, x, y);
   return under.length ? under[(under.findIndex(p => p.id === fromId) + 1) % under.length] : null;
-}
-
-if (typeof module !== 'undefined' && module.exports) {
-  ({ polyHoleRings, flattenRing, edgeIsCurved, edgeCubic, handleAt,
-     sampleCubic } = require('../fog/fogGeometry'));
 }
 
 function distPointToSegment(px, py, ax, ay, bx, by) {

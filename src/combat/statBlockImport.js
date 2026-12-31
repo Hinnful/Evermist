@@ -30,14 +30,14 @@ function cbImportProblems(res) {
   return t('These monsters could not be read cleanly, so they were left out. Import them anyway to fix them by hand, or add them later from a link:') + '\n\n' + res.unread.join(', ');
 }
 
-const _cbFull = () => uiFailed('The monsters could not be added', null, 'Evermist\'s storage is full. Delete monsters you no longer need, then import again.');
+const _cbFull = () => kit.failed('The monsters could not be added', null, 'Evermist\'s storage is full. Delete monsters you no longer need, then import again.');
 
 // The one message after a book or module import; silent when everything went in.
 function cbReportImport(res) {
   if (res.failed) { _cbFull(); return; }
   const problems = cbImportProblems(res);
   if (!problems) return;
-  confirmDialog({
+  kit.ask({
     title: 'Some monsters were left out', message: problems,
     confirmLabel: 'Import anyway', cancelLabel: 'Leave out',
     onConfirm: () => {

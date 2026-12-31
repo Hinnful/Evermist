@@ -15,7 +15,7 @@ function deleteScenesWithUndo(ids) {
   // ⚠ REFUSED, NOT EMPTIED: a column keeps autosaving the scene it shows, which would write the record
   // back after the delete, and Undo cannot put a map back into a column.
   if (panesActive && ids.some(id => paneColumnOf(id))) {
-    messageDialog({
+    kit.say({
       title: 'That map is open in a column',
       message: 'Close its column first (the cross at its top right), then delete it.',
     });
@@ -40,7 +40,7 @@ function deleteScenesWithUndo(ids) {
   else if (sceneOpening && idset.has(sceneOpening.id)) handleCurrentDeleted(sceneOpeningCancel());
   if (tvLost) holdTvClear();
   // Two maps: a half of the TV still showing a map that goes clears the same way.
-  if (panesActive) for (const id of idset) { const col = paneTvColumn(id); if (col) col.holdTvClear(); }
+  if (panesActive) for (const id of idset) { const col = paneTvColumn(id); if (col) col.asks('clearTv'); }
 
   smPending = { items, ids: items.map(x => x.id) };
   showUndoToast(_trashedSay('map', items.map(x => x.meta.name)));
@@ -67,15 +67,13 @@ function handleCurrentDeleted(back) {
   const saved = doAutoSave();
   currentScene = null;
   cleanupVideo();
-  if (mapBitmap) { try { mapBitmap.close(); } catch (e) {} }
-  mapBitmap = null; mapOffscreen = null; mapWidth = 0; mapHeight = 0;
+  mapOffscreen = null; mapWidth = 0; mapHeight = 0;
   polygons = []; nextPolygonId = 1;
   clearEffects(); nextEffectId = 1;
   clearShapeSelection();
   if (typeof resetRoomLabelCache === 'function') resetRoomLabelCache();
   if (typeof refreshRoomPanel === 'function') refreshRoomPanel();
-  landing.style.display = '';
-  if (!isPlayer) container.style.cursor = cursorFor('arrow');
+  mapShowsNone();
   localStorage.removeItem('evermist-current-scene-id');
   // The fallback is for the DM's eyes: the TV must not show a scene the DM did not open. A TV on
   // another map (Manual) keeps it.
@@ -141,26 +139,23 @@ async function _smKept(items, roads, err) {
   if (kept.length) uiTrashRefused(kept.map(x => x.meta.name), err);
 }
 
-// The undo toast's two buttons, and the delete that is still pending when the window goes.
-function sceneDeleteInit() {
-  document.querySelector('#scene-undo-toast .undo-btn').onclick = () => (smToastUndo ? smToastUndo() : undoDelete());
-  // The toast also carries undos with no map delete behind them, so × closes it whether or not one is pending.
-  document.querySelector('#scene-undo-toast .undo-x').onclick = () => { commitPendingDelete(); hideUndoToast(); };
-  window.addEventListener('beforeunload', commitPendingDelete);
-}
+// A delete still pending when the window goes is finished.
+function sceneDeleteInit() { kit.when('leaving', () => commitPendingDelete()); }
+
+let _smSaid = { say: '', trash: true };
+const _smToast = kit.toast('scene-undo-toast', { low: true, ms: 4000,
+  show: () => ({ icon: _smSaid.trash ? 'trash' : undefined, say: _smSaid.say, action: { label: 'Undo', act: 'undo' }, close: 'dismiss' }),
+  acts: {
+    undo: () => (smToastUndo ? smToastUndo() : undoDelete()),
+    // The toast also carries undos with no map delete behind them, so × closes it whether or not one is pending.
+    dismiss: () => { commitPendingDelete(); hideUndoToast(); },
+  } });
 
 // noTrash: a message where nothing was deleted shows no trash.
-function showUndoToast(msg, onUndo, noTrash) {
-  const t = document.getElementById('scene-undo-toast');
-  if (!t) return;
+function showUndoToast(say, onUndo, noTrash) {
   smToastUndo = onUndo || null;
-  t.querySelector('.undo-msg').textContent = msg;
-  t.querySelector('.i-trash').style.display = noTrash ? 'none' : '';
-  showToast(t);
-  const bar = t.querySelector('.undo-bar');
-  bar.style.animation = 'none';
-  void bar.offsetWidth; // reflow so the 4s timer bar restarts on each delete
-  bar.style.animation = 'smUndoTimer 4s linear forwards';
+  _smSaid = { say, trash: !noTrash };
+  _smToast.open();
 }
 
 // ─── Everything else moved to the Trash ───────────────────────────────────────
@@ -198,7 +193,7 @@ function _smUndoStep(say, names, back, noTrash) {
 
 // The disk refused a move to the Trash, or `back` from it.
 function uiTrashRefused(names, err, back) {
-  uiFailed(names.length !== 1 ? (back ? 'What was deleted could not be restored' : 'What was picked could not be deleted')
+  kit.failed(names.length !== 1 ? (back ? 'What was deleted could not be restored' : 'What was picked could not be deleted')
     : t(back ? '“{name}” could not be restored' : '“{name}” could not be deleted', { name: names[0] }), err,
   back ? 'What could not be restored is still in the Trash.' : 'What could not be moved stays where it was. The disk may be full.');
 }
@@ -214,5 +209,5 @@ async function trashItems(items) {
 
 function hideUndoToast() {
   smToastUndo = null;
-  hideToast(document.getElementById('scene-undo-toast'));
+  _smToast.shut();
 }

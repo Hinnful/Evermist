@@ -7,8 +7,9 @@ let _tpReady = false;
 let _tpDrive = false;     // sync signed in here (syncSettings.js says): Drive entries join, Empty now reaches every computer
 let _tpBusy = false;
 let _tpGen = 0;           // a refresh that a newer one overtook draws nothing
-
-const _tpEl = id => document.getElementById(id);
+let _tpList = [];         // what stands in it now
+let _tpOffline = false;   // the Drive's part could not be read
+let _tpPop = null;
 
 function trashPanelDrive(on) {
   if (on === _tpDrive) return;
@@ -23,15 +24,34 @@ const _TP_SECTIONS = { map: 'Maps', music: 'Music', sound: 'Sounds', picture: 'P
 // A book's worth that went in one deletion is one row.
 const _TP_MANY = { spell: n => t.plural(n, '{n} spell', '{n} spells'), article: n => t.plural(n, '{n} article', '{n} articles') };
 
-const _tpHead = id => uiSection({ tag: 'div', kind: 'row', label: t(_TP_SECTIONS[id]) });
+const _tpName = item => item.name || t('Unnamed map');
 
 function _tpRow(item) {
-  const name = item.name || t('Unnamed map');
-  const row = uiRow({ two: true, still: true, lines: true, cls: 'dk-trash-row', label: name, sub: _uiEsc((item.n ? _TP_MANY[item.kind](item.n) + ', ' : '') + t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left')),
-    end: uiButtonHtml({ layer: true, label: t('Restore'), attrs: { 'data-restore': item.id } }) });
-  row.querySelector('button').addEventListener('click', () => _tpRun(() => _tpRestore(item), err => uiTrashRefused([name], err, true)));
-  return row;
+  const left = t.plural(trashDaysLeft(item.at, Date.now()), '{n} day left', '{n} days left');
+  return kit.keptLine({ key: item.id, label: _tpName(item), sub: (item.n ? _TP_MANY[item.kind](item.n) + ', ' : '') + left, press: { label: 'Restore', act: 'restore', at: item.id } });
 }
+
+const _tpShow = () => ({
+  title: 'Trash', note: 'Kept for 30 days',
+  body: kit.popList(trashSections(_tpList).flatMap(sec => [kit.kindTitle(t(_TP_SECTIONS[sec.id]), sec.id), ...sec.rows.map(_tpRow)]), { name: 'sy-trash' }),
+  foot: [{ name: 'sy-empty', kind: 'danger', icon: 'trash', label: 'Empty now', act: 'empty', disabled: !_tpList.length && 'The Trash is empty',
+    title: t(_tpDrive ? 'Delete everything in the Trash for good, on every computer.' : 'Delete everything in the Trash for good.') }],
+});
+
+const _tpActs = {
+  restore: id => {
+    const item = _tpList.find(i => i.id === id);
+    if (item) _tpRun(() => _tpRestore(item), err => uiTrashRefused([_tpName(item)], err, true));
+  },
+  empty: () => _tpEmpty(),
+};
+
+// What Settings' line says of it, or null where there is none; and the pop-out that line opens.
+function trashLine() {
+  if (!_tpReady) return null;
+  return { value: _tpList.length ? String(_tpList.length) : t(_tpOffline ? 'Offline' : 'Empty'), disabled: !_tpList.length && 'The Trash is empty' };
+}
+function trashOpen(from) { _tpPop.open(from); }
 
 // This computer's copy, so Restore works offline and nothing is downloaded. ⚠ THE DELETION RECORD IS MARKED RESTORED
 // FIRST, wherever sync has run here: a tick between the copy coming back and the mark would drop the map again. The
@@ -65,14 +85,10 @@ async function trashPanelRefresh() {
   let local = [];
   try { local = await sceneTrash.list(); } catch (err) { console.error('[trash]', err); }
   if (gen !== _tpGen) return;
-  const list = trashRows(local, drive);
-  _tpEl('sy-trash').replaceChildren(...trashSections(list).flatMap(sec => [_tpHead(sec.id), ...sec.rows.map(_tpRow)]));
-  const open = _tpEl('sy-trash-open');
-  _tpEl('sy-empty').title = t(_tpDrive ? 'Delete everything in the Trash for good, on every computer.' : 'Delete everything in the Trash for good.');
-  uiDisable(open, !list.length && 'The Trash is empty');
-  uiDisable(_tpEl('sy-empty'), !list.length && 'The Trash is empty');
-  _tpEl('sy-trash-count').textContent = list.length ? String(list.length) : t(drive === null ? 'Offline' : 'Empty');
-  if (uiIsDisabled(open) && open.classList.contains('open')) dockClosePop();
+  _tpList = trashRows(local, drive);
+  _tpOffline = drive === null;
+  settingsDraw();
+  if (_tpList.length) _tpPop.draw(); else _tpPop.shut();
 }
 
 // One button's call at a time; the list catches up after it.
@@ -85,22 +101,20 @@ async function _tpRun(fn, refused) {
 }
 
 function _tpEmpty() {
-  if (!_tpEl('sy-trash').querySelector('.dk-trash-row')) return;
-  confirmDialog({
+  if (!_tpList.length) return;
+  kit.ask({
     title: 'Empty the Trash?',
     message: _tpDrive
       ? 'Everything in the Trash is deleted for good, on every computer. This cannot be undone.'
       : 'Everything in the Trash is deleted for good. This cannot be undone.',
     confirmLabel: 'Empty now', danger: true,
-    onConfirm: () => _tpRun(async () => { await sceneTrash.emptyAll(); if (_tpDrive) await syncEngine.emptyNow(); }, err => uiFailed('The Trash could not be emptied', err)),
+    onConfirm: () => _tpRun(async () => { await sceneTrash.emptyAll(); if (_tpDrive) await syncEngine.emptyNow(); }, err => kit.failed('The Trash could not be emptied', err)),
   });
 }
 
 function trashPanelInit() {
   if (isPlayer || isPane) return;
   _tpReady = true;
-  _tpEl('sy-trash-open').hidden = false;
-  _tpEl('sy-empty').addEventListener('click', _tpEmpty);
-  document.addEventListener('dockpane', e => { if (e.detail === 'settings') trashPanelRefresh(); });
+  _tpPop = kit.popout('sy-trash-pop', { wide: true, show: _tpShow, acts: _tpActs });
   trashPanelRefresh();
 }

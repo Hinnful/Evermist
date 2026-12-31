@@ -7,7 +7,7 @@ const { MCP_GRID_HEX, mcpGridPhase, mcpPctPoint, mcpGridArgs, mcpPxPerFt, mcpPct
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' is not ' + b);
 const base = { enabled: false, cellSize: 70, offsetX: 0, offsetY: 0, color: '#ffffff', opacity: 0.25, mode: 'square', lineWidth: 1 };
 
-// Whether some cell's top corner of the hex lattice drawGridLines draws lies at (x, y).
+// Whether some cell's top corner of the hex lattice the grid draws (kit/gridLines.js) lies at (x, y).
 function hexCornerAt(cfg, x, y) {
   const px = cfg.cellSize * MCP_GRID_HEX.stepX, py = cfg.cellSize * MCP_GRID_HEX.stepY;
   for (let row = -20; row <= 20; row++) {

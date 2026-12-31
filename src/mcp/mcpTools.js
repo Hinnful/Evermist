@@ -21,5 +21,5 @@ async function _mcpAnswer(req) {
 function initMcp() {
   window.electronAPI.onMcpRequest(async req => window.electronAPI.mcpReply(req.id, await _mcpAnswer(req)));
   window.electronAPI.mcpReady();
-  initMcpConnect();
+  claudeRead();
 }

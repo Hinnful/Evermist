@@ -11,13 +11,15 @@ const MX_WORDS = { campaign: 'Campaign', group: 'Group', road: 'Road', map: 'Map
   ...Object.fromEntries(NE_KINDS.map(k => [k.id, k.label])), fight: 'Fight', spell: 'A spell', article: 'An article' };
 
 let _mxRev = 0;
-let _mxSoon = 0;
+let _mxSoon = false;
 
 // Something that holds a note changed: what "appears in" reads is stale. The Bestiary page's list has no repaint of its
 // own to ride, so it is rebuilt on the next frame.
 function mxBump() {
   _mxRev++;
-  if (!_mxSoon) _mxSoon = requestAnimationFrame(() => { _mxSoon = 0; bpAppearsSync(); spgAppearsSync(); });
+  if (_mxSoon) return;
+  _mxSoon = true;
+  kit.nextFrame(() => { _mxSoon = false; kit.namedAgain(); });
 }
 function mxRev() { return _mxRev; }
 
@@ -48,19 +50,19 @@ function mxGroupUidsWrite(map) {
 // A group's uid, minted the first time it is mentioned, whether or not it has a place record.
 function mxGroupUidFor(name) {
   const map = mxGroupUids();
-  if (!Object.prototype.hasOwnProperty.call(map, name)) { map[name] = 'g' + esRandomUid(); mxGroupUidsWrite(map); }
+  if (!Object.hasOwn(map, name)) { map[name] = 'g' + esRandomUid(); mxGroupUidsWrite(map); }
   return map[name];
 }
 
 function mxGroupUidPeek(name) {
   const map = _mxUidsHeld();
-  return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;
+  return Object.hasOwn(map, name) ? map[name] : null;
 }
 
 // The uids of just these groups, for an export of picked maps.
 function mxGroupUidsOf(names) {
   const all = mxGroupUids(), out = mpGroupUidsNew();
-  for (const n of names) if (Object.prototype.hasOwnProperty.call(all, n)) out[n] = all[n];
+  for (const n of names) if (Object.hasOwn(all, n)) out[n] = all[n];
   return out;
 }
 

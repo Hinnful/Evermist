@@ -1,0 +1,707 @@
+/* values.css — every size and colour the library draws with; no other sheet of it holds a number. The first block is written from
+   docs/design-system/values.json; the measures of the parts under it are one part's own each. Loads first. */
+
+  /* :root: written from docs/design-system/values.json by `node tools/design-registry.js`, never by hand */
+  :root {
+    --ui-zoom: 1.2;
+    /* The Icon size table (registry.md, "Scales") and the one line width, in CSS px: a place takes a size as --ic. */
+    --icon-12: 12;
+    --icon-14: 14;
+    --icon-16: 16;
+    --icon-18: 18;
+    --icon-stroke: 1.2;
+    /* The Gap, Height and Radius tables (registry.md, "Scales"): every space, control height and corner is one of these. */
+    --sp-xxs: 2px;
+    --sp-xs: 4px;
+    --sp-s: 6px;
+    --sp-m: 8px;
+    --sp-l: 12px;
+    --sp-xl: 16px;
+    --sp-xxl: 24px;
+    --h-small: 20px;
+    --h-dense: 24px;
+    --h-control: 28px;
+    --h-row: 32px;
+    --h-large: 36px;
+    --h-bar: 40px;
+    --rad-small: 4px;
+    --rad-control: 6px;
+    --rad-frame: 8px;
+    --rad-pill: 999px;
+    /* Mirrors fogBaseColor's default in state.js. It is what a Player screen shows before its
+       own fog paints, so a document still loading reads as fog rather than as a black flash. */
+    --fog-base: #1a1a2e;
+    /* The dock's skin: grey surfaces and fields with no outline, a pick one step lighter. */
+    --g-bg: #1e1e21;
+    --g-field: #2a2b2f;
+    --g-hover: #313237;
+    --g-pick: #45474e;
+    --g-raised: #26272b;
+    /* A plate inside a row that lights under the pointer is a white layer, so it lights with the row. Over --g-bg
+       each matches the grey it is named after. */
+    --g-lay-raised: rgba(255, 255, 255, 0.04);
+    --g-lay-field: rgba(255, 255, 255, 0.058);
+    --g-lay-pick: rgba(255, 255, 255, 0.185);
+    --g-text: #e4e6ea;
+    --g-dim: #9aa0aa;
+    /* Only disabled, spent, separators and the fight table's HP sample. */
+    --g-mute: #757a83;
+    /* Solid blue is press this, and only a fill; the tint is what is picked or on; --b-icon draws every thin
+       indicator. */
+    --b-solid: #0a72bf;
+    --b-solid-h: #0868ad;
+    --b-solid-p: #075b98;
+    --b-tint: rgba(12, 140, 233, 0.2);
+    --b-tint-h: rgba(12, 140, 233, 0.28);
+    --b-icon: #5cb1ff;
+    /* Red only under the pointer, on a destructive control; solid only on a delete question's last button. */
+    --r-text: #ff8a8a;
+    --r-tint: rgba(240, 82, 82, 0.16);
+    --r-tint-p: rgba(240, 82, 82, 0.26);
+    --r-solid: #c9443a;
+    --r-solid-h: #bb3a31;
+    --r-solid-p: #ad352d;
+    /* Amber: something did not work and the rest still did. */
+    --y-text: #f2c46d;
+    --y-tint: rgba(242, 176, 60, 0.14);
+    /* On the TV now, connected. */
+    --live: #5fbf8a;
+    --veil: rgba(6, 7, 9, 0.62);
+    --win-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+    --pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    /* Motion: the values of every kind (registry.md, "Motion"; motion.js reads them). Opacity is linear. */
+    --m-enter: cubic-bezier(0, 0, 0, 1);
+    --m-move: cubic-bezier(0, 0, .2, 1);
+    --m-menu-in: 90ms;
+    --m-menu-out: 60ms;
+    --m-popup-in: 90ms;
+    --m-popup-out: 60ms;
+    --m-window-in: 150ms;
+    --m-window-out: 100ms;
+    --m-pane-in: 150ms;
+    --m-pane-out: 100ms;
+    --m-pane-switch: 90ms;
+    --m-dialog-in: 150ms;
+    --m-dialog-out: 100ms;
+    --m-layer-in: 60ms;
+    --m-layer-out: 40ms;
+    --m-bar-in: 90ms;
+    --m-bar-out: 60ms;
+    --m-toast-in: 150ms;
+    --m-toast-out: 100ms;
+    --m-list: 150ms;
+    --m-hover: 100ms;
+    --m-scale: 0.96;
+    --m-window-shift: 20px;
+    --m-pane-shift: 20px;
+    --m-popup-shift: 6px;
+    --m-bar-shift: 6px;
+    --m-toast-shift: 12px;
+    --m-press-in: 40ms;
+    --m-press-out: 150ms;
+    --m-press-scale: 0.97;
+    --m-press-scale-small: 0.92;
+    /* Text: one font per row of the Style table (registry.md, "Scales"); components and screens write only
+       `font: var(--t-…)`, so a style changes here in one line. A Note is Plain in --g-dim. */
+    --t-face: system-ui, -apple-system, sans-serif;
+    --t-rail: 500 9.5px/11px var(--t-face);
+    --t-meta: 500 11px/16px var(--t-face);
+    --t-meta-strong: 600 11px/16px var(--t-face);
+    --t-sample: italic 400 11px/16px var(--t-face);
+    --t-control: 500 12px/16px var(--t-face);
+    --t-plain: 400 12px/16px var(--t-face);
+    --t-strong: 600 12px/16px var(--t-face);
+    --t-reading: 400 13px/1.6 var(--t-face);
+    --t-reading-strong: 600 13px/1.6 var(--t-face);
+    --t-section: 600 14px/16px var(--t-face);
+    --t-field-large: 400 14px/16px var(--t-face);
+    --t-wtitle: 600 16px/16px var(--t-face);
+    --t-heading: 700 19px/1.2 var(--t-face);
+    --t-page: 700 24px/1.2 var(--t-face);
+    --t-number: 700 28px/1 var(--t-face);
+    /* The domain set keeps its own colours; the interface palette never reaches them. */
+    --enemy: #f0937f;
+    --enemy-tint: rgba(217, 87, 74, 0.22);
+    --enemy-tint-h: rgba(217, 87, 74, 0.3);
+    --ally: #93d19c;
+    --ally-tint: rgba(95, 179, 107, 0.22);
+    --cloud-reveal: #5fe39a;
+    --cloud-reveal-tint: rgba(50, 220, 110, 0.2);
+    --cloud-reveal-glow: rgba(95, 227, 154, 0.35);
+    --cloud-half: #6fd3e4;
+    --cloud-half-tint: rgba(70, 190, 210, 0.2);
+    --cloud-hide: #b48cff;
+    --cloud-hide-tint: rgba(150, 80, 255, 0.24);
+    --cloud-hide-glow: rgba(180, 140, 255, 0.35);
+    --frame-fx: rgba(219, 92, 255, 0.55);
+    --frame-edit: rgba(92, 177, 255, 0.6);
+    --crystal: #3d8fe0;
+    --crystal-top: #8cc8ff;
+    --crystal-off: #5d626b;
+    --recharge: #ff8a4c;
+    /* What a colour is picked from: every hue once round, and the white to black laid over one of them. */
+    --hues: #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00;
+    --shades: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+    /* The splash's word and line in capitals, tracked: the brand mark, not interface text. */
+    --brand-word-font: 300 30px/normal var(--t-face);
+    --brand-word-track: 0.42em;
+    --brand-tag-track: 0.12em;
+    /* The name plate: ONE skin for every name the DM can rename (a room, a place, a stray map, a road, a print, a
+       picture). Padding and radius are em, so a plate keeps its shape at every size; the canvas room label reads
+       these same values (roomPanel.js rpPlateSkin). The fills are solid, so nothing under a name shows through. */
+    --plate-weight: 600;
+    --plate-leading: 1;
+    --plate-line: rgba(255, 255, 255, 0.09);
+    --plate-pad-y: 0.45em;
+    --plate-pad-x: 0.75em;
+    --plate-radius: 0.5em;
+    --plate-shadow-color: rgba(0, 0, 0, 0.35);
+    --plate-shadow-y: 2px;
+    --plate-shadow-blur: 8px;
+    --plate-sel-bg: rgb(21, 57, 85);
+    --plate-sel-line: rgba(92, 177, 255, 0.45);
+    --plate-edit-select: rgba(12, 140, 233, 0.55);
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  /* :root: end */
+
+  /* ===== THE MARKS OF OTHER SERVICES ===== */
+  :root {
+    --mark-drive-navy: #0066da;
+    --mark-drive-green: #00ac47;
+    --mark-drive-red: #ea4335;
+    --mark-drive-moss: #00832d;
+    --mark-drive-blue: #2684fc;
+    --mark-drive-amber: #ffba00;
+    --mark-claude: #d97757;
+  }
+
+  /* ===== THE MARKS OVER THE MAP ===== */
+:root {
+  /* The marks over the map: an outline by its room's fog, a place's, a light's, and what a drawn shape does to the rooms it touches.
+     ONE value a state, or a room changes its hue the moment it is closed. Half is a cool teal that sits BETWEEN reveal's green and
+     shroud's purple, so it reads as part way and not as a fourth state. */
+  --mark-reveal: #32dc6e;
+  --mark-half: #46bed2;
+  --mark-shroud: #9650ff;
+  --mark-place: #ffffff;
+  --mark-light: #ffd98a;
+  --mark-join: #5fe39a;
+  --mark-trim: #ff7b7b;
+  --mark-split: #ffd060;
+  /* The picked thing; the part of it that is picked; the one open for editing and every bare corner; what a road would stick to. */
+  --mark-held: #ffd060;
+  --mark-part: #60a0ff;
+  --mark-edit: #ffffff;
+  --mark-reach: #8fb6ff;
+  --mark-round: #fff4d6;
+  --mark-tag: #1e1e22;
+  --mark-soft: 1.5px;
+  /* The fitting square's far corner and its correction, each with its line; the loupe's ground and its aim. */
+  --mark-end: #ffd166;
+  --mark-end-line: #c98a1e;
+  --mark-correct: #ffd98a;
+  --mark-correct-line: #e08b1e;
+  --mark-loupe: #12121c;
+  --mark-aim: #ff3c3c;
+  /* A ping's light, from its core to where it spreads thin. */
+  --mark-ping: #ffc86e;
+  --mark-ping-far: #fff0e6;
+  /* What stands on the map beside a mark (mapLayers.css). */
+  --on-map-count: 106px;
+  --on-map-done: 62px;
+  --on-map-number: 84px;
+  /* ===== THE MAP ITSELF (src/kit/map/) ===== */
+  --map-dim: #07080b;
+  --hair: 1px;
+  /* The grey a film on the DM's screen is blended with where it is hidden: a neutral one, so only the film's own light is left. */
+  --map-shade: #808080;
+  /* An effect's one colour, by its look's name (effectLooks.js): its edge, its lit grid, its picked outline and its drawing preview. */
+  --mark-fx-fire: #ff8a3d;
+  --mark-fx-acid: #ffe01a;
+  --mark-fx-area: #ffd173;
+  --mark-fx-terrain: #e0bf8a;
+  --mark-fx-ice: #4d9ef5;
+  --mark-fx-web: #ece8dc;
+  --mark-fx-grease: #dca04a;
+  --mark-fx-radiant: #fff2c6;
+  --mark-fx-necrotic: #45c4b0;
+  --mark-fx-force: #ec787d;
+  --mark-fx-lightning: #5b9bff;
+  --mark-fx-thunder: #b089f2;
+  --mark-fx-psychic: #f07ac8;
+  --mark-fx-tentacles: #e6669e;
+  --mark-fx-thorns: #d0563f;
+  --mark-fx-darkness: #a57cff;
+  --mark-fx-fogcloud: #d8e6f6;
+  --mark-fx-smoke: #b9b4ad;
+  --mark-fx-poisoncloud: #8fe060;
+  --mark-fx-poison: #8fe060;
+  --mark-fx-bludgeoning: #e3dfd7;
+  --mark-fx-piercing: #a8dccf;
+  --mark-fx-slashing: #8faac8;
+  --mark-fx-firecloud: #ff8a3d;
+  --mark-fx-necroticcloud: #45c4b0;
+  --mark-fx-lightningcloud: #5b9bff;
+  --mark-fx-coldcloud: #7fd0f0;
+  --mark-fx-thundercloud: #b089f2;
+  --mark-fx-acidcloud: #ffe01a;
+  --mark-ink: #000000;
+}
+
+  /* ===== WHAT STANDS ON A BAR OF TOOLS (toolBar.css) ===== */
+  :root {
+    --tool-slider: 120px;
+    --tool-number: 58px;
+    --tool-number-pre: 74px;
+    --tool-size: 38px;
+    --tile-least: 320px;
+    --arrow-lean: 1px;
+  }
+
+  /* ===== THE BOARD OF MAPS AND WHAT LIES ON IT (board.css) ===== */
+  :root {
+    --board-ground: #0e1012;
+    --hair: 1px;
+    --board-background-image: 1.3px;
+    --board-map-width: 110px;
+    --board-map-height: 77px;
+    --board-plate-left: 4px;
+    --board-plate-top: 4px;
+    --board-plate-most: 8px;
+    --board-pin-left: -8px;
+    --board-pin-top: -8px;
+    --board-plate-left-2: 15px;
+    --board-area-plate-gap: 0.36px;
+    --board-print-top: 4px;
+    --board-print-width: 78px;
+    --board-print-height: 54px;
+    --board-print-height-2: 10px;
+    --board-hand-plate-top: 6px;
+    --board-hand-plate-most: 180px;
+    --board-mist-color: #c4cee0;
+    --board-shown-fill: #fff;
+    --board-cut-fill: #000;
+    --board-cut-stop-color: #000;
+    --board-veil-fill: rgba(12, 15, 22, 0.5);
+    --board-way-case-stroke: rgba(0, 0, 0, 0.7);
+    --board-way-case-stroke-width: 4px;
+    --board-way-stroke-dasharray: 2.6px;
+    --board-way-stroke-dasharray-2: 1.6px;
+    --board-way-hit-stroke-width: 18px;
+    --board-flag-shadow-left: -11px;
+    --board-flag-shadow-width: 22px;
+    --board-flag-shadow-height: 8px;
+    --board-flag-shadow-ground: rgba(0, 0, 0, 0.65);
+    --board-flag-shadow-ground-2: rgba(0, 0, 0, 0);
+    --board-flag-star-left: -18px;
+    --board-flag-star-top: -56px;
+    --board-flag-star-width: 36px;
+    --board-flag-star-height: 44px;
+    --board-flag-star-filter: 5px;
+    --board-ground-stroke: #0b1020;
+    --board-line-stroke: #fff;
+    --board-core-fill: #fff;
+    --board-flag-star-held-filter: 2px;
+    --board-flag-star-held-transform: -6px;
+    --board-bob-transform: -3px;
+    --board-chips-top: 14px;
+    --board-btn-most: 220px;
+    --board-empty-width: 340px;
+    --board-empty-most: 48px;
+  }
+
+  /* ===== THE POINTERS (pointers.js) ===== */
+  :root {
+    --pointer-top: #ffffff;
+    --pointer-foot: #e1eaf6;
+    /* A clickable thing's: the arrow lit blue. */
+    --pointer-lit: #8fbaf2;
+    --pointer-lit-foot: #3f73c9;
+    --pointer-edge: #0d1a35;
+    --pointer-shadow: rgba(0, 0, 0, 0.42);
+  }
+
+  /* ===== THE CRYSTAL COMPANION (companion.js) ===== */
+  :root {
+    --companion-box: 96px;
+    --mark-companion-flash: #c8f0ff;
+    --mark-companion-glow: #78b4ff;
+    --mark-companion-glow-angry: #ff6478;
+    --mark-companion-edge: #0d1a35;
+    --mark-companion-edge-angry: #2d0a19;
+    --mark-companion-sleep: #e4eeff;
+    --mark-companion-white: #ffffff;
+    --mark-companion-shadow: #000000;
+    --mark-companion-ground: #1d3a78;
+    --mark-companion-ground-foot: #0b1736;
+    --mark-companion-ground-angry: #5a1a34;
+    --mark-companion-ground-angry-foot: #2a0816;
+    --mark-companion-core: #f8fcff;
+    --mark-companion-line: #dcf2ff;
+    --mark-companion-inner: #aae1ff;
+    --mark-companion-inner-angry: #ffaabe;
+    --mark-companion-busy: #82e1ff;
+    --mark-companion-busy-ring: #a0dcff;
+    --mark-companion-busy-arc: #e6fbff;
+    --mark-companion-happy: #ff8cbe;
+    --mark-companion-happy-foot: #ff7aa8;
+    --mark-companion-anger: #ff3c50;
+    --mark-companion-anger-core: #fff0f0;
+    --mark-companion-anger-foot: #ff3050;
+    --mark-companion-orb: #8ce6ff;
+    --mark-companion-orb-foot: #7fd8ff;
+    --mark-companion-dizzy: #dff8ff;
+    --mark-companion-asleep: #6eaae6;
+  }
+
+  /* ===== THE PLAYERS' SCREEN (tv/) ===== */
+  :root {
+    /* What a mask is painted with: one channel of it, all three, none. */
+    --mask-r: #f00;
+    --mask-g: #0f0;
+    --mask-b: #00f;
+    --mask-all: #fff;
+    --mask-none: #000;
+    /* The dark between two maps: the blue over each map's edge, its two depths, what drifts up through it, the seam. */
+    --mark-chasm-glow: #3a3a8c;
+    --mark-chasm-deep: #07080e;
+    --mark-chasm-core: #05060b;
+    --mark-chasm-ember: #ffba78;
+    --mark-chasm-dust: #a0beff;
+    --mark-chasm-seam: #96b2ff;
+    --pair-ground: #000;
+    /* Monsters in the turn order are red in every fog, by the DM's call. */
+    --mark-turn-monster: #de2e26;
+    /* The map dimmed under a picture shown to both sides. */
+    --both-sides-dim: rgba(5, 6, 8, 0.7);
+  }
+
+  /* ===== THE PLAYERS' SCREEN DRAWN SMALL (minimap.js) ===== */
+  :root {
+    --mini-edge: 16px;
+    --mini-width: 240px;
+    --mini-height: 135px;
+    --mini-line: 7px;
+    --mini-fog-soft: 3px;
+  }
+
+  /* ===== TWO PAGES SIDE BY SIDE (pagesPair.js) ===== */
+  :root {
+    --page-ground: #1a1a1a;
+    --pair-shut: 8px;
+    /* Left of the rail, which lies over the right page. */
+    --pair-shut-rail: 69px;
+  }
+
+  /* ===== WHAT IS PICKED IN A WINDOW (windowPicks.js) ===== */
+  :root {
+    --turn-tile: 102px;
+    --turn-tile-across: 57px;
+    --turn-tile-side: 60px;
+    --turn-tile-side-pic: 107px;
+    --turn-tile-side-pic-across: 60px;
+    --end-field: 64px;
+  }
+
+  /* ===== READ BY THE SCRIPTS ===== */
+  /* The glow a window's button gets as the window goes into it: its line and how deep it fills. The size a font's capitals are measured at. */
+  :root {
+    --glow-line: 1.5px;
+    --glow-deep: 40px;
+    --ruler: 1000px;
+  }
+
+  /* ===== MEASURES OF THE PARTS ===== */
+  :root {
+    --href-outline: 2px;
+    --href-off: 2px;
+    --spin-width: 14px;
+    --spin-p-h: 14px;
+    --spin-border: 2px;
+    --chev-width: 10px;
+    --chev-p-h: 10px;
+    --chev-webkit-mask: 10px;
+    --chev-mask: 10px;
+    --primary-color: #fff;
+    --btn-solid-color: #fff;
+    --btn-icon-only-width: 28px;
+    --round-width: 36px;
+    --btn-icon-only-width-2: 24px;
+    --btn-active-color: #fff;
+    --btn-link-text-underline-offset: 3px;
+    --well-item-least: 24px;
+    --well-item-active-shadow: 2px;
+    --well-item-active-shadow-2: rgba(0, 0, 0, 0.35);
+    --well-ui-well-item-least: 20px;
+    --tool-width: 28px;
+    --chev-width-2: 13px;
+    --chev-height: 10px;
+    --tool-ui-chev-inset: -9px;
+    --tool-ui-chev-inset-2: -6px;
+    --field-width: 10px;
+    --field-height: 10px;
+    --field-webkit-mask: 10px;
+    --field-mask: 10px;
+    --field-tall: 320px;
+    --field-width-2: 14px;
+    --field-need-shadow: 2px;
+    --field-name-shadow: 1.5px;
+    --row-name-least: 84px;
+    --tile-name-left: 6px;
+    --tile-name-bottom: 6px;
+    --tile-name-most: 12px;
+    --tile-name-font: 11px;
+    --edit-shadow: 4px;
+    --edit-shadow-2: 5px;
+    --data-ent-shadow: 6px;
+    --data-ent-shadow-2: 7px;
+    --menu-least: 200px;
+    --mk-width: 14px;
+    --dot-width: 5px;
+    --tip-width: 230px;
+    --rule-width: 320px;
+    --rule-tall: 300px;
+    --row-num-least: 34px;
+    --pic-width: 30px;
+    --row-ic-width: 30px;
+    --row-logo-width: 22px;
+    --row-tw-width: 18px;
+    --keyframes-shadow: 2px;
+    --tick-width: 30px;
+    --cell-open-shadow: 2px;
+    --shown-things-text-underline-offset: 3px;
+    --drop-above-shadow: 2px;
+    --drop-below-shadow: -2px;
+    --thing-i-slash-width: 10px;
+    --add-width: 20px;
+    --gems-width: 9px;
+    --gems-p-h: 13px;
+    --sp-gem-width: 9px;
+    --sp-gem-p-h: 13px;
+    --status-d: 7px;
+    --status-margin-right: 6px;
+    --over-ground: rgba(0, 0, 0, 0.65);
+    --tile-ui-tile-shadow: 2px;
+    --live-shadow: 2px;
+    --tile-shadow: 2px;
+    --pick-border: 2px;
+    --btn-onair-left: 4px;
+    --btn-onair-top: 10px;
+    --btn-onair-width: 7px;
+    --btn-onair-height: 7px;
+    --btn-hot-shadow: 2px;
+    --btn-hot-shadow-2: 14px;
+    --btn-hot-shadow-3: 3px;
+    --plate-font-size: 11px;
+    --mt-font: 11px;
+    --print-shadow: 2px;
+    --print-shadow-2: #0b0b0d;
+    --print-shadow-3: 3px;
+    --print-shadow-4: 12px;
+    --print-shadow-5: rgba(0, 0, 0, 0.55);
+    --print-outline: 2px;
+    --print-off: 3px;
+    --print-print-w: 4px;
+    --sel-ui-print-outline: 3px;
+    --sel-ui-print-off: 3px;
+    --pin-width: 16px;
+    --pin-p-h: 16px;
+    --pin-ground: #0b0b0d;
+    --pin-shadow: 1.5px;
+    --pin-shadow-2: 2px;
+    --pin-shadow-3: 6px;
+    --pin-shadow-4: rgba(0, 0, 0, 0.6);
+    --pin-pin-w: 2px;
+    --pin-shadow-5: 3px;
+    --pin-shadow-6: 4px;
+    --col-right: -6px;
+    --col-top: -6px;
+    --col-least: 18px;
+    --col-p-h: 18px;
+    --col-p-x: 5px;
+    --col-p-r: 4px;
+    --col-ground: rgba(0, 0, 0, 0.7);
+    --col-font: 11px;
+    --mapcard-col-left: 6px;
+    --mapcard-col-top: -24px;
+    --ghost-shadow: 8px;
+    --ghost-shadow-2: 20px;
+    --ghost-shadow-3: rgba(0, 0, 0, .6);
+    --insert-left: 14px;
+    --insert-right: 10px;
+    --insert-p-h: 2px;
+    --up-width: 3px;
+    --up-shadow: 6px;
+    --lib-filedrop-shadow: 2px;
+    --dropzone-border: 2px;
+    --key-least: 22px;
+    --rail-width: 60px;
+    --win-left: 11px;
+    --win-width: 5px;
+    --win-height: 5px;
+    --rail-ind-outline: 2px;
+    --rail-ind-off: 2px;
+    --win-tall: 90px;
+    --win-most: 32px;
+    --w-s-width: 360px;
+    --w-m-width: 480px;
+    --w-l-width: 720px;
+    --edge-right: -3px;
+    --edge-width: 6px;
+    --left-left: -3px;
+    --in-bottom: 12px;
+    --edge-bottom-right: 12px;
+    --edge-corner-width: 12px;
+    --col-right-2: -4px;
+    --col-width: 8px;
+    --edge-drag-ground: 3px;
+    --edge-drag-ground-2: 5px;
+    --split-width: 8px;
+    --split-border: rgba(0, 0, 0, 0.5);
+    --crumb-least: 24px;
+    --last-least: 40px;
+    --empty-most: 240px;
+    --key-d: 4px;
+    --key-margin-right: 3px;
+    --dock-rail-width: 60px;
+    --player-pct-width: 22px;
+    --level-p-h: 10px;
+    --level-width: 2px;
+    --level-p-h-2: 3px;
+    --keyframes-height: 3px;
+    --keyframes-height-2: 10px;
+    --pop-width: 260px;
+    --wide-width: 320px;
+    --toast-most: 460px;
+    --callout-width: 280px;
+    --toast-right-width: 10px;
+    --toast-right-height: 10px;
+    --toast-above-bottom: -6px;
+    --toast-below-top: -6px;
+    --toast-right-left: -6px;
+    --toast-left-right: -6px;
+    --timer-p-h: 2px;
+    --message-most: 360px;
+    --over-ground-2: rgba(14, 14, 18, 0.72);
+    --frame-shadow: 3px;
+    --glow-border: 2px;
+    --glow-shadow: 22px;
+    --frame-top: 12px;
+    --frame-color: #fff;
+    --screen-tv-halo: 12px;
+    --screen-tv-halo-2: 34px;
+    --screen-tv-halo-3: 6px;
+    --screen-tv-halo-4: rgba(0, 0, 0, 0.72);
+    --screen-tv-halo-5: 70px;
+    --screen-tv-halo-6: 26px;
+    --screen-tv-halo-7: rgba(0, 0, 0, 0.45);
+    --screen-ground: #0d0e12;
+    --tv-off-shadow: 14px;
+    --keyframes-shadow-2: 6px;
+    --keyframes-shadow-3: 26px;
+    --keyframes-shadow-4: 5px;
+    --screen-in-ground: #131417;
+    --screen-in-background-size: 22px;
+    --switch-width: 26px;
+    --switch-width-2: 10px;
+    --switch-height: 10px;
+    --switch-left: 14px;
+    --tick-width-2: 16px;
+    --tick-done-width: 10px;
+    --tick-done-height: 6px;
+    --tick-done-border: 2px;
+    --part-width: 8px;
+    --part-height: 2px;
+    --slider-knob: 11px;
+    --slider-top: 1.5px;
+    --slider-height: 3px;
+    --slider-shadow: 2px;
+    --slider-shadow-2: rgba(0, 0, 0, 0.55);
+    --slider-outline: 2px;
+    --slider-off: 2px;
+    --slider-alpha-knob: 14px;
+    --slider-alpha-height: 10px;
+    --alpha-ground: 10px;
+    --alpha-ground-2: 5px;
+    --swatch-width: 24px;
+    --on-outline: 2px;
+    --on-off: 2px;
+    --on-off-2: 4px;
+    --sample-width: 14px;
+    --picker-area-p-h: 130px;
+    --picker-area-width: 11px;
+    --picker-area-height: 11px;
+    --picker-area-border: 2px;
+    --picker-area-shadow: rgba(0, 0, 0, 0.4);
+    --picker-area-shadow-2: 3px;
+    --picker-area-shadow-3: rgba(0, 0, 0, 0.7);
+    --picker-area-outline: 2px;
+    --picker-area-off: 2px;
+    --picker-num-width: 26px;
+    --scrollbar-width: 8px;
+    --scrollbar-height: 8px;
+    --bp-read-most: 760px;
+    --em-g-vertical-align: 5px;
+    --em-pm-height: 8px;
+    --pfe-mg-width: 46px;
+    --gems-vertical-align: 6.5px;
+    --field-name-padding-block: 0px;
+    --field-field-low: 0px;
+    --field-name-low: 0px;
+    --tile-name-low: 0px;
+    --brand-width: 132px;
+    --brand-height: 132px;
+    --brand-filter: 6px;
+    --brand-filter-2: 22px;
+    --brand-filter-3: rgba(0, 0, 0, 0.45);
+    --progress-width: 168px;
+    --sm-toasts-bottom: 26px;
+    --sm-toasts-bottom-2: 97px;
+    --rings-shadow: 2px;
+    --w-find-width: 520px;
+    --w-find-most: 48px;
+    --picks-tall: 400px;
+    --picks-tall-2: 200px;
+    --brand-width-2: 24px;
+    --brand-height-2: 24px;
+    --keep-fill: #fff;
+    --cut-stroke: #000;
+    --base-fill: #0c1834;
+    --f0-fill: #2f62bd;
+    --f1-fill: #4a80d6;
+    --f2-fill: #3d72cc;
+    --f3-fill: #346ac2;
+    --f4-fill: #2858a8;
+    --f5-fill: #2e60b4;
+    --f6-fill: #1f4890;
+    --f7-fill: #24509c;
+    --f8-fill: #1a3f80;
+    --f9-fill: #1f4790;
+    --brand-f11-fill: #5a82c4;
+    --p0-fill: #d6e3f6;
+    --p1-fill: #1d3566;
+    --p2-fill: #ffffff;
+    --card-num-width: 44px;
+    --told-cols: 50px;
+    --under-left: 12px;
+    --under-right: 10px;
+    --menu-ui-menu-rows-tall: 190px;
+    --readout-top: 10px;
+    --readout-right: 10px;
+    --readout-least: 280px;
+    --readout-padding: 8px;
+    --readout-padding-2: 10px;
+    --readout-ground: rgba(0, 0, 0, 0.88);
+    --readout-border: #0f0;
+    --readout-color: #0f0;
+    --readout-font: 11px;
+    --root-survey-under: rgba(0, 0, 0, 0.6);
+    --root-survey-line: rgba(255, 255, 255, 0.9);
+    --root-survey-plate: rgba(0, 0, 0, 0.72);
+    --root-survey-words: #fff;
+  }
+
+  /* ===== BY THE ROOM THERE IS ===== */
+  /* A query reads no value, so it stands here; its part's own sheet loads later, and the doubled class outweighs it. */
+  @container (max-width: 440px) { .pg-cards.pg-cards > .s1 { grid-column: span 2; } }

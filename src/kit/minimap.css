@@ -1,0 +1,29 @@
+/* minimap.css — the players' screen drawn small in the bottom left corner (minimap.js), and the buttons over it. It is a .ui-screen
+   (components.css), its width and height set by the app. */
+
+  .mini {
+    position: fixed; left: var(--mini-edge); bottom: var(--mini-edge); z-index: 100; zoom: var(--ui-zoom, 1.2);
+    width: var(--mini-width); height: var(--mini-height); pointer-events: all; user-select: none;
+  }
+  /* A page in a frame has none, and the fitting of the grid puts it away, as the Campaign does: its bar would land on it. */
+  body.pane-mode .mini, body.gridcal .mini { display: none !important; }
+
+  /* It turns with the DM's seat; the buttons over it never do. */
+  .mini-picture { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: block; background: transparent; cursor: var(--cur-grab); transition: filter .25s; }
+  .mini.bare .mini-picture { cursor: var(--cur-arrow); opacity: 0.3; }
+  .mini.tv-off .mini-picture { filter: brightness(0.8) saturate(0.7); }
+
+  .mini-over { position: absolute; inset: 0; pointer-events: none; }
+  .mini-line { position: absolute; z-index: 5; display: flex; gap: var(--sp-xs); align-items: center; }
+  .mini-line.left { top: var(--mini-line); left: var(--mini-line); }
+  .mini-line.right { top: var(--mini-line); right: var(--mini-line); }
+  .mini-line.foot { bottom: var(--mini-line); left: var(--mini-line); right: var(--mini-line); }
+  .mini-line.middle { left: 50%; top: 52%; transform: translate(-50%, -50%); flex-direction: column; gap: var(--sp-s); max-width: calc(100% - var(--sp-xl)); }
+  .on-mini { pointer-events: auto; }
+  .on-mini:is(.faint, .plain) { position: relative; }
+  .mini-line.middle > .on-mini.dense { max-width: 100%; }
+  .mini-line.foot > .on-mini { flex: none; }
+  .mini-line.foot > .on-mini.last { margin-left: auto; }
+  .mini-wait { pointer-events: auto; position: absolute; inset: 0; z-index: 6; }
+  .mini-say { pointer-events: auto; position: absolute; z-index: 6; left: var(--sp-m); right: var(--sp-m); bottom: var(--sp-m); }
+  @keyframes tvPulse { 50% { opacity: 0.3; } }

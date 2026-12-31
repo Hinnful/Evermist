@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { UI_ESC_ORDER, uiEscSteps, uiEscRun } = require('../src/ui/escape');
+const { UI_ESC_ORDER, uiEscSteps, uiEscRun } = require('../src/kit/escape');
 
 // Two screens that both hold things to put down, the rig reaching only a few of the mixes.
 describe('one Esc puts down one thing, in one order', () => {

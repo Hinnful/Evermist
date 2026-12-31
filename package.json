@@ -1,6 +1,6 @@
 {
   "name": "evermist",
-  "version": "6.18.0",
+  "version": "6.18.1",
   "description": "D&D fog-of-war map viewer for TV display",
   "main": "main.js",
   "author": "Hinnful",
@@ -22,7 +22,6 @@
     "stress:control": "electron . --stress --stress-no-reveals",
     "memprobe": "electron . --memprobe",
     "memprobe:small": "electron . --memprobe --memprobe-small",
-    "memprobe:no-flush": "electron . --memprobe --memprobe-no-flush",
     "memprobe:no-save": "electron . --memprobe --memprobe-no-save",
     "prerig": "node tools/build-changelog.js",
     "rig": "node tools/rig/run.js",
@@ -32,7 +31,6 @@
     "build:mac": "cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac",
     "prebuild:linux": "node tools/build-changelog.js",
     "build:linux": "cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --linux",
-    "exam": "node tools/exam.js",
     "lint": "eslint ."
   },
   "build": {
@@ -47,7 +45,7 @@
       "lib/pixi.min.js",
       "lib/polygon-clipping.umd.js",
       "src/**/*.js",
-      "src/css/**/*.css",
+      "src/kit/**/*.css",
       "main.js",
       "electron/**/*.js",
       "electron/*.json",

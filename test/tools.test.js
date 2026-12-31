@@ -41,17 +41,9 @@ describe('the tool rows', () => {
       cone: ['Cone', 'C'], line: ['Line', ''], wall: ['Wall', ''], ring: ['Ring', ''] });
     assert.deepEqual(tools.HAND_SHAPES, ['poly', 'rect', 'circle', 'cone']);
     assert.deepEqual(tools.TOOL_KEYS, { P: 'poly', R: 'rect', O: 'circle', C: 'cone', B: 'brush' });
-    // The lit list only toggles each button, so its order carries nothing; its names must match.
-    assert.deepEqual([...tools.TOOL_BUTTONS].sort(),
-      ['brush', 'rect', 'poly', 'circle', 'cone', 'line', 'wall', 'ring', 'select', 'door', 'cut'].sort());
     const { PRESET_MIN } = require('../src/shapes/presetGeometry.js');
     assert.deepEqual(tools.fxShapeOrder(s => !!PRESET_MIN[s]), ['rect', 'circle', 'cone', 'line', 'wall', 'ring', 'poly']);
     // The preview hooks: the brush always, the three dragged shapes while they drag.
     assert.deepEqual(Object.keys(tools.TOOLS).filter(n => tools.TOOLS[n].preview), ['rect', 'circle', 'cone', 'brush']);
-  });
-
-  test('every tool on the bar has its button in index.html', () => {
-    const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-    for (const n of tools.TOOL_BUTTONS) assert.match(html, new RegExp(`id="btn-${n}"`), `index.html has no btn-${n}`);
   });
 });

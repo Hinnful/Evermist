@@ -3,12 +3,9 @@
 // fog functions reference them. Grow on-touch, one concern at a time. See CLAUDE.md.
 
 // ─── Fog display constants ───────────────────────────────────────────────────
-// Must be declared here: both fog.js and renderer.js read it at evaluation time.
 let FOG_TINT_ALPHA = 0.18;
 
 // Live fog colours, set by applyFogColor() in fog.js and synced to the Player.
-// Not baked into fogDataCanvas/baseFogCanvas — those carry alpha only, and their
-// #1a1a2e fills are an alpha-carrier convention rather than a display colour.
 let fogPickedHex = '#1a1a2e';
 // The open map's fog theme (fog/themes/), and the fogSettings its record held, passed through
 // untouched so the previous release still finds each map's old colour.
@@ -30,21 +27,13 @@ let   _sceneFadeStart   = 0;
 // display.js. null until the first push arrives.
 let displayInfo = null;
 
-// ─── Video frame-rate cap ────────────────────────────────────────────────────
-// Live: video.js throttles its per-frame video loop on this. NOT a map redraw rate — neither
-// view draws its map from that loop (the DM composites a DOM <video>, the Player's texture rides
-// the PixiJS ticker). What it paces is doRender's syncVideoDomTransform on the DM, and the loop
-// itself is the stall watchdog's liveness signal.
-const VIDEO_FPS_DEFAULT       = 24;
-const videoFrameIntervalMs    = 1000 / VIDEO_FPS_DEFAULT;
-
 // ─── Animated-map import box ─────────────────────────────────────────────────
 // The re-encode's bitrate at import (mapConvert.js). In the 4K box 15 Mbps is about 0.073 bits a pixel against the
 // source exports' 0.051, so the shrunk map looks no worse; a lower one would show.
 const MAP_CONVERT_BITRATE = 15000000;
 
 // ─── App frame-rate cap ──────────────────────────────────────────────────────
-// ONE clock, not two: this caps the PixiJS ticker, and render.js's dirty-flag loop
+// ONE clock, not two: this caps the library's ticker (kit.map.start), and render.js's dirty-flag loop
 // rides that same ticker. Capping both independently was measured and rejected (same
 // interval, different phase, so the Canvas-2D layers led the map). Do not add a second
 // throttle in render.js. Do not lower below 30: slow water and fire on video maps start
@@ -82,9 +71,6 @@ let gridLineStyle = 'solid'; // 'solid' | 'dashed' | 'dotted'
 let gridCalArmed  = false;
 
 // ─── Fog RAF lifecycle handles ───────────────────────────────────────────────
-// Held here rather than in fog.js so teardown is explicit lifecycle state.
-let fogAnimRafId  = null; // drifting cloud animation loop (fogAnimTick)
-let fogTransRafId = null; // reveal/shroud crossfade loop (fogTransTick)
 // Player scene-switch cover. 0 = the scene's own fog, 1 = the whole surface fogged; the value
 // between is the fog closing or clearing. renderFog lifts the reveal mask's alpha by this, and
 // short-circuits to "punch no holes at all" at 1 — which is what makes a FULL cover immune to
@@ -93,14 +79,6 @@ let fogCoverT     = 0;
 let fogCoverRafId = null;
 let fogCoverFrom  = 0, fogCoverTo = 0, fogCoverStart = 0, fogCoverDur = 0;
 let fogCoverDone  = null;   // one-shot callback fired when an animation lands
-// Cloud-texture transform across a scene swap. The texture is anchored to the MAP, so the
-// instant mapWidth/zoom/pan change together it jumps to a new scale and origin. fogCloudLast
-// banks the drawn transform every frame; fogCloudHold pins it there for the length of the
-// switch; fogCloudAdj then re-anchors the incoming scene ONTO that held transform, so the
-// texture never has a scale or origin change to travel across. hw/hh null = use the scene's own.
-let fogCloudLast = null;
-let fogCloudHold = null;
-let fogCloudAdj  = { k: 1, dx: 0, dy: 0, hw: null, hh: null, pk: 1, pdx: 0, pdy: 0 };
 // DM side: when the Player was told to start closing, so the scene payload can be held back
 // until that close has finished. 0 = no Player, send immediately.
 let _sceneOutPostedAt = 0;
@@ -110,46 +88,6 @@ let scenePushTimer = 0;
 // ─── Config ──────────────────────────────────────────────────────────────────
 const ZOOM_FACTOR       = 1.1;
 const POLY_CLOSE_RADIUS = 12;  // screen-px hit area to close polygon on first vertex
-const DRAG_START_PX = 4;       // screen px a held press travels before it drags anything, so a shaky click stays a click
-
-// Room outline colours, one per fog state. ONE table, because the room being drawn and the
-// room once it is saved must be the same colour — two lists drifted apart and a polygon
-// changed hue the instant it closed. Half is a cool teal that sits BETWEEN reveal-green and
-// shroud-purple on the hue wheel, so it reads as "part way" rather than a fourth unrelated
-// state; keep that relationship if these are ever retuned.
-// Read by drawPolyOutline + drawActivePolyPreview (tools.js) and drawCursor (render.js).
-const POLY_EDGE_COLORS = {
-  reveal: 'rgba(50, 220, 110, 0.8)',
-  half:   'rgba(70, 190, 210, 0.8)',
-  shroud: 'rgba(150, 80, 255, 0.8)',
-};
-const POLY_EDGE_SELECTED = '#ffd060';
-// The PART of a picked shape that is itself picked - a vertex, a hole's ring - in one colour, so
-// "what Delete takes" reads the same wherever it sits.
-const SHAPE_PART_SELECTED      = '#60a0ff';
-const SHAPE_PART_SELECTED_RGB  = '96,160,255';
-
-// Item 102: a wash carries the fog state; reveal alone carries no fill and no soft edge, since it
-// is the one state with nothing left to erode. Read by drawPolyOutline and drawActivePolyPreview.
-const POLY_STATE_RGB = { reveal: '50,220,110', half: '70,190,210', shroud: '150,80,255', place: '255,255,255' };
-const POLY_LOOK = {
-  shroud: { fillA: 0.11, edgeA: 0.12, edgeW: 3, lineA: 0.40, lineW: 1.3 },
-  half:   { fillA: 0.07, edgeA: 0.10, edgeW: 3, lineA: 0.42, lineW: 1.3 },
-  reveal: { fillA: 0,    edgeA: 0,    edgeW: 0, lineA: 0.55, lineW: 1.3 },
-  place:  { fillA: 0,    edgeA: 0,    edgeW: 0, lineA: 1,    lineW: 2 },     // a place on the world map: a white 2px line; the mist is the layer under the cards (worldMist.js)
-};
-// The list the placement mode is NOT showing: wash halves, soft edge drops, line falls to a hair.
-const POLY_LOOK_DIM = { fillMul: 0.5, lineA: 0.12 };
-const EFFECT_RGB  = '255,138,61';
-const LIGHT_OUTLINE_RGB = '255,217,138';
-const EFFECT_LOOK = { fillA: 0.16, edgeA: 0.28, edgeW: 6, lineA: 0.50, lineW: 1.3 };
-// A held shape's line and soft edge go gold no matter its fog state; its box stays faint.
-const HELD_RGB   = '255,208,96';
-const HELD_LOOK  = { edgeA: 0.16, edgeW: 4, lineW: 1.5, mainLineW: 3 };
-const HELD_BOX_A = 0.30;
-const EDIT_RGB = '255,255,255';   // an editing shape's line - past held, never explained twice
-// A picked hole's ring and hatch, in the same blue a picked vertex wears.
-const HOLE_HATCH_PITCH = 7;
 
 // ─── The selection ── read by a dozen modules, owned by shapeSelect.js ───────
 let selectedPolygonId = null;
@@ -162,7 +100,7 @@ let extraPickedIds = [];
 let notesLevelPick = null;
 // Started by a Claude call with no window (electron/mcpBridge.js): no map opens and no Player warms.
 // Showing the window reloads the page without it.
-const appInBackground = new URLSearchParams(window.location.search).get('background') === '1';
+const appInBackground = new URLSearchParams(location.search).get('background') === '1';
 // The world map (src/world/worldMap.js): whether it covers the map, and what is picked on it. The
 // notes panel and the map's own keys read both, so they live here.
 let worldMapOpen = false;
@@ -183,13 +121,7 @@ let holeEditMode = false;
 
 // ─── Map / camera ────────────────────────────────────────────────────────────
 let mapOffscreen = null;
-let mapBitmap    = null;
-let mapVideo     = null;   // <video> element for animated maps
-let mapVideoBlob = null;   // original video file Blob for storage/sync
-let mapVideoUrl  = null;   // blob URL backing mapVideo (revoke on cleanup)
-let videoEnabled = false;  // true while video is actively playing as map source
-let videoRVFCId  = null;   // requestVideoFrameCallback id; the only frame-loop handle
-let videoLastRenderTs = 0;
+let mapVideoBlob = null;   // the animated map's own file, for storage and the TV; the film itself is the library's
 
 let mapWidth = 0, mapHeight = 0;
 let zoom = 1, panX = 0, panY = 0;
@@ -264,7 +196,7 @@ let currentMaterial = 'fire';
 let presetArmed = null;
 
 // The players' view (render/playersView.js): the DM's map with the fog at the strength the TV shows,
-// held on H or toggled by the minimap's eye. Runtime-only; dmFogLayer.js reads it when it builds.
+// held on H or toggled by the minimap's eye. Runtime-only; the library hears it as the fact `players` (render.js).
 let playersViewOn = false;
 
 // The open map's weather preset id (render/weather.js, weatherPlan.js). Saved on the scene; absent means 'none'.
@@ -310,11 +242,6 @@ let fogDirty        = false;
 let gridDirty       = false;
 let cursorDirty     = false;
 
-// Player-only canvas backing the PixiJS map texture for video maps. The Player has no DOM
-// <video> compositing, so each frame draws the video here and re-uploads the texture.
-let playerMapTexCanvas = null;
-let playerMapTexCtx    = null;
-
 // ─── Player screen dimensions (DM-side cache) ────────────────────────────────
 // Reported on PLAYER_READY and every resize; the minimap sizes itself from these.
 // 16:9 fallback until the first report arrives.
@@ -338,18 +265,6 @@ let pictureBlobs = {};
 // minimap, by Sync View, and by Player freelook reports.
 let minimapView   = { mapCX: 0, mapCY: 0, zoom: 1 };
 let minimapDirty  = false;
-
-// ─── Fog (fog.js) ────────────────────────────────────────────────────────────
-// The motion is Default theme's; a theme sets it (applyFogThemeLook).
-let cloudFrameSpeed = 0.20;  // frames per second → full cycle ~46s
-let driftScale      = 0.5;   // multiplier on all drift speeds
-let alphaPulseAmp   = 0.15;  // ±15% alpha oscillation
-// The offscreen fog canvases, at 1/FOG_SCALE.
-let fogDataCanvas = null, fogDataCtx = null; // source of truth
-let baseFogCanvas = null, baseFogCtx = null;
-let fogAnimEnabled = false;
-let fogAnimSpeed   = 0.6;
-// The drift and transition state, and every loop that moves them, live in fogAnim.js.
 
 // ─── Tools (tools.js) ────────────────────────────────────────────────────────
 let tool  = 'reveal';

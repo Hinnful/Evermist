@@ -86,7 +86,7 @@ module.exports = async function prep(rig) {
     await u.click(rail);
     rig.check(await comes(win), at + ': the rail button did not open the window');
     // The Reference makes two kinds of page, and a narrow window's New opens their list.
-    const anew = async () => { await u.click(win + ' [data-a="new"]'); if (await page.evaluate(shown('.ui-menu-pop'))) await u.click({ sel: '.ui-menu-pop .ui-menu-row', nth: 0 }); };
+    const anew = async () => { await u.click(win + ' [data-act="new"]'); if (await page.evaluate(shown('.ui-menu-pop'))) await u.click({ sel: '.ui-menu-pop .ui-menu-row', nth: 0 }); };
     await anew();
     rig.check(await comes(edited), at + ': New did not open a page to edit');
     // Beside the text: a press there takes the keys off every field, and the window has them.
@@ -105,11 +105,11 @@ module.exports = async function prep(rig) {
     const filter = win + ' .bs-fbtns [data-filter]', folded = !await page.evaluate(shown(filter));
     await u.click(folded ? '#' + p + '-fold' : { sel: filter, nth: 0 });
     if (folded) await u.click({ sel: '.ui-menu-pop [data-filter]', nth: 0 });
-    await u.click('.ui-menu-pop [data-p="none"]');
+    await u.click('.ui-menu-pop [data-act="none"]');
     await goes('.ui-menu-pop');
     await u.press('Escape');
     rig.check(await goes(win), at + ': ' + rule + ', menu.pick: Esc after a pick in a menu left the window open');
-    if (await page.evaluate(shown(win))) { await u.click(win + ' [data-a="close"]'); await goes(win); }
+    if (await page.evaluate(shown(win))) { await u.click(win + ' [data-act="_shut"]'); await goes(win); }
   };
   await lib.step(rig, 'E: the Bestiary', () => book('E', '#btn-bestiary', 'bs', 'esc.bestiary'));
   await lib.step(rig, 'F: the Reference', () => book('F', '#btn-spells', 'sb', 'esc.spells'));
@@ -121,17 +121,17 @@ module.exports = async function prep(rig) {
     await u.click('#cb-search');
     await u.type('Гуль');
     await u.click('#cb-suggest [data-i]');
-    await u.click('#cb-list .cb-row [data-f=ac]');
+    await u.click('#cb-list .cells-row [data-f=ac]');
     // The picked row's actions stand in the table's foot while it is picked.
-    rig.check(await comes('#cb-fpick [data-a="del"]'), 'G: a press on a row did not pick it');
+    rig.check(await comes('#cb-fpick [data-act="remove"]'), 'G: a press on a row did not pick it');
     // RED ON: the app before the fields were one: Esc on the map dropped the pick, and never shut the table - 2026-12-27
     await u.type('7');
     const inCell = `!!document.activeElement && document.activeElement.matches('#cb-list input')`;
     await u.press('Escape');
-    rig.check(await lib.settle(page, '!(' + inCell + ')', 3000) && await page.evaluate(shown('#cb-fpick [data-a="del"]')), 'G: esc.fight: the first Esc did not leave the cell alone');
-    rig.check(/7/.test(await page.evaluate(`document.querySelector('#cb-list .cb-row [data-f=ac]').value`)), 'G: esc.fight: Esc lost what was typed in the cell');
+    rig.check(await lib.settle(page, '!(' + inCell + ')', 3000) && await page.evaluate(shown('#cb-fpick [data-act="remove"]')), 'G: esc.fight: the first Esc did not leave the cell alone');
+    rig.check(/7/.test(await page.evaluate(`document.querySelector('#cb-list .cells-row [data-f=ac]').value`)), 'G: esc.fight: Esc lost what was typed in the cell');
     await u.press('Escape');
-    rig.check(await goes('#cb-fpick [data-a="del"]') && await page.evaluate(shown('#cb-fight')), 'G: esc.fight: the second Esc did not drop the picked row alone');
+    rig.check(await goes('#cb-fpick [data-act="remove"]') && await page.evaluate(shown('#cb-fight')), 'G: esc.fight: the second Esc did not drop the picked row alone');
     await u.press('Escape');
     rig.check(await goes('#cb-fight'), 'G: esc.fight: Esc with nothing to step back from left the table open');
     await u.click('#btn-combat');
@@ -140,7 +140,7 @@ module.exports = async function prep(rig) {
     const map = await page.evaluate(`(() => { for (let y = innerHeight - 20; y > 20; y -= 15) for (let x = 20; x < innerWidth - 20; x += 25)
       if (container.contains(document.elementFromPoint(x, y))) return { x, y }; return null; })()`);
     rig.check(!!map, 'G: no map shows round the table, so the check below asks nothing');
-    await u.click('#cb-list .cb-row [data-f=ac]');
+    await u.click('#cb-list .cells-row [data-f=ac]');
     await u.click(map);
     await u.press('Escape');
     await u.press('Escape');
@@ -166,9 +166,9 @@ module.exports = async function prep(rig) {
     await comes('#np-field');
     await u.click('#np-field');
     await u.type(' @');
-    rig.check(await comes('.ne-pop'), 'H: @ in a note opened no list');
+    rig.check(await comes('.pick-pop'), 'H: @ in a note opened no list');
     await u.press('Escape');
-    rig.check(await goes('.ne-pop') && await page.evaluate(`document.activeElement === document.getElementById('np-field')`), 'H: keys.lists: Esc did not put away the list alone');
+    rig.check(await goes('.pick-pop') && await page.evaluate(`document.activeElement === document.getElementById('np-field')`), 'H: keys.lists: Esc did not put away the list alone');
     await u.press('Escape');
     if (await page.evaluate(shown('#notes-window'))) { await u.click('#nw-x'); await goes('#notes-window'); }
   });
@@ -199,7 +199,7 @@ module.exports.escOrder = async (rig, at) => {
   const page = rig.dm, u = user(page), ev = (s) => page.evaluate(s);
   const up = (sel) => `(() => { const e = document.querySelector('${sel}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`;
   const ok = async (expr, what) => rig.check(await lib.settle(page, expr, 5000), at + ': ' + what);
-  const lit = (id) => `document.getElementById('${id}').classList.contains('active')`;
+  const lit = (id) => `document.getElementById('${id}').classList.contains('on')`;
   // How much the overlay has drawn round a place: a line may snap to the grid, and a room's outline may already run there.
   const ink = (g) => `(() => { const c = document.getElementById('cursor-canvas'), r = c.getBoundingClientRect(), k = c.width / r.width; let n = 0;
     const d = c.getContext('2d').getImageData(Math.round((${g.x} - 40 - r.left) * k), Math.round((${g.y} - 90 - r.top) * k), Math.round(200 * k), Math.round(130 * k)).data;
@@ -221,7 +221,7 @@ module.exports.escOrder = async (rig, at) => {
   };
 
   // A first-time hint may stand over what is pressed next: its Got it, as the DM puts it away.
-  const hush = async () => { for (let i = 0; i < 4 && await ev(`(() => { const e = document.querySelector('.hintcall-ok'), r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })()`); i++) { await u.click('.hintcall-ok'); await lib.hold(300, 'the hint leaves'); } };
+  const hush = async () => { for (let i = 0; i < 4 && await ev(`(() => { const e = document.querySelector('.ui-toast.afloat .ui-btn'), r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })()`); i++) { await u.click('.ui-toast.afloat .ui-btn'); await lib.hold(300, 'the hint leaves'); } };
 
   const g = await ground('container', 100, 60);
   rig.check(!!g, at + ': no bare map to draw on');
@@ -240,7 +240,7 @@ module.exports.escOrder = async (rig, at) => {
   if (await ev(up('#notes-window'))) await u.click('#nw-x');   // it opens on a picked room, over the popup when the room is near it
   await ok('!' + up('#notes-window'), 'Notes did not shut by its cross');
   await hush();
-  await u.click('#room-fog .rf-door');
+  await u.click('#rf-door');
   await ok('!' + lit('btn-select'), 'the door did not arm');
   await u.press('Escape');
   await ok(lit('btn-select') + ' && ' + up('#room-fog'), 'esc.order: Esc did not end the door alone');
@@ -251,7 +251,7 @@ module.exports.escOrder = async (rig, at) => {
   await ok('worldMapOpen && !_wmAnim', 'the Campaign did not open');
   await lib.hold(400, 'a hint of the Campaign comes');
   await hush();
-  const w = await ground('_wm', 100, 60);
+  const w = await ground("document.getElementById('wm')", 100, 60);
   rig.check(!!w, at + ': no bare ground on the Campaign to draw on');
   await u.press('p');
   await line(w, 'esc.campaign');
@@ -259,7 +259,7 @@ module.exports.escOrder = async (rig, at) => {
   await ok(lit('btn-select') + ' && worldMapOpen', 'esc.campaign: the second Esc did not put the tool down alone');
   await u.press('1', { shift: true });
   await ok('!_wmAnim', 'the Campaign did not come to rest');
-  await u.click(await ev(`(() => { for (const e of document.querySelectorAll('#wm .wm-card, #wm .wm-dot')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (e.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; })()`));
+  await u.click(await ev(`(() => { for (const e of document.querySelectorAll('#wm .board-map, #wm .board-pin > .ui-pin')) { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.7; if (e.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; })()`));
   await ok(up('#wm-bar'), 'a click on a map did not pick it');
   await u.press('Escape');
   await ok('!' + up('#wm-bar') + ' && worldMapOpen', 'esc.campaign: Esc did not drop the pick alone');

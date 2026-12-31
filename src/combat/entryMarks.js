@@ -113,7 +113,7 @@ function emWrite(blocks) {
 // A space at a line's end goes on save (one typed after an atom); an empty list item keeps its "- ", or it is no item.
 function emTrimEnds(text) { return String(text || '').split('\n').map(l => /^(?:- |>>? |### )$/.test(l) ? l : l.replace(/[ \u00a0]+$/, '')).join('\n'); }
 
-// ── Blocks: an entry moved, or turned into another kind (entryDrag.js) ──
+// ── Blocks: an entry moved, or turned into another kind (entryEditor.js) ──
 // `from` and `to` are { s: a key of `secs`, i }; `to.i` is the place before the entry leaves. False when nothing moves.
 function emMove(secs, from, to) {
   const src = secs[from.s];
@@ -148,6 +148,12 @@ function emTurn(e, kind) {
 
 // A counter's crystals are spent under this key (`evermist.entrySpent`): the entry's name and the counter's place in it.
 function emCounterKey(entryName, i) { return 'ctr|' + String(entryName || '') + '|' + i; }
+
+// How many of `n` are out, by what is kept as spent.
+function emSpent(spent, key, n) {
+  const v = spent && Number(spent[key]);
+  return Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), n) : 0;
+}
 
 // ── A whole text as entries: a spell's or an article's, edited block by block as a creature's section is ──
 // Each paragraph, list, table, sidebar and reading is an entry { n: '', t }, a sub-heading { n, t: '', h: 1 }.
@@ -202,6 +208,12 @@ function emPlain(text) {
   return String(text || '').split('\n').map(l => emInline(_emPlain(l)).map(r => (r.k === 'text' ? r.s : r.k === 'mn' ? r.name : '')).join('')).join('\n');
 }
 
+// Words as they are stored in a style.
+function emStyled(s, b, i) { return emInlineText([{ k: 'text', s, b, i }]); }
+
+// One line's runs as such words.
+function emWords(runs) { return emPlain(emInlineText(runs)); }
+
 // ── First mentions ──
 // Words are letters and digits joined by an apostrophe or a hyphen; case and ё are ignored.
 const EM_WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
@@ -247,5 +259,5 @@ function emMentions(text, idx, seen) {
 function emSee(seen, name) { const w = _emWords(name); if (w.length) seen.add(w.join(' ')); }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { EM_GLYPHS, emInline, emInlineText, emPlain, emParse, emWrite, emCounterKey, emIndex, emMentions, emSee, emTrimEnds, emMove, emTurn, emEntries, emFromEntries, EM_SEL, emStyle };
+  module.exports = { EM_GLYPHS, emInline, emInlineText, emPlain, emStyled, emWords, emParse, emWrite, emCounterKey, emSpent, emIndex, emMentions, emSee, emTrimEnds, emMove, emTurn, emEntries, emFromEntries, EM_SEL, emStyle };
 }

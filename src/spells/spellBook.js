@@ -7,21 +7,18 @@
 const SBK_COLS = [['level', 'Level', 'num'], ['name', 'Name'], ['kind', 'Kind'], ['source', 'Source']];
 const SBK_FILTER_WORD = { level: 'Level', kind: 'Kind', school: 'School', tradition: 'Tradition', trait: 'Spell traits', source: 'Source' };
 
-const _sbkWin = new CatalogueWindow({ p: 'sb', key: 'evermist.spellBookWin', rail: 'btn-spells', setOpen: on => spellBookSetOpen(on),
-  saveAside: s => slkSaveAside(s), wideAt: () => _sbkCat.wideAt() });
-
 // What the search reads after the names.
 const refTextOf = r => [r.text, r.higher, r.notes].filter(Boolean).join('\n');
 
 const _sbkKindName = k => (k === SPELL_KIND ? _spgW('Spell: Spell') : k);
 
 function _sbkCell(r, k) {
-  if (k === 'level') return r.level == null ? '' : uiThingHtml({ cls: 'bs-crb', label: String(r.level) });
-  return _uiEsc(articleIs(r) ? r.kind || '' : _sbkKindName(SPELL_KIND));
+  if (k === 'level') return r.level == null ? '' : kit.rank(String(r.level));
+  return articleIs(r) ? r.kind || '' : _sbkKindName(SPELL_KIND);
 }
 
 const _sbkCat = new Catalogue({
-  win: _sbkWin, idKey: 'uid', recent: 'spell',
+  p: 'sb', window: { key: 'evermist.spellBookWin', rail: 'btn-spells', saveAside: s => slkSaveAside(s) }, idKey: 'uid', recent: 'spell',
   // `draft` is the record edit mode types into, kept over a reload until saved, and `block` its text's blocks; the rest is
   // the stores' copy, `spells` the spells of it.
   state: { all: [], spells: [], byUid: new Map(), names: new Map(), stale: true, draft: null, block: null, links: null, ready: false },
@@ -40,7 +37,7 @@ const _sbkCat = new Catalogue({
   filterName: F => t(SBK_FILTER_WORD[F.k]),
   valueName: (F, v) => (F.k === 'kind' ? _sbkKindName(v) : v),
   textOf: refTextOf, word: list => (list.some(articleIs) ? 'article' : 'spell'),
-  body: r => spgBody(r, sbk.editing ? sbk.block : null), mount: spgMount,
+  body: r => spellPage(r, sbk.editing ? sbk.block : null), mount: spellNotes,
   leave: () => { _sbkEndEdit(); }, edit: on => { if (on) _sbkDraft(_sbkCat.o.get(sbk.open)); else _sbkEndEdit(); },
   create: () => _sbkNew(true), newRows: () => [
     { label: 'Article', hint: 'A rule, a table or anything to look up', run: () => _sbkNew(true) },
@@ -50,9 +47,9 @@ const _sbkCat = new Catalogue({
 });
 const sbk = _sbkCat.s;
 
-function spellBookIsOpen() { return _sbkWin.isOpen(); }
+function spellBookIsOpen() { return _sbkCat.isOpen(); }
 function spellBookRender() { _sbkCat.render(); }
-function spellBookHoldForCalibration(on) { _sbkWin.holdForCalibration(on); }
+function spellBookHoldForCalibration(on) { _sbkCat.win.hold(on); }
 function spellBookGameSystem() { _sbkCat.systemChanged(); }
 function spellBookSaid(system, n) { _sbkCat.said(system, n); }
 // A book went in: Ctrl+Z here takes it out again.
@@ -152,9 +149,9 @@ async function _sbkDuplicate(list) {
 
 // Ctrl+C takes the ticked rows, else the open one, and Ctrl+V adds their copies, as the Bestiary's do.
 let _sbkClip = [];
-function _sbkKey(e, mod) {
-  if (mod && e.code === 'KeyC') _sbkClip = _sbkCat.targets().slice();
-  else if (mod && e.code === 'KeyV' && _sbkClip.length) _sbkDuplicate(_sbkClip);
+function _sbkKey(k) {
+  if (k.ctrl && k.code === 'KeyC') _sbkClip = _sbkCat.targets().slice();
+  else if (k.ctrl && k.code === 'KeyV' && _sbkClip.length) _sbkDuplicate(_sbkClip);
 }
 
 async function _sbkRemove(list) {
@@ -174,13 +171,13 @@ async function spellBookLanded(uid, fromList, had) {
 
 // ─── Open and shut ───────────────────────────────────────────────────────────
 
-// Answers whether it is open. Already open, it comes to the front. `place()` opens it beside another window (spellLinks.js), on the page it was given.
+// Answers whether it is open. Already open, it comes to the front. `place()`, its box beside another window (spellLinks.js), opens it on the page it was given.
 function spellBookSetOpen(open, place) {
   const was = spellBookIsOpen();
-  if (open && !_sbkWin.show(!!place, place)) return false;
+  if (open && !_sbkCat.win.open(place)) return false;
   if (!!open === was) return was;
-  uiMenuClose();
-  if (!open) { _sbkWin.hide(); _sbkCat.closed(); }
+  kit.menuShut();
+  if (!open) { _sbkCat.win.shut(); _sbkCat.closed(); }
   dockRefreshRail();
   if (!open) return false;
   if (sbk.stale) _sbkLoad().then(() => _sbkCat.opened(!!place)); else _sbkCat.opened(!!place);
@@ -188,8 +185,8 @@ function spellBookSetOpen(open, place) {
 }
 
 // A spell's name pressed in a text here: its page in this window.
-function spellBookOpenNamed({ spell, spellEn }, system) {
-  const r = sbk.links && spellFind(sbk.links, { name: spell || '', en: spellEn || '' }, system, '');
+function spellBookOpenNamed(ref, system) {
+  const r = sbk.links && spellFind(sbk.links, ref, system, '');
   if (r) _sbkCat.show(r.uid);
 }
 
@@ -203,9 +200,10 @@ async function _sbkStoreChanged() {
 }
 
 function initSpellBook() {
-  if (!document.getElementById('btn-spells')) return;
-  _sbkCat.build();
-  spgWire(_sbkCat.el('page'), {
+  if (!kit.has('btn-spells')) return;
+  _sbkCat.win.make();
+  spellWire(_sbkCat.place, {
+    acts: _sbkCat.pageActs(),
     spell: () => (sbk.editing ? sbk.draft : _sbkCat.o.get(sbk.open)),
     block: () => (sbk.editing ? sbk.block : null), save: () => { refBlockWrite(sbk.block); _sbkFlush(); }, redraw: () => _sbkCat.renderPage(),
     // The crumbs and the table follow a rename without redrawing the page being typed in.
@@ -216,7 +214,6 @@ function initSpellBook() {
       _sbkUnsaved.add(d);
       clearTimeout(_sbkSaveSoon);
       _sbkSaveSoon = setTimeout(_sbkFlush, 400);
-      if (field === 'name') _sbkWin.names([t('Reference'), d.name]);
       if (['name', 'level', 'kind', 'source'].includes(field)) spellBookRender();
     },
   });

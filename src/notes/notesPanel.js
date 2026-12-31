@@ -1,6 +1,6 @@
 'use strict';
 // notesPanel.js — what the Notes window shows and saves: the notes of the campaign, a group, a road, a map, a room,
-// a faction or a piece of lore. A creature's note is on its Bestiary page (bestiaryPage.js). The shell is notesWindow.js, the tree notesTree.js.
+// a faction or a piece of lore. A creature's note is on its Bestiary page (pages/creaturePage.js). The shell is notesWindow.js, the tree notesTree.js.
 //
 // The room's own field (#rp-desc) lives inside the window, but its logic stays in roomCard.js. What is shown is a
 // target { kind, id, scene? }: what the DM picked in the tree or a crumb (notesLevelPick), else what the selection
@@ -15,14 +15,12 @@ const NOTES_ROADS_KEY = 'evermist.roadNotes';
 // (and one column), and written back there however the selection has moved since.
 let _npAim = null;
 let _npFilled = '';              // the text the field was filled with, so only an edit is written
-let _npKey = null;
+let _npShown = null;             // the key of the note the field holds
 let _npRoomKey = null;
 let _npMap = null;               // { key, notes }: the stored notes of a map nobody has open, read once per pick
 let _npMapLoading = null;        // the map id being read
 let _npForeign = null;           // { scene, id }: the room fields hold a room of a map that is not held
 let _npRefill = false;           // after a settle: the next repaint refills the title and a foreign room's fields, focused or not
-
-function _npEl(id) { return document.getElementById(id); }
 
 // ─── Campaign notes ──────────────────────────────────────────────────────────
 
@@ -65,7 +63,7 @@ function notesPlacesWrite(map) {
 
 function notesPlaceGet(name) {
   const all = notesPlacesAll();
-  return Object.prototype.hasOwnProperty.call(all, name) ? all[name] : '';
+  return Object.hasOwn(all, name) ? all[name] : '';
 }
 
 function notesPlaceSet(name, text) {
@@ -93,7 +91,7 @@ function notesRoadsWrite(map) {
 
 function notesRoadGet(uid) {
   const all = notesRoadsAll();
-  return Object.prototype.hasOwnProperty.call(all, uid) ? all[uid] : '';
+  return Object.hasOwn(all, uid) ? all[uid] : '';
 }
 
 function notesRoadSet(uid, text) {
@@ -122,8 +120,7 @@ function _npMapNotes(id) {
   }
   // ⚠ A column's live copy is the truth: its typing never reaches the cache below, so asking it beats a stored read.
   const live = panesActive ? paneColumnOf(id) : null;
-  const view = live && panes[live].frame && panes[live].frame.contentWindow && panes[live].frame.contentWindow.paneView;
-  const heldNotes = view ? view.sceneNotes : null;
+  const heldNotes = live ? paneScopeOf(live).sceneNotes : null;
   if (typeof heldNotes === 'string') return heldNotes;
   if (_npMap && _npMap.key === id) return _npMap.notes;
   if (_npMapLoading === id) return null;
@@ -171,11 +168,11 @@ function _npMeta(tg, room) {
 
 // ─── Committing ──────────────────────────────────────────────────────────────
 
-function _npCommit() {
-  const aim = _npAim, el = _npEl('np-field');
-  if (!aim || !el) return;
-  const v = notesSanitize(neStoredText(el)).text;
-  if (el.value !== v && el !== document.activeElement) el.value = v;   // ⚠ a rewrite throws the caret of a DM still typing to the start
+function npCommit() {
+  const aim = _npAim, el = _rpEl('np-field');
+  if (!aim) return;
+  const v = notesSanitize(notesNamed(el.value)).text;
+  if (el.value !== v && !el.typing) el.value = v;   // ⚠ a rewrite throws the caret of a DM still typing to the start
   mxBump();
   if (aim.kind === 'campaign') { if (v !== notesCampaignGet()) notesCampaignSet(v); return; }
   if (aim.kind === 'place') { if (v !== notesPlaceGet(aim.id)) notesPlaceSet(aim.id, v); return; }
@@ -260,7 +257,7 @@ function notesForeignRoomEdit(op, payload) {
   else if (op === 'entry') {
     const cur = (searchRoomsOf(scene) || []).find(x => x.id === id);
     const fill = () => notesRoomPatch(scene, id, { name: payload.entry.title, desc: payload.entry.body });
-    if (cur && cur.desc) confirmDialog({ title: 'Replace description?', message: 'This room already has a description. Replacing it with the module text overwrites what you wrote. Keeping yours still applies the name.',
+    if (cur && cur.desc) kit.ask({ title: 'Replace description?', message: 'This room already has a description. Replacing it with the module text overwrites what you wrote. Keeping yours still applies the name.',
       confirmLabel: 'Replace', cancelLabel: 'Keep mine', danger: true, onConfirm: fill, onCancel: () => notesRoomPatch(scene, id, { name: payload.entry.title }) });
     else fill();
   }
@@ -271,18 +268,17 @@ function notesForeignRoomEdit(op, payload) {
 function notesForeignRoom() { return _npForeign; }
 
 function _npForeignFill(m, refill) {
-  const nameEl = _npEl('rp-name'), descEl = _npEl('rp-desc');
   const name = m.room.name || t('Room {n}', { n: m.tg.id });
   if (!_npForeign || _npForeign.scene !== m.tg.scene || _npForeign.id !== m.tg.id) {
     if (!_npForeign && _rpFieldPid != null) _rpCommitFields();
     _npForeign = { scene: m.tg.scene, id: m.tg.id };
     _rpFieldPid = null;
     _rpTabKey = null;
-    rpFill(nameEl, name); rpFill(descEl, m.room.desc || '');
+    rpFill('rp-name', name); rpFill('rp-desc', m.room.desc || '');
     return;
   }
-  if (refill || nameEl !== document.activeElement) rpFill(nameEl, name);
-  if (refill || descEl !== document.activeElement) rpFill(descEl, m.room.desc || '');
+  if (refill || !_rpEl('rp-name').typing) rpFill('rp-name', name);
+  if (refill || !_rpEl('rp-desc').typing) rpFill('rp-desc', m.room.desc || '');
 }
 
 function _npForeignLeave() {
@@ -294,28 +290,35 @@ function _npForeignLeave() {
 
 // ─── The repaint hook ────────────────────────────────────────────────────────
 
-// Which rows of the body show: the room level has its own name row and notes; the rest share a title and a field.
-function _npShowLevel(m) {
-  const room = m.kind === 'room';
-  _npEl('panel-room').hidden = !room;
-  _npEl('np-field').hidden = room;
-  const title = _npEl('nw-title');
-  title.hidden = room;
-  title.readOnly = !m.rename;
-  _npEl('nw-kind').textContent = t(m.word);
-  _npEl('rp-delete').title = t('Delete room (Del)');
-  uiDisable(_npEl('rp-delete'), room && !m.tg.own && 'Open the map to delete');
+// Where the notes name the one shown, asked again only when that may have changed.
+let _npIn = null;             // { stamp, rows, reading, open }
+function _npNamedIn(m) {
+  const named = notesNamedIn(() => mxRefOf(m), m.key), stamp = [m.key, named.stamp(), ntStamp()].join('|');
+  if (!_npIn || _npIn.stamp !== stamp) _npIn = { stamp, rows: named.rows(), reading: named.reading(), open: named.open };
+  return _npIn;
 }
 
+// The links of a note named as they are called now: a rename shows at once, with no note rewritten. Only when something that
+// holds a name may have changed.
+const _npNamed = Object.create(null);
+function npLinksNamed(field) {
+  const stamp = mxRev() + '|' + ntStamp();
+  if (_npNamed[field] === stamp) return;
+  _npNamed[field] = stamp;
+  kit.noteNames(field);
+}
+
+const _NP_PH = { campaign: 'Notes for the whole campaign…', place: 'Notes for this group…', road: 'Notes for this road…', map: 'Notes for this map…' };
+
 function notesPanelSync(room) {
-  if (!_npEl('nw-crumbs') || isPane) return;
+  if (!kit.has('nw-crumbs') || isPane) return;
   const refill = _npRefill;
   _npRefill = false;
   // ⚠ THE CAMPAIGN MAP COVERS THE SCENE, so its room is not shown.
   const scene = worldMapOpen ? null : _npScene();
   if (worldMapOpen) room = null;
   dockRefreshRail();
-  bpAppearsSync();   // its "Reading maps…" ends with no mention changed
+  kit.namedAgain();   // its "Reading maps…" ends with no mention changed
   const roomKey = room ? roomTabKey(room) : null;
   if (roomKey !== _npRoomKey) {
     _npRoomKey = roomKey;
@@ -324,7 +327,7 @@ function notesPanelSync(room) {
     if (room && !nwIsOpen() && !_npCalibrating() && nwFollowPick()) return;
   }
   if (_npCalibrating() || !nwIsOpen()) {
-    if (_npAim) { _npCommit(); _npAim = null; _npKey = null; }
+    if (_npAim) { npCommit(); _npAim = null; }
     _npForeignLeave();
     return;
   }
@@ -334,62 +337,60 @@ function notesPanelSync(room) {
   if (!m) { if (pick) notesLevelPick = null; m = _npMeta(_npFollow(room, scene), room) || _npMeta({ kind: 'campaign' }, room); }
   ntSync(m.key);
   nwShown(m.key, ntPathOf(m));
-  _npShowLevel(m);
-  naSync(m);
+  // Which rows of the page show: the room level has its own name row and notes; the rest share a title and a field.
+  const isRoom = m.kind === 'room';
+  const seen = { titled: true, room: isRoom, word: t(m.word), about: m.key, fixed: !m.rename, far: isRoom && !m.tg.own, off: !isRoom && m.notes === null ? 'Reading the map…' : null,
+    ph: t(_NP_PH[m.tg.kind] || 'Write here…'), in: _npNamedIn(m) };
 
-  if (m.kind === 'room') {
-    if (_npAim) { _npCommit(); _npAim = null; }
-    _npEl('rp-desc').dataset.neKey = m.key;
+  if (isRoom) {
+    if (_npAim) { npCommit(); _npAim = null; }
+    nwDraw(seen);
     if (m.tg.own) _npForeignLeave(); else _npForeignFill(m, refill);
     return;
   }
   _npForeignLeave();
   const aim = { kind: m.tg.kind, id: m.tg.id || '', key: m.key };
-  const field = _npEl('np-field'), title = _npEl('nw-title');
+  const field = _rpEl('np-field'), title = _rpEl('nw-title');
   const moved = !_npAim || _npAim.key !== aim.key;
   // After a settle the same note comes back as a move; a field being typed in that still says the same is left alone.
-  const typing = field === document.activeElement && field.dataset.neKey === m.key;
-  if (moved && _npAim) _npCommit();
+  const typing = field.typing && _npShown === m.key;
+  if (moved && _npAim) npCommit();
+  nwDraw(seen);
   if (m.notes === null) {   // a map's notes still being read: nothing to edit, nothing to write
     _npAim = null;
     field.value = '';
-    neOff(field, 'Reading the map…');
+    kit.noteFresh('np-field');
     return;
   }
-  neOff(field, null);
-  field.dataset.neKey = m.key;
-  if (moved) field.placeholder = t({ campaign: 'Notes for the whole campaign…', place: 'Notes for this group…', road: 'Notes for this road…', map: 'Notes for this map…' }[m.tg.kind] || 'Write here…');
+  _npShown = m.key;
   _npAim = aim;
-  if (moved || field !== document.activeElement) {
+  if (moved || !field.typing) {
     const same = typing && notesSanitize(field.value).text === notesSanitize(m.notes).text;
-    if (field.value !== m.notes && !same) field.value = m.notes;
+    if (!same) field.value = m.notes;
+    if (moved) kit.noteFresh('np-field');   // ⚠ or Ctrl+Z in the new note brings the last one's words, and saves them
     _npFilled = notesSanitize(m.notes).text;
   }
-  neRefreshLabels(field);
-  if ((refill || title !== document.activeElement) && title.value !== m.name) title.value = m.name;
-  if (title.value === m.name) title.rpFilled = m.name;
-  title.dataset.noI18n = '';
+  npLinksNamed('np-field');
+  if ((refill || !title.typing) && title.value !== m.name) title.value = m.name;
+  if (title.value === m.name) title.filled = m.name;
 }
 
 // What is typed goes to the level it was typed for, and the window forgets it, so a rename that moves
 // the notes under it is not undone by the next repaint writing the old text back.
 function notesPanelSettle() {
-  _npCommit();
-  if (_npEl('nw-title') === document.activeElement) _npTitleCommit();
+  npCommit();
+  if (_rpEl('nw-title').typing) npTitleCommit();
   roomCardSettle();
   _npAim = null;
-  _npKey = null;
   _npRefill = true;
 }
 
 // The note or name the cursor is still in, committed before a change that reads it. A name being typed in a list is left
-// alone, where uiFieldSettle (field.js) would end it.
+// alone, where a settle would end it.
 function notesPanelFlush() {
-  const a = document.activeElement;
-  if (!a) return;
-  if (a.id === 'np-field') _npCommit();
-  else if (a.id === 'nw-title') _npTitleCommit();
-  else if (a.id === 'rp-desc' || a.id === 'rp-name') _rpCommitFields();
+  if (_rpEl('np-field').typing) npCommit();
+  else if (_rpEl('nw-title').typing) npTitleCommit();
+  else if (_rpEl('rp-desc').typing || _rpEl('rp-name').typing) _rpCommitFields();
 }
 
 function notesPanelFollow() {
@@ -408,23 +409,12 @@ function notesShow(target) {
 function _npCalibrating() { return typeof gridCalArmed !== 'undefined' && gridCalArmed; }
 
 // The title renames what is shown, through its owner's own rename path (notesTree.js).
-function _npTitleCommit() {
-  const el = _npEl('nw-title'), aim = _npAim;
-  if (!el || !aim || el.readOnly || el.value === el.rpFilled) return;
+function npTitleCommit() {
+  const el = _rpEl('nw-title'), aim = _npAim;
+  if (!aim || aim.kind === 'campaign' || el.value === el.filled) return;
   const v = el.value.trim();
   if (!v) { el.value = ntNameOf(aim.key); return; }
   // ⚠ MARKED COMMITTED FIRST: a group's rename settles the notes, which would commit this title again, without end.
-  el.rpFilled = el.value;
+  el.filled = el.value;
   if (v !== ntNameOf(aim.key)) ntRenameKey(aim.key, v);
-}
-
-function initNotesPanel() {
-  const field = _npEl('np-field');
-  if (!field) return;
-  neInit(field);
-  uiFieldWire(field, { commit: _npCommit });
-  uiFieldWire(_npEl('nw-title'), { commit: _npTitleCommit });
-  nwInit();
-  ntInit();
-  naInit();
 }

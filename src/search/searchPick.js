@@ -45,7 +45,7 @@ async function _srGoScene(id, after) {
 function _srOpenScene(id, name, after) {
   const open = !!(currentScene && currentScene.id === id) && !panesActive;
   if (!autoSync || open || sceneOnTv(id)) { _srGoScene(id, after); return; }
-  confirmDialog({
+  kit.ask({
     title: t('Open “{name}”?', { name }),
     message: t('Updates are Auto, so the players see it at once.'),
     confirmLabel: t('Open and send'),

@@ -27,12 +27,12 @@ async function _bkiExtract(file) {
 }
 
 async function bookLoad(file) {
-  if (_bkiReading) { noticeToast(t('A book is already being read. Try again when it is done.')); return; }
+  if (_bkiReading) { kit.notice(t('A book is already being read. Try again when it is done.')); return; }
   _bkiSay(file.name);
   let res;
   try { res = await _bkiExtract(file); } catch (err) { res = { error: String((err && err.message) || err) }; }
   _bkiSay(null);
-  if (res.error) { uiFailed('The book could not be read', t(res.error), 'Nothing was added.'); return; }
+  if (res.error) { kit.failed('The book could not be read', t(res.error), 'Nothing was added.'); return; }
   await bookOffer(res, file.name);
 }
 
@@ -52,7 +52,7 @@ async function bookOffer(res, fileName) {
     spells: spells.length ? _bkiFresh(spells, await spellStore.all(), source, true) : [], articles: articles.length ? _bkiFresh(articles, await articleStore.all(), source) : [] };
   const found = { rooms: parts.rooms.length, monsters: parts.monsters.clean.length, spells: spells.length, articles: articles.length };
   if (!Object.values(found).some(Boolean)) {
-    messageDialog({ title: 'Nothing to add in that book', message: t('Evermist found no rooms, monsters, spells or articles in {name}, so nothing was added. A scanned book with no text in it cannot be read.', { name: fileName }) });
+    kit.say({ title: 'Nothing to add in that book', message: t('Evermist found no rooms, monsters, spells or articles in {name}, so nothing was added. A scanned book with no text in it cannot be read.', { name: fileName }) });
     return;
   }
   const want = await loadAsk({ source, found, fresh: Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v.length])), replaces: mtEntries.length ? mtSourceName : '' });
@@ -88,12 +88,12 @@ async function _bkiAdd(add, source, system) {
     }
   } catch (err) {
     await back();
-    uiFailed('The book could not be added', t(err.message === 'storage' ? 'Evermist\'s storage is full. Delete monsters you no longer need, then import again.' : err.message), 'Nothing was added.');
+    kit.failed('The book could not be added', t(err.message === 'storage' ? 'Evermist\'s storage is full. Delete monsters you no longer need, then import again.' : err.message), 'Nothing was added.');
     return false;
   }
   _mtRenderModal();
   const n = Object.values(add).reduce((sum, l) => sum + l.length, 0);
-  if (!n) { noticeToast(t('Everything in “{name}” is already here', { name: source })); return true; }
+  if (!n) { kit.notice(t('Everything in “{name}” is already here', { name: source })); return true; }
   const step = uiAdded(t('Added from “{name}”: {n}', { name: source, n }), back);
   spellBookAdded(step);
   bestiaryAdded(step);
@@ -110,7 +110,7 @@ const _bkiCreature = (name, system) => {
 function _bkiLeftOut({ monsters, spells }, source) {
   const names = monsters.concat(spells).map(r => r.name);
   if (!names.length) return;
-  confirmDialog({
+  kit.ask({
     title: 'Some of the book was left out',
     message: t('These monsters and spells could not be read cleanly, so they were left out. Import them anyway to fix them by hand, or add them later from a link:') + '\n\n' + names.join(', '),
     confirmLabel: 'Import anyway', cancelLabel: 'Leave out',

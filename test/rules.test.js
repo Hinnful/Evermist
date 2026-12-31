@@ -44,7 +44,7 @@ describe('app code rules', () => {
     const found = [...hits(APP_JS.filter(f => f !== 'src/ui/changelogData.js'), re),
       ...HTML.flatMap(f => lineHits(f, re))];
     assert.deepEqual(found, [], 'A native confirm()/alert() opens an OS window that desyncs page focus. ' +
-      'Use confirmDialog or messageDialog (src/ui/confirmDialog.js) at the lines named.');
+      'Use confirmDialog or messageDialog (src/kit/confirmDialog.js) at the lines named.');
   });
 
   it('loads no <script type="module"> from a root HTML file', () => {
@@ -168,33 +168,29 @@ describe('packaging', () => {
 });
 
 describe('stylesheets', () => {
-  const css = walk('src/css', '.css');
+  const css = walk('src/kit', '.css');
   const cssHits = re => css.flatMap(f => lineHits(f, re, read(f).replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ''))));
 
-  it('uses no @import and no @layer', () => {
-    const found = cssHits(/@(?:import|layer)\b/);
-    assert.deepEqual(found, [], 'src/css is one global cascade set by the <link> order in index.html. ' +
-      'Drop the @import/@layer at the lines named and link the file from index.html.');
+  it('uses no @import', () => {
+    const found = cssHits(/@import\b/);
+    assert.deepEqual(found, [], 'the library is one global cascade set by the <link> order in index.html. ' +
+      'Drop the @import at the lines named and link the file from index.html.');
   });
 
   it('defines each @keyframes once', () => {
     const names = cssHits(/@keyframes\s+[\w-]+/).map(h => /@keyframes\s+([\w-]+)/.exec(h)[1]);
     const twice = names.filter((n, i) => names.indexOf(n) !== i);
-    assert.deepEqual(twice, [], 'a @keyframes lives once, in the stylesheet of the region that plays it: ' + twice.join(', '));
+    assert.deepEqual(twice, [], 'a @keyframes lives once, in the sheet of the part that plays it: ' + twice.join(', '));
   });
 
   it('puts no <style> block in index.html', () => {
     assert.deepEqual(lineHits('index.html', /<style\b/i), [], 'index.html has no <style> block. ' +
-      'Move the rules at the lines named into the src/css file for that screen region.');
+      'A look belongs to a part of the library: move the rules at the lines named into its sheet in src/kit.');
   });
 
-  it('links base.css first, overlays.css last, and controlPanel.css before roomCard.css', () => {
+  it('links the values first', () => {
     const links = [...read('index.html').matchAll(/<link\b[^>]*\bhref=["']([^"']+\.css)["']/g)].map(m => path.basename(m[1]));
-    const at = n => links.indexOf(n);
-    assert.equal(links[0], 'base.css', 'index.html must link base.css first: it defines --ui-zoom. See src/css/CLAUDE.md.');
-    assert.equal(links[links.length - 1], 'overlays.css', 'index.html must link overlays.css last. See src/css/CLAUDE.md.');
-    assert.ok(at('controlPanel.css') >= 0 && at('controlPanel.css') < at('roomCard.css'),
-      'index.html must link controlPanel.css before roomCard.css: it defines @keyframes cpAdvIn. See src/css/CLAUDE.md.');
+    assert.equal(links[0], 'values.css', 'index.html must link values.css first: every other sheet reads it.');
   });
 });
 

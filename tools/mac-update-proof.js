@@ -28,7 +28,7 @@ const BIN = 'Contents/MacOS/Evermist';
 // ⚠ Fixed, because the feed URL is baked into each build (release.yml's platform jobs).
 const FEED_PORT = 8765;
 const PORT = 9333;
-const READY = "(document.querySelector('#about-update .about-update-btn') || {}).textContent === 'Restart to update'";
+const READY = "(document.querySelector('#about-update .ui-btn') || {}).textContent === 'Restart to update'";
 
 const pointerVersion = dir =>
   /^version:\s*['"]?([^'"\s]+)/m.exec(fs.readFileSync(path.join(dir, 'latest-mac.yml'), 'utf8'))[1];
@@ -83,7 +83,7 @@ function expect(got, want, what) {
 async function hop(want) {
   const { proc, dm } = await launch(APP);
   await dm.waitFor(READY, 600000, 'version ' + want + ' to be ready');
-  await dm.evaluate("document.querySelector('#about-update .about-update-btn').click()");
+  await dm.evaluate("document.querySelector('#about-update .ui-btn').click()");
   await exited(proc);
   await waitFor(() => { try { return bundleVersion(APP) === want; } catch (_) { return false; } },
     60000, 'the swap to ' + want);
@@ -126,7 +126,7 @@ async function main() {
   await loose.dm.waitFor("(document.getElementById('about-update') || {}).textContent.includes('Move to Applications')",
     60000, 'the move offer');
   console.log('PASS a copy outside Applications offers the move');
-  await loose.dm.evaluate("document.querySelector('#about-update .about-update-btn').click()");
+  await loose.dm.evaluate("document.querySelector('#about-update .ui-btn').click()");
   await waitFor(() => !fs.existsSync(path.join(away, 'Evermist.app')) && fs.existsSync(APP), 60000, 'the move');
   expect(bundleVersion(APP), NEW, 'the moved copy sits in Applications');
   await killAll();

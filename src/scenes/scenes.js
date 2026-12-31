@@ -2,45 +2,8 @@
 // scenes.js — scene auto-save + fog state persistence helpers
 // Loaded before the inline script; functions reference inline-script globals lazily.
 
-// Async fog-canvas → Blob. Resolves to null if no canvas.
-function fogToBlob() {
-  return new Promise(resolve => {
-    if (!baseFogCanvas) { resolve(null); return; }
-    baseFogCanvas.toBlob(blob => resolve(blob || null), 'image/png');
-  });
-}
-
-// Load baseFog from a scene record into the initialised fogDataCanvas / baseFogCanvas pair. Handles
-// both Blob and legacy data-URL storage, and fills solid navy if neither is present.
-// ⚠ The canvases are taken at the call: a decode that lands after a newer switch made its own would
-// otherwise draw this map's fog into that map's, and its next save would keep the blend.
-function loadFogFromScene(scene) {
-  const targets = [fogDataCtx, baseFogCtx];
-  return new Promise(resolve => {
-    const fill = () => {
-      for (const ctx of targets) {
-        ctx.fillStyle = '#1a1a2e';
-        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      }
-      resolve();
-    };
-    const src = scene.baseFogBlob
-      ? URL.createObjectURL(scene.baseFogBlob)
-      : (scene.baseFogPNG || null);
-    if (!src) { fill(); return; }
-    const img = new Image();
-    img.onload = () => {
-      for (const ctx of targets) ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      if (scene.baseFogBlob) URL.revokeObjectURL(src);
-      resolve();
-    };
-    img.onerror = () => {
-      if (scene.baseFogBlob) URL.revokeObjectURL(src);
-      fill();
-    };
-    img.src = src;
-  });
-}
+// The brush's fog from a scene record into the open map's, both Blob and legacy data-URL storage; none is a map wholly fogged.
+function loadFogFromScene(scene) { return kit.fog.load(scene.baseFogBlob || scene.baseFogPNG || null); }
 
 // End the switch: clear the fog off the new map, once it has sat fully closed for its minimum.
 // Defers one RAF frame so PixiJS has rendered the fogged scene before anything clears.
@@ -52,15 +15,13 @@ function revealPlayer() {
   const holdMs = Math.max(0, SCENE_FADE_MIN_MS - (Date.now() - _sceneFadeStart));
   const giveUp = Date.now() + holdMs + 4000;
   // The held theme swaps in two frames on, once the new map's upload is behind it.
-  requestAnimationFrame(() => requestAnimationFrame(releasePlayerFogTheme));
+  kit.nextFrame(() => kit.nextFrame(releasePlayerFogTheme));
   const open = () => {
-    const swapping = playerFogThemeHeld() || pixiPlayerFogSwapping() || (fogThemePending && fogThemePending !== fogTheme);
+    const swapping = playerFogThemeHeld() || kit.tv.fog.swapping(fogTheme) || (fogThemePending && fogThemePending !== fogTheme);
     if (swapping && Date.now() < giveUp) { setTimeout(open, 50); return; }
     if (typeof onPlayerMapShown === 'function') onPlayerMapShown();
-    requestAnimationFrame(() => {
-      const fade = document.getElementById('scene-fade');
-      fade.classList.remove('dark');
-      fade.classList.remove('blind');
+    kit.nextFrame(() => {
+      kit.map.cover({ dark: false, blind: false });
       openFogFromCover();
     });
   };
@@ -72,7 +33,7 @@ function revealPlayer() {
 // stranded on a broken scene.
 function onSwitchSceneError(prevId, isRecovery, err) {
   const willRecover = prevId && !isRecovery;
-  uiFailed('The map could not be opened', (err && err.message) || t('The map file is missing or damaged.'), willRecover && 'Evermist is going back to the last map that worked.');
+  kit.failed('The map could not be opened', (err && err.message) || t('The map file is missing or damaged.'), willRecover && 'Evermist is going back to the last map that worked.');
   if (willRecover) {
     setTimeout(() => switchScene(prevId, true).catch(err2 => {
       console.error('Scene recovery also failed:', err2);
@@ -116,7 +77,7 @@ let _autoSaveTail = Promise.resolve();
 // ⚠ RESOLVES WHEN THE WRITE IS DONE, not when it is queued. Closing a column removes the frame,
 // and a fog encode still in flight there dies with it - two-column mode awaits this first.
 function doAutoSave() {
-  if (!currentScene || !baseFogCanvas) return Promise.resolve();
+  if (!currentScene || !kit.fog.has()) return Promise.resolve();
   clearTimeout(autoSaveTimer);
   const scene = currentScene;
   esAssignUids(polygons); esAssignUids(effects);
@@ -138,7 +99,7 @@ function doAutoSave() {
     timeOfDay:     timeOfDayId,
     fogTheme,
   };
-  const encoded = new Promise(resolve => baseFogCanvas.toBlob(resolve, 'image/png'));
+  const encoded = kit.fog.bytes();
   const run = _autoSaveTail.then(() => encoded).then(async blob => {
     // ⚠ A null currentScene means a teardown asked for this flush, so it still counts.
     if (!blob || (currentScene !== null && currentScene !== scene)) { fogEditedSinceSave = fogEditedSinceSave || fogEdited; return; }
@@ -174,7 +135,7 @@ function doAutoSave() {
 
 // What beforeunload only starts, awaited: main.js holds the DM window's close until this answers or its cap runs out.
 async function flushBeforeClose() {
-  uiFieldSettle();   // first, so what is being typed is in the snapshot
+  kit.settled();   // first, so what is being typed is in the snapshot
   doAutoSave();
   await Promise.all([autoSavesSettled(), commitPendingDelete(), notesPanelWritesSettled(), ...livePanes().map(flushPaneScene)]);
 }

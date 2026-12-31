@@ -1,7 +1,7 @@
 'use strict';
 
 // The design system's catalog (tools/catalog.html) draws every component of components.json and names every value of values.json and
-// every icon of icons.js in Russian, and its usage counter calls nothing unused that the source still mentions.
+// every icon of icons.js in Russian, and performs every rule of behaviour the rules' files name.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,13 +11,13 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const N = require('../tools/catalog/names.js');
-const { catalogUsage, _cuWinners } = require('../tools/catalog/usage.js');
+const { _cuWinners } = require('../tools/catalog/usage.js');
 const { CAT_BEHAVIOUR } = require('../tools/catalog/behaviour.js');
 const { PERFORM } = require('../tools/behaviour-check.js');
-const registry = require('../tools/coverage/registry');
+const { behaviourFiles } = require('../tools/behaviour-scope.js');
+const { readComponents } = require('../tools/design-registry/components');
+const registry = require('../tools/design-registry/registry');
 const RULES = registry.registryText();
-const BASE = read('src/css/base.css');
-const ROOT_BLOCK = (BASE.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1];
 const VALUES = Object.keys(require('../tools/design-registry').readData().roles);
 
 const table = (first) => registry.table(RULES, first), { ticks } = registry;
@@ -25,16 +25,12 @@ const RU = /[А-Яа-яЁё]/;
 // What the DM never reads: a value's code name, a class, a file.
 const TECH = /--[a-z]|\bui-[a-z]|\.[a-z][\w-]*\.(?:js|css|html)\b|\.(?:js|css|html)\b|`/;
 
-// The drawings, run in Node on the real builders with a stand-in icon.
-global.uiIcon = (k, n) => '<svg data-k="' + k + '" data-n="' + (n || 14) + '"></svg>';
-global.uiWeatherIcon = (k) => '<svg data-wx="' + k + '"></svg>';
-global.uiAction = (k) => '<svg data-act="' + k + '"></svg>';
-Object.assign(global, require('../tools/coverage/uiParts'));
-const D = require('../tools/catalog/draw.js');
-// The examples read draw.js's helpers, so both run as the page runs them: plain scripts in one global scope.
+// The drawings, run in Node as the page runs them: the library's builders and the kit, then the catalog's own, all in one scope.
 const vm = require('vm');
-for (const f of ['draw.js', 'examples.js']) vm.runInThisContext(read('tools/catalog/' + f), { filename: f });
-const { CAT_EXAMPLES, CAT_TILES } = vm.runInThisContext('({ CAT_EXAMPLES, CAT_TILES })');
+const DRAWING = ['src/i18n/i18nPlan.js', ...['icons', 'components', 'controls', 'pageParts', 'kit', 'speak', 'view', 'parts', 'toolList', 'lines', 'readingPage', 'toolBar', 'cellTable'].map((f) => 'src/kit/' + f + '.js'), 'tools/catalog/draw.js', 'tools/catalog/examples.js'];
+const page = vm.createContext({ document: { addEventListener() {}, querySelectorAll: () => [] } });
+for (const f of DRAWING) vm.runInContext(read(f), page, { filename: f });
+const D = vm.runInContext('({ CAT_STATES, CAT_DRAW_ATOMS, CAT_DRAW_MOLECULES, CAT_EXAMPLES, CAT_TILES })', page), { CAT_EXAMPLES, CAT_TILES } = D;
 const { catEditsText } = require('../tools/catalog/edits.js');
 
 describe('the catalog: everything in it, by its Russian name', () => {
@@ -46,7 +42,7 @@ describe('the catalog: everything in it, by its Russian name', () => {
   });
 
   it('names every icon of icons.js', () => {
-    const lib = read('src/ui/icons.js').match(/const UI_ICON_PATHS = \{([\s\S]*?)\n\};/)[1];
+    const lib = read('src/kit/icons.js').match(/const UI_ICON_PATHS = \{([\s\S]*?)\n\};/)[1];
     const keys = [...lib.matchAll(/^\s*'?([\w-]+)'?\s*:/gm)].map((m) => m[1]);
     assert.deepEqual(keys.filter((k) => !N.CAT_ICONS[k]), [], 'an icon has no Russian name in names.js');
     assert.deepEqual(Object.keys(N.CAT_ICONS).filter((k) => !keys.includes(k)), [], 'names.js names an icon icons.js no longer has');
@@ -61,9 +57,8 @@ describe('the catalog: everything in it, by its Russian name', () => {
     }
   });
 
-  it('draws every molecule, and every one has marks its places are counted by', () => {
+  it('draws every molecule', () => {
     assert.deepEqual(Object.keys(N.CAT_MOLECULES).filter((n) => !D.CAT_DRAW_MOLECULES[n]), [], 'a molecule is not drawn in tools/catalog/draw.js');
-    for (const [n, m] of Object.entries(N.CAT_MOLECULES)) assert.ok(m.marks.length || m.builders.length, n + ' has nothing to count it by');
   });
 
   it('shows every component once, with an example from the app', () => {
@@ -91,6 +86,10 @@ describe('the catalog: everything in it, by its Russian name', () => {
     assert.deepEqual(words.filter((w) => w && (!RU.test(w) && !/^[\d ]+$/.test(w) || TECH.test(w))), [], 'a shown word is no Russian or carries a code name');
   });
 
+  it('names for each component a function its file still has', () => {
+    const gone = readComponents().components.flatMap((r) => Object.values(r.builder)).filter(([fn, f]) => !new RegExp('(?:function|const|class) ' + fn + '\\b').test(read(f)));
+    assert.deepEqual(gone, [], '`builder` of docs/design-system/components.json');
+  });
   it('names the screen of every source file and page', () => {
     const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
     const files = walk('src').filter((f) => /\.(js|css)$/.test(f)).concat(['index.html', 'stage.html', 'splash.html']);
@@ -107,56 +106,15 @@ describe('the catalog: how it behaves', () => {
     const pages = new Set(Object.values(CAT_BEHAVIOUR).map((p) => p.id));
     assert.deepEqual(written.filter((id) => pages.has(id.split('.')[0])).sort(), shown.slice().sort(), 'the rules\' "Behaviour" (design-method.md, design-evermist.md) and tools/catalog/behaviour.js name different rules');
     assert.deepEqual(Object.keys(PERFORM).sort(), shown.slice().sort(), 'a rule of tools/catalog/behaviour.js that tools/behaviour-check.js never performs, or one it performs that is gone');
-    const held = table('Rule').flatMap((r) => [...r[1].matchAll(/"'?([a-z]+\.[a-z]+)'?"/g)].map((m) => m[1]));
-    assert.deepEqual(written.filter((id) => !held.includes(id)), [], 'a rule of "Behaviour" with no check in "Held by"');
     for (const k of Object.keys(CAT_BEHAVIOUR)) assert.ok(N.catItems().some((it) => it.key === k), k + ' is no page of the catalog');
   });
 });
 
-describe('the catalog: usage', () => {
-  // The files the catalog reads: the three pages and every script and stylesheet they list.
-  const files = [];
-  for (const page of ['index.html', 'stage.html', 'splash.html']) {
-    const html = read(page);
-    files.push([page, html]);
-    for (const m of html.matchAll(/(?:src|href)="(src\/[^"]+\.(?:js|css))"/g)) if (!files.some((f) => f[0] === m[1])) files.push([m[1], read(m[1])]);
-  }
-  const use = catalogUsage(files, N);
-  const n = (list) => list.reduce((a, p) => a + p.count, 0);
-
-  it('calls a value unused only when nothing outside its own definition names it, a built name included', () => {
-    const outside = files.map(([f, t]) => [f, f === 'src/css/base.css' ? t.replace(ROOT_BLOCK, ROOT_BLOCK.replace(/^\s*--[\w-]+\s*:/gm, '')) : t]);
-    const faults = [];
-    for (const [t, places] of Object.entries(use.tokens)) {
-      if (n(places)) continue;
-      for (const [f, text] of outside) {
-        if (new RegExp('(?<![\\w-])' + t + '(?![\\w-])').test(text)) faults.push(t + ' is named in ' + f);
-        for (const m of text.matchAll(/['"`](--[\w-]*-)['"`]\s*\+/g)) {
-          const rest = t.slice(m[1].length);
-          if (t.startsWith(m[1]) && (text.includes("'" + rest + "'") || /-(in|out)$/.test(rest) && /['"]-(in|out)['"]/.test(text))) faults.push(t + ' is built in ' + f);
-        }
-      }
-    }
-    assert.deepEqual(faults, [], 'the catalog calls a value unused that the source uses: teach tools/catalog/usage.js the way it is named');
-  });
-
-  it('calls an icon unused only when no file that draws icons quotes its key', () => {
-    const faults = [];
-    for (const [k, places] of Object.entries(use.icons)) {
-      if (n(places)) continue;
-      for (const [f, text] of files) {
-        if (f !== 'src/ui/icons.js' && /uiIcon|data-icon|\bicon\b/.test(text) && new RegExp('[\'"]' + k + '[\'"]').test(text)) faults.push(k + ' in ' + f);
-      }
-    }
-    assert.deepEqual(faults, [], 'the catalog calls an icon unused that a file still names');
-  });
-
-  it('finds a place for every atom and molecule, and a component place names its atom', () => {
-    assert.deepEqual(Object.entries(use.atoms).filter(([, p]) => !n(p)).map(([a]) => a), []);
-    assert.deepEqual(Object.entries(use.molecules).filter(([, p]) => !n(p)).map(([a]) => a), []);
-    const comp = Object.values(use.tokens).flat().filter((p) => p.file === 'src/css/components.css'), placed = comp.filter((p) => p.atom || p.molecule);
-    assert.ok(placed.every((p) => N.CAT_ATOMS[p.atom] || N.CAT_MOLECULES[p.molecule]), 'a component place names no atom or molecule of the catalog');
-    assert.ok(placed.length >= comp.length * 0.9, 'most values used in components.css are placed on their atom: ' + placed.length + ' of ' + comp.length);
+describe('the catalog: what the gate performs again', () => {
+  it('performs the rules of behaviour again for a part the live example loads', () => {
+    const acts = behaviourFiles(ROOT);
+    assert.deepEqual(['src/kit/menu.js', 'src/kit/toast.js', 'tools/behaviour-check.js', 'tools/catalog/stage.js'].filter((f) => !acts.has(f)), []);
+    assert.equal(acts.has('src/kit/components.css'), false);
   });
 });
 

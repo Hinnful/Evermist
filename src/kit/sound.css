@@ -1,0 +1,8 @@
+/* sound.css — the card of what plays (.ui-player, components.css): its round button and the height of its words. */
+
+  .pl-play { flex: none; transition: transform var(--m-hover) var(--m-move), background var(--m-hover); }
+  .pl-play:hover:not(:disabled, [aria-disabled="true"]) { transform: scale(1.04); }
+  .pl-play[aria-disabled="true"] { transform: none; }
+  /* The resting words run to two lines; the card keeps their height while something plays, or the rows below jump up under the
+     pointer between a double-click's two clicks. */
+  .ui-player.tall .state { min-height: 2lh; }

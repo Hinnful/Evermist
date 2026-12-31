@@ -3,26 +3,42 @@
 <head>
 <meta charset="utf-8">
 <title>Evermist - Player View</title>
-<link rel="stylesheet" href="src/css/base.css">
-<link rel="stylesheet" href="src/css/panes.css">
-<link rel="stylesheet" href="src/css/overlays.css">
+<link rel="stylesheet" href="src/kit/values.css">
+<link rel="stylesheet" href="src/kit/base.css">
+<link rel="stylesheet" href="src/kit/pages.css">
+<link rel="stylesheet" href="src/kit/tv/tv.css">
 </head>
-<body class="stage-mode">
-<!-- The Player window in two-map mode. It holds NO map of its own: each half is a whole Player
-     in an iframe, and this page owns only the split and the chasm between them. Its own entry
-     point because the app's boot in index.html would build a renderer, canvases and fog this
-     shell has no use for. See stage.js. -->
-<script src="src/cursor/cursorPack.js"></script>
+<body>
+<!-- The Player window in two-map mode. It holds NO map of its own: each half is a whole Player in a frame (stage.js). -->
+<script src="src/kit/pointers.js"></script>
+<script src="src/kit/components.js"></script>
+<script src="src/kit/kit.js"></script>
+<script src="src/kit/view.js"></script>
+<script src="src/kit/surfaces.js"></script>
+<script src="src/kit/frame.js"></script>
+<script src="src/kit/dock.js"></script>
+<script src="src/kit/ink.js"></script>
+<script src="src/kit/pages.js"></script>
+<script src="src/kit/pagesPair.js"></script>
+<script src="src/kit/tv/screen.js"></script>
+<script src="src/kit/tv/looks.js"></script>
+<script src="src/kit/tv/looks/default.js"></script>
+<script src="src/kit/tv/looks/blood.js"></script>
+<script src="src/kit/tv/looks/toxic.js"></script>
+<script src="src/kit/tv/looks/ice.js"></script>
+<script src="src/kit/tv/looks/fire.js"></script>
+<script src="src/kit/tv/chasm.js"></script>
+<script src="src/kit/tv/picture.js"></script>
+<script src="src/kit/tv/turns.js"></script>
+<script src="src/kit/seal.js"></script>
 <script src="src/fog/themes/fogThemes.js"></script>
 <script src="src/fog/themes/default.js"></script>
 <script src="src/fog/themes/blood.js"></script>
 <script src="src/fog/themes/toxic.js"></script>
 <script src="src/fog/themes/ice.js"></script>
 <script src="src/fog/themes/fire.js"></script>
-<script src="src/player/tvPicture.js"></script>
 <script src="src/combat/initiativePlan.js"></script>
-<script src="src/player/initiativePanel.js"></script>
+<script src="src/player/turnsOnTv.js"></script>
 <script src="src/player/stage.js"></script>
-<script>initStage();</script>
 </body>
 </html>

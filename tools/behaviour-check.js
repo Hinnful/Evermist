@@ -13,12 +13,11 @@
 const path = require('path');
 const { relaunch, inElectron } = require('./headless');
 const { CAT_BEHAVIOUR } = require('./catalog/behaviour');
-const { proved } = require('./rig/user');
 
 const WIDTH = 1280;
 const CATALOG = path.join(__dirname, 'catalog.html');
 
-const need = (ok, what) => { if (!ok) throw new Error(what); proved(); };
+const need = (ok, what) => { if (!ok) throw new Error(what); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // What is drawn on the stage with the map and the library: the menus on screen, the rooms and which is drawn picked, the
@@ -27,11 +26,11 @@ const LIBRARY = `(() => {
   const blue = getComputedStyle(document.documentElement).getPropertyValue('--b-icon').trim();
   const probe = document.body.appendChild(document.createElement('i')); probe.style.color = blue;
   const picked = getComputedStyle(probe).color; probe.remove();
-  const shown = (e) => e.getClientRects().length > 0, field = document.querySelector('.mu-row .ui-field.name');
+  const shown = (e) => e.getClientRects().length > 0, field = document.querySelector('.lib-row .ui-field.name');
   const rooms = [...document.querySelectorAll('.sg-room')].filter(shown);
   return { menus: [...document.querySelectorAll('.ui-menu-pop')].filter(shown).length, rooms: rooms.length,
     picked: rooms.findIndex((r) => getComputedStyle(r).borderTopColor === picked),
-    names: [...document.querySelectorAll('.mu-row')].filter(shown).map((r) => (r.querySelector('.lib-name') || { textContent: null }).textContent),
+    names: [...document.querySelectorAll('.lib-row')].filter(shown).map((r) => (r.querySelector('.lib-name') || { textContent: null }).textContent),
     field: field ? field.value : null, map: Math.round(document.querySelector('.sg-ground').getBoundingClientRect().top) };
 })()`;
 // The fields as the reader sees them: what each holds, what the lines under them say is saved, and which one has the keys.
@@ -83,7 +82,7 @@ const UP = `(() => {
 const mid = (b, at = 0.5) => ({ x: b.l + b.w * at, y: b.t + b.h / 2 });
 const sliderOf = (id) => ':has(> #' + id + ')';
 
-const MORE = '.mu-row > .lib-more:not(.peek)', ROOM = { sel: '.sg-room', nth: 1 }, NAME = { sel: '.lib-name', nth: 2 };
+const MORE = '.lib-row > .lib-more:not(.peek)', ROOM = { sel: '.sg-room', nth: 1 }, NAME = { sel: '.lib-name', nth: 2 };
 const place = (w) => w && [w.left, w.top, w.right, w.bottom].map(Math.round);
 
 // `u` the hands, `see(what)` the stage read once, `until(what, ok, why)` read until it holds, `hold(ms)` time for a
@@ -627,7 +626,7 @@ const PERFORM = {
   } },
 };
 
-// One value changed in base.css's one place, and all that must follow it, over every view of the catalog at once: the buttons'
+// One value changed in values.css's one place, and all that must follow it, over every view of the catalog at once: the buttons'
 // radius (a round button and a link have a shape of their own), the interface's font (a note's or a page's words included).
 const FOLLOWS = {
   'token.radius': { token: '--rad-control', to: '11px', read: 'borderTopLeftRadius', what: '.ui-btn:not(.round, .link), .ui-tool:not(.chev), .ui-rail > .rail-ind, .ui-well:not(.dense) > .ui-well-item' },

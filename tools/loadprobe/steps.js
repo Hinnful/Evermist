@@ -115,7 +115,7 @@ const STEPS = [
   { name: '4K map', run: async ctx => { await openMap(ctx, 'Probe 4K'); } },
   { name: '8K map', run: async ctx => { ctx.ids.map8k = await openMap(ctx, 'Probe 8K'); } },
   { name: 'TV window', run: async ctx => {
-    await ctx.dm.evaluate('document.getElementById("btn-player").click(); 0');
+    await ctx.dm.evaluate('tvWindowToggle(); 0');
     const tv = await ctx.attach(t => t.url.includes('mode=player') && !/[?&]pane=/.test(t.url), 'TV');
     return onTv(await ctx.poll(tv, 'mapWidth === 7680', 60000), 'the 8K map');
   } },

@@ -1,0 +1,95 @@
+/* windows.css — which window over a veil stands over which, and what stands in one (windows.js). */
+  /* A window that opens another lies under it, and the question over all; what waits for work stands over everything. */
+  .ui-over.at-first { z-index: 200; }
+  .ui-over.at-page { z-index: 300; }
+  .ui-over.at-find { z-index: 450; }
+  .ui-over.at-window { z-index: 503; }
+  .ui-over.at-over { z-index: 520; }
+  .ui-over.at-question { z-index: 620; }
+  .ui-over.at-wait { z-index: 10000; }
+  /* A pop-out over a window, by the button it opens from. */
+  .ui-pop.over-win { position: fixed; z-index: 310; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
+
+  /* One over the map, by what stands on it. */
+  .ui-pop.over-map { position: fixed; z-index: 101; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
+
+  /* ===== SEARCH ===== */
+  /* Near the top, so its list grows down without moving the field. */
+  .ui-win.w-find {
+    position: absolute; left: 0; right: 0; top: 9vh; margin: 0 auto; width: var(--w-find-width); max-width: calc(100vw / var(--ui-zoom, 1.2) - var(--w-find-most));
+    overflow: hidden;
+  }
+  .ui-picks { max-height: min(var(--picks-tall), calc(100vh / var(--ui-zoom, 1.2) - var(--picks-tall-2))); overflow-y: auto; padding: var(--sp-xs); min-width: 0; }
+  .ui-picks:empty { display: none; }
+
+  /* ===== WHAT HOLDS THEM ===== */
+  .ui-stack { display: flex; flex-direction: column; gap: var(--sp-m); }
+  .ui-stack.loose { gap: var(--sp-l); }
+  .ui-inline { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
+  .ui-inline[hidden] { display: none; }
+  .ui-headline { display: flex; align-items: baseline; gap: var(--sp-m); }
+  .ui-headline > .ui-wtitle { flex: 1; }
+  /* A body that takes what room is left and scrolls, one that keeps its own height, and one of a list of cards. */
+  .ui-win > .ui-wbody.fill { flex: 1; }
+  .ui-win > .ui-wbody.fixed { flex: none; overflow: visible; }
+  .ui-wbody.cards { --p-y: var(--sp-m); --p-x: var(--sp-m); }
+  .ui-row.of-file > .ui-note { flex: 1; }
+
+  /* ===== KEYS ===== */
+  /* Three columns; a column's groups stand 16 apart. */
+  .ui-keycols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 var(--sp-xxl); }
+  .ui-keycols > div { display: flex; flex-direction: column; gap: var(--sp-xl); }
+  /* A long label wraps rather than pushing its keys out of the window. */
+  .ui-row.keyed > .k { margin-left: auto; display: flex; gap: var(--sp-xs); }
+
+  /* ===== WHAT THE APP IS ===== */
+  .ui-brand { width: var(--brand-width-2); height: var(--brand-height-2); flex: none; }
+  .ui-brand .keep { fill: var(--keep-fill); }
+  .ui-brand .cut { stroke: var(--cut-stroke); }
+  .ui-brand .base { fill: var(--base-fill); }
+  .ui-brand .f0 { fill: var(--f0-fill); }
+  .ui-brand .f1 { fill: var(--f1-fill); }
+  .ui-brand .f2 { fill: var(--f2-fill); }
+  .ui-brand .f3 { fill: var(--f3-fill); }
+  .ui-brand .f4 { fill: var(--f4-fill); }
+  .ui-brand .f5 { fill: var(--f5-fill); }
+  .ui-brand .f6 { fill: var(--f6-fill); }
+  .ui-brand .f7 { fill: var(--f7-fill); }
+  .ui-brand .f8 { fill: var(--f8-fill); }
+  .ui-brand .f9 { fill: var(--f9-fill); }
+  .ui-brand :is(.f10, .f11) { fill: var(--brand-f11-fill); }
+  .ui-brand .p0 { fill: var(--p0-fill); }
+  .ui-brand .p1 { fill: var(--p1-fill); }
+  .ui-brand .p2 { fill: var(--p2-fill); }
+  /* A row that owes words: its name over the credit asked for. */
+  .ui-credits { padding: var(--sp-m) var(--sp-s); }
+  .ui-credits .over { display: flex; flex-direction: column; gap: var(--sp-m); }
+  .ui-credits .over > span { text-box: trim-both cap alphabetic; }
+
+  /* ===== A LINE THAT UNFOLDS ===== */
+  /* Its text stands under its words, past the number's column; its parts stand 12 apart, the points of a list 2. */
+  .ui-card.fold > .ui-row { width: 100%; }
+  .ui-card.fold > .ui-row > .num { width: var(--card-num-width); }
+  .ui-told { display: grid; grid-template-columns: var(--told-cols) minmax(0, 1fr); row-gap: var(--sp-l); padding: var(--sp-l); }
+  .ui-told > * { grid-column: 2; }
+  .ui-told > .ui-btn { justify-self: start; }
+  .ui-told > div { display: flex; flex-direction: column; gap: var(--sp-l); }
+  .ui-told ul { display: flex; flex-direction: column; gap: var(--sp-xxs); padding: 0 var(--sp-xl); }
+
+  /* ===== A LIST UNDER A FIELD ===== */
+  /* It stands inside what holds the field, so it takes that box's zoom and goes with it. */
+  .ui-menu.under { position: absolute; left: var(--under-left); right: var(--under-right); top: 100%; z-index: 4; }
+  .ui-menu.under[hidden] { display: none; }
+  .under-holder { display: contents; }
+  .ui-menu.under > .ui-menu-rows { max-height: var(--menu-ui-menu-rows-tall); }
+
+  /* ===== A READOUT ===== */
+  /* Lines of numbers over everything, for looking into a fault. */
+  .ui-readout {
+    position: fixed; top: var(--readout-top); right: var(--readout-right); z-index: 99999; min-width: var(--readout-least); max-height: 82vh; overflow-y: auto; padding: var(--readout-padding) var(--readout-padding-2);
+    background: var(--readout-ground); border: var(--hair) solid var(--readout-border); color: var(--readout-color); font: var(--readout-font)/1.5 monospace; white-space: pre; pointer-events: none;
+  }
+
+  /* ===== A PICTURE WORKED ON OFF THE PAGE (sheet.js) ===== */
+  /* A survey's lines, light over dark, and the plates of its names. */
+  :root { --survey-under: var(--root-survey-under); --survey-line: var(--root-survey-line); --survey-plate: var(--root-survey-plate); --survey-words: var(--root-survey-words); }

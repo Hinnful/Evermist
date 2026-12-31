@@ -14,13 +14,10 @@ let _stagePrewarm = null;
 function stageIsOpen() { return !!(_stageWindow && !_stageWindow.closed); }
 
 function stageWindowUrl() {
-  return window.location.href.split('?')[0].replace(/index\.html$/, 'stage.html');
+  return location.href.split('?')[0].replace(/index\.html$/, 'stage.html');
 }
 
-function openStageWindow() {
-  return window.open(stageWindowUrl(), playerWindowName(),
-                     'toolbar=no,menubar=no,scrollbars=no');
-}
+function openStageWindow() { return kit.pages.open(stageWindowUrl(), playerWindowName()); }
 
 // The name-reuse rules are prewarmPlayer's in viewport.js; this is the shell's copy of them.
 function prewarmStage() {
@@ -41,13 +38,13 @@ function prewarmStageAfter(dying) {
 
 function closePrewarmedStage() {
   const dying = _stagePrewarm;
-  if (_stagePrewarm && !_stagePrewarm.closed) _stagePrewarm.close();
+  if (_stagePrewarm && !_stagePrewarm.closed) _stagePrewarm.shut();
   _stagePrewarm = null;
   return dying;
 }
 
-// ⚠ THE SHELL OPENS INTO THE PLAYER'S OWN WINDOW, under the same name: window.open on an
-// existing name NAVIGATES it, leaving the OS window - and its fullscreen - alone.
+// ⚠ THE SHELL OPENS INTO THE PLAYER'S OWN WINDOW, under the same name, which leaves the OS window - and its
+// fullscreen - alone (kit.pages.open).
 function toggleStageWindow() {
   if (stageIsOpen()) { closeStageWindow(); return; }
   _stageWindow = (_stagePrewarm && !_stagePrewarm.closed) ? _stagePrewarm : openStageWindow();
@@ -57,7 +54,7 @@ function toggleStageWindow() {
     window.electronAPI.playerReveal(playerWindowName());
   }
   // ⚠ A warm shell's fullscreen report was dropped too; a stale value inverts the controls.
-  try { playerIsFullscreen = !!_stageWindow.stageIsFullScreen(); } catch (e) { playerIsFullscreen = false; }
+  playerIsFullscreen = !!_stageWindow.asks('fullScreen');
   // ⚠ A warm shell announced itself while _stageWindow was still null, so its `stage-ready` was
   // dropped by the handler's source check and nothing sends a second one. A shell opened cold
   // finds no halves here and is bound by that message instead.
@@ -68,18 +65,17 @@ function closeStageWindow() {
   _stageWaitsForSend = false;   // a shell the DM opens again is a fresh TV
   unbindStageHalves();
   const dying = _stageWindow;
-  if (stageIsOpen()) _stageWindow.close();
+  if (stageIsOpen()) _stageWindow.shut();
   _stageWindow = null;
   playerIsFullscreen = false;
-  if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
+  tvRefresh();
   prewarmStageAfter(dying);   // the next press should be as fast as this one was
 }
 
 function unbindStageHalves() {
   for (const id of PANE_IDS) {
     _stageBound[id] = null;
-    const col = panes[id].frame && panes[id].frame.contentWindow;
-    if (col && typeof col.bindPlayerWindow === 'function') col.bindPlayerWindow(null);
+    if (panes[id].frame) panes[id].frame.asks('bindPlayer', null);
   }
 }
 
@@ -92,37 +88,34 @@ let _stagePictureShell = null;
 let _stageWaitsForSend = false;
 
 function bindStageHalves() {
-  if (!stageIsOpen() || typeof _stageWindow.stageFrameWindow !== 'function') return;
+  if (!stageIsOpen() || !_stageWindow.gives('half')) return;
   for (const id of PANE_IDS) {
-    const half = _stageWindow.stageFrameWindow(id);
-    const col  = panes[id].frame && panes[id].frame.contentWindow;
-    if (!half || !col || typeof col.bindPlayerWindow !== 'function') continue;
-    if (typeof half.bindReplyTarget !== 'function') continue;   // that half is not up yet
-    if (_stageBound[id] === half) continue;
+    const half = _stageWindow.asks('half', id), col = panes[id].frame;
+    if (!half || !col || !col.gives('bindPlayer')) continue;
+    if (!half.gives('answerTo')) continue;   // that half is not up yet
+    if (_stageBound[id] && _stageBound[id].is(half)) continue;
     _stageBound[id] = half;
-    col.bindPlayerWindow(half, _stageWaitsForSend);
-    half.bindReplyTarget(col);
-    half.postMessage({ type: 'player-hello' }, '*');
+    col.asks('bindPlayer', half, _stageWaitsForSend);
+    half.asks('answerTo', col);
+    half.tell({ type: 'player-hello' });
   }
   if (_stageBound.A || _stageBound.B) tvPlayerLoaded();
   sendStageSplit();
-  // Once per shell document, told apart by its own function: every resend replays the dissolve.
-  if (_stagePictureShell !== _stageWindow.stageFrameWindow) {
-    _stagePictureShell = _stageWindow.stageFrameWindow;
+  // Once per shell document: every resend replays the dissolve.
+  const shell = _stageWindow.document();
+  if (_stagePictureShell !== shell) {
+    _stagePictureShell = shell;
     tvOverlaysResend();
   }
-  if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
+  tvRefresh();
 }
 
 function sendStageSplit() {
   if (!stageIsOpen()) return;
-  const row = document.getElementById('panes-row');
-  const colA = row && row.querySelector('.pane-col[data-pane="A"]');
-  if (!colA) return;
-  const frac = colA.getBoundingClientRect().width / row.getBoundingClientRect().width;
-  if (frac > 0) _stageWindow.postMessage({ type: 'stage-split', frac }, '*');
+  const frac = paneShare();
+  if (frac > 0) _stageWindow.tell({ type: 'stage-split', frac });
 }
 
 function stageFullscreen() {
-  if (stageIsOpen()) _stageWindow.postMessage({ type: 'fullscreen' }, '*');
+  if (stageIsOpen()) _stageWindow.tell({ type: 'fullscreen' });
 }

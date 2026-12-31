@@ -4,10 +4,7 @@
 // on the Gallery pane is gallery.js's and never reaches this handler.
 
 function initDragDrop() {
-  document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => {
-    e.preventDefault();
-    const dropped = Array.from(e.dataTransfer.files || []);
+  kit.filesHere(dropped => {
     const plans = dropped.filter(f => /\.(dd2vtt|uvtt|df2vtt)$/i.test(f.name));
     // Only a plan ON ITS OWN: it got separated from its map. Nothing open means nothing happens.
     if (!plans.length || plans.length !== dropped.length) return;

@@ -6,6 +6,7 @@
 
 let _cbPick = null;    // the picked row's id
 let _cbParty = null;   // evermist.party, cleaned
+let _cbPartyTyped = null;   // { key, text } of the party's field being typed in
 
 function cbPickedId() { return _cbPick; }
 function _cbPickedRow() { return _cbPick === null ? null : cbState.rows.find(r => r.id === _cbPick) || null; }
@@ -34,48 +35,38 @@ function cbPartyAdopt(raw) {
   const theirs = cleanParty(raw);
   if (!theirs || (_cbParty && theirs.at <= _cbParty.at)) return;
   _cbPartyStore(theirs);
-  _cbPartyFields(true);
+  _cbPartyTyped = null;
   cbFootRefresh();
 }
 
-// «Party [5] characters, level [6]» in the interface language's own order.
-function _cbPartyHtml() {
+// «Party [5] characters, level [6]» in the interface language's own order. A field shows the stored number, unless the DM is typing in it.
+function _cbPartyAsks() {
   const tip = { count: t('How many characters are in the party'), level: t('The characters\' level') };
-  return t('Party {count} characters, level {level}').split(/(\{count\}|\{level\})/).map((p, i) => {
+  const value = k => (_cbPartyTyped && _cbPartyTyped.key === k ? _cbPartyTyped.text : _cbParty && _cbParty[k] ? String(_cbParty[k]) : '');
+  return t('Party {count} characters, level {level}').split(/(\{count\}|\{level\})/).map(p => {
     const k = p.slice(1, -1);
-    if (tip[k]) return uiFieldHtml({ cls: 'cb-pnum', number: true, title: tip[k], attrs: { 'data-p': k } });
-    return p.trim() ? `<span class="w${i ? '' : ' mt'}" data-no-i18n>${_uiEsc(p.trim())}</span>` : '';
-  }).join('');
-}
-
-// The fields show the stored numbers, unless the DM is typing in one; `all` rewrites even that one.
-function _cbPartyFields(all) {
-  document.querySelectorAll('#cb-foot .cb-pnum').forEach(i => {
-    if (all || i !== document.activeElement) i.value = _cbParty && _cbParty[i.dataset.p] ? String(_cbParty[i.dataset.p]) : '';
-  });
+    return tip[k] ? kit.type({ number: true, title: tip[k], at: k, value: value(k), does: { type: 'partyTyped' }, act: 'partyLeft' }) : p.trim();
+  }).filter(Boolean);
 }
 
 // ── The bar ──────────────────────────────────────────────────────────────────
 
-function _cbFootPickHtml(r) {
-  const ally = r.side === 'ally';
-  return uiSectionHtml({ kind: ally ? 'side-ally' : 'side-enemy', cls: 'cb-fname', label: r.name || t('Name'), attrs: { 'data-no-i18n': true } }) + '<span class="cb-fsp"></span>' +
-    uiWellHtml(['enemy', 'ally'].map(s => ({ label: t(s === 'ally' ? 'Ally' : 'Enemy'), on: ally === (s === 'ally'), attrs: { 'data-a': 'side', 'data-side': s } }))) +
-    _cbAdjWellHtml(r) +
-    uiButtonHtml({ kind: 'tertiary', icon: 'beast', label: t('Stats'), attrs: { 'data-a': 'stat' } }) +
-    uiButtonHtml({ kind: 'tertiary', icon: 'dup', label: t('Clone'), attrs: { 'data-a': 'dup' } }) +
-    uiButtonHtml({ kind: 'tertiary danger', icon: 'trash', label: t('Delete'), attrs: { 'data-a': 'del' } });
+function _cbFootShow() {
+  const r = _cbPickedRow(), ally = r && r.side === 'ally';
+  return { rest: { name: 'cb-fxp', words: _cbXpWords(), asks: _cbPartyAsks() }, pickedName: 'cb-fpick',
+    picked: r && { side: ally ? 'ally' : 'enemy', label: r.name || t('Name'),
+      wells: [{ act: 'side', value: ally ? 'ally' : 'enemy', items: ['enemy', 'ally'].map(s => ({ value: s, side: s, label: t(s === 'ally' ? 'Ally' : 'Enemy') })) }].concat(_cbAdjWell(r)),
+      acts: [{ icon: 'beast', label: t('Stats'), act: 'stats' }, { icon: 'dup', label: t('Clone'), act: 'clone' }, { danger: true, icon: 'trash', label: t('Delete'), act: 'remove' }] } };
 }
 
 // A Pathfinder enemy with a stat block: Weak, Normal or Elite (pf2Adjust.js). Weak is greyed below level 1. A hazard
 // has no versions.
 const CB_ADJ = [['weak', 'PF2 version: Weak'], ['normal', 'PF2 version: Normal'], ['elite', 'PF2 version: Elite']];
-function _cbAdjWellHtml(r) {
-  if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level) || r.sb.kind === 'hazard') return '';
+function _cbAdjWell(r) {
+  if (r.side === 'ally' || !r.sb || gsOf(r.sb) !== GS_PF2 || !Number.isInteger(r.sb.level) || r.sb.kind === 'hazard') return [];
   const weak = pf2CanWeaken(r.sb);
-  return uiWellHtml(CB_ADJ.map(([k, key]) => ({ label: t(key).replace(/^PF2 version: /, ''), on: (r.adj || 'normal') === k,
-    disabled: k === 'weak' && !weak && 'A creature of level 0 or lower has no weak version',
-    attrs: { 'data-a': 'adj', 'data-adj': k } })));
+  return [{ act: 'version', value: r.adj || 'normal', items: CB_ADJ.map(([k, key]) => ({ value: k, label: t(key).replace(/^PF2 version: /, ''),
+    disabled: k === 'weak' && !weak && 'A creature of level 0 or lower has no weak version' })) }];
 }
 
 // The row's version, its name's prefix with it; the stored copy keeps the creature's own numbers.
@@ -91,87 +82,40 @@ function _cbSetAdj(r, to) {
 }
 
 // The bar at rest: D&D's difficulty, or Pathfinder's threat against the party's level.
-function _cbXpHtml() {
+function _cbXpWords() {
   const pf2 = gameSystemOfOpenFight() === GS_PF2, level = _cbParty && _cbParty.level;
-  if (pf2 && !level) return '';
+  if (pf2 && !level) return [];
   const xp = pf2 ? pf2FightXp(cbState.rows, level) : diffFightXp(cbState.rows);
   const word = pf2 ? pf2ThreatWord(xp, _cbParty) : diffWord(xp, _cbParty);
-  return (word ? `<span class="w">${_uiEsc(t(word))}</span>` : '') + `<span class="w mt">${_uiEsc(t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) }))}</span>`;
+  return [word && t(word), t('{xp} XP', { xp: xp.toLocaleString(I18N_LANG) })];
 }
 
 // Called on every redraw of the rows and on a fight switch: the open fight's XP, or the picked row's actions.
 function cbFootRefresh() {
-  const foot = document.getElementById('cb-foot');
-  if (!foot || !foot.firstChild) return;   // before initCombatFooter
-  const r = _cbPickedRow();
-  if (!r) _cbPick = null;
-  foot.classList.toggle('picking', !!r);
-  document.getElementById('cb-fpick').innerHTML = r ? _cbFootPickHtml(r) : '';
-  document.getElementById('cb-fxp').innerHTML = _cbXpHtml();
-  _cbFitPick();
-}
-
-// One row while the name fits whole beside the actions, the buttons dropping to their icons first (named in a tooltip,
-// as the Bestiary's Restore all does, bpFitHead). Past that the name stands alone on top and the actions go in one row
-// under it, the switches on the left and the buttons on the right, with their words while that row holds them.
-function _cbFitPick() {
-  const bar = document.getElementById('cb-fpick'), name = bar && bar.querySelector('.cb-fname');
-  if (bar) bar.classList.remove('two', 'tight');
-  if (!name) return;
-  const btns = [...bar.querySelectorAll('.ui-btn.tertiary')];
-  const icons = on => btns.forEach(b => { b.classList.toggle('icon-only', on); if (on) b.title = b.textContent.trim(); else b.removeAttribute('title'); });
-  const fits = () => name.scrollWidth <= name.clientWidth + 0.5 && bar.scrollWidth <= bar.clientWidth + 0.5;
-  icons(false);
-  if (fits()) return;
-  bar.classList.add('tight'); icons(true);
-  if (fits()) return;
-  bar.classList.remove('tight'); icons(false);
-  bar.classList.add('two');
-  const row = [...bar.querySelectorAll('.ui-well'), ...btns], top = row[0].offsetTop;
-  if (row.every(x => x.offsetTop === top)) return;
-  bar.classList.add('tight'); icons(true);
+  if (!_cbWin) return;
+  if (!_cbPickedRow()) _cbPick = null;
+  _cbWin.foot();
 }
 
 function cbPickRow(id) {
+  const was = _cbPick;
   _cbPick = id;
-  document.querySelectorAll('#cb-list .cb-row').forEach(el => el.classList.toggle('picked', Number(el.dataset.id) === id));
+  for (const key of [was, id]) if (key !== null) _cbTable.row(key);
   cbFootRefresh();
 }
 
-function _cbFootAction(b) {
-  const r = _cbPickedRow();
-  if (!r) return;
-  const a = b.dataset.a;
-  if (a === 'side' && b.dataset.side !== (r.side === 'ally' ? 'ally' : 'enemy')) _cbSwitchSide(r);
-  if (a === 'adj' && !uiIsDisabled(b)) _cbSetAdj(r, b.dataset.adj);
-  if (a === 'stat') bcOpen(r);
-  if (a === 'dup') _cbDuplicateRow(r);
-  if (a === 'del') { cbPickRow(null); _cbRemoveRow(r); }
-}
-
-function initCombatFooter() {
-  _cbPartyLoad();
-  const foot = document.getElementById('cb-foot'), list = document.getElementById('cb-list');
-  foot.innerHTML = `<div class="cb-frest"><span class="cb-xp" id="cb-fxp"></span><span class="cb-fsp"></span><span class="cb-party">${_cbPartyHtml()}</span></div><div class="cb-fpick" id="cb-fpick"></div>`;
-  _cbPartyFields(true);
-  foot.addEventListener('input', e => {
-    if (!e.target.dataset.p) return;
-    const v = p => (foot.querySelector(`[data-p="${p}"]`) || {}).value;
-    _cbPartySave(v('count'), v('level'));
+const _cbOnPicked = act => at => { const r = _cbPickedRow(); if (r) act(r, at); };
+const cbFootActs = {
+  side: _cbOnPicked((r, side) => { if (side !== (r.side === 'ally' ? 'ally' : 'enemy')) _cbSwitchSide(r); }),
+  version: _cbOnPicked((r, to) => _cbSetAdj(r, to)),
+  stats: _cbOnPicked(r => bcOpen(r)),
+  clone: _cbOnPicked(r => _cbDuplicateRow(r)),
+  remove: _cbOnPicked(r => { cbPickRow(null); _cbRemoveRow(r); }),
+  partyTyped(key, { value }) {
+    _cbPartyTyped = { key, text: value };
+    const now = k => (k === key ? value : _cbParty && _cbParty[k] ? String(_cbParty[k]) : '');
+    _cbPartySave(now('count'), now('level'));
     cbFootRefresh();
-  });
-  foot.addEventListener('focusout', e => { if (e.target.dataset.p) _cbPartyFields(true); });
-  foot.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) _cbFootAction(b); });
-  list.addEventListener('click', e => {
-    const row = e.target.closest('.cb-row');
-    if (row && Number(row.dataset.id) !== _cbPick) cbPickRow(Number(row.dataset.id));
-  });
-  // The picked row's name follows what is typed into it.
-  list.addEventListener('input', e => { if (e.target.dataset.f === 'name' && _cbRowOf(e.target) === _cbPickedRow()) cbFootRefresh(); });
-  document.addEventListener('mousedown', e => {
-    if (_cbPick !== null && !e.target.closest('#cb-list .cb-row, #cb-foot, .ui-menu-pop')) cbPickRow(null);
-  }, true);
-  // A column or window resize changes the room the actions have.
-  new ResizeObserver(_cbFitPick).observe(foot);
-  cbFootRefresh();
-}
+  },
+  partyLeft() { _cbPartyTyped = null; cbFootRefresh(); },
+};

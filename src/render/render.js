@@ -1,29 +1,63 @@
 'use strict';
-// render.js — render orchestration (dirty-flag dispatcher, canvas sizing) + cursor overlay
+// render.js — what the map is made of on this page, its frame (the dirty-flag dispatcher, the layers' size) and the marks over it
+
+// ─── The library's map ────────────────────────────────────────────────────────
+// What it reads of the open map whenever it draws: one record filled again at each asking, so a frame makes no garbage.
+const _mapFacts = {};
+function mapFacts() {
+  const f = _mapFacts;
+  f.x = panX; f.y = panY; f.zoom = zoom;
+  f.w = mapWidth; f.h = mapHeight;
+  f.cell = gridSize;
+  f.screen = displayInfo;
+  f.players = playersViewOn;
+  f.drawing = isDrawing;
+  return f;
+}
+// Asked for once a tick, by the drift alone.
+Object.defineProperty(_mapFacts, 'rise', { get: () => !!fogThemeRecord(fogTheme).rise });
+function mapChanged(what) {
+  if (what === 'all') viewportDirty = true;
+  else if (what === 'fog') fogDirty = true;
+  else if (what === 'grid') gridDirty = true;
+  scheduleRender();
+}
+
+function initMap() {
+  kit.map.on('canvas-container', {
+    names: { view: 'pixi-canvas', grid: 'grid-canvas', marks: 'cursor-canvas', dim: 'dm-switch-veil', shade: 'dm-shade', cover: 'scene-fade', empty: 'landing' },
+    tv: isPlayer, facts: mapFacts, changed: mapChanged,
+    told: line => _diagAppend(line === 'startVideoLoop' ? line + ' ' + _diagWhat() : line),
+  });
+  kit.map.start({
+    rate: APP_MAX_FPS, frame: pumpDirtyRender,
+    // No WebGL at all: the splash says why and stays (main.js, which hears only the DM window), and the start stops there.
+    failed() {
+      if (window.electronAPI && window.electronAPI.bootFailed) {
+        window.electronAPI.bootFailed({
+          title: t('This computer can\'t draw the map'),
+          text: t('Update the graphics driver. On a virtual machine, turn on 3D acceleration.'),
+          button: t('Close'),
+        });
+      }
+    },
+  });
+  kit.fog.look({ base: fogBaseColor, tint: fogTintColor, strength: FOG_TINT_ALPHA });
+  if (!isPlayer) kit.effects.warm.compiled(tvWarmEffectKind);   // the TV's window takes each one from the GPU's cache
+}
 
 // ─── Canvas sizing ────────────────────────────────────────────────────────────
 function syncSize() {
-  seatTurnLayout();
-  const { w: cw, h: ch } = mapAreaSize();
-  const _sizableCanvases = [mapCanvas, fogCanvas, gridCanvasEl, cursorCanvas];
-  if (playerGridCanvas) _sizableCanvases.push(playerGridCanvas);
-  for (const c of _sizableCanvases) {
-    if (c.style.display === 'none') continue;
-    if (c.width !== cw || c.height !== ch) {
-      c.width  = cw;
-      c.height = ch;
-    }
-  }
-  pixiResize(cw, ch);
+  const { w, h } = mapAreaSize();
+  kit.map.seat(seatTurn, w, h);
+  kit.map.fit(w, h);
 }
 
 // ─── Rendering — split into per-layer functions ───────────────────────────────
 
-// ⚠ This loop RIDES THE PIXIJS TICKER, never its own requestAnimationFrame. pumpDirtyRender is
-// registered in renderer.js at a priority above PixiJS's own render, which is what makes the frame
-// cap safe.
-//
-// doRender paints the Canvas-2D layers AND sets the Pixi stage viewport, and the WebGL map appears
+// ⚠ This loop RIDES THE LIBRARY'S TICKER, never its own requestAnimationFrame. pumpDirtyRender runs
+// just before the picture is presented (kit.map.start), which is what makes the frame cap safe.
+// doRender paints the flat layers AND moves the camera, and the map's picture appears
 // at the next present. Two independently-throttled loops share an interval but not a phase, so the
 // 2D layers lead the map by most of a frame and the grid slides against it during a pan.
 //
@@ -38,8 +72,8 @@ function scheduleRender() {
   renderScheduled = true;
   // No ticker to ride yet (pre-init) or the renderer was torn down — fall back to rAF
   // so an early render is never silently dropped.
-  if (!pixiApp && _rafFallbackId == null) {
-    _rafFallbackId = requestAnimationFrame(_rafFallbackTick);
+  if (!kit.map.running() && _rafFallbackId == null) {
+    _rafFallbackId = kit.nextFrame(_rafFallbackTick);
   }
 }
 
@@ -51,39 +85,38 @@ function scheduleRender() {
 function boostRender() {
   if (isPlayer) return;
   renderBoostUntil = performance.now() + RENDER_BOOST_MS;
-  if (pixiApp) pixiApp.ticker.maxFPS = 0; // 0 = uncapped (PixiJS Ticker.maxFPS setter)
+  kit.map.rate(0);
 }
 
 function endRenderBoost() {
   renderBoostUntil = 0;
-  if (pixiApp) pixiApp.ticker.maxFPS = APP_MAX_FPS;
+  kit.map.rate(APP_MAX_FPS);
 }
 
 // Called by the PixiJS ticker every allowed frame, just before the stage is presented. The ticker
 // runs whether or not anything is dirty, so an expired boost is noticed here with no timer.
 function pumpDirtyRender() {
   if (renderBoostUntil && performance.now() >= renderBoostUntil) endRenderBoost();
-  // Map effects animate continuously, so they ride the ticker rather than the dirty flags.
-  // pumpEffects returns on a size check when nothing is placed.
-  pumpEffects();
-  pumpWeather();
-  pumpLights();
+  // What moves by itself is drawn on every tick, never by the dirty flags: the effects, the weather, the lights.
+  if (!isPlayer) weatherTick();
+  kit.lights.held(lightInHand());
+  kit.map.step();
   // ⚠ The TV's fog pass is drawn every frame, so its uniforms must be too: fogAnimTick dirties the fog at
   // ~15 fps on an animated map, and a reveal, the cover and the theme effects then step at that rate.
-  if (isPlayer && pixiPlayerFogReady()) { fogDirty = true; renderScheduled = true; }
+  if (isPlayer && kit.tv.fog.ready()) { fogDirty = true; renderScheduled = true; }
   // The TV runs at 60 only while a fog change or the cover moves, and drops back when the last ends.
-  if (isPlayer && pixiApp) {
-    const fast = pixiPlayerFogChanging() || fogCoverRafId !== null;
-    if (fast !== _playerFast) { _playerFast = fast; pixiApp.ticker.maxFPS = fast ? APP_TRANSITION_FPS : APP_MAX_FPS; }
+  if (isPlayer) {
+    const fast = kit.tv.fog.changing() || fogCoverRafId !== null;
+    if (fast !== _playerFast) { _playerFast = fast; kit.map.rate(fast ? APP_TRANSITION_FPS : APP_MAX_FPS); }
   }
   if (renderScheduled) doRender(); // doRender clears renderScheduled
 }
 
 function _rafFallbackTick(ts) {
   _rafFallbackId = null;
-  if (pixiApp) return;                 // ticker has taken over; it will pick this up
+  if (kit.map.running()) return;       // ticker has taken over; it will pick this up
   if (ts - _lastRenderTs < APP_FRAME_MS) {
-    _rafFallbackId = requestAnimationFrame(_rafFallbackTick); // defer, never drop
+    _rafFallbackId = kit.nextFrame(_rafFallbackTick); // defer, never drop
     return;
   }
   _lastRenderTs = ts;
@@ -107,10 +140,7 @@ function scheduleCursor(screenX, screenY) {
   scheduleRender();
 }
 
-function getViewportSize() {
-  if (pixiApp) return { w: pixiApp.renderer.width, h: pixiApp.renderer.height };
-  return { w: mapCanvas.width, h: mapCanvas.height };
-}
+function getViewportSize() { return kit.map.view(); }
 
 function calcViewport() {
   const { w: vpW, h: vpH } = getViewportSize();
@@ -120,7 +150,7 @@ function calcViewport() {
 function doRender() {
   renderScheduled = false;
   flushBrushOps();
-  if (!isPlayer && isDrawing && fogPainting) pixiUpdateFogDataTexture();
+  if (!isPlayer && isDrawing && fogPainting) kit.fog.live();
 
   // Ahead of the early returns so the flag always clears — drawCursor() guards the no-map case.
   if (cursorDirty) drawCursor(_cursorX, _cursorY);
@@ -133,26 +163,26 @@ function doRender() {
   // Player and the picture never moved with it.
   if (!isPlayer && minimapDirty) drawMinimap();
 
-  if (!videoDOMActive && !mapOffscreen && !pixiMapSprite) return;
+  if (!kit.film.shown() && !mapOffscreen && !kit.map.hasPicture()) return;
 
   const vp = calcViewport();
-  if (!videoDOMActive && vp.srcW <= 0 && vp.srcH <= 0) return;
+  if (!kit.film.shown() && vp.srcW <= 0 && vp.srcH <= 0) return;
 
-  if (videoDOMActive) syncVideoDomTransform();
+  kit.film.place();
 
   // In Player view the grid lives on the map canvas, so any grid change needs
   // a full map redraw rather than just the grid layer.
   if (isPlayer && gridDirty) viewportDirty = true;
 
   if (viewportDirty) {
-    pixiSetViewport(zoom, panX, panY);
+    kit.map.camera(zoom, panX, panY);
     if (isPlayer) renderPlayerGrid(vp);
-    renderFog(vp);
+    if (isPlayer) renderFog();
     renderGrid(vp);
     viewportDirty = fogDirty = gridDirty = false;
     if (!isPlayer) minimapDirty = true;
   } else {
-    if (fogDirty)  { renderFog(vp); fogDirty = false; if (!isPlayer) minimapDirty = true; }
+    if (fogDirty)  { if (isPlayer) renderFog(); fogDirty = false; if (!isPlayer) minimapDirty = true; }
     if (gridDirty) { renderGrid(vp); gridDirty = false; if (!isPlayer) minimapDirty = true; }
   }
 
@@ -168,49 +198,36 @@ function drawDoorHandles(active) {
   const cell = doorCellForGrid(gridSize, gridMode);
   const size = doorSizeForCell(cell, doorWidthPct, doorDepthPct);
   if (!(size.width > 0)) return;
-  const sx = x => x * zoom + panX, sy = y => y * zoom + panY;
-  const square = gridMode === 'square';
-  cursorCtx.save();
-  cursorCtx.lineWidth = 1.5;
+  const square = gridMode === 'square', at = p => ({ x: p.x * zoom + panX, y: p.y * zoom + panY });
 
   // ⚠ One tick per cell per wall: at the grid's smallest size on a big map that is tens of
-  // thousands of segments on every mouse move, and a smear rather than a guide. drawGridLines
-  // stops at 4px for the same reason, so the grid itself is already gone by here.
+  // thousands of segments on every mouse move, and a smear rather than a guide. The grid's own lines
+  // stop at 4px for the same reason, so the grid itself is already gone by here.
   if (active && gridSize * zoom >= DOOR_TICK_MIN_PX) {
-    cursorCtx.strokeStyle = 'rgba(255,255,255,0.3)';
-    cursorCtx.beginPath();
-    for (const poly of polygons) {
-      if (poly.vertices.length < 3) continue;
-      for (let e = 0, edges = flatVertexCount(poly); e < edges; e++) {
-        const b = doorCellBounds(poly, e, cell, gridOffsetX, gridOffsetY, square);
-        if (!b) continue;
-        const f = b.frame, tick = 6 / zoom;
-        for (const a of b.at) {
-          const px = f.a.x + f.ux * a, py = f.a.y + f.uy * a;
-          cursorCtx.moveTo(sx(px - f.n.x * tick), sy(py - f.n.y * tick));
-          cursorCtx.lineTo(sx(px + f.n.x * tick), sy(py + f.n.y * tick));
+    kit.marks.ticks(add => {
+      for (const poly of polygons) {
+        if (poly.vertices.length < 3) continue;
+        for (let e = 0, edges = flatVertexCount(poly); e < edges; e++) {
+          const b = doorCellBounds(poly, e, cell, gridOffsetX, gridOffsetY, square);
+          if (!b) continue;
+          const f = b.frame, tick = 6 / zoom;
+          for (const a of b.at) {
+            const px = f.a.x + f.ux * a, py = f.a.y + f.uy * a;
+            add((px - f.n.x * tick) * zoom + panX, (py - f.n.y * tick) * zoom + panY, (px + f.n.x * tick) * zoom + panX, (py + f.n.y * tick) * zoom + panY);
+          }
         }
       }
-    }
-    cursorCtx.stroke();
+    });
   }
 
-  cursorCtx.strokeStyle = active ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.4)';
-  for (const poly of polygons) {
-    if (!poly.doors) continue;
-    for (const d of poly.doors) {
-      const c = doorNotchCorners(poly, d, size.width, size.depth, size.depth);
-      if (!c) continue;
-      cursorCtx.beginPath();
-      cursorCtx.moveTo(sx(c.innerL.x), sy(c.innerL.y));
-      cursorCtx.lineTo(sx(c.outerL.x), sy(c.outerL.y));
-      cursorCtx.lineTo(sx(c.outerR.x), sy(c.outerR.y));
-      cursorCtx.lineTo(sx(c.innerR.x), sy(c.innerR.y));
-      cursorCtx.closePath();
-      cursorCtx.stroke();
+  kit.marks.doors(add => {
+    for (const poly of polygons) {
+      for (const d of poly.doors || []) {
+        const c = doorNotchCorners(poly, d, size.width, size.depth, size.depth);
+        if (c) add([at(c.innerL), at(c.outerL), at(c.outerR), at(c.innerR)]);
+      }
     }
-  }
-  cursorCtx.restore();
+  }, active);
 }
 
 function drawCursor(screenX, screenY) {
@@ -221,8 +238,8 @@ function drawCursor(screenX, screenY) {
   _cursorY = screenY;
   if (worldMapOpen) { worldMapDrawOverlay(); return; }
 
-  cursorCtx.clearRect(0, 0, cursorCanvas.width, cursorCanvas.height);
-  if (!mapOffscreen && !mapVideo) return;
+  kit.marks.clear(seatTurn);
+  if (!mapOffscreen && !kit.film.isOpen()) return;
 
   // BOTH lists are outlined, so the DM sees a fire while drawing the room around it, but only the
   // list the placement mode names can be SELECTED. The other is DIMMED, so it stops offering
@@ -281,21 +298,6 @@ function drawCursor(screenX, screenY) {
 
   if (screenX == null) return;
   if (presetArmed) { drawPresetPreview(screenX, screenY); return; }
-  // Same table the polygon paths read, so a preview is already the colour of the room it makes.
-  // The centre dots stay white: they mark where the stroke lands and must read against every map.
-  // In Effects mode the preview stops wearing a fog colour, or the only thing saying where the next
-  // drag lands is a toolbar button the DM is not looking at.
   const row = TOOLS[shape];
-  const drawingEffect = placeMode === 'effects' && !!(row && row.preview) && shapeInMode(shape, 'effects');
-  const repair = SHAPE_FAMILY.indexOf(shape) >= 0 ? repairShown() : null;   // a held key or an armed repair outlines the shape in its colour
-  const color = repair ? `rgb(${REPAIR_RGB[repair]})`
-              : drawingEffect ? effectPreviewEdge()
-              : (POLY_EDGE_COLORS[tool] || POLY_EDGE_COLORS.shroud);
-  cursorCtx.save();
-  cursorCtx.strokeStyle = color;
-  cursorCtx.lineWidth = 1.5;
-  cursorCtx.setLineDash([4, 3]);
-  if (row && row.preview) row.preview(screenX, screenY);   // the tool's own outline (tools.js)
-
-  cursorCtx.restore();
+  if (row && row.preview) row.preview(screenX, screenY, toolPreviewTone(tool));   // the tool's own outline (tools.js)
 }

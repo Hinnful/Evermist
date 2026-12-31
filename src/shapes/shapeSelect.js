@@ -262,7 +262,7 @@ function selectHoverCursor(pos, e) {
 
 function selectMouseMove(pos, screenX, screenY, e) {
   if (selectPressAt && selectDragging()) {
-    if (e && Math.hypot(e.clientX - selectPressAt.x, e.clientY - selectPressAt.y) < DRAG_START_PX) return true;
+    if (e && Math.hypot(e.clientX - selectPressAt.x, e.clientY - selectPressAt.y) < kit.dragPx) return true;
     selectPressAt = null;
   }
   if (cornerRoundMove(findActiveShape(), pos)) return true;
@@ -427,10 +427,8 @@ function escapeShapeSelection() {
   return true;
 }
 
-// ⚠ VERTICES ONLY IN EDIT MODE - an object-level pick is the outline alone, leaving the room a
-// bounding box will need. drawCorner/drawHoleHatch live in shapeMarkers.js, read by this file,
-// shapeBox.js and toolPreview.js alike.
-// `extra`: one of several picked, outlined as held but never opened.
+// ⚠ VERTICES ONLY IN EDIT MODE - an object-level pick is the outline alone, leaving the room its
+// bounding box needs. `extra`: one of several picked, outlined as held but never opened.
 function drawPolyOutline(poly, isSelected, selectedVertIdx, dimmed, extra) {
   const verts = poly.vertices;
   if (verts.length < 2) return;
@@ -445,107 +443,33 @@ function drawPolyOutline(poly, isSelected, selectedVertIdx, dimmed, extra) {
   const holeSel = editing && selectedHoleIndex >= 0 && selectedHoleIndex < holeRings.length
                 ? selectedHoleIndex : -1;
 
-  // The wash is always the fog state's own colour; once held, a room's edge and line go gold and an effect's or
-  // light's take its own colour. `material` tells an effect from a room and never reads as a fourth fog state.
-  const isEffect = !!poly.material || !!poly.light;
-  const baseRgb = poly.light ? LIGHT_OUTLINE_RGB : isEffect ? EFFECT_RGB : (POLY_STATE_RGB[poly.mode] || POLY_STATE_RGB.shroud);
-  const look = isEffect ? EFFECT_LOOK : (POLY_LOOK[poly.mode] || POLY_LOOK.shroud);
-  let fillA = poly.material ? 0 : look.fillA;
-  let lineRgb = baseRgb, lineA = look.lineA, lineW = look.lineW;
-  let softRgb = baseRgb, softA = look.edgeA, softW = look.edgeW;
-  if (dimmed) { fillA *= POLY_LOOK_DIM.fillMul; lineA = POLY_LOOK_DIM.lineA; softA = 0; }
-  if (held) {
-    lineRgb = softRgb = poly.light ? LIGHT_OUTLINE_RGB : poly.material ? effectEdgeRgb(poly.material) : HELD_RGB;
-    lineA = 1; lineW = HELD_LOOK.lineW;
-    softA = HELD_LOOK.edgeA; softW = HELD_LOOK.edgeW;
-    if (isSelected && pickedExtras().length) lineW = HELD_LOOK.mainLineW;   // the first pick, thicker
-  }
-  // Editing goes one step further than held: Figma's own signal for "you are inside this one
-  // now" is the outline turning white, so editing takes the line past held rather than beside it.
-  if (editing) lineRgb = softRgb = EDIT_RGB;
-  // A picked hole takes the outline down, so its own ring and hatch are what Delete visibly
-  // points at, not the room the hole sits inside.
-  if (holeSel >= 0) { fillA *= 0.5; lineA *= 0.5; softA *= 0.5; }
-
-  // Screen space, in flat index order: the outer ring, then each hole.
-  const toSv = ring => ring.map(v => { const s = toScreen(v.x, v.y); return { x: s.sx, y: s.sy }; });
-  const sv = toSv(verts);
-  const svHoles = holeRings.map(toSv);
-  const svAll = svHoles.length ? sv.concat(...svHoles) : sv;
-  const cr = (poly.cornerRadius || 0) * zoom;
-  const pvR = poly.cornerRadii ? poly.cornerRadii.map(rv => (rv != null ? rv : (poly.cornerRadius || 0)) * zoom) : null;
-  const hs = scaleHandles(poly.handles, zoom);
-  const tracePath = () => buildRoundedPolyPath(cursorCtx, sv, cr, pvR, svHoles, hs);
-
-  cursorCtx.save();
-
-  // The wash: an evenodd fill, so every hole is cut from it and reads only as a gap.
-  if (fillA > 0) {
-    cursorCtx.beginPath();
-    tracePath();
-    cursorCtx.fillStyle = `rgba(${baseRgb},${fillA})`;
-    cursorCtx.fill('evenodd');
-  }
-
-  // The soft inner edge: a blurred stroke, clipped to the same evenodd path so the blur can only
-  // ever fall inside the room, never bleed onto the map or into a hole.
-  if (softA > 0) {
-    cursorCtx.save();
-    cursorCtx.beginPath();
-    tracePath();
-    cursorCtx.clip('evenodd');
-    cursorCtx.filter = 'blur(1.5px)';
-    cursorCtx.strokeStyle = `rgba(${softRgb},${softA})`;
-    cursorCtx.lineWidth = softW;
-    // clip() left the traced path live - stroking it here spends no second walk of the geometry.
-    cursorCtx.stroke();
-    cursorCtx.restore();
-  }
-
-  // The crisp line. Never dashed: a dash means "not committed yet", and a saved room always is.
-  cursorCtx.beginPath();
-  tracePath();
-  cursorCtx.strokeStyle = `rgba(${lineRgb},${lineA})`;
-  cursorCtx.lineWidth = lineW;
-  cursorCtx.stroke();
-
-  if (dimmed) { cursorCtx.restore(); return; }
-
-  // The picked hole: a hatch fills the gap and its ring goes blue, so Delete's target is unmissable.
-  if (holeSel >= 0) {
-    const ring = svHoles[holeSel];
-    drawHoleHatch(ring);
-    cursorCtx.beginPath();
-    cursorCtx.moveTo(ring[0].x, ring[0].y);
-    for (let i = 1; i < ring.length; i++) cursorCtx.lineTo(ring[i].x, ring[i].y);
-    cursorCtx.closePath();
-    cursorCtx.strokeStyle = `rgba(${SHAPE_PART_SELECTED_RGB},1)`;
-    cursorCtx.lineWidth = 1.5;
-    cursorCtx.stroke();
-  }
+  // `material` tells an effect from a room and never reads as a fourth fog state.
+  const tone = poly.light ? 'light' : poly.material ? kit.effects.tone(poly.material) : poly.mode;
+  const outer = verts.map(viewPoint), holes = holeRings.map(ring => ring.map(viewPoint));
+  kit.marks.outline({
+    outer, holes, radius: (poly.cornerRadius || 0) * zoom,
+    radii: poly.cornerRadii ? poly.cornerRadii.map(rv => (rv != null ? rv : (poly.cornerRadius || 0)) * zoom) : null,
+    handles: scaleHandles(poly.handles, zoom),
+  }, { tone, held, first: isSelected && pickedExtras().length > 0, open: editing, dim: dimmed, gap: holeSel >= 0 });
+  if (dimmed) return;
 
   // A boxed hole shows NO corners at all: shapeBox.js has the box, and the two never share the
-  // map. Its ring, drawn just above, is what says which hole is picked.
-  if (!editing || (holeSel >= 0 && !holeEditMode)) { cursorCtx.restore(); return; }
+  // map. Its ring is what says which hole is picked, and what Delete takes.
+  if (holeSel >= 0) kit.marks.gap(holes[holeSel]);
+  if (!editing || (holeSel >= 0 && !holeEditMode)) return;
 
-  // The hole's own level narrows the corners to its ring, so the room's own stop competing.
-  let dotFrom = 0, dotTo = svAll.length;
+  // In flat index order: the outer ring, then each hole. The hole's own level narrows the corners
+  // to its ring, so the room's own stop competing.
+  const all = outer.concat(...holes);
+  let dotFrom = 0, dotTo = all.length;
   if (holeEditMode && holeSel >= 0) {
     dotFrom = verts.length;
     for (let k = 0; k < holeSel; k++) dotFrom += holeRings[k].length;
     dotTo = dotFrom + holeRings[holeSel].length;
   }
-
-  // Corners — at the real vertex, not the fillet, on every live ring. Edit mode is where a
-  // corner goes round; the ring on top of that is what says THIS one is picked.
-  for (let i = dotFrom; i < dotTo; i++) {
-    const { x, y } = svAll[i];
-    const isSelVert = i === selectedVertIdx;
-    drawCorner(x, y, true, isSelVert, isSelVert ? SHAPE_PART_SELECTED : '#ffffff');
-  }
-
+  // At the real vertex, not the fillet, on every live ring.
+  for (let i = dotFrom; i < dotTo; i++) kit.marks.corner(all[i].x, all[i].y, i === selectedVertIdx ? 'picked' : 'bare');
   if (isSelected) drawHandleMarkers(poly);
-  cursorCtx.restore();
 }
 
 // By id, because the room card's fog pill names the room it acts on. ⚠ Never refresh the whole

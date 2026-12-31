@@ -7,8 +7,8 @@
 // room:<scene>:<id>, road:<uid>, entry:<id>, sec:<roads|an entry kind>, and a Notes group
 // ng:<list>:<gid>. `okey` is the node's item in evermist.notesOrder, `list` the key of the list its children are.
 
-function _ntGeo(name) {
-  return typeof globalThis[name] === 'function' ? globalThis[name] : require('../world/worldMapPlan.js')[name];
+function _ntGeo() {
+  return typeof wmPointInPoly === 'function' ? { wmPointInPoly, wmPolyArea } : require('../world/worldMapPlan.js');
 }
 
 function _ntOrder() {
@@ -21,7 +21,7 @@ function _ntEntries() {
 
 // A group sits inside the smallest other group whose outline holds every corner of its own.
 function notesGroupParents(groups) {
-  const pointIn = _ntGeo('wmPointInPoly'), areaOf = _ntGeo('wmPolyArea');
+  const { wmPointInPoly: pointIn, wmPolyArea: areaOf } = _ntGeo();
   const sized = groups.map(g => ({ name: g.name, outline: g.outline || [], area: g.outline && g.outline.length > 2 ? areaOf(g.outline) : 0 }));
   const parent = {};
   for (const g of sized) {

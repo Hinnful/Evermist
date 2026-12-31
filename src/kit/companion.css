@@ -1,0 +1,7 @@
+/* companion.css — the crystal companion (companion.js): one small canvas above everything, moved by a transform, never hit. */
+
+  .companion {
+    position: fixed; left: 0; top: 0; width: var(--companion-box); height: var(--companion-box);
+    pointer-events: none; z-index: 2147483647; will-change: transform;
+  }
+  .companion[hidden] { display: none; }

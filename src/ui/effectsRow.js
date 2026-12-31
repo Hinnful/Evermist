@@ -1,62 +1,61 @@
 'use strict';
-// effectsRow.js — Effects mode's row: a well of its own Select and the shape button with its list, a divider, the
-// material field (a button and its chevron on one grey field), then the size field of the shape, with no divider
-// between them (sizeField.js). No Snap or Straight walls here. The material field opens the effect picker: a "Find a material" field,
-// three tabs and their effects (effectPickerPlan.js), the ones not built yet faint. The size field steps one grid square (5 ft) at a
-// time, [ ] included, and stops at both ends. A material's name and glyph are its record's (effectMaterials.js); a pick calls
-// setMaterial (toolbar.js), or setPickedMaterial from a popup.
+// effectsRow.js — Effects mode's row: a well of its own Select and the shape in hand with its list, a divider, the material field, then
+// the size field of the shape, with no divider between them. No Snap or Straight walls here. And the effect picker, which the material
+// field and a picked effect's bar (effectPopup.js) both open: a "Find a material" field, tabs and their effects (effectPickerPlan.js).
+// The size steps one grid square (5 ft) at a time, [ ] included, and stops at both ends.
 
-function initEffectsRow() {
-  const pal = uiMenu({ kind: 'tint', id: 'mat-pal', attrs: { hidden: true }, rows: uiFieldHtml({ id: 'mat-find', ph: t('Find a material') }) +
-    '<div class="mt-tabs">' + uiWellHtml([], { attrs: { id: 'mat-tabs' } }) + '</div><div id="mat-grid"></div>' });
-  document.getElementById('context-row').appendChild(pal);
-  uiSearchWire(pal.querySelector('#mat-find'), () => _renderPalette());
-  _buildShapeWell();
-  refreshMaterialButton();
+function effectsRowParts() {
+  const sized = effectsSizeKind();
+  return [
+    kit.toolGroup(kit.well({ name: 'fx-tools', tint: true, snug: true, act: 'fxTool', value: shape === 'select' ? 'select' : shape === effectsShape ? 'shape' : '', items: [
+      { value: 'select', icon: 'select', title: 'Select (V)' },
+      { value: 'shape', icon: shapeIcon(effectsShape), title: _fxShapeTitle(), list: { act: 'fxShapes', name: 'fx-shape-list', title: 'Shapes' } }] }), { name: 'fx-shapes' }),
+    kit.sep({ v: true }),
+    _fxMaterialField('mat-pick', effectPickable(currentMaterial) ? currentMaterial : 'fire', 'fxMaterials', name => name + ' - ' + t('click for every material')),
+    sized && kit.toolGroup(_fxSizeField(sized), { name: 'fx-sizes' }),
+  ];
 }
 
-// The well: the row's own Select, then one button wearing the effect shape in hand and its arrow, as the Room button does,
-// whose list holds all seven shapes and their keys. A click on the shape, like a pick in the palette, arms the picked
-// effect's remembered shape and size (effectsTool.js).
-function _buildShapeWell() {
-  const box = document.getElementById('fx-shapes');
-  if (!box) return;
-  box.innerHTML = uiWellHtml([{ icon: document.getElementById('btn-select').querySelector('svg').outerHTML, title: t('Select (V)'), attrs: { 'data-fxshape': 'select' } }, { cls: 'fx-shape' }],
-    { tint: true, cls: 'fx-track' });
-  box.querySelector('[data-fxshape="select"]').onclick = e => { e.currentTarget.blur(); setShape('select'); reportPaneTool(); };
-  const shapeBtn = box.querySelector('.fx-shape');
-  shapeBtn.onclick = e => { if (e.target.closest('.ui-chev')) { openFxShapeList(); return; } e.currentTarget.blur(); if (shape === effectsShape) { setShape('select'); reportPaneTool(); } else effectsToolArmMaterial(); };
-  refreshFxShapeWell();
+// A press on the shape, like a pick in the picker, arms the picked effect's remembered shape and size (effectsTool.js).
+const effectsRowActs = {
+  fxTool(at) {
+    kit.keysOff();
+    if (at === 'shape' && shape !== effectsShape) { effectsToolArmMaterial(); return; }
+    setShape('select');
+    reportPaneTool();
+  },
+  fxShapes: () => effectShapesOpen(),
+  fxMaterials: () => effectPickerOpen('mat-pick', 'context-row'),
+  fxStep(at, { way, wheel }) {
+    if (shape === 'select') effectsToolArm(effectsShape);
+    stepPreset(way, wheel);
+  },
+  // A size picked or typed with Select in hand arms the row's shape at it, ready to place.
+  fxTyped(at, { value }) {
+    const kind = effectsSizeKind(), ft = _fxFeet(value), now = _fxSizeNow(kind);
+    if (ft !== null && ft !== now) _fxSizeSet(kind, presetForSize(kind, ft, presetMapMaxFt(kind)));
+    kit.set('fx-size-num', { value: _fxSizeNow(kind) });
+  },
+  fxSizes: (at, { from }) => {
+    const kind = effectsSizeKind();
+    effectSizesOpen(from, kind, _fxSizeNow(kind), size => _fxSizeSet(kind, size && { kind, ...size }), PRESET_HAS_HAND[kind] && shapeIcon(kind));
+  },
+};
+
+// ─── The shape ────────────────────────────────────────────────────────────────
+
+const _fxShapeName = s => t(s === 'rect' ? 'Square' : SHAPE_ROWS[s][0]);
+function _fxShapeTitle() { const key = SHAPE_ROWS[effectsShape][1]; return _fxShapeName(effectsShape) + (key ? ' (' + key + ')' : ''); }
+
+// The seven effect shapes and their keys, over the well: from its arrow, or a right click on the bar's Effects.
+function effectShapesOpen() {
+  const rows = FX_SHAPE_ORDER.map(s => ({ id: 'btn-' + s, label: _fxShapeName(s), key: SHAPE_ROWS[s][1], icon: shapeIcon(s) }));
+  kit.toolList('fx-shapes', 'fx-shape-list', rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
 }
 
-// The seven effect shapes and their keys, over the well: its arrow, a right-click on its shape or on the bar's Effects.
-function openFxShapeList() {
-  const box = document.getElementById('fx-shapes');
-  if (!box || !box.querySelector('.fx-shape')) return;
-  const rows = FX_SHAPE_ORDER.map(s => ['btn-' + s, _fxShapeName(s), SHAPE_ROWS[s][1], false,
-    document.getElementById('btn-' + s).querySelector('svg').outerHTML]);
-  openBarList(box, box.querySelector('.fx-shape .ui-chev'), rows, 'btn-' + effectsShape, id => effectsToolArm(id.slice(4)));
-}
+// ─── The material ─────────────────────────────────────────────────────────────
 
-function _fxShapeName(s) { return t(s === 'rect' ? 'Square' : SHAPE_ROWS[s][0]); }
-
-let _fxWorn = '';   // the shape the well's button last wore
-function refreshFxShapeWell() {
-  const box = document.getElementById('fx-shapes');
-  const btn = box && box.querySelector('.fx-shape');
-  if (!btn) return;
-  const fx = placeMode === 'effects';
-  box.querySelector('[data-fxshape="select"]').classList.toggle('active', fx && shape === 'select');
-  btn.classList.toggle('active', fx && shape === effectsShape);
-  if (_fxWorn === effectsShape) return;
-  _fxWorn = effectsShape;
-  btn.dataset.fxshape = effectsShape;
-  const key = SHAPE_ROWS[effectsShape][1];
-  btn.title = _fxShapeName(effectsShape) + (key ? ' (' + key + ')' : '');
-  btn.innerHTML = document.getElementById('btn-' + effectsShape).querySelector('svg').outerHTML + uiChevHtml({ title: t('Shapes') });
-}
-
-// A material's name as the row and a popup show it: the picked game system's name, else its `say` entry in the
+// A material's name as the row and a picked effect's bar show it: the picked game system's name, else its `say` entry in the
 // dictionary, else its label.
 function effectsMaterialName(m) {
   const alt = fxSystemName(m, gameSystemNow());
@@ -65,102 +64,48 @@ function effectsMaterialName(m) {
   return s === key ? t(r.label) : s;
 }
 
-function refreshMaterialButton() {
-  const box = document.getElementById('mat-pick');
-  if (!box) return;
-  const m = effectPickable(currentMaterial) ? currentMaterial : 'fire', name = effectsMaterialName(m);
-  box.innerHTML = uiPickInner({ cls: 'mt-btn', title: name + ' - ' + t('click for every material'), html: effectGlyph(m) + '<span></span>', chevTitle: t('Every material') });
-  box.querySelector('.mt-btn span').textContent = name;
-  box.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); toggleMaterialPalette(); });
+function _fxMaterialField(name, m, act, title) {
+  const known = effectPickable(m), said = known ? effectsMaterialName(m) : '';
+  return kit.pick({ name, icon: known && kit.icon(kit.effects.glyph(m)), value: said, own: true, title: title(said), listTitle: 'Every material', act });
 }
+const effectMaterialField = (name, m, act) => _fxMaterialField(name, m, act, () => 'Every material');
 
-// The picker opens above whichever field asked: the row's, or a picked effect's or light's popup (`host`,
-// effectPopup.js), which marks that shape's material, `on`, and sets that shape alone, Light included.
-// `noLight` greys Light: an effect of several pieces cannot turn into one.
-function materialPaletteClose() { uiSurfaceClose(document.getElementById('mat-pal')); }
+// ─── The effect picker ────────────────────────────────────────────────────────
 
-let _matTab = 'damage';   // the tab shown while the find field is empty
-function toggleMaterialPalette(host, on, noLight) {
-  const pal = document.getElementById('mat-pal');
-  const to = host || document.getElementById('context-row');
-  if (motionOpen(pal) && pal.parentNode === to) { materialPaletteClose(); return; }
-  materialPaletteClose();
-  motionSettle(pal);
-  to.appendChild(pal);
-  pal.dataset.picked = host ? '1' : '';
-  pal.dataset.on = on || '';
-  pal.dataset.nolight = noLight ? '1' : '';
-  pal.hidden = false;
-  const find = pal.querySelector('#mat-find');
-  find.value = '';
-  _fitPalette(pal);
-  _matTab = fxPickerTabOf(on || currentMaterial);
-  _renderPalette();
-  // Above its field's row, below it when there is no room, kept off the open pane and clear of the bars at the bottom,
-  // which stand over it.
-  placeSurface(pal, to, { side: 'above', gap: 10 * (pal.currentCSSZoom || 1),
-    view: () => ({ left: 0, top: 0, right: innerWidth - dockMapInset(), bottom: placeFloor() }) });
-  uiSurfaceOpen(pal, { owner: () => to.querySelector('#fxp-mat, #mat-pick'), onClose: () => motionHide(pal, 'menu', { done: () => { pal.hidden = true; } }) });
-  motionShow(pal, 'menu', { from: to.querySelector('#fxp-mat, #mat-pick') });
-  find.focus();
-}
-
-// One width and one height on every tab, the widest and the tallest, so switching tabs moves nothing.
-function _fitPalette(pal) {
-  pal.style.width = ''; pal.style.height = '';
-  let w = 0, h = 0;
-  for (const [tab] of FXP_TABS) {
-    _matTab = tab;
-    _renderPalette();
-    w = Math.max(w, pal.offsetWidth); h = Math.max(h, pal.offsetHeight);
-  }
-  pal.style.width = w + 'px'; pal.style.height = h + 'px';
-}
+let _fxFor = null;   // the picked effect the picker is open for: { material, whole: it is of several pieces, so it cannot turn into a light }
 
 // An effect's name as the DM reads it: its dictionary entry, else the English name.
 function _fxpName(e) { const s = t(e.say); return s === e.say ? e.name : s; }
 
-// The tabs, then the open tab's effects in two columns, or with a query every tab's hits under their tab's name and
-// no tab picked. A built effect picks; one not built yet is faint and does nothing.
-function _renderPalette() {
-  const pal = document.getElementById('mat-pal');
-  const find = pal.querySelector('#mat-find');
-  const q = find.value.trim();
-  const tabs = pal.querySelector('#mat-tabs');
-  tabs.innerHTML = FXP_TABS.map(([id, label]) => uiWellItemHtml({ label: t(label), on: !q && id === _matTab, attrs: { 'data-tab': id } })).join('');
-  tabs.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { _matTab = b.dataset.tab; find.value = ''; _renderPalette(); find.focus(); });
-  const grid = pal.querySelector('#mat-grid');
-  grid.innerHTML = '';
-  const picked = pal.dataset.on || currentMaterial;
-  for (const c of fxPickerCells(_matTab, q, _fxpName, gameSystemNow())) {
-    let el;
-    if (c.kind === 'row') {
-      const e = c.entry;
-      // While searching, an effect the other game system names differently shows that name after its own.
-      el = uiMenuRow({ label: _fxpName(e), noI18n: true, also: q && e.other && _fxpName(e.other) !== _fxpName(e) && _fxpName(e.other), on: !!e.material && e.material === picked, kind: 'hue', cls: 'mt-tile' + (e.material ? '' : ' off'),
-        attrs: e.material ? { 'data-material': e.material } : { 'data-fx': e.id, title: t('Coming soon') },
-        icon: '<span class="ui-ic" style="--c:' + (e.material ? effectsMaterialColor(e.material) : e.color) + '">' +
-          (e.material ? effectGlyph(e.material) : e.glyph) + '</span>' });
-      if (e.material === 'light' && pal.dataset.nolight) uiDisable(el, 'An effect of several pieces cannot become a light');
-      else if (e.material) {
-        el.onclick = () => {
-          if (pal.dataset.picked) setPickedMaterial(e.material);
-          else { setMaterial(e.material); effectsToolArmMaterial(); }
-          materialPaletteClose();
-        };
-      }
-      el.style.gridColumn = String(c.col);
-    } else {
-      el = c.kind === 'head' ? uiSection({ tag: 'div', kind: 'row', cls: 'mt-head', label: t(FXP_TABS.find(x => x[0] === c.tab)[1]) }) : document.createElement('div');
-      if (c.kind === 'gap') el.className = 'mt-gap';
-    }
-    el.style.gridRow = String(c.row);
-    grid.appendChild(el);
-  }
-  if (!grid.firstChild) grid.append(uiNoMatch({ cls: 'mt-none' }));
+// The open tab's effects, or with a query every tab's finds under their tab's name. A built effect picks; one not built yet is faint.
+function _fxpCells(tab, query) {
+  const picked = _fxFor ? _fxFor.material : currentMaterial;
+  return fxPickerCells(tab, query, _fxpName, gameSystemNow()).map(({ kind, row, col, entry: e, tab: found }) => {
+    if (kind === 'gap') return { row, gap: true };
+    if (kind === 'head') return { row, head: t(FXP_TABS.find(x => x[0] === found)[1]) };
+    const own = _fxpName(e), other = query && e.other && _fxpName(e.other);
+    return { row, col, id: e.material || e.id, label: own,
+      also: other !== own && other,   // while searching, an effect the other game system names differently shows that name after its own
+      on: !!e.material && e.material === picked, soon: !e.material && 'Coming soon',
+      icon: e.material ? kit.effects.glyph(e.material) : e.glyph, tone: e.material ? effectsMaterialColor(e.material) : e.color,
+      off: e.material === 'light' && _fxFor && _fxFor.whole && 'An effect of several pieces cannot become a light' };
+  });
 }
 
-// ─── The size field ───────────────────────────────────────────────────────────
+const _fxPalette = kit.tilePicker('mat-pal', {
+  names: { find: 'mat-find', tabs: 'mat-tabs', grid: 'mat-grid' }, find: 'Find a material',
+  tabs: () => FXP_TABS.map(([value, label]) => ({ value, label: t(label) })), cells: _fxpCells,
+  // From the row: the next effect's material, which arms its shape. From a picked effect's bar: that effect alone, Light included.
+  pick(m) { if (_fxFor) setPickedMaterial(m); else { setMaterial(m); effectsToolArmMaterial(); } },
+});
+// `field` opens it, `over` is the bar it stands above; `picked`, the effect it is for, none for the row.
+function effectPickerOpen(field, over, picked) {
+  if (!_fxPalette.isOpen(field)) _fxFor = picked || null;
+  _fxPalette.open(field, over, fxPickerTabOf(picked ? picked.material : currentMaterial));
+}
+function effectPickerShut(field) { if (_fxPalette.isOpen(field)) _fxPalette.shut(); }
+
+// ─── The size ─────────────────────────────────────────────────────────────────
 
 // The shape the size field speaks for: the one in hand, or with Select the well's shape, at the last size.
 function effectsSizeKind() {
@@ -169,44 +114,28 @@ function effectsSizeKind() {
   return EFFECT_PRESETS[k] ? k : null;
 }
 
-// A size picked with Select in hand arms the well's shape at it, ready to place.
-function _sizeSet(z) {
-  const kind = effectsSizeKind();
-  if (shape !== kind) setShape(kind);
-  setPreset(z ? { kind, ...z } : null);
-  reportPaneTool();
-}
-function _sizeStep(dir, stayArmed) {
-  if (shape === 'select') effectsToolArm(effectsShape);
-  stepPreset(dir, stayArmed);
-}
-
-// Built once per shape, then only updated, so a scrub or a typed number keeps its element.
-function refreshPresetRow() {
-  const row = document.getElementById('ctx-presets');
-  if (!row) return;
-  const kind = effectsSizeKind();
-  if (!kind) { row.innerHTML = ''; row.dataset.kind = ''; return; }
-  if (row.dataset.kind !== kind) _buildSizeRow(row, kind);
-  sizeFieldShow(row.querySelector('.sz-field'), _sizeNow(kind));
-}
-
 // The size in hand, with Select the last one; null while drawing by hand.
-function _sizeNow(kind) {
+function _fxSizeNow(kind) {
   if (presetArmed && presetArmed.kind === kind) return presetArmed.s;
   return shape === 'select' ? presetForSize(kind, effectsSize, presetMapMaxFt(kind)).s : null;
 }
+function _fxSizeSet(kind, size) {
+  if (shape !== kind) setShape(kind);
+  setPreset(size);
+  reportPaneTool();
+}
 
-function _buildSizeRow(row, kind) {
-  row.dataset.kind = kind;
-  row.innerHTML = '<span id="fx-sizes"></span>';
-  const glyph = document.getElementById('btn-' + kind).innerHTML;
-  const field = sizeField(row.firstChild, {
-    hand: glyph, handRow: PRESET_HAS_HAND[kind] && glyph, step: _sizeStep, pick: _sizeSet,
-    typed: ft => { if (isFinite(ft)) _sizeSet(presetForSize(kind, ft, presetMapMaxFt(kind))); else refreshPresetRow(); },
-    sizes: () => { const now = _sizeNow(kind); return { list: EFFECT_PRESETS[kind], now: now == null ? 'hand' : now }; },
-  });
-  field.title = t(PRESET_HAS_HAND[kind]
-    ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand'
-    : 'Size in feet - drag the arrows, type, or scroll; one step is one grid square');
+const _fxSizeField = kind => effectSizeField({ name: 'fx-size-num', value: _fxSizeNow(kind), hand: shapeIcon(kind), step: 'fxStep', act: 'fxTyped', list: 'fxSizes',
+  title: PRESET_HAS_HAND[kind] ? 'Size in feet - drag the arrows, type, or scroll; one step is one grid square. Below the smallest: draw it by hand' : EFFECT_SIZE_TIP });
+
+const EFFECT_SIZE_TIP = 'Size in feet - drag the arrows, type, or scroll; one step is one grid square';
+const effectSizeField = o => kit.sizeField({ title: EFFECT_SIZE_TIP, unit: t('ft'), listTitle: 'The usual sizes', ...o, value: o.value === null ? null : Number(o.value) });
+// Feet as typed, or null where it is no number.
+function _fxFeet(text) { const n = parseFloat(String(text).replace(',', '.')); return isFinite(n) ? n : null; }
+
+// The usual sizes of `kind`, the largest first; `byHand`: the picture of its last row, none without. pick(size), null for by hand.
+function effectSizesOpen(from, kind, now, pick, byHand) {
+  const sizes = EFFECT_PRESETS[kind], rows = sizes.map(z => ({ id: String(z.s), label: presetSizeText(z.s, t, t.plural) })).reverse();
+  if (byHand) rows.push({ id: 'hand', label: t('By hand'), icon: byHand });
+  kit.toolList(from, from, rows, now === null ? 'hand' : String(now), id => pick(id === 'hand' ? null : sizes.find(z => String(z.s) === id)));
 }

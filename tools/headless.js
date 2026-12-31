@@ -1,6 +1,6 @@
 'use strict';
 
-// headless.js — the launcher board-check.js and behaviour-check.js share: the script runs again inside Electron, on a page
+// headless.js — the launcher of behaviour-check.js: the script runs again inside Electron, on a page
 // nobody sees, and its exit code is the verdict: 0 clean, 1 with one line per fault, 3 when the check could not run.
 //
 // ⚠ NO WINDOW MAY REACH THE DM'S SCREEN. The window is never shown, and on Linux Chromium runs on its headless

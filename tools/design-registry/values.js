@@ -1,7 +1,7 @@
 'use strict';
 
 // values.js — docs/design-system/values.json as code: a role resolved to its raw values, the faults the data can hold, and what
-// is written from it: the `:root` of base.css and the token tables of the registry.
+// is written from it: the first block of src/kit/values.css and the token tables of the registry.
 
 const { laidOut, line } = require('./layout');
 
@@ -18,7 +18,7 @@ const rawsOf = (data) => Object.fromEntries(Object.entries(data.raw).flatMap(([g
 
 // The groups a field of a role may point into; `raw` alone may point into any.
 const POINTS = { size: ['size'], weight: ['weight'], line: ['line', 'leading'], y: ['fall'], blur: ['blur'] };
-const WORDS = ['of', 'for', 'note'];
+const WORDS = ['for', 'note'];
 
 // The raw values one role points at, as [field, name]; a face named by its role is that role's.
 function refs(role) {
@@ -40,7 +40,6 @@ function valueFaults(data) {
     if ('face' in role && !(data.roles[role.face] && (raws[data.roles[role.face].raw] || {}).group === 'face')) faults.push(name + ': face ' + JSON.stringify(role.face) + ' is no role with a face');
     if ('alpha' in role && !(role.alpha > 0 && role.alpha <= 1)) faults.push(name + ': alpha ' + role.alpha);
     for (const k of Object.keys(role)) if (!['raw', ...Object.keys(POINTS), 'list', 'fades', 'face', 'alpha', 'italic', ...WORDS].includes(k)) faults.push(name + ': holds ' + k + ' of its own');
-    if (!['core', 'domain'].includes(role.of)) faults.push(name + ': says neither core nor domain');
   }
   faults.push(...Object.keys(raws).filter((n) => !used.has(n)).map((n) => n + ': no role uses it'));
   faults.push(...names.filter((n, i) => names.indexOf(n) !== i).map((n) => n + ': two raw values of one name'));
@@ -125,7 +124,7 @@ const names = (row, join) => (row.roles || []).map(tick).join(join);
 const TABLES = {
   Token: [['Token', 'Value', 'Role'], (d, r, raws) => [names(r, ' / '), shortColours(d, r, raws), words(d, r)]],
   'Other token': [['Other token', 'Role'], (d, r) => [names(r, ' '), words(d, r)]],
-  Domain: [['Domain', 'Tokens', 'Selectors'], (d, r) => [r.name, r.set || names(r, ' '), r.selectors]],
+  Domain: [['Domain', 'Tokens'], (d, r) => [r.name, r.set || names(r, ' ')]],
   Height: [['Height', 'For', 'Token'], (d, r, raws) => [step(d, r, raws), words(d, r), names(r, ' ')]],
   Radius: [['Radius', 'For', 'Token'], (d, r, raws) => [r.unit ? tick(rawOf(d, raws, r.roles[0]).value + d.units.radius) : step(d, r, raws), words(d, r), names(r, ' ')]],
   Style: [['Style', 'Size', 'Weight', 'Where', 'Token'], (d, r, raws) => {

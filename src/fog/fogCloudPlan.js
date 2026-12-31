@@ -1,6 +1,6 @@
 'use strict';
 // fogCloudPlan.js — the pure kernel of the fog's drifting clouds: tiling value noise, its turbulence, and one frame's
-// pixels. Tested. Its functions are also a worker's source (fogClouds.js), so they read nothing but their arguments.
+// pixels. Tested. Its functions are also a worker's source (kit/map/fogClouds.js), so they read nothing but their arguments.
 
 // Bilinear interpolation over a tiling n×n Float32Array grid. Wraps on both axes.
 function sampleWrappedNoise(grid, n, fx, fy) {
@@ -27,7 +27,7 @@ function fogTurbulence(layers, px, py) {
 }
 
 // One cloud frame's RGBA pixels at tNorm (0..1 round the loop): a warped turbulence in neutral grey, so the fog's
-// own colours tint it. Pure, so a worker runs the same code from its source (fogClouds.js).
+// own colours tint it. Pure, so a worker runs the same code from its source (kit/map/fogClouds.js).
 function cloudFramePixels(layers, size, tNorm, warp) {
   const d = new Uint8ClampedArray(size * size * 4);
   const tA = tNorm * 2 * Math.PI, tC = Math.cos(tA) * warp.radius, tS = Math.sin(tA) * warp.radius;

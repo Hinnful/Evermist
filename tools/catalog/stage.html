@@ -5,44 +5,72 @@
 <title>Живой пример</title>
 <!-- The live example of a component's page (stage.js), in an iframe of the catalog: stage.html#<page of behaviour.js>.
      The app's own scripts and stylesheets; stage.js stands first, so it hears a press ahead of menu.js. -->
-<link rel="stylesheet" href="../../src/css/base.css">
-<link rel="stylesheet" href="../../src/css/components.css">
-<link rel="stylesheet" href="../../src/css/controlPanel.css">
-<link rel="stylesheet" href="../../src/css/roomCard.css">
-<link rel="stylesheet" href="../../src/css/sceneManager.css">
-<link rel="stylesheet" href="../../src/css/music.css">
-<link rel="stylesheet" href="../../src/css/combat.css">
-<link rel="stylesheet" href="../../src/css/toolbar.css">
-<link rel="stylesheet" href="../../src/css/dock.css">
-<link rel="stylesheet" href="../../src/css/notesWindow.css">
+<link rel="stylesheet" href="../../src/kit/values.css">
+<link rel="stylesheet" href="../../src/kit/base.css">
+<link rel="stylesheet" href="../../src/kit/primitives.css">
+<link rel="stylesheet" href="../../src/kit/components.css">
+<link rel="stylesheet" href="../../src/kit/page.css">
+<link rel="stylesheet" href="../../src/kit/dock.css">
+<link rel="stylesheet" href="../../src/kit/pane.css">
+<link rel="stylesheet" href="../../src/kit/list.css">
+<link rel="stylesheet" href="../../src/kit/table.css">
+<link rel="stylesheet" href="../../src/kit/cellTable.css">
+<link rel="stylesheet" href="../../src/kit/float.css">
+<link rel="stylesheet" href="../../src/kit/note.css">
+<link rel="stylesheet" href="../../src/kit/sound.css">
+<link rel="stylesheet" href="../../src/kit/mapLayers.css">
+<link rel="stylesheet" href="../../src/kit/map/map.css">
+<link rel="stylesheet" href="../../src/kit/toolBar.css">
+<link rel="stylesheet" href="../../src/kit/board.css">
+<link rel="stylesheet" href="../../src/kit/toast.css">
+<link rel="stylesheet" href="../../src/kit/windows.css">
+<link rel="stylesheet" href="../../src/kit/windowPicks.css">
+<link rel="stylesheet" href="../../src/kit/pages.css">
+<link rel="stylesheet" href="../../src/kit/minimap.css">
+<link rel="stylesheet" href="../../src/kit/tv/tv.css">
+<link rel="stylesheet" href="../../src/kit/companion.css">
 <link rel="stylesheet" href="catalog.css">
 <link rel="stylesheet" href="stage.css">
 <script src="stage.js" defer></script>
 <script src="stageControls.js" defer></script>
 <script src="stageWindows.js" defer></script>
 <script src="../../src/i18n/ru.js" defer></script>
-<script src="../../src/ui/icons.js" defer></script>
-<script src="../../src/ui/components.js" defer></script>
-<script src="../../src/ui/controls.js" defer></script>
-<script src="../../src/ui/pageParts.js" defer></script>
-<script src="../../src/ui/motionPlan.js" defer></script>
-<script src="../../src/ui/motion.js" defer></script>
-<script src="../../src/ui/placePlan.js" defer></script>
-<script src="../../src/ui/place.js" defer></script>
+<script src="../../src/i18n/i18nPlan.js" defer></script>
 <script src="../../src/ui/wheelPlan.js" defer></script>
-<script src="../../src/ui/menu.js" defer></script>
-<script src="../../src/ui/field.js" defer></script>
-<script src="../../src/ui/escape.js" defer></script>
-<script src="../../src/ui/freeWindow.js" defer></script>
-<script src="../../src/ui/confirmDialog.js" defer></script>
-<script src="../../src/ui/colorPicker.js" defer></script>
-<script src="../../src/ui/libraryList.js" defer></script>
+<script src="../../src/kit/icons.js" defer></script>
+<script src="../../src/kit/components.js" defer></script>
+<script src="../../src/kit/controls.js" defer></script>
+<script src="../../src/kit/pageParts.js" defer></script>
+<script src="../../src/kit/kit.js" defer></script>
+<script src="../../src/kit/speak.js" defer></script>
+<script src="../../src/kit/view.js" defer></script>
+<script src="../../src/kit/parts.js" defer></script>
+<script src="../../src/kit/frame.js" defer></script>
+<script src="../../src/kit/pillFit.js" defer></script>
+<script src="../../src/kit/motionPlan.js" defer></script>
+<script src="../../src/kit/placePlan.js" defer></script>
+<script src="../../src/kit/motion.js" defer></script>
+<script src="../../src/kit/place.js" defer></script>
+<script src="../../src/kit/menu.js" defer></script>
+<script src="../../src/kit/field.js" defer></script>
+<script src="../../src/kit/escape.js" defer></script>
+<script src="../../src/kit/colorPicker.js" defer></script>
+<script src="../../src/kit/confirmDialog.js" defer></script>
+<script src="../../src/kit/libraryList.js" defer></script>
+<script src="../../src/kit/freeWindow.js" defer></script>
+<script src="../../src/kit/surfaces.js" defer></script>
+<script src="../../src/kit/callout.js" defer></script>
+<script src="../../src/kit/toast.js" defer></script>
+<script src="../../src/kit/lines.js" defer></script>
+<script src="../../src/kit/dock.js" defer></script>
+<script src="../../src/kit/toolList.js" defer></script>
+<script src="../../src/kit/cellTable.js" defer></script>
 <script src="draw.js" defer></script>
 <script src="examples.js" defer></script>
 </head>
 <body>
-<div class="sg" id="sg"><div class="sg-map" id="sg-map"></div></div>
-<div id="tools-wrapper" hidden><div class="ui-tools" id="context-row" hidden></div><div class="ui-tools" id="toolbar-bottom"></div></div>
+<div class="sg" id="sg"><div class="sg-map" id="sg-map" data-ground></div></div>
+<div id="tools-wrapper" class="tool-bar" hidden><div class="ui-tools" id="context-row" hidden></div><div class="ui-tools" id="toolbar-bottom"></div></div>
 <div id="sm-toasts" class="sm-toasts"></div>
 </body>
 </html>

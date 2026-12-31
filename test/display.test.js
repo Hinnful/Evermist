@@ -1,7 +1,8 @@
 'use strict';
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeDisplayRecord, isSoftwareRenderer } = require('../src/render/display.js');
+const { normalizeDisplayRecord } = require('../src/render/display.js');
+const { isSoftwareRenderer } = require('../src/render/mapPicturePlan.js');
 
 describe('normalizeDisplayRecord — scaleFactor', () => {
   // NaN and Infinity are both typeof 'number', so the guard is isFinite, not typeof.

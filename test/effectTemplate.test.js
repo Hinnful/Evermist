@@ -7,21 +7,21 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const R = path.join(__dirname, '..', 'src', 'render');
-const FILES = ['effectMaterials.js', 'effectShaderKinds.js', 'effectKinds/web.js', 'effectKinds/tentacles.js',
+const R = path.join(__dirname, '..', 'src', 'kit', 'map');
+const FILES = ['effectLooks.js', 'effectShaderKinds.js', 'effectKinds/web.js', 'effectKinds/tentacles.js',
   'effectKinds/thorns.js', 'effectFlame.js', 'effectFit.js', 'effectBolts.js', 'effectCloud.js', 'effectSmoke.js', 'effectGround.js', 'effectPool.js', 'effectBlades.js', 'effectWeapon.js', 'effectTemplate.js', 'effectTemplateUniforms.js'];
 // The browser files share one global scope, as their <script> tags do.
 function load() {
   const ctx = vm.createContext({ Math, Float32Array, Int32Array, Number, Object, Array, Error, Set, Map });
   const code = FILES.map(f => fs.readFileSync(path.join(R, f), 'utf8')).join('\n;\n') +
-    '\n;({ EFFECT_MATERIALS, fxtPrograms, fxtUniforms, fxtSource, FXT_BASES, _FX_KIND_FRAG, _FX_PRE_FRAG })';
+    '\n;({ EFFECT_LOOKS, fxtPrograms, fxtUniforms, fxtSource, FXT_BASES, _FX_KIND_FRAG, _FX_PRE_FRAG })';
   return vm.runInContext(code, ctx);
 }
 
 test('every template material maps to its base\'s one program, and only a layer adds another', () => {
   const T = load();
   const bases = new Set(T.FXT_BASES.map(b => 'template-' + b));
-  for (const [name, m] of Object.entries(T.EFFECT_MATERIALS)) {
+  for (const [name, m] of Object.entries(T.EFFECT_LOOKS)) {
     const progs = T.fxtPrograms(m);
     if (m.kind !== 'template') { assert.deepStrictEqual(Array.from(progs), [m.kind], name); continue; }
     assert.ok(bases.has(progs[0]), name + ' draws with ' + progs[0]);
@@ -32,7 +32,7 @@ test('every template material maps to its base\'s one program, and only a layer 
 
 test('every setting a record lists names a uniform of the template', () => {
   const T = load();
-  for (const [name, m] of Object.entries(T.EFFECT_MATERIALS)) {
+  for (const [name, m] of Object.entries(T.EFFECT_LOOKS)) {
     if (m.kind === 'template') assert.doesNotThrow(() => T.fxtUniforms(m), name);
   }
   assert.throws(() => T.fxtUniforms({ kind: 'template', base: 'surface', steps: { rim: { RimNope: 1 } } }), /RimNope/);

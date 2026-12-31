@@ -1,0 +1,31 @@
+/* note.css — a note and what stands round it (kit/note.js): its title, its words, where the notes name it; the page of a window it stands
+   on (kit/floatPair.js); the list «@» opens and the card under a link. The words themselves are .ui-text, a link .ui-mention, the list
+   a menu, the card .ui-tip. */
+
+  /* The list gives way before the note is too narrow for its last title. */
+  .pair > .ui-side { flex-shrink: 1; min-width: 0; }
+  .pair-page { flex: 1; min-width: calc(4 * var(--h-bar)); overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* A note that fills the window puts what stands under it at the window's foot. */
+  .note-of { flex: 0 1 auto; }
+  .note-of:has(> .fills:not([hidden])) { flex: 1 1 auto; }
+  .note-of .ui-field.title { width: 100%; text-overflow: ellipsis; }
+  .note-of .ui-field.title[hidden] { display: none; }
+  .note-field { --lines: 5; overflow: hidden; }
+  .note-field.fills { flex: 1 1 auto; min-height: calc(3 * var(--sp-xxl)); overflow-y: auto; }
+
+  /* A name of its own over the note, a button beside it: the two share one left and one right edge. */
+  .note-named { flex: none; display: flex; flex-direction: column; gap: var(--sp-xs); }
+  .note-named[hidden] { display: none; }
+  .note-head { position: relative; display: flex; align-items: flex-start; gap: var(--sp-m); }
+  .note-head > .ui-btn { flex: none; }
+  .note-head > .ui-field.title { flex: 1; min-width: 0; }
+
+  .note-in { flex: none; display: flex; flex-direction: column; gap: var(--sp-l); }
+  .note-in[hidden] { display: none; }
+  /* The kind and place give way to a long name. */
+  :is(.note-in, .bp-ap) .ap > .mt { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+
+  .pick-pop, body > .ui-tip { position: fixed; zoom: var(--ui-zoom, 1.2); z-index: 450; user-select: none; }
+  .pick-pop { max-width: calc(8 * var(--h-bar)); }
+  .pick-pop .ky { flex: 0 1 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }

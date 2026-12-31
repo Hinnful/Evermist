@@ -4,7 +4,7 @@ Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the first-use hints and when
 
 Cues ride the `hints.js` contract: once ever, one at a time, off with Hints Off. `hintsPlan.js` holds the
 pure triggers and `hintsCues.js` the cues. A hint over a tool stands above the row open over the toolbar, and moves as that
-row opens or shuts (`toolsMoved` in `confirmDialog.js`). A toast that would lie on a hint stands over it (`toastPlace`, `hintBox`)
+row opens or shuts (`toolsMoved` in `toast.js`). A toast that would lie on a hint stands over it (`toastPlace`)
 and comes down when the tools next move, never as the hint goes: a second press would land on the toast's own button. It also keeps off the minimap's card and off the foot of a window over a veil. A hint the DM's own action triggers (a stroke, a pane opening)
 replaces the toast up (but none shows while the graphics note of `gpuNotice.js` is up, and one on screen steps aside unspent when it arrives); one read off the screen (the Campaign, a map opened) waits while another is up. The
 first brush stroke with no TV live shows "Put it on the TV", and the Rooms hint moves to the next stroke. So does a map

@@ -82,7 +82,7 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .tok.vt { min-width: 1040px; }
 .tok td.exc { overflow: hidden; }
 .tok { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tok td { padding: 8px; border-bottom: 1px solid var(--g-field); vertical-align: middle; }
+.tok > * > tr > td { padding: 8px; border-bottom: 1px solid var(--g-field); vertical-align: middle; }
 .tok td.sw-c { width: 48px; }
 .tok td.sw-c.icons { width: 116px; }
 .tok td.sw-c.wide { width: 220px; }
@@ -135,9 +135,9 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
    padding keeps the focus ring inside the scroller's clip. */
 .cx-mxs { overflow-x: auto; padding: 4px; margin: -4px; }
 .cx-mx { width: 100%; table-layout: auto; border-collapse: collapse; }
-.cx-mx th { padding: 0 12px 8px 0; color: var(--g-dim); font: var(--t-meta); text-align: left; white-space: nowrap; }
-.cx-mx td { padding: 6px 12px 6px 0; vertical-align: middle; }
-.cx-mx td.vn { min-width: 160px; color: var(--g-dim); font: var(--t-plain); }
+.cx-mx > * > tr > th { padding: 0 12px 8px 0; color: var(--g-dim); font: var(--t-meta); text-align: left; white-space: nowrap; }
+.cx-mx > * > tr > td { padding: 6px 12px 6px 0; vertical-align: middle; }
+.cx-mx > * > tr > td.vn { min-width: 160px; color: var(--g-dim); font: var(--t-plain); }
 .cx-na { color: var(--g-dim); font: var(--t-meta); }
 .cx-cell { display: flex; align-items: center; gap: 6px; width: max-content; }
 .cx-g > * { flex: none; }
@@ -179,7 +179,8 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 .cx-tl { position: absolute; left: 5px; top: 5px; }
 .cx-rail { width: 60px; padding: 8px 0; display: flex; justify-content: center; border-radius: 8px; background: var(--g-bg); }
 .cx-timer { width: 60%; }
-.cx-grid { width: 620px; background: var(--g-bg); --cb-init: 48px; --cb-name: 190px; --cb-hp: 70px; --cb-ac: 44px; }
+/* The fight table's columns: Init, Name, HP, AC; the attacks take the rest. */
+.cx-grid { width: 620px; background: var(--g-bg); --cells-cols: 48px 190px 70px 44px; }
 .cx-pf { width: 150px; }
 .cx-slider { display: block; width: 120px; }
 .cx-picker { width: 228px; }
@@ -189,8 +190,8 @@ body { display: block; background: var(--g-bg); user-select: text; color: var(--
 /* Contexts from the app, in the page: the frames hold what the app pins to the screen. */
 .cx-exwin { flex: none; }
 .cx-exwin .ui-wbody { display: flex; flex-direction: column; gap: 12px; }
-#dock.cx-dock { position: relative; inset: auto; z-index: auto; zoom: 1; flex: none; width: 260px; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
-#dock.cx-dock .ui-dock-pane { width: 100%; box-shadow: none; }
+.cx-dock { position: relative; flex: none; width: 260px; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
+.cx-dock > .ui-dock-pane { width: 100%; box-shadow: none; }
 .cx-fight { width: 640px; flex: none; border: 1px solid var(--g-field); border-radius: 10px; overflow: hidden; background: var(--g-bg); }
 .cx-fight .cx-grid { width: 100%; }
 .cx-toasts { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 32px; }

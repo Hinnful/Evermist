@@ -10,7 +10,6 @@ const stressMode = process.argv.includes('--stress');
 const stressNoReveals = process.argv.includes('--stress-no-reveals');
 const memProbeMode    = process.argv.includes('--memprobe');
 // Stub levers that attribute the minimize memory movement — each disables one suspect.
-const memProbeNoFlush = process.argv.includes('--memprobe-no-flush');
 const memProbeNoSave  = process.argv.includes('--memprobe-no-save');
 const memProbeSmall   = process.argv.includes('--memprobe-small');
 const stressIntervalArg = process.argv.find(a => a.startsWith('--stress-interval='));
@@ -145,7 +144,7 @@ function relaySplashProgress(win, splash) {
   return toSplash;
 }
 
-// No WebGL (renderer.js): the first time, the app starts again with SwiftShader allowed. With it and still none, the
+// No WebGL (render.js): the first time, the app starts again with SwiftShader allowed. With it and still none, the
 // hand-off stops for good, the splash grows and says why, and closing it quits. The window stays hidden, and is
 // destroyed rather than closed: its dead page never answers the close's save wait.
 function splashOnBootFailed(win, splash, stopHandOff) {
@@ -207,7 +206,6 @@ function createDMWindow() {
   }
   if (memProbeMode) {
     q.memprobe = '1';
-    if (memProbeNoFlush) q.memprobeNoFlush = '1';
     if (memProbeNoSave)  q.memprobeNoSave  = '1';
     if (memProbeSmall)   q.memprobeSmall   = '1';
   }

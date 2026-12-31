@@ -9,7 +9,7 @@ function i18nKey(text) { return String(text).replace(/\s+/g, ' ').trim(); }
 // Keys are stored with whitespace collapsed, so a message with a blank line still finds its entry.
 function i18nLookup(dict, src) {
   const k = i18nKey(src);
-  return dict && Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : src;
+  return dict && Object.hasOwn(dict, k) ? dict[k] : src;
 }
 
 // One pass, so a value that itself holds "{x}" is never filled again. Callers inside an innerHTML
@@ -17,7 +17,7 @@ function i18nLookup(dict, src) {
 function i18nFill(str, vars) {
   if (!vars) return str;
   return str.replace(/\{(\w+)\}/g, (m, k) =>
-    Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m);
+    Object.hasOwn(vars, k) ? String(vars[k]) : m);
 }
 
 function i18nPluralForm(lang, n) { return new Intl.PluralRules(lang).select(n); }

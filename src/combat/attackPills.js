@@ -1,3 +1,4 @@
+'use strict';
 // attackPills.js — the fight table's Attacks cell as pills: a glyph and a colour per damage type.
 
 // Each damage type's colour; its glyph is the icons.js key dmg<Type>.
@@ -18,41 +19,33 @@ const CB_DAMAGE_LOOK = {
 };
 
 function _cbDamageSeg(p) {
-  const look = CB_DAMAGE_LOOK[p.type];
-  if (!look) return uiThingHtml({ kind: 'dmg', label: p.dmg });
-  return uiThingHtml({ kind: 'dmg', icon: uiIcon('dmg' + p.type[0].toUpperCase() + p.type.slice(1), 12),
-    label: p.dmg, attrs: { style: '--c:' + look } });
+  const tone = CB_DAMAGE_LOOK[p.type];
+  return { kind: 'dmg', label: p.dmg, tone, icon: tone && 'dmg' + p.type[0].toUpperCase() + p.type.slice(1) };
 }
 
 // A Multiattack is one frame; a several-pill alternative gets its own, so "or" never splits it.
-const CB_OR = '<span class="or">' + t('or') + '</span>';
 function _cbGroup(a) {
-  const alt = pills => pills.length === 1 ? cbAttackPill(pills[0]) : uiPillsHtml(pills.map(cbAttackPill).join(''), { frame: true });
-  return uiPillsHtml(a.alts ? a.alts.map(alt).join(CB_OR) : a.opts.map(cbAttackPill).join(a.or ? CB_OR : ''),
-    { frame: true, n: a.x, swap: a.swap && uiIcon('swap', 12) + _cbSwapText(a.swap), attrs: { title: `${a.n}. ${a.t}` } });
+  const alt = pills => pills.length === 1 ? cbAttackPill(pills[0]) : kit.pills(pills.map(cbAttackPill));
+  return kit.pills(a.alts ? a.alts.map(alt) : a.opts.map(cbAttackPill), { or: (a.alts || a.or) && t('or'), times: a.x, swap: a.swap && _cbSwapText(a.swap), title: `${a.n}. ${a.t}` });
 }
 
 function _cbSwapText(sw) {
-  const to = sw.to.map(_uiEsc).join(` ${t('or')} `);
-  return sw.of ? t('{of} attack for {to}', { of: _uiEsc(sw.of), to }) : t('{of} for {to}', { of: sw.k === 'any' ? t('any') : sw.k, to });
+  const to = sw.to.join(` ${t('or')} `);
+  return sw.of ? t('{of} attack for {to}', { of: sw.of, to }) : t('{of} for {to}', { of: sw.k === 'any' ? t('any') : sw.k, to });
 }
 
 const _cbPillName = n => n.replace(/\s*\([^)]*\)/g, '').trim() || n;
 
 // A Pathfinder strike (pf2Strikes.js): the three bonuses in one lifted segment, «+12/7/2», the plus only on the first
 // and a negative keeping its sign; the lower two lighter; then its damage and the effect at the end.
-function _cbPf2Pill(a) {
-  const hits = a.hits.map((h, i) => i ? `<span class="lo">${_uiEsc(h.replace(/^\+/, ''))}</span>` : `<span>${_uiEsc(h)}</span>`).join(uiIcon('slash', 12));
-  return uiPillHtml([{ label: _cbPillName(a.n) }, { kind: 'lift', cls: 'ph pf', inner: hits }, ...a.parts.map(_cbDamageSeg),
-    ...a.effects.map(e => ({ kind: 'warn', label: e }))], { wrap: true, cls: 'cb-pill', title: a.t });
-}
+const _cbPf2Pill = a => kit.pill({ title: a.t, parts: [{ label: _cbPillName(a.n) }, { kind: 'lift', marks: a.hits.map((h, i) => (i ? h.replace(/^\+/, '') : h)) },
+  ...a.parts.map(_cbDamageSeg), ...a.effects.map(e => ({ kind: 'warn', label: e }))] });
 
 function cbAttackPill(a) {
   if (a.group) return _cbGroup(a);
   if (a.pf2) return _cbPf2Pill(a);
-  if (a.fallback) return uiPillHtml([{ icon: uiIcon('info', 12), label: _cbPillName(a.n) }], { fb: true, cls: 'cb-pill', title: a.t });
-  return uiPillHtml([a.ba && { kind: 'mute', cls: 'pb', label: t('Bonus') },
-    { inner: (a.x ? `<span class="mt">${a.x}×</span>` : '') + `<span>${_uiEsc(_cbPillName(a.n))}</span>` },
-    a.rc && { kind: 'recharge', label: a.rc }, { kind: 'lift', cls: 'ph', label: a.hit }, ...a.parts.map(_cbDamageSeg),
-    a.grab && { kind: 'warn', label: t('Grappled DC {dc}', { dc: a.grab }) }], { wrap: true, cls: 'cb-pill', title: `${a.n}. ${a.t}` });
+  if (a.fallback) return kit.pill({ dashed: true, title: a.t, parts: [{ icon: 'info', label: _cbPillName(a.n) }] });
+  return kit.pill({ title: `${a.n}. ${a.t}`, parts: [a.ba && { kind: 'mute', label: t('Bonus') }, { label: _cbPillName(a.n), times: a.x },
+    a.rc && { kind: 'recharge', label: a.rc }, { kind: 'lift', label: a.hit }, ...a.parts.map(_cbDamageSeg),
+    a.grab && { kind: 'warn', label: t('Grappled DC {dc}', { dc: a.grab }) }].filter(Boolean) });
 }

@@ -4,45 +4,29 @@
 
 let _wmBar = null;
 
-function worldMapOpenBarInit() {
-  _wmBar = _uiNode(uiToolsHtml({ id: 'wm-bar', kind: ['over', 'dense'], attrs: { 'data-no-i18n': true }, html:
-    uiButtonHtml({ kind: 'primary', icon: uiIcon('open', 14), label: t('Open'), title: t('Open'), cls: 'wm-bar-open' }) +
-    uiButtonHtml({ kind: 'icon', icon: 'more', title: t('More'), cls: 'wm-bar-more' }) }));
-  _wmBar.addEventListener('mousedown', e => e.stopPropagation());
-  _wmBar.querySelector('.wm-bar-open').addEventListener('click', () => {
-    const id = worldMapPicked()[0];
-    if (id) worldMapOpenScene(id);
-  });
+const _wmBarActs = {
+  open() { const id = worldMapPicked()[0]; if (id) worldMapOpenScene(id); },
   // The menu hangs from the button that opened it.
-  _wmBar.querySelector('.wm-bar-more').addEventListener('click', e => {
-    const card = _wmPickedCard();
-    if (!card) return;
-    const btn = e.currentTarget;
-    worldMapMenuOpen({ target: card, clientX: btn.getBoundingClientRect().left, clientY: _wmBar.getBoundingClientRect().bottom + 10, preventDefault() {}, stopPropagation() {} }, () => btn);
-  });
-  _wm.appendChild(_wmBar);
+  more(at, { from }) {
+    const picked = worldMapPicked();
+    if (picked.length === 1) worldMapMenuOpen({ clientX: kit.box(from).left, clientY: kit.box('wm-bar').bottom + 10, on: { kind: 'map', id: picked[0] } }, from);
+  },
+};
+
+function worldMapOpenBarInit() {
+  _wmBar = _wmBoard.bar('wm-bar', { acts: _wmBarActs, show: () => [
+    kit.press({ kind: 'primary', icon: kit.icon('open', 14), label: t('Open'), title: t('Open'), act: 'open' }),
+    kit.press({ kind: 'icon', icon: 'more', title: t('More'), act: 'more' }),
+  ] });
 }
 
-// The print of the one picked scene, or null.
-function _wmPickedCard() {
-  const picked = worldMapPicked();
-  return picked.length === 1 ? _wmEls.get('c' + picked[0]) || null : null;
-}
+// Where a map's print stands on the screen, or null while it is not drawn.
+function worldMapCardBox(id) { return _wmBoard.boxOf('map', id); }
 
 function worldMapOpenBarPlace() {
-  if (!_wmBar) return;
-  const card = worldMapOpen ? _wmPickedCard() : null;
-  const show = !!card && !_wmAnim && !(_wmDrag && _wmDrag.moved) && !_wm.classList.contains('places') &&
-               !document.body.classList.contains('searching');
-  _wmBar.classList.toggle('on', show);
-  if (!show) return;
-  const r = card.getBoundingClientRect(), w = _wm.getBoundingClientRect(), b = _wmBar.getBoundingClientRect();
-  const z = parseFloat(getComputedStyle(_wmBar).zoom) || 1, cx = r.left + r.width / 2;
-  // Centred over the card, slid along the edge to stay 8px inside what the rail leaves visible; it never drops under the card.
-  const p = placePlan({ left: cx, top: r.top, right: cx, bottom: r.top }, { width: b.width, height: b.height },
-    { left: w.left, top: w.top, right: Math.min(w.right, dockFreeRight()), bottom: w.bottom }, { side: 'above', gap: 10, align: 'center' });
-  _wmBar.style.left = (p.left + b.width / 2 - w.left) / z + 'px';
-  _wmBar.style.top = Math.max(_wmBar.offsetHeight + 8 / z, (r.top - w.top - 10) / z) + 'px';
+  const picked = worldMapPicked();
+  const show = worldMapOpen && picked.length === 1 && !_wmAnim && !(_wmDrag && _wmDrag.moved) && !_wmFar() && !searchIsOpen();
+  _wmBar.over(show ? picked[0] : null);
 }
 
 // The things laid over the layer that follow what it shows: the bar over the picked map. They
@@ -55,7 +39,7 @@ function worldMapFollow() {
     if (!worldMapOpen) { _wmFollowing = false; return; }
     worldMapOpenBarPlace();
     hintsCuesSync();
-    requestAnimationFrame(step);
+    kit.nextFrame(step);
   };
-  requestAnimationFrame(step);
+  kit.nextFrame(step);
 }

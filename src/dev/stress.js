@@ -13,7 +13,7 @@
 // polygons. The Player branch is a read-only stall detector.
 
 async function initStress() {
-  var sp = new URLSearchParams(window.location.search);
+  var sp = new URLSearchParams(location.search);
   if (sp.get('stress') !== '1') return;
 
   var intervalMs = _stressIntParam(sp.get('stressMs'), 900000);       // scene switch: 15min
@@ -51,7 +51,7 @@ async function initStress() {
   }
 
   if (animatedScenes.length === 0) {
-    _showStressBanner('NO ANIMATED MAPS—load some via npm start first', '#c0392b');
+    kit.probe.banner('NO ANIMATED MAPS—load some via npm start first');
     _diagAppend('stress: ABORT — no animated maps found');
     return;
   }
@@ -76,7 +76,7 @@ async function initStress() {
   // 4) Only now bring up the Player — mirrors the table (DM playing smoothly before the
   //    TV window comes up). Then give it time to load its own video and stabilize.
   _diagAppend('stress: opening Player window');
-  document.getElementById('btn-player').click();
+  tvWindowToggle();
   await _sleep(10000);
   _diagAppend('stress: begin cycles');
 
@@ -113,8 +113,7 @@ function _waitForStableVideo(timeoutMs) {
     var start = Date.now();
     var stableSince = null;
     var iv = setInterval(function() {
-      var mv = (typeof mapVideo !== 'undefined') ? mapVideo : null;
-      var ok = mv && mv.readyState === 4 && !mv.paused;
+      var film = kit.probe.film(), ok = film.open && film.ready === 4 && !film.paused;
       if (ok) {
         if (stableSince == null) stableSince = Date.now();
         if (Date.now() - stableSince >= 2000) {
@@ -167,14 +166,14 @@ function _stressTogglePolygon() {
   var poly = polygons[_revealTick % polygons.length];
   _revealTick++;
   selectedPolygonId = poly.id;
-  var rs = (typeof mapVideo !== 'undefined' && mapVideo) ? mapVideo.readyState : '?';
+  var film = kit.probe.film(), rs = film.open ? film.ready : '?';
   toggleSelectedPolygon();
   _diagAppend('stress: reveal — polygon id=' + poly.id + ' → ' + poly.mode + ' (rs before=' + rs + ')');
 }
 
 // ── Stall detector ────────────────────────────────────────────────────────────
 // ⚠ Read-only: never calls play, pause, seek or reload. Trips after STALL_SUSTAIN_MS of a sustained
-// dead state, and guards against video.js's own buffering pause so a refill is not a false trip.
+// dead state, and guards against the film's own buffering pause so a refill is not a false trip.
 
 var _stressStopped   = false;
 var _stressCyclerStop = null;
@@ -192,50 +191,27 @@ function _startStallDetector() {
   setInterval(function() {
     if (_stressStopped) return;
 
-    var ve  = (typeof videoEnabled !== 'undefined') ? videoEnabled : false;
-    var mv  = (typeof mapVideo !== 'undefined') ? mapVideo : null;
-    var bp  = (typeof _bufferingPause !== 'undefined') ? _bufferingPause : false;
-    var rvc = (typeof videoRVFCId !== 'undefined') ? videoRVFCId : null;
+    var film = kit.probe.film();
+    if (!film.on) { _stressStallSince = null; return; } // film not active
 
-    if (!ve) { _stressStallSince = null; return; } // video not active
-
-    var frameLoopDead = (rvc == null);
-    var readyStall    = mv && mv.readyState < 3 && !mv.paused && !bp;
+    var frameLoopDead = !film.alive;
+    var readyStall    = film.open && film.ready < 3 && !film.paused && !film.buffering;
 
     if (readyStall || frameLoopDead) {
       if (_stressStallSince == null) _stressStallSince = Date.now();
       var sustained = Date.now() - _stressStallSince;
       if (sustained >= STALL_SUSTAIN_MS) {
         var reason = readyStall
-          ? ('rs=' + (mv ? mv.readyState : '?') + ' not-paused not-buffering')
+          ? ('rs=' + film.ready + ' not-paused not-buffering')
           : 'frame-loop-dead';
         var wallClock = new Date().toLocaleTimeString();
         _diagAppend('STALL DETECTED reason=' + reason + ' sustained=' + Math.round(sustained / 1000) + 's');
         _stressStopped = true;
         if (_stressCyclerStop) _stressCyclerStop();
-        _showStressBanner('STALL CAUGHT at ' + wallClock + '\n(' + reason + ')', '#c0392b');
+        kit.probe.banner('STALL CAUGHT at ' + wallClock + '\n(' + reason + ')');
       }
     } else {
       _stressStallSince = null;
     }
   }, STALL_POLL_MS);
-}
-
-// ── Banner helper ─────────────────────────────────────────────────────────────
-
-function _showStressBanner(text, bg) {
-  var el = document.getElementById('stress-banner');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'stress-banner';
-    el.style.cssText = [
-      'position:fixed', 'top:20px', 'left:50%', 'transform:translateX(-50%)',
-      'z-index:99999', 'padding:16px 28px', 'border-radius:8px',
-      'font:bold 18px/1.4 monospace', 'color:#fff', 'text-align:center',
-      'pointer-events:none', 'white-space:pre-line', 'box-shadow:0 4px 20px rgba(0,0,0,.6)', 'background:var(--bg)'
-    ].join(';');
-    document.body.appendChild(el);
-  }
-  el.style.setProperty('--bg', bg || '#c0392b');
-  el.textContent = text;
 }

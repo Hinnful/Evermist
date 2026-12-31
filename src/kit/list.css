@@ -1,0 +1,55 @@
+/* list.css — a list (kit/list.js, kit/libraryList.js): its search, headings, rows, tiles and what a drag does to them. A row is
+   .ui-row, a tile .ui-tile; what is carried, where it lands and what it joins are the drag's own components (components.css). */
+
+  .lib-find { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-l) var(--sp-xl); }
+  .lib-find[hidden] { display: none; }
+  .lib-find > .ui-field { flex: 1; min-width: 0; }
+
+  .lib-list { position: relative; user-select: none; }
+  /* ⋯ is a row's .peek; a drag shows none. */
+  .lib-more { flex: none; }
+  .lib-dragging [data-lib-key]:hover > .lib-more { display: none; }
+  .lib-faded { opacity: .3; }
+  .lib-menu .nm { max-width: calc(5.5 * var(--h-bar)); }
+
+  /* The list beside a page, a tree of rows: it takes the side's height and the keys. The drop line stays inside the rows' rounded
+     corners: their inset and a row's radius. */
+  .lib-side { flex: 1; overflow: auto; padding: var(--sp-xxs) var(--sp-xs); outline: none; }
+  .lib-side .ui-insert { left: calc(var(--sp-xs) + var(--sp-s)); right: calc(var(--sp-xs) + var(--sp-s)); }
+  /* One beside a table: it takes the side's height and no keys. */
+  .lib-beside { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--sp-s); }
+  .ui-row.tree > .ic { width: calc(var(--sp-xl) - var(--sp-xxs) / 2); }
+  .ui-row.tree > .ic svg { --ic: var(--icon-12); }
+  .ui-row.tree:not(.sec) > .nm { padding: 0 var(--sp-s); }
+  .ui-row.tree > .ui-field.name { flex: 1; min-width: 0; margin: 0 var(--sp-s); field-sizing: fixed; }
+  .ui-whead.list > .gives { flex-shrink: 1; min-width: 0; }
+
+  /* A heading: a click folds, ⋯ holds Rename and Ungroup. Its 14 sets a group apart on its own, with no gap over it. */
+  .lib-sec.shut .lib-body { display: none; }
+  .lib-gh > .lib-name.nm { flex: 0 1 auto; }
+  .lib-gh > .lib-more { margin-left: auto; }
+  .lib-sec.lib-empty { display: none; }
+  .lib-dragging .lib-sec.lib-empty { display: block; }
+
+  .lib-row.inert { cursor: var(--cur-arrow); }
+  /* How much is left of what plays runs along the row's foot. */
+  .lib-row.timed { position: relative; }
+  .lib-row.timed > .ui-progress { position: absolute; left: 0; right: 0; bottom: 0; }
+
+  /* Pictures side by side: ⋯ at a tile's top right, its name a small plate at the bottom left, the status word over the picture. */
+  .lib-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(4 * var(--sp-xxl)), 1fr)); gap: var(--sp-l) var(--sp-m); padding: var(--sp-s) var(--sp-xl); }
+  .lib-sec .lib-tiles { padding: var(--sp-xs) var(--sp-xl); }
+  .lib-tile { min-width: 0; position: relative; }
+  .lib-tile.ui-ghost { padding: 0; background: none; box-shadow: none; }
+  .lib-pic { aspect-ratio: 1; --inset: calc((var(--sp-xs) + var(--sp-s)) / 2); }
+  .lib-pic img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .lib-pic > .ui-status { position: absolute; left: var(--inset); top: var(--inset); }
+  .lib-pic .lib-more { position: absolute; top: var(--inset); right: var(--inset); display: inline-flex; }
+  .lib-dragging .lib-pic:hover .lib-more { display: none; }
+  .lib-pic > .lib-name { position: absolute; left: var(--sp-s); bottom: var(--sp-s); max-width: calc(100% - 2 * var(--sp-s)); cursor: var(--cur-arrow); }
+
+  /* A place that takes files wears a ring while they are over it, or its own words. */
+  .lib-takes { position: relative; }
+  .lib-drop { position: absolute; inset: 0; z-index: 3; }
+  .lib-filedrop:has(> .lib-drop) { box-shadow: none; }
+  .lib-filedrop > .lib-drop { display: flex; }

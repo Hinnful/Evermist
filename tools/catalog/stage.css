@@ -9,8 +9,8 @@ html, body { height: 100%; overflow: hidden; background: transparent; user-selec
 .sg-ground { position: relative; height: 160%; }
 .sg-room { position: absolute; border: 1.5px solid var(--g-mute); background: var(--g-hover); cursor: var(--cur-pointer); }
 .sg-room.on { border-color: var(--b-icon); background: var(--b-tint); }
-#dock.cx-dock { width: 240px; max-height: 100%; }
-#dock.cx-dock .dk-scroll { max-height: 176px; overflow-y: auto; overscroll-behavior: contain; }
+.cx-dock { width: 240px; max-height: 100%; }
+.cx-dock .dk-scroll { max-height: 176px; overflow-y: auto; overscroll-behavior: contain; }
 
 /* The rail stands on the right edge, as in the app, and the windows stop left of it. */
 .sg.win { padding: 0; justify-content: flex-end; }

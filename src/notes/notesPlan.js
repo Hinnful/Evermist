@@ -56,7 +56,7 @@ function notesPickCampaign(cur, curAt, inc, incAt, moment) {
 // test: a place named "constructor" or "__proto__" is an ordinary name.
 function notesPlacesNew() { return Object.create(null); }
 
-function _notesOwn(map, key) { return !!map && Object.prototype.hasOwnProperty.call(map, key); }
+function _notesOwn(map, key) { return !!map && Object.hasOwn(map, key); }
 
 function notesPlacesCopy(map) {
   const out = notesPlacesNew();

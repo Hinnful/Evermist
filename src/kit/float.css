@@ -1,0 +1,13 @@
+/* float.css — a window over the map with a list and a page (kit/float.js): what each of its three widths keeps, moves and folds. The window,
+   its header, the list's box and its edge are components.css's, the page page.css's. */
+
+  .bsw * { box-sizing: border-box; }
+
+  /* The search in the header gives up width first, so the header never wraps. */
+  .bsw-hslot { flex: 0 1 calc(5.5 * var(--h-bar)); min-width: 0; display: flex; }
+  .bsw-hslot > .ui-field { width: 100%; min-width: calc(2 * var(--h-bar) + var(--sp-s)); }
+  .w-narrow .ui-side, .bsw-page[hidden] { display: none; }
+  .bsw-over { display: contents; }
+
+  /* The lines under the bar: float.js caps their height between two; the scroll bar's room is kept, so a cap never rewraps one. */
+  .bs-queue { overflow-y: auto; scrollbar-gutter: stable both-edges; }

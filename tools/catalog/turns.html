@@ -5,8 +5,9 @@
 <title>Очередь хода</title>
 <!-- The turn order as the TV draws it, on the catalog's page: the app's own code in a window of its own. Its mist stands still, as
      for a computer that asks for less motion, so the page can be measured. -->
-<link rel="stylesheet" href="../../src/css/base.css">
-<link rel="stylesheet" href="../../src/css/overlays.css">
+<link rel="stylesheet" href="../../src/kit/values.css">
+<link rel="stylesheet" href="../../src/kit/base.css">
+<link rel="stylesheet" href="../../src/kit/tv/tv.css">
 <style>html, body { background: transparent; }</style>
 <script>
 window.matchMedia = () => ({ matches: true });
@@ -14,12 +15,19 @@ window.matchMedia = () => ({ matches: true });
 const frame = window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame = (f) => frame((t) => { if (innerWidth && innerHeight) f(t); else window.requestAnimationFrame(f); });
 </script>
+<script src="../../src/kit/components.js"></script>
+<script src="../../src/kit/kit.js"></script>
+<script src="../../src/kit/ink.js"></script>
+<script src="../../src/kit/tv/screen.js"></script>
+<script src="../../src/kit/tv/looks.js"></script>
+<script src="../../src/kit/tv/looks/default.js"></script>
+<script src="../../src/kit/tv/turns.js"></script>
 <script src="../../src/fog/themes/fogThemes.js"></script>
 <script src="../../src/fog/themes/default.js"></script>
 <script src="../../src/combat/initiativePlan.js"></script>
-<script src="../../src/player/initiativePanel.js"></script>
+<script src="../../src/player/turnsOnTv.js"></script>
 </head>
 <body>
-<script>initiativePanelShow([{ n: 1, name: 'Мирра' }, { n: 2, word: 'Монстр', count: 3 }, { n: 3, name: 'Тордек' }, { n: 4, name: 'Лидда' }, { n: 5, word: 'Монстр', count: 1 }], 180);</script>
+<script>turnsShow([{ n: 1, name: 'Мирра' }, { n: 2, word: 'Монстр', count: 3 }, { n: 3, name: 'Тордек' }, { n: 4, name: 'Лидда' }, { n: 5, word: 'Монстр', count: 1 }], 180, () => ({ A: 'default', B: 'default', share: null }));</script>
 </body>
 </html>

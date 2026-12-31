@@ -3,13 +3,6 @@
 // the ground draws a box that adds what it touches. Carrying the pick and its menu are worldMapEdit.js and
 // worldMapMenu.js; the rules are worldPickPlan.js.
 
-let _wmMarquee = null;           // the box's element, on the layer
-
-function worldMapPickInit() {
-  _wmMarquee = _uiNode(uiMarqueeHtml({ id: 'wm-marquee' }));
-  _wm.appendChild(_wmMarquee);
-}
-
 // The scenes picked. A pick left over from an earlier selection is not one: it counts only while the
 // scene the map last picked is in it.
 function worldMapPicked() {
@@ -51,22 +44,18 @@ function worldMapMarqueeMove(e, d) {
   if (selectedPolygonId != null) clearShapeSelection();
   const a = _wmToWorld(d.sx, d.sy), b = _wmToWorld(e.clientX, e.clientY);
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
-  const far = _wm.classList.contains('places');
+  const far = _wmFar();
   // Zoomed out only a scene shown as a diamond can be taken: the ones with no place, or on a road.
   const items = allScenes
     .filter(s => !far || _wmRoadPos[s.id] || !sanitizeGroupName(s.group))
     .map(s => { const p = _wmPos(s); return { id: s.id, x: p.x, y: p.y }; });
   const ids = wpMarqueeHits(d.base, { x, y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }, items, far, WM_CARD_W, WM_CARD_H);
-  const v = _wm.getBoundingClientRect();
-  Object.assign(_wmMarquee.style, {
-    display: 'block', left: Math.min(d.sx, e.clientX) - v.left + 'px', top: Math.min(d.sy, e.clientY) - v.top + 'px',
-    width: Math.abs(e.clientX - d.sx) + 'px', height: Math.abs(e.clientY - d.sy) + 'px',
-  });
+  _wmBoard.marquee({ x: d.sx, y: d.sy }, { x: e.clientX, y: e.clientY });
   worldMapSel = { sceneId: ids.length ? ids[ids.length - 1] : null, place: '' };
   worldMapPick = ids;
   worldMapRefresh();
 }
 
 function worldMapMarqueeEnd() {
-  _wmMarquee.style.display = 'none';
+  _wmBoard.marquee(null);
 }

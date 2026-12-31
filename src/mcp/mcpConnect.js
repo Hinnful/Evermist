@@ -1,37 +1,34 @@
 'use strict';
-// mcpConnect.js — Settings' Claude line: Connect hands the Claude desktop app Evermist's extension, which Claude then
+// mcpConnect.js — what Settings' Claude line shows and does: Connect hands the Claude desktop app Evermist's extension, which Claude then
 // asks the DM to install, and ends any refusal; Disconnect makes Evermist refuse every Claude call on this computer
 // (electron/mcpBridge.js builds the extension and keeps the state).
 
-function _mcPaint(st) {
-  const on = !st.off && st.seen;
-  const line = document.getElementById('mcp-line');
-  line.textContent = t(on ? 'Connected' : 'Not connected');
-  line.classList.toggle('live', on);
-  document.getElementById('mcp-connect').hidden = on;
-  document.getElementById('mcp-disconnect').hidden = !on;
+// `on`: Claude is connected; `busy`: why the button waits.
+const _mc = { on: false, busy: null };
+
+function claudeLine() { return { ..._mc }; }
+
+function _mcTake(st) { _mc.on = !st.off && !!st.seen; }
+function _mcBusy(why) { _mc.busy = why; settingsDraw(); }
+
+async function claudeRead() {
+  if (!window.electronAPI || !window.electronAPI.claudeState) return;
+  try { _mcTake(await window.electronAPI.claudeState()); } catch (err) { console.error('[mcp]', err); }
+  settingsDraw();
 }
 
-async function _mcRead() {
-  try { _mcPaint(await window.electronAPI.claudeState()); } catch (err) { console.error('[mcp]', err); }
+async function claudeConnect() {
+  if (!window.electronAPI || !window.electronAPI.claudeState) return;
+  _mcBusy('Opening Claude…');
+  const err = await window.electronAPI.connectClaude();
+  _mcBusy(null);
+  await claudeRead();
+  if (!err) { kit.notice(t('Claude asks to install Evermist. Press Install there.')); return; }
+  kit.failed('Claude could not be opened', err, 'Install the Claude desktop app, then press Connect to Claude again.');
 }
 
-function initMcpConnect() {
-  const btn = document.getElementById('mcp-connect'), off = document.getElementById('mcp-disconnect');
-  if (!btn || !window.electronAPI || !window.electronAPI.claudeState) return;
-  btn.addEventListener('click', async () => {
-    uiDisable(btn, 'Opening Claude…');
-    const err = await window.electronAPI.connectClaude();
-    uiDisable(btn, null);
-    await _mcRead();
-    if (!err) { noticeToast(t('Claude asks to install Evermist. Press Install there.')); return; }
-    uiFailed('Claude could not be opened', err, 'Install the Claude desktop app, then press Connect to Claude again.');
-  });
-  off.addEventListener('click', async () => {
-    uiDisable(off, 'Disconnecting…');
-    try { _mcPaint(await window.electronAPI.disconnectClaude()); } catch (err) { console.error('[mcp]', err); }
-    uiDisable(off, null);
-  });
-  document.addEventListener('dockpane', e => { if (e.detail === 'settings') _mcRead(); });
-  _mcRead();
+async function claudeDisconnect() {
+  _mcBusy('Disconnecting…');
+  try { _mcTake(await window.electronAPI.disconnectClaude()); } catch (err) { console.error('[mcp]', err); }
+  _mcBusy(null);
 }

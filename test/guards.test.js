@@ -1,6 +1,6 @@
 'use strict';
 
-// The command guards: screen, rig and board. Each refusal is asserted both ways, the spellings
+// The command guards: screen and rig. Each refusal is asserted both ways, the spellings
 // that must be refused and the nearest commands that must pass.
 
 const { describe, it } = require('node:test');
@@ -84,23 +84,3 @@ describe('rig guard', () => {
     assert.equal(rig.builderVerdict({ agent_type: 'builder', tool_input: { command: 'npm test' } }, 9), null);
   });
 });
-
-describe('board guard', () => {
-  const fs = require('fs');
-  const os = require('os');
-  const path = require('path');
-  const board = require('../.claude/hooks/guard-board.js');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-board-'));
-  const page = (name, html) => { const f = path.join(dir, name); fs.writeFileSync(f, html); return f; };
-  const withCss = page('board.html', '<link rel="stylesheet" href="src/css/base.css"><div>x</div>');
-  const plain = page('report.html', '<style>p{}</style><p>x</p>');
-  const call = (input, tool = 'Artifact') => board.target({ tool_name: tool, tool_input: input });
-
-  it('checks a board publish', () => assert.equal(call({ file_path: withCss }), withCss));
-  it('checks an update of a board', () => assert.equal(call({ file_path: withCss, url: 'https://claude.ai/artifact/x', action: 'publish' }), withCss));
-  it('passes a page that links no app stylesheet', () => assert.equal(call({ file_path: plain }), null));
-  it('passes a typed artifact', () => assert.equal(call({ file_path: withCss, type_url: 'https://claude.ai/t' }), null));
-  it('passes an asset upload', () => assert.equal(call({ file_path: withCss, url: 'u', asset: true }), null));
-  it('passes a missing file', () => assert.equal(call({ file_path: path.join(dir, 'gone.html') }), null));
-});
-

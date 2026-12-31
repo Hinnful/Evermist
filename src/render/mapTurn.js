@@ -55,27 +55,21 @@ function turnCursor(c, deg) { return (seatSideways(deg) && _SEAT_CURSOR_SWAP[c])
 
 // ─── The DM window ────────────────────────────────────────────────────────────
 
-function mapAreaSize() {
-  const cw = container.clientWidth, ch = container.clientHeight;
-  return seatSideways(seatTurn) ? { w: ch, h: cw } : { w: cw, h: ch };
-}
+// The view's own size on the map's place `at` (kit.map.area).
+function _seatSize(at) { return seatSideways(seatTurn) ? { w: at.h, h: at.w } : { w: at.w, h: at.h }; }
+function mapAreaSize() { return _seatSize(kit.map.area()); }
 
-// ⚠ The layout size, never the rect's: the turned canvases are laid out from clientWidth, and the
-// rect's fractional width would shift every point by up to half a pixel.
 function clientToView(clientX, clientY) {
-  const r = container.getBoundingClientRect();
-  const px = clientX - r.left, py = clientY - r.top;
+  const at = kit.map.area(), px = clientX - at.left, py = clientY - at.top;
   if (!seatTurn) return { x: px, y: py };
-  const a = mapAreaSize();
-  return containerToView(px, py, seatTurn, a.w, a.h, container.clientWidth, container.clientHeight);
+  const a = _seatSize(at);
+  return containerToView(px, py, seatTurn, a.w, a.h, at.w, at.h);
 }
 
 function viewToClient(x, y) {
-  const r = container.getBoundingClientRect();
-  const a = mapAreaSize();
-  const p = seatTurn ? viewToContainer(x, y, seatTurn, a.w, a.h, container.clientWidth, container.clientHeight)
-                     : { x, y };
-  return { x: p.x + r.left, y: p.y + r.top };
+  const at = kit.map.area(), a = _seatSize(at);
+  const p = seatTurn ? viewToContainer(x, y, seatTurn, a.w, a.h, at.w, at.h) : { x, y };
+  return { x: p.x + at.left, y: p.y + at.top };
 }
 
 // A view-space box as the client-space box around it.
@@ -87,46 +81,17 @@ function viewRectToClient(x, y, w, h) {
 
 function turnDelta(dx, dy) { return turnVec(dx, dy, unturn(seatTurn)); }
 
-// Turns the context back about (x, y), so what is drawn next reads upright on screen.
-function uprightAt(ctx, x, y) {
-  if (!seatTurn) return;
-  ctx.translate(x, y);
-  ctx.rotate(-seatTurn * Math.PI / 180);
-  ctx.translate(-x, -y);
-}
-
-// The DM's animated map is a <video> in the container, not a canvas, so it carries the turn itself.
-function seatTurnCss() {
-  if (!seatTurn) return '';
-  const a = mapAreaSize();
-  return 'translate(' + container.clientWidth / 2 + 'px,' + container.clientHeight / 2 + 'px) rotate(' +
-         seatTurn + 'deg) translate(' + (-a.w / 2) + 'px,' + (-a.h / 2) + 'px) ';
-}
-
-// The CSS the turned canvases are laid out by. Called from syncSize, so a window resize keeps it.
-function seatTurnLayout() {
-  container.classList.toggle('seat-turned', seatTurn !== 0);
-  if (!seatTurn) return;
-  const cw = container.clientWidth, ch = container.clientHeight, a = mapAreaSize();
-  const s = container.style;
-  s.setProperty('--seat-w', a.w + 'px');
-  s.setProperty('--seat-h', a.h + 'px');
-  s.setProperty('--seat-l', (cw - a.w) / 2 + 'px');
-  s.setProperty('--seat-t', (ch - a.h) / 2 + 'px');
-  s.setProperty('--seat-a', seatTurn + 'deg');
-}
-
 // ⚠ CAPTURE BEFORE syncSize, which is what swaps the view's width and height.
 function applySeatTurn() {
   minimapLayout();
-  if (typeof refreshSeatAlignment === 'function') refreshSeatAlignment();
+  settingsDraw();
   // The shell's own map is hidden behind the columns; each column turns its own.
   if (paneBroadcast('seat-turn', { deg: seatTurn })) return;
   const held = mapWidth > 0 ? captureCamera() : null;
   syncSize();
   if (held) applyCamera(held);
-  else pixiSetViewport(zoom, panX, panY);
-  if (typeof syncVideoDomTransform === 'function') syncVideoDomTransform();
+  else kit.map.camera(zoom, panX, panY);
+  kit.film.place();
   viewportDirty = true;
   gridDirty = true;
   scheduleRender();
@@ -153,9 +118,9 @@ function setPlayerTurn(deg) {
   if (turn === seatTurn) return;
   seatTurn = turn;
   syncSize();
-  if (mapWidth > 0 && (mapOffscreen || mapBitmap)) {
+  if (mapWidth > 0 && mapOffscreen) {
     fitToScreen();
-    if (mapVideo) initPlayerMapRegionTexture();
+    kit.film.piece();
     reportPlayerView();
   }
   viewportDirty = true;
@@ -165,8 +130,6 @@ function setPlayerTurn(deg) {
 
 function initSeatTurn() {
   if (isPlayer) return;
-  // Settings' "Your seat at the TV" is this setting's control; a column has no Settings of its own.
-  if (!isPane) initSeatAlignment();
   let saved = 0;
   try { saved = parseInt(localStorage.getItem(SEAT_TURN_KEY), 10) || 0; } catch (e) {}
   if (!SEAT_TURNS.includes(saved) || !saved) return;

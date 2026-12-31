@@ -1,0 +1,34 @@
+/* dock.css — the dock at the window's right edge, the pane beside its rail, how the blocks of a pane lie, and its pop-outs. */
+  .ui-dock.fixed {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
+    zoom: var(--ui-zoom, 1.2);
+    display: flex; flex-direction: row-reverse;
+  }
+  .rail-end { margin-top: auto; }
+
+  /* ===== THE PANE ===== */
+  .ui-dock-pane { width: var(--dock-pane-w); }
+  .dk-sec { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .dk-sec[hidden] { display: none; }
+  /* The pane's header is the window header's dock form (.ui-whead.dock), its title at the left and its buttons at the right. */
+  .dk-head { justify-content: space-between; }
+  .dk-head .cp-row { gap: var(--sp-xxs); }
+  .dk-scroll { flex: 1; overflow-y: auto; }
+  .dk-secbody { display: flex; flex-direction: column; gap: var(--sp-xl); }
+
+  /* Controls side by side sharing a line; an icon of its own stands at the right end. */
+  .dk-r { display: flex; align-items: center; gap: var(--sp-m); }
+  .dk-r > :not(.ui-btn.icon) { flex: 1; min-width: 0; }
+  .dk-cellrow { display: flex; gap: var(--sp-m); }
+  .dk-stepper { flex: 1; min-width: 0; }
+  .dk-cellrow > .ui-btn { flex: none; }
+  .dk-swlist { display: flex; flex-direction: column; gap: 0; }
+
+  /* ===== POP-OUTS: a popover (.ui-pop) beside the dock, level with its row ===== */
+  .dk-pop { position: fixed; z-index: 110; zoom: var(--ui-zoom, 1.2); left: 0; top: 0; }
+  /* A list in one: as tall as eight bars, then it scrolls. */
+  .dk-poplist { padding: var(--sp-s); max-height: calc(var(--h-bar) * 8); overflow-y: auto; }
+
+  /* Files held over the whole of a place light this one zone. */
+  .ui-dropzone.over-all { position: absolute; inset: var(--sp-l); z-index: 4; }
+  .ui-dropzone.over-all.up { display: flex; }

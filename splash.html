@@ -2,83 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="src/css/base.css">
-<link rel="stylesheet" href="src/css/components.css">
-<style>
-  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; height: 100%; -webkit-user-select: none; user-select: none; cursor: var(--cur-arrow); }
-  /* A window: 16 inside on every side; two groups, the brand and the loading line, laid by the scale's gaps; the fade is a
-     window's way in. */
-  #card {
-    --ui-zoom: 1; position: absolute; inset: 0; max-width: none; max-height: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: var(--sp-xl); padding: var(--sp-xl); box-sizing: border-box;
-    transition: opacity var(--m-window-in) linear;
-  }
-  @starting-style { #card { opacity: 0; } }
-  #brand { display: flex; flex-direction: column; align-items: center; gap: var(--sp-xl); }
-  #words, #load { display: flex; flex-direction: column; align-items: center; gap: var(--sp-s); }
-  #mark { width: 132px; height: 132px; filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.45)); }
-  /* The brand mark (design-evermist.md, "The domain set"): the word, tracked, set in by its tracking so it centres. */
-  #wordmark { color: var(--g-text); font: var(--brand-word-font); letter-spacing: var(--brand-word-track); margin-left: var(--brand-word-track); }
-  #tagline { color: var(--g-dim); font: var(--t-meta); letter-spacing: var(--brand-tag-track); }
-  #loader { width: 168px; }
-  #why { min-height: 1.3em; }
-  #why:empty { display: block; }
-  /* No WebGL (main.js): the message takes the loading line's place under the brand. */
-  #card.err { gap: var(--sp-xxl); }
-  #card.err #tagline, #card.err #load { display: none; }
-</style>
+<link rel="stylesheet" href="src/kit/values.css">
+<link rel="stylesheet" href="src/kit/base.css">
+<link rel="stylesheet" href="src/kit/primitives.css">
+<link rel="stylesheet" href="src/kit/components.css">
+<link rel="stylesheet" href="src/kit/windows.css">
+<link rel="stylesheet" href="src/kit/startCard.css">
 </head>
 <body>
-<div class="ui-win" id="card">
-<div id="brand">
-  <svg id="mark" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <defs><clipPath id="spk"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z"/></clipPath><mask id="spf" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M512 262L295.5 637M295.5 637L728.5 637M728.5 637L512 262M512 262L512 12M512 262L79 262M512 262L945 262M295.5 637L79 262M295.5 637L79 762M295.5 637L512 1012M728.5 637L945 262M728.5 637L945 762M728.5 637L512 1012M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="spm" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g transform="translate(512 512) scale(1.024) translate(-512 -512)"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z" fill="#0c1834"/><g clip-path="url(#spk)"><g mask="url(#spf)"><path d="M512 262L295.5 637L728.5 637Z" fill="#2f62bd"/><path d="M512 262L512 12L79 262Z" fill="#4a80d6"/><path d="M512 262L945 262L512 12Z" fill="#3d72cc"/><path d="M512 262L79 262L295.5 637Z" fill="#346ac2"/><path d="M512 262L728.5 637L945 262Z" fill="#2858a8"/><path d="M295.5 637L79 262L79 762Z" fill="#2e60b4"/><path d="M295.5 637L79 762L512 1012Z" fill="#1f4890"/><path d="M295.5 637L512 1012L728.5 637Z" fill="#24509c"/><path d="M728.5 637L512 1012L945 762Z" fill="#1a3f80"/><path d="M728.5 637L945 762L945 262Z" fill="#1f4790"/><path d="M295.5 637L79 762L187.2 824.5Z" fill="#5a82c4"/><path d="M728.5 637L836.8 824.5L945 762Z" fill="#5a82c4"/></g><g mask="url(#spm)"><path d="M512 262L187.2 824.5L512 1012Z" fill="#d6e3f6"/><path d="M512 262L512 1012L836.8 824.5Z" fill="#1d3566"/><path d="M512 262L295.5 637L512 637Z" fill="#ffffff"/></g></g></g>
-  </svg>
-  <div id="words"><div id="wordmark">EVERMIST</div><div id="tagline">PREPARE LESS, PLAY BETTER</div></div>
-</div>
-<div id="load"><div class="ui-progress" id="loader" role="progressbar" style="--at:0"></div><div class="ui-note" id="why"></div></div>
-</div>
-<script src="src/cursor/cursorPack.js"></script>
-<script>
-// The bar fills as the DM window reports its start-up steps (main.js forwards them): a finished step counts whole,
-// a running one creeps toward its share from what a normal start takes it, so the bar never stands still.
-const STEPS = { map: [0.35, 700, []], effects: [0.15, 250, ['map']], clouds: [0.20, 800, []], tv: [0.30, 700, ['effects', 'clouds']] };
-const doneAt = {}, bar = document.getElementById('loader'), t0 = performance.now();
-let shown = 0, last = t0, allDone = false;
-function splashProgress(m) {
-  if (typeof m.line === 'string') document.getElementById('why').textContent = m.line;
-  if (m.step === 'done') allDone = true;
-  else if (STEPS[m.step] && !doneAt[m.step]) doneAt[m.step] = performance.now();
-}
-function splashFrame(now) {
-  let target = 0;
-  for (const [k, [w, ms, after]] of Object.entries(STEPS)) {
-    if (allDone || doneAt[k]) { target += w; continue; }
-    if (after.some(p => !doneAt[p])) continue;
-    const from = Math.max(t0, ...after.map(p => doneAt[p]));
-    target += w * 0.92 * (1 - Math.exp(-1.4 * (now - from) / ms));
-  }
-  const dt = Math.min(now - last, 34);
-  last = now;
-  shown += (target - shown) * (1 - Math.exp(-dt / 60));
-  bar.style.setProperty('--at', (shown * 100).toFixed(2));
-  requestAnimationFrame(splashFrame);
-}
-requestAnimationFrame(splashFrame);
-// Why the app cannot start, from main.js. The page cannot close its own window, so Close sets the title main watches.
-function splashError(m) {
-  const box = document.createElement('div');
-  box.className = 'ui-message';
-  box.innerHTML = '<div class="ui-wtitle two"></div><p></p><button type="button" class="ui-btn primary"><span></span></button>';
-  box.children[0].textContent = m.title;
-  box.children[1].textContent = m.text;
-  box.querySelector('span').textContent = m.button;
-  box.querySelector('button').addEventListener('click', () => { document.title = 'close'; });
-  const card = document.getElementById('card');
-  card.appendChild(box);
-  card.classList.add('err');
-}
-</script>
+<div id="splash"></div>
+<script src="src/kit/pointers.js"></script>
+<script src="src/kit/icons.js"></script>
+<script src="src/kit/components.js"></script>
+<script src="src/kit/controls.js"></script>
+<script src="src/kit/kit.js"></script>
+<script src="src/kit/speak.js"></script>
+<script src="src/kit/view.js"></script>
+<script src="src/kit/parts.js"></script>
+<script src="src/kit/frame.js"></script>
+<script src="src/kit/field.js"></script>
+<script src="src/kit/windows.js"></script>
+<script src="src/kit/pageWide.js"></script>
+<script src="src/kit/startCard.js"></script>
+<script src="src/kit/seal.js"></script>
+<script src="src/pages/splash.js"></script>
 </body>
 </html>

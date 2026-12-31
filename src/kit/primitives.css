@@ -1,0 +1,175 @@
+/* primitives.css — how anything is laid: the one place that writes a height, a padding, a gap, a corner, a line of things and where
+   words stand in it. components.css takes a part by standing in its list here, and says only its own steps of the scales (--p-…)
+   and its colours, never a layout of its own. So a word is trimmed to its capitals, a plate
+   centres on them and a line stands on its middle once, for everything there is and everything to come. Linked right after base.css.
+
+   A part's steps, each a value of a scale: --p-h its height, --p-min the least one, --p-y and --p-x the space inside it above
+   and below, left and right, --p-gap between its things, --p-r its corner. They stop at the element they are set on: a button in a
+   row never takes the row's. */
+@property --p-h { syntax: "*"; inherits: false; }
+@property --p-min { syntax: "*"; inherits: false; }
+@property --p-y { syntax: "*"; inherits: false; }
+@property --p-x { syntax: "*"; inherits: false; }
+@property --p-gap { syntax: "*"; inherits: false; }
+@property --p-r { syntax: "*"; inherits: false; }
+
+/* ===== WORDS ===== */
+/* A line of words trimmed to its capitals, so whatever holds it centres on them. Bare, or with a space of its own round it. */
+.ui-btn, .ui-btn > span:not(.ui-chev, .ui-ic, .ui-spin),
+.ui-well-item, .ui-well-item > span:not(.ui-chev),
+.ui-tool.labeled > span:not(.ui-ic, .ui-chev),
+.ui-field > span:not(.ui-ic), .ui-field-value > span:not(.ui-ic),
+.ui-menu-row > .nm, .ui-menu-row > .ky,
+.ui-row > :is(.nm, .mt, .tx):not(:has(input)), :is(.ui-row, .ui-menu-row) > .num, .ui-row > .act,
+.ui-row .l1 > :is(.nm, .mt), .ui-row > .ln > .sub,
+.ui-cell > .tx, .ui-cell.calc > .max, .ui-cell.calc > .sum > span, .ui-cell > .l1 > .nm,
+.ui-thing > span, .ui-thing-ctl > span, .ui-plate > :is(.nm, .mt), .ui-pills > b, .ui-pills > :is(small, .or),
+.ui-key > span, .ui-note > .ui-key ~ span, .ui-note.line,
+.ui-status, .ui-crumb, .ui-rail > .rail-lbl,
+.ui-wtitle, .ui-stitle, .ui-stitle > span:not(.ui-chev), .ui-sub > .key > span,
+.ui-bar .cnt, .ui-bar > .end, .ui-bar .w,
+.ui-phead .sub, .ui-stat.line > .k,
+.ui-swrow > span, .ui-player > .vol > .pct, .ui-toast > .m, .ui-toast.callout > b { text-box: trim-both cap alphabetic; }
+
+/* The words of a tag trim with it, once. */
+:is(.ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child) > span { text-box: none; }
+
+/* A title that runs onto more lines keeps the air over its first. */
+.ui-phead h2 { text-box: trim-end cap alphabetic; }
+.ui-phead h2:only-child { text-box: trim-both cap alphabetic; }
+
+/* A smaller word beside the main one stands on its baseline: an 11 beside a 12, and a status word beside a heading's 14. ⚠ Moved by
+   layout, never by translate: a translated text rounds to a pixel apart from its neighbour. */
+.ui-field .ui-unit, .ui-stepper .ui-unit, .ui-row > :is(.mt, .ui-status) { position: relative; top: calc(1cap / 22); }
+.ui-field .ui-unit, .ui-stepper .ui-unit { text-box: trim-both cap alphabetic; }
+.ui-row.head > .mt { top: 0; }
+.ui-row.head > .ui-status { top: calc(3cap / 22); }
+
+/* ===== PLATE ===== */
+/* Things on one plate, in the middle of it both ways: a button, a tool, a pill, a key. Its words are a <span> of WORDS. */
+.ui-btn, .ui-btn .ui-ic, .ui-well-item, .ui-tool, .ui-tool > .ui-ic, .ui-field-value > .ui-ic, .ui-scrub,
+.ui-menu-row > .ui-ic, .ui-menu-row > .ui-mk, .ui-row.found > .ic, .ui-row > .ic.logo, .ui-row.tree > .tw,
+.ui-thing, .ui-key, .ui-rail > .rail-ind, .ui-tick {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0);
+}
+
+/* Its place gives it its size. */
+.ui-print.more, .ui-over { display: flex; align-items: center; justify-content: center; }
+
+/* ===== TAG ===== */
+/* One word that is its own plate, with no element inside to trim: --p-h tall whatever its font, its capitals in the middle. In a line of
+   words it breaks with them (a link), elsewhere it is a block that ends in an ellipsis or centres. */
+.ui-mention, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child, .ui-stat.line > .v, .ui-stat.cell > .foot,
+.ui-heading > :is(.nm, .mt), .ui-player .state > span:last-child, .ui-mapcard > .col, .ui-frame > span, .ui-edit {
+  text-box: trim-both cap alphabetic; min-height: var(--p-min, auto); padding: calc((var(--p-h) - 1cap) / 2) var(--p-x, 0); border-radius: var(--p-r, 0);
+}
+
+/* ===== LINE ===== */
+/* Things in a row, each on the middle of the line. */
+.ui-well, .ui-tools, .ui-field, .ui-stepper, .ui-stepper > span, .ui-menu-head, .ui-menu-row, .ui-row, .ui-cell.field.calc, .ui-cell.field.things,
+.ui-pills:not(.editing), .ui-whead, .ui-wfoot, .ui-bar, .ui-crumbs, .ui-sub:has(> .mt), .ui-stitle.row, .ui-stitle[aria-expanded], .ui-hrow, .ui-hrow > div,
+.ui-phead, .ui-heading, .ui-swrow, .ui-player > .top, .ui-player .state, .ui-player > .vol, .ui-toast, .ui-picker-code {
+  display: flex; align-items: center;
+  height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0);
+}
+/* In a line of words, or as wide as what it holds. */
+.ui-row > .ic, .ui-field-value, .ui-thing-ctl, .ui-pills > small, .ui-cell.calc > .sum:not(:empty), .ui-gems, .ui-pills.frame, .ui-bar > .ui-note:has(> .ui-key) { display: inline-flex; align-items: center; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
+/* A button on a line of its own. */
+.ui-toast.callout > .ui-btn { display: flex; }
+/* Where a pill runs onto rows, a thing is round only at a corner of the whole (pillFit.js). */
+.ui-pill.wrap.rows > .ui-thing:not(.c-tl) { border-top-left-radius: 0; }
+.ui-pill.wrap.rows > .ui-thing:not(.c-tr) { border-top-right-radius: 0; }
+.ui-pill.wrap.rows > .ui-thing:not(.c-br) { border-bottom-right-radius: 0; }
+.ui-pill.wrap.rows > .ui-thing:not(.c-bl) { border-bottom-left-radius: 0; }
+/* Joined with no space between them: a pill of things, a card's actions, colours to take. */
+.ui-pill, .ui-split, .ui-swatches, .ui-win-row, .ui-side-find { display: flex; height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0); }
+.ui-pill { display: inline-flex; }
+/* Bars on one foot. */
+.ui-level { display: inline-flex; align-items: flex-end; height: var(--p-h, auto); gap: var(--p-gap, 0); }
+/* Words alone, of whatever sizes, on one baseline. */
+.ui-row > .ln > .l1, .ui-cell > .l1, .ui-sub:has(> .key), .ui-sub > .key, .ui-phead .mode, .ui-plate:has(> .nm) { display: flex; align-items: baseline; gap: var(--p-gap, 0); }
+/* The first at one end, the last at the other; or all at the right. */
+.ui-sub:has(> .mt), .ui-sub:has(> .key), .ui-hrow, .ui-swrow { justify-content: space-between; }
+.ui-wfoot { justify-content: flex-end; }
+.ui-pills:not(.editing), .ui-pill.wrap { flex-wrap: wrap; }
+
+/* ===== STACK ===== */
+/* Things one under another. */
+.ui-menu.flush, .ui-tip, .ui-tip > .tx, .ui-row > .ln, .ui-win, .ui-side, .ui-wbody.blocks, .ui-labelled, .ui-dropzone.still, .ui-page .em-box, .ui-phead > .t,
+.ui-stat, .ui-stat.cell > .in, .ui-dock-pane, .ui-dock-rail, .ui-sec, .ui-player, .ui-player .say, .ui-empty, .ui-message, .ui-picker, .ui-rail {
+  display: flex; flex-direction: column;
+  height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); gap: var(--p-gap, 0); border-radius: var(--p-r, 0);
+}
+.ui-rail, .ui-empty, .ui-message, .ui-stat.cell > .in, .ui-dock-rail { align-items: center; }
+.ui-message.over { justify-content: center; }
+.ui-dropzone { align-items: center; justify-content: center; }
+.ui-stat { align-items: flex-start; }
+.ui-stat.cell { align-items: stretch; }
+.ui-menu-row.two { flex-direction: column; align-items: flex-start; justify-content: center; }
+.ui-bar.rows { flex-direction: column; align-items: stretch; }
+
+/* As tall or as wide as the line or the stack it stands in. */
+.ui-sep.v, .ui-dock-rail > .ui-sep, .ui-picker-code { align-self: stretch; }
+
+/* ===== COLUMNS ===== */
+/* A row of cells, each as tall as the row, by the columns its place names. */
+.ui-trow:not(tr) { display: grid; align-items: stretch; }
+.ui-cell { align-items: center; vertical-align: middle; }
+
+/* ===== BLOCK ===== */
+/* A thing on lines of its own, and a drawing with no room left under it for the tails of letters. */
+.ui-text, .ui-row.err > .nm > small, .ui-menu-row.two > small, .ui-cell > .tx, .ui-cell.wrap > .editing, .ui-tile, .ui-slider, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child,
+.ui-toast.callout, .ui-toast.callout > :is(b, span), .ui-mapcard > .col, .ui-stat :is(.v, .sub) > .ui-edit:only-child,
+.ui-well-item.own > svg, .ui-tool.labeled svg, .ui-menu-row > svg, .ui-menu-row > :is(.ui-mk, .ui-ic, .nm, .ky) svg, .ui-gems > i, .ui-gems .sp-gem, .ui-key svg, .ui-rail svg, .ui-stat.line > .v > .ui-icon { display: block; }
+/* One that stands among words. */
+.ui-status, .ui-chev, .ui-edit:empty { display: inline-block; }
+.ui-row > .ln > .sub > .ui-status { display: inline; }
+/* Empty, it is a box with its words in its middle: it lets the line round it keep its height. */
+.ui-edit:empty { margin-block: -0.2em; }
+.ui-stat :is(.v, .sub) > .ui-edit:only-child { margin-block: 0; }
+
+/* An icon, square, by its place's size. */
+.ui-icon, .fx-glyph { width: calc(var(--ic) * var(--hair)); height: calc(var(--ic) * var(--hair)); }
+
+/* ===== AMONG WORDS ===== */
+/* A drawing or a plate in a line of words stands on the middle of their capitals. */
+.ui-status::before, .ui-sub > .key > span + span::before { vertical-align: calc(0.5cap - var(--d) / 2); }
+.ui-mention .ui-gems { vertical-align: calc(0.5cap - var(--gems-vertical-align)); }
+.ui-thing-ctl.lead { vertical-align: calc(1cap / 24); }
+.ui-note > .ui-key { vertical-align: middle; }
+
+/* ===== SHOWN ===== */
+/* A part that waits: for the pointer on its row, for the keys. */
+.ui-row .peek, .ui-row > .act { display: none; }
+.ui-row:hover > .peek, .ui-row .peek:is(.open, .lit) { display: inline-flex; }
+.ui-row.hot > .act { display: block; }
+
+/* ===== TYPED ===== */
+/* What is typed stands on its capitals too: it cannot be trimmed, so its line is lifted by --low, the font's own measure (uiTypedLine,
+   controls.js). ⚠ line-height normal, wherever a font is set on it: at 16 the browser lays an input by its height or its font, one way or
+   the other, and cuts the tails of a 14px text. */
+:is(.ui-field, .ui-stepper, .ui-cell.field) input, input:is(.ui-field, .ui-field.name) {
+  height: var(--p-h, auto); line-height: normal; padding-inline: var(--p-x, 0); padding-block: max(var(--field-name-padding-block), -2 * var(--low)) max(var(--field-name-padding-block), 2 * var(--low));
+}
+.ui-field, .ui-stepper, .ui-cell.field { --low: var(--low-12, var(--field-field-low)); }
+:is(.ui-field.large, .ui-field.title, .ui-row.head .ui-field.name) { --low: var(--low-14, var(--field-name-low)); }
+:is(.ui-field, .ui-stepper) input { align-self: stretch; text-box: normal; }
+/* Typed on a tag, whose height is its words'. */
+.ui-tile > .ui-field.name { --low: var(--low-11, var(--tile-name-low)); padding-block: calc(var(--p-y) - var(--low)) calc(var(--p-y) + var(--low)); }
+
+/* ===== BOX ===== */
+/* What holds a thing of another kind, a running text or a drawing: its size, its corner and the space in it, and no order of its own. */
+.ui-spin, .ui-chev, .ui-note, .ui-text,
+.ui-menu, .ui-menu-rows, .ui-menu-foot, .ui-menu-row > .dot, .ui-row > .pic, .ui-list, .lib-merge, .ui-cell, .ui-cell.wrap > .editing,
+.ui-gems > i, .ui-gems .sp-gem, .ui-tile, .ui-print, .ui-pin, .ui-ghost, .ui-insert, .ui-dropzone, .ui-screen, .ui-screen-in,
+.ui-edge, .ui-wbody, .ui-sep, .ui-card, .ui-pop, .ui-toast > .timer, .ui-stat:not(.cell) > .sub, .ui-level > i,
+.ui-switch, .ui-slider, .ui-slider > input, .ui-swatch, .ui-picker-area, .ui-progress {
+  height: var(--p-h, auto); min-height: var(--p-min, auto); padding: var(--p-y, 0) var(--p-x, 0); border-radius: var(--p-r, 0);
+}
+/* A bare word with a space round it. */
+.ui-cell.calc > :is(.max, .sum), .ui-pills > b, .ui-status, .ui-crumb, .ui-wtitle > .mt { padding: var(--p-y, 0) var(--p-x, 0); border-radius: var(--p-r, 0); }
+/* A row at the head of a card joins what is under it. */
+.ui-card > .ui-row:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
+/* A paragraph lit behind the long value typed in it. */
+:is([data-ent], p:not([data-ent] *)):has(.ui-edit.long:is(:hover, :focus)) { border-radius: var(--p-r, 0); }

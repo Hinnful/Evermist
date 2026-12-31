@@ -106,7 +106,7 @@ function catValue(tok, v) {
 // ── A section: its tiles ──
 function catTileHtml(it) {
   return '<div class="tl" role="button" tabindex="0" data-go="#i-' + catSlug(it.key) + '"><div class="tl-ex">' + catTileDraw(it) + '</div><div class="tl-hd"><span class="nm">' + _ve(it.ru) +
-    '</span><span class="cnt">' + (it.count ? it.count + ' ' + _vPlural(it.count) : 'не используется') + '</span></div><span class="tl-use">' + _ve(it.use) + '</span></div>';
+    '</span><span class="cnt">' + (it.count ? it.count + ' ' + _vPlural(it.count) : it.places ? 'не используется' : '') + '</span></div><span class="tl-use">' + _ve(it.use) + '</span></div>';
 }
 function catSectionView(sec) {
   const [, title, note, keys] = sec;
@@ -157,7 +157,7 @@ function catItemView(it, all, samples, table) {
     // The still example gives its place to a live one, and stays with every view stacked, where board-check measures it.
     (CAT_BEHAVIOUR[it.key] ? catBehaviourHtml(it) : '') +
     (CAT_BEHAVIOUR[it.key] && !all ? '' : '<span class="ui-sub">Так это выглядит в приложении</span><div class="ex-row">' + CAT_EXAMPLES[it.key]() + '</div>') +
-    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + catCountHtml(it.places, id) + '</div>' + (samples ? '' : '<div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places) : '') + '</div>') +
+    '<div class="el-hd"><span class="nm">' + _ve(it.ru) + '</span>' + (it.places ? catCountHtml(it.places, id) : '') + '</div>' + (samples ? '' : '<div class="el-places"' + (all ? '' : ' hidden') + '>' + (all ? catPlacesHtml(it.places || []) : '') + '</div>') +
     '<div class="el-use">' + _ve(it.use[0].toUpperCase() + it.use.slice(1)) + '.</div>' + body + catNoteFormHtml(it) + '</div>';
 }
 // The values its drawings really wear (of two rules of components.css that set one property, the winner's), and those of

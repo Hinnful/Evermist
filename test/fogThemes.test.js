@@ -7,6 +7,8 @@ require('../src/fog/themes/blood.js');
 require('../src/fog/themes/toxic.js');
 require('../src/fog/themes/ice.js');
 require('../src/fog/themes/fire.js');
+const L = require('../src/kit/tv/looks.js');
+for (const t of T.FOG_THEMES) require('../src/kit/tv/looks/' + t.id + '.js');
 global.esWithUids = require('../src/scenes/editStamps.js').esWithUids;
 const E = require('../src/scenes/editStamps.js');
 const TP = require('../src/scenes/transferPlan.js');
@@ -14,7 +16,7 @@ const { sceneBackupMeta } = require('../src/scenes/backup.js');
 
 describe('the fog theme records', () => {
   it('keep their shader source ASCII, which a driver may otherwise reject', () => {
-    for (const t of T.FOG_THEMES) assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(t.shaderFns + t.shader + t.trans.glsl), t.id);
+    for (const { id } of T.FOG_THEMES) assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(L.FOG_LOOKS[id].shaderFns + L.FOG_LOOKS[id].shader + L.FOG_LOOKS[id].trans.glsl), id);
   });
 });
 

@@ -3,9 +3,8 @@
 // roomOps.js — the pure kernel for "change a room's shape": Join, Trim, Split, Cut and the picked booleans. Every entry
 // point answers with `pieces`/`groups` or a `reason` string, and never calls a dialog.
 
-// polygon-clipping 0.15.7: the vendored UMD build in the browser, the devDependency under Node.
-const clip = typeof polygonClipping !== 'undefined' ? polygonClipping
-           : require('polygon-clipping');
+// polygon-clipping, through the library (kit/areas.js); by require under Node.
+const clip = typeof module !== 'undefined' && module.exports ? require('../kit/areas') : kit.areas;
 
 // The library reads straight lines only, so a curved wall is sampled on the way in and put back
 // as a curve on the way out — shapeDetail.js does both halves.

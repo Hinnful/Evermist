@@ -5,35 +5,23 @@
 
 let _cbSortWas = null;   // { fight, sorted } at the last look
 
-function initCombatSort() {
-  // A press on the column's edge is a width drag, and the click that ends it is not a sort.
-  const title = document.querySelector('#cb-fight .cb-initsort');
-  let fromEdge = false;
-  title.addEventListener('mousedown', e => { fromEdge = !!e.target.closest('.ui-edge'); });
-  title.addEventListener('click', e => { if (!fromEdge && !e.target.closest('.ui-edge')) cbSortRows(); });
-  title.addEventListener('animationend', () => title.classList.remove('blink'));
-  cbSortRefresh();
+function _cbSortTitle() {
+  const sorted = combatLiveSorted(cbState.rows);
+  return { lit: !sorted, title: t(sorted ? 'Sort by initiative' : 'The rows are out of order. Click to sort by initiative') };
 }
 
 function cbSortRefresh() {
-  const title = document.querySelector('#cb-fight .cb-initsort');
-  if (!title) return;
   const sorted = combatLiveSorted(cbState.rows), was = _cbSortWas;
   _cbSortWas = { fight: cbState.openId, sorted };
-  title.classList.toggle('lit', !sorted);
-  title.title = t(sorted ? 'Sort by initiative' : 'The rows are out of order. Click to sort by initiative');
-  if (sorted) { title.classList.remove('blink'); return; }
+  _cbTable.heads();
   // Only a break in the fight on screen blinks; a fight opened out of order is lit and still.
-  if (!was || !was.sorted || was.fight !== cbState.openId) return;
-  title.classList.remove('blink');
-  void title.offsetWidth;   // the class back on restarts the animation
-  title.classList.add('blink');
+  if (!sorted && was && was.sorted && was.fight === cbState.openId) _cbTable.blink();
 }
 
 // The rows glide to their new places, so the DM sees what the sort did.
 function cbSortRows() {
   if (combatLiveSorted(cbState.rows)) return;
-  motionRows(document.getElementById('cb-list'), '.cb-row', el => el.dataset.id, () => {
+  _cbTable.glide(() => {
     cbState.rows = combatSortLive(cbState.rows);
     cbSave();
     cbRender();

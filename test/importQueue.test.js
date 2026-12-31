@@ -5,7 +5,7 @@ const { describe, it, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { importQueue } = require('../src/ui/importQueue.js');
 
-const own = ['window', 't', 'confirmDialog', 'noticeToast', 'uiFailed'].map(k => [k, global[k]]);
+const own = ['window', 't', 'kit'].map(k => [k, global[k]]);
 after(() => { for (const [k, v] of own) if (v === undefined) delete global[k]; else global[k] = v; });
 
 const URL0 = 'https://www.site.test/', url = n => URL0 + n;
@@ -15,9 +15,11 @@ let pages, toasts, asked, answer, fetched, most, open;
 function setup() {
   pages = {}; fetched = []; most = open = 0; toasts = []; asked = []; answer = true;
   global.t = Object.assign((s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), { plural: (n, one, many) => (n === 1 ? one : many).replace('{n}', n) });
-  global.confirmDialog = o => { asked.push(o.title); (answer ? o.onConfirm : o.onCancel)(); };
-  global.noticeToast = m => toasts.push(m);
-  global.uiFailed = (title, err, todo) => toasts.push(title + ' ' + todo);
+  global.kit = {
+    ask: o => { asked.push(o.title); (answer ? o.onConfirm : o.onCancel)(); },
+    notice: m => toasts.push(m),
+    failed: (title, err, todo) => toasts.push(title + ' ' + todo),
+  };
   global.window = { electronAPI: { fetchStatPage: async href => {
     const p = pages[href.slice(URL0.length)];
     fetched.push(href.slice(URL0.length));

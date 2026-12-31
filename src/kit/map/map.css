@@ -1,0 +1,54 @@
+/* map.css — what the map's own parts lie as (src/kit/map/): turned layers, a film, the grey over it, the dimming. */
+
+  /* The map's place, and its layers turned for the seat (kit.map.seat). !important beats the place a layer carries of its own. */
+  .map-place { flex: 1; position: relative; overflow: hidden; }
+  .map-place.seat-turned > canvas {
+    inset: auto !important;
+    left: var(--seat-l) !important;
+    top: var(--seat-t) !important;
+    width: var(--seat-w) !important;
+    height: var(--seat-h) !important;
+    transform: rotate(var(--seat-a));
+  }
+  /* The players' own <video> feeds the picture's texture; a turned stack leaves it unturned and hidden. */
+  body.player-mode .map-place.seat-turned > video { visibility: hidden; }
+  /* Past the map's edge the players see the fog's colour, so the picture's canvas stays see-through and a film shows under it. */
+  body.player-mode .map-place { cursor: var(--cur-arrow); background: var(--fog-ground, var(--fog-base)); }
+
+  /* A film: on the players' screen from the start, on the DM's once it is the map. Off the page to the eye until then, but never gone
+     from it: a film that is not there does not decode. */
+  .map-film { position: absolute; inset: 0; pointer-events: none; }
+  .map-film.shown { inset: auto; top: 0; left: 0; transform-origin: 0 0; z-index: 0; }
+  .map-film-aside { position: fixed; top: 0; left: 0; width: var(--hair); height: var(--hair); pointer-events: none; }
+  .map-film-aside.unseen { opacity: 0; }
+
+  /* What greys a film under the canvas where the fog lies: half the colour, as the shade's shader takes from a still picture. */
+  .map-shade { position: absolute; top: 0; left: 0; transform-origin: 0 0; pointer-events: none; mix-blend-mode: saturation; opacity: .5; display: none; }
+  .map-shade.shown { display: block; }
+  .map-shade > canvas { display: block; width: 100%; height: 100%; }
+
+  /* The DM's map dimming while the TV's fog closes over the old one. Opacity only. */
+  .map-dim { position: absolute; inset: 0; z-index: 50; background: var(--map-dim); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .map-dim.up { opacity: 0.92; }
+
+  /* A run that watches the app says what it caught (kit.probe.banner). */
+  .probe-banner { position: fixed; top: var(--sp-xl); left: 50%; transform: translateX(-50%); z-index: 99999; padding: var(--sp-l) var(--sp-xl); border-radius: var(--rad-control); background: var(--r-solid); color: var(--btn-solid-color); font: var(--t-strong); text-align: center; white-space: pre-line; pointer-events: none; }
+
+  /* ===== WHILE A MAP CHANGES ===== */
+  /* ⚠ THE PLAYERS SEE NOTHING BUT FOG DURING A CHANGE, and that fog is the map's own (kit/tv/fogPass.js): this element paints NOTHING for
+     an ordinary one, and .dark only marks one under way. .blind is the one time a flat fill is right: a session's very first map, before
+     there is a fog to cover with. ⚠ Nothing goes on this layer, no word, no clouds and no wipe of its own: that is a second fog with a look
+     of its own, and the handover shows the seam. */
+  .map-cover { position: fixed; inset: 0; background: transparent; opacity: 0; pointer-events: none; transition: opacity 0.7s ease; z-index: 999; }
+  .map-cover.dark { opacity: 1; }
+  .map-cover.blind { background: var(--fog-base); }
+
+  /* ===== WHILE THERE IS NO MAP ===== */
+  /* On the DM's screen what to do about it, on the players' fog alone. */
+  .map-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-xl); pointer-events: none; }
+  /* ⚠ SCOPED TO .waiting: over the cover, so the fog shows through it while the first map decodes; unscoped it outranks every window. */
+  .map-empty.waiting { z-index: 1000; }
+  .map-empty-fog { position: absolute; inset: 0; z-index: -1; display: none; }
+  .map-empty.waiting > .map-empty-fog { display: block; }
+  /* Two maps hold theirs in pages of their own. */
+  body.panes-on :is(.map-place, .map-empty) { display: none !important; }

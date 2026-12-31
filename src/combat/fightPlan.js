@@ -41,7 +41,7 @@ function combatFightRows(st, f) {
 function combatFightSystems(st) {
   let n = 0;
   for (const f of st.fights) {
-    if (Object.prototype.hasOwnProperty.call(f, 'system') || FP.gsFightOf(f, combatFightRows(st, f)) !== FP.GS_PF2) continue;
+    if (Object.hasOwn(f, 'system') || FP.gsFightOf(f, combatFightRows(st, f)) !== FP.GS_PF2) continue;
     f.system = FP.GS_PF2;
     n++;
   }

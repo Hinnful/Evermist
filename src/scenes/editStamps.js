@@ -202,7 +202,7 @@ function esGoneMerge(a, b) {
 
 // When `id` was deleted, a time past `moment` counting as `moment`; 0 for never.
 function esGoneTime(gone, id, moment) {
-  const t = gone && Object.prototype.hasOwnProperty.call(gone, id) ? gone[id] : 0;
+  const t = gone && Object.hasOwn(gone, id) ? gone[id] : 0;
   return Number.isFinite(t) && t > 0 ? Math.min(t, moment) : 0;
 }
 

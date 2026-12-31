@@ -2,46 +2,31 @@
 // playerMap.js — a map payload landing on the Player: the cover that hides the swap, the fog mask
 // behind it, and the image or video the players end up looking at.
 
-// _playerVideoGen bails a blob read that resolved after a newer switch. _playerPendingVideo is
-// the <video> still loading, which ⚠ cleanupVideo() CANNOT SEE: a push overtaking it revokes the
-// blob URL under an element still reading it, and Chromium reports net::ERR_FILE_NOT_FOUND while
-// the newer push paints its own map. Stop that load first, then let cleanupVideo revoke.
+// _playerVideoGen bails a blob read that resolved after a newer switch. ⚠ A film still loading is dropped by kit.film.dropLoading()
+// BEFORE cleanupVideo(), which cannot see it: a push overtaking it revokes the blob URL under an element still reading it, and
+// Chromium reports net::ERR_FILE_NOT_FOUND while the newer push paints its own map.
 var _playerVideoGen = 0;
-var _playerPendingVideo = null;
 
 // The map payload still decoding, image or video, and the newest fog-only update that arrived meanwhile.
 // ⚠ A FOG-ONLY UPDATE DURING A LOAD NEVER REVEALS: the old map is still under the cover, and the new
 // map's mask punched into it shows ground the players never earned. The landing applies it instead.
 var _playerMapGen = 0;
-var _playerMapLoad = null;   // { gen, img, url, fog }
+var _playerMapLoad = null;   // { gen, fog }
 
-function _playerMapLoadDrop() {
-  const l = _playerMapLoad;
-  _playerMapLoad = null;
-  if (!l || !l.img) return;
-  // Released once the decode ends: revoking a URL mid-read fails the read with ERR_FILE_NOT_FOUND.
-  l.img.onload = l.img.onerror = () => { if (l.url) URL.revokeObjectURL(l.url); };
-}
-
-function _playerMapLoadStart(img, url) {
-  _playerMapLoadDrop();
-  _playerMapLoad = { gen: ++_playerMapGen, img, url, fog: null };
+// An older load goes on to its end, unseen: its address is given back only then (kit.map.readUrl).
+function _playerMapLoadDrop() { _playerMapLoad = null; }
+function _playerMapLoadStart() {
+  _playerMapLoad = { gen: ++_playerMapGen, fog: null };
   return _playerMapGen;
 }
+function _playerMapLoadLive(gen) { return !!_playerMapLoad && _playerMapLoad.gen === gen; }
 
 // The fog the landing applies: the newest that arrived while it decoded. Null when a newer load replaced it.
 function _playerMapLoadEnd(gen, msg) {
-  if (!_playerMapLoad || _playerMapLoad.gen !== gen) return null;
+  if (!_playerMapLoadLive(gen)) return null;
   const fog = _playerMapLoad.fog || msg;
   _playerMapLoad = null;
   return fog;
-}
-
-function dropPendingPlayerVideo() {
-  const v = _playerPendingVideo;
-  _playerPendingVideo = null;
-  if (!v) return;
-  dropMapVideo(v);
 }
 
 // The DM deleted the open scene: close the fog over it, drop it, and wait the way a Player does before its
@@ -49,20 +34,18 @@ function dropPendingPlayerVideo() {
 // ⚠ A MAP STILL LOADING IS DROPPED BEFORE THE CLOSE, not after it: one landing mid-close reveals itself.
 function applyPlayerSceneClear() {
   _playerMapLoadDrop();
-  dropPendingPlayerVideo();
+  kit.film.dropLoading();
   if (!closeFogOverMap(_playerDropMap)) _playerDropMap();
 }
 
 function _playerDropMap() {
   cleanupVideo();
   stopFogTransition();
-  if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
   mapOffscreen = null; mapWidth = 0; mapHeight = 0;
-  fogDataCanvas = null; fogDataCtx = null;
-  baseFogCanvas = null; baseFogCtx = null;
+  kit.fog.drop();
   setEffects([]);
-  pixiClearMap();
-  landing.style.display = '';
+  kit.map.noPicture();
+  kit.map.empty(true);
   startLoadingFog();
 }
 
@@ -73,7 +56,7 @@ function _playerMapFailed() {
   _playerDropMap();
   if (_playerMapAskedAgain || !playerReplyTarget()) return;
   _playerMapAskedAgain = true;
-  playerReplyTarget().postMessage({ type: 'need-map' }, '*');
+  playerReplyTarget().tell({ type: 'need-map' });
 }
 
 function applyFogUpdate(msg) {
@@ -87,27 +70,22 @@ function applyFogUpdate(msg) {
     // The DM holds this payload back until the close has had its time, so normally this does
     // nothing. ⚠ If the cover has not landed, finish it NOW: everything below rewrites the map
     // size and camera, and doing that under a half-closed cover shows the swap.
-    const fade = document.getElementById('scene-fade');
-    fade.style.transition = 'none';
-    fade.classList.toggle('blind', !(fogDataCanvas && cloudPattern));
     snapFogCover(1);              // also cancels the close, so the hold is stamped here
-    fade.classList.add('dark');
+    kit.map.cover({ dark: true, blind: !(kit.fog.has() && kit.fog.cloudy()), now: true });
     _sceneFadeStart = Date.now();
-    void fade.offsetWidth;        // force reflow so the instant cover "sticks"
-    fade.style.transition = '';   // restore so revealPlayer's removal animates
   }
   // The scene's own Fit to TV, taken behind the cover with everything else about the new map.
   if (msg.mapUrl && msg.tvTurn !== undefined) setPlayerTurn(msg.tvTurn);
-  // ⚠ THE CARD IS THE LOADING STATE and sits ABOVE the cover (overlays.css). It holds through the
+  // ⚠ THE WAITING FOG IS THE LOADING STATE and lies ABOVE the cover (map.css). It holds through the
   // first map's decode; onPlayerMapShown() takes it down once the map is on screen.
-  if (mapOffscreen && !_playerGlLost) landing.style.display = 'none';
+  if (mapOffscreen && !_playerGlLost) kit.map.empty(false);
   else if (msg.mapUrl) startLoadingFog();
 
   if (msg.view) lastDMView = msg.view;
 
   // Freeze the fog BEFORE anything the cloud transform reads changes. mapWidth is the first
-  // of them; fitToScreen's camera and the new fogDataCanvas follow further down.
-  if (msg.mapUrl && fogCoverT >= 1) freezeCloudTransform();
+  // of them; fitToScreen's camera and the new fog follow further down.
+  if (msg.mapUrl && fogCoverT >= 1) kit.tv.fog.hold();
 
   mapWidth  = msg.mapWidth;
   mapHeight = msg.mapHeight;
@@ -115,7 +93,7 @@ function applyFogUpdate(msg) {
   // list is meaningful, which is why this checks for undefined rather than truthiness.
   if (msg.effects !== undefined) setEffects(msg.effects);
   if (msg.lights !== undefined) setLightPolys(msg.lights);
-  if (msg.doors !== undefined) doorLights = msg.doors;   // lit with the mask they arrived with (playerFogPass.js)
+  if (msg.doors !== undefined) doorLights = msg.doors;   // lit with the mask they arrived with
   if (msg.mapUrl && msg.weather !== undefined) applyWeatherMessage({ weather: msg.weather, timeOfDay: msg.timeOfDay, mask: msg.weatherMask, instant: true });
   if (msg.gridEnabled !== undefined) {
     gridEnabled   = msg.gridEnabled;
@@ -140,28 +118,8 @@ function applyFogUpdate(msg) {
 function loadPlayerFog(msg, skipTransition) {
   return new Promise(resolve => {
     const apply = () => {
-      // BOTH dimensions, never the width alone: two maps can share a width and differ in
-      // height, and the kept canvas then squashes the incoming mask into the old aspect.
-      if (!fogDataCanvas ||
-          fogDataCanvas.width  !== Math.ceil(mapWidth  / FOG_SCALE) ||
-          fogDataCanvas.height !== Math.ceil(mapHeight / FOG_SCALE)) {
-        fogDataCanvas = document.createElement('canvas');
-        fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
-        fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
-        fogDataCtx = fogDataCanvas.getContext('2d');
-      }
-      const px = msg.fogImage;
-      if (px.width === fogDataCanvas.width && px.height === fogDataCanvas.height) {
-        fogDataCtx.putImageData(px, 0, 0);   // replaces every pixel, alpha included
-      } else {
-        const c = document.createElement('canvas');
-        c.width = px.width; c.height = px.height;
-        c.getContext('2d').putImageData(px, 0, 0);
-        fogDataCtx.clearRect(0, 0, fogDataCanvas.width, fogDataCanvas.height);
-        fogDataCtx.drawImage(c, 0, 0, fogDataCanvas.width, fogDataCanvas.height);
-      }
-      lightsFogChanged();   // lights.js: the TV draws a light only where the fog is cleared
-      if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
+      kit.fog.take(msg.fogImage, mapWidth, mapHeight);
+      kit.fog.clouds();
       if (!skipTransition && msg.fogChanged) startFogTransition();
       rebuildFogEffect();
       // Now this scene has a cloud pattern, the flat blind hands over to real fog, which is what
@@ -169,11 +127,8 @@ function loadPlayerFog(msg, skipTransition) {
       // what draws it changes.
       // ⚠ GATED ON A TRANSITION BEING UP: every ordinary fog update lands here too, and touching
       // the cover on those blanks the players' screen mid-game.
-      const fadeEl = document.getElementById('scene-fade');
-      if (fadeEl.classList.contains('dark') && fogDataCanvas && cloudPattern) {
-        fadeEl.classList.remove('blind');
-      }
-      startFogAnim();
+      if (kit.map.covered() && kit.fog.has() && kit.fog.cloudy()) kit.map.cover({ blind: false });
+      kit.fog.run();
       // The cloud transform stays PINNED here. It is re-anchored onto the new scene at the
       // end of the hold at full fog, one frame before the reveal — see openFogFromCover().
       resolve();
@@ -183,57 +138,28 @@ function loadPlayerFog(msg, skipTransition) {
 }
 
 function startPlayerVideoMap(msg) {
-  dropPendingPlayerVideo();
+  kit.film.dropLoading();
   cleanupVideo();
 
   // ⚠ Play from a PRIVATE in-memory copy of the clip, never the file:// path the DM is already
   // streaming. Two <video> elements on one file starve Chromium's media pipeline and both
   // windows stall. Falls back to the shared URL if the in-memory read fails.
   const _gen = ++_playerVideoGen;
-  const mapGen = _playerMapLoadStart(null, null);
+  const mapGen = _playerMapLoadStart();
 
   const beginPlayerVideo = (srcUrl) => {
     // A newer scene switch superseded this, video or image.
-    if (_gen !== _playerVideoGen || !_playerMapLoad || _playerMapLoad.gen !== mapGen) {
+    if (_gen !== _playerVideoGen || !_playerMapLoadLive(mapGen)) {
       if (srcUrl && srcUrl.startsWith('blob:')) URL.revokeObjectURL(srcUrl);
       return;
     }
-    mapVideoUrl = srcUrl;
-    const video = createPlayerVideoElement(container);
-    _playerPendingVideo = video;
-    openMapVideo(srcUrl, video).then(finishPlayerVideo, () => {
-      if (_playerPendingVideo === video) _playerPendingVideo = null;
-      cleanupVideo();
-      if (_playerMapLoadEnd(mapGen, msg)) _playerMapFailed();
-    });
+    kit.film.load(srcUrl).then(finishPlayerVideo, () => { if (_playerMapLoadEnd(mapGen, msg)) _playerMapFailed(); });
 
-    function finishPlayerVideo() {
+    function finishPlayerVideo(film) {
       const fogMsg = _playerMapLoadEnd(mapGen, msg);
       if (!fogMsg) return;
       _playerMapAskedAgain = false;
-      const extractCanvas = document.createElement('canvas');
-      extractCanvas.width = mapWidth; extractCanvas.height = mapHeight;
-      extractCanvas.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
-      if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
-      mapOffscreen = extractCanvas;
-      // mapVideo has to be live before the texture is built: both
-      // initPlayerMapRegionTexture and the sync tick read it.
-      // ⚠ Pending ends HERE, not at canplay: openMapVideo's seek still reads the source.
-      if (_playerPendingVideo === video) _playerPendingVideo = null;
-      mapVideo = video;
-      // Refresh from the video every rendered frame, driven by the PixiJS render
-      // ticker so it never freezes between viewport changes.
-      var _texVideoTime = -1, _texPanX = NaN, _texPanY = NaN, _texZoom = NaN;
-      pixiStartVideoTextureSync(function() {
-        if (!mapVideo || !playerMapTexCtx || mapVideo.readyState < 2) return;
-        var t = mapVideo.currentTime;
-        // Pan and zoom join the dedup key, because the texture holds a region: on a paused
-        // video the frame never advances and the map would go stale under a moving camera.
-        if (t === _texVideoTime && panX === _texPanX && panY === _texPanY && zoom === _texZoom) return;
-        _texVideoTime = t; _texPanX = panX; _texPanY = panY; _texZoom = zoom;
-        refreshPlayerMapRegion();
-      });
-      attachVideoListeners(video);
+      mapOffscreen = kit.film.take(film, mapWidth, mapHeight);
       fitToScreen();
       const view = fogMsg.view || msg.view;
       if (playerFollowDM && view) applyView(view);
@@ -241,12 +167,12 @@ function startPlayerVideoMap(msg) {
       // After the camera is settled, so the first texture holds the region the players will
       // see. Viewport-sized, never map-sized — the same cost on any map, and that figure is
       // also the per-frame GPU upload.
-      initPlayerMapRegionTexture();
+      kit.film.piece();
       loadPlayerFog(fogMsg, !!msg.sceneChange).then(() => {
         // loadFog already ran rebuildFogEffect(), which syncs the fog pass to the GPU.
         viewportDirty = true;
         scheduleRender();
-        startVideoLoop();
+        kit.film.play();
         revealPlayer();
       });
     }
@@ -271,29 +197,19 @@ function startPlayerVideoMap(msg) {
 }
 
 function startPlayerImageMap(msg) {
-  dropPendingPlayerVideo();
+  kit.film.dropLoading();
   cleanupVideo();
   // ⚠ THE FOG WAITS FOR THE MAP. Starting both decodes together saves a few tens of ms and
   // costs correctness: a map that fails to decode leaves the previous one on screen, and the
   // incoming scene's reveals would be punched into it - ground the players must not see.
-  const img = new Image();
-  const gen = _playerMapLoadStart(img, msg.mapUrl);
-  img.onerror = () => {
-    URL.revokeObjectURL(msg.mapUrl);
-    if (_playerMapLoadEnd(gen, msg)) _playerMapFailed();
-  };
-  img.onload = () => {
+  const gen = _playerMapLoadStart();
+  kit.map.readUrl(msg.mapUrl, mapWidth, mapHeight, () => _playerMapLoadLive(gen)).then(picture => {
     // ⚠ A superseded decode must not land: mapWidth is already the newer map's.
     const fogMsg = _playerMapLoadEnd(gen, msg);
-    if (!fogMsg) { URL.revokeObjectURL(msg.mapUrl); return; }
+    if (!fogMsg) return;
     _playerMapAskedAgain = false;
-    mapOffscreen = document.createElement('canvas');
-    mapOffscreen.width  = mapWidth;
-    mapOffscreen.height = mapHeight;
-    mapOffscreen.getContext('2d').drawImage(img, 0, 0);
-    URL.revokeObjectURL(msg.mapUrl);
-    if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
-    pixiSetMap(prepareTextureCanvas(mapOffscreen, mapWidth, mapHeight), mapWidth, mapHeight);
+    mapOffscreen = picture;
+    kit.map.picture(mapOffscreen, mapWidth, mapHeight);
     fitToScreen();
     const view = fogMsg.view || msg.view;
     if (playerFollowDM && view) applyView(view);
@@ -303,8 +219,7 @@ function startPlayerImageMap(msg) {
       scheduleRender();
       revealPlayer();
     });
-  };
-  img.src = msg.mapUrl;
+  }, () => { if (_playerMapLoadEnd(gen, msg)) _playerMapFailed(); });
 }
 
 function applyPlayerFogOnly(msg) {

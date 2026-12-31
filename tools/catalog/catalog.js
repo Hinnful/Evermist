@@ -18,7 +18,9 @@
       if (!s || !/:hover|:active|:focus-visible|:focus-within|:focus\b/.test(s)) continue;
       // The press's shrink is motion, replayed in Motion; a frozen cell keeps the pressed colours only.
       const body = /:active/.test(s) ? r.style.cssText.replace(/(^|;\s*)scale:[^;]*;?/g, '$1') : r.style.cssText;
-      add.push(s.replace(/:hover/g, '.st-hover').replace(/:active/g, '.st-press').replace(/:focus-visible|:focus-within|:focus\b/g, '.st-focus') + '{' + body + '}');
+      // Of a list that several components stand in, the ones of a state alone: the rest already wear the rule.
+      const state = s.split(/,(?![^()]*(?:\([^()]*(?:\([^()]*\)[^()]*)*\)[^()]*)*\))/).filter((x) => /:hover|:active|:focus/.test(x)).join(',');
+      add.push(state.replace(/:hover/g, '.st-hover').replace(/:active/g, '.st-press').replace(/:focus-visible|:focus-within|:focus\b/g, '.st-focus') + '{' + body + '}');
     } };
     walk(rules);
   }
@@ -61,15 +63,15 @@ function catalogBuild() {
   CAT.use = catalogUsage(files, names);
   CAT.marks = catMarks(names);
   CAT.declared = {};
-  const base = (files.find((f) => f[0] === 'src/css/base.css') || ['', ''])[1];
+  const base = (files.find((f) => f[0] === 'src/kit/values.css') || ['', ''])[1];
   for (const m of (base.match(/:root\s*\{([\s\S]*?)\n\s*\}/) || ['', ''])[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) CAT.declared[m[1]] = m[2].trim();
   CAT.val = (t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim() || cs.getPropertyValue(t).trim() || CAT.declared[t] || '';
   // components.css as one rule per selector: what it draws, in which state, with which values.
-  const comp = (files.find((f) => f[0] === 'src/css/components.css') || ['', ''])[1];
+  const comp = (files.find((f) => f[0] === 'src/kit/components.css') || ['', ''])[1];
   CAT.rules = _cuRules(comp).flatMap(([sel, body]) => _catSplit(sel).map((s) => ({ sel: s, part: CAT.marks.partOf(s), vars: new Set(_catVars(body)),
     decls: body.split(';').map((d) => [d.slice(0, d.indexOf(':')).trim(), _catVars(d)]).filter(([p]) => p) })));
   CAT.items = catItems().map((it) => Object.assign(it, { places: it.atom ? CAT.use.atoms[it.key] : CAT.use.molecules[it.key] }));
-  for (const it of CAT.items) it.count = it.places.reduce((a, p) => a + p.count, 0);
+  for (const it of CAT.items) it.count = it.places && _vSum(it.places);
   CAT.byKey = Object.fromEntries(CAT.items.map((it) => [it.key, it]));
   CAT.bySlug = Object.fromEntries(CAT.items.map((it) => [catSlug(it.key), it]));
   if (!CAT_CHECK) { catEditsLoad(); catEditsApply(); }

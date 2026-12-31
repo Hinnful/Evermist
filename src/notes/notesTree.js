@@ -1,24 +1,20 @@
 'use strict';
-// notesTree.js — the Notes window's tree: its rows, clicks, keys, menus, the undo of its drops, and what New, Rename,
-// Delete and Show on map do for each kind. The tree's shape is notesTreePlan.js; its drag is notesTreeDrag.js.
-//
-// ⚠ EVERY NAME REACHES THE DOM THROUGH textContent: map and room names come from imported files.
+// notesTree.js — the Notes window's tree: what its rows say (kit/list.js draws them), its keys, menus, the undo of its drops, and
+// what New, Rename, Delete and Show on map do for each kind. The tree's shape is notesTreePlan.js; its drag is notesTreeDrag.js.
 
-// A kind's icon from icons.js: a group is the pin, a Notes group the folder.
+// A kind's icon is of its own name but for a group, the pin, and a Notes group, the folder.
 const NT_ICON_KEY = { place: 'pin', ngroup: 'folder' };
 
 let _ntRoot = null;
 let _ntOpen = new Set();
-let _ntSig = '';
+let _ntSig = '';              // what the tree was last asked to draw
+let _ntNow = '';              // _ntStamp's as the window last read it
+let _ntQ = '';                // what is searched for
 let _ntSel = null;            // the shown node's key
 let _ntCur = null;            // the key the keyboard is on
 let _ntRows = [];
-let _ntRenaming = null;
 let _ntUndoSteps = [];       // the tree's drops, newest last: { lists: [{ key, was }], world, entry }
 let _ntReadStarted = false;
-
-const _ntList = () => document.getElementById('nw-tl');
-const _ntQuery = () => document.getElementById('nw-find').value;
 
 // Names only: the tree shows no note, and a note commit must not cost a rebuild of every map's text.
 function _ntInput() {
@@ -59,59 +55,56 @@ function ntPathOf(m) {
 
 function ntNameOf(key) { const n = _ntNode(key); return n ? n.name : ''; }
 
-// The rows are rebuilt only when what they show changed; a pointer move repaints the page a lot.
+// Changes whenever a name the notes can show may have.
+function ntStamp() { return _ntNow; }
+
+// The rows are drawn again only when what they show changed; a pointer move repaints the page a lot.
 function ntSync(selKey) {
   if (!_ntReadStarted) {
     _ntReadStarted = true;
     searchReadScenes().then(() => { _ntSig = ''; if (nwIsOpen()) refreshRoomPanel(); });
   }
-  let input = null;
-  const inputNow = () => input || (input = _ntInput());
   if (selKey !== _ntSel) {
     _ntSel = selKey;
     _ntCur = selKey;
-    const root = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
-    for (const n of notesTreePath(root, selKey)) if (n.kind !== 'section') _ntOpen.add(n.key);
+    for (const n of notesTreePath(ntBuild(), selKey)) if (n.kind !== 'section') _ntOpen.add(n.key);
   }
-  const sig = _ntStamp() + '|' + [..._ntOpen].join('\u0001') + '|' + _ntSel + '|' + _ntCur + '|' + t('Room {n}', { n: 0 }) + '|' + _ntQuery() + '|' + ntBlankSig();
-  // ⚠ NEVER REDRAWN UNDER A DRAG: the dragged row would go; the redraw it skipped runs at the drop.
-  if (sig === _ntSig || _ntRenaming || libHold(_ntList())) return;
+  _ntNow = _ntStamp();
+  const sig = [_ntNow, [..._ntOpen].join('\u0001'), _ntSel, _ntCur, t('Room {n}', { n: 0 }), _ntQ, ntBlankSig()].join('|');
+  if (sig === _ntSig) return;
   _ntSig = sig;
-  _ntRoot = notesTreeBuild({ ...inputNow(), roomLabel: n => t('Room {n}', { n }) });
-  ntBlankInto(_ntRoot);
-  _ntDraw();
-  _ntNewLabel();
+  _ntList.draw();   // waits by itself while a row is dragged or a name is typed
 }
 
+// The tree drawn again though nothing it is stamped by changed: a fold, a search, a drop's glide.
+function _ntAgain() { _ntSig = ''; ntSync(_ntSel); }
+
+// A section's title and a Notes group's name are headings, 14 over the rows' 12.
 function _ntRow(r) {
-  const n = r.node, sec = n.kind === 'section';
-  const k = NT_ICON_KEY[n.kind] || n.kind, addable = sec ? (neKind(n.sec) || {}).make : neIsEntryKind(n.kind) ? 'New inside' : '';
-  // A section's title and a Notes group's name are headings (.head), 14 over the rows' 12.
-  const row = uiRow({ tree: true, still: sec, sec, head: sec || n.kind === 'ngroup', on: n.key === _ntSel, cls: 'nw-row' + (n.key === _ntCur && n.key !== _ntSel ? ' lit' : ''),
-    tog: !sec && r.hasKids && n.key !== 'campaign' ? n.key : '', open: r.open, icon: sec ? '' : UI_ICON_PATHS[k] ? k : '<i></i>', icCls: 'nw-ti',
-    label: sec ? t(n.name) : n.kind === 'campaign' ? t('Campaign') : n.name, nmCls: sec ? '' : 'nw-tn', noI18n: true,
-    end: addable ? uiButtonHtml({ kind: 'icon', dense: true, icon: 'plus', title: t(addable), cls: 'peek', attrs: { 'data-add': n.key, tabindex: '-1' } }) : '',
-    attrs: { 'data-key': n.key, 'data-lib-key': n.key, style: '--depth:' + (sec ? 0 : r.depth) } });
-  if (!sec) row.appendChild(libMoreBtn());
-  return row;
+  const n = r.node, sec = n.kind === 'section', campaign = n.kind === 'campaign';
+  return { key: n.key, name: sec ? t(n.name) : campaign ? t('Campaign') : n.name, unnamed: n.unnamed, named: !sec && !campaign, icon: sec ? '' : NT_ICON_KEY[n.kind] || n.kind,
+    level: sec ? 0 : r.depth, kids: r.hasKids && !campaign, open: r.open, section: sec, still: sec, head: sec || n.kind === 'ngroup', on: n.key === _ntSel, current: n.key === _ntCur && n.key !== _ntSel,
+    inside: sec ? (neKind(n.sec) || {}).make : neIsEntryKind(n.kind) ? 'New inside' : undefined, bare: sec };
 }
 
-function _ntDraw() {
-  const list = _ntList(), top = list.scrollTop;
-  _ntRows = notesTreeRows(_ntRoot, _ntOpen, _ntQuery());
-  list.textContent = '';
-  for (const r of _ntRows) list.appendChild(_ntRow(r));
-  if (!_ntRows.length) list.append(uiNoMatch());
-  list.scrollTop = top;
-  const sel = list.querySelector('.nw-row.on');
-  if (sel) sel.scrollIntoView({ block: 'nearest' });
+function _ntShow() {
+  ntReread();
+  _ntRows = notesTreeRows(_ntRoot, _ntOpen, _ntQ);
+  return { sections: [{ rows: _ntRows.map(_ntRow) }] };
 }
 
-function _ntNewLabel() {
+// Over the tree: the group icon, New, which adds beside the entry shown, and the search.
+function ntSide() {
   const n = _ntNode(_ntSel);
-  document.querySelector('#nw-new > span').textContent = n && neIsEntryKind(n.kind) ? t(neKind(n.kind).make) : t('+ New').replace(/^\+\s*/, '');
-  ntGroupBtnSync();
+  return kit.sideList({ title: 'Notes', group: { act: 'newGroup', title: 'New group', disabled: !ntGroupHome() && 'Show a map, a room or a road first: a group holds rooms or roads' },
+    add: { name: 'nw-new', act: 'add', label: n && neIsEntryKind(n.kind) ? t(neKind(n.kind).make) : t('+ New').replace(/^\+\s*/, '') },
+    find: { name: 'nw-find', act: 'find', ph: 'Find a note', value: _ntQ }, list: { name: 'nw-tl', keys: 'treeKey' } });
 }
+
+const ntActs = {
+  newGroup: () => ntBlankGroupMake(), add: () => ntNewHere(), treeKey: (at, how) => _ntKey(how),
+  find: (at, { value }) => { _ntQ = value; nwSideDraw(); _ntAgain(); },
+};
 
 // ─── Where a click goes ──────────────────────────────────────────────────────
 
@@ -161,9 +154,6 @@ function ntGoKey(key) {
   return !!n;
 }
 
-// Changes whenever the tree's rows would: what the labels in a note repaint on.
-function ntSig() { return _ntSig; }
-
 // ─── Rename, delete, new ─────────────────────────────────────────────────────
 
 function _ntRenamePlace(from, to) {
@@ -188,20 +178,12 @@ function ntRenameKey(key, name) {
   refreshRoomPanel();
 }
 
-function ntRenameStart(n) {
-  if (n.kind === 'campaign' || n.kind === 'section') return;
-  const row = _ntList().querySelector('.nw-row[data-key="' + CSS.escape(n.key) + '"]');
-  if (!row) return;
-  const nm = row.querySelector('.nw-tn'), word = document.createElement('span');
-  word.textContent = n.name;
-  nm.replaceChildren(word);
-  _ntRenaming = n.key;
-  libEditName(word, n.unnamed ? '' : n.name, text => {
-    _ntRenaming = null;
-    if (text) ntRenameKey(n.key, text);
-    _ntSig = '';
-    refreshRoomPanel();
-  }, { max: 60 });
+function ntRenameStart(n) { _ntList.name(n.key); }
+
+// The name of a row as it was typed, null when it stays.
+function _ntNamed(key, text) {
+  if (text) ntRenameKey(key, text);
+  ntRefresh();
 }
 
 function _ntLeaves(n) { return [n.key].concat(...n.children.map(_ntLeaves)); }
@@ -276,15 +258,13 @@ function _ntMake(kind, parent) {
   notesLevelPick = { kind: 'entry', id: e.id };
   _ntSig = '';
   refreshRoomPanel();
-  const title = document.getElementById('nw-title');
-  title.focus();
-  title.select();
+  kit.keysTo('nw-title', true);
 }
 
 function ntNewHere() {
   const n = _ntNode(_ntSel);
   if (n && neIsEntryKind(n.kind)) { _ntMake(n.kind, notesEntryGet(n.id).parent); return; }
-  uiMenuOpen(() => document.getElementById('nw-new'), [{ label: 'Monster or NPC', run: () => _ntMake('monster') }, ...NE_KINDS.map(k => ({ label: k.label, run: () => _ntMake(k.id) }))], { gap: 2 });
+  kit.menu([{ label: 'Monster or NPC', run: () => _ntMake('monster') }, ...NE_KINDS.map(k => ({ label: k.label, run: () => _ntMake(k.id) }))], 'nw-new', { gap: 2 });
 }
 
 function _ntNewFromRow(key) {
@@ -298,8 +278,8 @@ function _ntNewFromRow(key) {
 
 function ntRowsFor(n) {
   if (n.kind === 'campaign') {
-    return [{ label: 'Expand all', run: () => { for (const k of notesTreeFoldable(_ntRoot)) _ntOpen.add(k); _ntSig = ''; ntSync(_ntSel); } },
-      { label: 'Collapse all', run: () => { _ntOpen.clear(); _ntSig = ''; ntSync(_ntSel); } }];
+    return [{ label: 'Expand all', run: () => { for (const k of notesTreeFoldable(_ntRoot)) _ntOpen.add(k); _ntAgain(); } },
+      { label: 'Collapse all', run: () => { _ntOpen.clear(); _ntAgain(); } }];
   }
   if (n.kind === 'section') return [];
   const far = n.kind === 'room' && !_ntHeld(n.scene), show = ['place', 'map', 'room', 'road'].includes(n.kind);
@@ -315,29 +295,27 @@ function ntRowsFor(n) {
 function _ntMoveCursor(d) {
   const i = Math.max(0, _ntRows.findIndex(r => r.node.key === _ntCur));
   const next = _ntRows[Math.max(0, Math.min(_ntRows.length - 1, i + d))];
-  if (next) { _ntCur = next.node.key; _ntSig = ''; ntSync(_ntSel); }
+  if (next) { _ntCur = next.node.key; _ntAgain(); }
 }
 
-function _ntKey(e) {
+// Answers whether the key was the tree's.
+function _ntKey({ key, code, ctrl }) {
   const n = _ntNode(_ntCur);
   const open = n && _ntOpen.has(n.key);
-  if (e.key === 'ArrowDown') _ntMoveCursor(1);
-  else if (e.key === 'ArrowUp') _ntMoveCursor(-1);
-  else if (e.key === 'ArrowRight' && n && n.children.length && n.kind !== 'section' && !open) { _ntOpen.add(n.key); _ntSig = ''; ntSync(_ntSel); }
-  else if (e.key === 'ArrowLeft' && n) {
+  if (key === 'ArrowDown') _ntMoveCursor(1);
+  else if (key === 'ArrowUp') _ntMoveCursor(-1);
+  else if (key === 'ArrowRight' && n && n.children.length && n.kind !== 'section' && !open) { _ntOpen.add(n.key); _ntAgain(); }
+  else if (key === 'ArrowLeft' && n) {
     if (open) _ntOpen.delete(n.key);
     else { const p = notesTreePath(_ntRoot, n.key).slice(-2, -1)[0]; if (p && p.key !== 'campaign') _ntCur = p.key; }
-    _ntSig = '';
-    ntSync(_ntSel);
-  } else if (e.key === 'Enter' && n) ntGo(n);
-  else if (e.ctrlKey && e.code === 'KeyR' && n) ntRenameStart(n);
-  else if ((e.key === 'Delete' || e.key === 'Backspace') && !uiTyping(e.target)) {
-    // ⚠ STOPPED HERE: input.js would otherwise delete the map's selected room as well.
-    e.stopPropagation();
+    _ntAgain();
+  } else if (key === 'Enter' && n) ntGo(n);
+  else if (ctrl && code === 'KeyR' && n) ntRenameStart(n);
+  else if (key === 'Delete' || key === 'Backspace') {
     const del = n && ntMenuRows(n).find(r => r.label === 'Delete');
     if (del && !del.off) ntDelete([n]);
-  } else return;
-  e.preventDefault();
+  } else return false;
+  return true;
 }
 
 // ─── The undo of the tree's drops ────────────────────────────────────────────
@@ -389,48 +367,19 @@ function ntReread() {
 
 function ntRefresh() { _ntSig = ''; refreshRoomPanel(); }
 function ntOpenKey(key) { _ntOpen.add(key); }
-function ntRenameStartKey(key) { const n = _ntNode(key); if (n) ntRenameStart(n); }
+function ntRenameStartKey(key) { _ntList.name(key); }
 
-let _ntLl = null;   // the tree as a shared list, which holds its picks
-function _ntMenuFor(key) {
-  const n = _ntNode(key), ns = _llTargets(_ntLl, key).map(_ntNode).filter(Boolean);
+// What an act on several rows is done to: `keys` are the picks when the row asked about is one of them.
+function _ntMenuFor(key, keys) {
+  const n = _ntNode(key), ns = keys.map(_ntNode).filter(Boolean);
   return !n ? [] : ns.length > 1 ? ntMenuRowsMany(ns) : ntMenuRows(n);
 }
+function ntUnpick() { _ntList.unpick(); }
 
-function ntInit() {
-  const list = _ntList();
-  if (!list) return;
-  list.addEventListener('click', e => {
-    const row = e.target.closest('.nw-row');
-    if (!row) return;
-    const key = row.dataset.key;
-    if (e.target.closest('[data-add]')) { _ntNewFromRow(key); return; }
-    if (e.target.closest('[data-tog]')) { if (_ntOpen.has(key)) _ntOpen.delete(key); else _ntOpen.add(key); _ntSig = ''; ntSync(_ntSel); return; }
-    // A double-click on a name renames, as Ctrl+R: the first click has opened the row already, and a group's fold
-    // from it is taken back.
-    if (e.detail >= 2 && e.target.closest('.nw-tn')) {
-      const n = _ntNode(key);
-      if (e.detail > 2 || !n) return;
-      if (n.kind === 'ngroup') { if (_ntOpen.has(key)) _ntOpen.delete(key); else _ntOpen.add(key); }
-      ntRenameStart(n);
-      return;
-    }
-    ntGoKey(key);
-  });
-  list.addEventListener('contextmenu', e => {
-    e.preventDefault();
-    const row = e.target.closest('.nw-row'), n = row && _ntNode(row.dataset.key);
-    if (n) uiMenuOpen({ x: e.clientX, y: e.clientY }, _ntMenuFor(n.key), { cls: 'lib-menu' });
-  });
-  list.addEventListener('keydown', _ntKey);
-  _ntLl = libraryList(list, {
-    scroller: list, filtering: () => false, redraw: () => { _ntSig = ''; ntSync(_ntSel); },
-    menu: _ntMenuFor, canPick: key => { const n = _ntNode(key); return !!n && !['campaign', 'section', 'ngroup'].includes(n.kind); },
-    canUndo: () => _ntUndoSteps.length > 0, undo: _ntUndo,
-    del: keys => ntDelete(keys.map(_ntNode).filter(Boolean)),
-    rename: key => ntRenameStartKey(key), canDrag: ntCanDrag, aim: ntDragAim, drop: ntDragDrop,
-  });
-  document.getElementById('nw-new').addEventListener('click', ntNewHere);
-  libNewGroupBtn(document.getElementById('nw-new'), ntBlankGroupMake);
-  uiSearchWire(document.getElementById('nw-find'), () => { _ntSig = ''; ntSync(_ntSel); });
-}
+const _ntList = kit.list('nw-tl', { max: 60, show: _ntShow, drawn: () => { _ntList.reveal(_ntSel, true); nwSideDraw(); }, acts: {
+  press: key => ntGoKey(key), rename: _ntNamed, inside: _ntNewFromRow, menu: _ntMenuFor,
+  turn: key => { if (_ntOpen.has(key)) _ntOpen.delete(key); else _ntOpen.add(key); _ntAgain(); },
+  canPick: key => { const n = _ntNode(key); return !!n && !['campaign', 'section', 'ngroup'].includes(n.kind); },
+  canUndo: () => _ntUndoSteps.length > 0, undo: _ntUndo, del: keys => ntDelete(keys.map(_ntNode).filter(Boolean)),
+  canDrag: key => ntCanDrag(key), aim: (...a) => ntDragAim(...a), drop: (keys, at) => ntDragDrop(keys, at),
+} });

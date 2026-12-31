@@ -2,28 +2,8 @@
 // mcpFog.js — Claude's fog tools: a room's fog, a rectangle or circle of fog, the whole map, and the fog's look.
 // ⚠ NOTHING HERE REACHES THE TV. Every change goes through mcpEditMap (mcpMapEdit.js), which refuses the TV's map.
 
-const _MCP_FOG_COLOR = '#1a1a2e';
-
 function _mcpFogSay(s) {
   return _mcpHolder(s.id) === 'here' ? ' The DM has it open and sees the change now.' : '';
-}
-
-// A shape in fog-canvas pixels painted the way the brush paints: a reveal clears it, a hide fills it, hard-edged
-// (the fog's blur is the soft edge, as under the brush).
-function _mcpFogPaint(canvas, px, reveal) {
-  const ctx = canvas.getContext('2d');
-  ctx.save();
-  if (px.kind === 'circle') {
-    ctx.beginPath();
-    ctx.arc(px.cx, px.cy, px.r, 0, Math.PI * 2);
-    if (reveal) { ctx.clip(); ctx.clearRect(px.cx - px.r, px.cy - px.r, px.r * 2, px.r * 2); } else { ctx.fillStyle = _MCP_FOG_COLOR; ctx.fill(); }
-  } else if (reveal) {
-    ctx.clearRect(px.x, px.y, px.w, px.h);
-  } else {
-    ctx.fillStyle = _MCP_FOG_COLOR;
-    ctx.fillRect(px.x, px.y, px.w, px.h);
-  }
-  ctx.restore();
 }
 
 async function _mcpSetRoomFog(args) {
@@ -55,9 +35,10 @@ async function _mcpSetFogArea(args) {
   const rooms = (await _mcpSceneRecord(s.id)).polygons || [];
   let over = [];
   const edit = await mcpEditMap(s, 'changing its fog', ['fog'], d => {
-    const px = mcpFogPixels(area.shape, d.mapWidth, d.mapHeight, FOG_SCALE);
+    const px = mcpFogPixels(area.shape, d.mapWidth, d.mapHeight, kit.fog.scale);
     if (!px) return 'That area lies outside the map. Positions are percent of the map, 0 to 100.';
-    _mcpFogPaint(d.fog, px, dir);
+    // Hard-edged, the way the brush paints: the fog's own blur is the soft edge.
+    kit.fog.paint(d.fog, px.kind === 'circle' ? { round: [px.cx, px.cy, px.r] } : { box: [px.x, px.y, px.w, px.h] }, dir);
     over = mcpFogRoomsOverriding(rooms, mcpFogBox(area.shape, d.mapWidth, d.mapHeight), dir);
   });
   if (edit.no) return edit.no;
@@ -75,9 +56,7 @@ async function _mcpSetFogAll(args) {
   const dir = args.action === 'reveal' ? true : args.action === 'hide' ? false : null;
   if (dir === null) return _mcpNo('action must be reveal or hide.');
   const edit = await mcpEditMap(s, 'changing its fog', ['fog', 'rooms'], d => {
-    const ctx = d.fog.getContext('2d');
-    if (dir) ctx.clearRect(0, 0, d.fog.width, d.fog.height);
-    else { ctx.fillStyle = _MCP_FOG_COLOR; ctx.fillRect(0, 0, d.fog.width, d.fog.height); }
+    kit.fog.paint(d.fog, {}, dir);
     d.polygons.forEach(p => { p.mode = dir ? 'reveal' : 'shroud'; });
   });
   if (edit.no) return edit.no;

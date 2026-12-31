@@ -29,7 +29,7 @@ const FEED_PORT = 8765;
 const PORT = 9333;
 // The per-user one-click install location.
 const APP = path.join(process.env.LOCALAPPDATA, 'Programs', 'evermist', 'Evermist.exe');
-const READY = "(document.querySelector('#about-update .about-update-btn') || {}).textContent === 'Restart to update'";
+const READY = "(document.querySelector('#about-update .ui-btn') || {}).textContent === 'Restart to update'";
 
 const pointerVersion = dir =>
   /^version:\s*['"]?([^'"\s]+)/m.exec(fs.readFileSync(path.join(dir, 'latest.yml'), 'utf8'))[1];
@@ -127,7 +127,7 @@ async function hop(want) {
   await onDm(run, dm => dm.waitFor(READY, 600000, 'version ' + want + ' to be ready'), 'version ' + want + ' to be ready');
   // ⚠ The click is queued and the call returns first: Restart quits the app at once, and a click answered after the quit
   // read as the page going, so the retry waited 90 s for a window the swap had already closed.
-  await onDm(run, dm => dm.evaluate("setTimeout(() => document.querySelector('#about-update .about-update-btn').click(), 200); true"), 'the Restart click');
+  await onDm(run, dm => dm.evaluate("setTimeout(() => document.querySelector('#about-update .ui-btn').click(), 200); true"), 'the Restart click');
   await exited(run.proc, 'the app to quit for Restart to ' + want);
   await waitFor(() => installed() === want, 180000, 'the swap to ' + want);
   expect(installed(), want, 'Restart swaps in ' + want);

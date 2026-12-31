@@ -30,13 +30,13 @@ describe('Texts', () => {
   });
 
   it('titles a failure by what could not be done', () => {
-    const titles = code.flatMap(([, s]) => [...s.matchAll(/\buiFailed\((?:t\.plural\([^']*)?'((?:[^'\\]|\\.)+)'/g)].map(m => m[1]));
-    const saves = code.find(([f]) => f.endsWith('confirmDialog.js'))[1].match(/_CD_SAVES = \{[\s\S]*?\n\};/)[0];
+    const titles = code.flatMap(([, s]) => [...s.matchAll(/\b(?:uiFailed|kit\.failed)\((?:t\.plural\([^']*)?'((?:[^'\\]|\\.)+)'/g)].map(m => m[1]));
+    const saves = code.find(([f]) => f.endsWith('saveFailed.js'))[1].match(/_SF_KINDS = \{[\s\S]*?\n\};/)[0];
     for (const m of saves.matchAll(/: '((?:[^'\\]|\\.)+)'/g)) titles.push(m[1]);
     assert.ok(titles.length > 40, 'only ' + titles.length + ' titles found');
     assert.deepEqual(titles.filter(x => !/ could not be /.test(x)), []);
-    const digs = code.filter(([f]) => !/^(mcp|dev)\b/.test(f)).flatMap(([f, s]) => s.split('\n').filter(l => /messageDialog\(\{.*(?:err|error)\b.*message/.test(l)).map(l => f + ': ' + l.trim()));
-    assert.deepEqual(digs, [], 'tell a failure through uiFailed(title, err, todo)');
+    const digs = code.filter(([f]) => !/^(mcp|dev)\b/.test(f)).flatMap(([f, s]) => s.split('\n').filter(l => /(?:messageDialog|kit\.say)\(\{.*(?:err|error)\b.*message/.test(l)).map(l => f + ': ' + l.trim()));
+    assert.deepEqual(digs, [], 'tell a failure through kit.failed(title, err, todo)');
   });
 
   it('says a size in the interface\'s language', () => {

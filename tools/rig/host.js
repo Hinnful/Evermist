@@ -174,7 +174,7 @@ function fontEnv(dir, family = desktopFont()) {
     '<match target="pattern"><test qual="all" name="family" compare="eq"><string>no family</string></test>' +
     '<edit name="family" mode="prepend" binding="strong"><string>' + xml(family) + '</string></edit></match>\n' +
     '<include>' + xml(process.env.FONTCONFIG_FILE || '/etc/fonts/fonts.conf') + '</include>\n</fontconfig>\n');
-  return { FONTCONFIG_FILE: file, EVERMIST_CHECK_FONT: family };
+  return { FONTCONFIG_FILE: file };
 }
 
-module.exports = { familyOf, desktopFont, fontEnv, noDesktop, walled, asked, onLinuxDesktop, takeTurn, confine, hiddenDisplay };
+module.exports = { fontEnv, noDesktop, walled, asked, onLinuxDesktop, takeTurn, confine, hiddenDisplay };

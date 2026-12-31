@@ -30,7 +30,7 @@ const unescapeJs = s => s.replace(/\\(u\{[0-9a-f]+\}|u[0-9a-f]{4}|x[0-9a-f]{2}|.
 const PROSE = s => /[A-Za-z]{2}/.test(s) && !/[{}=;<>\\#"]|^\W|\.(js|css|html|png|webm|mp4|zip|json)\b|^[a-z]+[A-Z]\w*$|^[a-z_]+$/.test(s) &&
   !/^[a-z0-9 ]*-[a-z0-9 -]*$|^(Key[A-Z]|Digit\d|Bracket|Slash|Escape|Enter|Arrow)|^use strict$|\d(px|s|deg)\b|\b(px|deg)\b|rgba?\(|system-ui|monospace|gradient\(|forwards/.test(s) &&
   (/\s/.test(s.trim()) || /^[A-Z][a-z]/.test(s));
-const QUIET = /document\.title|giveUp\(|new Error\(|console\.|_diag|diagLog|_mpLog|stressLog|throw new|require\(|querySelector|getElementById|closest\(|classList|addEventListener|dataset\.|\.code ===|\.key ===|postMessage|localStorage|sessionStorage|type: '|new RegExp|\.test\(|\.match\(|\.replace\(|\bmode: '|kind: '|mimeType|extensions: \[/;
+const QUIET = /document\.title|kit\.pageName\(|_filmTell\(|this\.keep\(|\baka: \[|new Error\(|console\.|_diag|diagLog|_mpLog|stressLog|throw new|require\(|querySelector|getElementById|closest\(|classList|addEventListener|dataset\.|\.code ===|\.key ===|postMessage|localStorage|sessionStorage|type: '|new RegExp|\.test\(|\.match\(|\.replace\(|\bmode: '|kind: '|mimeType|extensions: \[/;
 
 // Keys, units and names that read the same in Russian, the licences and the libraries in Help's Licences among them.
 const SAME = /^(English|[A-Z]|(Ctrl|Shift) [A-Z]|Ctrl\+D|Del|Esc|px|1080p|2K|4K|Evermist|EVERMIST|Claude|github\.com\/\S+|MIT|CC0|CC-BY 4\.0|SIL OFL 1\.1|Apache 2\.0|PixiJS, Electron|pdf\.js)$/;
@@ -147,8 +147,8 @@ function scanJs(src, where) {
 
 // Kernels, shaders and the main process write no DOM; their strings only count as used, since
 // the window can pass them through t() (a size label, a main-process error). mcpTools.js answers
-// Claude, which reads English.
-const QUIET_FILE = /^(changelogData|(music|combat|fight|bestiary|i18n|vtt|mcp)Plan|mcp(Tools|Shared|Notes|Entries|EntriesPlan|World|Fights|Scenes|WorldMap|Bestiary|Spells|SpellsPlan|Articles|ArticlesPlan|History|Meta|GuideText|Gallery|See|SeePlan|Music|MusicPlan|Sounds|SoundsPlan|MapEdit|MapPlan|MapFilePlan|Shrink|Fog|FogPlan|Rooms|RoomsPlan|Grid|GridPlan|Import|ImportPlan|CombatPlan|WorldPlan)|statBlockParse|statBlockBook|pf2Parse|pf2EditPlan|pf2Book|spellPdf|pf2Traits|attackLine|multiattack|pdfLayout|fogGeometry|effectTemplate|effectTemplateUniforms|effectFlame|effectBolts|effectCloud|effectSmoke|effectGround|effectShaderKinds|weatherShader|playerFogPass|dmFogLayer|renderer|videoDiag)\.js$/;
+// Claude, which reads English. The splash is up before the language is known, and its line is the brand's.
+const QUIET_FILE = /^(changelogData|(music|combat|fight|bestiary|i18n|vtt|mcp)Plan|mcp(Tools|Shared|Notes|Entries|EntriesPlan|World|Fights|Scenes|WorldMap|Bestiary|Spells|SpellsPlan|Articles|ArticlesPlan|History|Meta|GuideText|Gallery|See|SeePlan|Music|MusicPlan|Sounds|SoundsPlan|MapEdit|MapPlan|MapFilePlan|Shrink|Fog|FogPlan|Rooms|RoomsPlan|Grid|GridPlan|Import|ImportPlan|CombatPlan|WorldPlan)|statBlockParse|statBlockBook|pf2Parse|pf2EditPlan|pf2Book|spellPdf|pf2Traits|attackLine|multiattack|pdfLayout|fogGeometry|effectTemplate|effectTemplateUniforms|effectFlame|effectBolts|effectCloud|effectSmoke|effectGround|effectShaderKinds|weatherShader|playerFogPass|dmFogLayer|renderer|videoDiag|splash)\.js$/;
 
 // The whole scan, once per call. test/i18nGaps.test.js fails the release on any missing entry or
 // glued sentence; the CLI below prints the same lists.

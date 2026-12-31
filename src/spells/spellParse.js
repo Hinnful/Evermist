@@ -252,7 +252,7 @@ function _sprPf2Ru(html, url) {
   rec.level = +lv[2];
   const k = lv[1].toLowerCase();
   rec.kind = /фокус|cantrip/.test(k) ? 'cantrip' : /сосредоточение|focus/.test(k) ? 'focus' : /ритуал|ritual/.test(k) ? 'ritual' : 'spell';
-  const from = src.indexOf('class="item-output"', h1.index), to = src.indexOf('<div id="item-content-en"');
+  const from = src.indexOf('class="item-output"', h1.index), to = src.search(/<div id="item-content-en"/);
   if (from < 0) return null;
   const top = src.slice(h1.index, from);
   rec.traits = [...src.slice(src.indexOf('class="item-traits"', h1.index), from).matchAll(/<span class="item-trait[^"]*">([\s\S]*?)<\/span>/g)]

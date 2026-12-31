@@ -110,13 +110,13 @@ look at a TV each launch `electron/tvSize.js` reads the size the TV reports in i
 `/sys/class/drm` on Linux, `ioreg` on a Mac); a believable one starts picked when nothing is stored, and a line under the
 picker says whether the TV gave it. Zero, an aspect ratio standing in for a size (16 x 9, 160 x 90 cm) and anything outside
 10 to 120 inches are ignored. It opens on the first Show on TV of each launch and on
-every "…" click or click on the screen name. The TV menu (`#tv-pop`) carries only the "which screen is the TV?"
+every "…" click or click on the screen name. The TV menu carries only the "which screen is the TV?"
 question and the no-TV help box. It and setup's screen list close through `menu.js`; the menu stays on the wheel, the list shuts. The Players' view has no minimap button; hold H is its only way in. Unplugging the TV takes the
 map off it. Under the rig's `--offscreen` no window is moved and the window route is taken. On Linux Wayland no app can place its window, so `displays.js` answers `canPlace:false`, `pickTv` offers no candidates and setup says to drag the window to the TV and press Fullscreen. A window the DM wanted fullscreen is asked once, when the Player reports loaded.
 
 ### Seat alignment
 
-Settings' "Your seat at the TV" (`seatAlignment.js`) is four icons: a TV with a chair below,
+Settings' "Your seat at the TV" (`settingsPane.js`, `mapTurn.js`) is four icons: a TV with a chair below,
 above, left or right. A click on one turns the DM's map 0°, 90°, 180° or 270°, so the laptop shows
 the map the way the table shows it from the DM's chair. It is a setting of the laptop, kept in
 local storage, never in a scene or a backup, and the TV never sees it.
@@ -161,7 +161,7 @@ in `layer`); Web and Area are programs of their own. The lightning step (`effect
 `_fxShader` builds every program with a fixed name, `fx-<program><pass>`, so the GPU program cache hits whatever order they
 are first used in. Effect programs are ES 3.00 on WebGL2 (`_fxEs3`); the template's loops run to uniforms, which only ES
 3.00 allows. Under the splash `bootUnderSplash` (`playerWindow.js`) issues every program at once, bounded by 8 s, and each is
-compiled in the TV window at once (`tvWarmEffectKind`); `fxWhenIdle` in `effects.js` compiles one kind per 1.5 s pause only for
+compiled in the TV window at once (`tvWarmEffectKind`); `kit.effects.warm` compiles one kind per 1.5 s pause only for
 an app started unseen, longest source first. The shared prefix in `effectShaderKinds.js` gives them `uHub` (the web hub: the
 outer ring's area centroid moved up 8% of its height), `uInR` (the shape's depth, from `ringsInRadius` in `shapeHit.js`)
 and `fit(ref, lo)`, which scales edge work down on thin shapes. The template carries the cloud parts: `drift`, and faint

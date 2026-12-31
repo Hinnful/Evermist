@@ -23,8 +23,8 @@ function worldShapeAt(list, x, y) {
 function worldMapToolSync() {
   worldMapDrawCancel();
   _wmTool = WM_DRAWN.indexOf(shape) >= 0 ? shape : 'select';
-  if (_wm) _wm.classList.toggle('drawing', _wmTool !== 'select');
-  worldMapRoadButtonSync();
+  if (_wmBoard) _wmBoard.is('drawing', _wmTool !== 'select');
+  updateContextPanels();
   if (worldMapOpen) worldMapRefresh();
 }
 
@@ -34,8 +34,8 @@ function worldMapToolKey(e) {
   if (e.code === 'KeyL') { if (!e.repeat) worldMapRoadToolToggle(); return true; }
   const tool = { KeyV: 'select', KeyR: 'rect', KeyO: 'circle', KeyP: 'poly' }[e.code];
   if (tool) { if (!e.repeat) setShape(tool === _wmTool ? 'select' : tool); return true; }   // a second press puts it down
-  if ((_wmPoly || _wmRoadPath) && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); worldMapPathFinish(); return true; }
-  if ((_wmPoly || _wmRoadPath) && (e.code === 'Delete' || e.code === 'Backspace')) { e.preventDefault(); _wmPathBack(); return true; }
+  if ((_wmPoly || _wmRoadPath) && (e.code === 'Enter' || e.code === 'NumpadEnter')) { worldMapPathFinish(); return true; }
+  if ((_wmPoly || _wmRoadPath) && (e.code === 'Delete' || e.code === 'Backspace')) { _wmPathBack(); return true; }
   return false;
 }
 
@@ -45,7 +45,6 @@ function worldMapGroupKey(e) {
   if (e.altKey) return false;
   const mod = e.ctrlKey || e.metaKey, rec = worldPlaceByName(worldMapPlaceName());
   if (mod && e.code === 'KeyG') {
-    e.preventDefault();
     if (!e.shiftKey) worldMapGroupPicked(); else if (rec) worldPlaceUngroup(rec.id);
     return true;
   }
@@ -72,7 +71,7 @@ function _wmCreatePlace(verts) {
   const name = worldPlaceCreate(verts);
   setShape('select');
   worldMapSelect({ sceneId: null, place: name });
-  if (_wmNameShown(name)) _wmRenameStart(_wmEls.get('h' + name), 'place', name);
+  if (_wmNameShown(name)) _wmRenameStart('place', name);
 }
 
 function worldMapDrawDown(e, base) {

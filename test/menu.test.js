@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { uiMenuRows } = require('../src/ui/menu.js');
+const { uiMenuRows } = require('../src/kit/menu.js');
 
 const SEP = { sep: true }, a = { label: 'Open' }, b = { label: 'Delete' };
 

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {
   computeOptimalTextureSize, coverageFactorFor,
   mapRegionForTexture, clampRegionToMap,
-} = require('../src/render/video.js');
+} = require('../src/render/mapPicturePlan.js');
 
 // Helpers
 function aspectRatio(w, h) { return w / h; }

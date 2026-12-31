@@ -105,7 +105,7 @@ function mpRefresh(text, resolve, cap) {
 // rooms follow the map's id. A mention whose rewrite would push the note past `cap` stays as it was and is counted.
 function mpRemap(text, maps, groups, cap) {
   if (!_mpHas(text)) return { text, skipped: 0 };
-  const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const own = (o, k) => !!o && Object.hasOwn(o, k);
   const parts = mpParse(text);
   let len = text.length, skipped = 0;
   const out = parts.map(p => {
@@ -148,8 +148,8 @@ function mpParseGroupUids(raw) {
 // A rename moves the uid to the new name. Onto a name that already has one, the target's stays.
 function mpGroupUidsRename(map, from, to) {
   const out = mpGroupUidsClean(map);
-  if (from === to || !Object.prototype.hasOwnProperty.call(out, from)) return out;
-  if (!Object.prototype.hasOwnProperty.call(out, to)) out[to] = out[from];
+  if (from === to || !Object.hasOwn(out, from)) return out;
+  if (!Object.hasOwn(out, to)) out[to] = out[from];
   delete out[from];
   return out;
 }

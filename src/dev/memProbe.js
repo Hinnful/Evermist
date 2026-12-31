@@ -10,21 +10,19 @@
 // performance.memory is the JS HEAP ONLY, and canvas backing stores, GPU textures and the video
 // decoder are native allocations outside it — so it is a footnote, never the answer.
 // app.getAppMetrics() gives per-process workingSetSize, the number Task Manager shows.
-// The canvas inventory walks known references and sums w×h×4, so a budget reconciles against it.
+// The library counts its canvases and textures (kit.probe), so a budget reconciles against them.
 //
 // ⚠ Cross-run comparison on this machine is worthless: one configuration read 9.3% and 24.1% minutes apart. Every figure worth trusting
 // comes from two samples inside ONE run, which is why the sequencer works in a single instance.
 
 var _mpActive     = false;
 var _mpSampleNum  = 0;
-var _mpNoFlush    = false;   // stub pixiFlushTexturePool() — minimize suspect 1
-var _mpNoSave     = false;   // stub doAutoSave()           — minimize suspect 2
+var _mpNoSave     = false;   // stub doAutoSave(), a minimize suspect
 
 function initMemProbe() {
-  var sp = new URLSearchParams(window.location.search);
+  var sp = new URLSearchParams(location.search);
   if (sp.get('memprobe') !== '1') return;
   _mpActive  = true;
-  _mpNoFlush = sp.get('memprobeNoFlush') === '1';
   _mpNoSave  = sp.get('memprobeNoSave')  === '1';
 
   // Route through the existing diag surface — overlay plus the disk log via the
@@ -34,7 +32,7 @@ function initMemProbe() {
   }
 
   _mpLog('memprobe: init mode=' + (isPlayer ? 'player' : 'dm') +
-    ' noFlush=' + _mpNoFlush + ' noSave=' + _mpNoSave);
+    ' noSave=' + _mpNoSave);
 
   _mpApplyStubs();
 
@@ -50,65 +48,12 @@ function initMemProbe() {
 }
 
 // ── Stub levers ───────────────────────────────────────────────────────────────
-// Both minimize suspects resolve by name at call time, so replacing the global here is enough.
 function _mpApplyStubs() {
-  if (_mpNoFlush && typeof pixiFlushTexturePool === 'function') {
-    var _realFlush = pixiFlushTexturePool;
-    window.pixiFlushTexturePool = function() { _mpLog('memprobe: pixiFlushTexturePool STUBBED'); };
-    pixiFlushTexturePool = window.pixiFlushTexturePool;
-    void _realFlush;
-  }
-  if (_mpNoSave && typeof doAutoSave === 'function') {
-    var _realSave = doAutoSave;
-    window.doAutoSave = function() { _mpLog('memprobe: doAutoSave STUBBED'); };
-    doAutoSave = window.doAutoSave;
-    void _realSave;
-  }
+  if (_mpNoSave) doAutoSave = function() { _mpLog('memprobe: doAutoSave STUBBED'); };
 }
 
 function _mpLog(msg) {
-  if (typeof _diagAppend === 'function') _diagAppend(msg);
-  else if (window.console) console.log(msg);
-}
-
-// ── Canvas inventory ──────────────────────────────────────────────────────────
-// Every long-lived canvas this renderer holds, at w×h×4 — Chromium's 2D backing store is RGBA8
-// whatever was drawn into it.
-
-function _mpCanvasInventory() {
-  var items = [];
-  function add(label, c) {
-    if (!c || !c.width || !c.height) return;
-    items.push({ label: label, w: c.width, h: c.height, bytes: c.width * c.height * 4 });
-  }
-
-  // Map masters and the GPU-texture source.
-  add('mapOffscreen', typeof mapOffscreen !== 'undefined' ? mapOffscreen : null);
-  add('playerMapTexCanvas', typeof playerMapTexCanvas !== 'undefined' ? playerMapTexCanvas : null);
-
-  // Fog pipeline, all at 1/FOG_SCALE.
-  add('fogDataCanvas',       typeof fogDataCanvas       !== 'undefined' ? fogDataCanvas       : null);
-  add('baseFogCanvas',       typeof baseFogCanvas       !== 'undefined' ? baseFogCanvas       : null);
-  add('fogBlurCanvas',       typeof fogBlurCanvas       !== 'undefined' ? fogBlurCanvas       : null);
-  add('fogTransPrev',        typeof fogTransPrev        !== 'undefined' ? fogTransPrev        : null);
-  add('_fogScratch',         typeof _fogScratch         !== 'undefined' ? _fogScratch         : null);
-
-  // Cloud texture set — 16 frames plus the blend target.
-  if (typeof cloudFrames !== 'undefined' && cloudFrames && cloudFrames.length) {
-    var cf = cloudFrames[0];
-    items.push({
-      label: 'cloudFrames×' + cloudFrames.length,
-      w: cf.width, h: cf.height,
-      bytes: cloudFrames.length * cf.width * cf.height * 4,
-    });
-  }
-  add('cloudBlendCanvas', typeof cloudBlendCanvas !== 'undefined' ? cloudBlendCanvas : null);
-
-  // Viewport-sized DOM canvases. Small next to the map, but they scale with the TV.
-  ['map-canvas', 'fog-canvas', 'grid-canvas', 'cursor-canvas', 'minimap-canvas', 'pixi-canvas']
-    .forEach(function(id) { add('#' + id, document.getElementById(id)); });
-
-  return items;
+  _diagAppend(msg);
 }
 
 // ── Undo/redo accounting ──────────────────────────────────────────────────────
@@ -131,75 +76,27 @@ function _mpUndoBytes() {
   };
 }
 
-// ── PixiJS texture accounting ─────────────────────────────────────────────────
-// Walks the BaseTextures this app creates by name rather than the global cache, so the numbers map
-// onto the budget table. Deduped by uid: the mask sprite shares the blur texture.
-
-function _mpPixiTextures() {
-  var seen = {}, items = [], total = 0;
-  function add(label, bt) {
-    if (!bt || !bt.width || !bt.height) return;
-    var uid = bt.uid != null ? bt.uid : label;
-    if (seen[uid]) { items.push({ label: label, shares: seen[uid] }); return; }
-    seen[uid] = label;
-    var bytes = bt.width * bt.height * 4;
-    total += bytes;
-    items.push({ label: label, w: bt.width, h: bt.height, bytes: bytes });
-  }
-
-  if (typeof pixiMapTexture !== 'undefined' && pixiMapTexture) add('map', pixiMapTexture.baseTexture);
-  if (typeof pixiFogBlurBT  !== 'undefined') add('fogBlur',  pixiFogBlurBT);
-  if (typeof pixiFogDataBT  !== 'undefined') add('fogData',  pixiFogDataBT);
-  if (typeof pixiFogCloudBT !== 'undefined') add('fogCloud', pixiFogCloudBT);
-  if (typeof pixiFogTransBT !== 'undefined') add('fogTrans', pixiFogTransBT);
-
-  // The renderer's RenderTexture pool — the sprite mask allocates here, and it is what
-  // pixiFlushTexturePool() releases on minimize.
-  var pool = { count: 0, bytes: 0 };
-  try {
-    var tp = pixiApp && pixiApp.renderer && pixiApp.renderer.texturePool;
-    var map = tp && (tp.texturePool || tp._texturePool);
-    if (map) {
-      Object.keys(map).forEach(function(k) {
-        var arr = map[k];
-        if (!arr || !arr.length) return;
-        for (var i = 0; i < arr.length; i++) {
-          var t = arr[i];
-          if (t && t.width && t.height) { pool.count++; pool.bytes += t.width * t.height * 4; }
-        }
-      });
-    }
-  } catch (_) {}
-
-  return { items: items, total: total, pool: pool };
-}
-
 // ── Context fields ────────────────────────────────────────────────────────────
 // A figure without these is not comparable: texture size is display-dependent, and opening the
 // Player re-textures mid-run.
 
 function _mpContext() {
-  var di = (typeof displayInfo !== 'undefined' && displayInfo) ? displayInfo : null;
-  var texW = 0, texH = 0;
-  if (typeof pixiMapTexture !== 'undefined' && pixiMapTexture && pixiMapTexture.baseTexture) {
-    texW = pixiMapTexture.baseTexture.width;
-    texH = pixiMapTexture.baseTexture.height;
-  }
+  var di = displayInfo, tex = kit.probe.textures().items.find(function(t) { return t.label === 'picture'; });
   return {
-    mode:     (typeof isPlayer !== 'undefined' && isPlayer) ? 'player' : 'dm',
-    scene:    (typeof currentScene !== 'undefined' && currentScene) ? (currentScene.name || currentScene.id) : '—',
-    mapType:  (typeof mapVideo !== 'undefined' && mapVideo) ? 'video' : 'image',
-    mapW:     typeof mapWidth  !== 'undefined' ? mapWidth  : 0,
-    mapH:     typeof mapHeight !== 'undefined' ? mapHeight : 0,
+    mode:     isPlayer ? 'player' : 'dm',
+    scene:    currentScene ? (currentScene.name || currentScene.id) : '—',
+    mapType:  kit.film.isOpen() ? 'video' : 'image',
+    mapW:     mapWidth,
+    mapH:     mapHeight,
     display:  di ? (di.w + 'x' + di.h + '@' + di.scaleFactor + 'x') : 'null',
-    maxTex:   (typeof pixiGetMaxTexSize === 'function') ? pixiGetMaxTexSize() : 0,
-    texture:  texW ? (texW + 'x' + texH) : 'none',
+    maxTex:   kit.probe.mostTexture(),
+    texture:  tex ? (tex.w + 'x' + tex.h) : 'none',
     // Recorded as a FIELD, never as a gate. A hidden renderer's working set does not read
     // zero, and gating here would block the very sample the minimize test needs.
-    hidden:   document.hidden,
-    polygons: (typeof polygons !== 'undefined' && polygons) ? polygons.length : 0,
-    effects:  (typeof effects  !== 'undefined' && effects)  ? effects.length  : 0,
-    zoom:     (typeof zoom !== 'undefined') ? Number(zoom).toFixed(3) : '—',
+    hidden:   kit.probe.hidden(),
+    polygons: polygons.length,
+    effects:  effects.length,
+    zoom:     Number(zoom).toFixed(3),
   };
 }
 
@@ -209,8 +106,8 @@ function _mpSample(label) {
   if (!_mpActive) return Promise.resolve(null);
   var n = ++_mpSampleNum;
   var ctx  = _mpContext();
-  var inv  = _mpCanvasInventory();
-  var pix  = _mpPixiTextures();
+  var inv  = kit.probe.canvases(mapOffscreen);
+  var pix  = kit.probe.textures();
   var un   = _mpUndoBytes();
   var canvasTotal = inv.reduce(function(s, i) { return s + i.bytes; }, 0);
 
@@ -306,7 +203,7 @@ async function _mpRunSequence() {
   // Opening the Player re-textures the DM mid-run (onDisplayInfoUpdated). Samples either
   // side of this line are under DIFFERENT texture sizes — do not average across it.
   _mpLog('memprobe: opening Player');
-  document.getElementById('btn-player').click();
+  tvWindowToggle();
   await _sleep(9000);
   await _mpSample('03-image-player-open');
 
@@ -358,14 +255,13 @@ async function _mpRunVideoBranch() {
   // Largest by default. ?memprobeSmall=1 picks the smallest instead, so a before/after
   // comparison can be run without tying the machine up on the 12900×11700 test map.
   files.sort(function(a, b) { return b.size - a.size; });
-  var pick = (new URLSearchParams(window.location.search).get('memprobeSmall') === '1')
+  var pick = (new URLSearchParams(location.search).get('memprobeSmall') === '1')
     ? files[files.length - 1] : files[0];
   _mpLog('memprobe: video maps on disk=' + files.length +
     ' largest=' + pick.id + '.' + pick.ext + ' ' + (pick.size / 1048576).toFixed(1) + 'MB');
 
-  var _savedAutoSave = (typeof doAutoSave === 'function') ? doAutoSave : null;
-  window.doAutoSave = function() {};
-  doAutoSave = window.doAutoSave;
+  var _savedAutoSave = doAutoSave;
+  doAutoSave = function() {};
 
   try {
     var absPath = await window.electronAPI.getVideoFilePath(pick.id);
@@ -373,67 +269,18 @@ async function _mpRunVideoBranch() {
 
     cleanupVideo();
     stopFogTransition();
-    mapVideoUrl = 'file:///' + absPath.replace(/\\/g, '/');
-
-    var video = document.createElement('video');
-    video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
-    video.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;';
-    document.body.appendChild(video);
-
-    var ok = await new Promise(function(resolve) {
-      var settled = false;
-      video.onerror   = function() { if (!settled) { settled = true; resolve(false); } };
-      video.oncanplay = function() { if (!settled) { settled = true; resolve(true);  } };
-      setTimeout(function() { if (!settled) { settled = true; resolve(false); } }, 30000);
-      video.src = mapVideoUrl;
-    });
-    if (!ok) {
-      _mpLog('memprobe: video failed to load');
-      video.pause(); video.src = '';
-      if (video.parentNode) video.parentNode.removeChild(video);
-      return;
-    }
-
-    await new Promise(function(resolve) {
-      video.onseeked = function() { video.onseeked = null; resolve(); };
-      video.currentTime = 0.001;
-      setTimeout(function() { if (video.onseeked) { video.onseeked = null; resolve(); } }, 4000);
-    });
-
-    mapWidth = video.videoWidth; mapHeight = video.videoHeight;
-    var extract = document.createElement('canvas');
-    extract.width = mapWidth; extract.height = mapHeight;
-    extract.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
-    if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
-    mapOffscreen = extract;
-    pixiSetMap(prepareTextureCanvas(extract, mapWidth, mapHeight), mapWidth, mapHeight);
-    pixiHideMap();
-    mapVideo = video;
-    attachVideoListeners(video);
-
-    fogDataCanvas = document.createElement('canvas');
-    fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
-    fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
-    fogDataCtx = fogDataCanvas.getContext('2d');
-    fogDataCtx.fillStyle = '#1a1a2e';
-    fogDataCtx.fillRect(0, 0, fogDataCanvas.width, fogDataCanvas.height);
-    baseFogCanvas = document.createElement('canvas');
-    baseFogCanvas.width  = fogDataCanvas.width;
-    baseFogCanvas.height = fogDataCanvas.height;
-    baseFogCtx = baseFogCanvas.getContext('2d');
-    baseFogCtx.fillStyle = '#1a1a2e';
-    baseFogCtx.fillRect(0, 0, baseFogCanvas.width, baseFogCanvas.height);
-
+    var film;
+    try { film = await kit.film.load('file:///' + absPath.replace(/\\/g, '/')); } catch (_) { _mpLog('memprobe: video failed to load'); return; }
+    mapWidth = film.w; mapHeight = film.h;
+    mapOffscreen = kit.film.take(film, mapWidth, mapHeight);
+    kit.fog.make(mapWidth, mapHeight);
     polygons = []; activePolygon = null; selectedPolygonId = null; nextPolygonId = 1;
     playerMapSent = false;
-    rebuildFogEffect();
-    pixiInitFog(fogDataCanvas, fogBlurCanvas, cloudBlendCanvas, mapWidth, mapHeight);
-    pixiFlushTexturePool();
-    pixiUpdateFogBlurTexture();
+    startFogOnMap();
     fitToScreen();
     viewportDirty = true; fogDirty = true;
     scheduleRender();
-    await video.play().then(function() { startVideoLoop(); }).catch(function() {});
+    kit.film.play();
 
     await _sleep(10000);
     await _mpSample('10-video-dm-playing');
@@ -460,7 +307,7 @@ async function _mpRunVideoBranch() {
   } catch (e) {
     _mpLog('memprobe: video branch failed ' + e);
   } finally {
-    if (_savedAutoSave) { window.doAutoSave = _savedAutoSave; doAutoSave = _savedAutoSave; }
+    doAutoSave = _savedAutoSave;
   }
 }
 
@@ -487,11 +334,11 @@ async function _mpRunMinimizeBranch() {
   if (typeof doAutoSave === 'function') doAutoSave();
   // Ticker pause only: the real handler no longer flushes the texture pool, and simulating a call
   // the app does not make would measure the wrong thing.
-  if (typeof pixiApp !== 'undefined' && pixiApp) pixiApp.ticker.stop();
+  kit.map.asleep(true);
   await _sleep(4000);
   await _mpSample('08-while-minimized');
 
-  if (typeof pixiApp !== 'undefined' && pixiApp) pixiApp.ticker.start();
+  kit.map.asleep(false);
   viewportDirty = true;
   if (typeof scheduleRender === 'function') scheduleRender();
   await _sleep(4000);

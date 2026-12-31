@@ -5,15 +5,9 @@
 // the previous release ignores it.
 
 const WPT_KEY = 'evermist.worldParty';
-const WPT_STAR = '<svg width="36" height="44" viewBox="0 0 36 44">' +
-  '<path d="M18 2 L21.5 15.5 L34 19 L21.5 22.5 L18 36 L14.5 22.5 L2 19 L14.5 15.5Z" fill="var(--b-solid)" stroke="#0b1020" stroke-width="1.6" stroke-linejoin="round"/>' +
-  '<path d="M18 9 L18 29 M8 19 L28 19" stroke="#fff" stroke-width="1.1" opacity=".7"/>' +
-  '<circle cx="18" cy="19" r="3.2" fill="#fff"/><circle cx="18" cy="19" r="8.5" fill="none" stroke="#fff" stroke-width="1" opacity=".55"/></svg>';
 
 let _wpt = null;                 // the record, or null for none
 let _wptLoaded = false;
-let _wptHost = null;             // #wm-party, inside the world layer
-let _wptEl = null;               // the marker's element
 let _wptDrag = null;             // { sx, sy, moved, over, pushed }
 
 function _wptLoad() {
@@ -64,31 +58,16 @@ function _wptPoint() {
 function worldPartyOn(id) { _wptLoad(); return !!_wpt && _wpt.scene === id; }
 
 function worldPartyDraw() {
-  if (!_wptHost) return;
+  if (!_wmBoard || (_wptDrag && _wptDrag.moved)) return;   // a drag places it itself
   const p = _wptPoint();
-  worldMistParty(p);
-  if (!p) { _wptHost.textContent = ''; _wptEl = null; return; }
-  if (!_wptEl) {
-    _wptEl = document.createElement('div');
-    _wptEl.className = 'wp-here';
-    _wptEl.innerHTML = '<div class="wp-fix"><div class="wp-shadow"></div><div class="wp-body">' + WPT_STAR + '</div></div>';
-    _wptHost.appendChild(_wptEl);
-  }
-  _wptEl.classList.toggle('sel', !!worldMapSel.party);
-  if (!_wptDrag || !_wptDrag.moved) _wptPlaceEl(p);
+  _wmBoard.flag(p && { ...p, on: !!worldMapSel.party });
 }
 
 // A card carried by hand: the marker riding on it goes along, live.
 function worldPartyFollow(id, pos) {
-  if (!_wpt || _wpt.scene !== id || !_wptEl) return;
+  if (!_wpt || _wpt.scene !== id) return;
   const at = wptAnchor(pos, WM_CARD_H);
-  _wptPlaceEl(at);
-  worldMistParty(at);
-}
-
-function _wptPlaceEl(p) {
-  _wptEl.style.left = p.x + 'px';
-  _wptEl.style.top = p.y + 'px';
+  _wmBoard.flagAt(at.x, at.y);
 }
 
 // "Put the marker here": on a map (`scene`) at the top edge of its card, or at a point on the ground. The one marker moves.
@@ -113,8 +92,8 @@ function worldMapMarkerToolToggle() {
   setShape('select');
   if (was) return;
   _wmTool = 'marker';
-  _wm.classList.add('drawing');
-  worldMapRoadButtonSync();
+  _wmBoard.is('drawing', true);
+  updateContextPanels();
 }
 
 function worldMapMarkerDown(e) {
@@ -150,33 +129,25 @@ function _wptCards() {
 
 function _wptLight(id) {
   if (_wptDrag.over === id) return;
-  const el = k => _wmEls.get(k + _wptDrag.over);
-  if (_wptDrag.over) for (const k of ['c', 'l']) { const e = el(k); if (e) e.classList.remove('drop'); }
   _wptDrag.over = id;
-  const e = _wmEls.get((_wmCam.z < WM_SPLIT ? 'l' : 'c') + id);
-  if (id && e) e.classList.add('drop');
+  if (id) _wmBoard.light(_wmFar() ? 'pin' : 'map', id); else _wmBoard.light();
 }
 
 function _wptDown(e) {
-  if (e.button !== 0 || _wmTool !== 'select') return;
-  e.stopPropagation();
-  e.preventDefault();
-  if (_wmAnim) return;
-  _wptDrag = { sx: e.clientX, sy: e.clientY, moved: false, over: '', pushed: false };
+  if (!_wmAnim) _wptDrag = { sx: e.clientX, sy: e.clientY, moved: false, over: '', pushed: false };
 }
 
 function _wptMove(e) {
   const d = _wptDrag;
   if (!d) return;
-  if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < DRAG_START_PX) return;
+  if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < kit.dragPx) return;
   if (!d.pushed) { worldUndoPush(); d.pushed = true; }
   d.moved = true;
-  _wm.classList.add('moving');
-  _wptEl.classList.add('drag');
+  _wmMoves(true);
+  _wmBoard.flagHeld(true);
   const w = _wmToWorld(e.clientX, e.clientY);
   d.at = w;
-  _wptPlaceEl(w);
-  worldMistParty(w);
+  _wmBoard.flagAt(w.x, w.y);
   _wptLight(wptSceneAt(w, _wptCards(), WPT_HIT_PX / _wmCam.z));
 }
 
@@ -187,8 +158,8 @@ function _wptUp() {
   const id = d.over;
   _wptLight('');
   _wptDrag = null;
-  _wm.classList.remove('moving');
-  _wptEl.classList.remove('drag');
+  _wmMoves(false);
+  _wmBoard.flagHeld(false);
   const s = id && allScenes.find(x => x.id === id), pos = s && wmCleanPos(_wmPos(s));
   _wpt = pos ? wptMoved(_wpt, wptAnchor(pos, WM_CARD_H), id, Date.now()) : wptMoved(_wpt, wptClean({ x: d.at.x, y: d.at.y }), null, Date.now());
   _wptSave();
@@ -199,8 +170,8 @@ function _wptUp() {
 function _wptCancel() {
   _wptLight('');
   _wptDrag = null;
-  _wm.classList.remove('moving');
-  _wptEl.classList.remove('drag');
+  _wmMoves(false);
+  _wmBoard.flagHeld(false);
   worldUndoDropLast();
   worldPartyDraw();
 }
@@ -218,16 +189,4 @@ function worldPartyImport(rec, sceneMap, dx, dy) {
   _wpt = wptClean(out);
   _wptSave();
   if (worldMapOpen) worldPartyDraw();
-}
-
-function worldPartyInit() {
-  document.getElementById('wm-marker').addEventListener('click', worldMapMarkerToolToggle);
-  _wptHost = document.createElement('div');
-  _wptHost.id = 'wm-party';
-  _wmWorld.insertBefore(_wptHost, document.getElementById('wm-edit'));
-  _wptHost.addEventListener('mousedown', e => { if (e.target.closest('.wp-body')) _wptDown(e); });
-  _wptHost.addEventListener('contextmenu', e => { if (e.target.closest('.wp-body')) worldMapPartyMenuOpen(e); });
-  window.addEventListener('mousemove', _wptMove);
-  window.addEventListener('mouseup', _wptUp);
-  uiDragWire(() => !!_wptDrag && _wptDrag.moved, _wptCancel);
 }

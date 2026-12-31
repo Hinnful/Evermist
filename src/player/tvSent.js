@@ -49,7 +49,7 @@ function tvSentReplay(rec, mapUrl) {
 // Every message that changes what the TV shows goes through here, so the record is never behind it.
 function tvPost(msg, mapSrc) {
   if (!playerWindow || playerWindow.closed) return;
-  playerWindow.postMessage(msg, '*');
+  playerWindow.tell(msg);
   tvSent = tvSentAfter(tvSent, msg, mapSrc);
 }
 
@@ -63,7 +63,7 @@ function tvReplay(onSent) {
   if (!rec || !rec.mapSrc || !canSendToPlayer()) return false;
   const post = (mapUrl) => {
     if (!playerWindow || playerWindow.closed || tvSent !== rec) return;
-    playerWindow.postMessage(tvSentReplay(rec, mapUrl), '*');
+    playerWindow.tell(tvSentReplay(rec, mapUrl));
     onSent(rec);
   };
   const src = rec.mapSrc;
@@ -111,8 +111,8 @@ const _tvOverlays = new Map();   // type -> resend
 function tvOverlay(type, resend) { _tvOverlays.set(type, resend); }
 
 function sendToTv(msg) {
-  if (panesActive) { if (stageIsOpen()) _stageWindow.postMessage(msg, '*'); }
-  else if (playerWindow && !playerWindow.closed) playerWindow.postMessage(msg, '*');
+  if (panesActive) { if (stageIsOpen()) _stageWindow.tell(msg); }
+  else if (playerWindow && !playerWindow.closed) playerWindow.tell(msg);
 }
 
 function tvOverlaysResend() { for (const resend of _tvOverlays.values()) resend(); }

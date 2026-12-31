@@ -68,7 +68,7 @@ function bsCrTable(cr) {
 
 // What each filter reads off a monster. A monster can move several ways, so every value is a list.
 // `name` gives what t() shows for a value, `all` ticks narrow (a creature needs every one), `byCount` lists the most
-// frequent first, `search` puts a field over the list, `after` files a value after the others (a hazard's kind).
+// frequent first, `search` puts a field over the list, `late` files a value after the others (a hazard's kind).
 const BS_FILTERS = [
   { k: 'size', label: 'Size', of: b => [bsSize(b)], order: BS_SIZES.map(s => s[0]).concat('—') },
   { k: 'type', label: 'Type', of: b => [bsType(b)] },
@@ -83,7 +83,7 @@ const BS_PF2_LEVELS = Array.from({ length: 27 }, (_, i) => String(i - 1));
 const BS_FILTERS_PF2 = [
   { k: 'cr', label: 'Level', range: true, of: b => (Number.isInteger(b.level) ? b.level : NaN), num: Number },
   { k: 'size', label: 'Size', of: b => [bsSize(b)], order: BS_SIZES.map(s => s[0]).concat('—'), name: v => (v === '—' ? v : 'PF2 size: ' + v) },
-  { k: 'type', label: 'Type', of: b => _bsPt.pf2Types(b), name: _bsPt.pf2TraitLabel, after: _bsPt.pf2IsHazardKind },
+  { k: 'type', label: 'Type', of: b => _bsPt.pf2Types(b), name: _bsPt.pf2TraitLabel, late: _bsPt.pf2IsHazardKind },
   { k: 'traits', label: 'PF2 filter: Traits', of: b => _bsPt.pf2OtherTraits(b), name: _bsPt.pf2TraitLabel, all: true, byCount: true, search: true },
   { k: 'source', label: 'Source', of: b => [b.source || 'No source'] },
   { k: 'rarity', label: 'Rarity', of: b => [BS_PF2_RARITY.includes(b.rarity) ? b.rarity : 'common'], more: true, order: BS_PF2_RARITY,
@@ -129,7 +129,7 @@ function bsOptions(blocks, f, k, label) {
   }
   for (const v of f[k]) if (!counts.has(v)) counts.set(v, 0);
   const rank = v => (F.order ? F.order.indexOf(v) : -1), abc = (a, b) => String(name(a)).localeCompare(String(name(b)));
-  const late = v => (F.after && F.after(v) ? 1 : 0);
+  const late = v => (F.late && F.late(v) ? 1 : 0);
   return [...counts.entries()].sort((a, b) => (late(a[0]) - late(b[0])) || (F.order ? rank(a[0]) - rank(b[0]) : F.byCount ? (b[1] - a[1]) || abc(a[0], b[0]) : abc(a[0], b[0])))
     .map(([value, count]) => (late(value) ? { value, count, after: true } : { value, count }));
 }

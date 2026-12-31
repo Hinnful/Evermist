@@ -333,7 +333,7 @@ function mtStore(entries, sourceName) {
   }
   mtEntries = entries;
   mtSourceName = sourceName;
-  refreshRoomsControlUI();
+  settingsDraw();
   return { ok: true };
 }
 
@@ -341,7 +341,7 @@ function mtClearStored() {
   try { localStorage.removeItem(MT_KEY); } catch (_) {}
   mtEntries = [];
   mtSourceName = '';
-  refreshRoomsControlUI();
+  settingsDraw();
 }
 
 // ─── The backup bridge ────────────────────────────────────────────────────────

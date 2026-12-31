@@ -146,7 +146,7 @@ function copySelectedShape() {
   const clip = _clipRead();
   if (!clip || !clip.centre) return false;
   shapeClip = clip;
-  if (isPane && parent !== window) parent.postMessage({ type: 'pane-clip', pane: paneId, clip }, '*');
+  if (isPane) paneTellShell({ type: 'pane-clip', clip });
   return true;
 }
 
@@ -158,9 +158,7 @@ function clipboardHeld() { return shapeClip; }
 // to the one under the pointer.
 let _clipPointerIn = false;
 function initClipboardPointer() {
-  if (!isPane) return;
-  document.addEventListener('mousemove', () => { _clipPointerIn = true; }, true);
-  document.documentElement.addEventListener('mouseleave', () => { _clipPointerIn = false; });
+  if (isPane) kit.pointerHere(here => { _clipPointerIn = here; });
 }
 
 // ─── Paste ────────────────────────────────────────────────────────────────────
@@ -235,14 +233,14 @@ function _clipDrop(clip, dx, dy, into) {
 function pasteShapeAtCursor() {
   // Two maps: the DM window holds no map, and a column with the pointer away asks the other one.
   if (panesActive && !isPane) return paneBroadcast('paste');
-  if (isPane && !_clipPointerIn && parent !== window) { parent.postMessage({ type: 'pane-paste', pane: paneId }, '*'); return true; }
+  if (isPane && !_clipPointerIn) { paneTellShell({ type: 'pane-paste' }); return true; }
   return _clipPaste();
 }
 
 // A paste handed over by the DM window lands only in the column under the pointer, which then becomes the selected one.
 function paneApplyPaste() {
   if (!_clipPointerIn || !_clipPaste()) return;
-  if (parent !== window) parent.postMessage({ type: 'pane-clicked', pane: paneId }, '*');
+  paneTellShell({ type: 'pane-clicked' });
 }
 
 function _clipPaste() {
@@ -298,7 +296,7 @@ function duplicateSelectedShape() {
   if (clip.kind !== 'hole') return _clipDrop(clip, step, step);
   const room = findActiveShape();
   if (_clipDrop(clip, step, step, room) || _clipDrop(clip, -step, -step, room)) return true;
-  noticeToast('The hole has no room left to be duplicated into.');
+  kit.notice('The hole has no room left to be duplicated into.');
   return false;
 }
 

@@ -18,7 +18,7 @@ function _srHere(id) { return !panesActive && currentScene && currentScene.id ==
 const _srRereadGen = new Map(), _srPending = new Set();
 function searchStale(id) {
   // A column's store writes happen in its own frame; the shell's tree and search read their own cache.
-  if (isPane && parent !== window) parent.postMessage({ type: 'pane-saved', pane: paneId, sceneId: id }, '*');
+  if (isPane) paneTellShell({ type: 'pane-saved', sceneId: id });
   const gen = (_srRereadGen.get(id) || 0) + 1;
   _srRereadGen.set(id, gen);
   mxBump();

@@ -1,0 +1,11 @@
+/* pane.css — how what stands in a pane of the dock lies (kit/parts.js). */
+
+  /* A well across its place: icons or words share its width equally. */
+  .ui-well:is(.even, .fill, .by-words) { align-self: stretch; }
+  .ui-well:is(.even, .fill) > .ui-well-item { flex: 1; }
+  .ui-well.by-words > .ui-well-item { flex: 1 0 auto; }
+  .ui-field.pick.wide { width: 100%; }
+  .ui-field.pick.wide > .ui-field-value { flex: 1; min-width: 0; }
+
+  /* Things in a line, a step apart. */
+  .cp-row { display: flex; align-items: center; gap: var(--sp-m); }

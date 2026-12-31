@@ -1,5 +1,5 @@
 // combatTracker.js — the fight table on the DM's screen, saved to localStorage as it changes and
-// carried in backups (backup.js). combatFights.js owns the list of fights. Nothing here reaches the Player.
+// carried in backups (backup.js), and its window. combatFights.js owns the list of fights. Nothing here reaches the Player.
 
 const CB_KEY = 'evermist.combat';
 const CB_FIGHTS_KEY = 'evermist.combatFights';
@@ -7,7 +7,6 @@ const CB_POS_KEY = 'evermist.combatPos';
 // The widths moved to a new key when Conditions joined the Name column; the old key stays as the previous release left it.
 const CB_COLS_KEY = 'evermist.fightCols';
 const CB_COLS_OLD_KEY = 'evermist.combatCols';
-const CB_COL_MIN = { init: 36, name: 90, hp: 80, ac: 36, atk: 110 };
 
 let _cbSaveTimer = null;
 let _cbFullDue = false;   // a pending save may carry a bestiary edit
@@ -41,7 +40,7 @@ function cbSaveSoon(rowsOnly) {
   if (!rowsOnly) _cbFullDue = true;
   _cbSaveTimer = setTimeout(() => cbSave(false, true), 400);
 }
-for (const e of ['beforeunload', 'pagehide']) window.addEventListener(e, () => { if (_cbSaveTimer) cbSave(true); });   // no timer fires while closing
+for (const e of ['leaving', 'gone']) kit.when(e, () => { if (_cbSaveTimer) cbSave(true); });   // no timer fires while closing
 
 function _cbRead(key) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (err) {
@@ -92,9 +91,8 @@ function _cbAddRow(side) {
   cbSave();
   cbRender();
   cbFightsTitle(); hintsFightRowAdded(before, r.id);
-  const inp = document.querySelector(`#cb-list .cb-row[data-id="${r.id}"] [data-f="name"]`);
-  inp.focus();
-  inp.scrollIntoView({ block: 'nearest' });
+  _cbTable.typeIn(r.id, 'name');
+  _cbTable.reveal(r.id);
 }
 
 function _cbDuplicateRow(r) {
@@ -119,7 +117,7 @@ function _cbRowEdited(r, field) {
 }
 
 // Initiative and AC take no letters: what is typed with one is not saved, and the cell goes back to its number.
-const _cbNotNumber = el => ['init', 'ac'].includes(el.dataset.f) && /\p{L}/u.test(el.value);
+const _cbNotNumber = (f, text) => ['init', 'ac'].includes(f) && /\p{L}/u.test(text);
 
 // A row with no max HP yet gives its first typed number to the stat block, which then holds it.
 function _cbTakeMax(r) {
@@ -135,20 +133,10 @@ function _cbTakeMax(r) {
 // Ctrl+Z in the table puts a deleted row back where it was, while its fight is still the open one.
 let _cbDeleted = [];   // [{ fightId, row, at }]
 
-function _cbRenderKeepFocus(to) {
-  const rowEl = to && to.closest && to.closest('#cb-list .cb-row'), f = to && to.dataset && to.dataset.f;
-  cbRender();
-  if (!rowEl || !f) return;
-  const inp = document.querySelector(`#cb-list .cb-row[data-id="${rowEl.dataset.id}"] [data-f="${f}"]`);
-  if (!inp) return;
-  inp.focus();
-  inp.setSelectionRange(inp.value.length, inp.value.length);
-}
-
 function _cbRemoveRow(r) {
   _cbDeleted.push({ fightId: cbState.openId, row: r, at: cbState.rows.indexOf(r) });
   cbState.rows = cbState.rows.filter(x => x !== r);
-  document.getElementById('cb-fight').focus({ preventScroll: true });
+  kit.keysTo('cb-fight');
   bcClose(r.id);
   cbSave();
   cbRender();
@@ -166,60 +154,84 @@ function _cbUndoDelete() {
   return true;
 }
 
-// ── Menus ────────────────────────────────────────────────────────────────────
+// ── Typing in a cell ─────────────────────────────────────────────────────────
 
-// The fight's menus, and a stat block's: 4 under what opened them, and Enter puts one away.
-const cbMenu = (rows, at) => uiMenuOpen(at, rows, { gap: 4, enter: true });
+// Grey-out waits until the HP field is left, so a row never changes under the caret.
+let _cbHpHeld = null;   // { id, struck }: the row whose HP is typed, as it stood
 
-// ── Dragging a row, by a press that travels ──────────────────────────────────
-
-// A row has no grip: a press becomes a drag once it travels, so a click still lands in the field.
-function _cbDragRow(rowEl, e) {
-  const list = document.getElementById('cb-list'), moving = _cbRowOf(rowEl);
-  let target = null, below = false;
-  const clear = () => list.querySelectorAll('.drop-above, .drop-below').forEach(x => x.classList.remove('drop-above', 'drop-below'));
-  const move = (dx, dy, m) => {
-    clear();
-    target = null;
-    const rows = [...list.querySelectorAll('.cb-row:not(.cleaned)')];   // drag never reaches into the Defeated line
-    for (const el of rows) {
-      const rc = el.getBoundingClientRect();
-      if (m.clientY >= rc.top && m.clientY < rc.bottom) { target = el; below = m.clientY > rc.top + rc.height / 2; break; }
-    }
-    // Past the first or the last row by no more than one: farther out, or beside the list, is no place in it.
-    const box = list.getBoundingClientRect(), slack = rowEl.offsetHeight * uiZoom();
-    const out = m.clientX < box.left || m.clientX > box.right || m.clientY < box.top - slack || m.clientY > box.bottom + slack;
-    if (out) target = null;
-    else if (!target && rows.length) {
-      const first = rows[0], last = rows[rows.length - 1];
-      if (m.clientY < first.getBoundingClientRect().top) { target = first; below = false; }
-      else if (m.clientY >= last.getBoundingClientRect().bottom) { target = last; below = true; }
-    }
-    if (target && target !== rowEl) target.classList.add(below ? 'drop-below' : 'drop-above');
-  };
-  const start = () => {
-    if (document.activeElement) document.activeElement.blur();
-    getSelection().removeAllRanges();
-    rowEl.classList.add('dragging');
-  };
-  // The neighbours slide apart and the dropped row settles into its place.
-  const up = (ev, moved, cancelled) => {
-    if (!moved) return;
-    if (cancelled) target = null;
-    clear();
-    rowEl.classList.remove('dragging');
-    motionRows(list, '.cb-row', el => el.dataset.id, () => {
-      if (target && target !== rowEl) {
-        const dest = _cbRowOf(target);
-        cbState.rows = cbState.rows.filter(x => x !== moving);
-        cbState.rows.splice(cbState.rows.indexOf(dest) + (below ? 1 : 0), 0, moving);
-        cbSave(false, true);
-      }
-      cbRender();
-    });
-  };
-  uiPull(e, move, up, start);
+// `false` for a text the cell does not take: it goes back to its number.
+function _cbTyped(key, f, text, { from }) {
+  const r = _cbRow(key);
+  if (!r || _cbNotNumber(f, text)) return r ? false : undefined;
+  r[f] = text;
+  const sb = cbRowBlock(r);
+  if (f === 'hp') _cbTable.row(key);
+  // An elite or weak row's typed AC is the DM's own and stays over its version's; its copy keeps the creature's.
+  if (f === 'ac') { if (r.adj) r.acOwn = true; else { sb.ac = combatSetFirstNum(sb.ac, r.ac.trim()); _cbRowEdited(r, 'ac'); } }
+  if (f === 'name') {
+    sb.name = combatBaseName(r.name);
+    _cbRowEdited(r, 'name');
+    _cbSuggest(from, r);
+    // The picked row's name follows what is typed into it.
+    if (r === _cbPickedRow()) cbFootRefresh();
+  }
+  cbSaveSoon(true); cbSortRefresh();
+  return true;
 }
+
+function _cbEntered(key, f) {
+  const r = _cbRow(key);
+  if (f === 'hp') _cbHpHeld = r ? { id: r.id, struck: combatIsDefeated(r) } : null;
+  if (f === 'name' && r) initiativeTvTyping(r);
+}
+
+function _cbLeft(key, f, to) {
+  const r = _cbRow(key);
+  if (f === 'hp') _cbHpHeld = null;
+  if (r && f === 'hp') {
+    _cbTakeMax(r);
+    const revived = combatReviveRows([r]);
+    // A row that leaves the Defeated line moves at once, and the field the DM moved to keeps the focus.
+    if (revived) {
+      cbSave(false, true);
+      _cbDraw();
+      if (to) _cbTable.typeIn(to.key, to.cell, true);
+      return;
+    }
+    _cbTable.row(key);
+    cbHeadRefresh();
+  }
+  cbSave(false, true);
+  kit.afterPress(() => { if (!_cbTable.typing()) cbRender(); });
+}
+
+// The neighbours slide apart and the dropped row settles into its place; let go nowhere, it goes back.
+function _cbMoved(key, over, below) {
+  const moving = _cbRow(key), dest = over !== null && _cbRow(over);
+  if (dest) {
+    cbState.rows = cbState.rows.filter(x => x !== moving);
+    cbState.rows.splice(cbState.rows.indexOf(dest) + (below ? 1 : 0), 0, moving);
+    cbSave(false, true);
+  }
+  cbRender();
+}
+
+// The Attacks cell: a double-click writes the DM's own line into the row's copy.
+function _cbOwnLine(key) {
+  const r = _cbRow(key), sb = cbRowBlock(r), before = sb.quick !== undefined ? sb.quick : gsOf(sb) === GS_PF2 ? pf2StrikeLine(combatRowView(r)) : combatAttackLine(sb);
+  return { value: before, ph: t('Attacks, spells, save DCs'), save(text) {
+    const line = text.trim();
+    if (line !== before) {
+      if (line) sb.quick = line; else delete sb.quick;
+      r.sbChanged = true;
+      cbSave();
+      bcRefresh(r);
+    }
+    cbRender();
+  } };
+}
+
+// ── What is kept of the window ───────────────────────────────────────────────
 
 // A column's width is a viewing preference, so it is kept apart from the fight and out of backups.
 function cbCols() {
@@ -228,116 +240,12 @@ function cbCols() {
   return combatReadCols(raw, old);
 }
 
-// A column _cbFitWidth shrank on a narrower window goes back to its saved or default width first.
-function _cbApplyCols(el) {
-  const cols = cbCols();
-  for (const k of Object.keys(CB_COL_MIN)) {
-    if (cols[k]) el.style.setProperty('--cb-' + k, cols[k] + 'px'); else el.style.removeProperty('--cb-' + k);
-  }
-  if (cols.listH) el.style.setProperty('--cb-list-h', cols.listH + 'px');
-}
-
 function _cbSaveCols(set) {
   const cols = cbCols();
   try { localStorage.setItem(CB_COLS_KEY, JSON.stringify(Object.assign(cols, set))); } catch (_) {}
 }
 
-// The table resizes from its right edge, bottom edge and corner. Width goes to the Attacks column,
-// the one with the most to show; height is the rows' own, and they scroll inside it.
-function _cbResizePanel(handle, e) {
-  const fight = document.getElementById('cb-fight'), list = document.getElementById('cb-list'), z = uiZoom(), dir = handle.dataset.rs;
-  const atk0 = fight.querySelector('.cb-colhdr > span:last-child').getBoundingClientRect().width / z;
-  const h0 = list.getBoundingClientRect().height / z;
-  let atk = atk0, h = h0;
-  fwEdge(handle, e, (dx, dy) => {
-    if (dir !== 'bottom') atk = _cbSetCol(fight, 'atk', atk0 + dx / z);
-    if (dir !== 'right') {
-      h = Math.min(Math.floor(_cbFitList(fight)), Math.round(Math.max(40, h0 + dy / z)));
-      fight.style.setProperty('--cb-list-h', h + 'px');
-    }
-  }, () => {
-    _cbSaveCols(dir === 'right' ? { atk } : dir === 'bottom' ? { listH: h } : { atk, listH: h });
-    _cbPlaceFight(fight);
-  });
-}
-
-// How far, in screen px, the columns run past the widest the window may be. ⚠ Its width is capped and its header gives way,
-// so a button that comes into the header never takes the window over the rail.
-function _cbOver(el) {
-  el.style.maxWidth = (dockFreeRight() - 2 * FW_MARGIN) / uiZoom() + 'px';
-  return el.querySelector('.cb-main').getBoundingClientRect().right - el.getBoundingClientRect().right;
-}
-
-// A wider column never takes the table past the rail: a right edge that would pass it pins there and the table
-// moves left, and at the window's width less both margins the column stops. Returns the width written.
-function _cbSetCol(fight, col, want) {
-  const z = uiZoom();
-  let width = Math.round(Math.max(CB_COL_MIN[col], want));
-  fight.style.setProperty('--cb-' + col, width + 'px');
-  const over = _cbOver(fight);
-  if (over > 0) fight.style.setProperty('--cb-' + col, (width = Math.max(CB_COL_MIN[col], Math.floor(width - over / z))) + 'px');
-  _cbClampFight(fight, parseFloat(fight.style.left), parseFloat(fight.style.top));
-  return width;
-}
-
-// Widths saved on a wider window give way, Attacks first, without touching what is saved.
-function _cbFitWidth(el) {
-  const z = uiZoom(), spans = el.querySelectorAll('.cb-colhdr > span');
-  for (const k of ['atk', 'name', 'hp', 'ac', 'init']) {
-    const over = _cbOver(el);
-    if (over <= 0) return;
-    const w = spans[Object.keys(CB_COL_MIN).indexOf(k)].getBoundingClientRect().width / z;
-    el.style.setProperty('--cb-' + k, Math.max(CB_COL_MIN[k], Math.floor(w - over / z)) + 'px');
-  }
-}
-
-function _cbDragCol(handle, e) {
-  const fight = document.getElementById('cb-fight'), col = handle.dataset.col, z = uiZoom();
-  const start = handle.parentElement.getBoundingClientRect().width / z;
-  let width = start;
-  fwEdge(handle, e, dx => { width = _cbSetCol(fight, col, start + dx / z); }, () => {
-    _cbSaveCols({ [col]: width });
-    _cbPlaceFight(fight);
-  });
-}
-
-// ── The Attacks cell: a double-click writes the DM's own line into the row's copy ──
-
-function _cbEditAttacks(cell, r) {
-  const sb = cbRowBlock(r), span = cell.querySelector('.cb-atk'), before = sb.quick !== undefined ? sb.quick : gsOf(sb) === GS_PF2 ? pf2StrikeLine(combatRowView(r)) : combatAttackLine(sb);
-  uiEditHere(span, before, text => {
-    const t = text.trim();
-    if (t !== before) {
-      if (t) sb.quick = t; else delete sb.quick;
-      r.sbChanged = true;
-      cbSave();
-      bcRefresh(r);
-    }
-    cbRender();
-  }, { ph: t('Attacks, spells, save DCs'), end: true, lines: true });
-}
-
-// ── Open, close, wiring ──────────────────────────────────────────────────────
-
-// The list grows down to the window's bottom edge from wherever the panel sits; a taller saved height scrolls in it.
-function _cbFitList(el) {
-  const z = uiZoom(), list = document.getElementById('cb-list'), lr = list.getBoundingClientRect();
-  const room = (innerHeight - FW_MARGIN - lr.top - (el.getBoundingClientRect().bottom - lr.bottom)) / z;
-  list.style.maxHeight = Math.max(0, Math.floor(room)) + 'px';
-  return room;
-}
-
-// Downwards the fight table keeps its header, column titles and one row in view, and the list gives up the rest.
-function _cbClampFight(el, left, top) {
-  const z = uiZoom(), list = document.getElementById('cb-list');
-  const r = el.getBoundingClientRect(), lr = list.getBoundingClientRect();
-  const row = list.firstElementChild ? list.firstElementChild.getBoundingClientRect().height : 40 * z;
-  fwHold(el, left, top, lr.top - r.top + row + r.bottom - lr.bottom);
-  _cbFitList(el); _cbHeadW = el.offsetWidth;
-}
-
-// The window's place, and the fight column's width and whether it is hidden (combatFights.js). The previous release
-// reads only left and top.
+// The window's place, and the fight column's width and whether it is hidden. The previous release reads only left and top.
 function cbPos() {
   try { const pos = JSON.parse(localStorage.getItem(CB_POS_KEY) || 'null'); return pos && typeof pos === 'object' ? pos : {}; } catch (_) { return {}; }
 }
@@ -346,142 +254,57 @@ function cbSavePos(set) {
   try { localStorage.setItem(CB_POS_KEY, JSON.stringify(Object.assign(cbPos(), set))); } catch (_) {}
 }
 
-function _cbPlaceFight(el) {
-  const z = uiZoom(), pos = cbPos(), n = Number.isFinite;
-  _cbApplyCols(el);
-  _cbFitWidth(el);
-  const w = el.getBoundingClientRect().width / z;
-  _cbClampFight(el, n(pos.left) ? pos.left : dockFreeRight() / z - w - FW_MARGIN / z, n(pos.top) ? pos.top : 64 / z);
+// ── The window ───────────────────────────────────────────────────────────────
+
+const _cbTable = kit.cellTable('cb-list', {
+  cols: [{ key: 'init', label: 'Init', width: 64, least: 36, centre: true, sort: true }, { key: 'name', label: 'Name', width: 180, least: 90 },
+    { key: 'hp', label: 'HP', width: 130, least: 80 }, { key: 'ac', label: 'AC', width: 52, least: 36, centre: true }, { key: 'atk', label: 'Attacks', width: 250, least: 110, fixed: true }],
+  show: () => _cbRowsShow(), row: key => { const r = _cbRow(key); return r && _cbRowFacts(r, _cbSamples()); }, sort: () => _cbSortTitle(),
+  acts: { type: _cbTyped, enter: _cbEntered, left: _cbLeft, line: _cbOwnLine, move: _cbMoved,
+    copy(key, f) { const r = _cbRow(key); if (r) _cbTable.typeIn(_cbDuplicateRow(r).id, f); },
+    pick: key => { if (+key !== cbPickedId()) cbPickRow(+key); }, fold: () => cbToggleFold(), sort: () => cbSortRows(),
+    ...Object.fromEntries(['cond', 'conds', 'addCond'].map(a => [a, (key, { from }) => _cbCondMenu(_cbRow(key), from)])) },
+});
+
+// Ctrl+Z puts a deleted row back; Delete takes the picked one.
+function _cbKey({ code, ctrl, shift }) {
+  if (ctrl && code === 'KeyZ' && !shift && _cbUndoDelete()) return true;
+  const r = (code === 'Delete' || code === 'Backspace') && _cbPickedRow();
+  if (r) _cbRemoveRow(r);
+  return !!r;
 }
 
-function cbIsOpen() { return motionOpen(document.getElementById('cb-fight')); }
+let _cbWin = null;   // made at the start, once the files its parts are in have loaded
+
+const _cbWindow = () => kit.float('cb', {
+  names: { win: 'cb-fight', head: 'cb-head', listBtn: 'cf-list-btn', title: 'cf-title', close: 'cb-close', list: 'cf-col', edge: 'cf-edge', foot: 'cb-foot' },
+  rail: 'btn-combat', table: _cbTable, gives: ['atk', 'name', 'hp', 'ac', 'init'], listMin: 240, words: ['Show the fight list', 'Hide the fight list'],
+  head: () => _cbHeadShow(), list: () => _cfSide(), foot: () => _cbFootShow(), draw() { cbRender(); cbFightsTitle(); },
+  acts: { ...cbHeadActs, ...cbFightsActs, ...cbFootActs },
+  place: { read: cbPos, write: cbSavePos }, widths: { read: cbCols, write: _cbSaveCols },
+  setOpen: on => cbSetOpen(on), press: _cbKey, off: () => { if (cbPickedId() !== null) cbPickRow(null); }, listGone: () => cbDropBlank(),
+  // One thing a press: the picked row, then the table.
+  esc: () => { if (cbPickedId() !== null) cbPickRow(null); else cbSetOpen(false); },
+  menu(key, { x, y }) { const r = key !== null && _cbRow(key); kit.editMenu(r ? _cbRowItems(r) : _cbTableItems(), { left: x, top: y, bottom: y }); },
+});
+
+function cbIsOpen() { return !!_cbWin && _cbWin.isOpen(); }
 
 function cbSetOpen(open) {
-  const el = document.getElementById('cb-fight'), btn = document.getElementById('btn-combat');
-  if (open) fwFront(el), motionShow(el, 'window', { from: btn, reveal: () => { el.hidden = false; cbRender(); cbFightsTitle(); _cbPlaceFight(el); } });
-  else motionHide(el, 'window', { from: btn, glow: true, done: () => { el.hidden = true; } });
+  if (open) _cbWin.open(); else _cbWin.shut();
   dockRefreshRail();
   if (open) { hintsFightOpened(cbState.rows.length); return; }
-  // It stays on screen until its exit ends, and a key pressed meanwhile is the map's.
-  uiFieldSettle(el);
-  if (el.contains(document.activeElement)) document.activeElement.blur();
-  libPicksDrop(el);
-  cbCloseFights(); hintsFightClosed();
+  cbDropBlank();
+  hintsFightClosed();
   bcClose();
 }
 
-const _cbColHead = (label, col, cls, attrs) => uiCellHtml({ tag: 'span', kind: 'head', cls, attrs,
-  html: `<span class="lbl">${label}</span>${col ? `${uiEdgeHtml({ kind: 'col', attrs: { 'data-col': col } })}` : ''}` });
-
 function initCombatTracker() {
-  initGameSystem(); _cbLoad();
-  const rs = side => uiEdgeHtml({ kind: ['in', side], attrs: { 'data-rs': side } });
-  const fight = _uiNode(uiWinHtml({ id: 'cb-fight', kind: 'free', attrs: { hidden: true }, html: uiSideHtml(cbFightsCol()) + `<div class="cb-main">
-    ${cbHeadHtml()}
-    ${uiTrowHtml({ kind: 'head', cls: 'cb-colhdr', html: `${_cbColHead('Init', 'init', 'sort c cb-initsort', { title: 'Sort by initiative' })}${_cbColHead('Name', 'name')}${
-      _cbColHead('HP', 'hp')}${_cbColHead('AC', 'ac', 'c')}${_cbColHead('Attacks')}` })}
-    <div id="cb-list"></div>${uiBarHtml({ id: 'cb-foot', kind: 'foot', cls: 'cb-foot' })}
-    ${rs('right')}${rs('bottom')}${rs('corner')}</div>` }));
-  document.body.append(fight);
-  _cbApplyCols(fight);
-  window.addEventListener('resize', () => { if (cbIsOpen()) _cbPlaceFight(fight); });
-
-  // One thing a press: the picked row, then the table.
-  fwEscape(fight, () => { if (cbPickedId() !== null) cbPickRow(null); else cbSetOpen(false); });
-  fwKeepKeys(fight);
-  // The map's own handlers listen on the document; nothing typed or clicked here is theirs.
-  fight.addEventListener('keydown', e => {
-    e.stopPropagation();
-    if (uiTyping(e.target)) return;
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && _cbUndoDelete()) e.preventDefault();
-    const r = (e.code === 'Delete' || e.code === 'Backspace') && cbState.rows.find(x => x.id === cbPickedId());
-    if (r) { e.preventDefault(); _cbRemoveRow(r); }
-  });
-  fight.addEventListener('mousedown', () => fwFront(fight), true);
-  fight.addEventListener('mousedown', e => {
-    e.stopPropagation();
-    const size = e.target.closest('.ui-edge[data-col]'), side = e.target.closest('.ui-edge[data-rs]');
-    if (size) { _cbDragCol(size, e); return; }
-    if (side) { _cbResizePanel(side, e); return; }
-    if (e.target.closest('[data-drag]')) fwDrag(fight, e, (left, top) => _cbClampFight(fight, left, top), () => cbSavePos({ left: parseFloat(fight.style.left), top: parseFloat(fight.style.top) }));
-    // A press on anything but a field or a button puts the keys in the table.
-    if (!e.target.closest('input, button, .cb-atk.editing')) fight.focus({ preventScroll: true });
-  });
-
-  const list = document.getElementById('cb-list');
-  list.addEventListener('input', e => {
-    const f = e.target.dataset.f, r = _cbRowOf(e.target);
-    if (!f || !r || _cbNotNumber(e.target)) return;
-    r[f] = e.target.value;
-    const sb = cbRowBlock(r);
-    if (f === 'hp') {
-      const hp = combatRowHpState(combatFirstNum(combatRowView(r).hp), r.hp), rowEl = e.target.closest('.cb-row');
-      e.target.nextElementSibling.innerHTML = _cbSumHtml(hp.value);
-      rowEl.classList.remove('low', 'dead');
-      if (_cbHpClass(r, hp)) rowEl.classList.add(_cbHpClass(r, hp));
-      cbHpWiden(e.target);
-    }
-    // An elite or weak row's typed AC is the DM's own and stays over its version's; its copy keeps the creature's.
-    if (f === 'ac') { if (r.adj) r.acOwn = true; else { sb.ac = combatSetFirstNum(sb.ac, r.ac.trim()); _cbRowEdited(r, 'ac'); } }
-    if (f === 'name') {
-      sb.name = combatBaseName(r.name);
-      _cbRowEdited(r, 'name');
-      _cbSuggest(e.target, r);
-    }
-    cbSaveSoon(true); cbSortRefresh();
-  });
-  list.addEventListener('focusin', e => {
-    if (e.target.dataset.f !== 'hp') return;
-    const i = e.target;
-    cbHpFocus(i);
-    setTimeout(() => i.setSelectionRange(i.value.length, i.value.length));
-  });
-  list.addEventListener('keydown', e => {
-    if (e.ctrlKey && e.code === 'KeyD' && e.target.dataset.f) {
-      const r = _cbRowOf(e.target);
-      if (!r) return;
-      e.preventDefault();
-      const c = _cbDuplicateRow(r);
-      const next = document.querySelector(`#cb-list .cb-row[data-id="${c.id}"] [data-f="${e.target.dataset.f}"]`);
-      if (next) next.focus();
-      return;
-    }
-  });
-  // Grey-out waits until the field is left, so a row never changes under the caret.
-  list.addEventListener('focusout', e => {
-    if (!e.target.dataset.f) return;
-    _cbSuggestClose();
-    const r = _cbRowOf(e.target);
-    if (_cbNotNumber(e.target)) e.target.value = r ? r[e.target.dataset.f] || '' : '';
-    if (r && e.target.dataset.f === 'hp') {
-      _cbTakeMax(r);
-      const cell = e.target.closest('.cb-cell.hp');
-      cell.classList.remove('wide');
-      cell.style.removeProperty('--cb-over');
-      const revived = combatReviveRows([r]);
-      e.target.closest('.cb-row').classList.toggle('gone', combatIsDefeated(r));
-      cbHeadRefresh();
-      // A row that leaves the Defeated line moves at once, and the field the DM moved to keeps the focus.
-      if (revived) {
-        cbSave(false, true);
-        _cbRenderKeepFocus(e.relatedTarget);
-        return;
-      }
-    }
-    cbSave(false, true);
-    uiAfterPress(() => { if (!list.contains(document.activeElement)) cbRender(); });
-  });
-  list.addEventListener('mousedown', e => {
-    const rowEl = e.target.closest('.cb-row:not(.cleaned)');
-    // A focused add square would light the Name cell's :focus-within ring as if it were being edited.
-    if (e.target.closest('.cb-addcond')) e.preventDefault();
-    if (rowEl && e.button === 0 && !e.target.closest('button, .cb-atk.editing')) _cbDragRow(rowEl, e);
-  });
-  initCombatRows(fight, list);
-
-  document.getElementById('cb-close').addEventListener('click', () => cbSetOpen(false));
-  document.getElementById('btn-combat').addEventListener('click', () => cbSetOpen(fwWanted(fight)));
-
+  _cbLoad();
+  _cbPartyLoad();
+  _cfLoad();
+  _cbWin = _cbWindow();
+  _cbWin.make();
   initBestiary();
-  initCombatHead(); initCombatFights(); initCombatSort(); initInitiativeTv(); initCombatFooter();
+  cbFightsTitle();
 }

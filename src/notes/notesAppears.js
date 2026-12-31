@@ -1,58 +1,14 @@
 'use strict';
-// notesAppears.js — the "Appears in" list that ends every note in the Notes window: the notes that mention the one
-// shown, with a count. Folded or open is remembered with the window (notesWindow.js). The list is rebuilt only when
-// what it shows changed, since a pointer move repaints the window a lot. The Bestiary page's list (bestiaryPage.js)
-// is built from the same rows, and a row opens through neOpen.
-//
-// ⚠ EVERY NAME REACHES THE DOM THROUGH textContent.
+// notesAppears.js — where the notes name a thing: the rows that end every note, in the Notes window and on a page of the Bestiary or the
+// Reference (kit/note.js draws them), and where a pressed one goes.
 
-let _naSig = '';
-
-function _naEl() { return document.getElementById('nw-appears'); }
-
-function _naRow(r) {
-  return uiRow({ ink: true, cls: 'ap', label: r.name, meta: t(r.word) + (r.where ? ', ' + r.where : ''),
-    attrs: { 'data-no-i18n': true, 'data-key': r.key, 'data-target': JSON.stringify(r.target) } });
-}
-
-// `m` is the shown note's meta (notesPanel.js _npMeta).
-function naSync(m) {
-  const box = _naEl();
-  if (!box) return;
-  const shut = nwAppearsShut(), reading = searchReading();
-  const sig = m.key + '|' + mxRev() + '|' + (reading ? 1 : 0) + '|' + (shut ? 1 : 0) + '|' + ntSig();
-  if (sig === _naSig) return;
-  _naSig = sig;
-  const rows = mxAppearsIn(mxRefOf(m), m.key);
-  box.hidden = false;
-  box.textContent = '';
-  box.append(uiSection({ tag: 'div', cls: 'aph', fold: !shut, label: t('Appears in'), count: rows.length }));
-  if (shut) return;
-  // The rows in one box under the title, so they touch and the window's gap stands only between the two.
-  const list = document.createElement('div');
-  box.append(list);
-  naFill(list, rows, reading);
-}
-
-// The rows of an "Appears in" list put into `box`, or the line that says there are none (yet).
-function naFill(box, rows, reading) {
-  rows.forEach(r => box.append(_naRow(r)));
-  const hint = !rows.length && !reading ? 'No note mentions this yet.' : reading ? 'Reading maps…' : '';
-  if (hint) box.append(uiNote({ tag: 'div', label: t(hint) }));
-}
-
-// A row clicked in either list: true when `e` landed on one.
-function naClick(e) {
-  const row = e.target.closest('.ap');
-  if (row) neOpen(row.dataset.key, JSON.parse(row.dataset.target));
-  return !!row;
-}
-
-function naInit() {
-  const box = _naEl();
-  if (!box) return;
-  box.addEventListener('click', e => {
-    if (naClick(e)) return;
-    if (e.target.closest('.aph')) { nwSetAppearsShut(!nwAppearsShut()); _naSig = ''; refreshRoomPanel(); }
-  });
+// `ref()` answers what the stored links to it carry (mentionIndex.js), `self` is the note the list ends.
+function notesNamedIn(ref, self) {
+  let list = [];
+  return {
+    stamp: () => mxRev() + '|' + (searchReading() ? 1 : 0),
+    rows: () => (list = mxAppearsIn(ref(), self)).map(r => ({ key: r.key, name: r.name, meta: t(r.word) + (r.where ? ', ' + r.where : '') })),
+    reading: () => searchReading(),
+    open: i => neOpen(list[i].key, list[i].target),
+  };
 }

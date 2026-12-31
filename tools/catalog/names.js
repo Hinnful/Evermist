@@ -211,16 +211,14 @@ const _cnRecords = (() => {
   x.send();
   return JSON.parse(x.responseText).components;
 })();
-const _cnMade = (r) => Object.values(r.builder).map(([fn]) => fn);
 
-// Every atom: its name, its use, its selectors and the old classes that name it (usage.js counts its places by them, by its
-// `builders` and by a button's `kinds`), and its samples, one table row each.
+// Every atom: its name, its use, its selectors, a button's `kinds`, and its samples, one table row each.
 const CAT_ATOMS = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'atom').map((r) => { const c = r.catalog;
-  return [r.name, { ru: c.ru, use: c.use, sel: r.selectors, hooks: r.hooks, kinds: c.kinds, builders: c.calls || (c.kinds ? [] : _cnMade(r)), variants: Object.assign(c.forms ? _cnForms() : {}, c.samples) }]; }));
+  return [r.name, { ru: c.ru, use: c.use, sel: r.selectors, kinds: c.kinds, variants: Object.assign(c.forms ? _cnForms() : {}, c.samples) }]; }));
 
 // Every molecule, an atom taken whole included, with the marks its creation sites carry.
 const CAT_MOLECULES = Object.fromEntries(_cnRecords.filter((r) => r.kind === 'molecule' || r.whole).map((r) => { const c = r.catalog, m = r.whole || c;
-  return [r.name, { ru: c.ru, use: m.use, marks: m.marks || r.selectors, builders: m.calls || c.calls || _cnMade(r) }]; }));
+  return [r.name, { ru: c.ru, use: m.use, marks: m.marks || r.selectors }]; }));
 
 // The names of one section, in the order its tiles show.
 function _cnPlaced(sec) {
@@ -255,51 +253,38 @@ const CAT_MOTION = {
 const CAT_OPACITY = ['Прозрачность', 'отдельно: при открытии прямая, при закрытии по кривой ухода'];
 // The Loop table's keyframes.
 const CAT_LOOPS = { uiSpin: 'Вертушка', tvPulse: 'Пульс точки «на ТВ»', tvBreathe: 'Дыхание миникарты',
-  wpBob: 'Покачивание метки отряда', plBar: 'Полоски громкости', srSlide: 'Полоса поиска', hintcallBlink: 'Мигание подсказки', headBlink: 'Мигание столбца' };
+  'board-bob': 'Покачивание метки отряда', plBar: 'Полоски громкости', srSlide: 'Полоса поиска', rings: 'Мигание кнопки подсказки', headBlink: 'Мигание столбца' };
 
-// The screen each source file draws: a file's own name first, then its folder's. components.css and components.js
-// are the atoms themselves (usage.js names the atom).
+// The screen each source file draws: a file's own name first, then its folder's.
 const CAT_SCREEN_DIRS = {
+  'src/kit/map/': 'Карта', 'src/kit/tv/': 'Экран игроков', 'src/kit/': 'Библиотека', 'src/pages/': 'Страницы и панели',
   'src/combat/': 'Бои', 'src/spells/': 'Справочник', 'src/reference/': 'Справочник', 'src/notes/': 'Заметки', 'src/world/': 'Кампания', 'src/gallery/': 'Картинки',
   'src/player/': 'Телевизор и миникарта', 'src/render/': 'Карта', 'src/fog/': 'Туман', 'src/shapes/': 'Комнаты и инструменты',
   'src/rooms/': 'Комнаты', 'src/scenes/': 'Карты и библиотека', 'src/search/': 'Поиск', 'src/mcp/': 'Связь с Claude', 'src/cursor/': 'Указатель',
-  'src/i18n/': 'Язык', 'src/content/': 'Текст модуля', 'src/dev/': 'Проверки разработчика', 'src/ui/': 'Интерфейс', 'src/css/': 'Интерфейс', 'src/': 'Общее',
+  'src/i18n/': 'Язык', 'src/content/': 'Текст модуля', 'src/dev/': 'Проверки разработчика', 'src/ui/': 'Интерфейс', 'src/': 'Общее',
 };
 const CAT_SCREEN_FILES = {
   'index.html': 'Главное окно', 'stage.html': 'Окно двух карт', 'splash.html': 'Заставка',
-  'src/css/base.css': 'Общие правила', 'src/css/components.css': 'Иконки и общие части', 'src/ui/components.js': 'Компоненты', 'src/ui/controls.js': 'Компоненты', 'src/ui/pageParts.js': 'Компоненты', 'src/css/controlPanel.css': 'Настройки сцены', 'src/css/toolbar.css': 'Панель инструментов',
-  'src/css/roomCard.css': 'Комнаты', 'src/css/playerPane.css': 'Две карты', 'src/css/legend.css': 'Подсказка клавиш',
-  'src/css/sceneManager.css': 'Окна и диалоги', 'src/css/about.css': 'Справка', 'src/css/music.css': 'Музыка и Звуки', 'src/css/gallery.css': 'Картинки',
-  'src/css/panes.css': 'Две карты', 'src/css/combat.css': 'Бои и Бестиарий', 'src/css/dock.css': 'Док', 'src/css/notesWindow.css': 'Заметки',
-  'src/css/worldMap.css': 'Кампания', 'src/css/search.css': 'Поиск', 'src/css/hints.css': 'Подсказки', 'src/css/overlays.css': 'Поверх карты',
-  'src/ui/dock.js': 'Док', 'src/ui/toolbar.js': 'Панель инструментов', 'src/ui/controlPanel.js': 'Настройки сцены', 'src/ui/colorPicker.js': 'Настройки сцены',
-  'src/ui/hints.js': 'Подсказки', 'src/ui/hintsCues.js': 'Подсказки', 'src/ui/hintsFirstMap.js': 'Подсказки', 'src/ui/hintsPlan.js': 'Подсказки', 'src/ui/gpuNotice.js': 'Подсказки',
-  'src/ui/about.js': 'Справка', 'src/ui/changelog.js': 'Справка', 'src/ui/changelogData.js': 'Справка', 'src/ui/updater.js': 'Обновление',
-  'src/ui/confirmDialog.js': 'Окна и диалоги', 'src/ui/freeWindow.js': 'Окна и диалоги', 'src/ui/catalogue.js': 'Бестиарий и Справочник', 'src/ui/catalogueMenus.js': 'Бестиарий и Книга заклинаний', 'src/ui/place.js': 'Окна и диалоги', 'src/ui/menu.js': 'Окна и диалоги', 'src/ui/placePlan.js': 'Окна и диалоги',
-  'src/ui/effectPickerPlan.js': 'Эффекты', 'src/ui/effectPopup.js': 'Эффекты', 'src/ui/effectsRow.js': 'Эффекты', 'src/ui/effectsTool.js': 'Эффекты', 'src/ui/sizeField.js': 'Эффекты',
-  'src/ui/editRow.js': 'Правка комнаты', 'src/ui/editRowPane.js': 'Правка комнаты', 'src/ui/modeFrame.js': 'Ряд над панелью инструментов', 'src/ui/fogBar.js': 'Туман',
-  'src/ui/libraryList.js': 'Списки библиотек', 'src/ui/libraryPane.js': 'Списки библиотек', 'src/ui/libraryPlan.js': 'Списки библиотек',
-  'src/ui/music.js': 'Музыка', 'src/ui/musicDownload.js': 'Музыка', 'src/ui/musicGroups.js': 'Музыка', 'src/ui/musicPlan.js': 'Музыка',
-  'src/ui/soundboard.js': 'Звуки', 'src/ui/soundList.js': 'Звуки', 'src/ui/icons.js': 'Иконки', 'src/ui/motion.js': 'Движение', 'src/ui/motionPlan.js': 'Движение',
-  'src/ui/seatAlignment.js': 'Настройки', 'src/ui/wheelPlan.js': 'Карта', 'src/ui/input.js': 'Карта',
-  'src/combat/bestiary.js': 'Бестиарий', 'src/combat/bestiaryCopy.js': 'Бестиарий', 'src/combat/bestiaryPage.js': 'Бестиарий', 'src/combat/bestiaryPlan.js': 'Бестиарий',
-  'src/combat/bestiaryWindow.js': 'Бестиарий', 'src/combat/entryDrag.js': 'Бестиарий', 'src/combat/entryEditor.js': 'Бестиарий',
-  'src/combat/entryMarks.js': 'Бестиарий', 'src/combat/pf2Edit.js': 'Бестиарий', 'src/combat/pf2EditPlan.js': 'Бестиарий', 'src/combat/pf2HazardPage.js': 'Бестиарий',
-  'src/combat/statBlockImport.js': 'Бестиарий', 'src/combat/statBlockList.js': 'Бестиарий', 'src/combat/statBlockBook.js': 'Бестиарий',
-  'src/combat/statBlockParse.js': 'Бестиарий', 'src/combat/pf2Parse.js': 'Бестиарий', 'src/combat/pf2Book.js': 'Бестиарий', 'src/combat/pf2Hazard.js': 'Бестиарий',
-  'src/combat/spellcasting.js': 'Бестиарий', 'src/combat/limitedUses.js': 'Бестиарий', 'src/combat/gameSystem.js': 'Настройки', 'src/combat/gameSystemPlan.js': 'Настройки',
-  'src/player/stage.js': 'Две карты', 'src/player/stageWindow.js': 'Две карты', 'src/player/panes.js': 'Две карты', 'src/player/paneRuntime.js': 'Две карты', 'src/player/twoMaps.js': 'Две карты',
-  'src/player/initiativePanel.js': 'Очередь хода на ТВ', 'src/shapes/effectArmPlan.js': 'Эффекты', 'src/shapes/toolPreset.js': 'Эффекты',
-  'src/render/effects.js': 'Эффекты', 'src/render/weather.js': 'Погода и время суток', 'src/render/weatherPlan.js': 'Погода и время суток', 'src/render/timeOfDay.js': 'Погода и время суток',
-  'src/scenes/sync.js': 'Синхронизация', 'src/scenes/syncSettings.js': 'Синхронизация', 'src/scenes/trashPanel.js': 'Корзина', 'src/scenes/sceneTrash.js': 'Корзина',
-  'src/scenes/backup.js': 'Резервная копия', 'src/scenes/transferImport.js': 'Резервная копия', 'src/world/worldBackup.js': 'Резервная копия',
-  'src/state.js': 'Общее', 'src/undo.js': 'Отмена',
+  ...Object.fromEntries(Object.entries({
+    'Док': ['ui/dock'], 'Панель инструментов': ['ui/toolbar'], 'Карта': ['ui/wheelPlan', 'ui/input'], 'Туман': ['ui/fogBar'],
+    'Настройки карты': ['pages/mapSettingsPane'], 'Настройки': ['pages/settingsPane', 'combat/gameSystem', 'combat/gameSystemPlan'], 'Заставка': ['pages/splash'],
+    'Подсказки': ['ui/hints', 'ui/hintsCues', 'ui/hintsFirstMap', 'ui/hintsPlan', 'ui/gpuNotice'], 'Справка': ['ui/about', 'ui/changelog', 'ui/changelogData'], 'Обновление': ['ui/updater'],
+    'Эффекты': ['ui/effectPickerPlan', 'ui/effectPopup', 'ui/effectsRow', 'ui/effectsTool', 'shapes/effectArmPlan', 'shapes/toolPreset', 'render/effects', 'render/effectMaterials'],
+    'Правка комнаты': ['ui/editRow', 'ui/editRowPane'], 'Списки библиотек': ['ui/libraryPane', 'ui/libraryPlan'],
+    'Музыка': ['pages/musicPane', 'ui/music', 'ui/musicDownload', 'ui/musicGroups', 'ui/musicPlan'], 'Звуки': ['pages/soundsPane', 'ui/soundboard', 'ui/soundList'], 'Картинки': ['pages/picturesPane'],
+    'Бестиарий и Справочник': ['ui/catalogue', 'ui/catalogueMenus', 'pages/pageNames'], 'Справочник': ['pages/articlePage', 'pages/spellPage'],
+    'Бестиарий': ['pages/creaturePage', 'pages/fightCopyPage', 'pages/hazardPage', 'pages/pf2Page', 'combat/bestiary', 'combat/bestiaryPlan', 'combat/bestiaryWindow', 'combat/entryEditor', 'combat/entryMarks',
+      'combat/limitedUses', 'combat/pf2Book', 'combat/pf2EditPlan', 'combat/pf2Hazard', 'combat/pf2Parse', 'combat/spellcasting', 'combat/statBlockBook', 'combat/statBlockImport', 'combat/statBlockList', 'combat/statBlockParse'],
+    'Две карты': ['player/panes', 'player/paneRuntime', 'player/stage', 'player/stageWindow', 'player/twoMaps', 'kit/pages', 'kit/pagesPair'], 'Очередь хода на ТВ': ['player/turnsOnTv', 'kit/tv/turns'],
+    'Телевизор и миникарта': ['kit/minimap'], 'Указатель': ['kit/pointers', 'kit/companion', 'kit/companionPlan'],
+    'Погода и время суток': ['render/timeOfDay', 'render/timeOfDayPlan', 'render/weather', 'render/weatherPlan'], 'Синхронизация': ['scenes/sync', 'scenes/syncSettings'],
+    'Корзина': ['scenes/sceneTrash', 'scenes/trashPanel'], 'Резервная копия': ['scenes/backup', 'scenes/transferImport', 'world/worldBackup'], 'Отмена': ['undo'],
+  }).flatMap(([name, files]) => files.map((f) => ['src/' + f + '.js', name]))),
 };
 // The screen a source file draws, by its path from the repo root.
 function catScreenOf(file) {
   if (CAT_SCREEN_FILES[file]) return CAT_SCREEN_FILES[file];
   const dir = Object.keys(CAT_SCREEN_DIRS).filter((d) => file.startsWith(d)).sort((a, b) => b.length - a.length)[0];
-  if (/^src\/ui\/effect/.test(file) || /^src\/render\/effect/.test(file)) return 'Эффекты';
   return dir ? CAT_SCREEN_DIRS[dir] : null;
 }
 

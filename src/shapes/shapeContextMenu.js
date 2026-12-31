@@ -17,21 +17,20 @@ function shapeCornerRows(flat, act) {
 
 // A right-click on the map: picks what a left click picks in this mode, then the menu; nothing under it, no menu.
 function shapeContextMenuOpen(e) {
-  e.preventDefault();
   if (isPlayer || worldMapOpen || gridCalArmed || !mapOffscreen || isDrawing || activePolygon) return;
   const raw = screenToMap(e.clientX, e.clientY), open = shapeEditMode && findActiveShape(), corner = open ? findVertexAt(open, raw.x, raw.y) : -1;
-  if (corner >= 0) { uiMenuOpen({ x: e.clientX, y: e.clientY }, shapeCornerRows(corner, run => run())); return; }
+  if (corner >= 0) { kit.menu(shapeCornerRows(corner, run => run()), { x: e.clientX, y: e.clientY }); return; }
   const hit = findPolygonAt(raw.x, raw.y);
   if (!hit) return;
   const inPick = roomInPick(activeShapeList(), pickedIds(), hit);
   if (!inPick) { selectedPolygonId = hit.id; extraPickedIds = []; pickSetReset(); leaveShapeEditMode(); }
   drawCursor(lastScreenX, lastScreenY);
   scheduleRender();
-  uiMenuOpen({ x: e.clientX, y: e.clientY }, [
+  kit.menu([
     { label: 'Copy', key: 'Ctrl+C', run: copySelectedShape },
     { label: 'Cut', key: 'Ctrl+X', run: cutSelectedShape },
     { label: 'Duplicate', key: 'Ctrl+D', run: duplicateSelectedShape },
     { sep: true },
     { label: 'Delete', key: 'Del', danger: true, run: _scDelete },
-  ]);
+  ], { x: e.clientX, y: e.clientY });
 }

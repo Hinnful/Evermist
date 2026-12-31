@@ -1,18 +1,13 @@
-// combatFights.js — the fight list: a column on the left of the fight window, on the shared list parts
-// (libraryList.js, libraryPane.js): its head (the title, New group, + New fight), Find a fight, the groups and fights,
-// ⋯ and right-click, rename, duplicate, delete to the Trash and switch; the column's button and edge; the open fight's
-// name as the window title. The order and groups are evermist.fightsLayout (libraryPlan.js), the fights fightPlan.js's.
+// combatFights.js — the fight list: a column on the left of the fight window, a `kit.list` with libraryPane.js's order: its head
+// (the title, New group, + New fight), Find a fight, the groups and fights, ⋯ and right-click, rename, duplicate, delete to the
+// Trash and switch. The order and groups are evermist.fightsLayout (libraryPlan.js), the fights fightPlan.js's.
 // A fight or monster another computer deleted goes to this Trash.
 
 const CF_SHUT_KEY = 'evermist.fightsShut';
-const CF_LIST_MIN = 240;
 let _cfL = null;        // evermist.fightsLayout, null until the DM first orders, groups or adds a fight
 let _cfQuery = '';
-// The column's width and whether it is hidden, kept with the window's place (evermist.combatPos).
-const _cfGeo = { listW: CF_LIST_MIN, listHidden: false };
 
 function _cfOpen() { return _cfById(cbState.openId); }
-const _cfEl = id => document.getElementById(id);
 
 // The names fightPlan.js gives a fight nobody has named yet are the app's words, not the DM's.
 const _cfName = f => combatFightLabel(f.name, t);
@@ -62,81 +57,77 @@ function cbFightsAdoptBackup(raw, added) {
 function fightsLayoutAdopt(theirs) { _cfLp.adopt(theirs); }
 
 const _cfLp = libraryPane({
-  shutKey: CF_SHUT_KEY, root: () => _cfEl('cf-list'), lib: () => _cfLib(), nameOf: gk => _cfGroupName(gk),
+  shutKey: CF_SHUT_KEY, nameGroup: gk => _cfList.nameGroup(gk), lib: () => _cfLib(), nameOf: gk => _cfGroupName(gk),
   get: () => _cfL, put: L => { _cfL = L; }, seed: () => Object.assign({ v: LIB_V, at: 0 }, _cfLib()),
   save: edited => _cfSave(edited), render: () => _cfDraw(),
-  present: () => _cfIds(), query: () => _cfQuery, label: id => _cfName(_cfById(id)), rows: ids => ids.map(_cfRow),
+  present: () => _cfIds(), query: () => _cfQuery, label: id => _cfName(_cfById(id)),
   // A folded group holding the fight on the TV says so.
-  head: (gh, ids) => { if (ids.includes(initiativeTvFight())) gh.querySelector('.lib-name').after(_uiNode(uiStatusHtml(_cfTv()))); },
+  status: ids => ids.includes(initiativeTvFight()) && _cfTv(),
 });
 
 // ─── The column ──────────────────────────────────────────────────────────────
 
 function _cfRow(id) {
-  const f = _cfById(id);
+  const f = _cfById(id), name = _cfName(f);
   // A fight of the system not picked in Settings names its own, as the row's meta.
-  const row = uiRow({ edge: true, on: f.id === cbState.openId, cls: 'mu-row cf-row', label: _cfName(f), nmCls: 'lib-name', status: id === initiativeTvFight() && _cfTv(),
-    meta: gsOf(f) !== gameSystemNow() ? gsLabel(gsOf(f)) : undefined, attrs: { 'data-lib-key': f.id } });
-  row.append(libMoreBtn());
-  return row;
+  return { key: id, name, on: id === cbState.openId, status: id === initiativeTvFight() && _cfTv(), meta: gsOf(f) !== gameSystemNow() ? gsLabel(gsOf(f)) : undefined };
 }
 
 const _cfTv = () => ({ kind: 'live', label: t('On TV') });
 
-const _cfDraw = () => _cfLp.draw();
+const _cfList = kit.list('cf-list', { show: () => _cfLp.show(_cfRow), acts: { ..._cfLp.acts,
+  // A double click's second press renames, and never opens.
+  press(id, { count }) { if (count < 2 && id !== cbState.openId) _cfSwitch(id); },
+  rename(id, text) {
+    if (text) { combatRenameFight(cbState, id, text, t); cbSave(); }
+    cbFightsTitle();
+  },
+  duplicate(id) { _cfLp.mark(); cbDuplicateFight(id); },
+  del: ids => _cfDelete(ids),
+} });
+const _cfDraw = () => _cfList.draw();
 
-// The open fight lit in place, so a switch never rebuilds the row a double-click's second click lands on.
-function _cfLit() {
-  for (const row of document.querySelectorAll('#cf-list .cf-row')) row.classList.toggle('on', row.dataset.libKey === cbState.openId);
-}
+const _cfSide = () => kit.sideList({ title: 'Your fights', group: { act: 'newGroup', title: 'New group' }, add: { name: 'cf-new', act: 'newFight', label: 'New fight' },
+  find: { name: 'cf-find', act: 'findFight', ph: 'Find a fight', value: _cfQuery }, list: { name: 'cf-list' } });
 
+const cbFightsActs = {
+  newFight: () => _cfNew(),
+  newGroup() { _cfSetQuery(''); _cfLp.newGroup(null); },
+  findFight(at, { value }) { _cfSetQuery(value); _cfDraw(); },
+};
+
+// The open fight's name in the header, and the list.
 function cbFightsTitle() {
-  const title = _cfEl('cf-title'), f = _cfOpen();
-  if (title && f) title.textContent = _cfName(f);
+  if (!_cbWin) return;
+  cbHeadRefresh();
   _cfDraw();
-  initiativeTvButton();
 }
 
 function _cfSwitch(id) {
   searchRecentAdd('fight:' + id);
   bcClose();
-  uiMenuClose();
+  kit.menuShut();
   combatOpenFight(cbState, id);
   cbSave();
   cbRender();
-  const title = _cfEl('cf-title');
-  if (title) title.textContent = _cfName(_cfOpen());
-  _cfLit();
-  initiativeTvButton();
+  _cfDraw();
 }
 
 // The search's pick and a note's mention: the window on that fight, the column shown, the fight's group open and the
 // search cleared, the row scrolled to.
 function cbShowFight(id) {
   if (!cbState.fights.some(f => f.id === id)) return;
-  if (_cfGeo.listHidden) _cfToggleList();
+  if (_cbWin.listHidden()) _cbWin.turnList();
   _cfSetQuery('');
   const at = libWhere(_cfLib(), id);
   if (at && at.group != null && _cfLp.shut(at.group)) _cfLp.fold(at.group);
   _cfSwitch(id);
-  _cfDraw();
-  const row = document.querySelector('#cf-list .cf-row[data-lib-key="' + CSS.escape(id) + '"]');
-  if (row) row.scrollIntoView({ block: 'nearest' });
+  _cfList.reveal(id, true);
 }
 
 function _cfSetQuery(q) {
   _cfQuery = q;
-  const f = _cfEl('cf-find');
-  if (f && f.value !== q) f.value = q;
-}
-
-function _cfRename(id) {
-  const f = _cfById(id), row = document.querySelector('#cf-list .cf-row[data-lib-key="' + CSS.escape(id) + '"]');
-  if (!f || !row) return;
-  libEditName(row.querySelector('.lib-name'), _cfName(f), text => {
-    if (text) { combatRenameFight(cbState, id, text, t); cbSave(); }
-    cbFightsTitle();
-  });
+  if (_cbWin) _cbWin.list();
 }
 
 // New fight: under the open one, in its group, its name open for typing.
@@ -149,7 +140,7 @@ function _cfNew() {
   cbSave();
   cbRender();
   cbFightsTitle();
-  _cfRename(cbState.openId);
+  _cfList.name(cbState.openId);
 }
 
 // The copy stands right under its original, in its group, and is not opened. Claude's duplicate_fight comes here too.
@@ -212,87 +203,7 @@ function cbTrashMoves(m) {
 function cbFightsLayout() { return _cfLib(); }
 function cbFightsCommit(L) { _cfPut(L); _cfDraw(); }
 
-// ─── The column's button and edge ────────────────────────────────────────────
+// The blank group goes as the column is hidden or the window shuts.
+function cbDropBlank() { _cfLp.dropBlank(); }
 
-function _cfSaveGeo() { cbSavePos({ listW: _cfGeo.listW, listHidden: _cfGeo.listHidden }); }
-
-function _cfApplyGeo() {
-  const col = _cfEl('cf-col'), btn = _cfEl('cf-list-btn');
-  col.hidden = _cfGeo.listHidden;
-  col.style.width = _cfGeo.listW + 'px';
-  _cfEl('cb-fight').classList.toggle('cf-on', !_cfGeo.listHidden);
-  btn.classList.toggle('on', !_cfGeo.listHidden);
-  btn.title = t(_cfGeo.listHidden ? 'Show the fight list' : 'Hide the fight list');
-}
-
-// The window after the column changed width: kept left of the rail, the table's columns giving way only when it must and
-// taking their own widths back with the room, or the window would open wider after a restart and off its place.
-function _cfRefit() {
-  const el = _cfEl('cb-fight');
-  _cbApplyCols(el);
-  _cbFitWidth(el);
-  _cbClampFight(el, parseFloat(el.style.left), parseFloat(el.style.top));
-}
-
-// The table keeps its width: hiding the column takes its width off the window, showing it gives it back.
-function _cfToggleList() {
-  _cfGeo.listHidden = !_cfGeo.listHidden;
-  if (_cfGeo.listHidden) { uiMenuClose(); _cfLp.dropBlank(); }
-  _cfApplyGeo();
-  _cfSaveGeo();
-  if (cbIsOpen()) _cfRefit();
-}
-
-function _cfEdge(e) {
-  const z = uiZoom(), w0 = _cfGeo.listW;
-  const set = w => { _cfGeo.listW = Math.round(Math.max(CF_LIST_MIN, w)); _cfApplyGeo(); _cfRefit(); };
-  fwEdge(e.currentTarget, e, dx => {
-    set(w0 + dx / z);
-    // The table gives way first (combatTracker.js _cbFitWidth), as far as its columns go; the list stops there.
-    const over = _cbOver(_cfEl('cb-fight'));
-    if (over > 0) set(Math.floor(_cfGeo.listW - over / z));
-  }, _cfSaveGeo);
-}
-
-// The header's start: the column's button, then the open fight's name as the window title and `after` beside it.
-function cbFightsHeadHtml(after) {
-  return uiButtonHtml({ kind: 'icon', icon: 'sidebar', attrs: { id: 'cf-list-btn' } }) +
-    `<span class="cb-hl">${uiTitleHtml({ id: 'cf-title', cls: 'cf-title', attrs: { 'data-no-i18n': true } })}${after}</span>`;
-}
-
-const cbFightsCol = () => ({ id: 'cf-col', cls: 'cf-col', edge: { id: 'cf-edge', attrs: { title: 'Drag to resize' } },
-  head: { title: 'Your fights', end: uiButtonHtml({ icon: 'plus', label: 'New fight', cls: 'dk-addb', attrs: { id: 'cf-new' } }) },
-  find: uiSearchHtml({ id: 'cf-find', ph: 'Find a fight', cls: 'mu-filterfield' }),
-  rows: '<div class="mu-list cf-list" id="cf-list" data-no-i18n></div>' });
-
-// As the window shuts: the blank group goes and a menu or name field closes with it.
-function cbCloseFights() {
-  uiMenuClose();
-  _cfLp.dropBlank();
-}
-
-function initCombatFights() {
-  _cfL = libParse(localStorage.getItem(LIB_FIGHTS_KEY), cleanFightsLayout);
-  const pos = cbPos(), list = _cfEl('cf-list'), find = _cfEl('cf-find');
-  if (Number.isFinite(pos.listW)) _cfGeo.listW = Math.max(CF_LIST_MIN, Math.round(pos.listW));
-  _cfGeo.listHidden = pos.listHidden === true;
-  _cfApplyGeo();
-  _cfEl('cf-list-btn').addEventListener('click', _cfToggleList);
-  _cfEl('cf-edge').addEventListener('mousedown', _cfEdge);
-  _cfEl('cf-new').addEventListener('click', _cfNew);
-  libNewGroupBtn(_cfEl('cf-new'), () => { _cfSetQuery(''); _cfLp.newGroup(null); });
-  uiSearchWire(find, q => { _cfQuery = q; _cfDraw(); });
-  list.addEventListener('click', e => {
-    const row = e.target.closest('.cf-row');
-    if (!row || e.detail > 1 || e.target.closest('.lib-more, input') || row.dataset.libKey === cbState.openId) return;
-    _cfSwitch(row.dataset.libKey);
-  });
-  libraryList(list, {
-    scroller: list,
-    rename: _cfRename,
-    duplicate: id => cbDuplicateFight(id),
-    del: ids => _cfDelete(ids),
-    pane: _cfLp,
-  });
-  cbFightsTitle();
-}
+function _cfLoad() { _cfL = libParse(localStorage.getItem(LIB_FIGHTS_KEY), cleanFightsLayout); }

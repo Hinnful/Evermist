@@ -1,6 +1,6 @@
 'use strict';
 // initiativeTv.js — the fight table's Start fight / End fight: while a fight is started, its slots (initiativePlan.js)
-// go to the TV, and player/initiativePanel.js draws them there. The started fight stays on the TV while the DM opens
+// go to the TV, and player/turnsOnTv.js draws them there. The started fight stays on the TV while the DM opens
 // others; starting another replaces it. Not started at every start and never saved, so a fight being prepared never
 // reaches the TV by itself. Only the DM ends it.
 
@@ -10,29 +10,16 @@ let _itvSent = null;   // the slot list last sent, as JSON
 let _itvTimer = 0;
 let _itvTyping = null;  // { id, name }: the row whose Name field has the focus, and its name on focus
 
-function initInitiativeTv() {
-  const b = uiButton({ kind: 'primary', icon: 'play', label: '', attrs: { id: 'cb-tv' } });
-  document.querySelector('#cb-fight .cb-head').insertBefore(b, document.getElementById('cb-close'));
-  b.addEventListener('click', () => initiativeTvSet(!initiativeTvOn()));
-  document.getElementById('cb-list').addEventListener('focusin', e => {
-    const r = e.target.dataset.f === 'name' && _cbRowOf(e.target);
-    if (r) _itvTyping = { id: r.id, name: r.name };
-  });
-  initiativeTvButton();
-}
+// The caret came into a row's Name field.
+function initiativeTvTyping(r) { _itvTyping = { id: r.id, name: r.name }; }
 
-// «Start fight» in solid blue at rest, «End fight» in the blue tint while on. ⚠ Written through t(): the i18n pass runs
-// once over static text. It speaks for the open fight, so it reads Start on a fight that is open while another one is
-// on the TV.
-function initiativeTvButton() {
-  const b = document.getElementById('cb-tv'), on = initiativeTvOn();
-  if (!b) return;
-  b.className = uiButtonClass({ kind: on ? '' : 'primary', on, label: '' });
-  b.setAttribute('aria-pressed', String(on));
-  b.title = t(on ? 'End fight: take the turn order off the TV'
-    : 'Start fight: show the turn order on the TV. Players and monsters with an initiative roll appear there. Dead monsters leave it.');
-  b.innerHTML = uiIcon(on ? 'stop' : 'play') + '<span>' + _uiEsc(t(on ? 'End fight' : 'Start fight')) + '</span>';
-  cbHeadFit();
+// «Start fight» in solid blue at rest, «End fight» in the blue tint while on. It speaks for the open fight, so it reads Start on a
+// fight that is open while another one is on the TV.
+function initiativeTvPress() {
+  const on = initiativeTvOn();
+  return kit.press({ name: 'cb-tv', kind: on ? undefined : 'primary', on, held: on, icon: on ? 'stop' : 'play', label: t(on ? 'End fight' : 'Start fight'), act: 'tv',
+    title: t(on ? 'End fight: take the turn order off the TV'
+      : 'Start fight: show the turn order on the TV. Players and monsters with an initiative roll appear there. Dead monsters leave it.') });
 }
 
 // Whether the open fight is the one on the TV.
@@ -55,10 +42,9 @@ function _itvTick() {
   if (_itvFight && !f) { initiativeTvSet(false); return; }
   // The Player and the two-map shell carry no translations, so the monster word travels in the slot.
   const word = t('Monster');
-  const a = document.activeElement, row = a && f && f.id === cbState.openId && a.matches('#cb-list [data-f="name"]') && _cbRowOf(a);
-  const typing = row && _itvTyping && _itvTyping.id === row.id ? _itvTyping : null;
+  const at = f && f.id === cbState.openId && _cbTable.typing(), typing = at && at.cell === 'name' && _itvTyping && _itvTyping.id === +at.key ? _itvTyping : null;
   const slots = f ? initiativeSlots(combatFightRows(cbState, f), typing).map(s => s.name == null ? Object.assign({ word }, s) : s) : null;
-  // The DM's seat travels with the slots, so the TV keeps the DM's own edge clear (seatAlignment.js).
+  // The DM's seat travels with the slots, so the TV keeps the DM's own edge clear (mapTurn.js).
   const key = JSON.stringify([slots, seatTurn]);
   if (key === _itvSent) return;
   _itvSent = key;

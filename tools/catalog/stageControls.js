@@ -107,7 +107,7 @@ const SC = {
   },
   swatch: {
     build() {
-      _scColumn(_scBlk('Цвет сетки', _cdSwatches(['#ffffff', '#8a8f98', '#e8b23a', '#d9574a'].map((c) => ({ c })).concat({ any: true, id: 'sc-any' }), 'sc-row'), 'sc-colour') + '<span class="ui-note" id="sc-hand"></span>' +
+      _scColumn(_scBlk('Цвет сетки', _kh(kit.swatches({ name: 'sc-row', colours: ['#ffffff', '#8a8f98', '#e8b23a', '#d9574a'].map((c) => [c]), any: { name: 'sc-any' } })), 'sc-colour') + '<span class="ui-note" id="sc-hand"></span>' +
         '<div class="ui-pop" id="sc-pop" hidden><div class="ui-wbody">' + _scPickerHtml('sc-picker') + '</div></div>');
       const pop = _scEl('sc-pop'), picker = _scPicker('sc-picker');
       uiSwatchesWire(_scEl('sc-row'), (c) => { _scColour(c); picker.refresh(); });

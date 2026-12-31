@@ -9,7 +9,7 @@ let _rlSent = null;
 
 // From the column's refreshRoomPanel on every repaint; a report goes up only when it changed.
 function paneReportRoom(room) {
-  if (!isPane || parent === window) return;
+  if (!isPane) return;
   const snap = room ? {
     id: room.id, name: room.name != null ? room.name : _rpFallbackName(room),
     desc: room.desc != null ? room.desc : '', mode: room.mode,
@@ -18,7 +18,7 @@ function paneReportRoom(room) {
   const key = JSON.stringify({ snap, scene });
   if (key === _rlSent) return;
   _rlSent = key;
-  parent.postMessage({ type: 'pane-room', pane: paneId, room: snap, scene }, '*');
+  paneTellShell({ type: 'pane-room', room: snap, scene });
 }
 
 // What the DM window asks of this column's selected room. ⚠ When the selection moved on since the

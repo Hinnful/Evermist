@@ -1,54 +1,73 @@
 'use strict';
-// fogBar.js — the fog on the bar: Reveal all, Reveal outside rooms and Hide all as three bare clouds, the
-// fog mode as three clouds that open the picked tool's row. Every row sits centred over the bar (#tools-wrapper) and
-// points at no tool. The clouds set what the Brush and the next shape do to the fog and nothing else:
-// a click with Select in hand never changes the tool and never touches a room (a room's own clouds
-// are roomSwitcher.js's). The old fog trio and its ids stay in the page as the back end.
+// fogBar.js — the fog on the bar: Reveal all, Reveal outside rooms and Hide all as three bare clouds that act on the whole map, and the
+// fog mode as three clouds in a well, first in the row of the Brush and of every room shape. The well sets what the Brush and the next
+// shape do to the fog and nothing else: a press on it with Select in hand never changes the tool and never touches a room (a room's own
+// clouds are roomSwitcher.js's).
 
-// Struck-out cloud reveals, striped cloud is Half, solid cloud hides. Half is shapes only.
+// Struck-out cloud reveals, striped cloud is Half, solid cloud hides.
 const FOG_CLOUDS = [
-  ['reveal', 'cloudOff', 'Reveal - what you paint or draw is shown to the players'],
-  ['half', 'cloudHalf', 'Half - explored, but the party is not there now'],
-  ['shroud', 'cloudSolid', 'Hide - what you paint or draw is hidden from the players'],
+  { value: 'reveal', icon: 'cloudOff', title: 'Reveal - what you paint or draw is shown to the players' },
+  { value: 'half', icon: 'cloudHalf', title: 'Half - explored, but the party is not there now' },
+  { value: 'shroud', icon: 'cloudSolid', title: 'Hide - what you paint or draw is hidden from the players' },
 ];
 
-// The well of three clouds, shared with the selected room's popup, which words the titles its own way.
-function fogCloudsHtml(tips) {
-  return uiWellHtml(FOG_CLOUDS.map(([d, ic, tip]) => ({ cls: 'fx-dir', title: t((tips && tips[d]) || tip), icon: uiIcon(ic, 18),
-    attrs: { 'data-dir': d } })), { cls: 'fx-track' });
+// The three as a well: `lit` the one in force, `o` its name, its act, titles of its own ({ value: title }) and why it is off.
+function fogClouds(lit, { titles, off, ...o }) {
+  return kit.well({ ...o, snug: true, value: lit,
+    items: FOG_CLOUDS.filter(c => !o.no || c.value !== o.no).map(c => ({ ...c, cloud: c.value, title: (titles && titles[c.value]) || c.title, disabled: off })) });
 }
 
-function initFogBar() {
-  const mode = document.getElementById('wa-mode');
-  mode.innerHTML = fogCloudsHtml();
-  mode.firstChild.id = 'fx-switch';
-  mode.querySelectorAll('.fx-dir').forEach(b => {
-    b.onclick = () => { if (!uiIsDisabled(b)) setPaintDirection(b.dataset.dir); };
-  });
-  const reveal = document.getElementById('tb-reveal-all'), hide = document.getElementById('tb-hide-all');
-  const outside = document.getElementById('tb-reveal-outside');
-  reveal.innerHTML = uiIcon('cloudOff', 18);
-  outside.innerHTML = uiIcon('cloudOutside', 18);
-  hide.innerHTML = uiIcon('cloudSolid', 18);
-  fogPreviewInit(reveal, outside, hide);
-  reveal.onclick = revealAllMap;
-  outside.onclick = revealOutsideMap;
-  hide.onclick = hideAllMap;
-  refreshFogBar();
+// Lit is the paint direction. Half is absent under the Brush, which paints into a cleared-or-opaque fog with no third value, and the
+// clouds grey while a repair is lit (a held key, or one armed), which takes its fog from the rooms it hits.
+function fogModeWell() {
+  return fogClouds(tool, { name: 'fx-switch', act: 'fog', no: shape === 'brush' ? 'half' : '', off: repairShown() && 'Merge, Cut out and Split take the rooms\' own fog' });
 }
 
-// Lit is the paint direction. Half is absent under the Brush, which paints into a cleared-or-opaque
-// fog with no third value, and the clouds grey while a repair is lit (a held key, or one armed), which
-// takes its fog from the rooms it hits.
-// Reveal outside rooms greys on a map with no rooms. Two maps leave it to the column, whose rooms the bar cannot see.
-function refreshFogBar() {
-  const outside = document.getElementById('tb-reveal-outside');
-  uiDisable(outside, !panesActive && !polygons.length && 'This map has no rooms yet');
-  const repair = !!repairShown();
-  document.querySelectorAll('#fx-switch .fx-dir').forEach(b => {
-    const d = b.dataset.dir;
-    b.classList.toggle('active', d === tool);
-    uiDisable(b, repair && 'Merge, Cut out and Split take the rooms\' own fog');
-    if (d === 'half') b.style.display = shape === 'brush' ? 'none' : '';
+// The whole map in one press. Reveal outside rooms greys on a map with no rooms; two maps leave it to the column, whose rooms the bar
+// cannot see. The pointer over one shows what it would do (fogPreview.js).
+function wholeMapTools() {
+  const one = (name, icon, title, act, kind, disabled) => kit.tool({ name, icon, title, act, at: kind, does: { over: 'peek', down: 'peekEnd' }, disabled });
+  return kit.toolGroup([
+    one('tb-reveal-all', 'cloudOff', 'Reveal all - show the players the whole map, every room included', 'revealAll', 'reveal'),
+    one('tb-reveal-outside', 'cloudOutside', 'Reveal outside rooms - show the players the map around the rooms, every room stays as it is', 'revealOutside', 'outside',
+      !panesActive && !polygons.length && 'This map has no rooms yet'),
+    one('tb-hide-all', 'cloudSolid', 'Hide all - hide the whole map from the players, every room included', 'hideAll', 'hide'),
+  ], { name: 'tb-whole' });
+}
+const wholeMapActs = {
+  revealAll: () => { fogPreviewEnd(); revealAllMap(); },
+  revealOutside: () => { fogPreviewEnd(); revealOutsideMap(); },
+  hideAll: () => { fogPreviewEnd(); hideAllMap(); },
+  peek: (kind, { on }) => { if (on) fogPreviewSet(kind); else fogPreviewEnd(); },
+  peekEnd: () => fogPreviewEnd(),
+};
+
+// Reveal all and Hide all act on the whole map, every room included; undo and the transition ride along.
+// In Auto sync the TV follows at once and nothing takes a reveal back from it, so Auto asks first; in Manual
+// the TV waits for the push. Hide all takes no guard.
+function revealAllMap() {
+  const go = () => { if (!paneForward('reveal-all')) revealAllRooms(); };
+  if (!autoSync) { go(); hintsRoomsAsk(); return; }
+  kit.ask({
+    title: 'Reveal the whole map?',
+    message: 'Updates are Auto, so the players see every room at once.',
+    confirmLabel: 'Reveal all',
+    onConfirm: () => { go(); hintsRoomsAsk(); },
+    onCancel: hintsRoomsAsk,   // either answer shows the hint
   });
+}
+// The ground no room covers, every room as it is. Asks in Auto as Reveal all does.
+function revealOutsideMap() {
+  const go = () => { if (!paneForward('reveal-outside')) revealOutsideRooms(); };
+  if (!autoSync) { go(); return; }
+  kit.ask({
+    title: 'Reveal the map around the rooms?',
+    message: 'Updates are Auto, so the players see the map around the rooms at once. Every room stays as it is.',
+    confirmLabel: 'Reveal outside rooms',
+    onConfirm: go,
+  });
+}
+function hideAllMap() {
+  if (paneForward('shroud-all')) return;
+  shroudAllRooms();
 }

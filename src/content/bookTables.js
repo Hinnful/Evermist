@@ -242,9 +242,9 @@ function _byColumns(page, items, P, fonts, kind) {
   return out;
 }
 
-function _table(title, rows, wide, style) {
+function _table(title, rows, wide, face) {
   const cells = rows.flatMap(r => r.of), of = title ? cells.concat(title) : cells, x = Math.min(...of.map(c => c.x));
-  return { title: title ? title.t.replace(/\s+/g, ' ').trim() : '', rows, x, y: Math.max(...of.map(c => c.y)), w: Math.max(...of.map(c => c.x1)) - x, wide, style,
+  return { title: title ? title.t.replace(/\s+/g, ' ').trim() : '', rows, x, y: Math.max(...of.map(c => c.y)), w: Math.max(...of.map(c => c.x1)) - x, wide, face,
     used: new Set(of.flatMap(c => c.items)) };
 }
 
@@ -254,7 +254,7 @@ function _table(title, rows, wide, style) {
 // and on few other lines. A false one costs nothing, since no table stands under its lines.
 function bkTitleStyles(pages, tables, P, fonts) {
   const over = new Map(), all = new Map();
-  for (const t of tables) if (t.style) over.set(t.style, (over.get(t.style) || 0) + 1);
+  for (const t of tables) if (t.face) over.set(t.face, (over.get(t.face) || 0) + 1);
   for (const c of pages.flatMap(p => bkRows(p.items)).flatMap(r => r.cells)) {
     const k = c.s + '|' + bkFont(fonts, c.f);
     if (c.t.trim().length > 3 && over.has(k)) all.set(k, (all.get(k) || 0) + 1);

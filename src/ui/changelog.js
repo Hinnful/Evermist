@@ -5,98 +5,50 @@
 // DM only; the Player carries no UI. The list is GENERATED at release time, so nothing here
 // knows how to write an entry — see tools/build-changelog.js.
 
-let _clRoot = null;
 let _clVersion = '';
-
-function _clBuild() {
-  if (_clRoot) return;
-
-  _clRoot = _uiNode(uiOverHtml({ id: 'cl-anchor', win: { id: 'cl-modal', kind: 'w-m', title: 'What\'s new', close: { attrs: { id: 'cl-close', 'aria-label': 'Close' } },
-    body: { id: 'cl-body', attrs: { 'data-no-i18n': true } } } }));
-  document.body.appendChild(_clRoot);
-  document.getElementById('cl-close').addEventListener('click', closeChangelog);
-}
+const _clOpened = new Set();   // the releases unfolded
 
 // A body of "* " points under an intro reads as both, in order, and a major's "### " lines head its sections; an
 // older one, one point a line, as a list; older still, wrapped mid-sentence, as prose.
-function _clBodyEl(body) {
+function _clBlocks(body) {
   const lines = body.split('\n').map(l => l.trim()).filter(Boolean);
-  if (lines.some(l => l.startsWith('* '))) {
-    const box = document.createElement('div');
-    let ul = null;
-    for (const l of lines) {
-      if (l.startsWith('* ')) {
-        if (!ul) ul = box.appendChild(document.createElement('ul'));
-        ul.appendChild(document.createElement('li')).textContent = l.slice(2);
-        continue;
-      }
-      const head = l.startsWith('### ');
-      box.appendChild(head ? uiSection({ tag: 'div', label: l.slice(4) }) : uiNote({ tag: 'div', kind: 'read', label: l }));
-      ul = null;
-    }
-    return box;
+  if (!lines.some(l => l.startsWith('* '))) return [lines.some(l => /^[a-z]/.test(l)) ? { say: body } : { points: lines }];
+  const out = [];
+  for (const l of lines) {
+    const last = out[out.length - 1];
+    if (!l.startsWith('* ')) out.push(l.startsWith('### ') ? { head: l.slice(4) } : { say: l });
+    else if (last && last.points) last.points.push(l.slice(2));
+    else out.push({ points: [l.slice(2)] });
   }
-  if (lines.some(l => /^[a-z]/.test(l))) {
-    return uiNote({ tag: 'div', kind: 'read', label: body });
-  }
-  const ul = document.createElement('ul');
-  for (const l of lines) { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); }
-  return ul;
+  return out;
 }
 
-function _clFill() {
-  const body = document.getElementById('cl-body');
-  body.innerHTML = '';
-  const day = new Intl.DateTimeFormat(I18N_LANG, { day: 'numeric', month: 'short' });
+// A text with a tag's name in it comes in pieces (tools/build-changelog.js).
+const _clText = said => [].concat(said || '').join('');
 
-  for (const entry of (typeof CHANGELOG !== 'undefined' ? CHANGELOG : [])) {
-    const row = _uiNode(uiCardHtml({ kind: 'fold', html: '' }));
-
-    const full = document.createElement('div');
-    full.className = 'cl-body';
-    full.hidden = true;
-    if (entry.body) full.appendChild(_clBodyEl(entry.body));
-
-    // Only a tagged version has a page to open; the rest released nothing.
-    if (entry.tag && window.electronAPI && window.electronAPI.openReleasePage) {
-      const link = uiButton({ layer: true, icon: 'external', label: t('View on GitHub'), onClick: () => window.electronAPI.openReleasePage(entry.tag) });
-      full.appendChild(link);
-    }
-
-    // The whole row is the control: an arrow alone is a 10px target in a list of 68 rows. An arrow on a release with
-    // nothing under it opens an empty box, so a bare entry gets none.
-    const when = new Date(entry.date + 'T00:00:00'), more = full.childElementCount > 0;
-    const head = uiRow({ tag: 'button', cls: 'cl-row', num: entry.version, numCls: 'strong', label: entry.note, nmCls: 'n', fold: more ? false : undefined, foldEnd: true,
-      status: entry.version === _clVersion && { kind: 'on', label: t('Installed') }, meta: isNaN(when) ? entry.date : day.format(when) });
-    if (more) {
-      head.addEventListener('click', () => {
-        full.hidden = !full.hidden;
-        head.setAttribute('aria-expanded', full.hidden ? 'false' : 'true');
-        row.classList.toggle('open', !full.hidden);
-        head.classList.toggle('open', !full.hidden);
-      });
-    } else {
-      head.classList.add('still', 'bare');
-    }
-
-    row.append(head, full);
-    body.appendChild(row);
-  }
+// Only a tagged version has a page to open; the rest released nothing. A release with nothing under it is no control: an
+// arrow on it would open an empty box.
+function _clRelease(entry, day) {
+  const body = _clText(entry.body), page = entry.tag && window.electronAPI && window.electronAPI.openReleasePage, when = new Date(entry.date + 'T00:00:00');
+  const told = [body && kit.prose(_clBlocks(body)), page && kit.press({ layer: true, icon: 'external', label: t('View on GitHub'), act: 'page', at: entry.tag })].filter(Boolean);
+  return kit.foldCard({ key: entry.version, num: entry.version, label: _clText(entry.note), status: entry.version === _clVersion && { kind: 'on', say: t('Installed') },
+    meta: isNaN(when) ? entry.date : day.format(when), open: _clOpened.has(entry.version), act: 'fold', at: entry.version }, told.length && told);
 }
+
+const _clWin = kit.window('cl-modal', { size: 'm', level: 'over',
+  show: () => {
+    const day = new Intl.DateTimeFormat(I18N_LANG, { day: 'numeric', month: 'short' });
+    return { title: 'What\'s new', closeName: 'cl-close', under: kit.body((typeof CHANGELOG !== 'undefined' ? CHANGELOG : []).map(e => _clRelease(e, day)), { name: 'cl-body', fill: true, cards: true, own: true }) };
+  },
+  acts: {
+    fold: version => { if (!_clOpened.delete(version)) _clOpened.add(version); _clWin.draw(); },
+    page: tag => window.electronAPI.openReleasePage(tag),
+  } });
 
 // The installed version marks its own entry, and is read once on the first open. `from` is the button that opened
 // it; a toast's action passes none, and it comes from Help, where What's new lives.
 function openChangelog(from) {
-  const api = window.electronAPI, open = () => _clOpen(from && from.nodeType === 1 ? from : document.getElementById('btn-help'));
+  const api = window.electronAPI, open = () => { _clOpened.clear(); _clWin.open(from || 'btn-help'); kit.scrolled('cl-body', 0); };
   if (_clVersion || !api || !api.getAppVersion) { open(); return; }
   api.getAppVersion().then(v => { _clVersion = v || ''; open(); }).catch(open);
 }
-
-function _clOpen(from) {
-  _clBuild();
-  _clFill();
-  uiVeilOpen(document.getElementById('cl-modal'), closeChangelog, { from });
-  document.getElementById('cl-body').scrollTop = 0;
-}
-
-function closeChangelog() { if (_clRoot) uiVeilShut(document.getElementById('cl-modal')); }

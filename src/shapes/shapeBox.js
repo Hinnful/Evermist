@@ -268,23 +268,9 @@ function boxHoverCursor(poly, pos) {
 }
 
 // ─── Drawing ──────────────────────────────────────────────────────────────────
-// Object level (a single click, before edit mode) is "focused": the same rounded-square corner
-// edit mode draws unpicked, so a corner reads the same family everywhere it shows up.
 function drawShapeBox(poly) {
   const b = shapeBoxOf(poly);
   if (!b) return;
   const a = toScreen(b.minX, b.minY), c = toScreen(b.maxX, b.maxY);
-  const boxRgb = b.hole >= 0 ? SHAPE_PART_SELECTED_RGB : HELD_RGB;
-  const handleStroke = b.hole >= 0 ? SHAPE_PART_SELECTED : POLY_EDGE_SELECTED;
-  cursorCtx.save();
-  cursorCtx.setLineDash([]);
-  cursorCtx.shadowBlur = 0;
-  cursorCtx.strokeStyle = `rgba(${boxRgb},${HELD_BOX_A})`;
-  cursorCtx.lineWidth = 1;
-  cursorCtx.strokeRect(a.sx, a.sy, c.sx - a.sx, c.sy - a.sy);
-  for (const p of boxSidePoints(b)) {
-    const s = toScreen(p.x, p.y);
-    drawCorner(s.sx, s.sy, false, false, '#ffffff', handleStroke);
-  }
-  cursorCtx.restore();
+  kit.marks.box(a.sx, a.sy, c.sx, c.sy, b.hole >= 0);
 }

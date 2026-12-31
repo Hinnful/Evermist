@@ -8,7 +8,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { ROOT, PROSE, readRules, ticks } = require('../tools/coverage/registry');
+const { ROOT, PROSE, readRules, ticks } = require('../tools/design-registry/registry');
 
 const [METHOD] = PROSE;
 
@@ -58,11 +58,12 @@ describe('the rules of the design system', () => {
   });
 
   it('loads the rules for code that draws the interface, and for no other', () => {
-    const [method, own] = PROSE.map(loads);
+    const [method, own] = PROSE.map(loads), closed = loads('.claude/rules/closed-screens.md');
     assert.deepEqual(method, own, 'the two files load together');
-    const draws = /(?<![\w$.])(?:ui[A-Z]\w*Html|uiMenuOpen|uiSurfaceOpen|uiVeilOpen|ui(?:Field|Switch|Slider|Swatches|Picker|Number|Search|Scrub)Wire)\(/;
-    const drawing = walk('src', /\.js$/).filter((f) => draws.test(readRules(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''))).concat(walk('src/css', /\.css$/), ['index.html', 'stage.html', 'splash.html']);
-    assert.ok(drawing.length > 60);
+    assert.deepEqual([...walk('src', /\.js$/), ...walk('src/kit', /\.css$/), 'index.html', 'stage.html', 'splash.html'].filter((f) => !covered(closed, f)), [], 'the short rule of closed screens loads for every screen and part');
+    const draws = /(?<![\w$.])kit\.(?:view|window|popout|toast|float|list|board|dock|toolBar|table)\(/;
+    const drawing = walk('src', /\.js$/).filter((f) => draws.test(readRules(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''))).concat(walk('src/kit', /\.css$/), ['index.html', 'stage.html', 'splash.html']);
+    assert.ok(drawing.length > 30);
     assert.deepEqual(drawing.filter((f) => !covered(method, f)), [], 'a file that draws the interface: name it in `paths` of both files');
     const plain = [...walk('electron', /\.js$/), ...walk('src/fog', /(?:Plan|Geometry)\.js$/), ...walk('src/scenes', /^sync(?!Settings).*\.js$/), 'main.js', 'preload.js', 'src/state.js', 'src/undo.js'];
     assert.deepEqual(plain.filter((f) => covered(method, f)), [], 'a file with no interface in it');

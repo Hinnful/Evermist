@@ -17,7 +17,7 @@ const { STEPS, prepTasks, makeImages, recordVideo, VIDEO } = require('./steps');
 const sample = require('./sample');
 const report = require('./report');
 
-const DM_READY = 'typeof _cpGridPicker !== "undefined" && !!_cpGridPicker';
+const DM_READY = 'typeof _msPicker !== "undefined" && !!_msPicker';
 // The rig's switches (tools/rig/run.js): a window behind another keeps painting, and the run makes no sound.
 const KEEP_PAINTING = ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'];
 const NO_UPDATE = ['--proxy-server=127.0.0.1:9', '--proxy-bypass-list=<-loopback>'];

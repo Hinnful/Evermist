@@ -111,7 +111,7 @@ function commitDrawnShape(verts, mode = tool) {
 // swapped here; roomOps.js stays pure and a new reason naming a room inherits it for free.
 function refuseShapeOp(reason) {
   const msg = placeMode === 'rooms' ? reason : reason.split('room').join(currentMaterial === 'light' ? 'light' : 'effect');
-  messageDialog({ title: 'Nothing changed', message: msg });
+  kit.say({ title: 'Nothing changed', message: msg });
   return false;
 }
 
@@ -257,7 +257,7 @@ function applyShapePlan(plan, mode) {
 // A door on a wall the repair removed has nothing left to sit on. Reported because the DM placed
 // it by hand and cannot see it go, unlike a corner radius whose corner visibly went with the cut.
 function reportLostDoors(n) {
-  noticeToast(t.plural(n, 'One door was removed with the wall it was on.', '{n} doors were removed with the walls they were on.'));
+  kit.notice(t.plural(n, 'One door was removed with the wall it was on.', '{n} doors were removed with the walls they were on.'));
 }
 
 // ⚠ EVERY PER-VERTEX FIELD IS REPLACED OR DELETED, never left behind: one array still holding

@@ -1,33 +1,23 @@
 'use strict';
 // fogTheme.js - the fog theme on a live window: the DM's pick, a map's restore, and what the Player does
 // with the theme the DM sends. The records are fog/themes/; the shader that draws one is
-// render/playerFogPass.js.
+// the library's (kit/tv/).
 
 // ─── Fog theme ────────────────────────────────────────────────────────────────
 // A theme is the whole look: colour, tint, motion and the Player's shader. The live numbers below
 // are written FROM the theme and never edited by hand; a scene stores only the theme's id
 // (`fogTheme`) and passes its old `fogSettings` through untouched (captureFogSettings).
 
-// The theme's motion into the live numbers. ⚠ Every theme carries Default's warp, so the cloud
+// The theme's motion. ⚠ Every theme carries Default's warp, so the cloud
 // frames are rebuilt only for a number this window did not start with.
 function applyFogThemeMotion(rec) {
   const an = rec.anim;
-  fogAnimEnabled = true;
-  fogAnimSpeed   = an.speed;
-  driftScale     = an.drift;
-  cloudFrameSpeed = an.morph;
-  alphaPulseAmp  = an.pulse;
-  if (cloudWarpStrength !== an.warpStr || cloudWarpRadius !== an.warpRad) {
-    cloudWarpStrength = an.warpStr;
-    cloudWarpRadius   = an.warpRad;
-    generateCloudFrames(512, CLOUD_FRAME_COUNT);
-    cloudFramePos = 0;
-  }
-  startFogAnim();
+  kit.fog.pace({ speed: an.speed, drift: an.drift, morph: an.morph, pulse: an.pulse, warp: { strength: an.warpStr, radius: an.warpRad } });
+  kit.fog.run();
 }
 
 // The DM's own window: the theme's colour and tint, which show in the players' view only; the DM works
-// over grey (dmFogLayer.js). The shader's effects draw on the TV only.
+// over grey (kit/map/fogShade.js). The shader's effects draw on the TV only.
 function applyFogThemeLook(id) {
   const rec = fogThemeRecord(id);
   fogTheme = rec.id;
@@ -39,7 +29,7 @@ function applyFogThemeLook(id) {
 // The Player takes a theme from the DM. The colour eases (fogAnim.js) and the theme's own effects
 // switch on when it lands, so a pick or a map switch changes the fog while it is closing. `now`
 // is a map payload's own theme, which has nothing to ease from.
-// The motion is not set here: it follows the shader on screen (pixiUpdatePlayerFog), so a swap's outgoing
+// The motion is not set here: it follows the shader on screen (kit/tv/fogPass.js), so a swap's outgoing
 // theme keeps its own drift until the swap ends.
 function applyPlayerFogTheme(id, now) {
   const rec = fogThemeRecord(id);
@@ -49,7 +39,7 @@ function applyPlayerFogTheme(id, now) {
   if (fogColorToHex) { fogColorToHex = rec.hex; fogThemePending = rec.id; return; }
   if (now) { fogTheme = rec.id; fogThemePending = null; applyFogColor(rec.hex); return; }
   // A pick on an open map: the shader and colour switch at once and the pass crossfades the two
-  // looks (playerFogPass.js), so the colour needs no ease of its own.
+  // looks (kit/tv/fogPass.js), so the colour needs no ease of its own.
   if (fogCoverT <= .001) {
     fogTheme = rec.id; fogThemePending = null; applyFogColor(rec.hex); fogDirty = true; scheduleRender();
     return;
@@ -63,7 +53,7 @@ function applyPlayerFogTheme(id, now) {
 // swap never shares its frames with the map's decode. A theme sent during the wait replaces the held one.
 let fogThemeHeld = null;
 function receivePlayerFogTheme(id, withMap, now) {
-  if (fogThemeHeld !== null || (withMap && pixiPFogDrawn && fogCoverT > 0)) { fogThemeHeld = id; return; }
+  if (fogThemeHeld !== null || (withMap && kit.tv.fog.drawn() && fogCoverT > 0)) { fogThemeHeld = id; return; }
   applyPlayerFogTheme(id, now);
 }
 function playerFogThemeHeld() { return fogThemeHeld !== null; }
@@ -78,13 +68,13 @@ function releasePlayerFogTheme() {
 // goes to it and the column runs this again.
 function setFogTheme(id, fromUndo) {
   const next = fogThemeNormalize(id);
-  if (paneForward('fog-theme', { id: next })) { refreshFogThemeUI(next); return; }
+  if (paneForward('fog-theme', { id: next })) { mapSettingsDraw({ fogTheme: next }); return; }
   if (next === fogTheme && !fromUndo) return;
   applyFogThemeLook(next);
   syncFogThemeToPlayer();
   if (!fromUndo) noteSettingsChange();
   if (currentScene) scheduleAutoSave();
-  if (typeof refreshFogThemeUI === 'function') refreshFogThemeUI();
+  mapSettingsDraw({ fogTheme: undefined });
 }
 
 // Restores the open map's theme from its record. ⚠ Never call syncFogThemeToPlayer here: the
@@ -92,5 +82,5 @@ function setFogTheme(id, fromUndo) {
 function restoreSceneFogSettings(scene) {
   fogSettingsKept = scene.fogSettings || null;
   applyFogThemeLook(fogThemeNormalize(scene.fogTheme));
-  if (typeof refreshFogThemeUI === 'function') refreshFogThemeUI();
+  mapSettingsDraw({ fogTheme: undefined });
 }

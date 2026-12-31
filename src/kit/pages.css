@@ -1,0 +1,18 @@
+/* pages.css — two pages of the app side by side (pagesPair.js): the DM's two maps, or the players' with a chasm between. */
+
+  .ui-pair { flex: 1; display: flex; align-items: stretch; min-height: 0; }
+  .pair-one { position: relative; min-width: 0; overflow: hidden; }
+  .pair-page { width: 100%; height: 100%; border: 0; display: block; }
+  .ui-pair.dragging { cursor: var(--cur-col); }
+  .ui-pair.dragging .pair-page { pointer-events: none; }
+  /* The windows' close, a plate over the map so it reads over any picture, shown on hover (.ui-btn.over.peek). */
+  .pair-shut { position: absolute; top: var(--pair-shut); right: var(--pair-shut); zoom: var(--ui-zoom, 1.2); }
+  .pair-one:last-child > .pair-shut { right: var(--pair-shut-rail); }
+
+  /* The players' two: the gap between them is real, so each map ends at its own edge, and the chasm is painted into it. */
+  body.stage-mode { background: var(--pair-ground); cursor: var(--cur-arrow); }
+  .ui-pair.apart { position: fixed; inset: 0; gap: var(--chasm, 0); }
+  /* ⚠ FOG-COLOURED, NOT BLACK: each half takes about half a second to load, and the page's own black showed through it as a flash. */
+  .ui-pair.apart > .pair-one { background: var(--fog-base); }
+  /* Over the whole row and not the gap alone: its blue bleeds over both maps' edges. */
+  .chasm { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

@@ -59,7 +59,7 @@ function nmDrop(a, b, zone) {
     card = _nmCardWas(a.id);
     const group = to.kind === 'place' ? to.id : '';
     if (group && !_nmJoin(a.id, group)) {
-      messageDialog({ title: 'Nothing changed', message: t('“{name}” has no room for another map outside the groups inside it. Make it bigger on the Campaign.', { name: group }) });
+      kit.say({ title: 'Nothing changed', message: t('“{name}” has no room for another map outside the groups inside it. Make it bigger on the Campaign.', { name: group }) });
       return;
     }
     if (!group) _nmLeave(a.id);
@@ -109,8 +109,8 @@ function _nmMake(a, mate, top) {
   notesOrderPut('campaign', top2);
   notesOrderPut(inner, notesOrderMove(notesOrderFill(null, mate ? [mate.id, a.id] : [a.id]), a.id, null, null, now));
   ntRefresh();
+  ntRenameStartKey('place:' + name);   // it opens once it is named
   ntOpenKey('place:' + name);
-  ntRenameStartKey('place:' + name);
 }
 
 // ─── The tree's undo of a drop ───────────────────────────────────────────────

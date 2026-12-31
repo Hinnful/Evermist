@@ -45,39 +45,28 @@ function toolCircleFinish(pos, e) {
 }
 
 // ─── Previews ─────────────────────────────────────────────────────────────────
-// Each drawn while its drag runs, in the stroke drawCursor set (render.js).
+// Each drawn while its drag runs, in the tone of what it makes.
 
-function toolRectPreview(screenX, screenY) {
+function toolRectPreview(screenX, screenY, tone) {
   if (!isDrawing) return;
-  const sx = rectStartX * zoom + panX;
-  const sy = rectStartY * zoom + panY;
-  cursorCtx.strokeRect(sx, sy, screenX - sx, screenY - sy);
+  const { sx, sy } = toScreen(rectStartX, rectStartY);
+  kit.marks.draft({ box: [sx, sy, screenX - sx, screenY - sy] }, tone);
 }
 
 // Previewed from the SNAPPED direction, not the raw cursor, so what the DM sees while dragging is the
 // triangle they are about to get.
-function toolConePreview(screenX, screenY) {
+function toolConePreview(screenX, screenY, tone) {
   if (!isDrawing || coneApex == null) return;
   const tip = { x: (screenX - panX) / zoom, y: (screenY - panY) / zoom };
   const v = coneVertices(coneApex, tip, axisLock ? CONE_SNAP_DEG : 0);
   if (!v) return;
-  cursorCtx.beginPath();
-  v.forEach((pt, i) => {
-    const x = pt.x * zoom + panX, y = pt.y * zoom + panY;
-    if (i === 0) cursorCtx.moveTo(x, y); else cursorCtx.lineTo(x, y);
-  });
-  cursorCtx.closePath();
-  cursorCtx.stroke();
   // The apex dot marks the point of origin, which is the thing the DM is aiming from.
-  toolPreviewDot(coneApex.x * zoom + panX, coneApex.y * zoom + panY, 2.5);
+  const { sx, sy } = toScreen(coneApex.x, coneApex.y);
+  kit.marks.draft({ rings: [v.map(viewPoint)] }, tone, { dot: [sx, sy, 2.5] });
 }
 
-function toolCirclePreview(screenX, screenY) {
+function toolCirclePreview(screenX, screenY, tone) {
   if (!isDrawing || circleCenter == null) return;
-  const cx = circleCenter.x * zoom + panX;
-  const cy = circleCenter.y * zoom + panY;
-  cursorCtx.beginPath();
-  cursorCtx.arc(cx, cy, Math.hypot(screenX - cx, screenY - cy), 0, Math.PI * 2);
-  cursorCtx.stroke();
-  toolPreviewDot(cx, cy, 2.5);
+  const { sx, sy } = toScreen(circleCenter.x, circleCenter.y);
+  kit.marks.draft({ round: [sx, sy, Math.hypot(screenX - sx, screenY - sy)] }, tone, { dot: [sx, sy, 2.5] });
 }

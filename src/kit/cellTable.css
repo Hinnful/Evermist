@@ -1,0 +1,80 @@
+/* cellTable.css — a table typed in where it stands (kit/cellTable.js), its window with a list beside it (kit/floatTable.js) and the bar under
+   it (kit/pickedBar.js). Every cell is a table cell (.ui-cell), every row .ui-trow, an attack a pill (.ui-pill) in a row of them (.ui-pills). */
+
+  /* ===== THE WINDOW ===== */
+  /* The columns decide its width, so a wider column widens it; the header's own width is its floor, and the last column takes whatever the
+     header leaves over. The rows add nothing to the width themselves. At the widest the app has room for (floatTable.js) the header gives
+     way instead: its field, then its name. The list on the left, the table on the right; the window is as wide as the two. */
+  .ui-win.tabled { left: 0; top: 0; width: max-content; flex-direction: row; }
+  /* A column: the rows take any height the window has over their own, so the bar under them stays at the bottom. */
+  .tabled-main { position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-width: calc(var(--cells-min)); }
+  .cells-head, .cells-list { contain: inline-size; }
+
+  /* The list's own size never sets the window's height: it takes the table's, and the window is never under 400 tall with it shown, so a
+     short table still leaves room for the list. */
+  .tabled > .ui-side { contain: size; }
+  .tabled.listed { min-height: calc(10 * var(--h-bar)); }
+
+  /* The window's title 12 after the list's button and the field 16 after it, in all the room the buttons leave: the name grows whole first,
+     then the field from 200 to 340 (96 where the window can grow no more). ⚠ The name asks the window for 220 at most (its width), so a
+     long name never widens it; its max-width lets it take what is free past that. */
+  .tabled-name { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-xl); padding: 0 var(--sp-s); }
+  .tabled-name > .ui-wtitle { flex: 100 1 auto; width: calc(5.5 * var(--h-bar)); min-width: 0; max-width: max-content; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+  .tabled-name > .ui-field { flex: 1 100 calc(5 * var(--h-bar)); min-width: calc(4 * var(--sp-xxl)); max-width: calc(8.5 * var(--h-bar)); box-sizing: border-box; }
+  .tabled-main > :is(.tabled-head, .cells-head), .tabled-head > .ui-btn { flex: none; }
+
+  /* ===== THE TABLE: a spreadsheet's grid, edge to edge ===== */
+  /* The last column has no floor of its own here: the window's holds it, and a floor would push the rows past the scrollbar into a
+     sideways scroll. */
+  .cells-head, .cells-row { grid-template-columns: var(--cells-cols) minmax(0, 1fr); }
+  .cells-head > .ui-cell { position: relative; display: flex; min-width: 0; white-space: nowrap; }
+  .cells-head > .c { justify-content: center; }
+  .cells-head > .sort { cursor: var(--cur-pointer); }
+  /* A height that was set holds whatever the rows need; with none set, the list grows to its rows. Its ceiling is the room down to the
+     app's bottom, kept by floatTable.js. */
+  .cells-list { height: var(--cells-listH, auto); flex: 1 1 auto; overflow-y: auto; }
+  .cells-row { position: relative; }
+  .cells-row:hover { z-index: 2; }
+  .cells-row.dragging { opacity: 0.4; }
+  .cells-cell { position: relative; min-width: 0; }
+  .cells-cell.wrap { display: flex; cursor: var(--cur-arrow); }
+  .cells-runs { min-width: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* A line too long for its cell widens over the ones after it while it is typed in. */
+  .cells-cell.wide { z-index: 3; width: calc(100% + var(--over)); }
+
+  /* The things after a value: the first as a thing, the rest counted, and the add square on the row's hover, on the cell's own ground, so
+     nothing moves for it. */
+  .cells-chip { flex: 0 1 auto; min-width: 0; }
+  .cells-chip.more { flex: none; }
+  .cells-add svg { display: block; }
+  .cells-row:hover .cells-add { --under: var(--g-raised); }
+  .cells-row.picked .cells-add { --under: var(--g-field); }
+  .cells-row.picked:hover .cells-add { --under: var(--g-hover); }
+  /* A mark pinned to the cell's right edge, the value giving way first with an ellipsis; the add square stands 6 left of it, inside its box. */
+  .cells-mark { position: relative; display: inline-flex; flex: none; margin-left: auto; }
+  .cells-mark > .cells-add { position: absolute; right: calc(100% + var(--sp-s)); top: 50%; transform: translateY(-50%); z-index: 1; }
+  .cells-cell:has(> .cells-mark) input { min-width: 0; }
+
+  /* Ticks with grades (kit/tableFilters.js): a search on top, the groups, a ticked one's well at its end. */
+  .grades-menu { width: calc(6.5 * var(--h-bar)); max-height: min(calc(9 * var(--h-bar)), calc(100vh / var(--ui-zoom, 1.2) - var(--sp-xl))); overflow-y: auto; }
+  .grades-find { padding: var(--sp-s) var(--sp-xxs); }
+  .grades-find > .ui-field { width: 100%; box-sizing: border-box; }
+  .grades-menu .ui-menu-row > .nm { flex: 1 1 auto; }
+  .grades-menu .ui-menu-row > .ui-well { flex: none; margin-left: auto; }
+
+  /* ===== THE BAR UNDER IT ===== */
+  /* It never widens the table; actions that do not fit drop their words (kit/pickedBar.js). */
+  .tabled-foot { contain: inline-size; }
+  .foot-rest, .foot-picked { flex: 1; display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
+  .picking > .foot-rest, .tabled-foot:not(.picking) > .foot-picked { display: none; }
+  .foot-gap { flex: 1; }
+  .foot-words, .foot-asks { display: flex; align-items: center; gap: var(--sp-s); white-space: nowrap; }
+  .foot-asks > .ui-field { width: calc(var(--h-control) + var(--sp-s)); flex: none; text-align: center; }
+  .foot-name { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+  .foot-picked :is(.ui-well, .ui-btn) { flex: none; }
+  .foot-picked.tight .ui-btn.tertiary > span { display: none; }
+  /* Too narrow for one row: the name alone on top, the switches and the buttons in one row under it. */
+  .foot-picked.two { flex-wrap: wrap; row-gap: var(--sp-l); height: auto; }
+  .foot-picked.two > .foot-name { flex: 1 0 100%; }
+  .foot-picked.two > .foot-gap { display: none; }
+  .foot-picked.two > .ui-well + .ui-btn { margin-left: auto; }

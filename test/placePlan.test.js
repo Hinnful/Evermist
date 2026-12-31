@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { placePlan, placeWindowFit, PLACE_MIN_ROOM } = require('../src/ui/placePlan.js');
+const { placePlan, placeWindowFit, PLACE_MIN_ROOM } = require('../src/kit/placePlan.js');
 
 const VIEW = { left: 0, top: 0, right: 1000, bottom: 600 };
 const box = (left, top, w, h) => ({ left, top, right: left + w, bottom: top + h });

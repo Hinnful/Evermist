@@ -15,7 +15,7 @@ const NOTES_ORDER_KEY = 'evermist.notesOrder';
 const NO_NAME_MAX = 60;
 const _noOk = k => typeof k === 'string' && k.length > 0 && k.length <= 300 && !/[\u0000-\u001f]/.test(k) && k[0] !== '#';
 const noIsGroup = k => typeof k === 'string' && /^#[0-9a-z]{1,40}$/.test(k);
-const _noOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+const _noOwn = (o, k) => !!o && Object.hasOwn(o, k);
 
 function noName(raw) {
   return String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NO_NAME_MAX);

@@ -353,10 +353,10 @@ const syncEngine = (() => {
       Object.assign(rec, { mapType: 'video', mapPath: `maps/${id}.${k.ext}` });
       delete rec.mapBlob;
       const abs = await window.electronAPI.getVideoFilePath(id);
-      try { d = await _decodeOffscreen('file:///' + abs.replace(/\\/g, '/'), true); } catch (err) { console.error('[sync] the restored video did not decode', err); }
+      try { d = await kit.pictures.measure('file:///' + abs.replace(/\\/g, '/'), true); } catch (err) { console.error('[sync] the restored video did not decode', err); }
     } else {
       blob = new Blob([await _drive('restoreKept', { name })], { type: k.mime });
-      d = await _decodeOffscreen(blob, false);
+      d = await kit.pictures.measure(blob, false);
       Object.assign(rec, { mapType: 'image', mapBlob: blob });
       delete rec.mapPath;
     }
@@ -565,7 +565,7 @@ const syncEngine = (() => {
     _set('idle');
     syncIndex.onChange(() => { changes++; schedule(TICK_AFTER_CHANGE_MS); });
     setInterval(now, TICK_EVERY_MS);
-    window.addEventListener('online', now);
+    kit.when('online', now);
     // A map held back is tried again as soon as the screen lets go of it.
     setInterval(() => { if (!syncMerge.deferred() && Array.from(pending.values()).some(i => !syncMerge.held(i.key))) now(); }, 5000);
     schedule(1500);

@@ -21,13 +21,14 @@ function _swMap() {
 let _swTurned = -Infinity;          // when the wheel turned under the open pop-out
 const _swEdge = { first: null, left: null };   // where the window stood at first, and as it was last shut
 
-// A first-time hint over a tool, as hints.js places one; the app's own toastPlace keeps the message off it.
+// A first-time hint over a tool, as callout.js places one; the app's own toastPlace keeps the message off it.
 function _swHint(tool) {
   _sgHint = _uiNode(uiToastHtml({ kind: 'above', title: 'Выбор', label: 'Нажмите на комнату, чтобы открыть её.', action: { label: 'Понятно', attrs: { id: 'sw-hint-ok' } } }));
   document.body.append(_sgHint);
+  _callout = { el: _sgHint, o: { at: () => null }, stood: true, ring: null };
   const r = tool.getBoundingClientRect(), h = _sgHint.offsetHeight;
   Object.assign(_sgHint.style, { position: 'fixed', left: Math.max(8, r.left + r.width / 2 - 140) + 'px', top: r.top - 14 - h + 'px' });
-  document.getElementById('sw-hint-ok').addEventListener('click', () => { _sgHint.remove(); _sgHint = null; });
+  document.getElementById('sw-hint-ok').addEventListener('click', () => { _sgHint.remove(); _sgHint = _callout = null; });
   toolsMoved();
 }
 
@@ -63,7 +64,7 @@ Object.assign(SC, {
       _swMap();
       document.getElementById('sg').insertAdjacentHTML('beforeend', _swButton('sw-colour', 'Цвет'));
       const btn = document.getElementById('sw-colour');
-      const pop = _swAdd(uiPopHtml({ id: 'sw-pop', cls: 'dk-pop', title: 'Цвет сетки', close: { title: 'Закрыть', attrs: { id: 'sw-pop-x' } }, body: uiBodyHtml({ html: _cdSwatches(['#ffffff', '#8a8f98', '#d9574a'].map((c) => ({ c }))) }) }));
+      const pop = _swAdd(uiPopHtml({ id: 'sw-pop', cls: 'dk-pop', title: 'Цвет сетки', close: { title: 'Закрыть', attrs: { id: 'sw-pop-x' } }, body: uiBodyHtml({ html: _kh(kit.swatches({ colours: ['#ffffff', '#8a8f98', '#d9574a'].map((c) => [c]) })) }) }));
       btn.addEventListener('click', () => {
         if (motionOpen(pop)) { uiSurfaceClose(pop); return; }
         pop.hidden = false;
@@ -86,10 +87,11 @@ Object.assign(SC, {
   toast: {
     build() {
       _sgMapDraw();
-      const row = document.getElementById('context-row'), bar = document.getElementById('toolbar-bottom'), tool = (id, icon) => '<button type="button" class="ui-tool tool-btn" id="' + id + '">' + uiIcon(icon, 18) + '</button>';
+      const row = document.getElementById('context-row'), bar = document.getElementById('toolbar-bottom'), tool = (name, icon) => _kh(kit.tool({ name, icon: kit.icon(icon, 18) }));
       document.getElementById('tools-wrapper').hidden = false;
-      row.innerHTML = '<span class="ui-sub">Размер</span><div class="sw-size">' + uiSliderHtml({ id: 'sw-size', value: 40 }) + '</div>';
+      row.innerHTML = uiSubHtml({ label: 'Размер' }) + '<div class="sw-size">' + uiSliderHtml({ id: 'sw-size', value: 40 }) + '</div>';
       bar.innerHTML = tool('sw-hand', 'select') + tool('sw-brush', 'brush') + tool('sw-card', 'tv') + tool('sw-gear', 'gear');
+      [row, bar].forEach(toastWatch);
       uiSliderWire(document.getElementById('sw-size'), () => {});
       const pick = (brush) => { row.hidden = !brush; for (const [id, on] of [['sw-hand', !brush], ['sw-brush', brush]]) document.getElementById(id).classList.toggle('active', on); };
       document.getElementById('sw-hand').addEventListener('click', (e) => { pick(false); if (!_sgHint) _swHint(e.currentTarget); });
@@ -104,16 +106,16 @@ Object.assign(SC, {
       const setup = document.getElementById('sw-setup'), shut = () => uiVeilShut(setup);
       document.getElementById('sw-gear').addEventListener('click', () => uiVeilOpen(setup, shut));
       document.getElementById('sw-done').addEventListener('click', shut);
-      const dock = document.getElementById('dock');
-      dock.innerHTML = _uiNode(uiDockHtml({ rail: uiRailHtml({ id: 'sw-music', icon: 'music', label: 'Музыка' }), pane: uiHeadHtml({ kind: 'dock', title: 'Музыка' }) })).innerHTML;
-      dock.style.setProperty('--dock-pane-w', '260px');
-      document.getElementById('sw-music').addEventListener('click', () => dock.classList.toggle('open'));
-      const toast = toastAdd(_uiNode(uiToastHtml({ id: 'sw-toast', cls: 'sm-toast', icon: 'plan', label: 'У карты есть план этажа', close: { title: 'Убрать', attrs: { id: 'sw-toast-x' } } })));
-      document.getElementById('sw-toast-x').addEventListener('click', () => hideToast(toast));
+      let open = null;
+      const dock = kit.dock('dock', { panes: ['music'], rail: () => [{ name: 'sw-music', icon: 'music', label: 'Музыка', act: 'turn', on: open }], acts: { turn() { open = open ? null : 'music'; dock.go(open); } },
+        shut() {}, width: { min: 260, max: 260, want: 260, gap: 0, clear: [], save() {} } });
+      kit.draw('dock-pane-music', kit.pane({ title: 'Музыка' }, kit.note('Здесь стоят треки.')));
+      const toast = _toastAdd(_uiNode(uiToastHtml({ id: 'sw-toast', cls: 'sm-toast', icon: 'plan', label: 'У карты есть план этажа', close: { title: 'Убрать', attrs: { id: 'sw-toast-x' } } })));
+      document.getElementById('sw-toast-x').addEventListener('click', () => _toastHide(toast));
       // As the floor plan's: a key pressed while the focus is in it never reaches the map.
       toast.addEventListener('keydown', (e) => e.stopPropagation());
       document.addEventListener('keydown', (e) => { if (e.code === 'KeyB') pick(true); });
-      showToast(toast);
+      _toastShow(toast);
     },
     see: () => ({ up: _swUp('sw-toast'), dock: document.getElementById('dock').classList.contains('open'), edge: _swBox(document.getElementById('dock'))[0], row: !document.getElementById('context-row').hidden, hint: !!_sgHint, card: _swUp('minimap-panel'), win: _swUp('sw-setup'), box: _swBox(document.getElementById('sw-toast')), top: _swBox(document.getElementById('context-row'))[1] }),
     told(on, b, a, key) {
@@ -131,7 +133,7 @@ Object.assign(SC, {
     build() {
       _sgMapDraw();
       document.getElementById('sg').classList.add('win');
-      document.getElementById('sg').insertAdjacentHTML('beforeend', '<div class="ui-dock-rail" data-nobar><button type="button" class="ui-rail rail-btn" id="sw-rail"><span class="rail-ind">' + uiIcon('notes', 18) + '</span><span class="rail-lbl">Заметки</span></button></div>');
+      document.getElementById('sg').insertAdjacentHTML('beforeend', '<div class="ui-dock-rail" data-nobar>' + uiRailHtml({ id: 'sw-rail', icon: 'notes', label: 'Заметки' }) + '</div>');
       const win = new FreeWindow({ p: 'sw', key: 'stage.sw', rail: 'sw-rail', min: { width: 260, height: 150 }, first: { left: 24, top: 24, width: 320, height: 190 }, listMin: 90, pageMin: 120, listW: { wide: 120 } });
       const el = _swAdd(uiWinHtml({ id: 'sw-panel', kind: 'free', attrs: { hidden: true }, html: win.html('', '', { rows: SG_TRACKS.slice(0, 4).map((label) => uiRowHtml({ still: true, label })).join('') },
         uiBodyHtml({ html: uiNoteHtml({ label: 'Потяните край списка или угол окна.' }) })) }));

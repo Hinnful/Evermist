@@ -1,6 +1,6 @@
 // bestiary.js — the bestiary: every stat block the DM keeps, in a catalogue window (ui/catalogue.js) of its own
 // (bestiaryWindow.js). Here is what is a creature's: the columns, the filters' words, New's kinds, copy and paste, the
-// export and a file's import, and a fight row's copy in place of an entry's page (bestiaryCopy.js).
+// export and a file's import, and a fight row's copy in place of an entry's page (pages/fightCopyPage.js).
 
 const BS_COLS = [['cr', 'CR', 'num'], ['name', 'Name'], ['size', 'Size'], ['type', 'Type'], ['ac', 'AC', 'num'], ['hp', 'HP', 'num'], ['source', 'Source']];
 const BS_COLS_PF2 = [['cr', 'Level', 'num'], ...BS_COLS.slice(1)];
@@ -21,27 +21,27 @@ function _bsCrTitle(cr) {
 
 function _bsCell(b, k) {
   const pf = gsOf(b) === GS_PF2;
-  if (k === 'cr') return uiThingHtml({ cls: 'bs-crb', title: pf ? '' : _bsCrTitle(bsCr(b)), label: bsRank(b) });
-  if (k === 'size') return _uiEsc(pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b)));
-  if (k === 'type') return _uiEsc(pf ? _bsPf2F('type').of(b).map(v => _bsName(_bsPf2F('type'), v)).join(', ') : t(bsType(b)));
-  return _uiEsc(combatFirstNum(b[k]) || '—');
+  if (k === 'cr') return kit.rank(bsRank(b), pf ? '' : _bsCrTitle(bsCr(b)));
+  if (k === 'size') return pf ? _bsName(_bsPf2F('size'), bsSize(b)) : t(bsSize(b));
+  if (k === 'type') return pf ? _bsPf2F('type').of(b).map(v => _bsName(_bsPf2F('type'), v)).join(', ') : t(bsType(b));
+  return combatFirstNum(b[k]) || '—';
 }
 
 const BS_RANGE = { steps: BS_CRS, from: 'From 0', to: 'Up to 30' };
 const BS_RANGE_PF2 = { steps: BS_PF2_LEVELS, from: 'From −1', to: 'Up to 25' };
 
 // No Pathfinder monster yet: the list says where the D&D ones went.
-function _bsEmpty(q, any) {
+function _bsEmpty(any) {
   if (any || gameSystemNow() === GS_DND) return null;
   return { title: t('No {system} monsters yet', { system: gsLabel(gameSystemNow()) }),
-    label: t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }) };
+    say: t('{other} monsters show when {other} is picked in Settings.', { other: gsLabel(GS_DND) }) };
 }
 
 // What the search reads after the names.
 const bsTextOf = b => [b.lore, b.notes, ...Object.values(b.secs || {}).flat().map(e => `${e.n || ''}. ${e.t || ''}`)].filter(Boolean).join('\n');
 
 const _bsCat = new Catalogue({
-  win: _bswWin, idKey: 'id', recent: 'monster',
+  p: 'bs', window: BSW_WINDOW, idKey: 'id', recent: 'monster',
   // `copy` is the fight row whose copy shows in place of an entry; never both.
   state: { copy: null },
   words: {
@@ -60,15 +60,15 @@ const _bsCat = new Catalogue({
   options: (list, f, k) => bsOptions(list, f, k, v => _bsName(bsFilters(f.system).find(F => F.k === k), v)),
   filterName: F => _bsWord(F.label), valueName: _bsName, range: () => (bs.f.system === GS_PF2 ? BS_RANGE_PF2 : BS_RANGE),
   textOf: bsTextOf,
-  empty: _bsEmpty, body: (b, editing) => bpHtml(b, editing, false, bpEntrySpent(b)), mount: bpMount,
-  tools: () => bpRestoreHtml('data-a'), fit: bpFitHead, drawn: page => { bpRestoreSync(page); slkMark(page); },
+  empty: _bsEmpty, body: (b, editing) => creaturePage(b, editing, false, bpEntrySpent(b)), mount: creatureNotes,
+  restore: true, drawn: () => slkMark(),
   own: bcPage, leave: () => { bs.copy = null; }, turned: () => cbRender(),
-  create: () => _bsNew(), duplicate: _bsAdd, remove: _bsRemove, key: _bsKey, act: _bsAct,
+  create: () => _bsNew(), duplicate: _bsAdd, remove: _bsRemove, key: _bsKey,
   newRows: () => gameSystemNow() === GS_PF2 && [
     { label: 'Creature', hint: 'An empty creature page', run: () => _bsNew(false, false) },
     { label: 'Hazard', hint: 'A trap, a haunt or an environmental hazard', run: () => _bsNew(false, true) },
   ],
-  acts: uiButtonHtml({ icon: 'export', label: 'Export', title: 'Export', attrs: { 'data-a': 'export' } }),
+  more: [{ icon: 'export', label: 'Export', act: 'export' }], acts: { export: () => _bsExport() },
   // Loaded after this file (reference/pageImport.js).
   get imp() { return loadImport; },
 });
@@ -118,19 +118,14 @@ sceneTrash.itemKind('monster', rec => {
 function _bsExport() {
   const list = _bsCat.targets();
   if (!list.length) return;
-  const url = URL.createObjectURL(new Blob([bsExportFile(list)], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = list.length === 1 ? `${list[0].name}.json` : 'bestiary.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  kit.giveFile(list.length === 1 ? `${list[0].name}.json` : 'bestiary.json', bsExportFile(list), 'application/json');
 }
 
 // A file the window's own Export wrote, given to Load text.
 async function bestiaryImportFile(file) {
   const monsters = bsReadFile(await file.text());
   if (!monsters) {
-    uiFailed('The bestiary could not be read', null, 'Evermist can import a file that its own Export wrote. Nothing was added.');
+    kit.failed('The bestiary could not be read', null, 'Evermist can import a file that its own Export wrote. Nothing was added.');
     return;
   }
   _bsAdd(monsters);
@@ -147,14 +142,9 @@ function _bsNew(listed, hazard) {
 }
 
 // A copy is not an entry, so on its page Copy has nothing to take and keeps what was copied before.
-function _bsKey(e, mod) {
-  if (mod && e.code === 'KeyC' && bs.copy === null) _bsClip = _bsCat.targets().map(combatSnapshot);
-  else if (mod && e.code === 'KeyV') _bsAdd(_bsClip);
-}
-
-function _bsAct(act, btn) {
-  if (act === 'export') _bsExport();
-  else if (act === 'restore' && !uiIsDisabled(btn)) { _bpSetEntrySpent(cbState.blocks[bs.open], {}); _bsRenderPage(); }
+function _bsKey(k) {
+  if (k.ctrl && k.code === 'KeyC' && bs.copy === null) _bsClip = _bsCat.targets().map(combatSnapshot);
+  else if (k.ctrl && k.code === 'KeyV') _bsAdd(_bsClip);
 }
 
 // Answers whether it is open. Already open, it stays where it is and comes to the front; `fromFight` opens it beside
@@ -165,24 +155,22 @@ function bestiarySetOpen(open, fromFight) {
   if (!!open === was) return was;
   if (!open) bswHide();
   dockRefreshRail();
-  uiMenuClose();
+  kit.menuShut();
   if (open) _bsCat.opened(fromFight); else { _bsCat.closed(); cbRender(); }
   return !!open;
 }
 
 function initBestiary() {
-  _bsCat.build();
-  const page = _bsCat.el('page');
-  bpWire(page, {
+  _bsCat.win.make();
+  creatureWire(_bsCat.place, {
     block: () => cbState.blocks[bs.open],
     // The crumbs and the table follow a rename without redrawing the page being typed in.
     edited: field => {
       if (!['name', 'source', 'meta', 'cr', 'ac', 'hp'].includes(field)) return;
-      bswCrumbs([t('Bestiary'), cbState.blocks[bs.open].name]);
       bestiaryRender();
     },
     redraw: _bsRenderPage,
-  });
-  bcInit(page);
-  bpWireSpells(page);
+  }, { entry: () => cbState.blocks[bs.open], spent: () => bpEntrySpent(cbState.blocks[bs.open]), spend: s => entrySpentSet(cbState.blocks[bs.open], s),
+    acts: { ..._bsCat.pageActs(), restore: () => { entrySpentSet(cbState.blocks[bs.open], {}); _bsRenderPage(); } } });
+  bcInit(_bsCat.place);
 }

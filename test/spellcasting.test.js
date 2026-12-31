@@ -9,7 +9,8 @@ const assert = require('node:assert/strict');
 const Module = require('module');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { spellcastingRead, spellKeys, spellSpent, spellToggle } = require('../src/combat/spellcasting.js');
+const { spellcastingRead, spellKeys, spellToggle } = require('../src/combat/spellcasting.js');
+const { emSpent } = require('../src/combat/entryMarks.js');
 const cp = require('../src/combat/combatPlan.js');
 const fp = require('../src/combat/fightPlan.js');
 
@@ -130,9 +131,9 @@ describe('the crystals', () => {
     s = spellToggle(s, 'k', 2, false);
     s = spellToggle(s, 'k', 2, false);
     assert.deepEqual(s, {});
-    assert.equal(spellSpent({ k: 9 }, 'k', 3), 3);
-    assert.equal(spellSpent({ k: 'x' }, 'k', 3), 0);
-    assert.equal(spellSpent(undefined, 'k', 3), 0);
+    assert.equal(emSpent({ k: 9 }, 'k', 3), 3);
+    assert.equal(emSpent({ k: 'x' }, 'k', 3), 0);
+    assert.equal(emSpent(undefined, 'k', 3), 0);
   });
 });
 

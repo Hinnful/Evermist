@@ -1,57 +1,33 @@
 'use strict';
 // minimap.js — DM-window live mirror + remote control for the Player camera.
 //
-// Owns minimapView {mapCX, mapCY, zoom} — the triple that IS the Player's intended view — and a
-// <canvas> of map and fog that IS the TV: the box has the TV's shape and the picture fills it
-// edge to edge. Drag and wheel update the triple and post view-snap to playerWindow
-// live. tvControl.js owns what sits over the picture. Called once
+// Owns minimapView {mapCX, mapCY, zoom} — the triple that IS the Player's intended view — and what the small picture of the TV
+// shows: the box has the TV's shape and the picture fills it edge to edge. Drag and wheel update the triple and post view-snap to
+// playerWindow live. How it is drawn is kit/minimap.js; tvControl.js owns what sits over the picture. Called once
 // from index.html; toolbar.js and mapTurn.js call minimapSetView, ...SyncFromPlayer, ...Layout.
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const MINIMAP_W        = 240;  // px — the box's width at seat 0/180 (before zoom)
-const MINIMAP_MIN_LONG = 160;  // px — the box never shrinks below this on its long side
-const MINIMAP_EDGE     = 16;   // px — the gap to the window's bottom and left edges
-const MINIMAP_BACKING  = 1.25; // backing store px per CSS px
+const MINIMAP_W        = 240;  // the box's width at seat 0/180, before the interface's zoom
+const MINIMAP_MIN_LONG = 160;  // the box never shrinks below this on its long side
+const MINIMAP_EDGE     = 16;   // the gap to the window's bottom and left edges (minimap.css)
 const MINIMAP_ZOOM_MIN = 0.02;
 const MINIMAP_ZOOM_MAX = 20;
-// Two maps: the gap between the halves, as a share of the TV's width (stage.js's chasm).
+// Two maps: the gap between the halves, as a share of the TV's width (kit/tv/chasm.js).
 const MINIMAP_CHASM    = 46 / 1920;
 
 // ─── Module-local state ───────────────────────────────────────────────────────
-let _canvas  = null;
-let _ctx     = null;
-let _inited  = false;
-
+let _mini = null;        // the picture on the page; a column has none of its own
 // The chosen TV's size while none is open, so the box takes its shape before the Player exists.
 let _mmShape = null;
-
-// Scratch canvas for the fog composite, reused across redraws — allocating one per frame
-// churned a canvas on every minimap repaint. Resized only when the preview's size changes.
-let _mmFogScratch    = null;
-let _mmFogScratchCtx = null;
-
-// Pointer drag tracking
-let _isDragging    = false;
-let _dragPointerId = null;
-let _dragStartX    = 0;
-let _dragStartY    = 0;
-let _dragStartCX   = 0;
-let _dragStartCY   = 0;
-let _dragHalf      = null;
+let _mmDrag = null;      // { half, x, y, cx, cy }: where the press found the pointer and the TV's view
 
 // rAF-throttled view-snap posting
 let _snapPending = false;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-
 // Two maps: the left column's share of the Player screen, as the DM's divider has it.
-function _mmSplit() {
-  const row = document.getElementById('panes-row');
-  const a = row && row.querySelector('.pane-col[data-pane="A"]');
-  const w = row ? row.getBoundingClientRect().width : 0;
-  return a && w > 0 ? Math.max(0.15, Math.min(0.85, a.getBoundingClientRect().width / w)) : 0.5;
-}
+function _mmSplit() { return Math.max(0.15, Math.min(0.85, paneShare() || 0.5)); }
 
 // The TV's size in Player px: the chosen screen, else what the open Player reports, else 16:9.
 function _mmTv() {
@@ -65,10 +41,10 @@ function _mmTv() {
   return { w: s.playerScreenW || 1920, h: s.playerScreenH || 1080 };
 }
 
-// Everything the draw and the pointer share: the canvas, and each picture in it with its own view,
+// Everything the draw and the pointer share: the picture (kit.minimap's area()), and each map in it with its own view,
 // the TV size it is measured in, and the rectangle it fills. One entry, or two with two maps.
 function _mmGeom() {
-  const cw = _canvas.width, ch = _canvas.height;
+  const at = _mini.area(), cw = at.w, ch = at.h;
   const tv = _mmTv();
   let halves;
   if (!panesActive) {
@@ -90,7 +66,7 @@ function _mmGeom() {
       };
     });
   }
-  return { cw, ch, tv, halves };
+  return { at, cw, ch, tv, halves };
 }
 
 // A picture's Fit to TV: the turn the TV draws that map by (tvFit.js). It is the same turn the
@@ -104,23 +80,11 @@ function _mmRegion(half) {
   return _mmFitSideways(half.scope) ? { w: half.tv.h / z, h: half.tv.w / z } : { w: half.tv.w / z, h: half.tv.h / z };
 }
 
-// The canvas's ON-SCREEN size, in the same space as pointer clientX/clientY. ⚠ Never _canvas.width
-// (the backing store) and never getBoundingClientRect() (the layout box, while clientX/Y are
-// zoomed — the trap documented in controlPanel.js). offsetWidth × --ui-zoom is engine-agnostic.
-function _canvasScreenSize() {
-  const z = uiZoom();
-  return {
-    w: (_canvas.offsetWidth  || 1) * z,
-    h: (_canvas.offsetHeight || 1) * z,
-  };
-}
-
 // The picture under a pointer: its place is the panel's centre turned back by My seat.
-function _halfAt(geom, e) {
+function _halfAt(geom, p) {
   if (geom.halves.length === 1) return geom.halves[0];
-  const r = document.getElementById('minimap-panel').getBoundingClientRect();
-  const d = turnDelta(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2);
-  const fx = (d.x + _canvasScreenSize().w / 2) / _canvasScreenSize().w;
+  const { at } = geom, d = turnDelta(p.clientX - at.x, p.clientY - at.y);
+  const fx = (d.x + at.across / 2) / at.across;
   const [a, b] = geom.halves;
   return fx < (a.dst.w + (b.dst.x - a.dst.w) / 2) / geom.cw ? a : b;
 }
@@ -128,7 +92,7 @@ function _halfAt(geom, e) {
 function _postSnapThrottled() {
   if (_snapPending) return;
   _snapPending = true;
-  requestAnimationFrame(() => {
+  kit.nextFrame(() => {
     _snapPending = false;
     // One minimap, and it drives whichever column is selected. Its Player is that column's.
     if (paneForward('player-view', { view: minimapView })) return;
@@ -148,9 +112,7 @@ function _markDirty() {
   scheduleRender();
   // A column's own preview is never on screen; its job is to tell the parent's one.
   // ⚠ NOT BEFORE IT HAS A MAP: at boot the triple is still {0, 0, 1}, a view no map is at.
-  if (isPane && parent !== window && mapWidth > 0) {
-    parent.postMessage({ type: 'pane-player-view', pane: paneId, view: minimapView }, '*');
-  }
+  if (isPane && mapWidth > 0) paneTellShell({ type: 'pane-player-view', view: minimapView });
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -166,6 +128,9 @@ function minimapSyncFromPlayer(v) {
   _markDirty();
 }
 
+// Whether the map is on the TV now: the box breathes, or its picture dims.
+function minimapLive(on) { if (_mini) _mini.live(on); }
+
 // The box takes the TV's shape. Still called when playerScreenW/H arrive.
 function minimapRefreshAspect() {
   minimapLayout();
@@ -179,31 +144,22 @@ function minimapSetShape(dims) {
   minimapLayout();
 }
 
-// The panel is the TV as the DM sees it from their seat: at 90/270 its sides swap and the canvas
+// The panel is the TV as the DM sees it from their seat: at 90/270 its sides swap and the picture
 // turns inside it. On a window too narrow it shrinks rather than cover the centred toolbar.
 function minimapLayout() {
-  const panel = document.getElementById('minimap-panel');
-  if (!_canvas || !panel) return;
-  const tv = _mmTv();
-  const turned = seatTurn % 180 !== 0;
-  let w = MINIMAP_W, h = w * tv.h / tv.w;
-  const z = uiZoom();
-  const room = (window.innerWidth / 2 - _dockBarW() / 2 - DOCK_TOOLBAR_GAP) / z - MINIMAP_EDGE;
-  const across = turned ? h : w;
-  if (across > room) {
-    const k = Math.max(room / across, MINIMAP_MIN_LONG / Math.max(w, h));
-    w *= k; h *= k;
+  if (_mini) {
+    const tv = _mmTv();
+    let w = MINIMAP_W, h = w * tv.h / tv.w;
+    const room = (kit.size().width / 2 - _dockBarW() / 2 - DOCK_TOOLBAR_GAP) / kit.zoom() - MINIMAP_EDGE;
+    const across = seatSideways(seatTurn) ? h : w;
+    if (across > room) {
+      const k = Math.max(room / across, MINIMAP_MIN_LONG / Math.max(w, h));
+      w *= k; h *= k;
+    }
+    _mini.size(Math.round(w), Math.round(h), seatTurn);
+    tvRefresh();   // its buttons drop their words by its width
   }
-  w = Math.round(w); h = Math.round(h);
-  const bw = turned ? h : w, bh = turned ? w : h;
-  panel.style.width = bw + 'px';
-  panel.style.height = bh + 'px';
-  _canvas.style.width = w + 'px';
-  _canvas.style.height = h + 'px';
-  _canvas.style.transform = seatTurn ? 'rotate(' + seatTurn + 'deg)' : '';
-  const bw2 = Math.round(w * MINIMAP_BACKING), bh2 = Math.round(h * MINIMAP_BACKING);
-  if (_canvas.width !== bw2 || _canvas.height !== bh2) { _canvas.width = bw2; _canvas.height = bh2; }
-  _markDirty();
+  if (_mini || isPane) _markDirty();
 }
 
 // ─── Zoom ─────────────────────────────────────────────────────────────────────
@@ -219,149 +175,52 @@ function minimapSetZoom(z) {
 
 // ─── Render ───────────────────────────────────────────────────────────────────
 
-// One picture: map and the fog over it.
-function _drawHalf(half) {
+// One map as the picture takes it, null while it has none.
+function _mmMap(half) {
   const s = half.scope;
-  if (!s.mapOffscreen || !s.mapWidth || !s.mapHeight || !(half.view.zoom > 0)) return false;
-  const { dst } = half;
+  if (!s.mapOffscreen || !s.mapWidth || !s.mapHeight || !(half.view.zoom > 0)) return null;
   const reg = _mmRegion(half);
-  const srcX = half.view.mapCX - reg.w / 2;
-  const srcY = half.view.mapCY - reg.h / 2;
-
-  // The picture is laid out in map axes (pw × ph) and turned about its half's centre by its own fit.
-  const fit = _mmFitTurn(s);
-  const pw = _mmFitSideways(s) ? dst.h : dst.w, ph = _mmFitSideways(s) ? dst.w : dst.h;
-  const place = c => {
-    c.translate(dst.x + dst.w / 2, dst.y + dst.h / 2);
-    c.rotate(fit * Math.PI / 180);
-    c.translate(-pw / 2, -ph / 2);
-  };
-
-  _ctx.save();
-  _ctx.beginPath();
-  _ctx.rect(dst.x, dst.y, dst.w, dst.h);
-  _ctx.clip();
-  place(_ctx);
-  _ctx.drawImage(s.mapOffscreen, srcX, srcY, reg.w, reg.h, 0, 0, pw, ph);
-  _ctx.restore();
-
-  // fogBlurCanvas is always current after rebuildFogBlur(). A CSS blur plus a source-atop
-  // fog-colour fill keeps it misty rather than a flat block.
-  if (s.fogBlurCanvas && s.fogBlurCanvas.width > 0) {
-    if (!_mmFogScratch) _mmFogScratch = document.createElement('canvas');
-    // Square, so a half turned a quarter still fits.
-    const side = Math.max(_canvas.width, _canvas.height);
-    if (_mmFogScratch.width !== side || _mmFogScratch.height !== side) {
-      _mmFogScratch.width  = side;
-      _mmFogScratch.height = side;
-      _mmFogScratchCtx = null; // a resize resets the context state anyway
-    }
-    if (!_mmFogScratchCtx) _mmFogScratchCtx = _mmFogScratch.getContext('2d');
-    const sc = _mmFogScratchCtx;
-    // ⚠ MUST reset on EVERY reuse, not just after a resize: this function exits with source-atop
-    // and alpha still set, so the next frame's mask draw lands tinted over the last.
-    sc.globalCompositeOperation = 'source-over';
-    sc.globalAlpha = 1;
-    sc.clearRect(0, 0, _mmFogScratch.width, _mmFogScratch.height);
-    sc.filter = 'blur(3px)';
-    sc.drawImage(s.fogBlurCanvas, srcX / FOG_SCALE, srcY / FOG_SCALE, reg.w / FOG_SCALE, reg.h / FOG_SCALE,
-                 0, 0, pw, ph);
-    sc.filter = 'none';
-    sc.globalCompositeOperation = 'source-in';
-    sc.fillStyle = s.fogBaseColor;
-    sc.fillRect(0, 0, pw, ph);
-    // ⚠ MUST be source-atop: source-over ignores the mask and washes fogTintColor over the whole
-    // preview, veiling revealed map.
-    sc.globalCompositeOperation = 'source-atop';
-    sc.globalAlpha = 0.35;
-    sc.fillStyle = s.fogTintColor;
-    sc.fillRect(0, 0, pw, ph);
-
-    _ctx.save();
-    _ctx.beginPath();
-    _ctx.rect(dst.x, dst.y, dst.w, dst.h);
-    _ctx.clip();
-    _ctx.globalAlpha = 0.92;
-    place(_ctx);
-    _ctx.drawImage(_mmFogScratch, 0, 0, pw, ph, 0, 0, pw, ph);
-    _ctx.restore();
-  }
-
-  return true;
+  return { picture: s.mapOffscreen, mask: s.fogMask, base: s.fogBaseColor, tint: s.fogTintColor, turn: _mmFitTurn(s), to: half.dst,
+    from: { x: half.view.mapCX - reg.w / 2, y: half.view.mapCY - reg.h / 2, w: reg.w, h: reg.h } };
 }
 
 function drawMinimap() {
   minimapDirty = false;
   // ⚠ A COLUMN DRAWS NO PREVIEW OF ITS OWN; it tells the parent its picture changed, because
   // the one preview draws from here and nothing else would say so.
-  if (isPane) {
-    if (parent !== window) parent.postMessage({ type: 'pane-repaint', pane: paneId }, '*');
-    return;
-  }
-  if (!_ctx || !_canvas) return;
-
-  _ctx.clearRect(0, 0, _canvas.width, _canvas.height);
-  let drew = false;
-  for (const half of _mmGeom().halves) drew = _drawHalf(half) || drew;
-  const panel = document.getElementById('minimap-panel');
-  if (panel) panel.classList.toggle('minimap-no-map', !drew);
+  if (isPane) { paneTellShell({ type: 'pane-repaint' }); return; }
+  if (_mini) _mini.draw(_mmGeom().halves.map(_mmMap).filter(Boolean));
 }
 
 // ─── Input ────────────────────────────────────────────────────────────────────
 
-function _onPointerDown(e) {
-  if (!paneScope().mapOffscreen) return;
-  e.preventDefault();
+function _mmPress(p) {
+  if (!paneScope().mapOffscreen) return false;
   // With two maps a press on a half selects its column, so the drag below drives that one.
-  const half = _halfAt(_mmGeom(), e);
+  const half = _halfAt(_mmGeom(), p);
   if (half.id && half.id !== panesSelected) selectPane(half.id);
-  _dragHalf      = half.id;
-  _isDragging    = true;
-  _dragPointerId = e.pointerId;
-  _dragStartX    = e.clientX;
-  _dragStartY    = e.clientY;
-  _dragStartCX   = minimapView.mapCX;
-  _dragStartCY   = minimapView.mapCY;
-  _canvas.setPointerCapture(e.pointerId);
+  _mmDrag = { half: half.id, x: p.clientX, y: p.clientY, cx: minimapView.mapCX, cy: minimapView.mapCY };
+  return true;
 }
 
-function _onPointerMove(e) {
-  if (!_isDragging || e.pointerId !== _dragPointerId) return;
-  e.preventDefault();
+function _mmMove(p) {
   // Screen px → map px against the picture actually on screen, so the map tracks the cursor
-  // 1:1. ⚠ Dividing by _canvas.width, the backing store, over-shoots every drag.
-  const { w: scrW, h: scrH } = _canvasScreenSize();
-  const geom = _mmGeom();
-  const half = geom.halves.find(h => h.id === _dragHalf) || geom.halves[0];
+  // 1:1. ⚠ Dividing by the picture's own px over-shoots every drag.
+  const geom = _mmGeom(), { at } = geom;
+  const half = geom.halves.find(h => h.id === _mmDrag.half) || geom.halves[0];
   const reg = _mmRegion(half);
   // The preview turns with the DM's seat and then with this picture's fit, so the drag is turned
   // back through both into the map's own axes.
-  const c = turnDelta(e.clientX - _dragStartX, e.clientY - _dragStartY);
+  const c = turnDelta(p.clientX - _mmDrag.x, p.clientY - _mmDrag.y);
   const d = turnVec(c.x, c.y, unturn(_mmFitTurn(half.scope)));
-  const picW = scrW * half.dst.w / geom.cw, picH = scrH * half.dst.h / geom.ch;
+  const picW = at.across * half.dst.w / geom.cw, picH = at.down * half.dst.h / geom.ch;
   const sideways = _mmFitSideways(half.scope);
   const dx = d.x / (sideways ? picH : picW) * reg.w;
   const dy = d.y / (sideways ? picW : picH) * reg.h;
-  minimapView = {
-    mapCX: _dragStartCX - dx,
-    mapCY: _dragStartCY - dy,
-    zoom:  minimapView.zoom,
-  };
-  _markDirty();
-  _postSnapThrottled();
+  _mmLook(_mmDrag.cx - dx, _mmDrag.cy - dy);
 }
-
-function _onPointerUp(e) {
-  if (e.pointerId !== _dragPointerId) return;
-  _isDragging = false;
-  _dragPointerId = null;
-}
-
-// Esc in the drag: the TV's view goes back to where the press found it. A press that has not travelled is no drag.
-const _dragMoved = () => _isDragging && (minimapView.mapCX !== _dragStartCX || minimapView.mapCY !== _dragStartCY);
-function _dragCancel() {
-  _isDragging = false;
-  minimapView = { mapCX: _dragStartCX, mapCY: _dragStartCY, zoom: minimapView.zoom };
+function _mmLook(mapCX, mapCY) {
+  minimapView = { mapCX, mapCY, zoom: minimapView.zoom };
   _markDirty();
   _postSnapThrottled();
 }
@@ -370,44 +229,31 @@ function _dragCancel() {
 // pivoting about an off-centre cursor shifts mapCX/mapCY, so zooming would also pan what the
 // players see.
 const _wheelSt = wheelState();
-function _onWheel(e) {
-  e.preventDefault();
+function _mmWheel(p) {
   if (!paneScope().mapOffscreen) return;
-  const half = _halfAt(_mmGeom(), e);
+  const half = _halfAt(_mmGeom(), p);
   if (half.id && half.id !== panesSelected) selectPane(half.id);
-  const kind = classifyWheel(e, _wheelSt, e.timeStamp);
+  const kind = classifyWheel(p, _wheelSt, p.timeStamp);
   if (kind === 'touchpad') return;   // a two-finger scroll is not a zoom
-  minimapSetZoom(minimapView.zoom * wheelZoomFactor(kind, e.deltaY, ZOOM_FACTOR));
+  minimapSetZoom(minimapView.zoom * wheelZoomFactor(kind, p.deltaY, ZOOM_FACTOR));
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 function initMinimap() {
-  if (_inited) return;
-  _inited = true;
-
-  _canvas = document.getElementById('minimap-canvas');
-  _ctx    = _canvas.getContext('2d');
-
+  if (_mini) return;
   // Seed view: fit the whole map if dimensions are known, else leave default.
-  if (mapWidth && mapHeight) {
-    _seedView();
-  }
-
-  // Pointer events for drag-to-pan
-  _canvas.addEventListener('pointerdown', _onPointerDown);
-  _canvas.addEventListener('pointermove', _onPointerMove);
-  _canvas.addEventListener('pointerup',   _onPointerUp);
-  _canvas.addEventListener('pointercancel', _onPointerUp);
-  uiDragWire(_dragMoved, _dragCancel);
-
-  _canvas.addEventListener('wheel', _onWheel, { passive: false });
-
-  // The toolbar's width and the window's decide how wide the box may be.
-  const bars = new ResizeObserver(minimapLayout);
-  bars.observe(document.documentElement);
-  ['toolbar-bottom', 'context-row'].forEach(id => { const el = document.getElementById(id); if (el) bars.observe(el); });
-
+  if (mapWidth && mapHeight) _seedView();
+  if (isPane) { kit.when('resized', minimapLayout); return; }
+  _mini = kit.minimap('minimap-panel', {
+    picture: 'minimap-canvas', over: 'tv-ui',
+    press: _mmPress, move: _mmMove, lift: () => { _mmDrag = null; }, wheel: _mmWheel,
+    // Esc in the drag: the TV's view goes back to where the press found it. A press that has not travelled is no drag.
+    dragged: () => !!_mmDrag && (minimapView.mapCX !== _mmDrag.cx || minimapView.mapCY !== _mmDrag.cy),
+    cancel: () => { _mmLook(_mmDrag.cx, _mmDrag.cy); _mmDrag = null; },
+    // The toolbar's width and the window's decide how wide the box may be.
+    beside: ['toolbar-bottom', 'context-row'], resized: minimapLayout,
+  });
   minimapLayout();
 }
 

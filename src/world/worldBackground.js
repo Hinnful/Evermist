@@ -50,23 +50,15 @@ function _wbMetaLoad() {
 }
 
 function _wbApply() {
-  const el = document.getElementById('wm-bgimg');
-  if (!el) return;
-  const have = !!(_wbMeta && _wbUrl);
-  el.style.display = have ? '' : 'none';
-  if (have) {
-    const m = _wbMeta;
-    el.style.backgroundImage = 'url("' + _wbUrl + '")';
-    el.style.width = m.w + 'px';
-    el.style.height = m.h + 'px';
-    el.style.transform = 'translate(' + (m.x - m.w * m.scale / 2) + 'px,' + (m.y - m.h * m.scale / 2) + 'px) scale(' + m.scale + ')';
-    el.style.opacity = m.alpha;
-  }
   worldMapExtentReset();
-  worldMistPicture();
-  document.getElementById('wm-bg-pick').hidden = have;
-  document.getElementById('wm-bg-line').hidden = !have;
-  document.getElementById('wm-bg-name').textContent = have ? (typeof _wbMeta.name === 'string' && _wbMeta.name ? _wbMeta.name : t('Background picture')) : '';
+  if (_wmBoard) _wmBoard.backdrop(worldBackgroundPicture());
+  settingsDraw();
+}
+
+// Its name as Settings shows it, or null with none.
+function worldBackgroundName() {
+  if (!_wbMeta || !_wbUrl) return null;
+  return typeof _wbMeta.name === 'string' && _wbMeta.name ? _wbMeta.name : t('Background picture');
 }
 
 // ─── In a backup ─────────────────────────────────────────────────────────────
@@ -105,7 +97,7 @@ async function worldBackgroundAdopt(meta, load, shift, moment, say) {
   const blob = new Blob([await load()], { type: typeof m.type === 'string' ? m.type : '' });
   if (blob.size > WB_MAX_BYTES) return '';
   try { await _wbStore('readwrite', s => s.put(blob, 'image')); } catch (err) {
-    uiFailed(WB_FAILED, err, WB_FULL, say);
+    kit.failed(WB_FAILED, err, WB_FULL, say);
     return '';
   }
   if (_wbUrl) URL.revokeObjectURL(_wbUrl);
@@ -119,20 +111,18 @@ async function worldBackgroundAdopt(meta, load, shift, moment, say) {
   return 'took';
 }
 
-// The picture where it sits, in world units, for the mist's own copy of it.
+// The picture where it sits, in world units, its own size in px and how it is scaled.
 function worldBackgroundPicture() {
   if (!_wbMeta || !_wbUrl) return null;
   const m = _wbMeta, w = m.w * m.scale, h = m.h * m.scale;
-  return { url: _wbUrl, x: m.x - w / 2, y: m.y - h / 2, w, h, alpha: m.alpha };
+  return { url: _wbUrl, x: m.x - w / 2, y: m.y - h / 2, w, h, px: { w: m.w, h: m.h }, scale: m.scale, alpha: m.alpha };
 }
 
-function _wbRead(blob) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob), img = new Image();
-    img.onload = () => resolve({ url, w: img.naturalWidth, h: img.naturalHeight });
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
-    img.src = url;
-  });
+async function _wbRead(blob) {
+  const url = URL.createObjectURL(blob), size = await kit.pictures.size(url);
+  if (size) return { url, ...size };
+  URL.revokeObjectURL(url);
+  throw new Error('unreadable');
 }
 
 // A new picture lands over the scenes: centred on them, and sized to cover them with room to spare.
@@ -146,17 +136,17 @@ function _wbStart(read, name) {
 async function _wbChoose(file) {
   if (!file) return;
   if (file.size > WB_MAX_BYTES) {
-    uiFailed(WB_FAILED, null, 'The picture can be up to 30 MB.');
+    kit.failed(WB_FAILED, null, 'The picture can be up to 30 MB.');
     return;
   }
   let read;
   try { read = await _wbRead(file); } catch (_) {
-    uiFailed(WB_FAILED, null, 'That file could not be read as a picture.');
+    kit.failed(WB_FAILED, null, 'That file could not be read as a picture.');
     return;
   }
   try { await _wbStore('readwrite', s => s.put(file, 'image')); } catch (err) {
     URL.revokeObjectURL(read.url);
-    uiFailed(WB_FAILED, err, WB_FULL);
+    kit.failed(WB_FAILED, err, WB_FULL);
     return;
   }
   if (_wbUrl) URL.revokeObjectURL(_wbUrl);
@@ -208,19 +198,15 @@ function worldBackgroundNumbersSet(patch) {
   return true;
 }
 
-async function worldBackgroundInit() {
-  const file = document.getElementById('wm-bg-file');
-  document.getElementById('wm-bg-pick').addEventListener('click', () => file.click());
-  document.getElementById('wm-bg-line').addEventListener('click', () => file.click());
-  document.getElementById('wm-bg-clear').addEventListener('click', e => {
-    e.stopPropagation();
-    confirmDialog({
-      title: 'Remove the background picture?',
-      message: t('The picture is deleted from Evermist and cannot be brought back. Your groups, maps and roads stay as they are.'),
-      confirmLabel: 'Remove', danger: true, onConfirm: _wbClear,
-    });
+function worldBackgroundAskRemove() {
+  kit.ask({
+    title: 'Remove the background picture?',
+    message: t('The picture is deleted from Evermist and cannot be brought back. Your groups, maps and roads stay as they are.'),
+    confirmLabel: 'Remove', danger: true, onConfirm: _wbClear,
   });
-  file.addEventListener('change', () => { const f = file.files && file.files[0]; file.value = ''; _wbChoose(f); });
+}
+
+async function worldBackgroundInit() {
   _wbMeta = _wbMetaLoad();
   _wbApply();
   if (!_wbMeta) return;

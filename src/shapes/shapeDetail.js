@@ -11,12 +11,9 @@
 const _sdSteps = () => (typeof CURVE_SAMPLE_STEPS !== 'undefined' ? CURVE_SAMPLE_STEPS
   : require('../fog/fogGeometry').CURVE_SAMPLE_STEPS);
 
-var edgeIsCurved, edgeCubic, handleAt, sampleCubic, splitCubic, subCubic, polyRings,
-    polyHoleRings, flatVertexCount;
-if (typeof module !== 'undefined' && module.exports) {
-  ({ edgeIsCurved, edgeCubic, handleAt, sampleCubic, splitCubic, subCubic, polyRings,
-     polyHoleRings, flatVertexCount } = require('../fog/fogGeometry'));
-}
+var { edgeIsCurved, edgeCubic, handleAt, sampleCubic, splitCubic, subCubic, polyRings,
+     polyHoleRings, flatVertexCount } =
+  typeof module !== 'undefined' && module.exports ? require('../fog/fogGeometry') : window;
 
 // Matched by coordinate: the library repeats a surviving input point bit for bit, so the
 // tolerance only covers an intersection landing on a sample.

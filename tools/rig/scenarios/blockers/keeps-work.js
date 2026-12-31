@@ -56,7 +56,7 @@ module.exports = async function keepsWork(rig) {
     await user(dm).click('#dock-tab-notes');
     await lib.settle(dm, shown('#nw-tree-btn'), 8000);
     if (!await dm.evaluate(shown('#nw-find'))) await user(dm).click('#nw-tree-btn');
-    await user(dm).click({ sel: '#nw-tl .nw-row .nw-tn', nth: 0 });
+    await user(dm).click({ sel: '#nw-tl .lib-row .lib-name', nth: 0 });
     await lib.settle(dm, shown('#np-field'), 8000);
   };
   await campaignNote();

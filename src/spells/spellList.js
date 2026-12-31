@@ -5,6 +5,8 @@
 // of Nethys results the fetch writes inside its search element, ttg.club's whole list the fetch wrote from its API.
 // Which items are already in and the pace between pages are the monster list's (statBlockList.js).
 
+// Where a tag closes after `at`, or -1.
+function _splEnd(html, tag, at) { const i = html.slice(at).search(tag); return i < 0 ? -1 : at + i; }
 const _SLI = (typeof module !== 'undefined' && module.exports)
   ? Object.assign({}, require('../combat/statBlockList.js'), require('../combat/statBlockParse.js'))
   : { statListFresh, statListPace, statBlockDecode, sblText, sblHref, sblPath, sblHolds };
@@ -18,7 +20,7 @@ const _sliSpellPath = u => /\/spells\/./i.test(_SLI.sblPath(u)) || /\/(?:Spells|
 function _sliDndSu(html, base) {
   const at = html.search(/window\.LIST\s*=\s*\{/);
   if (at < 0) return null;
-  const from = html.indexOf('{', at), end = html.indexOf('</script>', from);
+  const from = html.indexOf('{', at), end = _splEnd(html, /<\/script>/, from);
   let list;
   try { list = JSON.parse(html.slice(from, end).trim().replace(/;$/, '')); } catch (_) { return null; }
   const cards = list && Array.isArray(list.cards) ? list.cards : null;
@@ -70,7 +72,7 @@ function _sliPf2Ru(html, base) {
 function _sliAon(html, base) {
   const at = html.indexOf('<nethys-search data-shadow');
   if (at < 0) return null;
-  const end = html.indexOf('</nethys-search>', at);
+  const end = _splEnd(html, /<\/nethys-search>/, at);
   const inner = html.slice(at, end < 0 ? html.length : end);
   const one = (new URL(base).searchParams.get('include-sources') || '').split('~');
   const seen = new Set(), items = [];

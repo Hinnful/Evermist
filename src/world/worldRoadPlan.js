@@ -4,11 +4,10 @@
 // scenes that sit on it. Positions are world units, as in worldMapPlan.js.
 
 // fogGeometry.js and worldMapPlan.js load first in the browser; here they are required.
-var edgeCubic, edgeIsCurved, handleAt, sampleCubic, subCubic, computeFillet, wmPolyCentre, wmPointInPoly, wmUnknownFields, wmCleanEdits;
-if (typeof module !== 'undefined' && module.exports) {
-  ({ edgeCubic, edgeIsCurved, handleAt, sampleCubic, subCubic, computeFillet } = require('../fog/fogGeometry'));
-  ({ wmPolyCentre, wmPointInPoly, wmUnknownFields, wmCleanEdits } = require('./worldMapPlan'));
-}
+var { edgeCubic, edgeIsCurved, handleAt, sampleCubic, subCubic, computeFillet } =
+  typeof module !== 'undefined' && module.exports ? require('../fog/fogGeometry') : window;
+var { wmPolyCentre, wmPointInPoly, wmUnknownFields, wmCleanEdits } =
+  typeof module !== 'undefined' && module.exports ? require('./worldMapPlan') : window;
 
 const WR_ID0 = 2000000;          // clear of every room id and every place id
 const WR_STEPS = 14;             // samples on one curved segment
@@ -16,7 +15,7 @@ const WR_MAX_POINTS = 400;
 const WR_NAME_MAX = 120;
 
 const _wrNum = v => typeof v === 'number' && Number.isFinite(v);
-const _wrOwn = (map, k) => !!map && Object.prototype.hasOwnProperty.call(map, k);
+const _wrOwn = (map, k) => !!map && Object.hasOwn(map, k);
 
 // ─── Cleaning ────────────────────────────────────────────────────────────────
 

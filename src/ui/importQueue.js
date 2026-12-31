@@ -47,7 +47,7 @@ function importQueue(o) {
   function ask(n, pace) {
     if (n <= 20) return Promise.resolve(true);
     const minutes = Math.max(1, Math.round(n * (pace + 3000) / 60000));
-    return new Promise(done => confirmDialog({
+    return new Promise(done => kit.ask({
       title: o.words.many(n) + ', ' + t.plural(minutes, 'about {n} minute', 'about {n} minutes') + '. ' + t('Import?'),
       message: t('They are read one page at a time. Stop the import from the Load text button\'s menu.'),
       confirmLabel: 'Import', onConfirm: () => done(true), onCancel: () => done(false),
@@ -61,7 +61,7 @@ function importQueue(o) {
       added: 0, had: items.length - fresh.length, unread: 0, stop: false, full: false, systems: {} };
     try { await readList(fresh, pace); } finally { job = null; }
     o.landed(null);
-    noticeToast(t('{book}: added {added}, already in {had}, not read {unread}', j));
+    kit.notice(t('{book}: added {added}, already in {had}, not read {unread}', j));
     o.done(j);
   }
 
@@ -104,7 +104,7 @@ function importQueue(o) {
         if (res.list) { await runList(res.list, res.url.href); continue; }
         count(added, res);
         res.ids.forEach(id => o.landed(id));
-        if (res.at) { o.landed(res.at.id, false, true); noticeToast(o.words.had(res.at.name)); }
+        if (res.at) { o.landed(res.at.id, false, true); kit.notice(o.words.had(res.at.name)); }
       }
     } finally { busy = false; }
     for (const [system, n] of Object.entries(added)) o.said(system, n);

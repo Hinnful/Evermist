@@ -1,0 +1,114 @@
+/* page.css — how the parts of a page that is read and typed on lie (kit/readingPage.js, kit/richText.js): a creature's, a hazard's, a
+   spell's, an article's. Library, as components.css is: no screen names a class of it. Colours and type are components.css's. */
+
+  /* ===== THE SHEET ===== */
+  /* One column, set larger than the rest of its window: the head, the strip, and the body that scrolls. */
+  .bsw-page { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bs-page-body { flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; }
+  .bs-tools { display: flex; gap: var(--sp-xxs); }
+  .bs-tools .ui-btn, .bc-strip .ui-btn { flex: none; }
+  .bc-strip .ui-btn { margin-left: auto; }
+  .bc-strip .t { flex: 1; min-width: 0; text-box: trim-both cap alphabetic; }
+  /* Restore all rests while every crystal is full; its words go only when the name would wrap beside them (kitFitHead). */
+  .bs-page-head .rs.icon-only > span { display: none; }
+
+  /* ===== STACKS AND ROWS ===== */
+  /* Things one under another: the page's blocks 24 apart, inside a section 12, lines that read as one list 2. No margin anywhere. */
+  .bp-read, .bp-lines, .bp-kvs, .bp-sec, .bp-sec-b, .sp-cast, .pf-ab, .pfE { display: flex; flex-direction: column; gap: var(--gap); }
+  .bp-read { --gap: var(--sp-xxl); max-width: var(--bp-read-most); min-height: var(--page-tall, 0); padding: var(--sp-xl) var(--sp-xxl); }
+  .bp-lines, .bp-kvs { --gap: var(--sp-xxs); }
+  .bp-sec, .bp-sec-b, .sp-cast, .pfE { --gap: var(--sp-l); }
+  .pf-ab { --gap: var(--sp-s); }
+  .bp-read p { margin: 0; }
+  :is(.bp-read, .bp-sec-b, .bp-lines) > .ui-btn { align-self: flex-start; }
+  .bp-sec.shut { --gap: 0; }
+  .bp-sec.shut > .bp-sec-b { display: none; }
+  /* Things in a row that runs on: tags, an action's head, a caster's row. */
+  .pf-tags, .pf-ah, .sp-grp, .pfE-t, .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+  .pf-tags { --gap: var(--sp-xs); }
+  .pf-ah { --gap: var(--sp-s); }
+  .sp-grp, .pfE-v { --gap: var(--sp-xs) var(--sp-m); }
+  .pfE-t { --gap: 0 var(--sp-m); align-items: baseline; }
+  .pfE-v { min-height: var(--h-dense); }
+  .pfe-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-l); }
+  .pfe-lv, .pfE-t .m { white-space: nowrap; }
+  .bp-notes { --lines: 5; resize: vertical; }
+
+  /* ===== CARDS ===== */
+  /* Six columns, so the edges of every row line up; a row's cards share them. Cells stand closer, and under 440 three to a row. */
+  .pg-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-m); }
+  .pg-cards:has(> .cell) { gap: var(--sp-xs); }
+  .pg-cards > .s1 { grid-column: span 1; }
+  .pg-cards > .s2 { grid-column: span 2; }
+  .pg-cards > .s3 { grid-column: span 3; }
+  .pg-cards > .s6 { grid-column: span 6; }
+
+  /* In a cell the sign hangs to the left, so a column of numbers centres on the digits alone; Pathfinder's, where every number has a
+     sign, as if it were half. Under a left-aligned label it stands in the line. */
+  .ui-stat.cell .pg-num { position: relative; }
+  .ui-stat.cell .pg-num .sg { position: absolute; right: 100%; }
+  .pf2 .ui-stat.cell .pg-num .sg { position: static; display: inline-block; width: 0.32em; direction: rtl; white-space: nowrap; }
+
+  /* ===== ACTIONS AND SPELLS ===== */
+  .pf-ah .n { display: inline-flex; align-items: baseline; gap: var(--sp-m); }
+  .pf-g { align-self: center; display: flex; align-items: center; }
+  .pf-map { font-variant-numeric: tabular-nums; }
+  .sp-ln { position: relative; top: calc(-1cap / 22); display: flex; align-items: center; min-height: var(--h-dense); }
+  /* A row per rank, its label in a column of its own. */
+  .pfE-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-xl); align-items: start; }
+  .pfE-g.bare { grid-template-columns: minmax(0, 1fr); }
+  .pfE-k { display: flex; align-items: center; height: var(--h-dense); }
+  .pfE-k > span { text-box: trim-both cap alphabetic; }
+
+  /* ===== AN ENTRY'S MARKS ===== */
+  /* An action glyph centred on the capitals; a list, a table and a box are block spans inside the entry's paragraph, read and edited
+     alike, off the text round them by less than the gap between entries. */
+  .em-g { display: inline-block; vertical-align: calc(0.5cap - var(--em-g-vertical-align)); }
+  :is(.em-g, .pf-g, .pfe-mg) svg { display: block; }
+  .em-bk { display: block; padding-block: var(--sp-s); }
+  .pf2 .em-bk { padding-block: var(--sp-xs); }
+  .em-li { display: list-item; list-style: disc inside; }
+  /* A table wider than the page scrolls inside itself. A lone cell over the rows it names takes no width of its column. */
+  .em-bk:has(> .em-tb) { overflow-x: auto; }
+  .em-tb { display: table; border-collapse: collapse; }
+  .em-tr { display: table-row; }
+  .em-td { display: table-cell; padding: var(--sp-xxs) var(--sp-m); }
+  .em-td.num { text-align: center; white-space: nowrap; }
+  .em-tr.g > .em-td { max-width: 0; white-space: nowrap; }
+  .em-lb { display: flex; align-items: center; gap: var(--sp-s); }
+  .em-lb > .ui-icon { --ic: var(--icon-12); }
+
+  /* ===== EDIT MODE ===== */
+  /* The read page itself: each value on it is typed in place (.ui-edit, components.css). An empty name keeps its dot's width, hidden,
+     so the text never moves as the name is typed. */
+  .bp-ed .n:has(> .ui-edit:empty) + .bp-dot { visibility: hidden; }
+  .bp-ed .bp-lines { --gap: var(--sp-m); }
+  .bp-ed .pfE-v { display: block; }
+  .bp-ed .pfE-k { display: block; height: auto; }
+  .bp-ed .pfE-k .ui-edit { white-space: nowrap; }
+  .bp-ed .pfE-g { align-items: baseline; row-gap: var(--sp-m); }
+  /* An entry: its text, then the × in a 24 column 8 past it, on the first line; the ⋮⋮ (richDrag.js) in the page's left padding. Both
+     show under the pointer. */
+  .bp-ed .bp-ent:not(.em-hd) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--h-dense); column-gap: var(--sp-m); align-items: start; }
+  .bp-xc { display: flex; justify-content: flex-end; height: 1lh; }
+  .em-gr { position: absolute; left: calc(-1 * var(--h-dense)); top: 0; display: flex; align-items: center; width: var(--h-dense); height: 1lh; }
+  .em-hd > .bp-x, .bp-sx { margin-left: auto; }
+  .bp-x, .bp-sx, .em-gr, .pfe-cost.none:not(.open) { visibility: hidden; }
+  .bp-ent:hover > .em-gr, .em-gr:has(.open), .bp-ent:hover .bp-x, .ui-heading:hover .bp-sx, .pf-ah:hover .pfe-cost { visibility: visible; }
+  .bp-ed .em-mn { cursor: var(--cur-text); }
+  .bp-ed .em-cv, .bp-ed .em-ctr .ui-gems > i { cursor: var(--cur-arrow); }
+  /* A counter's minus and plus hang under the crystals from their left edge, so a count that grows or shrinks never moves them, and a
+     bridge carries the pointer across the gap. */
+  .bp-ed .em-ctr { position: relative; }
+  .em-pm { position: absolute; left: calc(-1 * var(--sp-xxs)); top: calc(100% + var(--sp-s)); z-index: 3; visibility: hidden; }
+  .em-pm::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--em-pm-height); }
+  .em-ctr.on .em-pm { visibility: visible; }
+  /* Bold and italic over the selected words, and the drag's blue line, lie over the window; the ghost reads as the page's text. */
+  body > .em-style { position: fixed; z-index: 600; }
+  body > .em-dline { position: fixed; right: auto; z-index: 600; }
+  .em-ghost .bp-ent { margin: 0; }
+  /* The menus' glyphs: the costs in a 46 column, the «/» menu's icons in a 16 one, a wider action glyph scaled into it. */
+  .pfe-mg { flex: none; display: flex; align-items: center; width: var(--pfe-mg-width); }
+  .em-mi { flex: none; display: flex; align-items: center; justify-content: center; width: calc(var(--icon-16) * var(--hair)); height: calc(var(--icon-16) * var(--hair)); }
+  .em-mi > .ui-icon { display: block; --ic: var(--icon-16); }
+  .em-mi > .i-act { max-width: 100%; height: auto; }

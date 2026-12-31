@@ -189,7 +189,7 @@ async function doExport(selectedIds, opts) {
     if (wrote && wrote.cancelled) return;
     // ⚠ REPORTED, NEVER DROPPED: the record still exports, so the backup looks complete.
     const gone = (wrote && wrote.missingVideos) || [];
-    if (gone.length) messageDialog({
+    if (gone.length) kit.say({
       title: t.plural(gone.length, 'One map is not in the export', '{n} maps are not in the export'),
       message: t('Everything else was saved. These maps had no image file left on disk, so they ' +
                  'went into the export without one:') + String.fromCharCode(10, 10) + gone.join(String.fromCharCode(10)),
@@ -198,7 +198,7 @@ async function doExport(selectedIds, opts) {
     hideMapProgress();
     if (job.stopped) return;
     console.error('Export failed:', err);
-    uiFailed('The export could not be finished', err, 'The export file is incomplete, so delete it and try again.');
+    kit.failed('The export could not be finished', err, 'The export file is incomplete, so delete it and try again.');
   } finally {
     // A stopped or failed export is abandoned, and main deletes the unfinished file.
     if (opened && !finishing) await window.electronAPI.backupZipFinish(null).catch(() => {});
@@ -212,7 +212,7 @@ async function doExport(selectedIds, opts) {
 
 // Merges rather than asks, because the module-text question may already be on screen: a stat
 // block the DM has keeps theirs, and the backup's fight lands only on an empty table. `say` stands in for
-// messageDialog when Claude imports (mcpImport.js).
+// kit.say when Claude imports (mcpImport.js).
 async function adoptCombatFromZip(zipPath, say, remap) {
   let json = null;
   try {
@@ -235,7 +235,7 @@ async function adoptCombatFromZip(zipPath, say, remap) {
     }
   } catch (_) { /* cbMergePayload reports a file that does not parse */ }
   const st = cbMergePayload(json);
-  if (!st.ok) uiFailed('The fight table could not be imported', st.error, 'The maps came in, but the fight table did not.', say);
+  if (!st.ok) kit.failed('The fight table could not be imported', st.error, 'The maps came in, but the fight table did not.', say);
   // The merge keeps every fight's id, so the file's layout names the fights it added as they are here.
   else { cbFightsAdoptBackup(layout, st.added); cbPartyAdopt(party); gameSystemAdopt(system); }
 }
@@ -266,7 +266,7 @@ async function adoptModuleTextFromZip(zipPath, say) {
     const st = mtRestorePayload(json);
     if (st.ok) return;
     // The scenes are already saved, so this is a footnote and not a failure.
-    uiFailed('The module text could not be imported', st.error, 'The maps came in, but the module text did not.', say);
+    kit.failed('The module text could not be imported', st.error, 'The maps came in, but the module text did not.', say);
   };
 
   if (!current) { adopt(); return; }
@@ -276,7 +276,7 @@ async function adoptModuleTextFromZip(zipPath, say) {
   }
 
   // Replace or keep, nothing in between - so name both books and let the DM choose.
-  confirmDialog({
+  kit.ask({
     title: 'Replace the module text?',
     message: t('This file carries “{incoming}”, and “{current}” is loaded now. ' +
                'Evermist holds one module at a time, so one of them goes.\n\nRoom names and ' +
@@ -296,7 +296,7 @@ function restorePickedZip(f) {
   if (zipPath) {
     restoreFromZipPath(zipPath);
   } else {
-    messageDialog({
+    kit.say({
       title: 'Import needs the desktop app',
       message: 'Importing a .zip reads it straight off disk, which the browser will not allow. Open Evermist as the app to import this.',
     });

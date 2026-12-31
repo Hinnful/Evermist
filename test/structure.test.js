@@ -24,7 +24,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const isPackaged = rel => buildFiles.isPackaged(rel, patterns);
 
-// ⚠ EXACT CASE, segment by segment. Windows and macOS find `src/css/Dock.css` for dock.css, so
+// ⚠ EXACT CASE, segment by segment. Windows and macOS find `src/kit/Dock.css` for dock.css, so
 // the blocking rigs pass, and only the Linux build, case-sensitive and advisory, renders unstyled.
 function existsExactCase(rel) {
   let dir = root;

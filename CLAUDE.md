@@ -37,7 +37,7 @@ the brain's product page. One or two maps at a time.
 
 `package.json` `build.files` lists what ships.
 
-- A new `.js` under `src/` or `electron/`, or a `.css` in `src/css/`, ships automatically. Anything else needs
+- A new `.js` under `src/` or `electron/`, or a `.css` in `src/kit/`, ships automatically. Anything else needs
   its own entry.
 - A runtime npm dependency needs per-package include/exclude rules (see pdfjs-dist); ESM also needs
   `asarUnpack`.
@@ -47,9 +47,10 @@ the brain's product page. One or two maps at a time.
 
 ## Code organization
 
-- **Never add feature logic to the inline `<script>` in `index.html`.** It is wiring and init only: DOM/canvas
-  refs, PixiJS init, module `init` calls, lifecycle listeners. A new concern gets a new `.js` file in the
-  `src/` folder that owns its subsystem.
+- **A screen is put together from `kit` and draws nothing of its own.** What it lacks is added to the library,
+  `src/kit/`, first. The ban has no exceptions: `.claude/rules/closed-screens.md`.
+- **Never add to the inline `<script>` in `index.html`.** A new concern gets a new `.js` file in the `src/`
+  folder that owns its subsystem.
 - **A module belongs to one subsystem folder**, and a file that would sit in two belongs in neither: split it.
   `src/` root holds only what every subsystem reads.
 - **A set that grows by one more of the same thing is a folder, not a branch.** A tool, a material, a Player
@@ -60,22 +61,22 @@ the brain's product page. One or two maps at a time.
   call, no branch for a state the app cannot reach. Delete it; git has it.
 
 Browser modules live in `src/<subsystem>/`; only `state.js` and `undo.js` sit at `src/` root. Stylesheets in
-`src/css/`. The main process is `main.js` plus one file per subject in `electron/`. The HTML pages,
+`src/kit/`. The main process is `main.js` plus one file per subject in `electron/`. The HTML pages,
 `preload.js` and `package.json` stay at the root. `tools/` is outside the build glob and must stay that way.
 
-Rules kept with the code they bind: the module map and load order in `.claude/rules/modules.md`; button
-identity and the look in `.claude/rules/design-*.md`; the cascade in `src/css/CLAUDE.md`; the dock,
+Rules kept with the code they bind: the module map and load order in `.claude/rules/modules.md`; the look and
+behaviour in `.claude/rules/design-*.md`; the library and its sheets in `src/kit/CLAUDE.md`; the dock,
 room labels and half-shroud in the `dm-ui` skill; module text, PDFs and the import panel in `module-text`;
 UVTT coordinates and the room import in `floor-plan`; driving the rig in `rig`.
 
 ## Dialogs
 
-**NEVER call `confirm()` or `alert()`. Use `confirmDialog` (`confirmDialog.js`).** A native dialog is a
+**NEVER call `confirm()` or `alert()`. Use `kit.ask`.** A native dialog is a
 separate OS window, and closing one desyncs the page's focus beyond any in-page repair.
 
-`confirmDialog` answers **asynchronously** via `onConfirm`/`onCancel`, so a caller that used to write on
+It answers **asynchronously** via `onConfirm`/`onCancel`, so a caller that used to write on
 `if (confirm(…))` must split into "what happens regardless" and "what happens on yes" - see
-`applyModuleEntryToRoom`. `messageDialog` is its one-button variant; errors take `uiFailed`.
+`applyModuleEntryToRoom`. `kit.say` is its one-button variant; errors take `kit.failed`.
 
 ## Rooms are polygons
 
@@ -92,13 +93,12 @@ separate OS window, and closing one desyncs the page's focus beyond any in-page 
 
 ## The render loop
 
-- **`doRender` rides the PixiJS ticker** (`pumpDirtyRender`, registered in `initPixiRenderer` at
+- **`doRender` rides the PixiJS ticker** (`pumpDirtyRender`, registered by `src/kit/map/stage.js` at
   `UPDATE_PRIORITY.HIGH`), and the frame cap lives on `ticker.maxFPS`. An rAF fallback covers
   `pixiApp === null`.
 - **Do not "simplify" this into a self-scheduling rAF loop with its own throttle.** A throttle on top of a
   throttle is the phase bug this replaced.
-- `videoFrameIntervalMs` (`state.js`) throttles `video.js`'s frame pump every frame. It is live; don't delete
-  it as leftover FPS-slider code.
+- `FILM_FRAME_MS` (`src/kit/map/film.js`) is live: never delete it as a second throttle.
 
 ## Testing
 

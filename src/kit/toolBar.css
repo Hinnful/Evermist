@@ -1,0 +1,56 @@
+/* toolBar.css — how the bar of tools at the window's foot lies with the row over it, what stands on either, the picker of tiles, and what
+   stands over the map: a shape's own bar and the frame round all of it. The surface itself is the floating bar (.ui-tools, components.css). */
+
+  /* Centred on the window, whatever stands at its edges. Presses go through it but on the bar and the row. ⚠ The zoom is theirs, never its
+     own: on it, the place it is centred by would be zoomed too. */
+  .tool-bar {
+    position: fixed; bottom: var(--sp-xl); left: 0; right: 0; z-index: 100;
+    display: flex; flex-direction: column; align-items: center; gap: var(--sp-l); pointer-events: none;
+  }
+  .tool-bar > .ui-tools { position: relative; zoom: var(--ui-zoom); pointer-events: all; }
+  /* The glow behind the row that says a mode (modeFrame.js). */
+  .mode-frame { position: absolute; z-index: -1; pointer-events: none; display: none; }
+
+  /* Things of a bar that belong together, bare: a surface of their own would be a pill inside a pill. */
+  .tb-group { display: flex; align-items: center; gap: var(--sp-xxs); }
+  .tb-group.apart { gap: var(--sp-m); }
+  .tb-group.far { gap: var(--sp-l); }
+  .tb-group > .ui-slider { width: var(--tool-slider); }
+  .tb-shape-wrap { display: flex; align-items: center; gap: var(--sp-xxs); }
+  /* The arrow of the pointer leans left in its box, so it stands a hair to the right. */
+  .i-select { transform: translateX(var(--arrow-lean)); }
+
+  .tool-number { flex: none; width: var(--tool-number); }
+  .tool-number.pre { width: var(--tool-number-pre); }
+  .tool-number input { text-align: right; }
+
+  /* A size: its number, or in its place what says it was drawn by hand, a picture of the shape or the words. */
+  .size-field input { flex: none; width: var(--tool-size); }
+  .size-field > .by-hand { white-space: nowrap; }
+  .size-field > .by-hand.pic { display: inline-flex; align-items: center; width: var(--tool-size); }
+  .size-field > .by-hand.pic svg { stroke-dasharray: 2.6 2.4; }
+
+  /* The menu's skin: the field that finds, the tabs across its width, then columns as wide as their longest name, so none clips in any
+     language. */
+  .tile-picker { left: 0; top: 0; width: max-content; min-width: var(--tile-least); display: flex; flex-direction: column; }
+  .tile-picker[hidden] { display: none; }
+  .tile-picker > .ui-field { flex: none; width: 100%; }
+  .tile-tabs { flex: none; padding: var(--sp-s) 0; }
+  .tile-tabs > .ui-well { width: 100%; }
+  .tile-tabs > .ui-well > .ui-well-item { flex: 1; }
+  .tile-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); align-content: start; gap: 0 var(--sp-xxs); overflow-y: auto; }
+  .tile-grid > .tile { overflow: hidden; }
+  .tile-grid > :not(.tile) { grid-column: 1 / -1; }
+  .tile-gap { height: var(--sp-m); }
+
+  /* Over what else stands on the map, since it answers the DM's last press; under the free windows. ⚠ fixed + zoom, so only
+     _rpScreenToStyle() writes its left and top. */
+  .shape-bar { position: fixed; left: 0; top: 0; z-index: 106; zoom: var(--ui-zoom); }
+  .shape-bar.unseen { display: none; }
+
+  .map-frame { display: none; }
+  .map-frame.on { display: block; }
+  .map-frame.glow { display: block; opacity: 0; transition: opacity var(--m-dialog-in) linear; }
+  .map-frame.glow.on { opacity: 1; }
+  .map-frame[data-tone="reveal"] { --fp-c: var(--cloud-reveal); --fp-glow: var(--cloud-reveal-glow); }
+  .map-frame[data-tone="hide"] { --fp-c: var(--cloud-hide); --fp-glow: var(--cloud-hide-glow); }

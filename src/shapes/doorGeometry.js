@@ -9,12 +9,8 @@
 const _dgSteps = () => (typeof CURVE_SAMPLE_STEPS !== 'undefined' ? CURVE_SAMPLE_STEPS
   : require('../fog/fogGeometry').CURVE_SAMPLE_STEPS);
 
-var getPolyBBox, polyRings, insetPolygon, polygonWindingSign;
-var edgeIsCurved, edgeCubic, handleAt, sampleCubic;
-if (typeof module !== 'undefined' && module.exports) {
-  ({ getPolyBBox, polyRings, insetPolygon, polygonWindingSign,
-   edgeIsCurved, edgeCubic, handleAt, sampleCubic } = require('../fog/fogGeometry'));
-}
+var { getPolyBBox, polyRings, insetPolygon, polygonWindingSign, edgeIsCurved, edgeCubic, handleAt, sampleCubic } =
+  typeof module !== 'undefined' && module.exports ? require('../fog/fogGeometry') : window;
 
 // ─── Door notches ─────────────────────────────────────────────────────────────
 // A door marks an exit on a room's outline, stored as {edge, t}: which wall, and where along it.

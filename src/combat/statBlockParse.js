@@ -327,7 +327,7 @@ const SB_VOID_TAGS = /^(br|img|hr|input|meta|link|source|wbr|col|area|base)$/;
 function statBlockHtmlLines(html) {
   const src = String(html || '').replace(/<!--[\s\S]*?-->/g, '')
     // An article's own header holds the monster's name (ttg.club); only the page's header is chrome.
-    .replace(/(<article\b[^>]*>\s*)<header\b([^>]*)>([\s\S]*?)<\/header>/gi, '$1<div$2>$3</div>')
+    .replace(/(<article\b[^>]*>\s*)<header\b([^>]*)>([\s\S]*?)<\/header>/gi, all => all.replace(/(<\/?)header\b/gi, '$1div'))
     .replace(/<(script|style|svg|sup|noscript|nav|footer|header|aside|form|button)\b[\s\S]*?<\/\1>/gi, '')
     // 5e.tools prints a hidden dice variant after every bonus and DC: "+14" then "+1d12 + 8".
     .replace(/<span class="[^"]*(?:roll-prof-dice|rollable-dice)[^"]*">[^<]*<\/span>/g, '')

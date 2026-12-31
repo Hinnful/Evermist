@@ -3,13 +3,6 @@
 // ⚠ EVERY PATH INTO A LOADED MAP COMES THROUGH HERE. A direct load leaves the PixiJS fog and the
 // video uninitialised, so the map renders fully revealed and shroud does nothing.
 
-// The DM's map dims at the click and lifts once the new map has drawn. Opacity only, so the
-// compositor animates it while the main thread is busy loading.
-function dmSwitchVeil(on) {
-  const el = document.getElementById('dm-switch-veil');
-  if (el) el.classList.toggle('up', on);
-}
-
 // ⚠ THE MAP BEING OPENED, from its record read to its install: currentScene is null all that while, so a writer
 // that patches only currentScene would write the store alone, and the install would save the copy read before it back.
 // `{ id }` until the read lands, then the record itself; a change that needs the record waits in the stub's `patches`. Writers patch it as they patch currentScene; sync and Claude
@@ -22,7 +15,7 @@ let _sceneLeft = null;   // the map the switch in flight left, for a cancelled o
 function sceneOpeningCancel() {
   switchGeneration++;
   sceneOpening = null;
-  dmSwitchVeil(false);
+  kit.map.dim(false);
   return _sceneLeft;
 }
 
@@ -30,24 +23,24 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // Opening the scene the DM already has is how a held TV gets it after the open scene was deleted.
   if (currentScene && currentScene.id === id) { if (tvHeld && !keepTvClear) sendToPlayerNow(); return; }
   const myGen = ++switchGeneration;
-  uiMenuClose();   // the map's right-click menu belongs to the map going away
+  kit.menuShut();   // the map's right-click menu belongs to the map going away
   // A push queued for the outgoing map would fire mid-switch, carrying half of each map.
   clearTimeout(scenePushTimer); scenePushTimer = 0;
   clearTimeout(autoSyncTimer);
   // Its span and held still belong to the outgoing map.
   armGridCalibration(false);
   if (!keepTvClear) tvHeldSet(false);   // the DM opening a scene is what lifts the hold
-  uiFieldSettle();
+  kit.settled();
   if (typeof roomCardLeaveScene === 'function') roomCardLeaveScene();
   // ⚠ The TV is live and follows: its fog closes over the old map, and the DM window must start
   // nothing heavy until then, since the Player shares this renderer thread. A first map (nothing
   // to close over), a recovery and a column keep the plain path.
   const tvFollows = () => !isPlayer && autoSync && !tvHeld && playerWindow && !playerWindow.closed;
   const deferLoad = !!currentScene && !_isRecovery && !isPane && tvFollows();
-  dmSwitchVeil(deferLoad);
+  kit.map.dim(deferLoad);
   // ⚠ AWAITED, or a switch BACK reads the store before these edits land.
   if (currentScene) {
-    try { await doAutoSave(); } catch (e) { dmSwitchVeil(false); throw e; }
+    try { await doAutoSave(); } catch (e) { kit.map.dim(false); throw e; }
   }
   const prevId = currentScene ? currentScene.id : null;
   _sceneLeft = prevId;
@@ -66,7 +59,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   if (manualTv) { if (backToTv) tvRelease('scene'); else tvHold('scene'); }
   let outPosted = false;
   if (tvFollows()) {
-    playerWindow.postMessage({ type: 'scene-transition', phase: 'out' }, '*');
+    playerWindow.tell({ type: 'scene-transition', phase: 'out' });
     _sceneOutPostedAt = Date.now();
     outPosted = true;
   }
@@ -90,7 +83,6 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
     if (myGen !== switchGeneration) return;
   }
 
-  if (mapBitmap) { mapBitmap.close(); mapBitmap = null; }
   mapWidth   = scene.mapWidth;
   mapHeight  = scene.mapHeight;
   if (!isPlayer) tvFit = cleanFit(scene.tvFit);   // before the minimap seeds its view
@@ -114,76 +106,42 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   }
 
   if (scene.mapType === 'video') {
+    let from;
     if (scene.mapPath && window.electronAPI) {
       const absPath = await window.electronAPI.getVideoFilePath(scene.id);
       if (myGen !== switchGeneration) return;
       if (!absPath) throw new Error('The video file is missing. It may have been moved or deleted.');
-      mapVideoUrl = 'file:///' + absPath.replace(/\\/g, '/');
+      from = 'file:///' + absPath.replace(/\\/g, '/');
     } else if (scene.mapBlob) {
-      mapVideoUrl = URL.createObjectURL(scene.mapBlob);
+      from = scene.mapBlob;
     } else {
       throw new Error('Video data not found for this scene.');
     }
-    let video;
-    try { video = await openMapVideo(mapVideoUrl); } catch (err) { cleanupVideo(); throw err; }
-    if (myGen !== switchGeneration) { dropMapVideo(video); return; }
-    const extractCanvas = document.createElement('canvas');
-    extractCanvas.width = mapWidth; extractCanvas.height = mapHeight;
-    extractCanvas.getContext('2d').drawImage(video, 0, 0, mapWidth, mapHeight);
-    mapOffscreen = extractCanvas;
-    bindVideoFrameTexture(extractCanvas, mapWidth, mapHeight);
-    mapVideo = video;
-    attachVideoListeners(video);
+    const film = await kit.film.load(from);
+    if (myGen !== switchGeneration) { kit.film.drop(film); return; }
+    mapOffscreen = kit.film.take(film, mapWidth, mapHeight);
     mapVideoBlob = scene.mapBlob || null;
-
-    // Fog canvases (needs mapWidth/mapHeight, already set above)
-    fogDataCanvas = document.createElement('canvas');
-    fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
-    fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
-    fogDataCtx = fogDataCanvas.getContext('2d', FOG_CTX_OPTS);
-    baseFogCanvas = document.createElement('canvas');
-    baseFogCanvas.width  = fogDataCanvas.width;
-    baseFogCanvas.height = fogDataCanvas.height;
-    baseFogCtx = baseFogCanvas.getContext('2d', FOG_CTX_OPTS);
-
+    kit.fog.make(mapWidth, mapHeight, true);
     await loadFogFromScene(scene);
     if (myGen !== switchGeneration) return;
   } else {
-    // Fog canvases created before bitmap await — only needs mapWidth/mapHeight
-    fogDataCanvas = document.createElement('canvas');
-    fogDataCanvas.width  = Math.ceil(mapWidth  / FOG_SCALE);
-    fogDataCanvas.height = Math.ceil(mapHeight / FOG_SCALE);
-    fogDataCtx = fogDataCanvas.getContext('2d', FOG_CTX_OPTS);
-    baseFogCanvas = document.createElement('canvas');
-    baseFogCanvas.width  = fogDataCanvas.width;
-    baseFogCanvas.height = fogDataCanvas.height;
-    baseFogCtx = baseFogCanvas.getContext('2d', FOG_CTX_OPTS);
-
-    // Decode map bitmap and fog simultaneously
-    const [bitmap] = await Promise.all([
-      createImageBitmap(scene.mapBlob),
-      loadFogFromScene(scene),
-    ]);
-    if (myGen !== switchGeneration) { bitmap.close(); return; }
-
-    mapOffscreen = document.createElement('canvas');
-    mapOffscreen.width  = mapWidth;
-    mapOffscreen.height = mapHeight;
-    mapOffscreen.getContext('2d').drawImage(bitmap, 0, 0);
-    pixiSetMap(prepareTextureCanvas(mapOffscreen, mapWidth, mapHeight), mapWidth, mapHeight);
-    bitmap.close();
-    mapBitmap = null;
+    kit.fog.make(mapWidth, mapHeight, true);
+    // The picture and the fog are decoded at once.
+    const [picture] = await Promise.all([kit.map.read(scene.mapBlob, mapWidth, mapHeight), loadFogFromScene(scene)]);
+    if (myGen !== switchGeneration) return;
+    mapOffscreen = picture;
+    kit.map.picture(mapOffscreen, mapWidth, mapHeight);
   }
 
   // Progressive render (DM only): show map immediately while fog rebuilds below.
-  // fogDataCanvas/baseFogCanvas are already filled so the render pipeline is safe.
+  // The fog is already filled, so the frame is safe.
   if (!isPlayer) {
     fitToScreen();
     minimapSeedView();
     viewportDirty = true; gridDirty = true; fogDirty = true;
     scheduleRender();
-    landing.style.display = 'none';
-    container.style.cursor = cursorFor('crosshair');
+    kit.map.empty(false);
+    kit.map.pointer('crosshair');
   }
 
   // normalizeRoomFields backfills `name` on scenes saved before rooms had names (roomPanel.js),
@@ -201,13 +159,11 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   if (scene.gridConfig) applyGridConfig(scene.gridConfig);
 
   rebuildFogFromPolygons();
-  if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
-  rebuildFogEffect();
-  if (!isPlayer) { pixiInitFog(fogDataCanvas, fogBlurCanvas, cloudBlendCanvas, mapWidth, mapHeight); pixiFlushTexturePool(); }
+  startFogOnMap();
 
   if (!isPlayer) restoreSceneFogSettings(scene); // fog.js
-  if (!isPlayer) { setWeather(weatherNormalize(scene.weather), true); if (typeof refreshWeatherUI === 'function') refreshWeatherUI(); }
-  if (!isPlayer) { setTimeOfDay(scene.timeOfDay, true); if (typeof refreshTimeOfDayUI === 'function') refreshTimeOfDayUI(); }
+  if (!isPlayer) { setWeather(weatherNormalize(scene.weather), true); mapSettingsDraw({ weather: undefined }); }
+  if (!isPlayer) { setTimeOfDay(scene.timeOfDay, true); mapSettingsDraw({ timeOfDay: undefined }); }
 
   clearUndo();
   fogEditedSinceSave = false;
@@ -220,8 +176,8 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // would be the one that came back.
   // ⚠ A full storage only costs which map comes back at start: thrown into the catch, it unloads the map installed above.
   if (!isPane) { try { localStorage.setItem('evermist-current-scene-id', id); } catch (_) { /* full or blocked */ } }
-  landing.style.display = 'none';
-  if (!isPlayer) container.style.cursor = cursorFor('crosshair');
+  kit.map.empty(false);
+  if (!isPlayer) kit.map.pointer('crosshair');
   fitToScreen();
   // ⚠ cursorDirty TOO: the room outlines and labels live on the overlay canvas, and nothing else
   // marks it. Without it the new scene's rooms stay unpainted until the first mouse move.
@@ -236,7 +192,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   // Draw Rooms belongs to the scene, not the session: it enables only where this
   // particular map came with a floor plan.
   if (typeof refreshFloorPlanUI === 'function') refreshFloorPlanUI();
-  startVideoLoop();
+  kit.film.play();
   // ⚠ HOLD THE PAYLOAD until the Player's fog has closed over the outgoing map. The Player rewrites
   // its map size and camera the moment this lands, and under a half-closed cover that shows the
   // swap. A cached scene loads well inside the close, so the race is the common case.
@@ -249,7 +205,7 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
     // Auto closed the TV's fog and the DM turned Manual since: the map waits for Send, marked.
     tvHold('scene');
   }
-  if (deferLoad) requestAnimationFrame(() => requestAnimationFrame(() => { if (myGen === switchGeneration) dmSwitchVeil(false); }));
+  if (deferLoad) kit.nextFrame(() => kit.nextFrame(() => { if (myGen === switchGeneration) kit.map.dim(false); }));
   hintsMapOpened();      // hintsCues.js
   onSceneLoaded(); // viewport.js: flush pending player resync if Player asked while loading
   reportPaneMapSize();   // panes.js: the parent sizes the columns from the two maps' shapes
@@ -257,10 +213,9 @@ async function switchScene(id, _isRecovery = false, keepTvClear = false) {
   } catch (err) {
     if (myGen !== switchGeneration) return;
     mapOffscreen = null;
-    fogDataCanvas = null; fogDataCtx = null;
-    baseFogCanvas = null; baseFogCtx = null;
+    kit.fog.drop();
     cleanupVideo();
-    dmSwitchVeil(false);
+    kit.map.dim(false);
     onSwitchSceneError(prevId, _isRecovery, err); // scenes.js
   } finally {
     if (sceneOpening === opening) sceneOpening = null;

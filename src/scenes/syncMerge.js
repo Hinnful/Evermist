@@ -20,7 +20,7 @@ const syncMerge = (() => {
     }
   }
 
-  const idle = () => new Promise(r => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 0)));
+  const idle = () => new Promise(r => kit.idle(r));
 
   // What a note open in the Notes window lives in, as a record key.
   function openNoteKey() {

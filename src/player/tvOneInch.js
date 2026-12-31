@@ -48,7 +48,7 @@ function tvOneInchPress() {
   if (!inches) {
     _tviWant = true;
     _tviMark = true;
-    _tvSetupOpen(document.querySelector('#tv-ui [data-tv-inch]'));
+    _tvSetupOpen('tv-inch');
     return;
   }
   const z = tvInchZoom(inches, display, tvInchCellPx(paneScope().gridConfig));
@@ -78,46 +78,38 @@ async function _tviAsk(display) {
   try { r = api && api.tvReportedSize ? await api.tvReportedSize(display.id) : null; } catch (_) {}
   _tviReported[key] = r && tvSizeValid(r.inches) ? r.inches : 0;
   if (_tviReported[key] && !tvSizeStored(display)) _tviStore(display, _tviReported[key]);
-  if (_tvSetup) _tvSetupRender();
+  if (_tvSetup.isOpen()) _tvSetupDraw();
 }
 
-function _tviField(display, value) {
-  const had = document.activeElement && document.activeElement.id === 'tv-size-other';
-  const inp = uiField({ id: 'tv-size-other', cls: 'tvs-field', need: !value, number: true, max: 3, value: value ? String(value) : '' });
-  inp.addEventListener('input', () => {
-    const n = /^\d+$/.test(inp.value) ? Number(inp.value) : NaN;
-    if (tvSizeValid(n)) _tviStore(display, n);
-    inp.classList.toggle('need', !tvSizeValid(n));
-    const row = inp.closest('.tvs-size');
-    if (row && tvSizeStored(display)) { row.classList.remove('ask'); row.querySelector('.cp-tabs').classList.remove('need'); }
-  });
-  if (had) requestAnimationFrame(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
-  return _tvMake('div', 'tvs-other', [inp, uiNote({ label: t('inches') })]);
+const _tviNumber = text => (/^\d+$/.test(text) ? Number(text) : NaN);
+
+// A size picked, or Other, whose field then waits for its number.
+function tvSizePress(at) {
+  if (at === 'other') _tviOther = true;
+  else _tviStore(tvInchDisplay(), +at);
+  _tvSetupDraw();
+}
+
+// Other's number, as it is typed: kept once it is a size.
+function tvSizeTyped(text) {
+  const n = _tviNumber(text);
+  if (tvSizeValid(n)) _tviStore(tvInchDisplay(), n);
+  _tvSetupDraw();
 }
 
 // The TV size row: the label, the picker, Other's field, and where the size came from.
-function tvSizeRowEls() {
+function tvSizeRow() {
   const display = tvInchDisplay();
-  if (!display) return [];
+  if (!display) return null;
   _tviAsk(display);
-  const stored = tvSizeStored(display);
-  const pick = _tviOther ? 'other' : tvSizePick(stored);
-  const wrap = uiLabelled({ cls: 'tvs-size', label: t('TV size') });
-  const seg = _uiNode(uiWellHtml([], { cls: 'cp-tabs' }));
-  if (_tviMark && !stored) { wrap.classList.add('ask'); seg.classList.add('need'); }
-  for (const v of TV_INCH_SIZES.concat('other')) {
-    const b = _tvWire(uiWellItem({ cls: 'cp-segtab' + (pick === v ? ' active' : ''), label: v === 'other' ? t('Other') : String(v) }), () => {
-      if (v === 'other') _tviOther = true;
-      else _tviStore(display, v);
-      _tvSetupRender();
-    });
-    b.setAttribute('data-tv-size', v);
-    seg.append(b);
-  }
-  wrap.append(seg);
-  if (pick === 'other') wrap.append(_tviField(display, TV_INCH_SIZES.includes(stored) ? null : stored));
+  const stored = tvSizeStored(display), typing = kit.keysIn('tv-size-other');   // a number typed that is one of the picker's leaves the field alone till it is left
+  const pick = _tviOther || typing ? 'other' : tvSizePick(stored), asks = _tviMark && !stored;
+  const text = typing ? kit.typed('tv-size-other') : stored && !TV_INCH_SIZES.includes(stored) ? String(stored) : '';
   const said = _tviReported[tvSizeKey(display)];
-  if (said) wrap.append(uiNote({ label: t.plural(said, 'Your TV says it is {n} inch.', 'Your TV says it is {n} inches.', { n: said }) }));
-  else if (said === 0) wrap.append(uiNote({ label: t("Your TV doesn't say its size. Pick it from the TV's box.") }));
-  return [wrap];
+  return kit.labelled(t('TV size'), [
+    kit.well({ name: 'tv-size', byWords: true, need: asks, value: pick, act: 'size', items: TV_INCH_SIZES.concat('other').map(v => ({ value: v, label: v === 'other' ? t('Other') : String(v) })) }),
+    pick === 'other' && kit.endField({ name: 'tv-size-other', number: true, max: 3, value: text, need: !tvSizeValid(_tviNumber(text)), does: { type: 'inches' } }, t('inches')),
+    said ? kit.note(t.plural(said, 'Your TV says it is {n} inch.', 'Your TV says it is {n} inches.', { n: said }))
+      : said === 0 && kit.note(t("Your TV doesn't say its size. Pick it from the TV's box.")),
+  ], undefined, asks);
 }

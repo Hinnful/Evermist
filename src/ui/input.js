@@ -1,80 +1,10 @@
 'use strict';
-// DM mouse and wheel handlers, keyboard shortcuts, shape-tool helpers, and the legend toggle.
-// The top-level helpers stay global so toolbar.js can call them. initInput() runs once from
-// index.html, after initToolbar and initPlayer.
-
-// ─── Shape tool helpers ───────────────────────────────────────────────────────
+// input.js — the tool in hand, and what the mouse, the wheel and the keys mean on the map. They are heard by the library (kit/mapHands.js),
+// which tells them as facts; the order in which they are asked, and what each does, is here. initInput() runs once from index.html,
+// after initToolbar and initPlayer.
 
 // Where the pointer last was over the map, in client pixels; null once it leaves, so Q pings only what it is over.
 let mapPointerClient = null;
-
-// The options row above the toolbar, which carries ONLY what the picked tool uses: the fog clouds and
-// the brush size over the Brush; over a shape the clouds in Fog mode, then Snap and Straight walls; in
-// Effects mode the shape well, the material and size, then the same two; the door's fields while Door is
-// armed; while an edit is open, the edit row alone (editRow.js). Select shows no row otherwise, except in
-// Effects mode, whose row stays up with every tool. ONE function owns every visibility decision, called
-// from setShape, setShapeOp, setPlaceMode and editRow.js.
-function updateContextPanels() {
-  const show = (id, on) => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = on ? 'flex' : 'none';
-  };
-  // Calibration owns the map's mouse, so the picked tool's options are replaced rather than shown
-  // beside it - a strip offering brush size while a drag sets the grid describes nothing. Its own
-  // count rides the map in #gridcal-hud, not this row.
-  const cal    = gridCalArmed;
-  const edit   = editRowOpen();   // an open edit owns the row, Effects mode's included
-  const closed = SHAPE_FAMILY.indexOf(shape) >= 0;
-  const brush  = !cal && placeMode === 'rooms' && shape === 'brush';
-  const fx     = !cal && !edit && placeMode === 'effects' && !worldMapOpen;   // the mode owns the row, whatever tool is in hand
-  const door   = !cal && shape === 'door';
-  const aids   = !cal && (edit || (!fx && (closed || shape === 'cut')));   // the Effects row has no Snap or Straight walls
-  const clouds = !cal && placeMode === 'rooms' && (closed || shape === 'brush');
-  const row = document.getElementById('context-row');
-  const want = !!(brush || fx || door || aids);
-  // ⚠ A LEAVING ROW KEEPS THE CONTROLS IT HAD UNTIL IT HAS GONE: emptied at once, it shrank to a sliver on its way down
-  // and the mode frame drew round the sliver. The motion's end empties it.
-  const hold = !!row && !want && (row._ctxShown === true || row._ctxLeaving);
-  if (!hold) {
-    show('wa-mode', clouds);
-    show('panel-brush-bottom', brush);
-    show('div-brush', brush);
-    show('edit-row', edit);
-    show('div-er-done', edit);
-    show('er-done-grp', edit);
-    show('div-aids', aids && (clouds || edit));
-    show('fx-aids', aids);
-    refreshFogBar();
-    show('fx-shapes', fx);
-    show('div-fx-shapes', fx);
-    show('ctx-effects', fx);
-    show('ctx-presets', fx && !!effectsSizeKind());
-    refreshPresetRow();
-    show('ctx-door', door);
-  }
-  // ⚠ visibility, NEVER display. A hidden box keeps its place, so the bar below does not jump up
-  // by this strip's height every time the DM picks Select and drop back on the next shape.
-  if (row) {
-    // It rises out of the toolbar and goes back into it (registry.md, "Motion", bar). The first call only sets it.
-    const first = row._ctxShown === undefined;
-    if (want !== row._ctxShown) {
-      row._ctxShown = want;
-      if (want) { row._ctxLeaving = false; row.style.visibility = ''; if (!first) motionShow(row, 'bar'); }
-      else if (first) row.style.visibility = 'hidden';
-      else {
-        row._ctxLeaving = true;
-        motionHide(row, 'bar', { done: () => {
-          row._ctxLeaving = false;
-          if (!row._ctxShown) { row.style.visibility = 'hidden'; updateContextPanels(); }
-        } });
-      }
-    }
-    refreshModeFrame(edit ? 'edit' : fx ? 'fx' : null);   // the row's blue or magenta frame (modeFrame.js)
-  }
-  toolsMoved();
-  const cellLabel = document.getElementById('door-cell-label');
-  if (cellLabel) cellLabel.textContent = Math.round(gridSize);
-}
 
 function setShape(s) {
   if (isPlayer) return;
@@ -83,36 +13,31 @@ function setShape(s) {
   // needs no button.
   if (gridCalArmed) armGridCalibration(false);
   shape = s;
-  // ⚠ ONLY A SHAPE IS RECORDED. The shape button reads this to decide both the glyph it wears
-  // and what a left click picks, so recording Brush, Door or Split makes those two disagree.
+  // ⚠ ONLY A SHAPE IS RECORDED. The Room tool reads this to decide both the glyph it wears
+  // and what a press picks, so recording Brush, Door or Split makes those two disagree.
   if (SHAPE_FAMILY.indexOf(s) >= 0) {
     setModeShape(placeMode, s);
   }
   presetArmed = presetForShape(s);
-  TOOL_BUTTONS.forEach(sh => {   // tools.js
-    const el = document.getElementById('btn-' + sh);
-    if (el) el.classList.toggle('active', sh === s);
-  });
-  refreshShapeButton();   // the one shape button wears whichever of the four is picked
-  refreshEffectsTool();   // and the Effects tool is lit while a shape of its own is in hand
   // ⚠ The Polygon tool and Cut both click their shape out through activePolygon, and a leftover
   // cut path closes as a room on the next Polygon click, so only its owner keeps it.
   if (s !== (activePolygon && activePolygon.cut ? 'cut' : 'poly')) activePolygon = null;
   if (s !== 'cut') splitPickedDisarm();
   // A Room tool picked while a room's edit is open keeps it: what it draws joins that room (commitClosedShape).
   if (s !== 'select' && !(SHAPE_FAMILY.indexOf(s) >= 0 && editedRoom())) leaveShapeEditMode();
-  refreshPaintAvailability(); // half is shape-tools only; the brush can't paint it
+  // Half is for shapes only: the Brush paints into a cleared-or-opaque fog, with no third value.
+  if (s === 'brush' && tool === 'half') setPaintDirection('shroud');
 
   circleCenter = null;
   coneApex = null;
-  container.style.cursor = cursorFor(s === 'select' ? 'arrow' : (s === 'door' ? 'pointer' : 'crosshair'));
+  kit.map.pointer(s === 'select' ? 'arrow' : (s === 'door' ? 'pointer' : 'crosshair'));
   // The Door tool shows the grid on its own (renderGrid), so picking or dropping it has to
   // repaint that layer. The cursor canvas below is a different one and would not carry it.
   gridDirty = true;
   scheduleRender();
   drawCursor(lastScreenX, lastScreenY);
   updateContextPanels();
-  if (worldMapOpen) worldMapToolSync();   // the world map draws with this tool
+  if (worldMapOpen) worldMapToolSync();   // the Campaign draws with this tool
 }
 
 function pickShapeByKey(s) {
@@ -123,278 +48,219 @@ function pickShapeByKey(s) {
   reportPaneTool();
 }
 
-// Help. `?` closes it too, and the Licences pop-out never outlives it.
-function toggleLegend() {
-  const win = document.getElementById('legend-win');
-  if (motionOpen(win)) { aboutLicencesClose(); uiVeilShut(win); return; }
-  uiVeilOpen(win, toggleLegend, { from: document.getElementById('btn-help'), again: e => e.code === 'Slash' && e.shiftKey });
+// ─── The mouse and the wheel ─────────────────────────────────────────────────
+
+function _mapPress(e) {
+  if (!mapOffscreen) return false;
+  const raw = screenToMap(e.clientX, e.clientY);
+  if (e.button === 1 && e.ctrlKey) { pingAt(raw.x, raw.y); return true; }
+  // Alt on a shape under the Select tool drags a copy of it, and under a shape tool it cuts the
+  // shape out of the rooms it touches (repairKeys.js); under any other tool it pans, as the
+  // middle button always does.
+  const altCopy = e.button === 0 && e.altKey && shape === 'select' && !gridCalArmed && selectGrabsAt(raw);
+  const altPan = e.button === 0 && e.altKey && !altCopy && SHAPE_FAMILY.indexOf(shape) < 0 && !editRowPen();
+  if (e.button === 1 || altPan) {
+    isPanning = true;
+    panStartX = e.clientX; panStartY = e.clientY;
+    panStartPanX = panX;   panStartPanY = panY;
+    boostRender(); // so the first frame of the drag is already at full rate
+    return true;
+  }
+  if (e.button !== 0) return false;
+  if (gridCalArmed) gridCalMouseDown(raw); else toolMouseDown(raw, e);
+  return false;
 }
 
-// ─── Input registration ───────────────────────────────────────────────────────
+function _mapMove(e) {
+  if (!mapOffscreen) return;
+  const v = clientToView(e.clientX, e.clientY);
+  lastScreenX = v.x;
+  lastScreenY = v.y;
+  mapPointerClient = { x: e.clientX, y: e.clientY };
+  // ⚠ Panning is checked BEFORE the hover repaint, and hands the overlay to the render clock
+  // rather than painting here. Otherwise the hover paint fires on every pan event with stale
+  // pan values, and the pan branch repaints a second time — two off-clock overlay repaints per
+  // mouse event, which is what slides the room outlines against the map. Hover keeps its
+  // inline paint so the brush ring tracks the pointer at full rate.
+  if (isPanning) {
+    const d = turnDelta(e.clientX - panStartX, e.clientY - panStartY);
+    _mapViewTo(zoom, panStartPanX + d.x, panStartPanY + d.y);
+    return;
+  }
+  drawCursor(lastScreenX, lastScreenY);
+  const pos = screenToMap(e.clientX, e.clientY);
+  if (gridCalArmed) gridCalMouseMove(pos); else toolMouseMove(pos, e, lastScreenX, lastScreenY);
+}
+
+function _mapViewTo(z, x, y) {
+  zoom = z; panX = x; panY = y;
+  kit.map.camera(zoom, panX, panY);
+  viewportDirty = true;
+  boostRender();                            // a pan re-arms the deadline each event; a wheel has no end event, the deadline is what ends it
+  scheduleCursor(lastScreenX, lastScreenY); // schedules the render too
+}
+
+// A press let go over the map itself.
+function _mapLift(e) {
+  if (isPanning) { isPanning = false; return; }
+  // Calibration releases in _mapEnd below, so a square dragged off the map's edge
+  // still commits. Answering here too would commit it twice.
+  if (gridCalArmed) return;
+  toolMouseUp(screenToMap(e.clientX, e.clientY), e);
+}
+
+// The pointer off the map: the brush ring goes, and Q has nothing to ping.
+// ⚠ NEITHER A STROKE NOR A PAN ENDS HERE, and lastMapX/lastMapY are kept so a drag that
+// leaves the map and comes back is one continuous stroke. A drag follows the mouse BUTTON,
+// and the toolbar floats over the map, so every stroke along the lower edge crosses it.
+//
+// Clearing isDrawing here also skips the ENTIRE release path, since toolWindowMouseUp() is
+// gated on that flag: the fog stays in brushing mode and the reveal never reaches the Player.
+function _mapLeft() {
+  drawCursor(null, null);
+  mapPointerClient = null;
+}
+
+// Every release, wherever the pointer is: a stroke, a shape and a pan alike.
+function _mapEnd() {
+  if (worldMapOpen) return;   // the Campaign releases its own drags
+  if (gridCalArmed) gridCalMouseUp(); else toolWindowMouseUp();
+  isPanning = false;
+}
+
+// A mouse wheel zooms in fixed steps; a pinch zooms in proportion; a two-finger scroll pans.
+const _mapWheelTurn = wheelState();
+let _mapSizeRest = 0;
+function _mapWheel(e) {
+  if (!mapOffscreen) return false;
+  const kind = classifyWheel(e, _mapWheelTurn, e.timeStamp);
+  // An armed preset takes the wheel for its sizes and keeps it at both ends, never reaching "by hand" and
+  // never falling through to the zoom; a pinch (Ctrl+wheel) still zooms.
+  if (presetArmed && kind !== 'pinch') {
+    const r = wheelSteps(kind, e.deltaY, _mapSizeRest);
+    _mapSizeRest = r.acc;
+    for (let i = 0; i < Math.abs(r.steps); i++) stepPreset(r.steps > 0 ? 1 : -1, true);
+    return true;
+  }
+  if (kind === 'touchpad') {
+    const d = turnDelta(-e.deltaX, -e.deltaY);
+    _mapViewTo(zoom, panX + d.x, panY + d.y);
+    return true;
+  }
+  const z = Math.max(0.02, Math.min(20, zoom * wheelZoomFactor(kind, e.deltaY, ZOOM_FACTOR)));
+  const { x: mx, y: my } = clientToView(e.clientX, e.clientY);
+  _mapViewTo(z, mx - (mx - panX) * (z / zoom), my - (my - panY) * (z / zoom));
+  return true;
+}
+
+function _mapDouble(e) {
+  if (!mapOffscreen) return;
+  // A cut path has no closing vertex to click, so the double-click IS its finish. The two
+  // presses underneath it have already placed the last point.
+  if (shape === 'cut' || (activePolygon && activePolygon.cut)) { commitCutPath(); return; }
+  if (shape === 'poly' && activePolygon) { polyDblClick(); return; }
+  if (shape !== 'select') return;
+  const raw = screenToMap(e.clientX, e.clientY);
+  if (!editRowDblClick(e)) selectDblClick(raw);
+}
 
 function initInput() {
-  if (!isPlayer) {
-    // ⚠ WHOLE DOCUMENT, CAPTURE PHASE. A focused field swallows every map shortcut below, so a
-    // click anywhere outside it hands focus back, not just one on the map. Capture because the
-    // fields stop this bubbling, and it puts their commit ahead of the clicked control.
-    document.addEventListener('mousedown', (e) => {
-      const focused = document.activeElement;
-      // A window keeps the keys only while the DM works in it (Esc in it steps it back).
-      const win = focused && focused.closest('.ui-win.free:not(#notes-window)');
-      if (!uiTyping(focused) && !(win && !win.contains(e.target) && !e.target.closest('.ui-menu, .sm-toasts, .ui-over'))) return;
-      // A list that answers the field it hangs off (the fight's name suggestions) keeps its focus.
-      if (focused.contains(e.target) || e.target.closest('[data-keeps-focus]')) return;
-      focused.blur();
-    }, true);
-
-    container.addEventListener('mousedown', (e) => {
-      if (!mapOffscreen) return;
-      const raw = screenToMap(e.clientX, e.clientY);
-      if (e.button === 1 && e.ctrlKey) { e.preventDefault(); pingAt(raw.x, raw.y); return; }
-      // Alt on a shape under the Select tool drags a copy of it, and under a shape tool it cuts the
-      // shape out of the rooms it touches (repairKeys.js); under any other tool it pans, as the
-      // middle button always does.
-      const altCopy = e.button === 0 && e.altKey && shape === 'select' && !gridCalArmed &&
-                      selectGrabsAt(raw);
-      const altPan = e.button === 0 && e.altKey && !altCopy && SHAPE_FAMILY.indexOf(shape) < 0 && !editRowPen();
-      if (e.button === 1 || altPan) {
-        isPanning = true;
-        panStartX = e.clientX; panStartY = e.clientY;
-        panStartPanX = panX;   panStartPanY = panY;
-        boostRender(); // so the first frame of the drag is already at full rate
-        e.preventDefault(); return;
-      }
-      if (e.button !== 0) return;
-      if (gridCalArmed) { gridCalMouseDown(raw); return; }
-      toolMouseDown(raw, e);
-    });
-
-    container.addEventListener('mousemove', (e) => {
-      if (!mapOffscreen) return;
-      const v = clientToView(e.clientX, e.clientY);
-      lastScreenX = v.x;
-      lastScreenY = v.y;
-      mapPointerClient = { x: e.clientX, y: e.clientY };
-      // ⚠ Panning is checked BEFORE the hover repaint, and hands the overlay to the render clock
-      // rather than painting here. Otherwise the hover paint fires on every pan event with stale
-      // pan values, and the pan branch repaints a second time — two off-clock overlay repaints per
-      // mouse event, which is what slides the room outlines against the map. Hover keeps its
-      // inline paint so the brush ring tracks the pointer at full rate.
-      if (isPanning) {
-        const d = turnDelta(e.clientX - panStartX, e.clientY - panStartY);
-        panX = panStartPanX + d.x;
-        panY = panStartPanY + d.y;
-        pixiSetViewport(zoom, panX, panY);
-        viewportDirty = true;
-        boostRender();                            // re-arms the deadline each event
-        scheduleCursor(lastScreenX, lastScreenY); // schedules the render too
-        return;
-      }
-      drawCursor(lastScreenX, lastScreenY);
-      const pos = screenToMap(e.clientX, e.clientY);
-      if (gridCalArmed) { gridCalMouseMove(pos); return; }
-      toolMouseMove(pos, e, lastScreenX, lastScreenY);
-    });
-
-    container.addEventListener('mouseup', (e) => {
-      if (isPanning) { isPanning = false; return; }
-      // Calibration releases on the WINDOW handler below, so a square dragged off the map's edge
-      // still commits. Answering here too would commit it twice.
-      if (gridCalArmed) return;
-      const pos = screenToMap(e.clientX, e.clientY);
-      toolMouseUp(pos, e);
-    });
-
-    container.addEventListener('mouseleave', () => {
-      // The brush ring goes: the cursor is no longer over the map.
-      drawCursor(null, null);
-      mapPointerClient = null;
-      // ⚠ NEITHER A STROKE NOR A PAN ENDS HERE, and lastMapX/lastMapY are kept so a drag that
-      // leaves the map and comes back is one continuous stroke. A drag follows the mouse BUTTON,
-      // and the bottom toolbar floats over the map, so every stroke along the lower edge crosses it.
-      //
-      // Clearing isDrawing here also skips the ENTIRE release path, since toolWindowMouseUp() is
-      // gated on that flag: the fog stays in brushing mode and the reveal never reaches the Player.
-      //
-      // The window mouseup owns every release — a stroke, a shape and a pan alike.
-    });
-
-    uiDragWire(() => !worldMapOpen && selectDragWrote(), selectDragCancel);
-    window.addEventListener('mouseup', () => {
-      if (worldMapOpen) return;   // the world map releases its own drags
-      if (gridCalArmed) { gridCalMouseUp(); if (isPanning) isPanning = false; return; }
-      toolWindowMouseUp();
-      if (isPanning) { isPanning = false; }
-    });
-
-    // A mouse wheel zooms in fixed steps; a pinch zooms in proportion; a two-finger scroll pans.
-    const wheelSt = wheelState();
-    let sizeAcc = 0;
-    container.addEventListener('wheel', (e) => {
-      if (!mapOffscreen) return;
-      e.preventDefault();
-      const kind = classifyWheel(e, wheelSt, e.timeStamp);
-      // An armed preset takes the wheel for its sizes and keeps it at both ends, never reaching "by hand" and
-      // never falling through to the zoom; a pinch (Ctrl+wheel) still zooms.
-      if (presetArmed && kind !== 'pinch') {
-        const r = wheelSteps(kind, e.deltaY, sizeAcc);
-        sizeAcc = r.acc;
-        for (let i = 0; i < Math.abs(r.steps); i++) stepPreset(r.steps > 0 ? 1 : -1, true);
-        return;
-      }
-      if (kind === 'touchpad') {
-        const d = turnDelta(-e.deltaX, -e.deltaY);
-        panX += d.x;
-        panY += d.y;
-        pixiSetViewport(zoom, panX, panY);
-        viewportDirty = true;
-        boostRender();
-        scheduleCursor(lastScreenX, lastScreenY);
-        return;
-      }
-      const factor = wheelZoomFactor(kind, e.deltaY, ZOOM_FACTOR);
-      const newZoom = Math.max(0.02, Math.min(20, zoom * factor));
-      const { x: mx, y: my } = clientToView(e.clientX, e.clientY);
-      panX = mx - (mx - panX) * (newZoom / zoom);
-      panY = my - (my - panY) * (newZoom / zoom);
-      zoom = newZoom;
-      pixiSetViewport(zoom, panX, panY);
-      viewportDirty = true;
-      boostRender();                            // a wheel zoom has no end event —
-      scheduleCursor(lastScreenX, lastScreenY); // the deadline is what ends it
-    }, { passive: false });
-
-    // A right-click picks the room, effect or light under the pointer and opens its menu (shapeContextMenu.js).
-    container.addEventListener('contextmenu', shapeContextMenuOpen);
-
-    container.addEventListener('dblclick', (e) => {
-      if (!mapOffscreen) return;
-      // A cut path has no closing vertex to click, so the double-click IS its finish. The two
-      // mousedowns underneath it have already placed the last point.
-      if (shape === 'cut' || (activePolygon && activePolygon.cut)) { commitCutPath(); return; }
-      if (shape === 'poly' && activePolygon) { polyDblClick(); return; }
-      if (shape !== 'select') return;
-      const raw = screenToMap(e.clientX, e.clientY);
-      if (editRowDblClick(e)) return;
-      selectDblClick(raw);
-    });
-
-    document.getElementById('legend-close').addEventListener('click', toggleLegend);
-    uiEscSteps(_mapEsc, { when: e => !worldMapOpen && !uiTyping(e.target) && !e.ctrlKey && !e.metaKey });
+  if (isPlayer) {
+    kit.mapKeys(k => { if (k.code === 'KeyF') { if (window.electronAPI) window.electronAPI.toggleFullscreen(); else kit.fullscreen(); } });
+    return;
   }
-
-  // ⚠ e.code, THE PHYSICAL KEY - never e.key, which is the character a layout produced.
-  document.addEventListener('keydown', e => {
-    // A FOCUSED FIELD OWNS ITS OWN UNDO, so it takes every key including the modifiers. A slider is none, and Enter
-    // on one is the map's.
-    const tg = e.target.type === 'range' ? document.body : e.target;
-    if (uiTyping(tg)) return;
-    if (isPlayer) {
-      if (e.code === 'KeyF') {
-        if (window.electronAPI) window.electronAPI.toggleFullscreen();
-        else document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-      }
-      return;
-    }
-    // The world map covers this scene, so none of its keys may reach it (worldMap.js catches them first).
-    if (worldMapOpen) return;
-    // Two maps: while the selected column's edit is open, its keys go to that column (editRowPane.js).
-    if (paneEditRowKey(e)) { e.preventDefault(); return; }
-    // Figma's boolean keys on the picked, by the physical key so a Russian layout works. ⚠ RETURNS, so
-    // KeyS never sends the map to the TV and KeyE never toggles Effects.
-    if (e.altKey && e.shiftKey && EDIT_ALT_SHIFT[e.code]) {
-      e.preventDefault();
-      if (!paneEditRowSend('op', { op: EDIT_ALT_SHIFT[e.code] })) booleanOnPicked(EDIT_ALT_SHIFT[e.code]);
-      return;
-    }
-    // ⚠ RETURNS WHATEVER THE KEY WAS, or Ctrl+C picks the Cone and Ctrl+R the Rectangle.
-    if (e.ctrlKey || e.metaKey) {
-      // ⚠ NOT MID-DRAG: undo would pop the drag's own step and the live drag would then write onto the restored room
-      // with no step of its own. The key is dropped; the drag lands and the next Ctrl+Z takes it back.
-      if ((e.code === 'KeyZ' || e.code === 'KeyY') && (isDrawing || selectDragging())) { e.preventDefault(); return; }
-      // With two maps the history is the selected column's; the DM window has none of its own.
-      if (e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); if (!paneForward('undo')) undo(); }
-      else if (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey)) { e.preventDefault(); if (!paneForward('redo')) redo(); }
-      // Figma's keys, on the shapes → shapeClipboard.js. A focused field returned above, so
-      // Ctrl+C still copies text out of the name and description.
-      else if (e.code === 'KeyC') { e.preventDefault(); copySelectedShape(); }
-      else if (e.code === 'KeyV') { e.preventDefault(); pasteShapeAtCursor(); }
-      else if (e.code === 'KeyD') { e.preventDefault(); duplicateSelectedShape(); }
-      else if (e.code === 'KeyX') { e.preventDefault(); cutSelectedShape(); }
-      // A column has no search of its own: the DM window opens it (panes.js).
-      else if (e.code === 'KeyF') {
-        e.preventDefault();
-        if (isPane && parent !== window) parent.postMessage({ type: 'pane-search-key', pane: paneId }, '*');
-        else searchOpen();
-      }
-      return;
-    }
-    // Enter finishes a piece drawn into the open edit, else opens the picked shape's edit and closes it (editRow.js).
-    // ⚠ A FOCUSED CONTROL KEEPS ITS KEY: a dock or bar button pressed by Enter must press, not open an edit.
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
-      const control = tg !== container && tg.matches && tg.matches('button, input, select, textarea, a[href], [tabindex], [role="button"]');
-      if (!control && (tg === document || tg === document.body || container.contains(tg)) && (editPieceEnter() || editRowEnter())) e.preventDefault();
-      return;
-    }
-    switch (e.code) {
-      // ⚠ A KEY FOR A SHAPE THIS MODE DOES NOT OFFER DOES NOTHING - no switch, no fallback, no
-      // message, because the bar carries no button for it either. Reveal and Shroud have no key
-      // at all: a bare letter means a tool.
-      case 'KeyV': if (!editRowSelectKey()) pickShapeByKey('select'); break;
-      case 'KeyE': if (!e.repeat) effectsToolToggle(); break;
-      // Snap is both columns', so the DM window turns it.
-      case 'KeyN': if (isPane && parent !== window) parent.postMessage({ type: 'pane-snap-key', pane: paneId }, '*'); else document.getElementById('btn-snap').click(); break;
-      case 'KeyM':
-        if (isPane && parent !== window) parent.postMessage({ type: 'pane-world-key', pane: paneId }, '*');
-        else if (!isPane) worldMapToggle();
-        break;
-      case 'KeyG': document.getElementById('btn-grid').click(); break;
-      // The touchpad's ping: Ctrl+middle-click has no button there.
-      case 'KeyQ':
-        if (mapOffscreen && mapPointerClient) {
-          const m = screenToMap(mapPointerClient.x, mapPointerClient.y);
-          pingAt(m.x, m.y);
-        }
-        break;
-      // In a column, L asks the DM window, which keeps the eye and both columns in step.
-      case 'KeyL':
-        if (isPane && parent !== window) parent.postMessage({ type: 'pane-labels-key', pane: paneId }, '*');
-        else if (typeof toggleRoomLabels === 'function') toggleRoomLabels();
-        break;
-      case 'KeyF': if (mapOffscreen) { fitToScreen(); viewportDirty = true; scheduleRender(); } break;
-      case 'Delete':
-      case 'Backspace':   // a MacBook's delete key
-        if (!editPieceBackspace()) deleteSelectedPart();
-        break;
-      case 'KeyT':
-        if (selectedPolygonId != null) toggleSelectedPolygon();
-        break;
-      case 'BracketLeft':  if (!stepPresetKey(-1) && !effectPopupStep(-1)) setBrushSize(brushSize - 10); break;
-      case 'BracketRight': if (!stepPresetKey(1) && !effectPopupStep(1)) setBrushSize(brushSize + 10); break;
-      // With two maps the Player is the selected column's, as for the Send button.
-      case 'KeyS': if (e.shiftKey) { e.preventDefault(); if (!paneForward('send')) sendToPlayerNow(); } break;
-      // Space is the live Send at the table, so it must mean one thing wherever focus sits. A
-      // toolbar button or a slider keeps focus after a click and Space would press it again, so hand
-      // focus back to the map first.
-      case 'Space':
-        e.preventDefault();
-        if (document.activeElement && /^(BUTTON|INPUT)$/.test(document.activeElement.tagName)) {
-          document.activeElement.blur();
-        }
-        if (!paneForward('send')) sendToPlayerNow();
-        break;
-      case 'Slash':
-        if (!e.shiftKey) break;
-        if (isPane && parent !== window) parent.postMessage({ type: 'pane-help-key', pane: paneId }, '*'); else toggleLegend();
-        break;
-      // A tool's own letter, from its row (TOOL_KEYS, tools.js).
-      default: {
-        const letter = /^Key([A-Z])$/.exec(e.code);
-        if (letter && TOOL_KEYS[letter[1]] && !e.repeat) pickShapeByKey(TOOL_KEYS[letter[1]]);
-      }
-    }
-  });
+  kit.fieldsLetGo('notes-window');
+  kit.mapHands({ press: _mapPress, move: _mapMove, lift: _mapLift, left: _mapLeft, end: _mapEnd, wheel: _mapWheel, double: _mapDouble,
+    right: shapeContextMenuOpen,   // picks what is under the pointer and opens its menu (shapeContextMenu.js)
+    drag: { on: () => !worldMapOpen && selectDragWrote(), cancel: selectDragCancel } });
+  kit.mapEsc(_mapEsc, () => !worldMapOpen);
+  kit.mapKeys(_mapKey);
 }
+
+// ─── The keys ─────────────────────────────────────────────────────────────────
+// ⚠ k.code, THE PHYSICAL KEY - never k.key, which is the character a layout produced. Each answers true for a key it took.
+
+function _mapKey(k) {
+  // The Campaign covers this scene, so none of its keys may reach it (worldMap.js catches them first).
+  if (worldMapOpen) return false;
+  // Two maps: while the selected column's edit is open, its keys go to that column (editRowPane.js).
+  if (paneEditRowKey(k)) return true;
+  // Figma's boolean keys on the picked. ⚠ RETURNS, so KeyS never sends the map to the TV and KeyE never toggles Effects.
+  if (k.altKey && k.shiftKey && EDIT_ALT_SHIFT[k.code]) {
+    if (!paneEditRowSend('op', { op: EDIT_ALT_SHIFT[k.code] })) booleanOnPicked(EDIT_ALT_SHIFT[k.code]);
+    return true;
+  }
+  // ⚠ RETURNS WHATEVER THE KEY WAS, or Ctrl+C picks the Cone and Ctrl+R the Rectangle.
+  if (k.ctrlKey || k.metaKey) return _mapKeyCtrl(k);
+  // Enter finishes a piece drawn into the open edit, else opens the picked shape's edit and closes it (editRow.js).
+  // ⚠ A FOCUSED CONTROL KEEPS ITS KEY: a dock or bar button pressed by Enter must press, not open an edit.
+  if (k.code === 'Enter' || k.code === 'NumpadEnter') return k.ground && (editPieceEnter() || editRowEnter());
+  const act = _MAP_KEYS[k.code];
+  if (act) return act(k) === true;
+  // A tool's own letter, from its row (TOOL_KEYS, tools.js).
+  // ⚠ A KEY FOR A SHAPE THIS MODE DOES NOT OFFER DOES NOTHING - no switch, no fallback, no
+  // message, because the bar carries no button for it either. Reveal and Shroud have no key
+  // at all: a bare letter means a tool.
+  const letter = /^Key([A-Z])$/.exec(k.code);
+  if (letter && TOOL_KEYS[letter[1]] && !k.repeat) pickShapeByKey(TOOL_KEYS[letter[1]]);
+  return false;
+}
+
+function _mapKeyCtrl(k) {
+  const back = k.code === 'KeyZ' && !k.shiftKey, forth = k.code === 'KeyY' || (k.code === 'KeyZ' && k.shiftKey);
+  if (back || forth) {
+    // ⚠ NOT MID-DRAG: undo would pop the drag's own step and the live drag would then write onto the restored room
+    // with no step of its own. The key is dropped; the drag lands and the next Ctrl+Z takes it back.
+    // With two maps the history is the selected column's; the DM window has none of its own.
+    if (!isDrawing && !selectDragging() && !paneForward(back ? 'undo' : 'redo')) { if (back) undo(); else redo(); }
+    return true;
+  }
+  const act = _MAP_KEYS_CTRL[k.code];
+  if (act) act();
+  return !!act;
+}
+
+// Figma's keys, on the shapes (shapeClipboard.js). A field in use keeps its own, so Ctrl+C still copies text out of a name.
+const _MAP_KEYS_CTRL = {
+  KeyC: () => copySelectedShape(),
+  KeyV: () => pasteShapeAtCursor(),
+  KeyD: () => duplicateSelectedShape(),
+  KeyX: () => cutSelectedShape(),
+  KeyF: () => _mapAsk('pane-search-key', searchOpen),   // a column has no search of its own: the DM window opens it (panes.js)
+};
+
+// What the DM window alone does, or keeps in step for both columns, asked of it from inside one.
+function _mapAsk(type, run) { if (isPane) paneTellShell({ type }); else run(); }
+
+// With two maps the Player is the selected column's, as for the Send button.
+function _mapSend() { if (!paneForward('send')) sendToPlayerNow(); return true; }
+
+const _MAP_KEYS = {
+  KeyV: () => { if (!editRowSelectKey()) pickShapeByKey('select'); },
+  KeyE: k => { if (!k.repeat) effectsToolToggle(); },
+  KeyN: () => _mapAsk('pane-snap-key', snapToggle),
+  KeyM: () => _mapAsk('pane-world-key', worldMapToggle),
+  KeyG: () => { gridSet({ gridEnabled: !gridEnabled }); },
+  // The touchpad's ping: Ctrl+middle-click has no button there.
+  KeyQ: () => {
+    if (!mapOffscreen || !mapPointerClient) return;
+    const m = screenToMap(mapPointerClient.x, mapPointerClient.y);
+    pingAt(m.x, m.y);
+  },
+  KeyL: () => _mapAsk('pane-labels-key', toggleRoomLabels),
+  KeyF: () => { if (mapOffscreen) { fitToScreen(); viewportDirty = true; scheduleRender(); } },
+  Delete: () => { if (!editPieceBackspace()) deleteSelectedPart(); },
+  Backspace: () => _MAP_KEYS.Delete(),   // a MacBook's delete key
+  KeyT: () => { if (selectedPolygonId != null) toggleSelectedPolygon(); },
+  BracketLeft: () => _mapStep(-1),
+  BracketRight: () => _mapStep(1),
+  KeyS: k => (k.shiftKey ? _mapSend() : false),
+  // Space is the live Send at the table, so it must mean one thing wherever the keys are. A
+  // button or a slider keeps them after a press and Space would press it again, so they go back to the map first.
+  Space: () => { kit.buttonLetsGo(); return _mapSend(); },
+  Slash: k => { if (k.shiftKey) _mapAsk('pane-help-key', toggleLegend); },
+};
+function _mapStep(way) { if (!stepPresetKey(way) && !effectPopupStep(way)) setBrushSize(brushSize + way * 10); }
 
 // ─── Esc on the map ──────────────────────────────────────────────────────────
 
@@ -428,6 +294,6 @@ const _mapEsc = {
     return true;
   },
   mode: () => placeMode === 'effects' && (effectsToolLeave(), true),
-  window: () => fwCloseTop(),
+  window: () => kit.closeTopWindow(),
 };
 const _splitPicked = () => shape === 'cut' && !!cutOnlyIds;

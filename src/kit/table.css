@@ -1,0 +1,50 @@
+/* table.css — a long list as a table (kit/table.js), and what stands over it: its filters, their menus, what can be done with the ticked
+   rows, and the lines of what is on its way in (kit/tableFilters.js). Every cell is a table cell (.ui-cell), every row .ui-trow. */
+
+  /* ===== THE TABLE ===== */
+  .bsw-table { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+  /* With nothing in it, the place is the one button that fills it. */
+  .bsw-table.bare { display: flex; align-items: center; justify-content: center; }
+  .bs-t { width: 100%; border-collapse: collapse; }
+  .bs-t th { position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap; user-select: none; }
+  .bs-t :is(th, td).num { text-align: center; }
+  .bs-t td { max-width: calc(7 * var(--h-bar)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bs-t :is(tbody tr, th.sort) { cursor: var(--cur-pointer); }
+  /* The box sits at the top of its zero-height line, so the tick inside it cannot move it. */
+  .bs-t .ui-tick { vertical-align: top; }
+  /* What an entry is ranked by is a thing (.ui-thing), as wide as two digits at least. */
+  .bs-crb { min-width: calc(var(--h-control) + var(--sp-xxs)); }
+  /* The words round a find in an entry's text, under its name. */
+  .bs-said { overflow: hidden; text-overflow: ellipsis; }
+  /* The sort arrow centres on the title's capitals. */
+  .bs-t th .ar { padding: 0 var(--sp-xs); }
+  .bs-t th .ar svg { vertical-align: calc(0.5cap - var(--sp-s)); rotate: -90deg; }
+  .bs-t th .ar.dn svg { rotate: 90deg; }
+  .w-medium .bs-t td { max-width: calc(4.5 * var(--h-bar)); }
+  /* Beside a page the name takes what is left and ends in an ellipsis, so the list never scrolls sideways. */
+  :is(.w-medium, .paged) .bs-t td.nm { max-width: 0; width: 100%; }
+  .paged .bs-t td:not(.nm, .tick, .num) { max-width: calc(2.75 * var(--h-bar)); }
+
+  /* ===== THE BAR OVER IT ===== */
+  .bs-fbtns, .bs-acts { display: flex; align-items: center; gap: var(--sp-m); min-width: 0; }
+  .bs-fbtns { overflow-x: auto; }
+  .w-medium .bs-acts { gap: var(--sp-xxs); }
+  .bs-f { flex: none; }
+  /* A filter's value inside its label, in the blue of the pick. */
+  .bs-f .v { max-width: calc(3.5 * var(--h-bar)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A thing on its way in is a plate row (.ui-row.plate): what is done with it keeps one line, why it failed runs on. */
+  .bs-q > .nm { white-space: nowrap; }
+  .bs-q > .ui-btn { flex: none; }
+
+  /* ===== ITS MENUS ===== */
+  .ui-menu.wide { width: calc(6.5 * var(--h-bar)); }
+  .bs-pop { width: calc(5.75 * var(--h-bar)); max-height: calc(9 * var(--h-bar)); }
+  .bs-pop .range { display: flex; align-items: center; gap: var(--sp-m); padding: var(--sp-xl); }
+  .bs-pop .range select { flex: 1; }
+  /* A search over a longer list, and the line that says the ticks narrow it. */
+  .bs-pop.bs-pop-tall { width: calc(6.5 * var(--h-bar)); max-height: calc(10.5 * var(--h-bar)); }
+  /* The folded filters: as tall as its buttons, it never scrolls, so it takes no cap. */
+  .bs-pop.bs-fold { width: calc(5 * var(--h-bar)); max-height: none; }
+  .bs-folded { display: grid; grid-auto-rows: minmax(var(--h-control), auto); gap: var(--sp-xs); }
+  .bs-fold .bs-f { width: 100%; justify-content: space-between; }
+  .bs-fold .ui-btn.link { display: flex; }

@@ -100,7 +100,7 @@ const importJournal = (() => {
     // Told on the first start the DM sees, not in the window Claude's call left unseen.
     if (appInBackground || localStorage.getItem(TOLD_KEY) !== '1') return;
     localStorage.removeItem(TOLD_KEY);
-    messageDialog({
+    kit.say({
       title: 'The last import was interrupted',
       message: 'Evermist closed before the import finished, so your maps are back as they were before it.',
     });

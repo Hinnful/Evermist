@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
+const { EFFECT_LOOKS, effectGlyph, effectLook } = require('../src/kit/map/effectLooks');
 
 
 
@@ -15,9 +16,14 @@ const { EFFECT_MATERIALS } = require('../src/render/effectMaterials');
 
 
 test('a material this release does not know, as the previous release reads ice, burns as fire', () => {
-  const { effectMaterial } = require('../src/render/effectMaterials');
-  assert.strictEqual(effectMaterial('quicksand'), EFFECT_MATERIALS.fire);
-  assert.strictEqual(effectMaterial(undefined), EFFECT_MATERIALS.fire);
+  assert.strictEqual(effectLook('quicksand'), EFFECT_LOOKS.fire);
+  assert.strictEqual(effectLook(undefined), EFFECT_LOOKS.fire);
+});
+
+test('every material has a look and a colour of its own, and no look is without a name', () => {
+  assert.deepStrictEqual(Object.keys(EFFECT_LOOKS).sort(), Object.keys(EFFECT_MATERIALS).sort());
+  const values = require('fs').readFileSync(require('path').join(__dirname, '../src/kit/values.css'), 'utf8');
+  for (const k of Object.keys(EFFECT_LOOKS)) assert.match(values, new RegExp('--mark-fx-' + k + ': #[0-9a-f]{6};'), k + ' has no colour');
 });
 
 test('a shape crossing between effects and lights keeps its outline and stores as the list it lands in', () => {
@@ -44,7 +50,7 @@ test('every material and Light carry their glyph, name and picker place, and Cla
   const { RU } = new Function(ruSrc + '\nreturn { RU };')();
   const tabs = ['ground', 'air', 'marks'], types = FXP_DAMAGE.map(d => d[0]), places = new Set();
   for (const [key, r] of [...Object.entries(EFFECT_MATERIALS), ['light', EFFECT_LIGHT]]) {
-    assert.match(String(r.glyph), /^<svg [^>]*viewBox="[-\d.]+ [-\d.]+ 24 24"[^>]*>.+<\/svg>$/, key + ' has no glyph');
+    assert.match(effectGlyph(key), /^<svg [^>]*viewBox="[-\d.]+ [-\d.]+ 24 24"[^>]*>.+<\/svg>$/, key + ' has no glyph');
     assert.ok(r.label && RU[r.say || r.label], key + ' has no name with a Russian entry in ru.js');
     assert.ok(tabs.includes(r.tab), key + ' has no picker tab');
     const place = r.tab + ' ' + (r.damage ? r.damage : r.at);
@@ -63,9 +69,8 @@ test('every material and Light carry their glyph, name and picker place, and Cla
 });
 
 test('a material with no glyph, or one this release does not know, shows a plain glyph and never throws', () => {
-  const { effectGlyph } = require('../src/render/effectMaterials');
-  const saved = EFFECT_MATERIALS.web.glyph;
-  delete EFFECT_MATERIALS.web.glyph;
-  try { assert.match(effectGlyph('web'), /^<svg /); } finally { EFFECT_MATERIALS.web.glyph = saved; }
+  const saved = EFFECT_LOOKS.web.glyph;
+  delete EFFECT_LOOKS.web.glyph;
+  try { assert.match(effectGlyph('web'), /^<svg /); } finally { EFFECT_LOOKS.web.glyph = saved; }
   assert.match(effectGlyph('nonsense'), /^<svg /);
 });

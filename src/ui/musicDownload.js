@@ -1,7 +1,7 @@
 'use strict';
 
 // musicDownload.js — the Add from YouTube window: it reads a pasted YouTube link, lists what is behind
-// it, and downloads the tracks ticked. Split out of music.js, which owns the bubble and
+// it, and downloads the tracks ticked. music.js owns the tracks and their
 // playback. The seam is five named functions and no shared variable: `_muRefreshTracks`,
 // `_muHaveIds` and `setMusicDownloadProgress` in, `initMusicDownload` and `openMusicDownload`
 // out. Pure helpers live in musicPlan.js.
@@ -16,55 +16,80 @@ let _muBatch = [];         // every track the running download took on, a link p
 let _muQueueTotal = 0;     // what the pill's progress line is a fraction of
 let _muBusy = false;
 let _muProgress = {};
-let _muMetaEls = {};       // video id → that row's meta cell
+let _muUrl = '';
+let _muSays = { text: '', err: false };
+let _muNewer = null;       // a newer downloader: null none, else { busy: true while it is fetched }
+let _muSpinning = false;
 let _muLookupToken = 0;    // a stale lookup's result is dropped, whichever way it lands
 let _muLookupTimer = 0;
 let _muSpinTimer = 0;
 
-function initMusicDownload() {
-  const bind = (id, ev, fn) => { const el = _muEl(id); if (el) el.addEventListener(ev, fn); };
-  bind('btn-mu-close', 'click', _muCloseDownload);
-  bind('btn-mu-get', 'click', _muStartDownloads);
-  bind('btn-mu-updater', 'click', _muUpdateDownloader);
-  bind('mu-tickall', 'click', _muToggleSelectAll);
+const _MU_BUSY = 'Wait for the download to finish';
+const _muAny = () => !!(_muLookup && _muLookup.entries.length);
 
-  // A paste is read at once; typing waits for the field to go quiet. Both drop the previous
-  // request rather than letting two reads race.
-  bind('mu-url', 'paste', () => setTimeout(_muDoLookup, 0));
-  bind('mu-url', 'input', () => {
-    clearTimeout(_muLookupTimer);
-    _muLookupTimer = setTimeout(_muDoLookup, MU_LOOKUP_DEBOUNCE_MS);
-  });
+const _muWin = kit.window('mu-modal', { size: 'm',
+  show: () => ({ title: 'Add from YouTube', closeName: 'btn-mu-close', under: [
+    // No Look up button: a paste is looked up at once, typing after a moment of quiet.
+    kit.body(kit.stack([
+      kit.type({ name: 'mu-url', icon: 'link', ph: 'Paste a YouTube video or playlist link', value: '', does: { type: 'typed' }, end: _muSpinning && kit.spinner({ name: 'mu-spin' }) }),
+      kit.note(_muSays.text, { name: 'mu-status', kind: _muSays.err ? 'err' : undefined })]), { fixed: true }),
+    _muAny() && [_muBar(), kit.body(_muLookup.entries.map(_muPickRow), { name: 'mu-picklist', fill: true, own: true })]],
+  foot: _muFoot() }),
+  acts: {
+    typed: (at, { value, pasted }) => {
+      _muUrl = value;
+      clearTimeout(_muLookupTimer);
+      _muLookupTimer = setTimeout(() => _muDoLookup(), pasted ? 0 : MU_LOOKUP_DEBOUNCE_MS);
+    },
+    all: () => _muToggleSelectAll(),
+    pick: id => { if (!_muPicked.delete(id)) _muPicked.add(id); _muRenderLookup(); },
+    get: () => _muStartDownloads(),
+    newer: () => _muUpdateDownloader(),
+  },
+  // Esc clears the ticks first and closes on the next press, as the Bestiary does.
+  esc: () => { if (_muPicked.size) { _muPicked.clear(); _muRenderLookup(); } else _muCloseDownload(); },
+  out: () => _muCloseDownload() });
 
-  if (window.electronAPI && window.electronAPI.onMusicProgress) {
-    // ⚠ ONE CELL, NOT A RE-RENDER. yt-dlp reports progress several times a second, and
-    // rebuilding a hundred-row list that often locks the panel up.
-    window.electronAPI.onMusicProgress((d) => {
-      if (!d || !d.id) return;
-      _muProgress[d.id] = d.percent;
-      const cell = _muMetaEls[d.id];
-      if (cell) cell.textContent = Math.round(d.percent) + '%';
-      _muPushProgress();
-    });
-  }
+function _muPickRow(entry) {
+  const done = entry.have || entry.done, picked = _muPicked.has(entry.id), inLibrary = !!entry.have && !entry.done, at = _muProgress[entry.id];
+  return kit.row({ key: entry.id, kind: ['ink', done && 'still', picked && 'sel'].filter(Boolean), own: true, tick: { on: done ? 'done' : picked, disabled: _muBusy && _MU_BUSY, at: entry.id },
+    label: entry.title || entry.id, title: entry.error || entry.title || entry.id, metaErr: !!entry.failed, status: inLibrary && { say: t('In library') },
+    meta: inLibrary ? undefined : entry.failed ? t('failed') : at !== undefined ? Math.round(at) + '%' : entry.done ? t('done') : entry.duration ? formatDuration(entry.duration) : formatBytes(entry.size),
+    ...(done || _muBusy ? {} : { act: 'pick', at: entry.id }) });
 }
 
-// Esc clears the ticks first and closes on the next press, as the Bestiary does.
-function _muStepBack() {
-  if (!_muPicked.size) { _muCloseDownload(); return; }
-  _muPicked.clear();
-  _muRenderLookup();
+// The all/none tick, how many are ticked, and what the link was.
+function _muBar() {
+  const n = _muPicked.size, pickable = _muSelectable(), all = !!pickable.length && pickable.every(e => _muPicked.has(e.id));
+  return kit.bar({ kind: 'head', name: 'mu-ltb', tick: { name: 'mu-tickall', act: 'all', on: all ? true : n ? 'part' : false, title: n ? t('Clear the selection') : t('Select all'), disabled: _muBusy && _MU_BUSY },
+    count: { name: 'mu-selcount', say: _muBusy ? t('Downloading, {n} left', { n: _muQueue.length }) : n ? t('{n} selected', { n: n }) : '', picked: _muBusy || n > 0 },
+    end: { name: 'mu-ltb-end', say: [_muLookup.title, t.plural(_muLookup.entries.length, '{n} track', '{n} tracks')].filter(Boolean).join(', ') } });
+}
+
+function _muFoot() {
+  const n = _muPicked.size, size = _muAny() ? formatBytes(_muLookup.entries.reduce((sum, e) => sum + (_muPicked.has(e.id) ? e.size || 0 : 0), 0)) : '';
+  return [_muNewer && { name: 'btn-mu-updater', label: 'Update downloader', act: 'newer', disabled: _muNewer.busy && 'Updating the downloader…' },
+    _muAny() && { name: 'btn-mu-get', kind: 'primary', icon: 'download', label: t('Download {n}', { n: n }) + (size ? ', ' + size : ''), act: 'get', disabled: _muBusy ? _MU_BUSY : !n && 'Tick the tracks to download' }];
+}
+
+function initMusicDownload() {
+  if (!window.electronAPI || !window.electronAPI.onMusicProgress) return;
+  window.electronAPI.onMusicProgress(d => {
+    if (!d || !d.id) return;
+    _muProgress[d.id] = d.percent;
+    _muRenderLookup();
+    _muPushProgress();
+  });
 }
 
 function openMusicDownload() {
-  const modal = _muEl('mu-modal');
-  if (!modal) return;
-  uiVeilOpen(modal, _muStepBack, { from: _muEl('dock-tab-music'), out: _muCloseDownload });
+  _muWin.open('dock-tab-music');
   // ⚠ A RUNNING QUEUE SURVIVES A REOPEN. Clearing the lookup here would mean pasting the link
   // again to see how far a download that is still going has got.
   if (!_muBusy) {
-    const url = _muEl('mu-url');
-    if (url) { url.value = ''; url.focus(); }
+    _muUrl = '';
+    kit.set('mu-url', { value: '' });
+    kit.keysTo('mu-url');
     _muLookup = null;
     _muPicked.clear();
     _muProgress = {};
@@ -75,26 +100,24 @@ function openMusicDownload() {
 }
 
 // ⚠ Shuts the panel, never the queue: a close would lose 50MB already waited for.
-function _muCloseDownload() { uiVeilShut(_muEl('mu-modal')); }
+function _muCloseDownload() { _muWin.shut(); }
 
 function _muSetStatus(text, isError) {
-  const el = _muEl('mu-status');
-  if (el) uiNoteSet(el, text, isError);
+  _muSays = { text, err: !!isError };
+  _muRenderLookup();
 }
 
+// The spinner comes up once a read passes a second, so a fast one never flickers.
 function _muSpin(on) {
   clearTimeout(_muSpinTimer);
-  const el = _muEl('mu-spin');
-  if (!el) return;
-  if (!on) { el.style.display = 'none'; return; }
-  _muSpinTimer = setTimeout(() => { el.style.display = ''; }, MU_SPINNER_AFTER_MS);
+  if (on) { _muSpinTimer = setTimeout(() => { _muSpinning = true; _muRenderLookup(); }, MU_SPINNER_AFTER_MS); return; }
+  _muSpinning = false;
+  _muRenderLookup();
 }
 
 async function _muDoLookup() {
   clearTimeout(_muLookupTimer);
-  const field = _muEl('mu-url');
-  if (!field) return;
-  const parsed = parseMusicUrl(field.value);
+  const parsed = parseMusicUrl(_muUrl);
   const token = ++_muLookupToken;
   // ⚠ A LINK PASTED WHILE A DOWNLOAD RUNS JOINS ITS QUEUE. The list keeps the running rows, whose progress and
   // failures the DM is still waiting to see.
@@ -102,7 +125,7 @@ async function _muDoLookup() {
 
   if (!parsed.mode) {
     _muSpin(false);
-    const typed = !!field.value.trim();
+    const typed = !!_muUrl.trim();
     if (!queue) { _muLookup = null; _muPicked.clear(); }
     _muSetStatus(typed ? 'That is not a link this can read. Paste a YouTube video or playlist address.' : queue ? 'Downloading…' : '', typed);
     _muRenderLookup();
@@ -164,84 +187,7 @@ function _muToggleSelectAll() {
   _muRenderLookup();
 }
 
-function _muRenderLookup() {
-  const list = _muEl('mu-picklist');
-  if (!list) return;
-
-  uiTickKeep(list, () => _muDrawLookup(list));
-}
-
-function _muDrawLookup(list) {
-  list.innerHTML = '';
-  _muMetaEls = {};
-  const any = !!(_muLookup && _muLookup.entries.length);
-  list.style.display = any ? '' : 'none';
-  _muEl('mu-ltb').style.display = any ? '' : 'none';
-  if (!any) { _muRenderActionBar(); return; }
-
-  for (const entry of _muLookup.entries) {
-    const done = entry.have || entry.done;
-    const picked = _muPicked.has(entry.id), inLibrary = !!entry.have && !entry.done;
-    const row = uiRow({ ink: true, cls: 'mu-pick', still: done, sel: picked,
-      tick: { on: done ? 'done' : picked, disabled: _muBusy && 'Wait for the download to finish', attrs: { 'data-tick': entry.id } },
-      label: entry.title || entry.id, nmTitle: entry.error || entry.title || entry.id, metaErr: !!entry.failed,
-      status: inLibrary && { label: t('In library') },
-      meta: inLibrary ? undefined : entry.failed ? t('failed') : _muProgress[entry.id] !== undefined ? Math.round(_muProgress[entry.id]) + '%' : entry.done ? t('done')
-        : entry.duration ? formatDuration(entry.duration) : formatBytes(entry.size) });
-    _muMetaEls[entry.id] = row.querySelector('.mt, .ui-status');
-
-    if (!done && !_muBusy) {
-      row.addEventListener('click', () => {
-        if (_muPicked.has(entry.id)) _muPicked.delete(entry.id);
-        else _muPicked.add(entry.id);
-        _muRenderLookup();
-      });
-    }
-    list.appendChild(row);
-  }
-  _muRenderActionBar();
-}
-
-function _muRenderActionBar() {
-  const n = _muPicked.size;
-  const count = _muEl('mu-selcount');
-  if (count) {
-    count.textContent = _muBusy ? t('Downloading, {n} left', { n: _muQueue.length }) : n ? t('{n} selected', { n: n }) : '';
-    count.classList.toggle('on', _muBusy || n > 0);
-  }
-
-  const tick = _muEl('mu-tickall');
-  if (tick) {
-    const pickable = _muSelectable();
-    const all = !!pickable.length && pickable.every(e => _muPicked.has(e.id));
-    uiTickSet(tick, all ? true : n ? 'part' : false);
-    tick.title = n ? t('Clear the selection') : t('Select all');
-    uiDisable(tick, _muBusy && 'Wait for the download to finish');
-  }
-  const end = _muEl('mu-ltb-end');
-  if (end && _muLookup) {
-    end.textContent = [_muLookup.title, t.plural(_muLookup.entries.length, '{n} track', '{n} tracks')].filter(Boolean).join(', ');
-  }
-
-  const go = _muEl('btn-mu-get');
-  const label = _muEl('mu-getlabel');
-  uiDisable(go, _muBusy ? 'Wait for the download to finish' : !n && 'Tick the tracks to download');
-  if (label) {
-    let bytes = 0;
-    if (_muLookup) for (const e of _muLookup.entries) if (_muPicked.has(e.id)) bytes += e.size || 0;
-    const size = formatBytes(bytes);
-    label.textContent = t('Download {n}', { n: n }) + (size ? ', ' + size : '');
-  }
-  _muShowFoot();
-}
-
-function _muShowFoot() {
-  const foot = _muEl('mu-foot');
-  const upd = _muEl('btn-mu-updater');
-  const any = !!(_muLookup && _muLookup.entries.length);
-  _muEl('btn-mu-get').style.display = any ? '' : 'none';
-  if (foot) foot.style.display = any || (upd && upd.style.display !== 'none') ? '' : 'none';
-}
+function _muRenderLookup() { _muWin.draw(); }
 
 // ⚠ ONE AT A TIME. YouTube rate-limits parallel requests, so twenty jobs at once is slower
 // than twenty in a row plus failures.
@@ -301,20 +247,18 @@ async function _muQueueStep() {
 // The updater button shows only when there is something newer to move to: a button offering an
 // update that does not exist is worse than no button.
 async function _muCheckDownloaderVersion() {
-  const btn = _muEl('btn-mu-updater');
-  if (!btn || !window.electronAPI || !window.electronAPI.musicYtdlpLatest) return;
-  btn.style.display = 'none';
-  _muShowFoot();
+  if (!window.electronAPI || !window.electronAPI.musicYtdlpLatest) return;
+  _muNewer = null;
+  _muRenderLookup();
   try {
     const v = await window.electronAPI.musicYtdlpLatest();
-    if (ytdlpOutdated(v && v.current, v && v.latest)) btn.style.display = '';
+    if (ytdlpOutdated(v && v.current, v && v.latest)) _muNewer = { busy: false };
   } catch (_) {}
-  _muShowFoot();
+  _muRenderLookup();
 }
 
 function _muUpdateDownloader() {
-  const btn = _muEl('btn-mu-updater');
-  uiDisable(btn, 'Updating the downloader…');
+  _muNewer = { busy: true };
   _muSetStatus('Updating the downloader…');
   window.electronAPI.musicYtdlpUpdate()
     .then(msg => {
@@ -322,5 +266,5 @@ function _muUpdateDownloader() {
       _muCheckDownloaderVersion();
     })
     .catch(err => _muSetStatus((err && err.message) || String(err), true))
-    .then(() => uiDisable(btn, null));
+    .then(() => { if (_muNewer) _muNewer.busy = false; _muRenderLookup(); });
 }

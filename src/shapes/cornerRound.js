@@ -3,9 +3,6 @@
 // circle in every corner while the pointer is on it; edit mode shows the picked corner's alone.
 
 const CORNER_INSET_PX = 20, CORNER_HIT_PX = 8, CORNER_MIN_SHAPE_PX = 70;
-const CORNER_REST_FILL = 'rgba(255,244,214,0.55)';
-const CORNER_ICON_ALL = 'M2 6V4.5A2.5 2.5 0 014.5 2H6M10 2h1.5A2.5 2.5 0 0114 4.5V6M14 10v1.5a2.5 2.5 0 01-2.5 2.5H10M6 14H4.5A2.5 2.5 0 012 11.5V10';
-const CORNER_ICON_ONE = 'M2.5 14V6.5A4 4 0 016.5 2.5H14';
 
 let cornerHover = false;   // the pointer is over the focused shape
 let cornerHot = -1;        // flat index of the circle under the pointer
@@ -54,28 +51,16 @@ const _cornerAlong = (h, p) => (p.x - h.v.x) * h.dir.x + (p.y - h.v.y) * h.dir.y
 function drawCornerCircles(poly) {
   const cs = cornerCircles(poly);
   const solo = shapeEditMode || (cornerDrag ? cornerDrag.solo : cornerAlt);
-  const c = cursorCtx;
-  c.save();
   for (const h of cs) {
     const s = toScreen(h.x, h.y);
     const lit = !!cornerDrag || (cornerHot >= 0 && (!solo || cornerHot === h.flat));
-    c.beginPath();
-    c.arc(s.sx, s.sy, 4, 0, Math.PI * 2);
-    c.fillStyle = lit ? (solo ? SHAPE_PART_SELECTED : POLY_EDGE_SELECTED) : CORNER_REST_FILL;
-    c.fill();
-    c.strokeStyle = lit ? '#ffffff' : POLY_EDGE_SELECTED;
-    c.lineWidth = 1.5;
-    c.stroke();
+    kit.marks.rounder(s.sx, s.sy, lit && (solo ? 'one' : 'all'));
   }
-  c.restore();
   const held = cornerDrag && cs.find(h => h.flat === cornerDrag.flat);
   if (held) {
     // Below and right of the circle as the DM sees it, whichever way the seat turns the map.
     const s = toScreen(held.x, held.y), d = turnDelta(40, 20);
-    drawLabelPlate(cursorCtx, s.sx + d.x, s.sy + d.y, Math.round(cornerRadiusAt(poly, held.flat)) + ' px',
-                   cornerDrag.solo ? CORNER_ICON_ONE : CORNER_ICON_ALL,
-                   cornerDrag.solo ? SHAPE_PART_SELECTED
-                     : getComputedStyle(document.documentElement).getPropertyValue('--g-dim').trim());
+    kit.marks.measure(s.sx + d.x, s.sy + d.y, Math.round(cornerRadiusAt(poly, held.flat)) + ' px', cornerDrag.solo ? 'cornerOne' : 'cornerAll');
   }
   _cornerPlaceField(poly);
 }
@@ -153,7 +138,23 @@ function _cornerWrite(poly, flats, r) {
 }
 
 // ─── The number field ─────────────────────────────────────────────────────────
-// A double-click on a circle. Its two presses already ran through cornerRoundDown, which wrote nothing.
+// A double-click on a circle opens it. Its two presses already ran through cornerRoundDown, which wrote nothing.
+let _cornerNum = null, _cornerShown = { one: false, value: '', ph: '' };
+
+function initCornerField() {
+  _cornerNum = kit.onMap('corner-field', {
+    show: () => kit.mapNumber({ name: 'corner-field-num', icon: _cornerShown.one ? 'cornerOne' : 'cornerAll', part: _cornerShown.one, unit: 'px',
+      value: _cornerShown.value, ph: _cornerShown.ph, act: 'leave', does: { type: 'typed' } }),
+    acts: { typed: (at, { value }) => _cornerFieldInput(value), leave: cornerFieldClose },
+    stand: () => _cornerPlaceField(_cornerFieldPoly()),
+  });
+  kit.map.left(() => {
+    if (!cornerHover && cornerHot < 0) return;
+    cornerHover = false; cornerHot = -1;
+    drawCursor(lastScreenX, lastScreenY);
+  });
+}
+
 function cornerRoundDblClick(poly, raw) {
   const h = poly ? _cornerHitAt(poly, raw) : null;
   if (!h) return false;
@@ -161,17 +162,11 @@ function cornerRoundDblClick(poly, raw) {
   const flats = one ? [h.flat] : null;
   const all = Array.from({ length: flatVertexCount(poly) }, (_, i) => i);
   const vals = new Set((flats || all).map(f => cornerRadiusAt(poly, f)));
-  const el = document.getElementById('corner-field'), num = document.getElementById('corner-field-num');
   cornerField = { id: poly.id, flat: h.flat, flats, pushed: false };
-  num.value = vals.size === 1 ? [...vals][0] : '';
-  num.placeholder = vals.size === 1 ? '' : t('Mixed');
-  num.style.width = Math.max(4, num.placeholder.length + 1) + 'ch';
-  el.classList.toggle('part', one);
-  el.style.display = 'flex';
-  _cornerPlaceField(poly);
-  motionShow(el, 'popup', { from: _cornerFieldAt });
-  num.focus();
-  num.select();
+  _cornerShown = vals.size === 1 ? { one, value: [...vals][0], ph: '' } : { one, value: '', ph: t('Mixed') };
+  _cornerNum.open(() => _cornerFieldAt);
+  kit.set('corner-field-num', { value: _cornerShown.value });   // over what was typed there last
+  kit.keysTo('corner-field-num', true);
   return true;
 }
 
@@ -183,29 +178,21 @@ function _cornerPlaceField(poly) {
   if (!h) return;
   // On the far side of the circle from its corner, so the corner's own dot stays in sight.
   const s = toScreen(h.x, h.y), v = toScreen(h.v.x, h.v.y);
-  const p = viewToClient(s.sx, s.sy), q = viewToClient(v.sx, v.sy);
-  const el = document.getElementById('corner-field'), box = el.getBoundingClientRect();
-  const away = { x: p.x >= q.x ? 1 : -1, y: p.y >= q.y ? 1 : -1 };
-  _cornerFieldAt = p;
-  // Each axis flips on its own when the far side would leave the window.
-  const at = { left: p.x, top: p.y, right: p.x, bottom: p.y }, size = { width: box.width, height: box.height };
-  const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-  const st = _rpScreenToStyle(el, placePlan(at, size, view, { side: away.x > 0 ? 'right' : 'left', gap: 10 }).left,
-                                  placePlan(at, size, view, { side: away.y > 0 ? 'below' : 'above', gap: 10 }).top);
-  el.style.left = st.left + 'px';
-  el.style.top = st.top + 'px';
+  _cornerFieldAt = viewToClient(s.sx, s.sy);
+  _cornerNum.off(_cornerFieldAt, viewToClient(v.sx, v.sy), 10);
 }
 
 function _cornerFieldPoly() {
   return cornerField ? activeShapeList().find(s => s.id === cornerField.id) || null : null;
 }
 
-function _cornerFieldInput(num) {
-  num.value = num.value.replace(/[^0-9]/g, '');
+function _cornerFieldInput(typed) {
+  const digits = typed.replace(/[^0-9]/g, '');
+  kit.set('corner-field-num', { value: digits });
   const poly = _cornerFieldPoly();
-  if (!poly || num.value === '') return;
+  if (!poly || digits === '') return;
   if (!cornerField.pushed) { pushUndo(); cornerField.pushed = true; }
-  _cornerWrite(poly, cornerField.flats, parseInt(num.value, 10));
+  _cornerWrite(poly, cornerField.flats, parseInt(digits, 10));
   drawCursor(lastScreenX, lastScreenY);
 }
 
@@ -214,20 +201,7 @@ function cornerFieldClose() {
   if (!cornerField) return;
   const f = cornerField, poly = _cornerFieldPoly();
   cornerField = null;
-  const el = document.getElementById('corner-field');
-  motionHide(el, 'popup', { from: _cornerFieldAt, done: () => { el.style.display = 'none'; } });
+  _cornerNum.shut(_cornerFieldAt);
   if (poly && f.pushed) persistShapeEdit();
   drawCursor(lastScreenX, lastScreenY);
-}
-
-function initCornerField() {
-  const num = document.getElementById('corner-field-num');
-  if (!num) return;
-  num.addEventListener('input', () => _cornerFieldInput(num));
-  uiFieldWire(num, { commit: cornerFieldClose });
-  container.addEventListener('mouseleave', () => {
-    if (!cornerHover && cornerHot < 0) return;
-    cornerHover = false; cornerHot = -1;
-    drawCursor(lastScreenX, lastScreenY);
-  });
 }

@@ -68,7 +68,12 @@ if (!entries.length) {
 // Tracked from before it was ignored, so every write would read as an uncommitted edit without this.
 try { git(['update-index', '--skip-worktree', 'src/ui/changelogData.js']); } catch { /* not a checkout */ }
 
-const body = entries.map(e => '  ' + JSON.stringify(e) + ',').join('\n');
+// The app's code holds no markup (closed-screens/check.mjs), and a release may speak of a tag: such a text is written in
+// pieces, cut after the "<", and changelog.js puts it together again word for word.
+const TAG = /<(?=\/?[a-z])/i;
+const inPieces = text => (TAG.test(text) ? text.split(/(?<=<)(?=\/?[a-z])/i) : text);
+// Prose that says "; export" reads as a module's own line to whoever looks for one, so its semicolon is written by its code.
+const body = entries.map(e => '  ' + JSON.stringify({ ...e, note: inPieces(e.note), body: inPieces(e.body) }).replace(/;(?=\s*(?:import|export)\b)/g, '\\u003b') + ',').join('\n');
 
 fs.writeFileSync(OUT, `'use strict';
 

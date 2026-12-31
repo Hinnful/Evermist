@@ -6,50 +6,45 @@
 // No drag-and-drop: the drop handler belongs to map loading, and a second meaning for the same
 // gesture would make dropping a file ambiguous.
 
-function _mtEl(id) { return document.getElementById(id); }
+// A character count, not a snippet: the number says whether a room came through empty, which is what a bad parse produces.
+const _mtRow = e => kit.row({ kind: ['still', 'ink'], num: e.num, label: e.name, own: true, status: !e.body && { say: t('Empty') }, meta: e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : undefined });
 
-// `status` overrides the "what is loaded" line, so an error shows without hiding the module.
-function _mtRenderModal(status, isError) {
-  const n = mtEntries.length;
+const _mtWin = kit.window('mt-modal', { size: 'm',
+  show: () => {
+    const n = mtEntries.length;
+    return { title: ['Module text', n > 0 && kit.dim(t.plural(n, '{n} room', '{n} rooms'))], closeName: 'btn-mt-close',
+      under: kit.body([
+        kit.fileRow({ name: 'mt-file-name', named: n > 0, label: n ? (mtSourceName || t('Module text')) : t('No module text loaded.'),
+          press: { name: 'btn-mt-file', kind: n ? undefined : 'primary', label: n ? t('Choose another file') : t('Choose file'), act: 'choose' } }),
+        n > 0 && kit.labelled(t('Rooms found'), kit.stacked(mtEntries.map(_mtRow))),
+        // ⚠ Its own, never the map loader's, which is a silent way to feed the parser a .webm. A PDF is first: that is what a published module
+        // ships as, and the app reads it rather than asking for its text.
+        kit.files({ name: 'mt-file-input', accept: '.pdf,.txt,.md,application/pdf,text/plain,text/markdown', act: 'file' })], { name: 'mt-body', blocks: true, fill: true }),
+      foot: n > 0 && [{ name: 'btn-mt-remove', kind: 'danger', icon: 'trash', label: 'Remove module text', act: 'remove' }] };
+  },
+  acts: {
+    choose: () => kit.askFiles('mt-file-input'),
+    file: (at, { value }) => {
+      if (!value[0]) return;
+      // The whole book is read, its monsters, spells and rules too, and the DM is asked what to add.
+      closeModuleTextModal();
+      bookLoad(value[0]);
+    },
+    // Removing does NOT close the panel: the empty state is the confirmation that it worked.
+    remove: () => kit.ask({
+      title: 'Remove module text?',
+      message: 'The locations Evermist parsed are discarded. Room names and descriptions ' +
+               'already written to the map stay as they are.',
+      confirmLabel: 'Remove',
+      cancelLabel: 'Cancel',
+      danger: true,
+      onConfirm: () => { mtClearStored(); _mtRenderModal(); },
+    }),
+  } });
 
-  _mtEl('mt-count').textContent = n ? t.plural(n, '{n} room', '{n} rooms') : '';
-  const name = _mtEl('mt-file-name');
-  name.textContent = n ? (mtSourceName || t('Module text')) : t('No module text loaded.');
-  name.classList.toggle('read', !!n);
-
-  const st = _mtEl('mt-status');
-  if (st) uiNoteSet(st, status, isError);
-
-  const list = _mtEl('mt-list');
-  if (list) {
-    list.innerHTML = '';
-    list.style.display = n ? '' : 'none';
-    if (n) {
-      list.appendChild(_uiNode(uiSubHtml({ label: t('Rooms found') })));
-    }
-    // The rows go in one box under the sub-header, so the Labelled's 6 stands only between the two.
-    const rows = document.createElement('div');
-    list.appendChild(rows);
-    mtEntries.forEach(e => {
-      // A character count, not a snippet: the number says whether a room came through empty, which is what a bad parse produces.
-      rows.appendChild(uiRow({ still: true, ink: true, num: e.num, label: e.name, noI18n: true, status: !e.body && { label: t('Empty') },
-        meta: e.body ? t.plural(e.body.length, '{n} char', '{n} chars') : undefined }));
-    });
-  }
-
-  const lbl = _mtEl('mt-file-label');
-  if (lbl) lbl.textContent = n ? t('Choose another file') : t('Choose file');
-  _mtEl('btn-mt-file').classList.toggle('primary', !n);
-  const foot = _mtEl('mt-foot');
-  if (foot) foot.style.display = n ? '' : 'none';
-}
-
-function openModuleTextModal() {
-  _mtRenderModal();
-  uiVeilOpen(_mtEl('mt-modal'), closeModuleTextModal, { from: _mtEl('dock-tab-settings') });
-}
-
-function closeModuleTextModal() { uiVeilShut(_mtEl('mt-modal')); }
+function _mtRenderModal() { _mtWin.draw(); }
+function openModuleTextModal() { _mtWin.open('dock-tab-settings'); }
+function closeModuleTextModal() { _mtWin.shut(); }
 
 // Bytes → text, UTF-8 first and Windows-1251 second. `fatal: true` turns silent mojibake into a
 // signal, and UTF-8 goes first because UTF-8 bytes are also valid-looking CP1251 — the ORDER is
@@ -113,95 +108,14 @@ function mtBytesToText(buf) {
   return { text };
 }
 
-function _mtInitModal() {
-  _mtEl('btn-mt-close').addEventListener('click', closeModuleTextModal);
-
-  // ⚠ Clear the input BEFORE opening the dialog, every time. A file input fires no `change` when
-  // the same file is picked again, so without this the second pick is silently dead.
-  _mtEl('btn-mt-file').addEventListener('click', () => {
-    const input = _mtEl('mt-file-input');
-    input.value = '';
-    input.click();
-  });
-
-  // ⚠ Its own <input type=file>, never #file-input, which is a silent way to feed it a .webm.
-  _mtEl('mt-file-input').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    // The whole book is read, its monsters, spells and rules too, and the DM is asked what to add.
-    closeModuleTextModal();
-    bookLoad(f);
-  });
-
-  // Removing does NOT close the panel: the empty state is the confirmation that it worked.
-  _mtEl('btn-mt-remove').addEventListener('click', () => {
-    confirmDialog({
-      title: 'Remove module text?',
-      message: 'The locations Evermist parsed are discarded. Room names and descriptions ' +
-               'already written to the map stay as they are.',
-      confirmLabel: 'Remove',
-      cancelLabel: 'Cancel',
-      danger: true,
-      onConfirm: () => {
-        mtClearStored();
-        _mtEl('mt-file-input').value = '';
-        _mtRenderModal();
-      },
-    });
-  });
-}
-
 // ─── The name field as a combobox ─────────────────────────────────────────────
 // #rp-name keeps working EXACTLY as before when nothing matches or nothing is loaded. The list is
 // additive: it opens on focus, filters as the DM types, and picking fills name and description.
 //
-// ⚠ It lives INSIDE the card (absolutely positioned in its head, .dk-rhead), never floating over the page, so
-// #panel-room's `zoom: var(--ui-zoom)` applies and it cannot be orphaned when the card moves.
-//
 // The FOOTER ROW is the only entry point to the import panel.
 
-let _mtDD = null;        // the dropdown element, built once
-let _mtNameEl = null;
-let _mtOpen = false;
+let _mtNames = null;     // the list under the name (kit/typeList.js)
 let _mtShown = [];       // entries currently listed, in displayed order
-let _mtActive = -1;      // keyboard-highlighted row
-
-function _mtBuildDropdown(identEl) {
-  // Its head says how many are placed: the one number that tells a DM mid-prep how much of the dungeon is left. Its foot is
-  // the import panel's way in from here, the one moment a DM wants the module.
-  const dd = uiMenu({ kind: 'flush', id: 'rp-mt-dd', cls: 'rp-mt-dd', head: { html: uiNoteHtml({ kind: 'line', id: 'rp-mt-head', label: '' }) }, rows: { id: 'rp-mt-list', cls: 'rp-mt-list' },
-    foot: uiMenuRowHtml({ check: false, label: '', attrs: { id: 'rp-mt-load' } }) });
-  dd.style.display = 'none';
-  // input.js blurs a focused field on any mousedown outside it, in the capture phase, before the list's own handler.
-  dd.dataset.keepsFocus = '';
-  identEl.appendChild(dd);
-
-  // ⚠ TWO listeners, and the split matters. mousedown only PREVENTS THE DEFAULT, or the pointer
-  // going down in the list blurs the name field and closes the list out from under itself.
-  //
-  // The act waits for CLICK, one event later, which keeps a dialog out of the middle of a mouse
-  // gesture: a dialog opened from mousedown blocks before the matching mouseup is delivered.
-  dd.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
-  dd.addEventListener('click', e => {
-    e.stopPropagation();
-    const load = e.target.closest('#rp-mt-load');
-    if (load) { mtCloseDropdown(); openModuleTextModal(); return; }
-    const row = e.target.closest('.rp-mt-opt');
-    if (!row) return;
-    _mtPick(parseInt(row.dataset.idx, 10));
-  });
-
-  return dd;
-}
-
-function _mtPick(i) {
-  const entry = _mtShown[i];
-  if (!entry) return;
-  // The write is roomPanel's: it owns the room's fields, the undo entry and the autosave.
-  if (typeof applyModuleEntryToRoom === 'function') applyModuleEntryToRoom(entry);
-  mtCloseDropdown();
-  if (_mtNameEl) _mtNameEl.blur();
-}
 
 // The room the name field edits and every room name on ITS map: a room of a map that is not open shown in the Notes
 // window, a column's selected room, else the open map's selection. Reads app state, so it stays out of the kernel.
@@ -217,109 +131,26 @@ function mtCardRoom() {
   return { room: roomHeadById(polygons, selectedPolygonId), names: roomHeads(polygons).map(p => (p.name != null ? p.name : '')) };
 }
 
-function _mtRender() {
-  if (!_mtDD) return;
-  const q = _mtNameEl ? _mtNameEl.value : '';
-  const { room: poly, names } = mtCardRoom();
-  const prog = mtProgress(mtEntries, names);
-  const placed = mtPlacedTitles(mtEntries, names);
-
-  const head = _mtEl('rp-mt-head');
-  head.textContent = mtEntries.length
-    ? t('{placed} of {total} placed', prog)
-    : 'No module text loaded';
-
+// Its head says how many are placed: the one number that tells a DM mid-prep how much of the dungeon is left. Its foot is
+// the import panel's way in from here, the one moment a DM wants the module.
+function _mtNamesShow(typed) {
+  const { room: poly, names } = mtCardRoom(), placed = mtPlacedTitles(mtEntries, names);
   // Filter on the typed text ONLY once it differs from the field's own, or one row shows.
-  const isExisting = poly && q === (poly.name != null ? poly.name : '');
-  _mtShown = mtFilterEntries(mtEntries, isExisting ? '' : q);
-
-  // With no location to pick, the field keeps its own keys and one Esc leaves it.
-  if (_mtShown.length) uiTypeListOpen(_mtNameEl, mtCloseDropdown, _mtListKey); else uiTypeListShut(_mtNameEl);
-  const list = _mtEl('rp-mt-list');
-  list.innerHTML = '';
-  _mtShown.forEach((e, i) => {
+  const isExisting = poly && typed === (poly.name != null ? poly.name : '');
+  _mtShown = mtFilterEntries(mtEntries, isExisting ? '' : typed);
+  return { head: mtEntries.length ? t('{placed} of {total} placed', mtProgress(mtEntries, names)) : 'No module text loaded',
     // Placed is marked and still selectable: one heading can legitimately serve several polygons (a kitchen and its pantry).
-    list.appendChild(uiMenuRow({ num: e.num ? e.num + '.' : '', label: e.name, noI18n: true, used: placed.has(e.title) && t('Already on this map'),
-      attrs: { 'data-idx': String(i) }, cls: 'rp-mt-opt' + (i === _mtActive ? ' hot' : '') }));
-  });
-
-  if (mtEntries.length && !_mtShown.length) list.append(uiNoMatch({ label: t('Press Enter to keep what you typed') }));
-
-  _mtEl('rp-mt-load').firstChild.textContent = mtEntries.length
-    ? 'Replace module text…' : 'Load module text…';
+    rows: _mtShown.map(e => ({ num: e.num ? e.num + '.' : '', label: e.name, used: placed.has(e.title) && t('Already on this map') })),
+    none: mtEntries.length > 0 && t('Press Enter to keep what you typed'),
+    foot: { name: 'rp-mt-load', label: mtEntries.length ? 'Replace module text…' : 'Load module text…' } };
 }
 
-// Opening an already-open list RE-RENDERS, or the count and placed dots go stale.
-function mtOpenDropdown() {
-  if (!_mtDD) return;
-  if (!_mtOpen) {
-    _mtOpen = true;
-    _mtActive = -1;
-    _mtDD.style.display = '';
-    _mtRender();
-    motionShow(_mtDD, 'menu', { from: _mtNameEl });
-    return;
-  }
-  _mtRender();
-}
+function mtCloseDropdown() { if (_mtNames) _mtNames.shut(); }
 
-function mtCloseDropdown() {
-  if (!_mtDD || !_mtOpen) return;
-  _mtOpen = false;
-  _mtActive = -1;
-  uiTypeListShut(_mtNameEl);
-  const dd = _mtDD;
-  motionHide(dd, 'menu', { done: () => { dd.style.display = 'none'; } });
-}
-
-function _mtScrollActiveIntoView() {
-  const row = _mtEl('rp-mt-list') && _mtEl('rp-mt-list').children[_mtActive];
-  if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
-}
-
-// The open list's own keys, true for one it took: the arrows walk it, and Enter picks the lit row.
-function _mtListKey(e) {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    if (!_mtShown.length) return true;
-    const n = _mtShown.length;
-    const d = e.key === 'ArrowDown' ? 1 : -1;
-    // Nothing highlighted yet: Down enters at the top, Up at the bottom. After that it wraps.
-    _mtActive = _mtActive < 0 ? (d > 0 ? 0 : n - 1) : (_mtActive + d + n) % n;
-    _mtRender();
-    _mtScrollActiveIntoView();
-    return true;
-  }
-  if (e.key !== 'Enter' || _mtActive < 0 || _mtActive >= _mtShown.length) return false;
-  _mtPick(_mtActive);
-  return true;
-}
-
-// The room name's keys while its list is shut: an arrow opens it.
-function mtNameKeyDown(e) {
-  if (!_mtDD || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return false;
-  mtOpenDropdown();
-  return _mtListKey(e);
-}
-
-// Called once from initRoomPanel(). DM-only: that init returns early in player mode.
-function initModuleText(nameEl) {
+// Called once from initRoomPanel(), with the name of the room's name field. DM-only: that init returns early in player mode.
+function initModuleText(field) {
   mtLoadStored();
-  _mtInitModal();
-
-  _mtNameEl = nameEl;
-  if (!_mtNameEl) return;
-  const ident = _mtNameEl.parentElement;
-  if (!ident) return;
-  _mtDD = _mtBuildDropdown(ident);
-
-  _mtNameEl.addEventListener('focus', mtOpenDropdown);
-  _mtNameEl.addEventListener('input', () => {
-    if (!_mtOpen) mtOpenDropdown();
-    _mtActive = -1;
-    _mtRender();
-  });
-  // The field's blur commits; the frame of delay lets a mousedown on a row land first.
-  _mtNameEl.addEventListener('blur', () => setTimeout(mtCloseDropdown, 0));
+  _mtNames = kit.typeList(field, 'rp-mt', { show: _mtNamesShow, foot: () => openModuleTextModal(),
+    // The write is roomPanel's: it owns the room's fields, the undo entry and the autosave.
+    pick: i => { if (_mtShown[i]) applyModuleEntryToRoom(_mtShown[i]); } });
 }
-
-

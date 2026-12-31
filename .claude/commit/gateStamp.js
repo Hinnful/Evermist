@@ -7,8 +7,8 @@
 //
 //   node .claude/commit/gateStamp.js [--full]
 //
-// The gate must stay short: the walks over the whole app (WALKS in tools/rig/run.js) and the exam (tools/exam.js) are run
-// by hand and never belong here, since a sweep of every screen grows with the app.
+// The gate must stay short: a sweep of every screen grows with the app, so none belongs here. The ban of closed
+// screens runs among the unit tests (test/closedScreens.test.js).
 // `--full` runs every step whatever changed.
 //
 // Exit 0 clean and stamped, 1 when a check failed (nothing is stamped).
@@ -18,7 +18,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { sessionCheckout, runDir } = require('./shipRules.js');
-const { changedPaths, changeScope, isEmpty, behaviourFiles } = require('../../tools/catalog-scope.js');
+const { changedPaths, behaviourFiles } = require('../../tools/behaviour-scope.js');
 
 // Rewritten by every npm test and rig run, and changes no screen.
 const SKIP = new Set(['src/ui/changelogData.js']);
@@ -66,17 +66,14 @@ const npm = win ? 'npm.cmd' : 'npm';
 
 const drivesTheApp = (p) => isApp(p) || p.startsWith('tools/rig/');
 
-// The gate's steps for a change to these paths, in order, as { name, cmd, args }; `full` takes every step, the catalog whole.
-// `scope` is what of the catalog the change can have moved (tools/catalog-scope.js); board-check reads the same by itself.
-// test/heldBy.test.js reads the same list, so a check left out of it holds no rule.
-function gateSteps(changed, full = false, scope = full ? null : changeScope(ROOT, changed)) {
+// The gate's steps for a change to these paths, in order, as { name, cmd, args }; `full` takes every step.
+function gateSteps(changed, full = false) {
   const acts = behaviourFiles(ROOT);
   const node = (name, file, ...args) => ({ name, cmd: process.execPath, args: [path.join(ROOT, file), ...args] });
   return [
     { name: 'unit tests', cmd: npm, args: ['test'] },
     { name: 'lint', cmd: npm, args: ['run', 'lint'] },
     node('size guards', 'tools/check-guards.js'),
-    ...(full ? [node('catalog', 'tools/board-check.js', path.join(ROOT, 'tools', 'catalog.html') + '?all')] : isEmpty(scope) ? [] : [node('catalog', 'tools/board-check.js', '--changed')]),
     ...(full || changed.some((p) => acts.has(p)) ? [node('behaviour', 'tools/behaviour-check.js')] : []),
     ...(full || changed.some(drivesTheApp) ? [{ name: 'blockers', cmd: npm, args: ['run', 'rig', '--', 'blockers', '--low-priority'] }] : []),
   ];
@@ -85,7 +82,7 @@ function gateSteps(changed, full = false, scope = full ? null : changeScope(ROOT
 function main() {
   const root = ROOT;
   const steps = gateSteps(changedPaths(root), process.argv.includes('--full')), runs = (name) => steps.some((s) => s.name === name);
-  const skipped = [['catalog', 'nothing of the interface moved'], ['behaviour', 'no part its rules are performed on changed'], ['blockers', 'no app or rig file changed']]
+  const skipped = [['behaviour', 'no part its rules are performed on changed'], ['blockers', 'no app or rig file changed']]
     .filter(([name]) => !runs(name)).map(([name, why]) => name + ': ' + why);
   if (skipped.length) console.log('gate: skipped, ' + skipped.join('; '));
   const times = [];

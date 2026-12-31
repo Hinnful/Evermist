@@ -33,7 +33,7 @@ const path = require('path');
 const cdp = require('./cdp');
 const { fakeVerdict } = require('./fakeInput');
 const look = require('./look');
-const { user, proved } = require('./user');
+const { user } = require('./user');
 const host = require('./host');
 const { scenarioVerdict } = require('./rerun');
 
@@ -74,11 +74,13 @@ const MAX_RERUNS = 3;
 // a row is the machine, and the remaining boot timeouts would only spend the budget saying so.
 const MAX_BOOT_FAILURES = 3;
 
-// initControlPanel is the LAST thing the init chain runs (called from toolbar.js), and
-// _cpGridPicker is the last thing it assigns — so this is the app saying it is fully up. Polled,
+// initMapSettings is the LAST thing the init chain runs (called from toolbar.js), and
+// _msPicker (pages/mapSettingsPane.js) is the last thing it assigns — so this is the app saying it is fully up. Polled,
 // never slept through: boot takes about ten seconds here and a fixed wait is either a lie or a
 // waste.
-const DM_READY = 'typeof _cpGridPicker !== "undefined" && !!_cpGridPicker';
+const DM_READY = 'typeof _msPicker !== "undefined" && !!_msPicker';
+// The Player opened or shut; a build before the function still holds the button behind it.
+const PLAYER_PRESS = '(typeof tvWindowToggle === "function" ? tvWindowToggle() : document.getElementById("btn-player").click()); 0';
 const PLAYER_READY = 'typeof isPlayer !== "undefined" && isPlayer && !!pixiApp';
 
 // ─── The one geometry every run uses ─────────────────────────────────────────
@@ -155,9 +157,6 @@ const BLOCKERS_DIR = path.join(SCEN_DIR, 'blockers');
 // The release blockers, in the order they run: the app starts, every effect builds in time, a map can be prepared, a
 // table session works, and the DM's work survives a restart and a backup.
 const BLOCKERS = ['launch', 'prep', 'example-map', 'table-session', 'keeps-work'];
-// The look-alikes, every surface and every control: an audit's tools, run by hand and never by a gate, a run each, since each
-// wants a geometry or a log of its own.
-const WALKS = ['twins', 'coverage', 'controls'];
 const blockerFiles = () => BLOCKERS.map(b => path.join(BLOCKERS_DIR, b + '.js'));
 
 function resolveScenarios(names) {
@@ -782,7 +781,7 @@ function makeRig(inst, dirs, tally, args) {
     check(condition, message) {
       if (muted) return !!condition;
       tally.checked++;
-      if (condition) proved(); else tally.fails.push(message);
+      if (!condition) tally.fails.push(message);
       return !!condition;
     },
     // A criterion nobody can automate. It stays in the scenario file and the report lists it as
@@ -807,7 +806,7 @@ function makeRig(inst, dirs, tally, args) {
     async stageHalf(id) {
       if (!inst.stage) {
         const already = await inst.dm.evaluate('stageIsOpen()');
-        if (!already) await inst.dm.evaluate('document.getElementById("btn-player").click(); 0');
+        if (!already) await inst.dm.evaluate(PLAYER_PRESS);
         // ⚠ The shell REUSES the Player's own window, so its target url may still read as the
         // single-map Player for a moment after the navigation is asked for.
         const target = await cdp.waitForTarget(inst.port, t => t.url.includes('stage.html'), 30000,
@@ -882,7 +881,7 @@ function makeRig(inst, dirs, tally, args) {
         // A column presses its OWN button: the parent's chrome would open the parent's window.
         const opener = key ? await rig.pane(key) : inst.dm;
         const already = await opener.evaluate('!!(playerWindow && !playerWindow.closed)');
-        if (!already) await opener.evaluate('document.getElementById("btn-player").click(); 0');
+        if (!already) await opener.evaluate(PLAYER_PRESS);
         const target = await cdp.waitForTarget(inst.port, matches, 30000,
                                                'the Player window' + (key ? ' for column ' + key : ''));
         const session = await cdp.connect(target.webSocketDebuggerUrl, 'player');
@@ -906,8 +905,7 @@ function makeRig(inst, dirs, tally, args) {
       const closeOne = async session => {
         session.close();
         const opener = key ? await rig.pane(key) : inst.dm;
-        await opener.evaluate('(() => { const b = document.getElementById("btn-player");' +
-          ' if (playerWindow && !playerWindow.closed) b.click(); return 0; })()');
+        if (await opener.evaluate('!!(playerWindow && !playerWindow.closed)')) await opener.evaluate(PLAYER_PRESS);
         // ⚠ Waits for THIS column's window to go, never for every Player to go: with two open
         // the other one is legitimately still there and the wait would run out.
         const gone = Date.now() + 10000;
@@ -1118,8 +1116,7 @@ async function main() {
       attempts.push({ failed, booted: done.booted });
       if (!failed && tally.consoleErrors.length === firstErr) dropProfiles(path.join(outDir, name), profileName);
 
-      // A walk that failed ran for minutes and names its own step, so only one whose app never started runs again.
-      if (failed && attempt === 1 && file && rerunsLeft > 0 && !(done.booted && WALKS.includes(name))) {
+      if (failed && attempt === 1 && file && rerunsLeft > 0) {
         rerunsLeft--;
         firstFailure = lines.join('; ');
         for (const f of lines) console.log('  FAILED (rerunning once in a fresh app): ' + f);
@@ -1233,4 +1230,4 @@ if (require.main === module) {
   if (!host.confine()) main().catch(die);
 }
 
-module.exports = { BLOCKERS, WALKS };
+module.exports = { BLOCKERS };

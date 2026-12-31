@@ -1,6 +1,6 @@
 'use strict';
 // editRowPane.js — the edit row in two-map mode. A column decides whether its row is open and reports the
-// row's state up; the DM window draws #edit-row from the selected column's last report and sends each row
+// row's state up; the DM window draws the row from the selected column's last report and sends each row
 // click back to that column alone, which runs it with editRow.js's own code.
 
 // ─── Column side ──────────────────────────────────────────────────────────────
@@ -9,12 +9,12 @@ let _erpSent = null;
 
 // From the column's refreshEditRow on every repaint; a report goes up only when it changed.
 function paneReportEditRow(open) {
-  if (!isPane || parent === window) return;
+  if (!isPane) return;
   const row = open ? { open: true, tool: editToolNow(), many: pickedExtras().length > 0 } : { open: false };
   const key = JSON.stringify(row);
   if (key === _erpSent) return;
   _erpSent = key;
-  parent.postMessage({ type: 'pane-edit-row', pane: paneId, row }, '*');
+  paneTellShell({ type: 'pane-edit-row', row });
 }
 
 // A row click from the DM window. 'close' is the row going down from outside: a switch of column.
@@ -22,8 +22,7 @@ function paneApplyEditRow(m) {
   if (m.action === 'close') { if (editRowOpen()) editRowClose(); return; }
   if (!editRowOpen()) return;
   if (m.action === 'key') {
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: m.code, key: /Enter$/.test(m.code) ? 'Enter' : m.code,
-      shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+    kit.pressKey({ code: m.code, key: /Enter$/.test(m.code) ? 'Enter' : m.code, shift: m.shift });
   } else if (m.action === 'tool') _erPickTool(m.tool);
   else if (m.action === 'done') editRowClose();
   else if (m.action === 'op' && m.op === 'split') { if (splitPickedArm()) reportPaneTool(); }
@@ -62,20 +61,17 @@ function paneEditRowLeave(id) {
 function paneEditRowSend(action, payload) {
   if (!panesActive || isPane) return false;
   paneForward('edit-row', { ...(payload || {}), action });
-  const f = panes[panesSelected].frame;
-  if (f && f.contentWindow) f.contentWindow.focus();
+  panes[panesSelected].frame.keysTo();
   return true;
 }
 
 // The key itself pressed again in the selected column, which answers as if it had held the focus.
 function paneKeySend(e) {
   if (!paneForward('key', { code: e.code, key: e.key, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })) return false;
-  panes[panesSelected].frame.contentWindow.focus();
+  panes[panesSelected].frame.keysTo();
   return true;
 }
-function paneApplyKey(m) {
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { code: m.code, key: m.key, ctrlKey: m.ctrl, shiftKey: m.shift, bubbles: true, cancelable: true }));
-}
+function paneApplyKey(m) { kit.pressKey(m); }
 
 // Enter, Delete and Backspace pressed in the DM window while the selected column's edit is open: the column would have
 // taken them had it held the focus, as it would Esc (input.js, _mapEsc). A focused button keeps its Enter.
@@ -86,7 +82,6 @@ function paneEditRowKey(e) {
   if (mod ? /^Key[CVXD]$/.test(e.code) && !e.shiftKey : /^Key[TF]$/.test(e.code) || (!paneEditRow() && /^(?:Delete|Backspace)$/.test(e.code))) return paneKeySend(e);
   if (/Enter$/.test(e.code) && !paneEditRow() && !mod && (shape === 'poly' || shape === 'cut')) return paneKeySend(e);
   if (!paneEditRow() || !/^(?:Enter|NumpadEnter|Delete|Backspace)$/.test(e.code) || mod) return false;
-  const tg = e.target;
-  if (/Enter$/.test(e.code) && tg && tg.matches && tg.matches('button, select, a[href], [role="button"]')) return false;
+  if (/Enter$/.test(e.code) && e.onButton) return false;
   return paneEditRowSend('key', { code: e.code, shift: e.shiftKey });
 }

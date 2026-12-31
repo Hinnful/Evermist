@@ -1,21 +1,21 @@
 'use strict';
 // worldMapEmpty.js — the Campaign with no maps: a call to action in the middle of the layer, and the bar and the Notes tab
-// put away what has nothing to act on (worldMap.css, body.wm-empty; dock.js).
+// put away what has nothing to act on (toolbar.js; dock.js).
+
+let _wmEmpty = null;
 
 function worldMapEmptySync() {
   const empty = worldMapOpen && !allScenes.length;
-  document.body.classList.toggle('wm-empty', empty);
-  document.getElementById('wm-empty').hidden = !empty;
+  if (_wmEmpty.isShown() !== empty) updateContextPanels();
+  _wmEmpty.shown(empty);
   dockRefreshRail();
 }
 
-// Add does what the bar's Add does; Open the example builds the shipped map and opens it (exampleMap.js). Their
-// mousedown stops short of the layer, which would drop the pick and close menus.
+// Add does what the bar's Add does; Open the example builds the shipped map and opens it (exampleMap.js).
 function worldMapEmptyInit() {
-  const btn = document.getElementById('wm-empty-add');
-  btn.addEventListener('mousedown', e => e.stopPropagation());
-  btn.addEventListener('click', () => document.getElementById('wm-add').click());
-  const ex = document.getElementById('wm-empty-example');
-  ex.addEventListener('mousedown', e => e.stopPropagation());
-  ex.addEventListener('click', exampleMapOpen);
+  _wmEmpty = _wmBoard.callout('wm-empty', {
+    title: 'Add your maps', say: 'Any image or video of a map: a Dungeon Alchemist export, a scan, a photo of a sketch.',
+    press: [{ name: 'wm-empty-add', icon: 'plus', label: 'Add maps', act: 'add' }, { name: 'wm-empty-example', kind: 'primary', icon: 'open', label: 'Open the example', act: 'example' }],
+    acts: { add: () => worldMapAddAsk(), example: () => exampleMapOpen() },
+  });
 }

@@ -3,68 +3,62 @@
 // monsters, fights, music and pictures. Empty it lists what was opened lately; typing lists groups by their strongest
 // result, five each. Arrow keys move, Enter picks, Esc or a click outside closes. The matching is searchPlan.js,
 // what it can find searchIndex.js, what a pick does searchPick.js.
-//
-// ⚠ NAMES AND NOTES REACH THE DOM THROUGH textContent ONLY: they are the DM's own text.
 
 // A kind's icon from icons.js: a group is the pin, a monster the horned head.
 const SR_ICON_KEY = { article: 'book', place: 'pin', monster: 'beast' };
 
-let _srList = null, _srInput = null;
+let _srText = '';                 // what is typed
 let _srRows = [];                 // the picks on screen, in key order: { entry, rank }
 let _srAt = 0;
 let _srOpenGroups = new Set();    // groups shown whole
 let _srProgress = null;           // { done, total } while the scenes are read
 let _srFailedIds = [];
 
-function searchInit() {
-  _srList = document.getElementById('sr-list');
-  _srInput = document.getElementById('sr-input');
-  for (const id of ['tb-find', 'wm-find']) {
-    document.getElementById(id).addEventListener('click', () => (searchIsOpen() ? searchClose() : searchOpen()));
-  }
-  document.getElementById('sr-x').addEventListener('click', searchClose);
-  uiSearchWire(_srInput, _srTyped, { keys: _srKey, enter: () => _srPick(_srRows[_srAt]) });
-  // A press on a row must not take the focus from the field, or the keys stop walking the rows.
-  _srList.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
-  _srList.addEventListener('mousemove', e => {
-    const row = e.target.closest('.sr-row');
-    if (row && +row.dataset.i !== _srAt) { _srAt = +row.dataset.i; _srPaintOn(); }
-  });
-  _srList.addEventListener('click', e => {
-    if (e.target.closest('[data-retry]')) { _srLoad(); return; }
-    const more = e.target.closest('[data-more]');
-    if (more) { _srOpenGroups.add(more.dataset.more); _srShow(); return; }
-    const row = e.target.closest('.sr-row');
-    if (row) _srPick(_srRows[+row.dataset.i]);
-  });
-}
+const _srBox = kit.window('sr-box', { size: 'find', level: 'find', grows: true, whole: true, again: (key, e) => (e.ctrlKey || e.metaKey) && e.code === 'KeyF',
+  show: () => ({ head: kit.bar({ kind: 'head' }, [
+    kit.type({ name: 'sr-input', kind: 'large', icon: 'search', ph: 'Search maps, rooms, notes, monsters, fights, music', value: '', does: { type: 'typed', enter: 'enter', key: 'key' } }),
+    kit.press({ name: 'sr-x', kind: 'icon', icon: 'x', title: 'Close (Esc)', act: 'shut' })]),
+  under: [kit.progress({ kind: 'line', name: 'sr-bar', value: _srProgress ? 'wait' : 0 }), kit.picks(_srShown(), { name: 'sr-list', own: true }),
+    kit.bar({ kind: 'foot' }, [kit.keyNote([{ icon: 'up' }, { icon: 'down' }], 'to move'), kit.keyNote(['Enter'], 'to open')])] }),
+  acts: {
+    shut: () => searchClose(),
+    typed: (at, { value }) => _srTyped(value),
+    enter: () => _srPick(_srRows[_srAt]),
+    key: (at, { key }) => _srKey(key),
+    point: i => { if (+i !== _srAt) { _srAt = +i; _srDraw(); } },
+    pick: i => _srPick(_srRows[+i]),
+    more: group => { _srOpenGroups.add(group); _srShow(); },
+    retry: () => { _srLoad(); },
+  },
+  esc: () => searchClose() });
 
-function searchIsOpen() { return document.body.classList.contains('searching'); }
+// The buttons that open it, on the bar of the map and of the Campaign, are lit while it is up.
+const _SR_BUTTONS = ['tb-find', 'wm-find'];
+const _srLight = on => _SR_BUTTONS.forEach(name => kit.set(name, { on }));
+
+function searchIsOpen() { return _srBox.isOpen(); }
+function searchToggle() { if (searchIsOpen()) searchClose(); else searchOpen(); }
 
 // Something the search finds was read again (the Reference's spells): the rows follow, the pick kept.
 function searchRefresh() { if (searchIsOpen()) _srShow(true); }
 
 function searchOpen() {
   if (isPlayer || isPane || searchIsOpen()) return;
-  document.body.classList.add('searching');
-  uiVeilOpen(document.getElementById('sr-box'), searchClose, { whole: true, kind: 'dialog',
-    again: e => (e.ctrlKey || e.metaKey) && e.code === 'KeyF' });
-  for (const id of ['tb-find', 'wm-find']) document.getElementById(id).classList.add('active');
-  _srInput.value = '';
+  _srText = '';
+  _srAt = 0;
   _srOpenGroups = new Set();
-  _srShow();
-  _srInput.focus();
+  _srBox.open();
+  kit.set('sr-input', { value: '' });
+  kit.keysTo('sr-input');
+  kit.scrolled('sr-list', 0);
+  _srLight(true);
   _srLoad();
 }
 
 function searchClose() {
   if (!searchIsOpen()) return;
-  document.body.classList.remove('searching');
-  uiVeilShut(document.getElementById('sr-box'), { done: () => {
-    _srInput.value = '';
-    _srList.textContent = '';
-  } });
-  for (const id of ['tb-find', 'wm-find']) document.getElementById(id).classList.remove('active');
+  _srBox.shut();
+  _srLight(false);
   _srRows = [];
   if (_wmQuery) { _wmQuery = ''; worldMapRefresh(); }
 }
@@ -73,69 +67,62 @@ function searchClose() {
 async function _srLoad() {
   if (_srProgress) return;
   _srProgress = { done: 0, total: 0 };
-  uiProgressSet(document.getElementById('sr-bar'), 'wait');
+  _srBox.draw();
   _srFailedIds = await searchReadScenes((done, total) => { _srProgress = { done, total }; if (searchIsOpen()) _srShow(true); });
   _srProgress = null;
-  uiProgressSet(document.getElementById('sr-bar'), 0);
   if (searchIsOpen()) _srShow(true);
 }
 
-function _srQuery() { return uiFold(_srInput.value); }
+function _srQuery() { return uiFold(_srText); }
 
-function _srTyped() {
+function _srTyped(text) {
+  _srText = text;
   _srOpenGroups = new Set();
-  _srAt = 0;
   if (worldMapOpen) { _wmQuery = _srQuery(); worldMapRefresh(); }
   _srShow();
 }
 
-// `text` with the query in bold, as markup.
+// `text` with the query in bold.
 function _srBold(text, q) {
-  let out = '', from = 0;
-  for (const h of wfHits(text, q)) if (h.at >= from) { out += _srMark(text.slice(from, h.at), text.slice(h.at, h.at + h.len), ''); from = h.at + h.len; }
-  return out + _uiEsc(text.slice(from));
+  const out = [];
+  let from = 0;
+  for (const h of wfHits(text, q)) if (h.at >= from) { out.push(text.slice(from, h.at), kit.bold(text.slice(h.at, h.at + h.len))); from = h.at + h.len; }
+  return [...out, text.slice(from)];
 }
-const _srMark = (pre, hit, post) => _uiEsc(pre) + '<b>' + _uiEsc(hit) + '</b>' + _uiEsc(post);
 
 function _srRow(row, q, i) {
   const e = row.entry, map = e.kind === 'map', snip = q && row.rank === SP_NOTE ? spSnippet(e.text, q) : null;
-  return uiRow({ cls: 'sr-row', found: true, lines: true, two: !!snip, pic: map ? thumbURLs.get(e.id) || '' : undefined, icon: map ? '' : SR_ICON_KEY[e.kind] || e.kind,
-    nmHtml: _srBold(e.label || e.name, q && wfRank(e.name, q) >= 0 ? q : ''), status: map && sceneOnTv(e.id) && { kind: 'live', label: t('Live') },
-    meta: e.where || undefined, sub: snip && _srMark(snip.pre, snip.hit, snip.post), act: searchActionWord(row), attrs: { 'data-i': i } });
+  return kit.row({ name: 'sr-row-' + i, kind: ['found', snip && 'two', i === _srAt && 'hot'].filter(Boolean), lines: true, pic: map ? thumbURLs.get(e.id) || '' : undefined, icon: map ? '' : SR_ICON_KEY[e.kind] || e.kind,
+    label: _srBold(e.label || e.name, q && wfRank(e.name, q) >= 0 ? q : ''), status: map && sceneOnTv(e.id) && { kind: 'live', say: t('Live') },
+    meta: e.where || undefined, sub: snip && [snip.pre, kit.bold(snip.hit), snip.post], enterSays: searchActionWord(row), act: 'pick', does: { move: 'point' }, at: i });
 }
 
-const _srHead = (label, more) => uiSection({ tag: 'div', kind: 'row', label, end: more ? uiButtonHtml(more) : '' });
+// What the list says now. It fills the picks on screen as it goes.
+function _srShown() {
+  const q = _srQuery(), all = searchEntries(), out = [];
+  _srRows = [];
+  if (_srProgress && _srProgress.total) out.push(kit.row({ kind: ['still', 'none'], label: t('Reading maps, {done} of {total}', _srProgress) }));
+  else if (_srFailedIds.length) out.push(kit.row({ kind: ['still', 'warn'], icon: 'warn', label: t.plural(_srFailedIds.length, '{n} map could not be read', '{n} maps could not be read'),
+    end: kit.press({ kind: 'link', label: t('Try again'), act: 'retry' }) }));
+  const recent = q ? [] : spRecentRows(searchRecentKeys(), all).map(entry => ({ entry, rank: 0 })), found = q ? spSearch(q, all, _srOpenGroups) : null;
+  _srRows = q ? found.groups.flatMap(g => g.rows) : recent;
+  _srAt = Math.min(_srAt, Math.max(0, _srRows.length - 1));
+  if (!q) return [...out, recent.length ? [kit.rowsTitle(t('Recent')), recent.map((r, i) => _srRow(r, q, i))] : kit.empty({ say: t('Type a name or words from a note') })];
+  if (!found.total) out.push(kit.empty({ none: true }));
+  let i = 0;
+  found.groups.forEach((g, n) => out.push(n ? kit.sep() : '', kit.rowsTitle(t(g.label), g.more > 0 && kit.press({ kind: 'link', label: t('{n} more', { n: g.more }), act: 'more', at: g.id })), g.rows.map(r => _srRow(r, q, i++))));
+  return out;
+}
 
 // `keep` repaints with the keys where they were: a read finishing must not move the pick.
 function _srShow(keep) {
-  const q = _srQuery(), all = searchEntries(), at = keep ? _srAt : 0;
-  _srList.textContent = '';
-  _srRows = [];
-  if (_srProgress && _srProgress.total) _srList.append(uiRow({ still: true, none: true, label: t('Reading maps, {done} of {total}', _srProgress) }));
-  else if (_srFailedIds.length) _srList.append(uiRow({ still: true, warn: true, icon: 'warn',
-    label: t.plural(_srFailedIds.length, '{n} map could not be read', '{n} maps could not be read'), end: uiButtonHtml({ kind: 'link', label: t('Try again'), attrs: { 'data-retry': '1' } }) }));
-  const add = row => { const el = _srRow(row, q, _srRows.length); _srRows.push(row); return el; };
-  if (!q) {
-    const rec = spRecentRows(searchRecentKeys(), all);
-    if (!rec.length) _srList.append(uiEmpty({ label: t('Type a name or words from a note') }));
-    else { _srList.append(_srHead(t('Recent'))); rec.forEach(en => _srList.append(add({ entry: en, rank: 0 }))); }
-  } else {
-    const found = spSearch(q, all, _srOpenGroups);
-    if (!found.total) _srList.append(uiNoMatch());
-    found.groups.forEach((g, n) => {
-      if (n) _srList.insertAdjacentHTML('beforeend', uiSepHtml());
-      _srList.append(_srHead(t(g.label), g.more && { kind: 'link', label: t('{n} more', { n: g.more }), attrs: { 'data-more': g.id } }));
-      g.rows.forEach(r => _srList.append(add(r)));
-    });
-  }
-  _srAt = Math.min(at, Math.max(0, _srRows.length - 1));
-  _srPaintOn();
+  if (!keep) _srAt = 0;
+  _srDraw();
 }
 
-function _srPaintOn() {
-  for (const el of _srList.querySelectorAll('.sr-row')) el.classList.toggle('hot', +el.dataset.i === _srAt);
-  const on = _srList.querySelector('.sr-row.hot');
-  if (on) on.scrollIntoView({ block: 'nearest' });
+function _srDraw() {
+  _srBox.draw();
+  kit.show('sr-row-' + _srAt);
 }
 
 function _srPick(row) {
@@ -144,9 +131,10 @@ function _srPick(row) {
   searchPick(row);
 }
 
-function _srKey(e) {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[e.code];
+// Answers whether it was a key of the list's.
+function _srKey(key) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[key];
   if (!step) return false;
-  if (_srRows.length) { _srAt = Math.max(0, Math.min(_srRows.length - 1, _srAt + step)); _srPaintOn(); }
+  if (_srRows.length) { _srAt = Math.max(0, Math.min(_srRows.length - 1, _srAt + step)); _srDraw(); }
   return true;
 }

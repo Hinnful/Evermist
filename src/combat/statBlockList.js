@@ -3,6 +3,8 @@
 // statBlockList.js — a site's list of monsters read off its page: each one's link, name and book. Told apart by the
 // page's structure, never its host; only the pace between pages goes by host.
 
+// Where a tag closes after `at`, or -1.
+function _sblEnd(html, tag, at) { const i = html.slice(at).search(tag); return i < 0 ? -1 : at + i; }
 const SBL_DECODE = (typeof module !== 'undefined' && module.exports) ? require('./statBlockParse.js').statBlockDecode
   : statBlockDecode;
 
@@ -18,7 +20,7 @@ function _sblDndSu(html, base) {
   let filters = {};
   const at = html.indexOf('window.filterItems = ');
   if (at >= 0) {
-    const end = html.indexOf('</script>', at);
+    const end = _sblEnd(html, /<\/script>/, at);
     try { filters = JSON.parse(html.slice(at + 21, end).trim().replace(/;$/, '')); } catch (_) { filters = {}; }
   }
   const labels = {};
@@ -68,7 +70,7 @@ function _sblPf2Ru(html, base) {
 function _sblAon(html, base) {
   const at = html.indexOf('<nethys-search data-shadow');
   if (at < 0) return null;
-  const end = html.indexOf('</nethys-search>', at);
+  const end = _sblEnd(html, /<\/nethys-search>/, at);
   const inner = html.slice(at, end < 0 ? html.length : end);
   const one = (new URL(base).searchParams.get('include-sources') || '').split('~');
   const seen = new Set(), items = [];

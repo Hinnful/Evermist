@@ -66,6 +66,8 @@ function dmVisibleRegion() {
 function toScreen(mapX, mapY) {
   return { sx: mapX * zoom + panX, sy: mapY * zoom + panY };
 }
+// The same of a point, as a mark takes it (kit.marks).
+function viewPoint(p) { return { x: p.x * zoom + panX, y: p.y * zoom + panY }; }
 
 // ⚠ A view crosses the wire as a REGION (centre plus viewW/viewH in map units), never as a zoom:
 // zoom is px-per-map-unit on the SENDER's canvas, so replaying it on a differently-sized canvas
@@ -97,7 +99,7 @@ function fitToScreen() {
   zoom = Math.min(cw / mapWidth, ch / mapHeight) * 0.95;
   panX = (cw - mapWidth  * zoom) / 2;
   panY = (ch - mapHeight * zoom) / 2;
-  pixiSetViewport(zoom, panX, panY);
+  kit.map.camera(zoom, panX, panY);
 }
 
 // The camera as the map point in the middle, plus the zoom. A column adopts one when it takes
@@ -115,7 +117,7 @@ function applyCamera(c) {
   zoom = c.zoom;
   panX = w / 2 - c.mapCX * zoom;
   panY = h / 2 - c.mapCY * zoom;
-  pixiSetViewport(zoom, panX, panY);
+  kit.map.camera(zoom, panX, panY);
 }
 
 // A column changes width whenever the split moves, so it keeps the camera the DM set. The DM
@@ -134,7 +136,7 @@ function startViewLerp(target) {
   viewLerpTo    = { panX: target.panX, panY: target.panY, zoom: target.zoom };
   viewLerpStart = performance.now();
   viewLerpActive = true;
-  requestAnimationFrame(viewLerpTick);
+  kit.nextFrame(viewLerpTick);
 }
 
 function viewLerpTick(ts) {
@@ -146,31 +148,30 @@ function viewLerpTick(ts) {
   zoom = viewLerpFrom.zoom + (viewLerpTo.zoom - viewLerpFrom.zoom) * ease;
   viewportDirty = true;
   scheduleRender();
-  if (t < 1) requestAnimationFrame(viewLerpTick);
+  if (t < 1) kit.nextFrame(viewLerpTick);
   else { viewLerpActive = false; reportPlayerView(); }
 }
 
 // ⚠ A PLAYER WINDOW ANSWERS ITS OPENER; A PLAYER FRAME HAS NONE, so the DM window binds each
-// half of the Player screen to the column that drives it. Top-level functions on purpose: the
-// DM window calls them across the frame boundary, where a `let` is not reachable.
+// half of the Player screen to the column that drives it (player.js, paneRuntime.js give it both).
 let _playerReplyTo = null;
-function bindReplyTarget(w) { _playerReplyTo = w; }
-function playerReplyTarget() { return _playerReplyTo || window.opener; }
+function bindReplyTarget(page) { _playerReplyTo = page; }
+function playerReplyTarget() { return _playerReplyTo || kit.pages.opener(); }
 
 // The other end: a column is told which half of the Player screen is its own. `waitForSend`: Two maps
 // turned on in Manual, where the half keeps its fog until this column's Send.
-function bindPlayerWindow(w, waitForSend) {
-  playerWindow = w;
+function bindPlayerWindow(page, waitForSend) {
+  playerWindow = page;
   playerMapSent = false;
   tvSceneId = null;
-  if (w && waitForSend) tvHold('scene');
-  if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
+  if (page && waitForSend) tvHold('scene');
+  tvRefresh();
 }
 
 // ⚠ EVERY CAMERA CHANGE ON THE PLAYER MUST END HERE, or the DM's minimap keeps the old zoom.
 function reportPlayerView() {
   const c = captureCamera();
-  if (c && playerReplyTarget()) playerReplyTarget().postMessage({ type: 'PLAYER_VIEW', ...c }, '*');
+  if (c && playerReplyTarget()) playerReplyTarget().tell({ type: 'PLAYER_VIEW', ...c });
 }
 
 function notifyDMOfMode() {
@@ -182,8 +183,18 @@ function notifyDMOfMode() {
     msg.mapCY = (vpH / 2 - panY) / zoom;
     msg.zoom  = zoom;
   }
-  playerReplyTarget().postMessage(msg, '*');
+  playerReplyTarget().tell(msg);
 }
 
+
+// A map shape's box on screen, off its corners.
+function shapeClientBox(rec) {
+  let l = Infinity, r = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const v of rec.vertices) {
+    const s = toScreen(v.x, v.y), c = viewToClient(s.sx, s.sy);
+    l = Math.min(l, c.x); r = Math.max(r, c.x); top = Math.min(top, c.y); bottom = Math.max(bottom, c.y);
+  }
+  return { left: l, top, width: r - l, height: bottom - top };
+}
 
 if (typeof module !== 'undefined') module.exports = { calcViewportRect, zoomToFitRegion, visibleMapRegion, regionSwaps };

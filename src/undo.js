@@ -7,13 +7,6 @@ const UNDO_MAX_BYTES = 120 * 1024 * 1024; // ~8 entries on a 10k×6k map, undo+r
 
 // ─── Undo/Redo ────────────────────────────────────────────────────────────────
 
-function cloneCanvas(src) {
-  const c = document.createElement('canvas');
-  c.width = src.width; c.height = src.height;
-  c.getContext('2d').drawImage(src, 0, 0);
-  return c;
-}
-
 function _undoBytes(e) { return e.baseFog ? e.baseFog.width * e.baseFog.height * 4 : 0; }
 
 // Pure eviction: trims oldest entries until the footprint is within maxBytes, always keeping one.
@@ -45,7 +38,7 @@ function undoShapesCopy(list) {
 
 function _undoSnapshot() {
   return {
-    baseFog: cloneCanvas(baseFogCanvas),
+    baseFog: kit.fog.copy(),
     polygons: undoShapesCopy(polygons),
     nextPolygonId,
     // Effects ride the same history, so one Ctrl+Z means the same thing in either mode.
@@ -58,7 +51,7 @@ function _undoSnapshot() {
 
 function pushUndo() {
   if (worldMapOpen) { worldUndoPush(); return; }
-  if (!baseFogCanvas) return;
+  if (!kit.fog.has()) return;
   fogEditedSinceSave = true;
   undoStack.push(_undoSnapshot());
   redoStack = [];
@@ -112,7 +105,7 @@ function _undoApplySettings(s) {
     if (s.time !== timeOfDayId) applyTimeOfDayChoice(s.time);
     if (s.weather !== weatherId) applyWeatherChoice(s.weather);
     if (s.names !== null && s.names !== showRoomLabels) toggleRoomLabels();
-    if (typeof refreshGridControlUI === 'function') refreshGridControlUI();
+    mapSettingsDraw();
   } finally { _undoApplying = false; }
   _undoSettings = s;
   _undoSettingsAt = 0;
@@ -123,7 +116,7 @@ function _undoApplySettings(s) {
 // `apply` runs with the settings tracker paused, so the grid's own commit does not count it twice.
 function undoOutsideChange(shapes, settings, apply) {
   if (settings) undoStack.push({ settings: _undoCaptureSettings() });
-  if (shapes && baseFogCanvas) undoStack.push(_undoSnapshot());
+  if (shapes && kit.fog.has()) undoStack.push(_undoSnapshot());
   if (shapes || settings) { redoStack = []; evictUndoPair(undoStack, redoStack, UNDO_MAX_BYTES); }
   _undoApplying = true;
   try { apply(); } finally { _undoApplying = false; }
@@ -133,8 +126,7 @@ function undoOutsideChange(shapes, settings, apply) {
 function restoreState(snapshot) {
   if (snapshot.settings) { _undoApplySettings(snapshot.settings); return; }
   fogEditedSinceSave = true;
-  baseFogCanvas = cloneCanvas(snapshot.baseFog);
-  baseFogCtx = baseFogCanvas.getContext('2d', FOG_CTX_OPTS);
+  kit.fog.put(snapshot.baseFog);
   polygons = snapshot.polygons.map(copyShapeRings);
   nextPolygonId = snapshot.nextPolygonId;
   // Snapshots taken before effects existed carry neither field, so an undo across that point
@@ -170,14 +162,10 @@ function restoreState(snapshot) {
 
 // A dead key and a broken key look identical, and both stacks empty legitimately - a scene
 // switch clears them, eviction caps them - so say so rather than nothing.
-let _undoHintTimer = null;
+let _undoSay = null;
 function undoHint(msg) {
-  const el = document.getElementById('key-hint');
-  if (!el) return;
-  el.querySelector('.m').textContent = t(msg);
-  showToast(el, () => el.classList.add('on'));
-  clearTimeout(_undoHintTimer);
-  _undoHintTimer = setTimeout(() => hideToast(el, () => el.classList.remove('on')), 1400);
+  if (!_undoSay) _undoSay = kit.passing('key-hint', { icon: 'undo', ms: 1400, low: true });
+  _undoSay(t(msg));
 }
 
 // The opposite stack takes the present in the same kind as the entry being left, and the hint

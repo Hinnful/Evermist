@@ -11,18 +11,13 @@ are green. The rig's blocker set runs only in the local gate. How the pipeline r
 
 The gate is `node .claude/commit/gateStamp.js` (`release.gate`), and **it runs only what the change can break**:
 
-- always unit tests, lint and the size guards;
+- always unit tests, the ban of closed screens among them (`node closed-screens/check.mjs` runs it alone), lint and the size guards;
 - the rig's blocker set at low priority, when the change touches the app or the rig;
-- of the catalog, the components the change can have moved and the pages that draw them (`node tools/board-check.js --changed`),
-  each named with its reason; nothing when nothing of the interface moved, and the whole catalog when the check itself changed or
-  the map cannot follow the change, with the file that made it so;
 - the rules of the catalog's live examples through `behaviour-check`, under two minutes, when a part they are performed on
   changed: the live example, a script of the app it loads, or the check. A stylesheet alone never runs them.
 
-`board-check` takes about a minute for a variant of one component, longer for a value or a rule many components share, and eleven
-and a half minutes for the whole catalog. A clean run stamps the app's files in the run folder, and
-`ship.js` refuses a release whose files changed since. A fault in the catalog is fixed in its component. `--full` runs every
-step, the whole catalog among them, and is for a doubt. The walks over the whole app and the exam are never part of a release.
+A clean run stamps the app's files in the run folder, and `ship.js` refuses a release whose files changed since. `--full` runs
+every step, and is for a doubt.
 
 ## Version
 
@@ -41,9 +36,8 @@ Read `.claude/commit/notes.md` now: Evermist's examples, its vocabulary, "AI ass
 lists both checkers read. `check-notes.js` (`release.notesCheck`) also refuses, while the app is open, the group,
 map, road and fight names in it. CI runs the same checker on the commit before anything is published.
 
-**Show what the design system grew by with the notes**: run `node tools/design-growth.js` and put its lines under them, before the
-yes. It reads the components, variants, states, values, behaviour rules, accepted gaps and variants one screen alone uses against the merge-base with
-`origin/main`. Leave it out of the public note; a line nobody decided on is settled before the push.
+**What changed in the library is told to the DM beside the notes**, a line each: a new part, a changed look (shown before the release), a
+value. A change of the ban itself (`closed-screens/`, its place in the gate) is told first, with its reason, and waits for the DM's yes.
 
 ## Ship
 

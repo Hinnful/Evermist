@@ -492,7 +492,7 @@ const RU = {
   'No maps': 'Нет карт',
   'Select a map': 'Выберите карту',
   'Pick a map': 'Выберите карту',
-  'Double-click a map on the <strong>Campaign</strong> (M)': 'Дважды щёлкните карту в <strong>кампании</strong> (M)',
+  'Double-click a map on the *Campaign* (M)': 'Дважды щёлкните карту в *кампании* (M)',
   'Two maps': 'Две карты',
   'Show a second map beside this one': 'Показать вторую карту рядом',
   'Back to one map': 'Вернуться к одной карте',

@@ -7,11 +7,11 @@
 const SC_NAME = /spell|заклин|колдов/i;
 
 // Each label ends at its colon. ⚠ A word inside a spell list ("(5-й круг)", "Слово силы: смерть") must never match.
-const SC_LABEL = new RegExp('(?<=^|[\\s.:;])(?:'
-  + '(?<will>(?:Заговоры|Cantrips)(?:\\s*\\(\\s*(?:неограниченно|at will)\\s*\\))?|Неограниченно|At[\\s-]*w\\s*i\\s*l\\s*l)'
-  + '|(?<lvl>\\d|l(?=st))(?:-?й|st|nd|rd|th)?[\\s-]+(?:уровень|круг|level)\\.?\\s*\\(\\s*(?<slots>\\d+)\\s+(?:яч[а-яё]*|slots?)\\s*\\)'
-  + '|(?<day>\\d+|[lI](?=\\s*[\\/fjJlI]\\s*d))\\s*(?:[\\/fjJlI]\\s*(?:день|d\\s*a\\s*y)|в\\s+день)(?<each>\\s+(?:каждое|each))?'
-  + ')(?<qual>\\s*\\([^()]*\\))?\\s*:', 'giu');
+const SC_LABEL = new RegExp(/(?<=^|[\s.:;])/.source + '(?:' + [
+  /(?<will>(?:Заговоры|Cantrips)(?:\s*\(\s*(?:неограниченно|at will)\s*\))?|Неограниченно|At[\s-]*w\s*i\s*l\s*l)/,
+  /(?<lvl>\d|l(?=st))(?:-?й|st|nd|rd|th)?[\s-]+(?:уровень|круг|level)\.?\s*\(\s*(?<slots>\d+)\s+(?:яч[а-яё]*|slots?)\s*\)/,
+  /(?<day>\d+|[lI](?=\s*[/fjJlI]\s*d))\s*(?:[/fjJlI]\s*(?:день|d\s*a\s*y)|в\s+день)(?<each>\s+(?:каждое|each))?/,
+].map(r => r.source).join('|') + ')' + /(?<qual>\s*\([^()]*\))?\s*:/.source, 'giu');
 
 // A line that starts a new sentence is not the spell list wrapping onto it.
 function _scContinues(prev, line) {
@@ -102,19 +102,17 @@ function spellKeys(entryName, groups) {
   });
 }
 
-function spellSpent(spent, key, n) {
-  const v = spent && Number(spent[key]);
-  return Number.isFinite(v) && v > 0 ? Math.min(Math.floor(v), n) : 0;
-}
+// How many are out is read in entryMarks.js, which loads after this file.
+const _scSpent = () => (typeof emSpent === 'function' ? emSpent : require('./entryMarks.js').emSpent);
 
 // A full crystal spends one; an empty one gives one back. A key back at 0 goes, so a store never grows from clicks.
 function spellToggle(spent, key, n, wasFull) {
   const out = Object.assign({}, spent);
-  const v = Math.max(0, Math.min(n, spellSpent(spent, key, n) + (wasFull ? 1 : -1)));
+  const v = Math.max(0, Math.min(n, _scSpent()(spent, key, n) + (wasFull ? 1 : -1)));
   if (v) out[key] = v; else delete out[key];
   return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { spellcastingRead, spellKeys, spellSpent, spellToggle };
+  module.exports = { spellcastingRead, spellKeys, spellToggle };
 }

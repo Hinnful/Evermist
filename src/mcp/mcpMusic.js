@@ -224,4 +224,4 @@ async function _mcpMusicResume() {
   _mcpMusicRun(job);
 }
 
-window.addEventListener('load', () => { if (!isPlayer && !isPane) _mcpMusicResume(); });
+kit.when('ready', () => { if (!isPlayer && !isPane) _mcpMusicResume(); });

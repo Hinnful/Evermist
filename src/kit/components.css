@@ -1,0 +1,1424 @@
+/* components.css — one component each, linked right after primitives.css, which lays them all.
+   A component stands in the lists of the parts it is made of there, and says here what is its own: its steps of the scales (--p-h its
+   height, --p-min the least one, --p-y and --p-x its padding, --p-gap, --p-r its corner), its fill, colour, font and its icon's size.
+   ⚠ No layout is written here: a height, a padding or an alignment of its own is how one plate comes to
+   hold its word lower than the rest.
+   One scheme for every atom: `ui-<atom>` is the component, a bare word beside it is a variant (primary, dense …),
+   and `.on` / `.active` is the picked state. src/kit/components.js builds the ones with inner structure. */
+
+/* ===== SELECTION ===== */
+/* Text picked to be typed over, the same in a field, a name and a page being edited. */
+::selection { background: var(--plate-edit-select); color: var(--g-text); }
+
+/* ===== FOCUS ===== */
+/* Every action's ring, on keyboard focus only (design-method.md, "States"). */
+:is(button, [role="button"], a[href], summary, select):focus-visible { outline: var(--href-outline) solid var(--b-icon); outline-offset: var(--href-off); }
+
+/* ===== ICON ===== */
+/* Every icon from icons.js: its place sets --ic to a row of the Icon size table, and every line it draws is
+   --icon-stroke CSS px at any size (a 24 box; a weather glyph's is 16). An effect's own picture takes the size only. */
+.ui-icon { flex: none; stroke-width: calc(var(--icon-stroke) * var(--vb, 24) / var(--ic)); }
+:where(.ic-12) { --ic: var(--icon-12); }
+:where(.ic-14) { --ic: var(--icon-14); }
+:where(.ic-16) { --ic: var(--icon-16); }
+:where(.ic-18) { --ic: var(--icon-18); }
+.ui-icon.i-wx { --vb: 16; }
+
+/* ===== BUTTON ===== */
+/* .ui-btn alone is the secondary button: the grey plate round one label. The label is a <span> trimmed to its
+   capitals, so it centres on the plate with any icon beside it, never by a nudge. */
+.ui-btn { --p-gap: var(--sp-s);
+  --p-h: var(--h-control); --p-y: 0; --p-x: var(--sp-l); border: 0; --p-r: var(--rad-control);
+  background: var(--g-field); color: var(--g-text);
+  font: var(--t-control); white-space: nowrap; text-decoration: none;
+  cursor: var(--cur-pointer);
+}
+.ui-btn[hidden] { display: none; }
+.ui-btn > span:not(.ui-chev, .ui-ic, .ui-spin) { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-btn svg { flex: none; --ic: var(--icon-14); }
+.ui-btn .ui-ic { flex: none; }
+/* A second word in the dim colour (a column chip's map name); on a picked button it takes the button's blue, on a pressed or lit one the main colour ("Contrast"). */
+.ui-btn > .mt { color: var(--g-dim); }
+.ui-btn:is(.on, .active) > .mt { color: inherit; }
+.ui-btn:not(:disabled):not([aria-disabled="true"]):is(:active, .open, .lit) > .mt, .ui-btn.over:hover:not(:disabled):not([aria-disabled="true"]) > .mt { color: var(--g-text); }
+/* Spinner: something is being read or waited for, one 14 ring everywhere; .idle waits its turn. In a button it stands in
+   the icon's place in the label's colour. */
+.ui-spin {
+  flex: none; box-sizing: border-box; width: var(--spin-width); --p-h: var(--spin-p-h); --p-r: var(--rad-pill);
+  border: var(--spin-border) solid var(--g-pick); border-top-color: var(--b-icon); animation: uiSpin .8s linear infinite;
+}
+.ui-spin.idle { animation: none; border-top-color: var(--g-pick); }
+.ui-btn .ui-spin { border-color: color-mix(in srgb, currentColor 60%, transparent); border-top-color: currentColor; }
+@keyframes uiSpin { to { transform: rotate(360deg); } }
+.ui-chev { flex: none; width: var(--chev-width); --p-h: var(--chev-p-h); font-size: 0; opacity: 0.7;
+  background: currentColor; -webkit-mask: var(--chev) center / var(--chev-webkit-mask) no-repeat; mask: var(--chev) center / var(--chev-mask) no-repeat;
+}
+/* Fold: the arrow of a heading or a line whose rows fold, dim, turned while they are shut. */
+.ui-chev.fold { color: var(--g-dim); transition: transform var(--m-hover); }
+[aria-expanded="false"] > .ui-chev.fold, [aria-expanded="false"] > .tw > .ui-chev.fold { transform: rotate(-90deg); }
+.ui-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+.ui-btn:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); }
+/* Open: its menu or list is open, so it holds the look of the pointer on it (.lit in the shared list parts). */
+.ui-btn:is(.open, .lit) { background: var(--g-hover); color: var(--g-text); }
+/* A secondary plate inside a row that lights under the pointer is a layer, so it stands off the row in every state. */
+.ui-btn.layer { background: var(--g-lay-field); }
+
+/* Primary: solid blue, the action an area exists for. */
+.ui-btn.primary { background: var(--b-solid); color: var(--primary-color); }
+.ui-btn.primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid-h); color: var(--primary-color); }
+.ui-btn.primary:active:not(:disabled):not([aria-disabled="true"]) { background: var(--b-solid-p); color: var(--primary-color); }
+/* What it stands for now, after its word. */
+.ui-btn .v { color: var(--b-icon); font: var(--t-strong); }
+/* Large: the one large primary on a screen, Show on TV. */
+.ui-btn.large { --p-h: var(--h-large); --p-y: 0; --p-x: var(--sp-xl); --p-gap: var(--sp-m); font: var(--t-section); }
+.ui-btn.large svg { --ic: var(--icon-16); }
+
+/* Tertiary: no fill until hover, only inside something that already reads as clickable. */
+.ui-btn.tertiary { background: transparent; color: var(--g-dim); }
+.ui-btn.tertiary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-field); color: var(--g-text); }
+.ui-btn.tertiary:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+/* The toast's action: a tertiary in the blue of an action that undoes. */
+.ui-btn.accent { background: transparent; color: var(--b-icon); font: var(--t-strong); }
+.ui-btn.accent:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint); color: var(--b-icon); }
+.ui-btn.accent:active:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint-h); color: var(--b-icon); }
+
+/* Destructive: no fill, red only under the pointer. Solid is a delete question's last button. */
+.ui-btn.danger { background: transparent; color: var(--g-text); }
+.ui-btn.danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint); color: var(--r-text); }
+.ui-btn.danger:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint-p); color: var(--r-text); }
+.ui-btn.danger.solid { background: var(--r-solid); color: var(--btn-solid-color); }
+.ui-btn.danger.solid:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-solid-h); color: var(--btn-solid-color); }
+.ui-btn.danger.solid:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-solid-p); color: var(--btn-solid-color); }
+
+/* Icon button: a lone icon, no plate at rest; .icon-only squares any other tier round its icon. */
+.ui-btn:is(.icon, .icon-only) { width: var(--btn-icon-only-width); --p-y: 0; --p-x: 0; }
+.ui-btn.icon { background: transparent; color: var(--g-dim); }
+.ui-btn.icon:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-field); color: var(--g-text); }
+.ui-btn.icon:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); color: var(--g-text); }
+/* On a list row an icon button is a layer, so it stands off the row lit under the pointer, pressed too. */
+.ui-row .ui-btn.icon:not(.danger, .over):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-lay-field); }
+.ui-row .ui-btn.icon:not(.danger, .over):active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-lay-pick); }
+.ui-btn.icon.danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint); color: var(--r-text); }
+.ui-btn.icon.danger:active:not(:disabled):not([aria-disabled="true"]) { background: var(--r-tint-p); color: var(--r-text); }
+.ui-btn.icon:is(.open, .lit) { background: var(--g-field); color: var(--g-text); }
+/* Over a picture a button keeps a plate at rest, or it vanishes on snow or in the dark. */
+.ui-btn.over { background: var(--g-hover); color: var(--g-text); }
+.ui-btn.over:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); color: var(--g-text); }
+.ui-btn.over:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); color: var(--g-text); }
+.ui-btn.over:is(.open, .lit) { background: var(--g-pick); color: var(--g-text); }
+/* Round: the players' 36 circle, the secondary plate (Stop every sound); .play is Music's white play and pause. */
+.ui-btn.round { width: var(--round-width); --p-h: var(--h-large); --p-y: 0; --p-x: 0; --p-r: var(--rad-pill); }
+.ui-btn.round.play { background: var(--g-text); color: var(--g-bg); }
+.ui-btn.round.play:hover:not(:disabled):not([aria-disabled="true"]),
+.ui-btn.round.play:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-text); color: var(--g-bg); }
+.ui-btn.round.play svg { --ic: var(--icon-16); }
+
+/* On a field-grey surface (a stepper, a file card) a plateless button's hover steps once more, or it would vanish
+   into the surface. */
+.ui-btn:is(.icon, .tertiary).on-field:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--g-hover); }
+.ui-btn:is(.icon, .tertiary).on-field:active:not(:disabled):not([aria-disabled="true"]) { background: var(--g-pick); }
+
+/* Dense: 24, for the dock, rows and small places. */
+.ui-btn.dense { --p-h: var(--h-dense); --p-y: 0; --p-x: var(--sp-s); }
+.ui-btn.dense:is(.icon, .icon-only) { width: var(--btn-icon-only-width-2); --p-y: 0; --p-x: 0; }
+
+/* Inline: a dense one in a line of words, its plate overhanging so its ink stands where a word would, in the words' colour;
+   .none: nothing said there yet, dim. */
+.ui-btn.dense.inline { width: auto; --p-y: 0; --p-x: var(--sp-s); margin: calc(-1 * var(--sp-xxs)) calc(-1 * var(--sp-s)); }
+.ui-btn.dense.inline:not(.none) { color: inherit; }
+
+/* Picked, on, in hand: the blue tint with a blue label and icon, on every tier. */
+.ui-btn:is(.on, .active), .ui-btn:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint); color: var(--b-icon); }
+.ui-btn:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--b-tint-h); }
+.ui-btn.primary.on, .ui-btn.primary.active { background: var(--b-solid); color: var(--btn-active-color); }
+/* Over a picture the tint lies on the window ground, so no picture shows through it and it reads as the tint elsewhere. */
+.ui-btn.over:is(.on, .active), .ui-btn.over:is(.on, .active):hover:not(:disabled):not([aria-disabled="true"]) {
+  background: linear-gradient(var(--b-tint), var(--b-tint)), var(--g-bg); color: var(--b-icon);
+}
+
+/* Link: words that act, with no plate; standalone or inside a sentence. */
+.ui-btn.link { --p-h: auto; --p-y: 0; --p-x: 0; --p-r: 0; background: none; color: var(--g-dim); font: var(--t-control); line-height: inherit; }
+.ui-btn.link:hover:not(:disabled):not([aria-disabled="true"]), .ui-btn.link:active:not(:disabled):not([aria-disabled="true"]) {
+  background: none; color: var(--g-text); text-decoration: underline; text-underline-offset: var(--btn-link-text-underline-offset);
+}
+
+/* ===== WELL ===== */
+/* A pick-one: field grey, 28 tall, its 24 items 2 apart. Alone the picked value lifts on --g-pick; .tint puts a mode
+   or tool in hand in the blue tint. .dense is the 24 well of a row's action bar, its 20 items rounded concentric. */
+.ui-well { --p-gap: var(--sp-xxs); --p-h: var(--h-control); --p-y: var(--sp-xxs); --p-x: var(--sp-xxs); box-sizing: border-box;
+  border: 0; --p-r: var(--rad-frame); background: var(--g-field);
+}
+.ui-well.dense { --p-h: var(--h-dense); --p-r: var(--rad-control); }
+
+/* ===== WELL ITEM ===== */
+/* 24 tall, at least square; a word is a <span> trimmed to its capitals and stands 12 from the item's edges, an icon
+   is 14 like every button's. Hover lights the ink only: the well is the plate. */
+.ui-well-item {
+  flex: none; --p-gap: var(--sp-s);
+  --p-h: var(--h-dense); min-width: var(--well-item-least); --p-y: 0; --p-x: var(--sp-l); box-sizing: border-box; border: 0; --p-r: var(--rad-control);
+  background: transparent; color: var(--g-dim); font: var(--t-control);
+  white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-well-item:not(:has(> span:not(.ui-chev))) { --p-y: 0; --p-x: 0; }
+.ui-well-item:has(> .ui-chev) { --p-y: 0; --p-x: var(--sp-s); }
+.ui-well-item svg { flex: none; --ic: var(--icon-14); }
+.ui-well-item:hover:not(:disabled, [aria-disabled="true"], .on, .active) { background: transparent; color: var(--g-text); }
+.ui-well-item:is(.on, .active), .ui-well-item:is(.on, .active):hover { background: var(--g-pick); color: var(--g-text); box-shadow: 0 var(--hair) var(--well-item-active-shadow) var(--well-item-active-shadow-2); }
+.ui-well-item:is(:disabled, [aria-disabled="true"]), .ui-well-item:is(:disabled, [aria-disabled="true"]):hover { background: transparent; box-shadow: none; }
+.ui-well.tint > .ui-well-item:is(.on, .active), .ui-well.tint > .ui-well-item:is(.on, .active):hover { background: var(--b-tint); color: var(--b-icon); box-shadow: none; }
+.ui-well.dense > .ui-well-item { --p-h: var(--h-small); min-width: var(--well-ui-well-item-least); --p-r: var(--rad-small); }
+.ui-well.dense > .ui-well-item:not(:has(> span)) { --p-y: 0; --p-x: var(--sp-xs); }
+/* Domain picks keep their own colours (design-evermist.md, "The domain set"): a fog cloud lit in the colour of the room
+   outline it will draw, Enemy and Ally in the colours of the names in the fight table; .own draws its picture in the colour it stands for (--c: a
+   fog theme's door light). */
+.ui-well > .ui-well-item[data-dir="reveal"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="reveal"]:is(.on, .active):hover { background: var(--cloud-reveal-tint); color: var(--cloud-reveal); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir="half"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="half"]:is(.on, .active):hover { background: var(--cloud-half-tint); color: var(--cloud-half); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir="shroud"]:is(.on, .active), .ui-well > .ui-well-item[data-dir="shroud"]:is(.on, .active):hover { background: var(--cloud-hide-tint); color: var(--cloud-hide); box-shadow: none; }
+.ui-well > .ui-well-item[data-dir]:is(.on, .active):is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--g-dim); }
+.ui-well-item.own > svg { opacity: 0.75; fill: currentColor; fill-opacity: 0.28; color: var(--c); }
+.ui-well-item.own:is(.on, .active) > svg { opacity: 1; }
+.ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active), .ui-well > .ui-well-item[data-side="enemy"]:is(.on, .active):hover { background: var(--enemy-tint); color: var(--enemy); box-shadow: none; }
+.ui-well > .ui-well-item[data-side="ally"]:is(.on, .active), .ui-well > .ui-well-item[data-side="ally"]:is(.on, .active):hover { background: var(--ally-tint); color: var(--ally); box-shadow: none; }
+
+/* ===== TOOL ===== */
+/* A bar's tool: a 28 square round its 18 icon, no plate at rest, the tool in hand in the blue tint. .labeled adds
+   its word (Room, Effects, Map) and, when it has a list, its arrow; .chev is the 13-wide arrow of a field, 24 tall. */
+.ui-tool {
+  flex: none; --p-gap: var(--sp-s);
+  width: var(--tool-width); --p-h: var(--h-control); --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-control);
+  background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-tool svg { flex: none; --ic: var(--icon-18); }
+.ui-tool:hover:not(:disabled, [aria-disabled="true"]) { background: var(--g-field); color: var(--g-text); }
+.ui-tool:active:not(:disabled, [aria-disabled="true"], .on, .active) { background: var(--g-hover); color: var(--g-text); }
+.ui-tool:is(.on, .active), .ui-tool:is(.on, .active):hover { background: var(--b-tint); color: var(--b-icon); }
+.ui-tool:is(.open, .lit) { background: var(--g-field); color: var(--g-text); }
+.ui-tool.labeled { width: auto; --p-y: 0; --p-x: var(--sp-l); }
+.ui-tool.labeled svg { --ic: var(--icon-16); }
+.ui-tool.labeled > span:not(.ui-ic, .ui-chev) { font: var(--t-plain); white-space: nowrap; }
+.ui-tool.chev { width: var(--chev-width-2); --p-r: var(--rad-small); }
+.ui-tool.chev > svg { display: none; }
+.ui-tool.chev::before {
+  content: ''; flex: none; width: var(--chev-width); height: var(--chev-height); background: currentColor;
+  -webkit-mask: var(--chev) center / var(--chev-webkit-mask) no-repeat; mask: var(--chev) center / var(--chev-mask) no-repeat;
+}
+.ui-field > .ui-tool.chev { --p-h: var(--h-dense); }
+/* The arrow of a tool or a well item stands inside it, 6 from its edge, and lights with it; its press reaches past its ink. */
+.ui-tool.labeled > .ui-chev { margin-right: calc(var(--sp-s) - var(--sp-l)); }
+:is(.ui-tool, .ui-well-item, .ui-btn) > .ui-chev { position: relative; }
+:is(.ui-tool, .ui-well-item, .ui-btn) > .ui-chev::after { content: ''; position: absolute; inset: var(--tool-ui-chev-inset) var(--tool-ui-chev-inset-2); }
+.ui-tool:has(> .ui-chev.open):not(.on, .active) { background: var(--g-field); color: var(--g-text); }
+
+/* ===== FLOATING BAR ===== */
+/* A row of tools and fields on a surface of its own over the map: the toolbar and the row over it; .over lies on a shadow by
+   the thing it is for (a picked room, an effect, the grid's square, a Campaign map). Its controls stand 6 from its edges, 40 tall
+   at least, so it keeps its height while it has nothing to show. */
+.ui-tools { --p-gap: var(--sp-m); --p-min: var(--h-bar); --p-y: var(--sp-s); --p-x: var(--sp-s); box-sizing: border-box;
+  border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame); background: var(--g-bg);
+}
+
+.ui-tools[hidden] { display: none; }
+.ui-tools.over { box-shadow: var(--pop-shadow); }
+.ui-tools.dense { --p-gap: var(--sp-xxs); --p-min: 0; --p-y: var(--sp-xxs); --p-x: var(--sp-xxs); }
+.ui-tools > .ui-note, .ui-tools .tb-group > .ui-note { --p-y: 0; --p-x: var(--sp-s); }
+/* The mode frame's line (design-evermist.md, "The mode frame"). */
+.ui-tools.mf-fx { border-color: var(--frame-fx); }
+.ui-tools.mf-edit { border-color: var(--frame-edit); }
+
+/* ===== FIELD ===== */
+/* A sunk rectangle you type into or pick from: grey, no outline, 28 tall, 8 from its edges; focus lifts one step and
+   draws a 1px blue line. Text is Control type and stays untrimmed, so a field never cuts the tails of у and р. It is
+   the <input> or <select> itself, or a box round one with a 14 icon, a prefix or a unit (.ui-unit) and a chevron. */
+.ui-field { --p-gap: var(--sp-s); --p-h: var(--h-control); --p-y: 0; --p-x: var(--sp-m); box-sizing: border-box;
+  border: 0; --p-r: var(--rad-control); outline: 0; background: var(--g-field); color: var(--g-text);
+  font: var(--t-control); font-variant-numeric: tabular-nums;
+}
+.ui-field input {
+  flex: 1; width: 0; min-width: 0; --p-x: 0; border: 0; outline: 0; background: none;
+  color: var(--g-text); font: inherit; text-overflow: ellipsis;
+}
+.ui-field::placeholder, .ui-field input::placeholder { color: var(--g-dim); }
+.ui-field svg { flex: none; --ic: var(--icon-14); color: var(--g-dim); }
+.ui-field:focus-within, .ui-field:focus { background: var(--g-hover); box-shadow: inset 0 0 0 var(--hair) var(--b-icon); }
+/* A chevron that ends a field stands 6 from its right edge, as the icon on the left does: at 2 it touched it. */
+.ui-field > .ui-tool.chev:last-child { margin-right: calc(var(--sp-s) - var(--sp-m)); }
+/* A prefix or a unit beside the value: dim Meta, trimmed to its capitals, on the baseline of the row's 12px words. */
+.ui-field .ui-unit, .ui-stepper .ui-unit { flex: none; color: var(--g-dim); font: var(--t-meta); }
+/* A field you pick from (the material): the whole field lights under the pointer, its value and arrow with it. */
+.ui-field.pick { cursor: var(--cur-pointer); }
+.ui-field.pick:hover { background: var(--g-hover); }
+.ui-field.pick > .ui-tool.chev, .ui-field.pick > .ui-tool.chev:hover { background: transparent; color: var(--g-dim); }
+.ui-field-value { --p-gap: var(--sp-s); --p-h: 100%; --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-control);
+  background: none; color: inherit; font: inherit; cursor: var(--cur-pointer);
+}
+.ui-field-value > span:not(.ui-ic) { color: var(--g-text); }
+.ui-field-value > .ui-ic { flex: none; }
+/* Off: nothing to type (a size by hand); the field and its parts go mute. */
+.ui-field.off, .ui-field.off svg, .ui-field.off > .ui-tool.chev, .ui-field.off > .ui-tool.chev:hover { color: var(--g-mute); background: var(--g-field); cursor: var(--cur-arrow); }
+.ui-field.off > .ui-tool.chev, .ui-field.off > .ui-tool.chev:hover { background: transparent; }
+/* A greyed field says why on its whole box; its words keep the mute grey and its arrow the 40%. */
+.ui-field.off[aria-disabled="true"] { opacity: 1; }
+.ui-field.off[aria-disabled="true"] > .ui-tool.chev { opacity: 0.4; }
+/* A select is drawn by the app, list and all: the field with its chevron, and the menu skin with menu rows. */
+select.ui-field, select.ui-field::picker(select) { appearance: base-select; }
+select.ui-field { --p-y: 0; --p-x: var(--sp-m); cursor: var(--cur-pointer); }
+select.ui-field:hover { background: var(--g-hover); }
+select.ui-field::picker-icon {
+  content: ''; width: var(--field-width); height: var(--field-height); background: currentColor; color: var(--g-dim);
+  -webkit-mask: var(--chev) center / var(--field-webkit-mask) no-repeat; mask: var(--chev) center / var(--field-mask) no-repeat;
+}
+select.ui-field::picker(select) {
+  margin: var(--sp-xs) 0 0; padding: var(--sp-xs); max-height: var(--field-tall); border: var(--hair) solid var(--g-field); border-radius: var(--rad-frame);
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text); scrollbar-width: thin; scrollbar-color: var(--g-pick) transparent;
+}
+select.ui-field option {
+  min-height: var(--h-control); padding: 0 var(--sp-l); gap: var(--sp-m); border-radius: var(--rad-control); font: var(--t-plain); cursor: var(--cur-pointer);
+}
+select.ui-field option::checkmark { margin-left: calc(-1 * var(--sp-s)); }
+select.ui-field option:hover, select.ui-field option:focus-visible { outline: none; background: var(--b-tint); color: var(--b-icon); }
+select.ui-field option::checkmark { width: var(--field-width-2); text-align: center; font: var(--t-meta); }
+/* Large: the search's own box, the one field a window exists for. */
+.ui-field.large { --p-h: var(--h-large); --p-y: 0; --p-x: var(--sp-l); --p-gap: var(--sp-m); font: var(--t-field-large); }
+.ui-field.large svg { --ic: var(--icon-16); }
+/* Title: a note's name, typed in place as the window's heading; it shows its plate only under the pointer and while
+   typing (Section title type). */
+.ui-field.title { --p-y: 0; --p-x: var(--sp-xs); background: transparent; color: var(--g-text); font: var(--t-section); font-variant-numeric: normal; }
+.ui-field.title:hover, .ui-field.title:focus { background: var(--g-raised); box-shadow: none; }
+.ui-field.title:read-only { background: transparent; }
+.ui-field.title::placeholder { font: var(--t-field-large); }
+/* Float: a field alone over the map (a corner's radius) lies on its own shadow, its focus line inside it. */
+/* .part: the number is for one part of the thing alone (one corner of a room), its icon in the blue. */
+.ui-field.part > svg { color: var(--b-icon); }
+.ui-field.float { box-shadow: var(--pop-shadow); }
+.ui-field.float:focus-within { box-shadow: inset 0 0 0 var(--hair) var(--b-icon), var(--pop-shadow); }
+/* Need: a field or a well that waits for an answer wears the 2px blue ring. */
+.ui-field.need, .ui-well.need { box-shadow: 0 0 0 var(--field-need-shadow) var(--b-icon); }
+
+/* The arrow that drags a number (field.js). */
+.ui-scrub { cursor: var(--cur-ew); }
+/* A line between two values in one field, its full height. */
+.ui-field > .ui-sep.v { margin: 0; }
+/* Name: typed where the name stood, in that text's own type, inside the name plate's edit ring. */
+.ui-field.name {
+  flex: 1; min-width: 0; --p-h: var(--h-dense); --p-y: 0; --p-x: var(--sp-xs); --p-r: var(--plate-radius); font: inherit;
+  text-overflow: ellipsis;
+}
+.ui-field.name, .ui-field.name:focus { background: var(--g-field); box-shadow: inset 0 0 0 var(--field-name-shadow) var(--b-icon); }
+/* As wide as its words where nothing beside it would take the room: a group's heading, a picture's plate. */
+.ui-row.head .ui-field.name, .ui-tile > .ui-field.name { flex: none; field-sizing: content; }
+.ui-row.head .ui-field.name { min-width: var(--row-name-least); }
+.ui-tile > .ui-field.name {
+  position: absolute; left: var(--tile-name-left); bottom: var(--tile-name-bottom); --p-h: auto; max-width: calc(100% - var(--tile-name-most)); --p-y: var(--plate-pad-y); --p-x: var(--plate-pad-x);
+  font: var(--plate-weight) var(--tile-name-font) / var(--plate-leading) var(--t-face);
+}
+
+/* ===== LONG TEXT ===== */
+/* Words that run on (Reading type): notes, pasted links. A field that grows; .bare lies on the window itself and shows
+   its plate only under the pointer and while typing, as a title does. --lines is the room it keeps empty. */
+.ui-text { width: 100%; margin: 0; --p-y: var(--sp-l); --p-x: var(--sp-l); box-sizing: border-box; border: 0; --p-r: var(--rad-control); outline: 0;
+  background: var(--g-field); color: var(--g-text); font: var(--t-reading); white-space: pre-wrap; overflow-wrap: anywhere; resize: none;
+  user-select: text; cursor: var(--cur-text); transition: background var(--m-hover); --p-min: calc(var(--lines, 1) * 1lh);
+}
+.ui-text[hidden] { display: none; }
+.ui-text:focus { background: var(--g-hover); box-shadow: inset 0 0 0 var(--hair) var(--b-icon); }
+.ui-text::placeholder { color: var(--g-dim); }
+.ui-text:empty::before { content: attr(placeholder); color: var(--g-dim); pointer-events: none; }
+.ui-text[contenteditable="false"] { opacity: 0.5; }
+.ui-text.bare { --p-y: var(--sp-xs); --p-x: 0; --p-r: 0; background: transparent; }
+.ui-text.bare:is(:hover, :focus) { background: var(--g-raised); box-shadow: none; }
+
+/* ===== EDITABLE TEXT ===== */
+/* A value on a page being edited, in the type of the words round it: its plate shows only under the pointer and while
+   typing, drawn as a spread shadow so nothing moves. --edit is the plate on a card, whose own ground is the plate's grey.
+   .long runs on, and lights the whole paragraph it is in once, not each line. */
+.ui-edit {
+  outline: none; --p-h: 1.333em; --p-r: var(--rad-small); cursor: var(--cur-text); white-space: pre-wrap; user-select: text;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.ui-edit:hover:not(:focus, .long) { background: var(--edit, var(--g-field)); box-shadow: 0 0 0 var(--edit-shadow) var(--edit, var(--g-field)); }
+.ui-edit:focus:not(.long) { background: var(--edit, var(--g-field)); box-shadow: 0 0 0 var(--edit-shadow) var(--edit, var(--g-field)), 0 0 0 var(--edit-shadow-2) var(--b-icon); }
+.ui-edit:empty { min-width: 1ch; --p-h: 1lh; --p-min: 1lh; }
+.ui-edit:empty::before { content: attr(data-ph); color: var(--g-dim); }
+:is([data-ent], p:not([data-ent] *)):has(.ui-edit.long:is(:hover, :focus)) { --p-r: var(--rad-small); background: var(--edit, var(--g-field)); box-shadow: 0 0 0 var(--data-ent-shadow) var(--edit, var(--g-field)); }
+:is([data-ent], p:not([data-ent] *)):has(.ui-edit.long:focus) { box-shadow: 0 0 0 var(--data-ent-shadow) var(--edit, var(--g-field)), 0 0 0 var(--data-ent-shadow-2) var(--b-icon); }
+
+/* ===== NUMBER STEPPER ===== */
+/* A field holding a number between − and +: the value and its unit meet in the middle. */
+.ui-stepper { --p-gap: 0; --p-h: var(--h-control); --p-y: 0; --p-x: var(--sp-xxs); box-sizing: border-box;
+  --p-r: var(--rad-control); background: var(--g-field); color: var(--g-text);
+}
+.ui-stepper:focus-within { background: var(--g-hover); box-shadow: inset 0 0 0 var(--hair) var(--b-icon); }
+.ui-stepper > span { flex: 1; min-width: 0; --p-gap: var(--sp-xs); }
+.ui-stepper input {
+  flex: 1; width: 0; min-width: 0; --p-x: 0; border: 0; outline: 0; background: transparent;
+  color: var(--g-text); text-align: right; font: var(--t-control); font-variant-numeric: tabular-nums;
+}
+.ui-stepper .ui-unit { flex: 1; }
+
+/* ===== MENU ===== */
+/* The one menu skin: 200 wide at least, 4 round its rows. .flush is a menu whose
+   head and foot run edge to edge, its list keeping the 4. */
+.ui-menu {
+  min-width: var(--menu-least); --p-y: var(--sp-xs); --p-x: var(--sp-xs); box-sizing: border-box; border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame);
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text); font: var(--t-plain);
+}
+.ui-menu.flush { --p-y: 0; --p-x: 0; overflow: hidden; }
+/* Its head (a search, an action over all the rows, how many are used) and its foot each with their line, edge to edge; the
+   rows between them keep the 4 and scroll. */
+.ui-menu-head { flex: none; --p-gap: var(--sp-m); --p-y: var(--sp-m); --p-x: var(--sp-m); border-bottom: var(--hair) solid var(--g-field); }
+.ui-menu-head > .ui-note { --p-y: 0; --p-x: var(--sp-m); }
+.ui-menu-head > .ui-field { flex: 1; min-width: 0; }
+.ui-menu-head > .ui-btn.tertiary:last-child { margin-left: auto; }
+.ui-menu-rows { --p-min: 0; overflow-y: auto; --p-y: var(--sp-xs); --p-x: var(--sp-xs); }
+.ui-menu-foot { flex: none; --p-y: var(--sp-xs); --p-x: var(--sp-xs); border-top: var(--hair) solid var(--g-field); }
+/* Every menu over the page (menu.js), over all windows, dialogs apart; a submenu inside one takes its zoom. */
+.ui-menu-pop { position: fixed; z-index: 610; }
+body > .ui-menu-pop { zoom: var(--ui-zoom, 1.2); }
+.ui-menu-row:disabled { pointer-events: none; }
+/* tint: the pick wears the blue tint and a blue name, with no check column. */
+.ui-menu.tint .ui-menu-row > .ui-mk { display: none; }
+.ui-menu.tint .ui-menu-row.on { background: var(--b-tint); color: var(--b-icon); }
+/* The pick keeps its state under the pointer by its own hover, as an open row does ("States"). */
+.ui-menu.tint .ui-menu-row.on:is(:hover, .hot):not(:disabled, [aria-disabled="true"], .off) { background: var(--b-tint-h); }
+/* A sub-header over a group of rows, or a note alone in a menu, stands on the rows' words, 12 in from the menu's edge
+   and 12 under what is above it; the note keeps 6 under it. */
+.ui-menu .ui-labelled > .ui-sub { margin: var(--sp-l) var(--sp-l) 0; }
+.ui-menu > .ui-labelled:has(> .ui-menu-rows) { flex: 1; --p-min: 0; }
+.ui-menu > .ui-note { margin: var(--sp-l) var(--sp-l) var(--sp-s); }
+
+/* ===== MENU ROW ===== */
+/* 28 tall: a check column (.ui-mk) only in a menu that ticks a row, a 16 icon, the name (.nm) trimmed to its
+   capitals, the key or count (.ky) on the right. The row under the pointer or the keys (.hot) wears the blue tint, a
+   destructive one red; .on ticks it; .two holds a second line under the name. */
+.ui-menu-row { --p-gap: var(--sp-m); width: 100%; --p-min: var(--h-control); --p-y: 0; --p-x: var(--sp-l); box-sizing: border-box;
+  border: 0; --p-r: var(--rad-control); background: none; color: var(--g-text); text-align: left;
+  font: var(--t-plain); white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-menu-row > .ui-mk { width: var(--mk-width); flex: none; margin-left: calc(-1 * var(--sp-s)); color: var(--g-text); visibility: hidden; }
+.ui-menu-row > .ui-mk svg { --ic: var(--icon-12); }
+.ui-menu-row.on > .ui-mk { visibility: visible; }
+/* A submenu inside a menu answers for itself. */
+.ui-menu:not(.tint, :has(> .ui-menu-row.on, > :not(.ui-menu) > .ui-menu-row.on)) > :is(.ui-menu-row, :not(.ui-menu) > .ui-menu-row) > .ui-mk { display: none; }
+.ui-menu-row > svg, .ui-menu-row > .ui-ic svg { flex: none; --ic: var(--icon-16); }
+.ui-menu-row > .ui-ic { flex: none; }
+/* An effect's glyph in its own colour, through every state of its row. */
+.ui-menu-row.hue > .ui-ic { color: var(--c); }
+.ui-menu-row > .nm { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-menu-row > .ky { flex: none; margin-left: auto; color: var(--g-dim); }
+.ui-menu-row > .nm + .ky { margin-left: var(--sp-xxl); }
+.ui-menu-row > :is(.nm, .ky) svg { --ic: var(--icon-12); }
+.ui-menu-row:is(:hover, .hot):not(:disabled, [aria-disabled="true"], .off) { background: var(--b-tint); color: var(--b-icon); }
+.ui-menu-row:is(:hover, .hot):not(:disabled, [aria-disabled="true"], .off) .ky { color: var(--g-text); }
+.ui-menu-row.danger:hover:not(:disabled, [aria-disabled="true"], .off) { background: var(--r-tint); color: var(--r-text); }
+.ui-menu-row.danger:hover:not(:disabled, [aria-disabled="true"], .off) .ky { color: var(--r-text); }
+.ui-menu-row:is(:disabled, [aria-disabled="true"], .off) { opacity: 0.4; cursor: var(--cur-arrow); }
+/* One row at a time: while the keys are on one, the pointer lights no other until it moves onto it. */
+.ui-menu:has(.ui-menu-row.hot) .ui-menu-row:hover:not(.hot) { background: none; color: var(--g-text); }
+.ui-menu:has(.ui-menu-row.hot) .ui-menu-row:hover:not(.hot) .ky { color: var(--g-dim); }
+/* A name of its own (.mt, its other name) and a row taken once already (.used): dim, a blue dot at its end. */
+.ui-menu-row > .nm > .mt { color: var(--g-dim); }
+.ui-menu-row.used > .nm { color: var(--g-dim); }
+.ui-menu-row > .dot { flex: none; width: var(--dot-width); aspect-ratio: 1; --p-r: var(--rad-pill); background: var(--b-icon); }
+.ui-menu-row:is(:hover, .hot):not(:disabled, [aria-disabled="true"], .off) > :is(.num, .nm > .mt) { color: var(--g-text); }
+.ui-menu-row.two { --p-gap: var(--sp-xxs); --p-y: var(--sp-s); white-space: normal; }
+.ui-menu-row.two > small { margin: 0; color: var(--g-dim); font: var(--t-meta); }
+.ui-menu-row.two:is(:hover, .hot):not(:disabled, [aria-disabled="true"], .off) > small { color: var(--g-text); }
+/* A greyed row that says why keeps its words readable: the dim colour is its only state. */
+.ui-menu-row.two:is(:disabled, [aria-disabled="true"], .off) { opacity: 1; color: var(--g-dim); }
+
+/* ===== TOOLTIP ===== */
+/* What a mention under the pointer is, before it is opened: its name, its kind beside it, the first lines of its note. Never
+   under the pointer itself. */
+.ui-tip {
+  width: var(--tip-width); box-sizing: border-box; --p-gap: var(--sp-xs); --p-y: var(--sp-m); --p-x: var(--sp-l); border: var(--hair) solid var(--g-field);
+  --p-r: var(--rad-frame); background: var(--g-raised); box-shadow: var(--pop-shadow); color: var(--g-text); font: var(--t-plain); pointer-events: none;
+}
+.ui-tip[hidden] { display: none; }
+.ui-tip b { font: var(--t-strong); }
+/* The kind beside the name is of the name's own size, so the two stand on one line and on one middle at once. */
+.ui-tip .mt { margin-left: var(--sp-s); color: var(--g-dim); font: var(--t-plain); }
+.ui-tip > .ui-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* .rule: a whole rule, wider; a long one scrolls under its name, so the pointer may go into it. */
+.ui-tip.rule { width: var(--rule-width); max-height: var(--rule-tall); --p-gap: var(--sp-m); --p-y: var(--sp-l); --p-x: var(--sp-xl); pointer-events: auto; }
+.ui-tip.rule b { font: var(--t-strong); }
+.ui-tip.rule > div:first-child > b { font: var(--t-section); }
+.ui-tip.rule .mt { margin-left: var(--sp-m); font: var(--t-field-large); }
+.ui-tip > .tx { --p-min: 0; --p-gap: var(--sp-m); overflow-y: auto; line-height: 1.5; }
+.ui-tip > .tx > p { margin: 0; }
+
+/* ===== LIST ROW ===== */
+/* 32 tall: an icon (.ic), the name (.nm) and its meta (.mt), each text trimmed to its capitals so
+   every item centres on the row; ⋯ on hover. The row under the pointer lights grey. States: .on / .active picked (the
+   tint), .hot the keyboard's row (the tint), .sel ticked (field grey), .play playing now (a grey plate, the name bold),
+   .lit holds the hover look, .off greyed. */
+.ui-row { --p-gap: var(--sp-m); --p-min: var(--h-row); --p-y: 0; --p-x: var(--sp-m); box-sizing: border-box;
+  border: 0; --p-r: var(--rad-control); background: none; color: var(--g-text); text-align: left;
+  font: var(--t-control); white-space: nowrap; cursor: var(--cur-pointer);
+}
+.ui-row[hidden] { display: none; }
+.ui-row > .nm { flex: 1; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-row > .mt { flex: none; color: var(--g-dim); font: var(--t-meta); font-variant-numeric: tabular-nums; }
+/* An 11px word beside a 12px name stands on the name's baseline. ⚠ Moved by layout, never by translate: a translated text
+   rounds to a pixel apart from its neighbour. */
+.ui-row > .mt.err { color: var(--r-text); }
+/* What a row goes by before its name (a room's number): a column at least 34 wide, its digits under each other, so the
+   names line up; .strong is a version's. In a menu row the same. */
+:is(.ui-row, .ui-menu-row) > .num {
+  flex: none; min-width: var(--row-num-least); color: var(--g-dim); font-variant-numeric: tabular-nums; text-align: right;
+}
+.ui-row > .num.strong { color: var(--g-text); font: var(--t-strong); text-align: left; }
+.ui-row > .ic { flex: none; color: var(--g-dim); }
+.ui-row > .ic svg { --ic: var(--icon-12); }
+/* A result of a search: a map's picture or a kind's icon in one 30 column, the name's line over the words found (.sub), and
+   what Enter does (.act), said while the keys are on it. The words that match are bold in their own line's colour. */
+.ui-row > .pic { flex: none; width: var(--pic-width); --p-h: var(--h-small); --p-r: var(--rad-small); background: var(--pic, none) var(--g-raised) center / cover; }
+.ui-row.found > .ic { width: var(--row-ic-width); }
+/* A brand's mark in a plate of its own (a service Settings connects to). */
+.ui-row > .ic.logo { width: var(--row-logo-width); aspect-ratio: 1; --p-r: var(--rad-control); background: var(--g-field); }
+.ui-row > .ln { flex: 1; min-width: 0; --p-gap: var(--sp-m); }
+.ui-row > .ln > .l1 { --p-gap: var(--sp-s); min-width: 0; }
+.ui-row .l1 > :is(.nm, .mt) { overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+.ui-row.found .l1 > .nm { flex: none; max-width: 70%; }
+.ui-row .l1 > .mt { min-width: 0; color: var(--g-dim); font: var(--t-meta); }
+.ui-row > .ln > .sub { overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; color: var(--g-dim); font: var(--t-meta); }
+.ui-row > .ln b { font: var(--t-strong); }
+.ui-row.hot > .ln :is(.mt, .sub) { color: var(--g-text); }
+.ui-row > .act { display: none; flex: none; color: var(--b-icon); }
+.ui-row > .ui-btn { flex: none; }
+.ui-row .ui-chev.side { rotate: -90deg; }
+/* Peek: a part shown only under the pointer on its row or while it holds a state (a library's ⋯), so a list of a
+   hundred is not a wall of buttons. In a table cell (the fight's add square) it keeps its place while hidden. */
+.ui-row .peek { display: none; }
+.ui-cell .peek { visibility: hidden; }
+:hover > .ui-cell .peek, .ui-cell .peek:is(.open, .lit) { visibility: visible; }
+.ui-row:where(:hover:not(:disabled, [aria-disabled="true"], .still, .flush), .lit:not(.flush)) { background: var(--g-hover); }
+.ui-row:is(.sel, .play) { background: var(--g-field); }
+.ui-row:is(.sel, .play):hover { background: var(--g-pick); }
+.ui-row:is(.sel, .play):hover > .mt { color: var(--g-text); }
+.ui-row.play > :is(.nm, .ui-field.name) { font: var(--t-strong); }
+.ui-row:is(.on, .active, .hot, .lib-join, .lib-pick) { background: var(--b-tint); color: var(--b-icon); }
+.ui-row:is(.on, .active, .lib-pick):hover { background: var(--b-tint-h); }
+.ui-row:is(.on, .active, .hot, .lib-pick) > .ic { color: var(--b-icon); }
+.ui-row:is(.on, .active, .hot, .lib-pick) > .mt { color: var(--g-text); }
+.lib-picking .ui-row.on:not(.lib-pick), .lib-picking .ui-row.on:not(.lib-pick) > .ic { color: var(--g-text); }
+.lib-picking .ui-row.on:not(.lib-pick) { background: var(--g-hover); }
+.ui-row.off { opacity: 0.4; }
+/* The head of an open block lies on the block's plate and lights nothing of its own. */
+.ui-row.open:not(.flush) { background: none; }
+.ui-row.still { cursor: var(--cur-arrow); }
+/* Nothing loaded yet: the words say so in the dim colour. */
+.ui-row.none > .nm { color: var(--g-dim); font: var(--t-plain); }
+/* Its box cannot be ticked again: there already. */
+.ui-row:has(> .ui-tick.done) > .nm { color: var(--g-dim); }
+/* Edge: a pane's list, edge to edge, its words on the pane's own 16. */
+.ui-row.edge { --p-y: 0; --p-x: var(--sp-xl); --p-r: 0; }
+.ui-row.edge:is(.lib-join, .lib-merge), .ui-side .ui-row.edge { --p-r: var(--rad-control); }
+/* Dragged, a row follows the pointer as a plate of its own. */
+.ui-row.ui-ghost { --p-r: var(--rad-control); background: var(--g-hover); }
+/* Head: a group's heading, a section title's 14 bold over the rows' 12; a count beside it (the fight table's Defeated
+   line) in the name's size. */
+.ui-row.head { font: var(--t-section); }
+.ui-row.head > .mt { font: var(--t-field-large); }
+/* Plate: a source in a field (a loaded file, a floor plan); a 24 button at its end stands 4 from the edge. */
+.ui-row.plate { background: var(--g-field); }
+.ui-row.plate:hover:not(:disabled, [aria-disabled="true"], .still) { background: var(--g-hover); }
+.ui-row.plate:active:not(:disabled, [aria-disabled="true"], .still) { background: var(--g-pick); }
+.ui-row.plate:active:not(:disabled, [aria-disabled="true"], .still) > .mt, .ui-row.plate:active:not(:disabled, [aria-disabled="true"], .still) > .ln > .sub { color: var(--g-text); }
+/* Err: a plate that failed (a stat block link that would not read), the name in the error red. */
+.ui-row.plate.err { background: var(--r-tint); }
+.ui-row.err > .nm { color: var(--r-text); }
+/* Why, under what failed, in as many lines as it takes. */
+.ui-row.err > .nm > small { white-space: normal; color: var(--g-text); font: var(--t-meta); }
+/* Warn: a line that says something did not work and offers a way on. */
+.ui-row.warn { background: var(--y-tint); }
+.ui-row.warn > :is(.nm, .ic) { color: var(--y-text); }
+.ui-row.plate > .ui-btn:last-child { margin-right: calc(var(--sp-xs) - var(--sp-m)); }
+/* Flush: a line in a section that opens something (the Trash), its words on the section's edge and no plate; under
+   the pointer or open its state and chevron light. */
+.ui-row.flush { --p-y: 0; --p-x: 0; --p-r: 0; }
+.ui-row.flush:is(:hover:not(:disabled, [aria-disabled="true"]), .open, .lit) > :is(.mt, .ui-chev) { color: var(--g-text); }
+/* Tree: the Notes tree's rows, indented 12 a level by --depth on the first part, so the row keeps one padding. */
+.ui-row.tree { --p-gap: 0; --p-y: 0; --p-x: var(--sp-xs); }
+.ui-row.tree > :first-child { margin-left: calc(var(--depth, 0) * var(--sp-l) - var(--sp-xs)); }
+/* Its fold arrow in an 18 square of its own, which lights apart from the row. */
+.ui-row.tree > .tw { flex: none; width: var(--row-tw-width); aspect-ratio: 1; --p-r: var(--rad-small); }
+.ui-row.tree > .tw[data-tog]:hover { background: var(--g-pick); }
+.ui-row.tree > .tw[data-tog]:hover > .ui-chev { color: var(--g-text); }
+/* Two: words that run onto a second line (a note's excerpt, a long label). */
+.ui-row.two { white-space: normal; --p-y: var(--sp-s); }
+/* Ink: rows in a window's or a note's padding keep their words on its edge, the plate overhanging it by the row's 8. */
+.ui-row.ink { margin: 0 calc(-1 * var(--sp-m)); }
+.ui-row.ink > .num { text-align: left; }
+/* Sec: a section's title in the Notes tree stands 12 under the rows before it. */
+.ui-row.tree.sec:not(:first-child) { margin-top: var(--sp-l); }
+/* A list under a block (a pane's search): its rows hold their words in the middle of 32, so the list overhangs the
+   block's space by the air over its first row's words, and keeps 12 after its last row. */
+.ui-list { margin-top: calc(-1 * (var(--sp-l) + var(--sp-s))); --p-y: var(--sp-l); --p-x: 0; }
+
+/* ===== TABLE CELL ===== */
+/* 32 tall, Plain type, 12 from its sides. .nm is the name column, .dim a source; .head the column's title (Meta,
+   dim, white under the pointer where it sorts, .sort); .tick the narrow column of ticks. A cell that is a field (.field)
+   lays its input edge to edge, draws the edit ring while typed in and a line on its right, as a spreadsheet's column; .raised is
+   the initiative column, .wrap a cell of things or a line of text that may run on. Row states colour every cell of the row. */
+.ui-cell {
+  --p-min: var(--h-row); --p-y: 0; --p-x: var(--sp-l); box-sizing: border-box;
+  color: var(--g-text); font: var(--t-plain);
+}
+:is(td, th).ui-cell { --p-h: var(--h-row); }
+/* A row's bare words (.tx) all trim to their capitals, so they stand on one line with its rating and with a name that has a word
+   beside it. ⚠ A table cell never trims itself, so its words stand in a box of their own. */
+.ui-cell > .tx { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-cell.nm { font: var(--t-control); }
+/* Found by its text: the words round the find under the name. */
+.ui-cell.found { --p-y: var(--sp-s); line-height: 1.5; }
+.ui-cell.found b { color: var(--g-text); font: var(--t-strong); }
+.ui-cell.dim { color: var(--g-dim); }
+.ui-cell.head { background: var(--g-bg); color: var(--g-dim); font: var(--t-meta); }
+.ui-cell.head.sort:hover { color: var(--g-text); }
+/* A column title that sorts lights in the blue tint while its rows are out of order (.lit), blinking three times as the
+   order breaks (.blink). */
+.ui-cell.head.lit, .ui-cell.head.lit:hover { background: var(--b-tint); color: var(--b-icon); }
+.ui-cell.head.lit.blink { animation: headBlink 0.7s ease-in-out 3; }
+@keyframes headBlink { 0%, 100% { background: var(--b-tint); } 50% { background: var(--b-tint-h); box-shadow: inset 0 0 0 var(--keyframes-shadow) var(--b-icon); } }
+.ui-cell.tick { width: var(--tick-width); --p-y: 0; --p-x: 0; line-height: 0; }
+.ui-cell.tick > * { margin-left: var(--sp-xl); }
+.w-medium .ui-cell.tick > * { margin-left: var(--sp-s); }
+.ui-cell.field { --p-y: 0; --p-x: 0; border-right: var(--hair) solid var(--g-field); }
+.ui-cell.field:focus-within, .ui-cell.field.open { background: var(--g-field); box-shadow: inset 0 0 0 var(--cell-open-shadow) var(--b-icon); }
+.ui-cell.raised, .ui-cell.raised:focus-within { background: var(--g-lay-raised); }
+.ui-cell.field input {
+  flex: 1; width: 100%; min-width: 0; --p-h: 100%; --p-x: var(--sp-l); box-sizing: border-box; border: 0; outline: 0; background: none;
+  color: var(--g-text); font: var(--t-plain); line-height: normal; font-variant-numeric: tabular-nums; text-overflow: ellipsis;
+}
+.ui-cell.field input::placeholder { color: var(--g-dim); }
+.ui-cell.field.num input { --p-x: var(--sp-xxs); text-align: center; }
+.ui-cell.field input.strong { font: var(--t-strong); line-height: normal; }
+/* A sample of what to type, darker than any number the DM typed; .short, a line cut to its end while nobody types in it. */
+.ui-cell.field input.sample::placeholder { color: var(--g-mute); font: var(--t-sample); }
+.ui-cell.field input.short { color: var(--g-dim); }
+.ui-cell.field.calc, .ui-cell.field.things { --p-gap: var(--sp-xs); }
+.ui-cell.field.calc input { --p-x: var(--sp-xs); }
+.ui-cell.calc > .max { flex: none; --p-y: 0; --p-x: var(--sp-xs); font: var(--t-strong); font-variant-numeric: tabular-nums; }
+.ui-cell.calc > .sum { flex: none; --p-y: 0; --p-x: var(--sp-s); pointer-events: none; font: var(--t-plain); font-variant-numeric: tabular-nums; }
+.ui-cell.calc > .sum:not(:empty) { --p-gap: var(--sp-xs); }
+.ui-cell.calc > .sum svg { flex: none; color: var(--g-dim); }
+.low > .ui-cell.calc > .sum { color: var(--y-text); }
+.dead > .ui-cell.calc > .sum { color: var(--r-text); }
+/* On a picked row under the pointer the layer would lift the ground past where a dim hint still reads. */
+.picked:hover > .ui-cell.raised { background: none; }
+/* Things: a field cell that holds things after its value (the fight's Name: its conditions, then the add square at the
+   end, its place kept while it is hidden so nothing moves when it shows), its parts 12 from its edges, the value on its heading's line. */
+.ui-cell.field.things { --p-y: 0; --p-x: var(--sp-l); }
+.ui-cell.field.things input { flex: 0 1 auto; width: auto; min-width: 2ch; max-width: 100%; --p-x: 0; field-sizing: content; font: var(--t-strong); line-height: normal; }
+.side-enemy > .ui-cell.things input { color: var(--enemy); }
+.side-ally > .ui-cell.things input { color: var(--ally); }
+/* The row whose page is open, and a defeated one. */
+.shown > .ui-cell.things input { text-decoration: underline; text-underline-offset: var(--shown-things-text-underline-offset); }
+.gone > .ui-cell.things input { text-decoration: line-through; }
+.ui-cell.field.things > .ui-thing.add { margin-left: auto; }
+/* The Bestiary's and Reference's rows each draw a line under them. A defeated row (.gone) dims its cells, a cell of things
+   its things only. */
+.ui-trow > :is(th, td) { border-bottom: var(--hair) solid var(--g-field); }
+.gone > .ui-cell:not(.wrap), .gone > .ui-cell.wrap > * { opacity: 0.45; }
+/* Typed past its width, the cell widens over its neighbours on the window's ground. */
+.ui-cell.field.wide { background: var(--g-bg); }
+.ui-cell.wrap { --p-y: var(--sp-s); --p-x: var(--sp-s); }
+/* Its line being typed (uiEditHere). */
+.ui-cell.wrap > .editing { width: 100%; --p-min: 1.4em; outline: none; cursor: var(--cur-text); user-select: text; }
+.ui-cell.wrap > .editing:empty::before { content: attr(data-ph); color: var(--g-dim); }
+tr.ui-trow:not(.head):hover > .ui-cell { background: var(--g-raised); }
+tr.ui-trow.sel > .ui-cell { background: var(--g-field); }
+tr.ui-trow.sel:hover > .ui-cell { background: var(--g-hover); }
+tr.ui-trow.open > .ui-cell { background: var(--b-tint); }
+tr.ui-trow.open:hover > .ui-cell { background: var(--b-tint-h); }
+tr.ui-trow.open > .ui-cell.nm { color: var(--b-icon); }
+tr.ui-trow.open > .ui-cell.dim { color: var(--g-text); }
+
+/* ===== TABLE ROW ===== */
+/* A row of cells laid by their place's own columns, a line under it: lit under the pointer, .picked, and while a drag would put
+   the carried row over it or under it a blue line on that side. .head holds the titles. */
+.ui-trow:not(tr) { border-bottom: var(--hair) solid var(--g-field); }
+.ui-trow:not(.head):hover { background: var(--g-raised); }
+.ui-trow.picked { background: var(--g-field); }
+.ui-trow.picked:hover { background: var(--g-hover); }
+.ui-trow.drop-above { box-shadow: inset 0 var(--drop-above-shadow) 0 var(--b-icon); }
+.ui-trow.drop-below { box-shadow: inset 0 var(--drop-below-shadow) 0 var(--b-icon); }
+.ui-trow.head:not(tr) > .ui-cell + .ui-cell { border-left: var(--hair) solid var(--g-field); }
+
+/* ===== THING ===== */
+/* A pill is hover for details: 20 tall, a layer plate, Meta type, its words trimmed to their capitals. Several sit
+   joined in a .ui-pill (an attack), only its ends round. .warn is a condition, .lift the to-hit, .mute a bonus action;
+   .text is a Pathfinder trait on a page (24, plain type); .clip ends in an ellipsis in a narrow place; .add the
+   dashed square that adds one. */
+.ui-thing { --p-gap: var(--sp-xs); --p-h: var(--h-small); --p-y: 0; --p-x: var(--sp-s);
+  box-sizing: border-box; border: 0; --p-r: var(--rad-pill); background: var(--g-lay-field); color: var(--g-text);
+  font: var(--t-meta); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ui-thing svg { flex: none; }
+.ui-thing.warn { background: var(--y-tint); color: var(--y-text); }
+/* ⚠ Not a layer: over a lit row a layer goes past --g-pick, the lightest ground the number still reads on. */
+.ui-thing.lift { background: var(--g-pick); font: var(--t-meta-strong); }
+.ui-thing.mute { background: var(--g-lay-raised); color: var(--g-dim); }
+.ui-thing.text { --p-h: var(--h-dense); --p-y: 0; --p-x: var(--sp-l); --p-gap: var(--sp-s); background: var(--g-field); font: var(--t-plain); }
+/* A word of it that stands beside the main one: how many times, a lower bonus. */
+.ui-thing .mt { color: var(--g-dim); }
+.ui-thing .lo { font: var(--t-meta); }
+/* Domain colours (design-evermist.md, "The domain set"): .dmg a damage part in its type's colour (--c, set per type);
+   .recharge a recharge in its own orange. */
+.ui-thing.dmg { color: var(--c, var(--g-text)); background: color-mix(in srgb, var(--c, var(--g-text)) 16%, transparent); }
+.ui-thing.recharge { color: var(--recharge); }
+/* A Pathfinder to-hit's three bonuses, joined by their slashes. */
+.ui-thing.pf { --p-gap: 0; }
+.ui-thing.pf .i-slash { width: var(--thing-i-slash-width); margin-inline: calc(-1 * var(--hair)); color: var(--g-dim); }
+/* ⚠ Words that end in an ellipsis need a block: it trims itself to their capitals, where a flex pill trims its <span>. */
+.ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child { overflow: hidden; text-overflow: ellipsis; --p-h: var(--h-small); }
+.ui-thing.clip { cursor: var(--cur-pointer); }
+.ui-thing.add {
+  width: var(--add-width); --p-y: 0; --p-x: 0; border: var(--hair) dashed var(--g-pick); --p-r: var(--rad-small);
+  background: var(--under, var(--g-bg)); color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-thing.add:is(:hover, .open) { border-style: solid; color: var(--g-text); }
+.ui-pill { --p-r: var(--rad-pill); overflow: hidden; white-space: nowrap; }
+.ui-pill > .ui-thing { --p-r: 0; }
+/* .wrap: too narrow for its place, the segments wrap onto rows (uiPillFit). Wrapped (.rows) the plate neither rounds nor
+   clips; each outer corner of the outline rounds at 8 on its segment, inner corners stay square. */
+.ui-pill.wrap { max-width: 100%; }
+/* A name wider than its whole cell ends in an ellipsis, as .clip does, instead of running past the cell's edge. */
+.ui-pill.wrap > .ui-thing:first-child { min-width: 0; max-width: 100%; }
+.ui-pill.wrap.rows { --p-r: 0; overflow: visible; }
+.ui-pill.wrap.rows > .ui-thing { --p-r: var(--rad-frame); }
+/* An attack the reader did not parse: dashed and empty, the same height. */
+.ui-pill.fb { outline: var(--hair) dashed var(--g-pick); outline-offset: calc(-1 * var(--hair)); }
+.ui-pill.fb > .ui-thing { background: transparent; color: var(--g-dim); }
+
+/* Pills side by side; .frame joins several into one thing (a Multiattack), a fainter frame inside it one choice of its. */
+.ui-pills:not(.editing) { --p-gap: var(--sp-xs); white-space: normal; }
+.ui-pills.frame { --p-y: var(--sp-xxs); --p-x: var(--sp-xxs); border: var(--hair) solid var(--g-pick); --p-r: var(--rad-frame); }
+.ui-pills.frame > .ui-pills.frame { border-color: var(--g-field); }
+.ui-pills > b { --p-y: 0; --p-x: var(--sp-s); color: var(--g-text); font: var(--t-section); font-variant-numeric: tabular-nums; }
+.ui-pills > :is(small, .or) { color: var(--g-dim); font: var(--t-meta); }
+.ui-pills > small { --p-gap: var(--sp-xs); --p-y: 0; --p-x: var(--sp-s); white-space: nowrap; }
+
+/* ===== MENTION ===== */
+/* A link to another page, one look wherever its name stands: blue, a fight's or a creature's in the enemy's colour, dashed while
+   nothing has that name. Split over two lines it keeps its padding and its ends on each piece. The plate is drawn from the capitals, two of them high, so words stand in its middle
+   and plates on neighbouring lines never touch. */
+.ui-mention { color: var(--b-icon); background: var(--b-tint); --p-r: var(--rad-pill); --p-h: 2cap; --p-x: var(--sp-s); cursor: var(--cur-pointer); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ui-mention:hover { background: var(--b-tint-h); }
+.ui-mention:is([data-kind="fight"], [data-kind="monster"]):not(.miss) { color: var(--enemy); background: var(--enemy-tint); }
+.ui-mention:is([data-kind="fight"], [data-kind="monster"]):not(.miss):hover { background: var(--enemy-tint-h); }
+.ui-mention.miss { color: var(--g-dim); background: none; outline: var(--hair) dashed var(--g-mute); outline-offset: calc(-1 * var(--hair)); }
+.ui-mention.miss:hover { background: var(--g-field); }
+/* The crystals of a spell that runs out, on the middle of its capitals. */
+.ui-mention .ui-gems { margin-left: var(--sp-xs); }
+
+/* ===== THING CONTROL ===== */
+/* A plate that leads things and counts something (a spell level and its crystals): 24, bold Control type. */
+.ui-thing-ctl { --p-gap: var(--sp-s); --p-h: var(--h-dense); --p-y: 0; --p-x: var(--sp-m); box-sizing: border-box;
+  --p-r: var(--rad-control); background: var(--g-hover); color: var(--g-text); font: var(--t-strong);
+  white-space: nowrap;
+}
+/* Leading a paragraph (a limited ability's counter): 6 before its words, lifted onto the reading text's capitals, which
+   are 13/12 of the plate's label. */
+.ui-thing-ctl.lead { margin-right: var(--sp-s); }
+
+/* ===== CRYSTALS ===== */
+/* What is spent one at a time, a press each: a spell level's slots, a limited ability's uses. .off is spent. */
+.ui-gems { --p-gap: var(--sp-xs); }
+.ui-gems > i { flex: none; width: var(--gems-width); --p-h: var(--gems-p-h); cursor: var(--cur-pointer); }
+.ui-gems > i:hover { filter: brightness(1.3); }
+.ui-gems .sp-gem { width: var(--sp-gem-width); --p-h: var(--sp-gem-p-h); }
+.ui-gems .f { fill: var(--crystal); }
+.ui-gems .t { fill: var(--crystal-top); }
+.ui-gems .o { fill: none; stroke: none; }
+.ui-gems > .off :is(.f, .t) { fill: transparent; }
+.ui-gems > .off .o { stroke: var(--crystal-off); stroke-width: 1.3; }
+
+/* ===== STATUS WORD ===== */
+/* A dot and the word, no plate; the dot stands 6 before the word at the middle of its capitals. ⚠ Its size is whole on
+   screen: at 7.2 the browser rounds its two sides apart and draws an oval. .on in the blue, .live
+   green; .over lies on the dark plate a thing over a picture keeps (a Pictures tile on the TV). */
+.ui-status {
+  --dot: var(--g-dim); flex: none; white-space: nowrap;
+  color: var(--g-text); font: var(--t-meta);
+}
+.ui-status::before {
+  --d: calc(var(--status-d) / var(--ui-zoom)); content: ''; display: inline-block; width: var(--d); height: var(--d); margin-right: calc(var(--sp-s) + var(--status-margin-right) - var(--d));
+  border-radius: var(--rad-pill); background: var(--dot);
+}
+.ui-status.on { --dot: var(--b-icon); color: var(--b-icon); }
+.ui-status.live { --dot: var(--live); }
+/* A second word after it, dim; amber or red as what it says runs out. */
+.ui-status > .mt { color: var(--g-dim); }
+.ui-status > .mt.warn { color: var(--y-text); }
+.ui-status > .mt.err { color: var(--r-text); }
+/* After a name in a table cell (New) it stands 8 from it, and the name alone gives way. */
+.ui-cell > .l1 { --p-gap: var(--sp-m); }
+.ui-cell > .l1 > .nm { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+.ui-status.over { --p-y: var(--sp-s); --p-x: var(--sp-m); --p-r: var(--rad-small); background: var(--over-ground); color: var(--g-text); }
+
+/* ===== PICTURE TILE ===== */
+/* A picture you pick (a Pictures tile, a Turn tile in TV setup): no line at rest; the pick (.on, and a tile picked with
+   others) wears the 2px blue ring, a picture on the TV (.live) the green one; a tile a drag joins lights in the tint. */
+.ui-tile {
+  position: relative; overflow: hidden; --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-control);
+  background: var(--g-field); cursor: var(--cur-pointer);
+}
+/* A picture drawn in it, on the fog's own ground. */
+.ui-tile > canvas { background: var(--fog-base); }
+.ui-tile.on, .lib-pick > .ui-tile { box-shadow: 0 0 0 var(--tile-ui-tile-shadow) var(--b-icon); }
+.ui-tile.live { box-shadow: 0 0 0 var(--live-shadow) var(--live); }
+.lib-merge > .ui-tile { box-shadow: 0 0 0 var(--tile-shadow) var(--b-icon); }
+.lib-merge > .ui-tile::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--b-tint); }
+
+/* ===== OVER A PICTURE (molecule) ===== */
+/* Buttons over a picture (.ui-btn.over) on the picture that holds them (.ui-pic): .faint ones rest at 40% and come up
+   while the pointer is on the picture or while they hold a state (the minimap's tools); .peek ones show only then (a
+   column's close, a Pictures tile's ⋯). .hot is the glow the button TV setup flew into keeps for a moment (···, or the
+   screen caption while the TV is off). */
+.ui-pic .ui-btn.over.faint { opacity: 0.4; }
+.ui-pic:hover .ui-btn.over.faint, .ui-btn.over.faint:is(.on, .active, .hot) { opacity: 1; }
+/* One of two maps side by side: the line of the picked one, inside its edge and over the map. */
+.ui-pic.pick::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: var(--pick-border) solid transparent; transition: border-color var(--m-hover); }
+.ui-pic.pick.on::after { border-color: var(--b-icon); }
+.ui-pic .ui-btn.over.peek { opacity: 0; }
+.ui-pic:hover .ui-btn.over.peek, .ui-btn.over.peek:is(.open, .lit, :focus-visible) { opacity: 1; }
+/* .onair: a blinking blue dot at the icon's top right corner, for what is live now (the minimap's gear). The dot stays bright
+   on a faint button, so there the plate and the icon fade and the button does not. */
+.ui-btn.over.onair { position: relative; }
+.ui-btn.over.onair::after {
+  content: ''; position: absolute; left: calc(50% + var(--btn-onair-left)); top: calc(50% - var(--btn-onair-top)); width: var(--btn-onair-width); height: var(--btn-onair-height); border-radius: var(--rad-pill);
+  background: var(--b-icon); animation: tvPulse 2.6s ease-in-out infinite;
+}
+.ui-pic .ui-btn.over.faint.onair { opacity: 1; }
+.ui-btn.over.faint.onair > .ui-ic { transition: opacity var(--m-hover) linear; }
+.ui-pic:not(:hover) .ui-btn.over.faint.onair:not(.on, .active, .hot) { background: color-mix(in srgb, var(--g-hover) 40%, transparent); }
+.ui-pic:not(:hover) .ui-btn.over.faint.onair:not(.on, .active, .hot) > .ui-ic { opacity: 0.4; }
+.ui-btn.over.hot { box-shadow: 0 0 0 var(--btn-hot-shadow) var(--b-icon), 0 0 var(--btn-hot-shadow-2) var(--btn-hot-shadow-3) var(--b-icon); }
+
+/* ===== NAME PLATE ===== */
+/* A name lying on the map or a picture. Its place sets --plate-fs, its size, and --plate-k, one screen px in its own units. */
+.ui-plate {
+  box-sizing: border-box; border: 0; --p-h: calc(1em * var(--plate-leading) + 2 * var(--plate-pad-y)); --p-x: var(--plate-pad-x); --p-r: var(--plate-radius);
+  background: var(--g-bg); color: var(--g-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--t-face); font-size: var(--plate-fs, var(--plate-font-size)); font-weight: var(--plate-weight); line-height: var(--plate-leading);
+  box-shadow: inset 0 0 0 calc(var(--plate-hair-w, 1) * var(--hair) * var(--plate-k, 1)) var(--plate-hair, var(--plate-line)),
+              0 calc(var(--plate-shadow-y) * var(--plate-k, 1)) calc(var(--plate-shadow-blur) * var(--plate-k, 1)) var(--plate-shadow-color);
+}
+.ui-plate:hover { background: var(--g-field); }
+/* The name gives way (an ellipsis) before the count does. The count is plain dim text, never a badge: WM_PILL.size of the
+   plate's type, the gap before it WM_PILL.gap (worldMapPlan.js). */
+.ui-plate:has(> .nm) { --p-gap: var(--plate-gap, var(--sp-xs)); }
+.ui-plate > .nm { min-width: 0; overflow-x: clip; text-overflow: ellipsis; outline: none; }
+.ui-plate > .mt { flex: none; color: var(--g-dim); font: 500 calc(var(--plate-fs, var(--mt-font)) * 0.72) / 1 var(--t-face); }
+.ui-plate > .mt:empty, .ui-plate.editing > .mt { display: none; }
+/* Picked, or what it names is; a map's card wears it while the map is open too. */
+.ui-plate.sel, .sel > .ui-plate, .cur > .ui-print ~ .ui-plate, .on > .ui-tile > .ui-plate { background: var(--plate-sel-bg); color: var(--b-icon); --plate-hair: var(--plate-sel-line); }
+.ui-plate.sel > .mt { color: var(--g-text); }
+.ui-plate[contenteditable="plaintext-only"], .ui-plate.editing { background: var(--g-field); color: var(--g-text); --plate-hair: var(--b-icon); --plate-hair-w: 1.5; outline: none; }
+
+/* ===== MAP PRINT, MAP PIN ===== */
+/* A map on the Campaign: a framed print of its picture, a black frame, a light hairline outside it, a soft shadow; --print-k is
+   one screen px in its own units. .more says how many more there are. From afar a map in no group is a diamond. Round the two:
+   .cur the open map, .sel picked, .drop what a drag would land on. */
+.ui-print {
+  --p-r: var(--rad-small); background: var(--g-raised) center / cover;
+  box-shadow: 0 0 0 calc(var(--print-shadow) * var(--print-k, 1)) var(--print-shadow-2), 0 0 0 calc(var(--print-w, var(--print-shadow-3)) * var(--print-k, 1)) var(--print-line, var(--g-pick)), 0 calc(var(--print-shadow-3) * var(--print-k, 1)) calc(var(--print-shadow-4) * var(--print-k, 1)) var(--print-shadow-5);
+}
+.ui-print.more { background: var(--g-bg); color: var(--g-text); font: var(--t-wtitle); }
+:where(.ui-mapcard):hover > .ui-print { outline: calc(var(--print-outline) * var(--print-k, 1)) solid var(--g-text); outline-offset: calc(var(--print-off) * var(--print-k, 1)); }
+.cur > .ui-print { --print-w: var(--print-print-w); --print-line: var(--b-icon); }
+:is(.sel, .drop) > .ui-print { outline: calc(var(--sel-ui-print-outline) * var(--print-k, 1)) solid var(--b-icon); outline-offset: calc(var(--sel-ui-print-off) * var(--print-k, 1)); }
+.ui-pin {
+  width: var(--pin-width); --p-h: var(--pin-p-h); box-sizing: border-box; transform: rotate(45deg); background: var(--pin-ground); cursor: var(--cur-pointer);
+  box-shadow: inset 0 0 0 var(--pin-w, var(--pin-shadow)) var(--pin-line, var(--g-text)), 0 var(--pin-shadow-2) var(--pin-shadow-3) var(--pin-shadow-4);
+}
+.ui-pin:hover { --pin-w: var(--pin-pin-w); }
+.cur > .ui-pin { --pin-w: var(--pin-pin-w); --pin-line: var(--b-icon); }
+.sel > .ui-pin { box-shadow: inset 0 0 0 var(--pin-shadow) var(--g-text), 0 0 0 var(--pin-shadow-5) var(--b-tint-h); }
+.drop > .ui-pin { box-shadow: inset 0 0 0 var(--pin-shadow-2) var(--b-icon), 0 0 0 var(--pin-shadow-6) var(--b-icon); }
+/* With two maps on, the letter of the column a map stands in, on the dark plate a mark over a picture keeps: on the print's corner,
+   over the diamond's shoulder. */
+.ui-mapcard > .col {
+  position: absolute; z-index: 2; right: calc(var(--col-right) * var(--wz)); top: calc(var(--col-top) * var(--wz)); box-sizing: border-box;
+  min-width: calc(var(--col-least) * var(--wz)); --p-h: calc(var(--col-p-h) * var(--wz)); --p-x: calc(var(--col-p-x) * var(--wz));
+  --p-r: calc(var(--col-p-r) * var(--wz)); background: var(--col-ground); color: var(--g-text); font: 600 calc(var(--col-font) * var(--wz)) / 1 var(--t-face); text-align: center; pointer-events: none;
+}
+.ui-mapcard > .col:empty { display: none; }
+.ui-mapcard.far > .col { right: auto; left: calc(var(--mapcard-col-left) * var(--wz)); top: calc(var(--mapcard-col-top) * var(--wz)); }
+
+/* ===== DRAG ===== */
+/* What is carried, faint over what is under it; the thin blue line where it lands, .up between two that stand side by side; what
+   a hold would join, lit; the surface that takes the files over it, dashed as every empty place that waits. */
+.ui-ghost { position: fixed !important; z-index: 600; pointer-events: none; opacity: .85; --p-r: var(--rad-control); background: var(--g-hover); box-shadow: 0 var(--ghost-shadow) var(--ghost-shadow-2) var(--ghost-shadow-3); }
+.ui-insert { position: absolute; left: var(--insert-left); right: var(--insert-right); --p-h: var(--insert-p-h); --p-r: var(--rad-pill); background: var(--b-icon); z-index: 2; pointer-events: none; }
+.ui-marquee { position: absolute; pointer-events: none; border: var(--hair) solid var(--b-icon); background: var(--b-tint); }
+.ui-insert.up { right: auto; width: var(--up-width); --p-h: auto; box-shadow: 0 0 var(--up-shadow) var(--b-icon); }
+.lib-merge { background: var(--b-tint) !important; color: var(--b-icon); box-shadow: inset 0 0 0 var(--hair) var(--b-icon); --p-r: var(--rad-control); }
+.lib-merge:has(> .ui-tile) { box-shadow: none !important; background: none !important; }
+.lib-filedrop { box-shadow: inset 0 0 0 var(--lib-filedrop-shadow) var(--b-icon); }
+.ui-dropzone {
+  display: none; --p-y: var(--sp-xxl); --p-x: var(--sp-xxl); text-align: center; pointer-events: none;
+  border: var(--dropzone-border) dashed var(--b-icon); --p-r: var(--rad-frame); background: var(--b-tint); color: var(--b-icon); font: var(--t-strong);
+}
+/* One that stands in a window, waiting for a file: a quiet line, in the blue once a file is held over the window. */
+.ui-dropzone.still { --p-gap: var(--sp-l); pointer-events: auto; border: var(--hair) dashed var(--g-pick); background: none; color: inherit; font: inherit; }
+.ui-dropzone.still.on { border-color: var(--b-icon); background: var(--b-tint); }
+.ui-dropzone.large { color: var(--g-text); font: var(--t-wtitle); }
+
+/* ===== KEY ===== */
+/* A key to press: a small field-grey plate, Meta type, its word trimmed; an arrow key is a drawn icon. */
+.ui-key { min-width: var(--key-least); --p-h: var(--h-small); --p-y: 0; --p-x: var(--sp-s);
+  box-sizing: border-box; --p-r: var(--rad-small); background: var(--g-field); color: var(--g-text);
+  font: var(--t-meta); white-space: nowrap;
+}
+.ui-key svg { flex: none; --ic: var(--icon-12); }
+/* In a sentence it stands on the middle of the words. */
+
+/* ===== RAIL SQUARE ===== */
+/* A rail button: the whole 60 wide button is the hit area, and the only highlight is the 28 square behind its 18
+   icon; the name sits 4 under it. .active is the open pane's tab; a free window's button wears only the dot (.win)
+   while that is open. */
+.ui-rail {
+  position: relative; flex: none; --p-gap: var(--sp-xs); width: var(--rail-width);
+  --p-y: 0; --p-x: 0; border: 0; background: transparent; color: var(--g-dim); cursor: var(--cur-pointer);
+}
+.ui-rail > .rail-ind {
+  flex: none; width: var(--h-control); --p-h: var(--h-control); --p-r: var(--rad-control);
+  transition: background var(--m-hover), color var(--m-hover);
+}
+.ui-rail svg { flex: none; --ic: var(--icon-18); }
+.ui-rail > .rail-lbl {
+  color: var(--g-dim); font: var(--t-rail); text-align: center; white-space: nowrap;
+}
+/* min-content puts each word of the one two-line label on its own line, in either language. */
+.ui-rail > .rail-lbl.two { white-space: normal; width: min-content; }
+.ui-rail:hover:not(.active, :disabled, [aria-disabled="true"]) { color: var(--g-text); }
+.ui-rail:hover:not(.active, :disabled, [aria-disabled="true"]) > .rail-ind { background: var(--g-field); }
+.ui-rail:hover:not(.active, :disabled, [aria-disabled="true"]) > .rail-lbl { color: var(--g-text); }
+.ui-rail.active, .ui-rail.active:hover { color: var(--b-icon); }
+.ui-rail.active > .rail-ind { background: var(--b-tint); }
+.ui-rail.active > .rail-lbl { color: var(--b-icon); }
+.ui-rail.win::after {
+  content: ''; position: absolute; top: 0; left: calc(50% + var(--win-left)); width: var(--win-width); height: var(--win-height); border-radius: var(--rad-pill); background: var(--b-icon);
+}
+/* The ring goes round the square: the rail scrolls, so round the whole button it would lose its sides. */
+button.ui-rail:focus-visible { outline: none; }
+.ui-rail:focus-visible > .rail-ind { outline: var(--rail-ind-outline) solid var(--b-icon); outline-offset: var(--rail-ind-off); }
+
+/* ===== WINDOW, VEIL ===== */
+/* A surface with a header, a body and a foot. Over a veil it is 360 for a question or a progress bar, 480 for a list, 720
+   for a reference; .free stands over the map where the DM put it, at the size its handles gave it. */
+.ui-win {
+  zoom: var(--ui-zoom, 1.2); position: relative;
+  max-height: calc(100vh / var(--ui-zoom, 1.2) - var(--win-tall)); max-width: calc(100vw / var(--ui-zoom, 1.2) - var(--win-most));
+  background: var(--g-bg); border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame); box-shadow: var(--win-shadow);
+  color: var(--g-text); font: var(--t-plain); outline: none;
+}
+.ui-win[hidden] { display: none; }
+.ui-win.w-s { width: var(--w-s-width); }
+.ui-win.w-m { width: var(--w-m-width); }
+.ui-win.w-l { width: var(--w-l-width); }
+.ui-win.free { position: fixed; box-sizing: border-box; max-width: none; max-height: none; overflow: hidden; user-select: none; }
+.ui-win.free :is(input, textarea, [contenteditable]) { user-select: text; }
+body:is(.player-mode, .pane-mode) .ui-win.free { display: none !important; }
+/* Moved by its header, wherever no control stands. */
+.ui-win.free > .ui-whead, .ui-win.free [data-drag] { cursor: var(--cur-move); }
+.ui-win > .ui-wbody { overflow: auto; }
+/* The list column and the page beside it. */
+.ui-win-row { flex: 1; --p-min: 0; }
+/* The dark under a window that holds the app: only the dark and the window take clicks, so neither does while it leaves. */
+.ui-over { position: fixed; inset: 0; pointer-events: none; }
+.ui-over[hidden] { display: none; }
+.ui-over > .ui-win { pointer-events: auto; }
+.ui-veil { position: absolute; inset: 0; background: var(--veil); pointer-events: auto; }
+
+/* ===== WINDOW SIDE LIST ===== */
+/* A column of rows beside a page or a table: its own head, the search 6 from its edges, the rows, and the handle on its
+   right edge. .whole is the list alone, over the whole window. */
+.ui-side { position: relative; flex: none; min-width: 0; --p-min: 0; border-right: var(--hair) solid var(--g-field); }
+.ui-side[hidden] { display: none; }
+.ui-side.whole { flex: 1; border-right: 0; }
+.ui-side.whole > .ui-edge { display: none; }
+.ui-side-find { flex: none; --p-gap: var(--sp-m); --p-y: var(--sp-s); --p-x: var(--sp-s); }
+.ui-side-find > .ui-field { flex: 1; min-width: 0; }
+
+/* ===== RESIZE HANDLE ===== */
+/* Astride the edge it moves, wider than it looks, lit while the pointer is on it or drags it. A window's own stand inside its
+   frame (.in): the right side, the bottom and the corner. .col is a table column's, a line on its divider; .split is the bar
+   between two maps, always seen. */
+.ui-edge { position: absolute; z-index: 4; right: var(--edge-right); top: 0; bottom: 0; width: var(--edge-width); cursor: var(--cur-ew); }
+.ui-edge.left { right: auto; left: var(--left-left); }
+.ui-edge.in { right: 0; bottom: var(--in-bottom); }
+.ui-edge.in.bottom { top: auto; left: 0; right: var(--edge-bottom-right); bottom: 0; width: auto; --p-h: var(--sp-s); cursor: var(--cur-ns); }
+.ui-edge.in.corner { top: auto; bottom: 0; width: var(--edge-corner-width); --p-h: var(--sp-l); cursor: var(--cur-nwse); }
+.ui-edge:is(:hover, .drag) { background: var(--b-tint); }
+.ui-edge.col { right: var(--col-right-2); width: var(--col-width); z-index: 1; cursor: var(--cur-col); }
+.ui-edge.col:is(:hover, .drag) { background: linear-gradient(90deg, transparent var(--edge-drag-ground), var(--b-icon) var(--edge-drag-ground), var(--b-icon) var(--edge-drag-ground-2), transparent var(--edge-drag-ground-2)); }
+.ui-edge.split { position: static; flex: none; box-sizing: border-box; width: var(--split-width); background: var(--g-field); border: var(--hair) solid var(--split-border); border-block: 0; cursor: var(--cur-col); }
+.ui-edge.split:is(:hover, .drag) { background: var(--b-tint-h); }
+
+/* ===== WINDOW HEADER, WINDOW TITLE ===== */
+/* 40 tall, in a window and in the dock: the title, tertiary icon buttons, close last, all on the title's centre line,
+   16 in from both edges. A header that starts with a control (.tools) stands both ends 12 from the edge. */
+.ui-whead {
+  flex: none; --p-gap: var(--sp-m); --p-h: var(--h-bar); --p-min: var(--h-bar); --p-y: 0; --p-x: var(--sp-xl);
+  border-bottom: var(--hair) solid var(--g-field);
+}
+/* A list's head beside a window's (the fight list, the Notes tree): its title 12 in, its buttons' plates 6 from the edge. */
+.ui-whead.list { --p-gap: var(--sp-xxs); --p-y: 0; --p-x: var(--sp-l); }
+.ui-whead.list > .ui-btn:last-child { margin-right: calc(var(--sp-s) - var(--sp-l)); }
+/* The dock's line is drawn inside, so its items centre on all 40: at the dock's zoom a 39 tall content box left a plate
+   standing under the title's capitals. */
+.ui-whead.dock { border-bottom: 0; box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--g-field); }
+.ui-whead > .ui-btn { flex: none; }
+/* An icon button at either end of a header (close, a list toggle) has no plate at rest: its icon lines up on the
+   header's edge line. */
+.ui-whead > .ui-btn.icon:last-child, .ui-phead > .ui-btn.icon:last-child { margin-right: calc((var(--icon-14) * var(--hair) - var(--h-control)) / 2); }
+.ui-whead > .ui-btn.icon:first-child { margin-left: calc((var(--icon-14) * var(--hair) - var(--h-control)) / 2); }
+/* The dock's title keeps its 8 from the icon after it, never from the plate the icon does not show. */
+.ui-whead.dock > .cp-row > .ui-btn.icon:first-child { margin-left: calc((var(--icon-14) * var(--hair) - var(--h-control)) / 2); }
+/* A tertiary button that ends a header has no plate at rest: it lines up by its word, its padding past the edge line. */
+.ui-whead > :last-child > .ui-btn.tertiary.dense:last-child:not(.on, .active) { margin-right: calc(-1 * var(--sp-s)); }
+.ui-wtitle { min-width: 0; color: var(--g-text); font: var(--t-wtitle); }
+.ui-whead > .ui-wtitle { flex: 1; }
+/* How many it holds, on the title's own line. */
+.ui-wtitle > .mt { --p-y: 0; --p-x: var(--sp-s); color: var(--g-dim); font: var(--t-meta); font-variant-numeric: tabular-nums; }
+.ui-wtitle > .mt:empty { display: none; }
+.ui-whead .ui-wtitle { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+/* A question's title in a dialog's body runs onto more lines. */
+.ui-wtitle.two { line-height: 1.35; }
+
+/* ===== WINDOW FOOTER ===== */
+/* Secondary, then the one main action on the right. */
+.ui-wfoot {
+  flex: none; --p-gap: var(--sp-m); --p-y: var(--sp-l); --p-x: var(--sp-xl);
+  border-top: var(--hair) solid var(--g-field);
+}
+.ui-wfoot > .ui-btn { flex: none; }
+/* A note or a mark on its left, the buttons at its right end. */
+.ui-wfoot > :first-child:not(.ui-btn) { margin-right: auto; }
+/* A question's buttons sit in the dialog's own padding, with no line over them, 16 under its text. */
+.ui-wfoot.dialog { --p-y: var(--sp-xl); --p-x: var(--sp-xl); border-top: 0; }
+.ui-wbody + .ui-wfoot.dialog { margin-top: calc(-1 * var(--sp-xl)); }
+
+/* ===== BAR, WINDOW BODY, EMPTY, DIVIDER (molecules) ===== */
+/* A bar of controls along a window's or the toolbar's edge: 40 tall at least with its line, its 28 controls centred on it
+   and 16 from the sides (8 in a medium window). .head draws its line under it, .foot over it; .strip is a raised line of
+   words over a page; a bar whose content wraps onto two rows (.two) stands them 12 from its edges. */
+.ui-bar { flex: none; --p-gap: var(--sp-m); --p-min: var(--h-bar); --p-y: 0; --p-x: var(--sp-xl); box-sizing: border-box; }
+.ui-bar.head { border-bottom: var(--hair) solid var(--g-field); }
+.ui-bar.foot { border-top: var(--hair) solid var(--g-field); }
+.ui-bar.strip { background: var(--g-raised); color: var(--g-text); font: var(--t-plain); }
+.ui-bar.strip b { font: var(--t-strong); }
+.ui-bar:has(> .two) { --p-y: var(--sp-l); }
+/* How many it is about, strong while it counts what is ticked, and words at its right edge. */
+.ui-bar .cnt, .ui-bar > .end { color: var(--g-dim); font: var(--t-plain); white-space: nowrap; }
+/* A word among its controls: what it is, and dim what stands beside. */
+.ui-bar .w { color: var(--g-text); font: var(--t-control); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-bar .w.mt { color: var(--g-dim); }
+.ui-bar .cnt.on { color: var(--g-text); font: var(--t-strong); }
+.ui-bar > .end { min-width: 0; margin-left: auto; overflow-x: clip; text-overflow: ellipsis; }
+/* The search's own bar holds the one large field, 12 from its edges; keys to press stand 4 from what they do. */
+.ui-bar:has(> .ui-field.large) { --p-y: var(--sp-l); --p-x: var(--sp-l); }
+.ui-bar > .ui-field.large { flex: 1; }
+.ui-bar > .ui-note:has(> .ui-key) { --p-gap: var(--sp-xs); }
+
+/* ===== BREADCRUMBS ===== */
+/* The way to what a window shows, in its header: each step opens its own level, the last is where you are; the middle folds
+   into … where it does not fit. They trim to their capitals, so they share a line with the header's buttons. */
+.ui-crumbs { flex: 1; min-width: 0; --p-gap: var(--sp-xxs); --p-y: 0; --p-x: var(--sp-s); overflow: hidden; white-space: nowrap; }
+.ui-crumbs > .ui-chev { color: var(--g-dim); rotate: -90deg; }
+.ui-crumb {
+  flex: none; --p-y: var(--sp-s); --p-x: var(--sp-xs); border: 0; --p-r: var(--rad-control); overflow-x: clip; text-overflow: ellipsis; background: none;
+  color: var(--g-dim); font: var(--t-control);
+}
+button.ui-crumb { cursor: var(--cur-pointer); }
+button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-text); }
+/* With the middle folded and still no room, the first and the last end in an ellipsis. */
+.ui-crumb:first-child { flex: 0 1 auto; min-width: var(--crumb-least); }
+.ui-crumb.last { flex: 0 1 auto; min-width: var(--last-least); color: var(--g-text); font: var(--t-strong); }
+.w-medium .ui-bar { --p-x: var(--sp-s); }
+/* .rows: plate rows one under another. */
+.ui-bar.rows { --p-gap: var(--sp-xxs); --p-y: var(--sp-s); }
+/* A window's body: 16 inside on every side; .blocks stacks its blocks 16 apart. */
+.ui-wbody { --p-min: 0; --p-y: var(--sp-xl); --p-x: var(--sp-xl); }
+.ui-wbody.blocks { --p-gap: var(--sp-xl); }
+/* Nothing here: a title at 14, one dim line, the Add plate, 24 from what is above and below and 16 from the sides; .lined
+   ends a table's rows with their line, .over is a surface of its own on the Campaign. */
+.ui-empty { --p-gap: var(--sp-xs); --p-y: var(--sp-xxl); --p-x: var(--sp-xl); text-align: center; color: var(--g-dim); font: var(--t-plain); }
+.ui-empty[hidden] { display: none; }
+.ui-empty.lined { border-bottom: var(--hair) solid var(--g-field); }
+.ui-empty.over { border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame); background: var(--g-raised); box-shadow: var(--pop-shadow); }
+.ui-empty b { color: var(--g-text); font: var(--t-section); }
+.ui-empty > span { max-width: var(--empty-most); }
+.ui-empty > :is(.ui-btn, div) { margin-top: var(--sp-m); }
+/* The line between a menu's groups, edge to edge across the menu's 4 padding; .v stands upright the strip's full height
+   across its 6 padding (a toolbar's divider). */
+.ui-sep { flex: none; --p-h: var(--hair); margin: var(--sp-xs) calc(-1 * var(--sp-xs)); border: 0; background: var(--g-field); }
+.ui-sep.v { width: var(--hair); --p-h: auto; margin: calc(-1 * var(--sp-s)) 0; }
+/* Split: actions sharing a card's foot edge to edge, a line over them and one between each two (a file card's Draw
+   rooms and Draw lights). */
+.ui-split { border-top: var(--hair) solid var(--g-field); }
+.ui-split > .ui-btn { flex: 1; min-width: 0; }
+.ui-split > .ui-btn + .ui-btn { border-left: var(--hair) solid var(--g-field); }
+
+/* ===== SECTION TITLE, SUB-HEADER, HEADER ROW ===== */
+/* A dock section's title, a group's title in a window: 14 bold, trimmed. A title with a fold or a count lays them on its
+   line. */
+.ui-stitle { --p-gap: var(--sp-s); color: var(--g-text); font: var(--t-section); }
+.ui-stitle > .mt { color: var(--g-dim); font: var(--t-field-large); }
+.ui-stitle[aria-expanded] { cursor: var(--cur-pointer); }
+.ui-stitle > .ui-btn { margin-left: auto; }
+.ui-stitle.side-enemy { color: var(--enemy); }
+.ui-stitle.side-ally { color: var(--ally); }
+/* Row: a section title among list rows (a kind in Recently deleted), on the rows' 8 edge. */
+.ui-stitle.row { box-sizing: border-box; --p-h: var(--h-control); --p-y: 0; --p-x: var(--sp-m); }
+/* A heading stands nearer its own rows than the group before it. */
+.ui-stitle.row:not(:first-child) { margin-top: var(--sp-s); }
+/* The dim 11 over the control it names; blue over a control that waits for an answer (.ask on its block). */
+.ui-sub { color: var(--g-dim); font: var(--t-meta); line-height: 1; }
+.ask > .ui-sub { color: var(--b-icon); }
+/* What the control holds now, at the line's end. */
+.ui-sub:has(> .mt) { --p-gap: var(--sp-m); }
+.ui-sub > .mt { white-space: nowrap; }
+/* The names of the rows under it, the first in the main colour as its row is, a dot between. */
+.ui-sub:has(> .key) { --p-gap: var(--sp-m); }
+.ui-sub > .key { --p-gap: var(--sp-m); }
+.ui-sub > .key > :first-child { color: var(--g-text); }
+.ui-sub > .key > span + span::before {
+  --d: calc(var(--key-d) / var(--ui-zoom)); content: ''; display: inline-block; width: var(--d); height: var(--d); margin-right: calc(var(--sp-m) + var(--key-margin-right) - var(--d));
+  border-radius: var(--rad-pill); background: var(--g-mute);
+}
+/* A note: a dim helper sentence under or beside what it explains, Plain type in the dim colour. .read is a message read in
+   full, its line breaks kept; .err what went wrong; .line one line among controls, trimmed to its capitals. */
+.ui-note { color: var(--g-dim); font: var(--t-plain); }
+.ui-note:empty { display: none; }
+.ui-note.read { color: var(--g-text); white-space: pre-line; }
+.ui-note.err { color: var(--r-text); }
+.ui-note.line { min-width: 0; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
+/* Labelled: a sub-header over the control or rows it names, 6 apart; the sub-header sets no space below itself. Rows of
+   one list go in one box under it, so they keep their own spacing. */
+.ui-labelled { --p-gap: var(--sp-s); }
+.ui-labelled[hidden] { display: none; }
+/* A title with its text button and switch, every item on the title's centre line. */
+.ui-hrow { --p-gap: var(--sp-m); --p-min: var(--h-dense); }
+/* Its 24 stands 4 into the space under it, so the title is 12 from the section's content, and its switch overhangs the
+   edge by 2 to stand on the knob's ink. */
+.ui-hrow > div { --p-gap: var(--sp-m); }
+.ui-hrow { margin: 0 calc(-1 * var(--sp-xxs)) calc(-1 * var(--sp-xs)) 0; }
+
+/* ===== READING PAGE ===== */
+/* A page that is read, set larger than the rest of its window (a creature, a hazard, a spell): its words, and in them .n a
+   name, .hi what is reached for, .mt what stands beside (.small one size down), .k the label of a row. */
+.ui-page { color: var(--g-text); font: var(--t-reading); }
+.ui-page :is(.n, .hi, p b) { color: var(--g-text); font: var(--t-reading-strong); }
+.ui-page .mt { color: var(--g-dim); }
+.ui-page .mt.small { font: var(--t-plain); }
+.ui-page .k { color: var(--g-dim); font: var(--t-control); }
+/* A table in its words reads as the app's do: a line between rows, no frame, the first row dim as a column's title. */
+.ui-page .em-td { border-bottom: var(--hair) solid var(--g-field); }
+.ui-page .em-tr:first-child > .em-td { color: var(--g-dim); }
+/* A row that names the rows under it. */
+.ui-page .em-tr.g > .em-td { color: var(--g-text); font: var(--t-reading-strong); }
+.ui-page b { color: var(--g-text); font: var(--t-reading-strong); }
+/* A sub-heading inside an entry, and a box in its words: a sidebar in a frame, what is read to the players on a plate. */
+.ui-page .em-sub { font: var(--t-reading-strong); }
+.ui-page .em-box { --p-gap: var(--sp-m); --p-y: var(--sp-l); --p-x: var(--sp-xl); --p-r: var(--rad-frame); box-shadow: inset 0 0 0 var(--hair) var(--g-field); }
+.ui-page .em-box.read { background: var(--g-field); box-shadow: none; --edit: var(--g-bg); }
+/* A line of it: what it is, dim, and what it says. */
+.ui-kv > b { color: var(--g-dim); font: inherit; }
+
+/* ===== PAGE HEAD ===== */
+/* The name of what is read over where it comes from, its buttons, the one that closes it past a full-height line; .editing is
+   the strip that says so while the page is typed on. 24 in from both edges. */
+.ui-phead { flex: none; --p-gap: var(--sp-m); --p-y: 0; --p-x: var(--sp-xxl); border-bottom: var(--hair) solid var(--g-field); }
+.ui-phead > .t { flex: 1; min-width: 0; --p-gap: var(--sp-l); --p-y: var(--sp-l); --p-x: 0; }
+.ui-phead > .ui-btn { flex: none; }
+.ui-phead > .ui-sep.v { margin: 0; }
+.ui-phead.editing { background: var(--b-tint); }
+.ui-phead .mode { --p-gap: var(--sp-m); color: var(--b-icon); font: var(--t-meta); }
+.ui-phead .mode > .mt { color: var(--g-dim); }
+/* The 12 under the name is measured from its baseline to the source's capitals, so it clears the name's tails. */
+.ui-phead h2 { margin: 0; color: var(--g-text); font: var(--t-page); }
+.ui-phead .sub { color: var(--g-dim); font: var(--t-meta); }
+
+/* ===== STAT ===== */
+/* A value on a plate under its label, so each line holds one size: a number reached for mid-fight and what stands behind it.
+   .line is a value of a few words; .cell stands centred in a row of them, over a strip for a second value (.on: strong);
+   .words runs on. */
+.ui-stat { --p-gap: var(--sp-m); --p-y: var(--sp-l); --p-x: var(--sp-xl); --p-r: var(--rad-frame); background: var(--g-field); --edit: var(--g-bg); }
+.ui-stat .k { color: var(--g-dim); font: var(--t-meta); }
+.ui-stat :is(.v, .sub) > .ui-edit:only-child { --p-h: 1lh; }
+.ui-stat .v { color: var(--g-text); font: var(--t-number); }
+.ui-stat .sub { color: var(--g-dim); font: var(--t-plain); }
+.ui-stat .sub .hi { font: var(--t-strong); }
+/* The value keeps its line's height round its capitals. */
+.ui-stat.line > .v { font: var(--t-heading); --p-h: 1.2em; }
+.ui-stat.line > .v > .ui-edit { --p-h: 1cap; --p-min: 0; }
+/* No value reads as a drawn dash, centred like the digits it stands for. */
+.ui-stat.line > .v > .ui-icon { --ic: var(--icon-16); }
+.ui-stat.cell { --p-gap: 0; --p-y: 0; --p-x: 0; overflow: hidden; text-align: center; }
+.ui-stat.cell > .in { --p-gap: var(--sp-m); --p-y: var(--sp-l); --p-x: 0; }
+.ui-stat.cell > .foot { --p-h: var(--h-row); background: var(--g-raised); border-top: var(--hair) solid var(--g-field); color: var(--g-dim); font: var(--t-plain); }
+.ui-stat.cell > .foot.on { color: var(--g-text); font: var(--t-strong); }
+.ui-stat.words > .v { font: var(--t-reading); }
+.ui-stat:not(.cell, .words, .line) > :is(.v, .sub):has(> .ui-edit) { width: fit-content; min-width: 1ch; }
+.ui-stat:not(.cell) > .sub:has(> .ui-edit) { --p-min: 1lh; }
+.ui-stat.cell .sub:has(> .ui-edit) { min-width: 2ch; color: var(--g-text); }
+
+/* ===== HEADING ===== */
+/* What a part of a page is, over it, with a line under: it folds the part where it has an arrow. Its words are trimmed to their
+   capitals and padded back to their line, so the arrow, a count and a plate centre on them. */
+.ui-heading { --p-gap: var(--sp-m); --p-y: var(--sp-s); --p-x: 0; user-select: none; border-bottom: var(--hair) solid var(--g-pick); color: var(--g-text); font: var(--t-heading); }
+.ui-heading[aria-expanded] { cursor: var(--cur-pointer); }
+.ui-heading > :is(.nm, .mt) { font: inherit; --p-h: 1.2em; }
+.ui-heading > .mt { color: var(--g-dim); }
+
+/* ===== SWITCH ROW ===== */
+/* A label and its switch, 28 tall; rows of one group touch and read as one list. */
+.ui-swrow { --p-gap: var(--sp-m); --p-h: var(--h-control); cursor: var(--cur-pointer); }
+.ui-swrow > span { color: var(--g-text); font: var(--t-control); }
+
+/* ===== DOCK, DOCK SECTION ===== */
+/* The one panel at the window's edge: a rail of the app's places (.ui-rail) and beside it the pane of the one that is open.
+   Each carries the grey of its own, so the pane slides out from the rail; open, the pane draws the dock's edge with it. */
+.ui-dock { border-left: var(--hair) solid var(--g-field); color: var(--g-text); }
+.ui-dock.open { border-left-color: transparent; }
+.ui-dock-rail {
+  flex: none; width: var(--dock-rail-width); --p-y: var(--sp-l); --p-x: 0; --p-gap: var(--sp-l);
+  overflow-y: auto;   /* a short window scrolls the rail rather than clipping its end */
+  background: var(--g-bg);
+  border-left: var(--hair) solid transparent;   /* always there, or opening the pane widens the rail and shifts the toolbar */;
+}
+.ui-dock.open > .ui-dock-rail { border-left-color: var(--g-field); }
+.ui-dock-rail > .ui-sep { margin: 0; }
+.ui-dock-pane { position: relative; --p-min: 0; background: var(--g-bg); box-shadow: calc(-1 * var(--hair)) 0 0 var(--g-field); }
+.ui-dock:not(.open) > .ui-dock-pane { display: none; }
+/* A section of a pane: its title's row, then its blocks 16 apart, 16 inside and a line under it. */
+.ui-sec, .ui-player { --p-gap: var(--sp-xl); --p-y: var(--sp-xl); --p-x: var(--sp-xl); border-bottom: var(--hair) solid var(--g-field); }
+
+/* ===== CARD ===== */
+/* A loaded thing with actions of its own: a two-line row that picks another one, its actions under it (.ui-split). */
+.ui-card { --p-r: var(--rad-control); background: var(--g-field); }
+.ui-card[hidden] { display: none; }
+.ui-card.fold:not(.open) { background: none; }
+.ui-card > .ui-row { --p-y: var(--sp-m); }
+
+/* ===== PLAYER, LEVEL BARS ===== */
+/* What sounds now: a round button beside its name and its state, the volume under them; .rest is nothing chosen or playing. */
+.ui-player { --p-gap: var(--sp-l); }
+.ui-player > .top { --p-gap: var(--sp-l); }
+.ui-player > .top > .ui-btn { flex: none; }
+.ui-player .say { flex: 1; min-width: 0; --p-gap: var(--sp-xs); }
+.ui-player .now { white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; color: var(--g-text); font: var(--t-section); }
+.ui-player.rest .now { color: var(--g-dim); }
+.ui-player .state { --p-gap: var(--sp-s); color: var(--g-dim); font: var(--t-meta); }
+/* Trimmed to its capitals and padded back to its line, so the bars and the words share a middle. */
+.ui-player .state > span:last-child { min-width: 0; --p-h: 1lh; }
+.ui-player.rest .ui-level { display: none; }
+.ui-player > .vol { --p-gap: var(--sp-m); color: var(--g-dim); }
+.ui-player > .vol > .ui-slider { flex: 1; }
+.ui-player > .vol > .pct { flex: none; width: var(--player-pct-width); text-align: right; font: var(--t-meta); font-variant-numeric: tabular-nums; }
+/* Bars that say sound is coming out; paused flattens them rather than hiding them. In a row they take the 12 of its icon. */
+.ui-level { flex: none; --p-gap: var(--sp-xxs); --p-h: var(--level-p-h); }
+.ui-level > i { width: var(--level-width); --p-h: var(--level-p-h-2); --p-r: var(--rad-pill); background: var(--g-text); animation: plBar .9s ease-in-out infinite; }
+.ui-level > i:nth-child(2) { animation-delay: -.3s; }
+.ui-level > i:nth-child(3) { animation-delay: -.6s; }
+.ui-level > i:nth-child(4) { animation-delay: -.15s; }
+@keyframes plBar { 0%, 100% { height: var(--keyframes-height); } 50% { height: var(--keyframes-height-2); } }
+.paused .ui-level > i { animation: none; background: var(--g-dim); }
+.ui-row .ui-level { width: calc(var(--icon-12) * var(--hair)); }
+
+/* ===== POPOVER ===== */
+/* An 8-radius surface of buttons and fields beside what opened it: 260 wide or 320 (.wide); its header, body and foot are the
+   window's. */
+.ui-pop[hidden] { display: none; }
+.ui-pop {
+  width: var(--pop-width); box-sizing: border-box; overflow: hidden; border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame);
+  background: var(--g-bg); box-shadow: var(--pop-shadow); color: var(--g-text);
+}
+.ui-pop.wide { width: var(--wide-width); }
+
+/* ===== TOAST ===== */
+/* An icon, the message trimmed to its capitals, at most a blue action and a close; a countdown runs along its top. */
+.ui-toast {
+  position: relative; overflow: hidden; max-width: var(--toast-most); --p-min: var(--h-bar); box-sizing: border-box; --p-gap: var(--sp-m); --p-y: var(--sp-s); --p-x: var(--sp-l);
+  border: var(--hair) solid var(--g-field); --p-r: var(--rad-frame); background: var(--g-raised); box-shadow: var(--pop-shadow);
+  color: var(--g-text); font: var(--t-plain); pointer-events: auto;
+}
+.ui-toast > svg { flex: none; --ic: var(--icon-16); color: var(--g-dim); }
+.ui-toast > .m { flex: 1; min-width: 0; }
+.ui-toast > .ui-btn { flex: none; }
+/* A plateless action or close at the end stands 6 from the edge, its own padding overhanging the toast's. */
+.ui-toast:not(.callout) > .ui-btn:last-of-type { margin-right: calc(var(--sp-s) - var(--sp-l)); }
+/* Callout: a title over its text and the toast's action under them, the action lined up by its ink: its own padding
+   overhangs the callout's 16 (design-method.md, "Molecules"). The side it stands on puts an arrow at what it points to,
+   --a along that side; with no side it has none, a note in the toast stack. */
+.ui-toast.callout { overflow: visible; width: var(--callout-width); --p-y: var(--sp-xl); --p-x: var(--sp-xl); pointer-events: none; }
+.ui-toast.callout > b { margin: 0 0 var(--sp-s); color: var(--g-text); font: var(--t-section); }
+.ui-toast.callout > span { margin: 0; font: var(--t-plain); }
+.ui-toast.callout > .ui-btn { margin: 0 calc(-1 * var(--sp-l)) calc(var(--sp-s) - var(--sp-xl)) auto; pointer-events: auto; }
+.ui-toast.callout:is(.above, .below, .left, .right)::after {
+  content: ''; position: absolute; width: var(--toast-right-width); height: var(--toast-right-height); background: var(--g-raised); border: 0 solid var(--g-field); transform: rotate(45deg);
+}
+.ui-toast.callout.above::after { left: var(--a, 50%); bottom: var(--toast-above-bottom); translate: -50% 0; border-width: 0 var(--hair) var(--hair) 0; }
+.ui-toast.callout.below::after { left: var(--a, 50%); top: var(--toast-below-top); translate: -50% 0; border-width: var(--hair) 0 0 var(--hair); }
+.ui-toast.callout.right::after { top: var(--a, 50%); left: var(--toast-right-left); translate: 0 -50%; border-width: 0 0 var(--hair) var(--hair); }
+.ui-toast.callout.left::after { top: var(--a, 50%); right: var(--toast-left-right); translate: 0 -50%; border-width: var(--hair) var(--hair) 0 0; }
+.ui-toast > .timer { position: absolute; left: 0; top: 0; --p-h: var(--timer-p-h); width: 100%; background: var(--b-icon); }
+
+/* ===== MESSAGE ===== */
+/* A title, its text and one primary button, centred: the splash's error. */
+.ui-message { text-align: center; }
+.ui-message > .ui-wtitle { margin-bottom: var(--sp-l); }
+.ui-message > p { max-width: var(--message-most); margin: 0; text-wrap: balance; color: var(--g-text); font: var(--t-plain); line-height: 1.5; }
+.ui-message > .ui-btn { margin-top: var(--sp-xl); }
+
+/* .over: on the dark over a picture, while it waits; .large: over the map while there is none. */
+.ui-message.over { --p-gap: var(--sp-m); background: var(--over-ground-2); color: var(--g-text); font: var(--t-control); }
+.ui-message.over > .ui-btn { margin-top: 0; }
+.ui-message.large > h2 { color: var(--g-text); font: var(--t-page); }
+.ui-message.large > p { max-width: none; color: var(--g-dim); }
+.ui-message.large > p :is(strong, b) { color: var(--g-text); font: var(--t-strong); }
+
+/* ===== SCREEN FRAME ===== */
+/* Round the whole map while it shows something else than it is: the players' view, with its word; .glow what an action would
+   leave, in its colour. */
+.ui-frame { position: fixed; inset: 0; z-index: 50; pointer-events: none; box-sizing: border-box; }
+.ui-frame:not(.glow) { box-shadow: inset 0 0 0 var(--frame-shadow) var(--b-icon); }
+.ui-frame.glow { border: var(--glow-border) solid var(--fp-c); box-shadow: inset 0 0 var(--glow-shadow) var(--fp-glow); }
+.ui-frame > span {
+  position: absolute; top: var(--frame-top); left: 50%; transform: translateX(-50%); zoom: var(--ui-zoom, 1.2); --p-h: var(--h-control); --p-x: var(--sp-l);
+  --p-r: var(--rad-control); background: var(--b-solid); color: var(--frame-color); font: var(--t-strong); white-space: nowrap;
+}
+
+/* ===== SCREEN ===== */
+/* The TV drawn small, its picture inside (.ui-screen-in), a faint grid while it has none. .tv-off glows faintly, .tv-live breathes. */
+.ui-screen { --tv-halo: 0 var(--screen-tv-halo) var(--screen-tv-halo-2) var(--screen-tv-halo-3) var(--screen-tv-halo-4), 0 0 var(--screen-tv-halo-5) var(--screen-tv-halo-6) var(--screen-tv-halo-7); --p-r: var(--rad-frame); background: var(--screen-ground); transition: box-shadow var(--m-window-in) var(--m-move); }
+.ui-screen.tv-off { box-shadow: 0 0 0 var(--hair) var(--b-tint-h), 0 0 var(--tv-off-shadow) var(--hair) var(--b-tint), var(--tv-halo); }
+.ui-screen.tv-live { animation: tvBreathe 2.6s ease-in-out infinite; }
+@keyframes tvBreathe {
+  0%, 100% { box-shadow: 0 0 0 var(--keyframes-shadow) var(--b-icon), 0 0 var(--keyframes-shadow-2) 0 var(--b-tint-h), var(--tv-halo); }
+  50% { box-shadow: 0 0 0 var(--keyframes-shadow) var(--b-icon), 0 0 var(--keyframes-shadow-3) var(--keyframes-shadow-4) var(--b-icon), var(--tv-halo); }
+}
+.ui-screen-in {
+  position: absolute; inset: 0; --p-r: var(--rad-frame); overflow: hidden; background-color: var(--screen-in-ground); background-size: var(--screen-in-background-size) var(--screen-in-background-size);
+  background-image: linear-gradient(var(--g-bg) var(--hair), transparent var(--hair)), linear-gradient(90deg, var(--g-bg) var(--hair), transparent var(--hair));
+}
+
+/* ===== SWITCH ===== */
+/* A yes or no, a <button role="switch">: on is the tinted track with the blue knob at its right. Its right edge stands
+   where the ink of a dense icon button over or under it ends. */
+.ui-switch {
+  position: relative; flex: none; width: var(--switch-width); --p-h: calc(var(--icon-14) * var(--hair)); --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-pill);
+  margin-right: calc((var(--h-dense) - var(--icon-14) * var(--hair)) / 2); background: var(--g-field); cursor: var(--cur-pointer);
+}
+.ui-switch::after {
+  content: ''; position: absolute; left: var(--sp-xxs); top: var(--sp-xxs); width: var(--switch-width-2); height: var(--switch-height); border-radius: var(--rad-pill);
+  background: var(--g-dim); transition: left var(--m-hover);
+}
+.ui-switch[aria-checked="true"] { background: var(--b-tint); }
+.ui-switch[aria-checked="true"]::after { left: var(--switch-left); background: var(--b-icon); }
+
+/* ===== CHECKBOX ===== */
+/* A yes on one of many, in a table, a list or a menu: .on ticked, .part some of what it stands for, .done a row that
+   cannot be picked again. Empty it is a layer, so it stands off its row in every state. */
+.ui-tick {
+  position: relative; flex: none; width: var(--tick-width-2); --p-h: calc(var(--icon-16) * var(--hair)); --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-small);
+  background: var(--g-lay-pick); cursor: var(--cur-pointer);
+}
+.ui-tick.on, .ui-tick.part { background: var(--b-tint); }
+.ui-tick.on::after, .ui-tick.done::after {
+  /* Turned, the mark hangs low, so it centres in the box less 2 at its foot. */
+  content: ''; position: absolute; inset: 0 0 var(--sp-xxs); margin: auto; box-sizing: border-box; width: var(--tick-done-width); height: var(--tick-done-height);
+  border: var(--tick-done-border) solid var(--b-icon); border-top: 0; border-right: 0; transform: rotate(-45deg);
+}
+.ui-tick.part::after { content: ''; width: var(--part-width); height: var(--part-height); border-radius: var(--rad-pill); background: var(--b-icon); }
+.ui-tick.done { background: var(--g-field); cursor: var(--cur-arrow); }
+.ui-tick.done::after { border-color: var(--g-dim); }
+/* On a hovered row's tint, a ticked box takes the next step up so it still reads. */
+.ui-menu-row:hover .ui-tick.on { background: var(--b-tint-h); }
+
+/* ===== SLIDER ===== */
+/* A box round a range input nobody sees, which takes the pointer and the keys; the line, its filled part and the knob are
+   drawn from --at, the percent the script keeps. The input stands out by half a knob on each side, so the knob's middle is
+   under the pointer all the way. */
+.ui-slider { --knob: var(--slider-knob); position: relative; --p-h: calc(var(--icon-16) * var(--hair)); }
+.ui-slider::before {
+  content: ''; position: absolute; left: 0; right: 0; top: calc(50% - var(--slider-top)); height: var(--slider-height); border-radius: var(--rad-pill);
+  background: linear-gradient(to right, var(--g-text) calc(var(--at) * 1%), var(--g-pick) 0);
+}
+.ui-slider::after {
+  content: ''; position: absolute; left: calc(var(--at) * 1%); top: 50%; width: var(--knob); height: var(--knob); transform: translate(-50%, -50%);
+  border-radius: var(--rad-pill); background: var(--g-text); box-shadow: 0 var(--hair) var(--slider-shadow) var(--slider-shadow-2); pointer-events: none;
+}
+.ui-slider > input {
+  position: absolute; left: calc(var(--knob) / -2); top: 0; width: calc(100% + var(--knob)); --p-h: 100%; margin: 0;
+  appearance: none; background: none; opacity: 0; cursor: var(--cur-pointer);
+}
+.ui-slider > input::-webkit-slider-thumb { appearance: none; width: var(--knob); height: var(--knob); }
+.ui-slider:has(> input:focus-visible)::after { outline: var(--slider-outline) solid var(--b-icon); outline-offset: var(--slider-off); }
+.ui-slider:has(> input[aria-disabled="true"]) { opacity: 0.4; }
+.ui-slider > input[aria-disabled="true"] { opacity: 0; cursor: var(--cur-arrow); }
+/* The picker's strips: 10 tall in a 14 box that takes no more room than the strip, the knob inside its ends. */
+.ui-slider:is(.hue, .alpha) { --knob: var(--slider-alpha-knob); --p-h: calc(var(--icon-14) * var(--hair)); margin: calc(-1 * var(--sp-xxs)) 0; }
+.ui-slider:is(.hue, .alpha)::before { top: var(--sp-xxs); height: var(--slider-alpha-height); }
+.ui-slider:is(.hue, .alpha)::after { left: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--at) / 100); }
+.ui-slider:is(.hue, .alpha) > input { left: 0; width: 100%; }
+.ui-slider.hue::before { background: linear-gradient(to right, var(--hues)); }
+/* Two offset 45deg gradients for the checkerboard, never a conic one, which fringes colour at the edges. */
+.ui-slider.alpha::before {
+  background: linear-gradient(to right, transparent, var(--c)),
+    linear-gradient(45deg, var(--g-field) 25%, transparent 25% 75%, var(--g-field) 75%) 0 0 / var(--alpha-ground) var(--alpha-ground),
+    linear-gradient(45deg, var(--g-field) 25%, transparent 25% 75%, var(--g-field) 75%) var(--alpha-ground-2) var(--alpha-ground-2) / var(--alpha-ground) var(--alpha-ground), var(--g-pick);
+  box-shadow: inset 0 0 0 var(--hair) var(--g-lay-pick);
+}
+
+/* ===== COLOUR SWATCH ===== */
+/* A colour to take, its own in --c: squares 8 apart, never stretched, a thin ring inside so black shows on the dark. .on
+   wears the blue ring, .any every hue, softened; .sample is a colour shown in a field. */
+.ui-swatches { --p-gap: var(--sp-m); }
+.ui-swatch {
+  position: relative; flex: none; width: var(--swatch-width); --p-h: var(--h-dense); --p-y: 0; --p-x: 0; border: 0; --p-r: var(--rad-control);
+  background: var(--c); box-shadow: inset 0 0 0 var(--hair) var(--g-lay-pick); cursor: var(--cur-pointer);
+}
+.ui-swatch.on { outline: var(--on-outline) solid var(--b-icon); outline-offset: var(--on-off); }
+.ui-swatch.on:focus-visible { outline-offset: var(--on-off-2); }
+.ui-swatch.any { background: conic-gradient(var(--hues)); box-shadow: none; }
+.ui-swatch.any::after { content: ''; position: absolute; inset: 0; border-radius: var(--rad-control); background: var(--g-text); opacity: 0.33; }
+.ui-swatch.sample { width: var(--sample-width); --p-h: calc(var(--icon-14) * var(--hair)); --p-r: var(--rad-small); cursor: var(--cur-arrow); }
+
+/* ===== COLOUR PICKER ===== */
+/* The square of one hue (--hue, the point at --x and --y), the hue strip, the opacity strip and the code; the colour is --c. */
+.ui-picker { --p-gap: var(--sp-m); }
+.ui-picker-area { position: relative; overflow: hidden; --p-h: var(--picker-area-p-h); --p-r: var(--rad-control); background: var(--shades), var(--hue); cursor: var(--cur-crosshair); }
+.ui-picker-area::after {
+  content: ''; position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: var(--picker-area-width); height: var(--picker-area-height); box-sizing: border-box; transform: translate(-50%, -50%);
+  border: var(--picker-area-border) solid var(--g-text); border-radius: var(--rad-pill); box-shadow: 0 0 0 var(--hair) var(--picker-area-shadow), 0 var(--hair) var(--picker-area-shadow-2) var(--picker-area-shadow-3);
+}
+.ui-picker-area:focus-visible { outline: var(--picker-area-outline) solid var(--b-icon); outline-offset: var(--picker-area-off); }
+/* The # stands 2 before the code it heads. */
+.ui-picker-code { flex: 1; min-width: 0; --p-gap: var(--sp-xxs); }
+.ui-field .ui-picker-num { flex: none; width: var(--picker-num-width); text-align: right; }
+
+/* ===== PROGRESS ===== */
+/* How far a wait has come, --at in percent. .line runs along an edge and shows only while it waits; .wait knows no end, so
+   a piece of the line runs along it. */
+.ui-progress { position: relative; flex: none; overflow: hidden; --p-h: var(--sp-xs); --p-r: var(--rad-pill); background: var(--g-field); }
+.ui-progress::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--at) * 1%); border-radius: var(--rad-pill); background: var(--b-solid);
+  transition: width var(--m-hover) var(--m-move);
+}
+.ui-progress.line { --p-h: var(--sp-xxs); --p-r: 0; background: none; }
+.ui-progress.wait::before { width: 35%; border-radius: 0; background: var(--b-icon); animation: srSlide 1.1s ease-in-out infinite; }
+@keyframes srSlide { from { left: -35%; } to { left: 100%; } }
+
+/* ===== SCROLLBAR ===== */
+/* Every box that scrolls wears this one bar; [data-nobar] hides it where the pane reads as one list. A select's own list is drawn by
+   the system and takes only the thin one (.ui-field, above). */
+::-webkit-scrollbar { width: var(--scrollbar-width); height: var(--scrollbar-height); }
+::-webkit-scrollbar-thumb { background: var(--g-pick); border-radius: var(--rad-small); }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+[data-nobar]::-webkit-scrollbar { width: 0; height: 0; }

@@ -1,9 +1,16 @@
 'use strict';
-// roomCard.js — the Notes window's room level: the selected room's name and notes.
+// roomCard.js — the Notes window's room level: the selected room's name and notes, and what is written when they are left. The fields
+// themselves are notesWindow.js's.
 //
 // Called once from initToolbar() (DM only). The name labels on the map are roomPanel.js.
 
-function _rpEl(id) { return document.getElementById(id); }
+// A field of the Notes window by its name: what stands in it, whether the caret is there, and `filled`, what it last took from the
+// room, so a field left untouched writes nothing back.
+const _rpFields = Object.create(null);
+function _rpEl(name) {
+  return _rpFields[name] || (_rpFields[name] = { filled: undefined, get value() { return kit.typed(name); }, set value(v) { kit.set(name, { value: v }); },
+    get typing() { return kit.keysIn(name); } });
+}
 
 // Resolves against whichever list the placement mode names, since that is where the selection
 // came from. One helper therefore serves a room and an effect. A piece answers its room's head, which holds the fields.
@@ -27,13 +34,13 @@ function _rpFallbackName(poly) {
 // pushUndo() runs BEFORE the write and only on a real change, so one Ctrl+Z reverts one edit.
 function _rpCommitName() {
   const el = _rpEl('rp-name');
-  if (el && !el.value.trim()) el.value = el.rpFilled || '';   // emptied, it keeps the old one
-  if (el && el.value === el.rpFilled) return;   // untouched since filled: a blur writes nothing stale back
-  if (el) el.rpFilled = el.value;
-  if (el && notesForeignRoomEdit('name', { value: el.value })) return;
-  if (el && paneRoomEdit('name', { value: el.value })) return;
+  if (!el.value.trim()) el.value = el.filled || '';   // emptied, it keeps the old one
+  if (el.value === el.filled) return;   // untouched since filled: a blur writes nothing stale back
+  el.filled = el.value;
+  if (notesForeignRoomEdit('name', { value: el.value })) return;
+  if (paneRoomEdit('name', { value: el.value })) return;
   const poly = _rpFindRoom(_rpFieldPid);
-  if (!el || !poly) return;
+  if (!poly) return;
   const v = sanitizeRoomName(el.value, _rpFallbackName(poly));
   el.value = v;
   if (v === poly.name) return;
@@ -46,12 +53,12 @@ function _rpCommitName() {
 
 function _rpCommitDesc() {
   const el = _rpEl('rp-desc');
-  if (el && el.value === el.rpFilled) return;
-  const raw = el ? neStoredText(el) : '';
-  if (el && notesForeignRoomEdit('desc', { value: raw })) return;
-  if (el && paneRoomEdit('desc', { value: raw })) return;
+  if (el.value === el.filled) return;
+  const raw = notesNamed(el.value);
+  if (notesForeignRoomEdit('desc', { value: raw })) return;
+  if (paneRoomEdit('desc', { value: raw })) return;
   const poly = _rpFindRoom(_rpFieldPid);
-  if (!el || !poly) return;
+  if (!poly) return;
   const v = sanitizeRoomDesc(raw);
   if (el.value !== v) el.value = v;
   mxBump();
@@ -85,10 +92,11 @@ function _rpCommitFields() {
   _rpCommitDesc();
 }
 
-// A field filled from the room, remembered so a blur on it untouched writes nothing.
-function rpFill(el, v) {
+function rpFill(name, v) {
+  const el = _rpEl(name);
   el.value = v;
-  el.rpFilled = el.value;
+  kit.noteFresh(name);
+  el.filled = el.value;
 }
 
 // Before a change from outside (Claude): what is typed lands, and the next repaint refills the fields even with the
@@ -142,7 +150,7 @@ function applyModuleEntryToRoom(entry) {
   _rpSyncEntryFields(poly);
 
   if (ask) {
-    confirmDialog({
+    kit.ask({
       title: 'Replace description?',
       message: 'This room already has a description. Replacing it with the module text ' +
                'overwrites what you wrote. Keeping yours still applies the name.',
@@ -166,29 +174,22 @@ function applyModuleEntryToRoom(entry) {
 // Push a room's values back into the fields and repaint its map label.
 function _rpSyncEntryFields(poly) {
   scheduleAutoSave();
-  const nameEl = _rpEl('rp-name'), descEl = _rpEl('rp-desc');
-  if (nameEl) rpFill(nameEl, poly.name);
-  if (descEl) descEl.value = poly.desc == null ? '' : poly.desc;
+  rpFill('rp-name', poly.name);
+  _rpEl('rp-desc').value = poly.desc == null ? '' : poly.desc;
+  kit.noteFresh('rp-desc');
   _rpFieldPid = poly.id;
   drawCursor(lastScreenX, lastScreenY);   // repaints the map label under its new name
 }
 
 function initRoomPanel() {
   if (typeof isPlayer !== 'undefined' && isPlayer) return;
-  const panel = _rpEl('panel-room');
-  if (!panel) return;
+  nwMake();
+  initModuleText('rp-name');
+}
 
-  uiFieldWire(_rpEl('rp-name'), { commit: _rpCommitName, keys: mtNameKeyDown });
-  uiFieldWire(neInit(_rpEl('rp-desc')), { commit: _rpCommitDesc });
-
-  // Last of the field wiring, so the dropdown is appended after the fields exist.
-  if (typeof initModuleText === 'function') initModuleText(_rpEl('rp-name'));
-
-
-  _rpEl('rp-delete').onclick = () => {
-    if (paneRoomEdit('delete')) return;
-    if (_rpFieldPid != null) deleteRoomsById([_rpFieldPid]);
-  };
+function roomCardDelete() {
+  if (paneRoomEdit('delete')) return;
+  if (_rpFieldPid != null) deleteRoomsById([_rpFieldPid]);
 }
 
 // Refill, from drawCursor() on every repaint. ⚠ NEVER from setPolygonMode(), where a rebuild
@@ -196,9 +197,7 @@ function initRoomPanel() {
 let _rpTrioPid = null;
 function refreshRoomPanel() {
   if (typeof isPlayer !== 'undefined' && isPlayer) return;
-  const panel = _rpEl('panel-room');
-  if (!panel) return;
-  refreshFogTrio();
+  if (!kit.has('panel-room')) return;
 
   // Calibration takes the map's mouse and puts the pane away (dock.js). SELECTION IS UNTOUCHED,
   // so the same room is in the tab at Done. ⚠ Committing first: a tab put away mid-sentence
@@ -237,25 +236,11 @@ function refreshRoomPanel() {
   // A dropdown left open across a room change picks into the new room while filtered by the old.
   if (!sameRoom && typeof mtCloseDropdown === 'function') mtCloseDropdown();
 
-  const nameEl = _rpEl('rp-name');
-  const descEl = _rpEl('rp-desc');
   // Never clobber a field being typed in.
-  if (!sameRoom || refill || nameEl !== document.activeElement) rpFill(nameEl, room.name != null ? room.name : _rpFallbackName(room));
-  if (!sameRoom || refill || descEl !== document.activeElement) rpFill(descEl, room.desc != null ? room.desc : '');
-  neRefreshLabels(descEl);
+  if (!sameRoom || refill || !_rpEl('rp-name').typing) rpFill('rp-name', room.name != null ? room.name : _rpFallbackName(room));
+  if (!sameRoom || refill || !_rpEl('rp-desc').typing) rpFill('rp-desc', room.desc != null ? room.desc : '');
+  npLinksNamed('rp-desc');
   _rpFieldPid = room.id;
   paneRoomAim(room);
 }
 
-// Screen px → the pre-zoom px style.left/top are written in, for a box carrying
-// `zoom: var(--ui-zoom)`. MEASURED and AFFINE — a slope AND a constant origin. ⚠ Never reduce
-// this to a bare `/ uiZoom`: that leaves a constant offset a drag exposes as a jump on grab.
-function _rpScreenToStyle(panel, screenLeft, screenTop) {
-  const r  = panel.getBoundingClientRect();
-  const cs = getComputedStyle(panel);
-  // The element's own zoom, read exactly: offsetWidth is a whole pixel, so a ratio to it puts every re-placement a fraction off.
-  const z  = panel.currentCSSZoom || (panel.offsetWidth > 0 ? (r.width / panel.offsetWidth) : 1);
-  const originX = r.left - (parseFloat(cs.left) || 0) * z;
-  const originY = r.top  - (parseFloat(cs.top)  || 0) * z;
-  return { left: (screenLeft - originX) / z, top: (screenTop - originY) / z };
-}

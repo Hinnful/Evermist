@@ -59,7 +59,7 @@ async function _importMapFiles(files) {
   // one, so it is a blocking question in the middle of an unattended run. Alone it still restores.
   const zip = list.find(isZipFile);
   if (zip) {
-    messageDialog({
+    kit.say({
       title: 'Import the file on its own',
       message: t('“{name}” is an export, and importing one is its own job. Import it by ' +
                  'itself, then come back for the maps.', { name: zip.name }),
@@ -91,7 +91,7 @@ async function _importMapFiles(files) {
       let r = null;
       try {
         const m = PLAN_FILE_RE.test(f.name) ? await _mapFromPlan(f) : { ok: true, file: f };
-        if (!m.ok && !batch) { hideMapProgress(); uiFailed('The map could not be opened', null, t('“{name}” {reason}', { name: f.name, reason: m.reason })); }
+        if (!m.ok && !batch) { hideMapProgress(); kit.failed('The map could not be opened', null, t('“{name}” {reason}', { name: f.name, reason: m.reason })); }
         r = m.ok ? await createNewScene(m.file, { quiet: batch }) : m;
       } catch (err) { console.error('[importMapFiles] import threw', err); }
       if (r && r.ok) ids.push(r.id);
@@ -116,7 +116,7 @@ async function _importMapFiles(files) {
 }
 
 function _mapsFailed(failures) {
-  if (failures.length) uiFailed(t.plural(failures.length, 'One map could not be imported', '{n} maps could not be imported'), failures.join('\n'));
+  if (failures.length) kit.failed(t.plural(failures.length, 'One map could not be imported', '{n} maps could not be imported'), failures.join('\n'));
 }
 
 // The scene name a file will get, so a batch's progress label and the scene it creates agree.
@@ -195,14 +195,14 @@ async function createNewScene(file, opts) {
       if (prevId && !currentScene && allScenes.some(s => s.id === prevId)) {
         try { await switchScene(prevId); } catch (err) { console.error('[createNewScene] reopening the previous map failed', err); }
       }
-      if (!o.quiet) uiFailed('The map could not be opened', null, t('“{name}” {reason}', { name: file.name, reason: result.reason }));
+      if (!o.quiet) kit.failed('The map could not be opened', null, t('“{name}” {reason}', { name: file.name, reason: result.reason }));
     }
     answer(result);
   };
 
   const onLoaded = async (bitmap, blob) => {
    try {
-    const thumb = await generateThumbnail(bitmap, mapWidth, mapHeight);
+    const thumb = await kit.pictures.thumb(bitmap, mapWidth, mapHeight);
     const id = esMintId();
 
     let mapBlob = undefined;
@@ -240,7 +240,7 @@ async function createNewScene(file, opts) {
       floorPlanName,
       polygons:      [],
       nextPolygonId: 1,
-      baseFogBlob:   await fogToBlob(),
+      baseFogBlob:   await kit.fog.bytes(),
       // ⚠ NOT captureGridConfig(): the live cell size and offset belong to the previous map, and
       // inheriting them makes the grid look shared. freshGridConfig keeps the look, resets the fit.
       gridConfig:    freshGridConfig(),
@@ -338,29 +338,6 @@ async function _addMaps(list, at, quiet) {
   _mapsFailed(failures);
 }
 
-// Size and a first frame, read off screen. The element is never put in the page. `file` is a Blob or a URL.
-async function _decodeOffscreen(file, isVid) {
-  const url = typeof file === 'string' ? file : URL.createObjectURL(file);
-  const el = document.createElement(isVid ? 'video' : 'img');
-  try {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('timed out')), 30000);
-      const ok = () => { clearTimeout(timer); resolve(); };
-      const bad = () => { clearTimeout(timer); reject(new Error('unreadable')); };
-      if (isVid) { openMapVideo(url, el).then(ok, bad); return; }
-      el.onload = ok;
-      el.onerror = bad;
-      el.src = url;
-    });
-    const w = isVid ? el.videoWidth : el.naturalWidth, h = isVid ? el.videoHeight : el.naturalHeight;
-    if (!w || !h) throw new Error('no size');
-    return { w, h, thumb: await generateThumbnail(el, w, h) };
-  } finally {
-    if (url !== file) URL.revokeObjectURL(url);
-    if (isVid) dropMapVideo(el);
-  }
-}
-
 async function _addOneMap(file, at, quiet) {
   const isVid = isVideoFile(file);
   const front = await _importFront(file, quiet);
@@ -368,7 +345,7 @@ async function _addOneMap(file, at, quiet) {
   file = front.file;
   if (!isVid) showMapProgress('Loading map…');
   let decoded;
-  try { decoded = await _decodeOffscreen(file, isVid); }
+  try { decoded = await kit.pictures.measure(file, isVid); }
   catch (err) {
     hideMapProgress();
     return { ok: false, reason: t(isVid ? 'could not be played. WebM and MP4 are the safe choices.' : 'could not be read. It may be damaged, or saved in a format the app does not handle.') };

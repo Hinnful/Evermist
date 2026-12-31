@@ -9,7 +9,6 @@
 
 const REPAIR_NAMES = { join: 'Merge', trim: 'Cut out', split: 'Split' };
 const REPAIR_KEYS  = { join: 'Shift', trim: 'Alt', split: 'Ctrl' };
-const REPAIR_RGB   = { join: '95,227,154', trim: '255,123,123', split: '255,208,96' };
 // The shapes the keys act on are HAND_SHAPES, the tool rows marked `hand` (tools.js).
 
 let heldRepair = null;         // the key down in this window: 'join' | 'trim' | 'split' | null
@@ -43,27 +42,23 @@ function _repairSetHeld(key) {
   if (key === heldRepair) return;
   heldRepair = key;
   reportPaneRepairKey();
-  if (typeof refreshFogBar === 'function') refreshFogBar();
+  updateContextPanels();
   drawCursor(lastScreenX, lastScreenY);
 }
 
 // A column has no bar; it tells the window that has one which key is down.
 function reportPaneRepairKey() {
-  if (typeof isPane === 'undefined' || !isPane || parent === window) return;
-  parent.postMessage({ type: 'pane-repair-key', pane: paneId, repair: heldRepair }, '*');
+  if (isPane) paneTellShell({ type: 'pane-repair-key', repair: heldRepair });
 }
 
 function setRemoteRepairKey(key) {
   heldRepairRemote = key || null;
-  if (typeof refreshFogBar === 'function') refreshFogBar();
+  updateContextPanels();
 }
 
 function initRepairKeys() {
-  const feed = e => { if (/^(Shift|Alt|Control|Meta)$/.test(e.key)) _repairSetHeld(repairFromKeys(e)); };
-  document.addEventListener('keydown', feed);
-  document.addEventListener('keyup', feed);
-  // A key released in another window never reaches this one.
-  window.addEventListener('blur', () => _repairSetHeld(null));
+  // A key released in another window never reaches this one, which hears itself left instead.
+  kit.heldKeys(e => _repairSetHeld(repairFromKeys(e)));
 }
 
 // The tag by the pointer: the repair in force, in its colour, so a held key is never a surprise.
@@ -73,17 +68,5 @@ function drawRepairTag(screenX, screenY) {
   const op = activePolygon && activePolygon.cut ? 'split' : repairShown();
   if (!op) return;
   const key = heldRepair || (activePolygon && activePolygon.cut) ? '' : '  ·  ' + t(REPAIR_KEYS[op]);
-  const c = cursorCtx;
-  c.save();
-  c.font = _rpLabelFont(12);
-  const txt = t(REPAIR_NAMES[op]) + key, w = c.measureText(txt).width + 16;
-  const x = screenX + 16, y = screenY + 14;
-  c.fillStyle = 'rgba(30,30,34,0.95)';
-  c.strokeStyle = `rgb(${REPAIR_RGB[op]})`;
-  c.lineWidth = 1;
-  c.beginPath(); c.roundRect(x, y, w, 22, 5); c.fill(); c.stroke();
-  c.fillStyle = `rgb(${REPAIR_RGB[op]})`;
-  c.textBaseline = 'middle';
-  c.fillText(txt, x + 8, y + 11.5);
-  c.restore();
+  kit.marks.tag(screenX + 16, screenY + 14, t(REPAIR_NAMES[op]) + key, op);
 }

@@ -34,7 +34,7 @@ function doorMouseDown(mapX, mapY) {
 }
 
 // Hover ghost: the door a click here would place, half-strength, in the outline style of a placed
-// one. Nothing where a click would remove a door or hit no wall. DM-only: it paints the cursor canvas.
+// one. Nothing where a click would remove a door or hit no wall. The DM's alone.
 function drawDoorGhost(screenX, screenY) {
   if (screenX == null || isPlayer || shape !== 'door' || placeMode !== 'rooms') return;
   const plan = doorPlanAt((screenX - panX) / zoom, (screenY - panY) / zoom);
@@ -42,20 +42,7 @@ function drawDoorGhost(screenX, screenY) {
   const size = doorSizeForCell(doorCellSize(), doorWidthPct, doorDepthPct);
   const c = doorNotchCorners(plan.poly, plan.door, size.width, size.depth, size.depth);
   if (!c) return;
-  cursorCtx.save();
-  cursorCtx.globalAlpha = 0.5;
-  cursorCtx.lineWidth = 1.5;
-  cursorCtx.strokeStyle = 'rgba(255,255,255,0.95)';
-  cursorCtx.fillStyle = 'rgba(255,255,255,0.25)';
-  cursorCtx.beginPath();
-  for (const [i, k] of ['innerL', 'outerL', 'outerR', 'innerR'].entries()) {
-    const x = c[k].x * zoom + panX, y = c[k].y * zoom + panY;
-    if (i === 0) cursorCtx.moveTo(x, y); else cursorCtx.lineTo(x, y);
-  }
-  cursorCtx.closePath();
-  cursorCtx.fill();
-  cursorCtx.stroke();
-  cursorCtx.restore();
+  kit.marks.doorGhost([c.innerL, c.outerL, c.outerR, c.innerR].map(viewPoint));
 }
 
 // Every door the fog carves, for the TV's light: its notch's four corners in map px and its width.

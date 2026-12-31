@@ -8,7 +8,6 @@
 
 const GRIDCAL_MAG_FACTOR = 4;    // the magnifier shows this many times what the screen shows
 const GRIDCAL_MAG_FLOOR  = 2;    // ...but never below this many screen px per map px
-const GRIDCAL_MAG_RADIUS = 70;
 const GRIDCAL_HIT_PX     = 12;   // grab radius on the correction handle, screen px
 const GRIDCAL_REFINE_MIN = 3;    // cells clear of the square before the handle offers itself
 const GRIDCAL_HUD_GAP    = 14;   // screen px between the square and the count HUD
@@ -18,23 +17,29 @@ const GRIDCAL_HUD_LIFT   = 14;   // ...above the bottom toolbar, where it waits 
 let gridCalSpan   = null;   // {ax, ay, bx, by, n} the committed square, MAP coords
 let gridCalDrag   = null;   // {which:'span'|'refine', ...}
 let gridCalRefine = null;   // {x, y, n, m} the hovered or dragged intersection
-let gridCalFreeze = null;   // {canvas, ctx, still} a held frame of an animated map
+let _gridCalBar = null;     // the count and Done, standing by the square
 
 function initGridCalibrate() {
   if (isPlayer) return;
-  const dec  = document.getElementById('gridcal-count-dec');
-  const inc  = document.getElementById('gridcal-count-inc');
-  const num  = document.getElementById('gridcal-count');
-  const done = document.getElementById('gridcal-done');
-  if (done) done.addEventListener('click', () => armGridCalibration(false));
-  if (dec) dec.addEventListener('click', () => gridCalNudgeCount(-1));
-  if (inc) inc.addEventListener('click', () => gridCalNudgeCount(1));
-  if (num) num.addEventListener('change', () => {
-    const v = parseInt(num.value, 10);
-    if (gridCalSpan && gridCalCellFits(gridCalSpanReach(gridCalSpan), v)) {
-      gridCalSpan.n = v; gridCalApplySpan(); gridCalCommit();
-    }
-    gridCalRefreshUI();
+  _gridCalBar = kit.onMap('gridcal-hud', {
+    bar: true,
+    show: () => kit.mapBar([
+      gridCalSpan ? kit.stepper({ name: 'gridcal-count', names: ['gridcal-count-dec', 'gridcal-count-inc'], value: gridCalSpan.n, unit: t.plural(gridCalSpan.n, 'cell', 'cells'),
+        about: 'Cells the square spans', less: 'Fewer cells', more: 'More cells', act: 'count', step: 'step' })
+        : kit.note('Drag a square across the map\'s own cells', { name: 'gridcal-hint', kind: 'line', tag: 'span' }),
+      kit.press({ name: 'gridcal-done', kind: 'primary', label: 'Done', title: 'Keep this fit and hand the map back', act: 'done' })]),
+    acts: {
+      done: () => armGridCalibration(false),
+      step: by => gridCalNudgeCount(+by),
+      count: (at, { value }) => {
+        const v = parseInt(value, 10);
+        if (gridCalSpan && v !== gridCalSpan.n && gridCalCellFits(gridCalSpanReach(gridCalSpan), v)) {
+          gridCalSpan.n = v; gridCalApplySpan(); gridCalCommit();
+        }
+        gridCalRefreshUI();
+      },
+    },
+    stand: gridCalPlaceHud,
   });
 }
 
@@ -48,62 +53,25 @@ function armGridCalibration(on) {
   if (on === gridCalArmed) return;
   gridCalArmed = on;
   dockHoldForCalibration(on);
-  if (isPane && parent !== window) parent.postMessage({ type: 'pane-calibrate', pane: paneId, on }, '*');
+  if (isPane) paneTellShell({ type: 'pane-calibrate', on });
   // A drag that already moved the grid live and never committed goes back, or the DM keeps a grid the TV never got.
   if (!on && gridCalDrag && gridCalDrag.before) applyGridConfig(gridCalDrag.before);
   gridCalDrag = null;
   gridCalRefine = null;
   if (on) {
     gridCalSpan = null;
-    container.style.cursor = cursorFor('crosshair');   // Select leaves it the arrow, which reads as no tool
-    gridCalHoldMap();
+    kit.map.pointer('crosshair');   // Select leaves it the arrow, which reads as no tool
+    kit.map.hold();
   } else {
-    container.style.cursor = cursorFor(shape === 'select' ? 'arrow' : (shape === 'door' ? 'pointer' : 'crosshair'));
-    gridCalReleaseMap();
+    kit.map.pointer(shape === 'select' ? 'arrow' : (shape === 'door' ? 'pointer' : 'crosshair'));
+    kit.map.release();
   }
-  const btn = document.getElementById('cp-grid-calibrate');
-  if (btn) btn.classList.toggle('active', on);
+  mapSettingsDraw(undefined, on);
   updateContextPanels();
   gridCalRefreshUI();
   gridDirty = true;
   scheduleRender();
   drawCursor(lastScreenX, lastScreenY);
-}
-
-// ─── Holding an animated map still ────────────────────────────────────────────
-// A loop point drops visible quality for a moment and the drift pulls the eye off the intersection
-// being aimed at. The still goes in at the MAP's layer - before #fog-canvas, the slot #pixi-canvas
-// uses - so fog, grid and the handles all stay above it. Created and removed with the gesture, so
-// the canvas stack carries nothing extra the rest of the time.
-function gridCalHoldMap() {
-  if (!mapVideo || !mapVideo.videoWidth) return;
-  const still = document.createElement('canvas');
-  still.width = mapVideo.videoWidth;
-  still.height = mapVideo.videoHeight;
-  still.getContext('2d').drawImage(mapVideo, 0, 0, still.width, still.height);
-  const canvas = document.createElement('canvas');
-  canvas.id = 'gridcal-hold-canvas';
-  canvas.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
-  container.insertBefore(canvas, document.getElementById('fog-canvas'));
-  gridCalFreeze = { canvas, ctx: canvas.getContext('2d'), still };
-}
-
-function gridCalReleaseMap() {
-  if (!gridCalFreeze) return;
-  if (gridCalFreeze.canvas.parentNode) gridCalFreeze.canvas.parentNode.removeChild(gridCalFreeze.canvas);
-  gridCalFreeze = null;
-}
-
-// Redrawn under the live transform, so panning and zooming keep working while the frame is held.
-function gridCalDrawHeld() {
-  if (!gridCalFreeze) return;
-  const f = gridCalFreeze;
-  const { w: cw, h: ch } = mapAreaSize();
-  if (f.canvas.width !== cw) f.canvas.width = cw;
-  if (f.canvas.height !== ch) f.canvas.height = ch;
-  f.ctx.clearRect(0, 0, cw, ch);
-  f.ctx.drawImage(f.still, 0, 0, f.still.width, f.still.height,
-                  panX, panY, mapWidth * zoom, mapHeight * zoom);
 }
 
 // ─── Square or hexagon ────────────────────────────────────────────────────────
@@ -115,7 +83,7 @@ function gridCalIsHex() {
   return gridMode === 'hex-pointy';
 }
 
-// Off drawGridLines (grid.js): gridSize is the circumradius, and rows carry the 1.5R step.
+// Off the grid's own lines (kit/gridLines.js): gridSize is the circumradius, and rows carry the 1.5R step.
 const GRID_CAL_HEX = { a0: Math.PI / 6, stepX: Math.sqrt(3), stepY: 1.5 };
 
 // What the DM dragged out: a square's side, or a hex line's corner-to-corner length.
@@ -185,11 +153,8 @@ function gridCalHexInner(s) {
 }
 
 // ─── The maths ────────────────────────────────────────────────────────────────
-// The control's own range is the clamp, so a widened slider cannot disagree with a gesture.
-function gridCalCellRange() {
-  const el = document.getElementById('grid-size');
-  return { min: Number(el && el.min) || 10, max: Number(el && el.max) || 400 };
-}
+// The control's own range is the clamp, so a widened stepper cannot disagree with a gesture.
+const gridCalCellRange = () => MS_CELL;
 
 // The dominant axis is the one being dragged. Near a diagonal drag the two are equal anyway, so
 // the square never appears to jump between them.
@@ -204,7 +169,7 @@ function gridCalPhase(v, step) {
 }
 
 // ⚠ A HEX LATTICE STAGGERS every other row by half a step, so the x phase depends on the anchor's
-// row (drawGridLines) - a plain modulo lands half a cell off.
+// row - a plain modulo lands half a cell off.
 function gridCalWrite(cell, ax, ay) {
   const r = gridCalCellRange();
   gridSize = Math.max(r.min, Math.min(r.max, cell));
@@ -345,14 +310,14 @@ function gridCalMouseDown(raw) {
   }
   if (part) gridCalDrag.before = captureGridConfig();   // every grab but a new square writes the grid live
   // The magnifier's dot is the aim for a drag setting one point; a move aims with the whole span.
-  container.style.cursor = part === 'move' ? cursorFor('grabbing') : 'none';
+  kit.map.pointer(part === 'move' ? 'grabbing' : 'none');
   drawCursor(lastScreenX, lastScreenY);
 }
 
 function gridCalMouseMove(pos) {
   if (!gridCalDrag) {
     gridCalRefine = gridCalFindRefine(pos);
-    container.style.cursor = cursorFor(gridCalRefine ? 'grab' : turnCursor(gridCalPartCursor(gridCalHitPart(pos)), seatTurn));
+    kit.map.pointer(gridCalRefine ? 'grab' : turnCursor(gridCalPartCursor(gridCalHitPart(pos)), seatTurn));
   } else if (gridCalDrag.which === 'span') {
     const sq = gridCalIsHex() ? gridCalHexEnd(gridCalDrag.ax, gridCalDrag.ay, pos.x, pos.y)
                               : gridCalSquareEnd(gridCalDrag.ax, gridCalDrag.ay, pos.x, pos.y);
@@ -386,67 +351,43 @@ function gridCalMouseUp() {
   gridCalDrag = null;
   if (d.which === 'span') gridCalCommitSpan(d.ax, d.ay, d.bx, d.by);
   else gridCalCommit();
-  container.style.cursor = cursorFor(turnCursor(gridCalPartCursor(gridCalHitPart(gridCalLastMapPos())), seatTurn));
+  kit.map.pointer(turnCursor(gridCalPartCursor(gridCalHitPart(gridCalLastMapPos())), seatTurn));
   drawCursor(lastScreenX, lastScreenY);
 }
 
 // ─── The count HUD ────────────────────────────────────────────────────────────
 // Contents and visibility; WHERE it goes is gridCalPlaceHud. The px stays on the square's label.
 function gridCalRefreshUI() {
-  const hud  = document.getElementById('gridcal-hud');
-  const wrap = document.getElementById('gridcal-count-wrap');
-  const num  = document.getElementById('gridcal-count');
-  const hint = document.getElementById('gridcal-hint');
-  if (num)  num.value = gridCalSpan ? gridCalSpan.n : '';
-  if (num && gridCalSpan) num.nextElementSibling.textContent = t.plural(gridCalSpan.n, 'cell', 'cells');
-  if (wrap) wrap.style.display = gridCalSpan ? '' : 'none';
-  if (hint) hint.style.display = gridCalSpan ? 'none' : '';
-  if (!hud) return;
-  if (!gridCalArmed) { motionHide(hud, 'popup', { done: () => { hud.style.display = 'none'; } }); return; }
-  const was = motionOpen(hud);
-  hud.style.display = 'flex';
-  gridCalPlaceHud();
-  if (!was) motionShow(hud, 'popup', {});
+  if (!_gridCalBar) return;
+  if (!gridCalArmed) { _gridCalBar.shut(); return; }
+  _gridCalBar.open();
+  if (gridCalSpan) kit.set('gridcal-count', { value: gridCalSpan.n });   // over a number typed and refused
 }
-
-window.addEventListener('resize', () => { if (gridCalArmed) gridCalPlaceHud(); });
 
 // Under the square, flipped above near the window's bottom. Called from the draw path, so it
 // tracks a pan, a zoom and a live drag alike.
-// ⚠ The HUD carries the room card's ui-zoom, so a screen number written straight to style.left
-// lands short. _rpScreenToStyle is the only correct conversion - see roomPanel.js.
 function gridCalPlaceHud() {
-  const hud = document.getElementById('gridcal-hud');
-  if (!hud || hud.style.display === 'none') return;
-  const r = hud.getBoundingClientRect();
-  // toScreen is container-relative and the HUD is fixed, so the container's own origin goes back on.
-  const box = container.getBoundingClientRect();
+  if (!_gridCalBar) return;
   const s = (gridCalDrag && gridCalDrag.which === 'span') ? gridCalDrag : gridCalSpan;
+  const { width, height } = kit.size();
   // A column's bottom lies under the DM window's bar, so the HUD stays above that bar there.
-  const floor = isPane ? Math.min(window.innerHeight, gridCalBarTop()) : window.innerHeight;
-  const size = { width: r.width, height: r.height }, view = { left: 0, top: 0, right: window.innerWidth, bottom: floor };
-  let p;
+  const view = { left: 0, top: 0, right: width, bottom: isPane ? Math.min(height, gridCalBarTop()) : height };
   if (!s) {
-    const cx = box.left + box.width / 2, y = gridCalBarTop() - GRIDCAL_HUD_LIFT;
-    p = placePlan({ left: cx, top: y, right: cx, bottom: y }, size, view, { side: 'above', align: 'center', margin: GRIDCAL_HUD_MARGIN });
+    const box = kit.map.box(), cx = box.left + box.width / 2, y = gridCalBarTop() - GRIDCAL_HUD_LIFT;
+    _gridCalBar.beside({ left: cx, top: y, right: cx, bottom: y }, { view, side: 'above', align: 'center', margin: GRIDCAL_HUD_MARGIN });
   } else {
     // ⚠ The magnifier sits on a corner of the shape during a drag, so the HUD clears its radius
     // as well as the shape, or it covers the view being aimed through.
-    const sb = gridCalScreenBox(s), gap = GRIDCAL_MAG_RADIUS + GRIDCAL_HUD_GAP;
-    p = placePlan(viewRectToClient(sb.x, sb.y, sb.w, sb.h), size, view, { side: 'below', gap, align: 'center', margin: GRIDCAL_HUD_MARGIN });
+    const sb = gridCalScreenBox(s), gap = kit.marks.loupeR + GRIDCAL_HUD_GAP;
+    _gridCalBar.beside(viewRectToClient(sb.x, sb.y, sb.w, sb.h), { view, side: 'below', gap, align: 'center', margin: GRIDCAL_HUD_MARGIN });
   }
-  const st = _rpScreenToStyle(hud, p.left, p.top);
-  hud.style.left = st.left + 'px';
-  hud.style.top  = st.top  + 'px';
 }
 
 // The top of the bottom toolbar in this window's coordinates. The toolbar's own box is the measure, so a taller
 // context row carries the HUD with it; a column measures the DM window's, which it does not own.
 function gridCalBarTop() {
-  const frame = isPane ? window.frameElement : null;
-  const bar = (frame ? parent.document : document).getElementById('tools-wrapper');
-  if (!bar) return window.innerHeight - 60;
-  return bar.getBoundingClientRect().top - (frame ? frame.getBoundingClientRect().top : 0);
+  const top = kit.topOf('tools-wrapper');
+  return top === null ? kit.size().height - 60 : top;
 }
 
 // ─── Drawing, from drawCursor ─────────────────────────────────────────────────
@@ -458,58 +399,17 @@ function gridCalScreenBox(s) {
   return { x, y, w: Math.max(...sp.map(q => q.sx)) - x, h: Math.max(...sp.map(q => q.sy)) - y };
 }
 
-// The span's blue is the thin-indicator token, read once from :root.
-let _gcBlue = null;
-function _gcInk(alpha) {
-  if (!_gcBlue) {
-    const h = getComputedStyle(document.documentElement).getPropertyValue('--b-icon').trim().slice(1);
-    _gcBlue = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
-  }
-  return alpha == null ? 'rgb(' + _gcBlue + ')' : 'rgba(' + _gcBlue + ',' + alpha + ')';
-}
-
-function gridCalHandle(sx, sy, r, fill, stroke) {
-  cursorCtx.beginPath();
-  cursorCtx.arc(sx, sy, r, 0, Math.PI * 2);
-  cursorCtx.shadowColor = stroke; cursorCtx.shadowBlur = 10;
-  cursorCtx.fillStyle = fill; cursorCtx.fill();
-  cursorCtx.shadowBlur = 0;
-  cursorCtx.strokeStyle = stroke; cursorCtx.lineWidth = 2; cursorCtx.stroke();
-}
-
 // Relative to what the screen already shows, so it keeps magnifying as the DM zooms in. A fixed
 // multiple of the map's own pixels matched the map exactly at 2x zoom and shrank it above that.
 // The floor keeps it above the map's own resolution when the whole map is on screen.
 function gridCalMagnifier(p) {
-  const src = mapOffscreen || (gridCalFreeze && gridCalFreeze.still) || mapVideo;
-  if (!src) return;
-  const natW = src.width || src.videoWidth || 0;
-  if (!natW || !mapWidth) return;
-  const ratio = natW / mapWidth;   // an animated map's frame is the video's size, not the map's
-  const scale = Math.max(zoom * GRIDCAL_MAG_FACTOR, GRIDCAL_MAG_FLOOR);
-  const half = GRIDCAL_MAG_RADIUS / scale;
-  const s = toScreen(p.x, p.y);
-  const R = GRIDCAL_MAG_RADIUS;
-  cursorCtx.save();
-  cursorCtx.beginPath(); cursorCtx.arc(s.sx, s.sy, R, 0, Math.PI * 2); cursorCtx.clip();
-  cursorCtx.fillStyle = '#12121c';
-  cursorCtx.fillRect(s.sx - R, s.sy - R, R * 2, R * 2);
-  cursorCtx.drawImage(src,
-    (p.x - half) * ratio, (p.y - half) * ratio, half * 2 * ratio, half * 2 * ratio,
-    s.sx - R, s.sy - R, R * 2, R * 2);
-  // A dot, not crosshair lines: lines cover the intersection the DM is aiming at.
-  cursorCtx.beginPath(); cursorCtx.arc(s.sx, s.sy, 2.5, 0, Math.PI * 2);
-  cursorCtx.fillStyle = 'rgba(255,60,60,0.95)'; cursorCtx.fill();
-  cursorCtx.beginPath(); cursorCtx.arc(s.sx, s.sy, 2.5, 0, Math.PI * 2);
-  cursorCtx.strokeStyle = 'rgba(255,255,255,0.8)'; cursorCtx.lineWidth = 1; cursorCtx.stroke();
-  cursorCtx.restore();
-  cursorCtx.beginPath(); cursorCtx.arc(s.sx, s.sy, R, 0, Math.PI * 2);
-  cursorCtx.strokeStyle = 'rgba(255,255,255,0.85)'; cursorCtx.lineWidth = 2; cursorCtx.stroke();
+  const at = viewPoint(p);
+  if ((mapOffscreen || kit.film.isOpen()) && mapWidth) kit.marks.loupe(at.x, at.y, mapOffscreen, { x: p.x, y: p.y, wide: mapWidth, scale: Math.max(zoom * GRIDCAL_MAG_FACTOR, GRIDCAL_MAG_FLOOR) });
 }
 
 function drawGridCalibration() {
   if (!gridCalArmed) return;
-  gridCalDrawHeld();
+  kit.map.heldAt(panX, panY, mapWidth * zoom, mapHeight * zoom);
   gridCalPlaceHud();
   const s = (gridCalDrag && gridCalDrag.which === 'span') ? gridCalDrag : gridCalSpan;
   if (!s) {
@@ -517,73 +417,16 @@ function drawGridCalibration() {
     if (!gridCalDrag && lastScreenX != null) gridCalMagnifier(gridCalLastMapPos());
     return;
   }
-  const a = toScreen(s.ax, s.ay), b = toScreen(s.bx, s.by);
-  cursorCtx.save();
-  cursorCtx.fillStyle = _gcInk(0.12);
-  cursorCtx.strokeStyle = _gcInk(0.9);
-  cursorCtx.lineWidth = 1.5;
-  let x, y, w, h;
-  if (gridCalIsHex()) {
-    const path = v => {
-      v.forEach((q, i) => { const p = toScreen(q.x, q.y); i ? cursorCtx.lineTo(p.sx, p.sy) : cursorCtx.moveTo(p.sx, p.sy); });
-      cursorCtx.closePath();
-    };
-    const box = gridCalScreenBox(s);
-    x = box.x; y = box.y; w = box.w; h = box.h;
-    cursorCtx.beginPath(); path(gridCalHexOutline(s));
-    cursorCtx.fill();
-    cursorCtx.save(); cursorCtx.clip();
-    cursorCtx.beginPath(); gridCalHexInner(s).forEach(path);
-    cursorCtx.strokeStyle = _gcInk(0.5); cursorCtx.lineWidth = 1; cursorCtx.stroke();
-    cursorCtx.restore();
-    cursorCtx.beginPath(); path(gridCalHexOutline(s));
-    cursorCtx.setLineDash([6, 4]); cursorCtx.stroke(); cursorCtx.setLineDash([]);
-  } else {
-    x = Math.min(a.sx, b.sx); y = Math.min(a.sy, b.sy);
-    w = Math.abs(b.sx - a.sx); h = Math.abs(b.sy - a.sy);
-    cursorCtx.fillRect(x, y, w, h);
-    const cells = s.n != null ? s.n : gridCalGuessCount(gridCalSpanReach(s));
-    if (cells > 1) {
-      cursorCtx.beginPath();
-      for (let i = 1; i < cells; i++) {
-        const t = i / cells;
-        cursorCtx.moveTo(x + w * t, y); cursorCtx.lineTo(x + w * t, y + h);
-        cursorCtx.moveTo(x, y + h * t); cursorCtx.lineTo(x + w, y + h * t);
-      }
-      cursorCtx.strokeStyle = _gcInk(0.5); cursorCtx.lineWidth = 1; cursorCtx.stroke();
-      cursorCtx.strokeStyle = _gcInk(0.9); cursorCtx.lineWidth = 1.5;
-    }
-    cursorCtx.setLineDash([6, 4]); cursorCtx.strokeRect(x, y, w, h); cursorCtx.setLineDash([]);
-  }
-
-  // The count is on the HUD, so the label carries only what the count works out to. A committed
-  // span reads gridSize, the clamped number the grid is drawn at; a live drag has written nothing
-  // yet, so it previews.
   const n = s.n != null ? s.n : gridCalGuessCount(gridCalSpanReach(s));
-  if (n >= 1) {
-    const label = (s.n != null ? gridSize : gridCalCellOf(gridCalSpanReach(s), n)).toFixed(1) + ' px';
-    // The name plate's skin (rpPlateSkin, roomPanel.js), as the size and radius labels wear it.
-    const k = rpPlateSkin();
-    cursorCtx.font = _rpLabelFont(12);
-    const tw = cursorCtx.measureText(label).width;
-    cursorCtx.save();
-    uprightAt(cursorCtx, x + w, y);
-    cursorCtx.fillStyle = k.bg;
-    cursorCtx.beginPath(); cursorCtx.roundRect(x + w + 8, y - 22, tw + 16, 22, 6); cursorCtx.fill();
-    cursorCtx.strokeStyle = k.line; cursorCtx.lineWidth = 1;
-    cursorCtx.beginPath(); cursorCtx.roundRect(x + w + 8.5, y - 21.5, tw + 15, 21, 5.5); cursorCtx.stroke();
-    cursorCtx.fillStyle = k.text; cursorCtx.textBaseline = 'middle';
-    cursorCtx.fillText(label, x + w + 16, y - 10.5);
-    cursorCtx.restore();
-  }
-
-  gridCalHandle(a.sx, a.sy, 5, '#ffffff', _gcInk());
-  gridCalHandle(b.sx, b.sy, 5, '#ffd166', '#c98a1e');
-  if (gridCalRefine) {
-    const r = toScreen(gridCalRefine.x, gridCalRefine.y);
-    gridCalHandle(r.sx, r.sy, 6, '#ffd98a', '#e08b1e');
-  }
-  cursorCtx.restore();
+  kit.marks.fitting({
+    from: viewPoint({ x: s.ax, y: s.ay }), to: viewPoint({ x: s.bx, y: s.by }), box: gridCalScreenBox(s), cells: n,
+    hexes: gridCalIsHex() ? { outer: gridCalHexOutline(s).map(viewPoint), inner: gridCalHexInner(s).map(v => v.map(viewPoint)) } : null,
+    // The count is on the HUD, so the label carries only what the count works out to. A committed
+    // span reads gridSize, the clamped number the grid is drawn at; a live drag has written nothing
+    // yet, so it previews.
+    words: n >= 1 ? (s.n != null ? gridSize : gridCalCellOf(gridCalSpanReach(s), n)).toFixed(1) + ' px' : '',
+    correct: gridCalRefine && viewPoint(gridCalRefine),
+  });
 
   if (!gridCalDrag) return;
   // A move aims with the anchor corner; every other drag aims with the point it is setting.

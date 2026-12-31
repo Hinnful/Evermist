@@ -165,7 +165,7 @@ async function exampleMapOpen() {
   } catch (err) {
     await mapProgressRelease(0);
     console.error('[exampleMap] failed', err);
-    uiFailed('The example could not be opened', err);
+    kit.failed('The example could not be opened', err);
   } finally {
     _exampleBusy = false;
   }

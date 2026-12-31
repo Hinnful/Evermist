@@ -6,8 +6,11 @@
 const PRESET_DEFAULT = { line: 60, wall: 30, ring: 20 };
 const PRESET_AIMS = { cone: true, line: true, wall: true };
 let _presetShift = false;
-document.addEventListener('keydown', e => { if (e.key === 'Shift' && !isPlayer) { _presetShift = true; drawCursor(lastScreenX, lastScreenY); } });
-document.addEventListener('keyup',   e => { if (e.key === 'Shift' && !isPlayer) { _presetShift = false; drawCursor(lastScreenX, lastScreenY); } });
+kit.heldKeys(e => {
+  if (e.key !== 'Shift' || isPlayer) return;
+  _presetShift = e.down;
+  drawCursor(lastScreenX, lastScreenY);
+});
 
 // One grid cell is 5 ft. A square cell is gridSize across; a hex cell's gridSize is its corner radius,
 // so the cell is gridSize * sqrt(3) across the flats (grid.js).
@@ -38,14 +41,13 @@ function setPreset(p) {
   paneBroadcast('preset', { preset: p });
   presetArmed = p;
   if (p) effectsSize = p.s;
-  refreshPresetRow();
+  updateContextPanels();
   drawCursor(lastScreenX, lastScreenY);
 }
 
 // A column that changed its own preset tells the shell, which repaints its row and the other column.
 function reportPaneTool() {
-  if (typeof isPane === 'undefined' || !isPane || parent === window) return;
-  parent.postMessage({ type: 'pane-tool', pane: paneId, shape, op: shapeOp, preset: presetArmed, placeMode }, '*');
+  if (isPane) paneTellShell({ type: 'pane-tool', shape, op: shapeOp, preset: presetArmed, placeMode });
 }
 
 // One grid square a step, stopping at the smallest and at the largest the map holds. A shape with a hand tool
@@ -115,30 +117,13 @@ function drawPresetPreview(sx, sy) {
   const origin = presetPress || pos;
   const r = presetRings(p.kind, p.s, p.w, origin,
     presetPress ? _presetAngle(origin, pos, axisLock || _presetShift) : 0, presetPxPerFt());
-  const toS = v => ({ x: v.x * zoom + panX, y: v.y * zoom + panY });
-  const c = cursorCtx;
-  c.save();
-  c.beginPath();
-  const o = toS(origin);
+  const o = viewPoint(origin), rings = [r.vertices].concat(r.holes || []).map(ring => ring.map(viewPoint));
   // Screen-up in the turned canvas: the plate sits above the shape as the DM sees it, and upright.
   const th = -seatTurn * Math.PI / 180, ux = Math.sin(th), uy = -Math.cos(th);
   let reach = 0;
-  for (const ring of [r.vertices].concat(r.holes || [])) {
-    ring.forEach((v, i) => { const s = toS(v); reach = Math.max(reach, (s.x - o.x) * ux + (s.y - o.y) * uy); if (i) c.lineTo(s.x, s.y); else c.moveTo(s.x, s.y); });
-    c.closePath();
-  }
-  c.fillStyle = `rgba(${effectPreviewRgb()},0.09)`;
-  c.fill('evenodd');
-  c.strokeStyle = effectPreviewEdge();
-  c.lineWidth = 1.5;
-  c.setLineDash([4, 3]);
-  c.stroke();
-  c.setLineDash([]);
-  c.fillStyle = 'rgba(255,255,255,0.6)';
-  c.beginPath(); c.arc(o.x, o.y, 2.5, 0, Math.PI * 2); c.fill();
+  for (const ring of rings) for (const s of ring) reach = Math.max(reach, (s.x - o.x) * ux + (s.y - o.y) * uy);
+  kit.marks.draft({ rings }, effectPreviewEdge(), { wash: true, dot: [o.x, o.y, 2.5] });
 
-  const px = o.x + ux * (reach + 16);
-  const y = seatTurn ? o.y + uy * (reach + 16) : Math.max(14, o.y + uy * (reach + 16));
-  drawLabelPlate(c, px, y, presetLabel(p.kind, p.s, p.w, t));
-  c.restore();
+  const y = o.y + uy * (reach + 16);
+  kit.marks.measure(o.x + ux * (reach + 16), seatTurn ? y : Math.max(14, y), presetLabel(p.kind, p.s, p.w, t));
 }

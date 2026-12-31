@@ -2,7 +2,7 @@
 // musicGroups.js — the Music pane's library: the order the DM gave the tracks, the names they gave them, and the
 // groups. A group is a name a track carries, kept in evermist.musicGroups by file name, which the `music` sync record
 // and the previous release read; the order and the names are evermist.musicOrder (libraryPlan.js), its own `local:`
-// record. The files never move or change name. The order rules are sceneGroups.js's, the shared parts libraryList.js's.
+// record. The files never move or change name. The order rules are sceneGroups.js's, what every library does alike libraryPane.js's.
 
 const MU_GROUPS_KEY = 'evermist.musicGroups';
 
@@ -61,12 +61,12 @@ function musicGroupsAdopt(g) {
   _mgOrder = g.order.map(sanitizeGroupName).filter(Boolean);
   _mgAt = g.at;
   _mgSave();
-  _muRenderList();
+  musicListDraw();
 }
 
-function musicOrderAdopt(mo) { _mgLp.adopt(mo); }
+function musicOrderAdopt(mo) { musicLibrary.adopt(mo); }
 
-function musicOrderResolve(byHash) { _mgLp.resolve(byHash, cleanMusicOrder); }
+function musicOrderResolve(byHash) { musicLibrary.resolve(byHash, cleanMusicOrder); }
 
 // What the DM reads for a track: the name they gave it, else its file name without the extension and video id.
 function musicLabel(file) {
@@ -77,7 +77,7 @@ function musicOwnLabel(file) { return (_mo && _mo.labels[file]) || ''; }
 
 // The tracks present, in the order the pane shows them: Ungrouped first, then each group.
 function musicOrdered() {
-  return _mgLp.sections().flatMap(s => s.items);
+  return musicLibrary.sections().flatMap(s => s.items);
 }
 
 function musicGroupOf(name) { return sanitizeGroupName(_mgOf[name]); }
@@ -117,7 +117,7 @@ function _mgCommit(L) {
   _mgOf = of;
   _mgOrder = m.groupOrder;
   if (stored) _mgSave(true);
-  _muRenderList();
+  musicListDraw();
 }
 
 // Puts tracks in a group, or in none when `group` is ''. Claude comes here.
@@ -156,7 +156,7 @@ function setMusicLabel(file, text) {
   const name = libLabelClean(text);
   if (name && name !== displayName(file)) _mo.labels[file] = name; else delete _mo.labels[file];
   _moSave(true);
-  _muRenderList();
+  musicListDraw();
 }
 
 function _mgRename(from, to) {
@@ -167,21 +167,18 @@ function _mgRename(from, to) {
   _mgCommit(musicLib());
 }
 
-// ─── The pane's calls back from the list ─────────────────────────────────────
+// The group opened, for this run.
+function musicUnfold(name) { _mgShut[name] = false; }
 
-function _mgRenameTrack(file) {
-  const row = _muEl('mu-list').querySelector('[data-lib-key="' + CSS.escape(file) + '"]');
-  if (row) libEditName(row.querySelector('.lib-name'), musicLabel(file), text => { if (text) { _mgLp.mark(); setMusicLabel(file, text); } });
-}
+// ─── The library ─────────────────────────────────────────────────────────────
 
 // A group's key is its name, the order is the one in evermist.musicOrder and the groups and folds are
 // evermist.musicGroups, so Music brings its own commit, rename and blank cleanup.
-const _mgLp = libraryPane({
-  pane: 'music', root: () => _muEl('mu-list'), lib: () => musicLib(), nameOf: g => g, keyOf: name => name,
-  get: () => _mo, put: mo => { _mo = mo; }, save: edited => _moSave(edited), render: () => _muRenderList(),
+const musicLibrary = libraryPane({
+  pane: 'music', nameGroup: gk => musicNameGroup(gk), lib: () => musicLib(), nameOf: g => g, keyOf: name => name,
+  get: () => _mo, put: mo => { _mo = mo; }, save: edited => _moSave(edited), render: () => musicListDraw(),
   // By the name shown, so letters of a video id cannot pull up a track.
-  present: () => _mgPresent(), query: () => _muEl('mu-filter').value, label: musicLabel, rows: files => files.map(_muRow),
-  empty: () => libEmptyState(t('No music yet'), t('Add files, or add from YouTube.'), () => _muEl('btn-mu-add').click()),
+  present: () => _mgPresent(), query: () => musicQuery(), label: musicLabel,
   shut: () => _mgShut, shutSave: () => _mgSave(),
   commit: L => _mgCommit(L),
   snap: () => JSON.parse(JSON.stringify({ mo: _mo, of: _mgOf, order: _mgOrder, blank: [..._mgBlank] })),
@@ -192,7 +189,7 @@ const _mgLp = libraryPane({
     _mgBlank.clear();
     s.blank.forEach(g => _mgBlank.add(g));
     _mgSave(true);
-    _muRenderList();
+    musicListDraw();
   },
   rename: (g, next) => { if (next !== g) _mgRename(g, next); },
   merge: (g, into) => _mgRename(g, into),
@@ -201,18 +198,6 @@ const _mgLp = libraryPane({
     if (!_mgBlank.size) return;
     _mgOrder = _mgOrder.filter(n => !_mgBlank.has(n));
     _mgBlank.clear();
-    _muRenderList();
+    musicListDraw();
   },
 });
-
-function musicListInit() {
-  libNewGroupBtn(_muEl('btn-mu-add'), () => _mgLp.newGroup(null));
-  libraryList(_muEl('mu-list'), {
-    scroller: _muEl('mu-list').closest('.dk-scroll'),
-    rename: _mgRenameTrack,
-    del: files => _mgLp.trash('music', files, _muDelete),
-    playing: file => file === _muPlaying && !_muPaused,
-    stop: () => { if (!_muPaused) _muTogglePause(); },
-    pane: _mgLp,
-  });
-}

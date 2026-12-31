@@ -1,5 +1,5 @@
 'use strict';
-// notesTreeDrag.js — the Notes tree on the shared list parts (libraryList.js): the ⋯ menu, Move to group, which row may
+// notesTreeDrag.js — what the Notes tree tells the library's list (kit/list.js): the ⋯ menu, Move to group, which row may
 // go where, and what a drop writes. Rooms and roads order and group in evermist.notesOrder (notesOrder.js),
 // factions and lore nest in their own key, and a map's drop moves its card on the Campaign (notesMapDrop.js). Every
 // drop leaves one step on the tree's undo (notesTree.js).
@@ -96,7 +96,7 @@ function ntDragAim(dragKey, overKey, zone, keys = []) {
 
 function ntCanDrag(key) {
   const n = _ntNode(key);
-  return !!n && n.kind !== 'campaign' && n.kind !== 'section' && !_ndIsBlank(n) && (!_ndEntry(n) || !!n.id) && _ntRenaming === null;
+  return !!n && n.kind !== 'campaign' && n.kind !== 'section' && !_ndIsBlank(n) && (!_ndEntry(n) || !!n.id);
 }
 
 // ─── What a drop writes ──────────────────────────────────────────────────────
@@ -128,8 +128,8 @@ function _ndDropListed(a, b, zone) {
     else l = notesOrderHold(l, key, target, gid, t('New group'), now);
     _ndWriteList(lk, l, null, () => {
       const k = 'ng:' + lk + ':' + (made ? gid : _ndGroupOf(b));
+      if (made) ntRenameStartKey(k);   // it opens once it is named
       ntOpenKey(k);
-      if (made) ntRenameStartKey(k);
     });
     return;
   }
@@ -219,7 +219,7 @@ function _ndMove(ns) {
 function ntMenuRowsMany(ns) {
   const move = _ndMove(ns), off = !ns.some(_ntDeletable);
   return (move ? [{ label: 'Move to group', sub: move }, { sep: true }] : [])
-    .concat({ label: 'Delete', key: 'Del', danger: true, off, hint: off && 'Open the map to delete', run: () => { libPickClear(_ntLl); ntDelete(ns); } });
+    .concat({ label: 'Delete', key: 'Del', danger: true, off, hint: off && 'Open the map to delete', run: () => { ntUnpick(); ntDelete(ns); } });
 }
 
 // The ⋯ and right-click rows of a row: the tree's own, with Move to group where the row can be grouped.
@@ -244,14 +244,14 @@ const _ndIsBlank = n => !!_ndBlank && n.kind === 'ngroup' && n.id === _ndBlank.g
 
 // The node whose rows the group would hold, and its list; null where groups are the Campaign's outlines or an entry's
 // nesting.
-function _ndBlankHome() {
+function ntGroupHome() {
   const n = _ntNode(_ntSel);
   const top = !n ? null : n.kind === 'map' ? n : _ndListed(n) || n.kind === 'ngroup' ? _ndTop(n) : null;
   return top ? { top, list: _ndListKey(top) } : null;
 }
 
 function ntBlankGroupMake() {
-  const home = _ndBlankHome();
+  const home = ntGroupHome();
   if (!home || !home.list) return;
   notesPanelFlush();
   const l = notesOrderGet(home.list);
@@ -272,12 +272,3 @@ function ntBlankInto(root) {
 
 function ntBlankDrop() { _ndBlank = null; }
 function ntBlankSig() { return _ndBlank ? _ndBlank.list + '\u0001' + _ndBlank.gid + '\u0001' + _ndBlank.name : ''; }
-
-// The group icon greys, saying why, while the shown row's list takes no Notes group.
-function ntGroupBtnSync() {
-  const b = document.querySelector('#nw-tree .lib-newgroup');
-  if (!b) return;
-  const ok = !!_ndBlankHome();
-  b.title = t('New group');
-  uiDisable(b, !ok && 'Show a map, a room or a road first: a group holds rooms or roads');
-}

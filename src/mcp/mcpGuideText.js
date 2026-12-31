@@ -21,7 +21,7 @@ const MCP_GUIDE = {
 // The text for a topic, or the list of topics when the name is empty or unknown.
 function mcpGuideText(topic) {
   const key = String(topic || '').trim().toLowerCase();
-  if (Object.prototype.hasOwnProperty.call(MCP_GUIDE, key)) return { topic: key, text: MCP_GUIDE[key] };
+  if (Object.hasOwn(MCP_GUIDE, key)) return { topic: key, text: MCP_GUIDE[key] };
   return { topic: null, topics: Object.keys(MCP_GUIDE) };
 }
 

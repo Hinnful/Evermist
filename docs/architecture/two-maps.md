@@ -33,8 +33,7 @@ different map, and one Player window on the TV showing both.
   behind them. The shell is `stage.html`, and it owns only the split and the chasm.
 - **The chasm is the seam between the two floors on the TV**: a dark band with one fixed blue
   (`#3a3a8c`) bleeding into it from both sides, whatever each floor's fog theme, embers drifting up
-  through it and a faint seam of light down its centre. Its numbers are fixed in `stage.js` with no UI over them, the way the fire effect's
-  look is fixed in `effects.js`.
+  through it and a faint seam of light down its centre. Its numbers are fixed (`src/kit/tv/chasm.js`) with no UI over them, the way an effect's look is.
 - **The second column opens empty and waits to be picked.** Pressing the toggle splits the map
   area and opens the world map with the empty column selected, so the next double-click fills it.
   Its half of the Player screen shows drifting fog and nothing else until then. Filling it with

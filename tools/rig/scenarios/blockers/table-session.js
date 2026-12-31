@@ -72,18 +72,18 @@ globalThis.__gaPick = files => {
   inp.dispatchEvent(new Event('change', { bubbles: true })); // setup: as the picker does when it closes
   return 0;
 };
-globalThis.__gaTile = name => Array.from(document.querySelectorAll('#ga-grid .ga-tile'))
-  .find(t => t.querySelector('.ga-name').textContent === name);
-globalThis.__srUp = () => document.body.classList.contains('searching') && getComputedStyle(document.getElementById('sr-veil')).display !== 'none';
-globalThis.__srRows = () => [...document.querySelectorAll('#sr-list .sr-row')].map(r => r.querySelector('.nm').textContent);
-globalThis.__cbRow = name => [...document.querySelectorAll('#cb-list .cb-row')].find(r => r.querySelector('[data-f=name]').value === name);
+globalThis.__gaTile = name => Array.from(document.querySelectorAll('#ga-grid .lib-tile'))
+  .find(t => t.querySelector('.lib-name').textContent === name);
+globalThis.__srUp = () => searchIsOpen() && document.getElementById('sr-box').checkVisibility();
+globalThis.__srRows = () => [...document.querySelectorAll('#sr-list .ui-row.found')].map(r => r.querySelector('.nm').textContent);
+globalThis.__cbRow = name => [...document.querySelectorAll('#cb-list .cells-row')].find(r => r.querySelector('[data-f=name]').value === name);
 0`;
 
 // The TV's grid layer at the middle of its window: a line where the map's squares put one, nothing half a square on.
 // Read off the layer the TV puts under its fog, at the TV's own zoom and pan.
 const GRID_ON_TV = `(() => {
-  if (!gridEnabled || !playerGridCanvas) return { on: gridEnabled };
-  const c = playerGridCanvas, g = c.getContext('2d', { willReadFrequently: true });
+  if (!gridEnabled || !isPlayer) return { on: gridEnabled };
+  const c = kit.map.under(), g = c.getContext('2d', { willReadFrequently: true });
   const kx = c.width / container.clientWidth, ky = c.height / container.clientHeight;
   const mx0 = (container.clientWidth / 2 - panX) / zoom, k = Math.round((mx0 - gridOffsetX) / gridSize), mx = gridOffsetX + k * gridSize;
   const y = Math.round(container.clientHeight / 2 * ky);
@@ -153,14 +153,14 @@ module.exports = async function tableSession(rig) {
   const revealRoom = async r => {
     await pickRoom(r);
     await lib.settle(dm, 'selectedPolygonId === ' + r.id, 8000);
-    await u.click('#room-fog .fx-dir[data-dir="reveal"]');
+    await u.click('#room-fog [data-dir="reveal"]');
   };
 
   // ── 1. Open a map from its card on the Campaign ───────────────────────────
   await lib.step(rig, '1: open a map from the Campaign', async () => {
     await u.click('#btn-world');
     await lib.settle(dm, 'worldMapOpen && !_wmAnim', 30000);
-    const card = '.wm-card[data-id="' + ids.one + '"]';
+    const card = '.board-map[data-id="' + ids.one + '"]';
     await lib.settle(dm, '!!document.querySelector(' + JSON.stringify(card) + ')', 20000);
     // RED BY DESIGN: written against the feature, never re-proved
     await u.dblclick(card);
@@ -208,7 +208,7 @@ module.exports = async function tableSession(rig) {
     // The DM moves again and presses My view: the TV goes along.
     await u.drag(centre, { x: centre.x - 170, y: centre.y - 110 }, { button: 'middle' });
     await lib.settle(dm, '!viewportDirty', 8000);
-    await u.click({ sel: '#tv-ui .tv-ov', text: 'Мой вид - Показать на телевизоре то же место карты, что у меня' });
+    await u.click({ sel: '#tv-view', text: 'Мой вид - Показать на телевизоре то же место карты, что у меня' });
     const again = await lib.poll(async () => { const f = await follows(); return f.ok ? f : null; }, 20000, 500) || await follows();
     rig.check(again.ok, '2: My view did not take the TV to where the DM moved: DM ' + JSON.stringify(again.a) + ', TV ' + JSON.stringify(again.b));
 
@@ -240,27 +240,25 @@ module.exports = async function tableSession(rig) {
     for (const t of TRACKS) fs.writeFileSync(path.join(musicDir, t), wav(60));
     await lib.openPane(dm, 'music');
     await lib.settle(dm, '_muTracks.length === 2', 30000);
-    await dm.evaluate('_muEnsureDecks(); _muDecks.forEach(d => { d.el.muted = true; }); 0');
-    const at = await u.click({ sel: '#mu-list .mu-row-name', text: TRACK_NAMES[0] });
+    await dm.evaluate('_muDeck.volume(0); 0');
+    const at = await u.click({ sel: '#mu-list .lib-row > .lib-name', text: TRACK_NAMES[0] });
     const playing = await lib.settle(dm, '_muPlaying === ' + JSON.stringify(TRACKS[0]), 30000);
     rig.check(playing, '3: the clicked track did not become the playing one (' + await dm.evaluate('_muPlaying') + '); under the click now: ' +
       await dm.evaluate(`(() => { const e = document.elementFromPoint(${at.x}, ${at.y}); return e ? e.tagName + '.' + e.className : 'nothing'; })()`));
-    const t0 = await dm.evaluate('_muDecks[_muActive].el.currentTime');
+    const t0 = await dm.evaluate('_muDeck.at()');
     // RED BY DESIGN: written against the feature, never re-proved
     const advanced = await lib.poll(async () => {
-      const t = await dm.evaluate('_muDecks[_muActive].el.currentTime');
+      const t = await dm.evaluate('_muDeck.at()');
       return Math.abs(t - t0) > 0.05 ? { t } : null;
     }, 30000, 200);
     rig.check(!!advanced, '3: the track is named as playing but its time never advanced');
 
     await lib.openPane(dm, 'sounds');
-    await lib.settle(dm, 'typeof _sbMaster !== "undefined" && !!_sbMaster', 30000);
-    // Silent twice over: the run is muted, and the sounds go through a zero gain as well.
-    await dm.evaluate(`(() => { _sbMaster.disconnect(); const z = _sbCtx.createGain(); z.gain.value = 0; // setup: a silent run
-      _sbMaster.connect(z); z.connect(_sbCtx.destination); return 0; })()`);
-    await u.click('#sb-cols [data-file="bell.mp3"]');
+    // Silent twice over: the run is muted, and the sounds go at no volume as well.
+    await dm.evaluate('_sbPlayer.volume(0); 0'); // setup: a silent run
+    await u.click('#sb-cols [data-lib-key="builtin:bell.mp3"]');
     // RED BY DESIGN: written against the feature, never re-proved
-    const sounding = await lib.settle(dm, '(_sbPlaying["bell.mp3"] || []).length >= 1', 30000);
+    const sounding = await lib.settle(dm, '_sbPlayer.count("builtin:bell.mp3") >= 1', 30000);
     rig.check(sounding, '3: a click on a soundboard sound started nothing');
     await lib.closePane(dm);
   });
@@ -303,7 +301,7 @@ module.exports = async function tableSession(rig) {
     await u.press('v');
     await u.click(await u.map(BRUSH.x, BRUSH.y));
     await u.press('b');
-    await u.click('#fx-switch .fx-dir[data-dir="reveal"]');
+    await u.click('#fx-switch [data-dir="reveal"]');
     await u.drag(await u.map(BRUSH.x - 200, BRUSH.y), await u.map(BRUSH.x + 200, BRUSH.y));
     await u.press('v');
     await dm.evaluate('scheduleRender(); 0');
@@ -351,11 +349,11 @@ module.exports = async function tableSession(rig) {
     const added = await lib.settle(dm, '_gaPics.length === 1', 30000);
     rig.check(added, '8: the picture was not added to the gallery');
     const up = () => player.evaluate(`(() => { const el = document.getElementById('tv-picture'); return !!el && el.classList.contains('up'); })()`);
-    await u.click('#ga-grid .ga-tile .ga-th');
+    await u.click('#ga-grid .lib-tile .lib-pic');
     // RED BY DESIGN: written against the feature, never re-proved
     rig.check(!!(await lib.poll(async () => (await up()) ? { up: true } : null, 30000)), '8: a click on a picture did not put it on the TV');
     await secrecy('8, picture up');
-    await u.click('#ga-grid .ga-tile .ga-th');
+    await u.click('#ga-grid .lib-tile .lib-pic');
     rig.check(!!(await lib.poll(async () => (await up()) ? null : { down: true }, 30000)), '8: a second click did not take the picture off the TV');
     await lib.closePane(dm);
   });
@@ -403,7 +401,7 @@ module.exports = async function tableSession(rig) {
     rig.check(jumped, '10: searching for a room by its name did not pick it');
     await u.press('Escape');
     // Gone from the screen, not only closing: the field keeps the keys until its exit ends.
-    await lib.settle(dm, "getComputedStyle(document.getElementById('sr-veil')).display === 'none'", 8000);
+    await lib.settle(dm, "!document.getElementById('sr-box').checkVisibility()", 8000);
     await search(MAP_2);
     const listed = await lib.settle(dm, '__srRows()[0] === ' + JSON.stringify(MAP_2), 20000);
     rig.check(listed, '10: searching for the other map by its name did not list it first: ' + JSON.stringify(await dm.evaluate(`({ rows: __srRows(), typed: (document.getElementById('sr-input') || {}).value, focus: document.activeElement && document.activeElement.id, up: __srUp() })`)));
@@ -415,7 +413,7 @@ module.exports = async function tableSession(rig) {
     await player.evaluate('globalThis.__rigWas = mapVideo; 0');
     // The search is still open on the second map: Enter opens it, and Auto asks before it does.
     await u.press('Enter');
-    const asked = await lib.settle(dm, '_cdOpen', 10000);
+    const asked = await lib.settle(dm, '!!_cdAsked', 10000);
     if (asked) await u.click('#cd-ok');
     // RED BY DESIGN: written against the feature, never re-proved
     let on = await lib.settle(dm, 'currentScene && currentScene.id === ' + JSON.stringify(ids.two) + ' && fogCoverT === 0', 120000);
@@ -435,12 +433,12 @@ module.exports = async function tableSession(rig) {
 
     await lib.openPane(dm, 'music');
     await lib.settle(dm, '_muTracks.length === 2', 30000);
-    await u.click({ sel: '#mu-list .mu-row-name', text: TRACK_NAMES[1] });
+    await u.click({ sel: '#mu-list .lib-row > .lib-name', text: TRACK_NAMES[1] });
     const swapped = await lib.settle(dm, '_muPlaying === ' + JSON.stringify(TRACKS[1]), 30000);
     rig.check(swapped, '11: picking the second track did not switch the music (' + await dm.evaluate('_muPlaying') + ')');
-    const t0 = await dm.evaluate('_muDecks[_muActive].el.currentTime');
+    const t0 = await dm.evaluate('_muDeck.at()');
     const advanced = await lib.poll(async () => {
-      const t = await dm.evaluate('_muDecks[_muActive].el.currentTime');
+      const t = await dm.evaluate('_muDeck.at()');
       return Math.abs(t - t0) > 0.05 ? { t } : null;
     }, 30000, 200);
     rig.check(!!advanced, '11: the second track is named as playing but its time never advanced');
@@ -472,8 +470,8 @@ module.exports = async function tableSession(rig) {
     const rows = await dm.evaluate('cbState.rows.map(r => r.name)'), left = await dm.evaluate('document.getElementById("cb-search").value');
     rig.check(JSON.stringify(offered) === '["Гоблин"]' && rows.join() === 'Гоблин,Волк' && left === '',
               '12: two monsters picked in the search did not become two rows: offered ' + JSON.stringify(offered) + ', rows ' + JSON.stringify(rows) + ', search left ' + JSON.stringify(left));
-    const row = await dm.evaluate(`[...document.querySelectorAll('#cb-list .cb-row')].indexOf(__cbRow('Гоблин'))`);
-    await u.click({ sel: '#cb-list .cb-row [data-f=hp]', nth: row });
+    const row = await dm.evaluate(`[...document.querySelectorAll('#cb-list .cells-row')].indexOf(__cbRow('Гоблин'))`);
+    await u.click({ sel: '#cb-list .cells-row [data-f=hp]', nth: row });
     await u.selectAll();
     await u.type('-3');
     await u.press('Tab');
@@ -490,19 +488,19 @@ module.exports = async function tableSession(rig) {
   // Updates is switched in TV setup, which Escape closes.
   const updates = async manual => {
     if (await dm.evaluate('autoSync') === !manual) return;
-    await u.click({ sel: '#tv-ui [data-tv-gear]' });
+    await u.click({ sel: '#tv-gear' });
     const tab = manual ? 'Вручную' : 'Сразу';
-    const at = await u.click({ sel: '#tv-setup .cp-segtab', text: tab });
+    const at = await u.click({ sel: '#tv-setup .ui-well-item', text: tab });
     // What stood under the tab and under the click right after it, and what was moving, so a red names why the click
     // did nothing.
-    const seen = await dm.evaluate(`(() => { const t = [...document.querySelectorAll('#tv-setup .cp-segtab')].filter(e => e.textContent.trim() === ${JSON.stringify(tab)});
+    const seen = await dm.evaluate(`(() => { const t = [...document.querySelectorAll('#tv-setup .ui-well-item')].filter(e => e.textContent.trim() === ${JSON.stringify(tab)});
       const e = t[t.length - 1]; if (!e) return 'no tab'; const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       const c = document.elementFromPoint(${at.x}, ${at.y}), row = document.getElementById('context-row');
       const name = n => n ? n.tagName + '#' + n.id + '.' + String(n.className).replace(/ +/g, '.') + ' "' + (n.textContent || '').trim().slice(0, 20) + '"' : 'nothing';
       return (e.classList.contains('active') ? 'tab picked' : 'tab not picked') + ', ' + t.length + ' tab(s), under it ' + name(h) +
         ', the click at ${Math.round(at.x)},${Math.round(at.y)} landed on ' + name(c) + ', the tab at ' + [r.left, r.top, r.right, r.bottom].map(Math.round) +
-        ', setup windows ' + document.querySelectorAll('#tv-setup .ui-win').length + ', moving ' + document.getAnimations().length +
-        ', mode ' + placeMode + ', row ' + row.style.visibility + (row._ctxLeaving ? ' leaving' : '') + ', frame ' + (typeof _mfShown === 'undefined' ? '-' : _mfShown) +
+        ', setup windows ' + document.querySelectorAll('.ui-win#tv-setup').length + ', moving ' + document.getAnimations().length +
+        ', mode ' + placeMode + ', row ' + row.style.visibility + ', ' + row.className +
         ', autoSync ' + autoSync; })()`);
     await u.press('Escape');
     await lib.settle(dm, 'autoSync === ' + !manual, 5000);
@@ -517,7 +515,7 @@ module.exports = async function tableSession(rig) {
     rig.check(await dm.evaluate('polygons.find(p => p.id === ' + r.id + ').mode') === 'reveal', '13: the room was not revealed on the DM in Manual');
     await lib.hold(3000, 'long enough for a reveal to reach the TV, had Manual let it through');
     rig.check(await lib.tvFog(player, r.cx, r.cy) > 200, '13: in Manual, a reveal reached the TV before Send');
-    await u.click({ sel: '#tv-ui .tv-send', text: 'Отправить - Отправить изменения на телевизор' });
+    await u.click({ sel: '#tv-send', text: 'Отправить - Отправить изменения на телевизор' });
     rig.check(!!(await tvClear(r.cx, r.cy)), '13: Send did not show the revealed room on the TV');
     await updates(false);
   });
@@ -533,10 +531,10 @@ module.exports = async function tableSession(rig) {
     await u.click('#btn-two-maps');
     // The empty column picks the map once it is up: a pick made before it is ready is replaced by its saved one.
     await lib.settle(dm, 'panesActive && worldMapOpen && !_wmAnim && livePanes().length === 2 && livePanes().every(id => panes[id].ready)', 60000);
-    await u.dblclick('.wm-card[data-id="' + ids.one + '"]');
-    const both = await lib.settle(dm, "panesActive && livePanes().length === 2 && livePanes().every(id => panes[id].ready && panes[id].frame.contentWindow.eval('!!currentScene && fogCoverT === 0'))", 120000);
+    await u.dblclick('.board-map[data-id="' + ids.one + '"]');
+    const both = await lib.settle(dm, "panesActive && livePanes().length === 2 && livePanes().every(id => panes[id].ready && document.querySelector('.pair-one[data-at=' + id + '] > iframe').contentWindow.eval('!!currentScene && fogCoverT === 0'))", 120000);
     rig.check(both, '14: picking the first map on the Campaign did not open it beside the second');
-    const cols = await dm.evaluate("livePanes().map(id => panes[id].frame.contentWindow.eval('currentScene.id'))");
+    const cols = await dm.evaluate("livePanes().map(id => document.querySelector('.pair-one[data-at=' + id + '] > iframe').contentWindow.eval('currentScene.id'))");
     rig.check(cols.slice().sort().join() === [ids.one, ids.two].sort().join(), '14: the two columns do not hold the two maps: ' + JSON.stringify(cols));
     // A half of the TV knows no map by name: it is shown when its map is up, out of the cover, with its fog.
     const halves = [];
@@ -554,13 +552,13 @@ module.exports = async function tableSession(rig) {
     await u.click('#btn-select');
     await u.press('p');
     // The tool reaches the column by a message: an Esc sent before it lands puts down nothing.
-    rig.check(await lib.settle(dm, "panes.A.frame.contentWindow.eval('shape') === 'poly'", 5000), '14: the polygon did not reach the column');
-    const col = await dm.evaluate(`(() => { const r = document.querySelector('.pane-col[data-pane="A"]').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 140 }; })()`);
+    rig.check(await lib.settle(dm, "document.querySelector('.pair-one[data-at=A] > iframe').contentWindow.eval('shape') === 'poly'", 5000), '14: the polygon did not reach the column');
+    const col = await dm.evaluate(`(() => { const r = document.querySelector('.pair-one[data-at="A"]').getBoundingClientRect(); return { x: r.left + 60, y: r.top + 140 }; })()`);
     await u.click(col);
-    await lib.settle(dm, 'document.activeElement === panes.A.frame', 5000);
+    await lib.settle(dm, 'document.activeElement === document.querySelector(".pair-one[data-at=A] > iframe")', 5000);
     await u.press('Escape');
     await u.press('Escape');
-    rig.check(await lib.settle(dm, "document.getElementById('btn-select').classList.contains('active')", 5000), '14: esc.order: a tool put down by Esc in a column is still lit on the bar');
+    rig.check(await lib.settle(dm, "document.getElementById('btn-select').classList.contains('on')", 5000), '14: esc.order: a tool put down by Esc in a column is still lit on the bar');
     await lib.openPane(dm, 'scene');
     await u.click('#btn-two-maps');
     await lib.settle(dm, '!panesActive', 60000);

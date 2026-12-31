@@ -26,7 +26,7 @@ function gsStamp(rec, system) {
 // A fight's system: its own key, else Pathfinder when its creature rows are all Pathfinder. A fight the previous
 // release re-saved lost its key; its creatures kept theirs.
 function gsFightOf(fight, rows) {
-  if (fight && Object.prototype.hasOwnProperty.call(fight, 'system')) return gsOf(fight);
+  if (fight && Object.hasOwn(fight, 'system')) return gsOf(fight);
   const copies = (rows || []).map(r => r && r.sb).filter(Boolean);
   return copies.length && copies.every(b => gsOf(b) === GS_PF2) ? GS_PF2 : GS_DND;
 }

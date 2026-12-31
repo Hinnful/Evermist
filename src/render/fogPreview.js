@@ -1,39 +1,26 @@
 'use strict';
-// fogPreview.js — hovering Reveal all, Reveal outside rooms or Hide all shows its result on the DM's map, inside a
+// fogPreview.js — the pointer over Reveal all, Reveal outside rooms or Hide all shows its result on the DM's map, inside a
 // green or purple frame, and changes nothing else: no fog state, no undo, no save, nothing to the Player.
 
-let _fpFrame = null, _fpKind = null;
-
-function fogPreviewInit(reveal, outside, hide) {
-  [[reveal, 'reveal'], [outside, 'outside'], [hide, 'hide']].forEach(([btn, kind]) => {
-    btn.addEventListener('mouseenter', () => { if (!uiIsDisabled(btn)) fogPreviewSet(kind); });
-    ['mouseleave', 'mousedown', 'click'].forEach(ev => btn.addEventListener(ev, fogPreviewEnd));
-  });
-  // A key can open the world map under the pointer, and a blur can eat the mouseleave.
-  window.addEventListener('blur', fogPreviewEnd);
-  document.addEventListener('keydown', fogPreviewEnd);
-}
+const _fpFrame = kit.mapFrame('fp-frame', { tones: true });
+let _fpKind = null;
 
 function fogPreviewSet(kind) {
-  if (isPlayer || panesActive || worldMapOpen || !pixiFogLayer) return;   // two maps: the fog is in the columns
+  if (isPlayer || panesActive || worldMapOpen || !kit.map.running()) return;   // two maps: the fog is in the columns
   fogPreviewEnd();
   _fpKind = kind;
-  dmFogView(kind);
-  if (!_fpFrame) {
-    _fpFrame = _uiNode(uiFrameHtml({ id: 'fp-frame', kind: 'glow' }));
-    document.body.appendChild(_fpFrame);
-  }
-  _fpFrame.style.right = dockMapInset() + 'px';
-  _fpFrame.dataset.kind = kind === 'hide' ? 'hide' : 'reveal';
-  _fpFrame.classList.add('on');
+  kit.fog.preview(kind, _fogParts());
+  _fpFrame.on(kind === 'hide' ? 'hide' : 'reveal');
   scheduleRender();
 }
 
-// Also called by pixiDestroyFog: a rebuilt fog layer must not keep the hidden layer or the overlay.
+// Also called by showFogLayer: a rebuilt fog must not keep the preview or its frame.
 function fogPreviewEnd() {
   if (!_fpKind) return;
   _fpKind = null;
-  dmFogView(null);
-  if (_fpFrame) _fpFrame.classList.remove('on');
+  kit.fog.preview(null);
+  _fpFrame.off();
   scheduleRender();
 }
+// A key can open the Campaign under the pointer, and a window that loses the keys may never hear the pointer leave.
+kit.keysStir(fogPreviewEnd);

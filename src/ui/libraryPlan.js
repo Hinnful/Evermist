@@ -47,7 +47,7 @@ function _libGroups(raw, ok, named) {
   const keys = _libKeys((Array.isArray(raw && raw.groupOrder) ? raw.groupOrder : []).concat(Object.keys(src)), libKeyOk);
   for (const gk of keys) {
     const g = src[gk];
-    if (!g || typeof g !== 'object' || !Object.prototype.hasOwnProperty.call(src, gk)) continue;
+    if (!g || typeof g !== 'object' || !Object.hasOwn(src, gk)) continue;
     const name = libLabelClean(g.name);
     if (named(gk) && !name) continue;
     groups[gk] = name ? { name, members: _libKeys(g.members, ok) } : { members: _libKeys(g.members, ok) };

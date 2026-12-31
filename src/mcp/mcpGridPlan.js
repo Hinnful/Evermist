@@ -12,7 +12,7 @@ const MG_SYS = (typeof module !== 'undefined' && module.exports) ? require('../u
 const MG_RU = (typeof module !== 'undefined' && module.exports) ? require('../i18n/ru.js').RU : RU;
 
 const MCP_GRID_TYPES = { square: 'square', hex: 'hex-pointy' };
-// Off drawGridLines (grid.js): a hex grid's cellSize is the corner radius, which is also a side's length.
+// Off the grid's own lines (kit/gridLines.js): a hex grid's cellSize is the corner radius, which is also a side's length.
 const MCP_GRID_HEX = { stepX: Math.sqrt(3), stepY: 1.5 };
 const MCP_GRID_CELL = { min: 10, max: 400 };
 const MCP_GRID_LINE = { min: 1, max: 10 };

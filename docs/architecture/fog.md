@@ -34,7 +34,7 @@ The fog is the heart of the app, so it's worth understanding.
    field), and it rides through Export/Import. `fogSettings` is passed through untouched. A theme
    stays inside fogged rooms and never seeps into revealed ones. All themes share Default's cloud
    warp, so a switch never rebuilds cloud frames. The Player has one shader per theme, the theme
-   baked in as a constant, compiled in the TV window's own context (`playerFogWarm.js`: the open map's theme under the splash, the rest when idle); the cloud set builds in blob workers (`fogCloudPlan.js` is their source); edge effects read three blurred
+   baked in as a constant, compiled in the TV window's own context (`fogWarm.js`: the open map's theme under the splash, the rest when idle); the cloud set builds in blob workers (`fogCloudPlan.js` is their source); edge effects read three blurred
    copies of the fog mask built on the CPU at a capped 960x540, and the shader returns early on
    clear ground. Shrouded rooms are grown by a 2px stroke in the mask so two hidden rooms sharing a
    wall leave no seam. A pick reaches the TV like a colour change, colour and motion together (in
@@ -46,8 +46,8 @@ The fog is the heart of the app, so it's worth understanding.
    changed region plus a ring round it so edge effects follow) and a start time per change, so
    overlapping changes run independently: two at once run as two layers, each adding its own part on its own
    clocks, so no pixel switches clocks when a change lands; a third takes the newer layer's pixels it changes from a
-   GPU bake of what the TV shows. `fogTransitionPlan.js` is the pure kernel, `playerFogTrans.js` holds the order
-   textures, the layers and the outgoing masks, and `playerFogShader.js` the shader
+   GPU bake of what the TV shows. `fogTransitionPlan.js` is the pure kernel, `fogChange.js` holds the order
+   textures, the layers and the outgoing masks, and `fogSource.js` the shader
    source. Each theme's `trans` record carries `dur` (about 1.5-3.2 s), `front`, `tint`, the GLSL
    `fogStep`/`screenRank` and its CPU rank. Default parts like clouds with fuzzy edges and a soft
    pale line; Ice creeps from the walls in on hide and thaws from the middle on reveal; Fire burns
@@ -59,9 +59,9 @@ The fog is the heart of the app, so it's worth understanding.
    **Doors glow on the TV.** The DM sends the lit notches (`doorLightQuads()` in `toolDoor.js`: four
    corners and width of each notch the fog carves, only doors `doorGlows` passes) on both `fog-update`
    messages as `doors`, since rooms never reach the Player; the Player keeps them in the
-   non-persisted `doorLights` global. `playerFogPass.js` builds a door-light texture beside the mask
+   non-persisted `doorLights` global. `fogPass.js` builds a door-light texture beside the mask
    at its UV (red = the notch blurred by a sixth of its width, green = the notch), rebuilt only when
-   the list or size changes, and `playerFogShader.js` samples it once (`uDoor`, `uDoorCol`, the colour
+   the list or size changes, and `fogSource.js` samples it once (`uDoor`, `uDoorCol`, the colour
    crossfading with the theme). A door glows only where it leads from a revealed room into fully hidden
    fog (`doorGlows` in `doorGeometry.js`, decided on the DM side; a wall only one room runs through has
    hidden fog beyond it). The glow, in the theme's `doorLight` colour, spreads from a lit notch into fog that

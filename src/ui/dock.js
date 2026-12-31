@@ -1,7 +1,6 @@
 'use strict';
-// dock.js — the dock on the right edge: the icon rail, the one pane open beside it, and its width.
-// It sits over the map and never narrows it. DM window only; CSS hides it in Player and column
-// windows.
+// dock.js — the dock on the right edge: which places its rail holds, how each stands, which pane is open and how wide the DM keeps it.
+// It sits over the map and never narrows it; how it looks and moves is kit/dock.js. DM window only: a column and the Player have none.
 
 // ⚠ NEW KEYS, never evermist.cpPane: the previous release reads that one and would open its
 // panel on a tab it does not have.
@@ -10,35 +9,58 @@ const DOCK_WIDTH_KEY = 'evermist.dockWidth';
 const DOCK_PANES = ['scene', 'music', 'sounds', 'gallery', 'settings'];
 const DOCK_MIN_W = 238, DOCK_MAX_W = 420;   // the pane, in the dock's pre-zoom px
 const DOCK_TOOLBAR_GAP = 16;                // screen px kept clear either side of the toolbar
+const DOCK_BARS = ['toolbar-bottom', 'context-row'];
 
+let _dock = null;
 let _dockPane = null;        // the open pane, or null with the rail alone
-let _dockWantW = DOCK_MIN_W;
-let _dockCalibrating = false;
+let _dockCalibrating = false, _dockWorld = false;
+const _dockHears = new Set();
 
-const _dockEl = () => document.getElementById('dock');
+// Told the open pane, or null, at each change.
+function dockOnPane(fn) { _dockHears.add(fn); }
+
+const _dockTab = (pane, icon, title, more) => ({ name: 'dock-tab-' + pane, icon, label: title, title, act: 'pane', at: pane, on: _dockPane === pane, ...more });
+// A window the grid's fitting puts away: its button is held till the grid is done.
+const _dockWin = (name, win, icon, title, open, held) => ({ name, icon, label: title, title, act: 'window', at: win, open, disabled: held && _dockCalibrating && 'Finish fitting the grid first' });
+
+const _dockRail = () => [
+  { name: 'btn-world', icon: 'campaign', label: 'Campaign', title: 'Campaign (M)', act: 'window', at: 'world', on: worldMapOpen },
+  _dockTab('scene', 'sliders', 'Map settings', { two: true, disabled: _dockWorld && 'Close the Campaign to change the map\'s settings' }),
+  { sep: true },
+  _dockWin('dock-tab-notes', 'notes', 'notes', 'Notes', nwIsOpen(), true),
+  _dockWin('btn-bestiary', 'bestiary', 'beast', 'Bestiary', bsIsOpen(), true),
+  _dockWin('btn-spells', 'spells', 'book', 'Reference', spellBookIsOpen(), true),
+  { sep: true },
+  _dockWin('btn-combat', 'combat', 'fight', 'Fights', cbIsOpen()),
+  _dockTab('music', 'music', 'Music'),
+  _dockTab('sounds', 'sound', 'Sounds'),
+  _dockTab('gallery', 'picture', 'Pictures'),
+  _dockTab('settings', 'gear', 'Settings', { end: true }),
+  { name: 'btn-help', icon: 'help', label: 'Help', title: 'Keyboard shortcuts (?)', says: 'Keyboard shortcuts', act: 'window', at: 'help' },
+];
+
+const _DOCK_WINDOWS = {
+  world: () => worldMapToggle(),
+  notes: () => nwToggle(),
+  bestiary: () => bestiarySetOpen(kit.wanted('bs-panel')),
+  spells: () => spellBookSetOpen(kit.wanted('sb-panel')),
+  combat: () => cbSetOpen(kit.wanted('cb-fight')),
+  help: () => toggleLegend(),
+};
+
+// The dock put on the page, before any screen that stands in it or points at it.
+function dockMake() {
+  let want = DOCK_MIN_W;
+  try { want = parseFloat(localStorage.getItem(DOCK_WIDTH_KEY)) || DOCK_MIN_W; } catch (_) {}
+  _dock = kit.dock('dock', {
+    panes: DOCK_PANES, rail: _dockRail, shut: () => dockOpen(null),
+    acts: { pane: name => { dockOpen(_dockPane === name ? null : name); }, window: name => { _DOCK_WINDOWS[name](); dockRefreshRail(); } },
+    width: { min: DOCK_MIN_W, max: DOCK_MAX_W, want, gap: DOCK_TOOLBAR_GAP, clear: DOCK_BARS, save: w => { try { localStorage.setItem(DOCK_WIDTH_KEY, String(w)); } catch (_) {} } },
+  });
+}
 
 function initDock() {
-  const dock = _dockEl();
-  if (!dock) return;
-  dock.addEventListener('mousedown', e => e.stopPropagation());
-  dock.querySelectorAll('[data-dock-pane]').forEach(b => b.addEventListener('click', () => {
-    dockOpen(_dockPane === b.dataset.dockPane ? null : b.dataset.dockPane);
-  }));
-  dock.querySelectorAll('[data-dock-win]').forEach(b => b.addEventListener('click', () => {
-    _dockToggleWindow(b.dataset.dockWin);
-    dockRefreshRail();
-  }));
-  try { _dockWantW = parseFloat(localStorage.getItem(DOCK_WIDTH_KEY)) || DOCK_MIN_W; } catch (_) {}
-  const pane = document.getElementById('dock-pane');
-  pane.addEventListener('mousedown', () => fwLast(pane), true);
-  fwCloses(pane, () => dockOpen(null));
-  _dockInitEdge(document.getElementById('dock-edge'));
-  _dockInitPops(dock);
   initSpellBook();
-  const bars = new ResizeObserver(dockLayout);
-  ['toolbar-bottom', 'context-row'].forEach(id => { const el = document.getElementById(id); if (el) bars.observe(el); });
-  bars.observe(document.documentElement);
-
   let saved = 'scene';
   try { const v = localStorage.getItem(DOCK_PANE_KEY); if (v !== null) saved = v; } catch (_) {}
   dockOpen(DOCK_PANES.includes(saved) ? saved : null);
@@ -46,107 +68,17 @@ function initDock() {
 
 function dockActivePane() { return _dockPane; }
 
-// How far the map area stops short of the window's right edge: the dock's width, 0 where it is hidden.
-function dockMapInset() {
-  const dock = _dockEl();
-  const r = dock ? dock.getBoundingClientRect() : { width: 0, left: 0 };
-  return r.width ? Math.max(0, window.innerWidth - r.left) : 0;
-}
-
 // The one way to open, switch or shut the pane; `name` is a pane, or null for the rail alone. A hold
 // (calibration, the Campaign) is `forced` and leaves the pane the next launch opens on.
 function dockOpen(name, forced) {
-  const dock = _dockEl();
-  if (!dock) return;
-  const was = _dockPane, pane = document.getElementById('dock-pane'), rail = document.getElementById('dock-rail');
+  if (!_dock) return;
   _dockPane = name;
-  dockClosePop();
-  if (was && was !== name) libPicksDrop(pane);
-  const show = () => dock.querySelectorAll('.dk-sec').forEach(s => { s.hidden = s.dataset.pane !== name; });
-  if (name) {
-    if (!forced) fwLast(pane);
-    const leaving = !motionOpen(pane) && dock.classList.contains('open');
-    dock.classList.add('open');
-    show();
-    if (!was || leaving) motionShow(pane, 'pane', { from: rail });
-    if (was && was !== name) motionFade(document.getElementById('dock-pane-' + name));
-  } else if (was) {
-    motionHide(pane, 'pane', { from: rail, done: () => { dock.classList.remove('open'); show(); dockLayout(); } });
-  } else {
-    dock.classList.remove('open');
-    show();
-  }
+  _dock.go(name, forced);
   if (!forced) { try { localStorage.setItem(DOCK_PANE_KEY, name || ''); } catch (_) {} }
-  dockRefreshRail();
-  dockLayout();
-  document.dispatchEvent(new CustomEvent('dockpane', { detail: name }));
+  for (const fn of _dockHears) fn(name);
 }
 
-function _dockWindowOpen(name) {
-  if (name === 'world') return worldMapOpen;
-  if (name === 'bestiary') return bsIsOpen();
-  if (name === 'spells') return spellBookIsOpen();
-  if (name === 'combat') return cbIsOpen();
-  if (name === 'notes') return nwIsOpen();
-  return false;
-}
-
-// Bestiary, the Reference, the fight table and Help wire their own rail buttons; the world map and Notes are the dock's.
-function _dockToggleWindow(name) {
-  if (name === 'world') worldMapToggle();
-  else if (name === 'notes') nwToggle();
-}
-
-// Where a free window's right edge stops, in window px: the rail's left edge, so no window hides a rail button.
-function dockFreeRight() {
-  const rail = document.getElementById('dock-rail'), b = rail && rail.getBoundingClientRect();
-  return b && b.width ? b.left : innerWidth;
-}
-
-function dockRefreshRail() {
-  const dock = _dockEl();
-  if (!dock) return;
-  const notes = document.getElementById('dock-tab-notes');
-  if (notes) {
-    uiDisable(notes, _dockCalibrating && 'Finish fitting the grid first');
-    notes.classList.toggle('win', nwIsOpen());
-  }
-  dock.querySelectorAll('[data-dock-pane]').forEach(b => b.classList.toggle('active', b.dataset.dockPane === _dockPane));
-  const world = document.getElementById('btn-world');
-  if (world) world.classList.toggle('active', worldMapOpen);
-  const fight = document.getElementById('btn-combat');
-  if (fight) fight.classList.toggle('win', _dockWindowOpen('combat'));
-  const bestiary = document.getElementById('btn-bestiary');
-  if (bestiary) { uiDisable(bestiary, _dockCalibrating && 'Finish fitting the grid first'); bestiary.classList.toggle('win', _dockWindowOpen('bestiary')); }
-  const spells = document.getElementById('btn-spells');
-  if (spells) { uiDisable(spells, _dockCalibrating && 'Finish fitting the grid first'); spells.classList.toggle('win', _dockWindowOpen('spells')); }
-}
-
-// ─── Pop-outs ─────────────────────────────────────────────────────────────────
-// A colour picker or a menu opened from a pane row, placed to the dock's left level with that
-// row. One at a time; it closes as every surface does (menu.js), and on a pane change.
-function _dockInitPops(dock) {
-  dock.addEventListener('click', e => {
-    const from = e.target.closest('[data-dock-pop]');
-    if (!from) return;
-    const id = from.dataset.dockPop, pop = document.getElementById(id), again = motionOpen(pop);
-    dockClosePop();
-    if (again) return;
-    motionShow(pop, 'pane', { from, reveal: () => { pop.hidden = false; dockPlacePop(pop, from.closest('.dk-r, .dk-blk') || from); } });
-    uiSurfaceOpen(pop, { owner: () => from, wheel: false, onClose: () => motionHide(pop, 'pane', { from, done: () => { pop.hidden = true; } }) });
-    document.dispatchEvent(new CustomEvent('dockpop', { detail: id }));
-  });
-  document.querySelectorAll('.dk-pop [data-pop-close]').forEach(b => b.addEventListener('click', dockClosePop));
-}
-
-function dockClosePop() { document.querySelectorAll('.dk-pop').forEach(p => uiSurfaceClose(p)); }
-
-// Its right edge 8px off the dock, its top level with `row`, kept inside the window and scrolling when taller than it.
-function dockPlacePop(el, row) {
-  const dock = _dockEl();
-  if (!dock || !row) return;
-  placeSurface(el, () => ({ x: dock.getBoundingClientRect().left - 8, y: row.getBoundingClientRect().top }), { side: 'left' });
-}
+function dockRefreshRail() { if (_dock) _dock.draw(); }
 
 // ─── Calibration ──────────────────────────────────────────────────────────────
 // Arming puts the pane, the Notes window, the Bestiary, the Reference and the minimap card away and leaving gives them back; a tab picked meanwhile wins (dm-ui skill).
@@ -154,81 +86,42 @@ let _dockBeforeCal = null;
 
 function dockHoldForCalibration(on) {
   _dockCalibrating = on;
-  document.body.classList.toggle('gridcal', on);
+  kit.mode('gridcal', on);
   nwHoldForCalibration(on);
   bswHoldForCalibration(on);
   spellBookHoldForCalibration(on);
   if (on) {
     _dockBeforeCal = _dockPane;
     dockOpen(null, true);
-    document.addEventListener('dockpane', _dockForgetCal, { once: true });
+    _dockHears.add(_dockForgetCal);
   } else {
-    document.removeEventListener('dockpane', _dockForgetCal);
+    _dockHears.delete(_dockForgetCal);
     const back = _dockBeforeCal;
     _dockBeforeCal = null;
     if (back && !_dockPane) dockOpen(back, true);
   }
   dockRefreshRail();
 }
-function _dockForgetCal() { _dockBeforeCal = null; }
+function _dockForgetCal() { _dockBeforeCal = null; _dockHears.delete(_dockForgetCal); }
 
 // ─── The world map ────────────────────────────────────────────────────────────
 // The TV never changes while it is open, so Scene control goes dark; the pane comes back on closing unless a tab was picked meanwhile. Notes stays: place and road notes live there.
 let _dockBeforeWorld = null;
 
 function dockHoldForWorld(on) {
-  const tab = document.getElementById('dock-tab-scene');
-  uiDisable(tab, on && 'Close the Campaign to change the map\'s settings');
+  _dockWorld = on;
   if (on) {
     _dockBeforeWorld = _dockPane === 'scene' ? 'scene' : null;
     if (_dockBeforeWorld) dockOpen(null, true);
-    document.addEventListener('dockpane', _dockForgetWorld, { once: true });
+    _dockHears.add(_dockForgetWorld);
   } else {
-    document.removeEventListener('dockpane', _dockForgetWorld);
+    _dockHears.delete(_dockForgetWorld);
     if (_dockBeforeWorld && !_dockPane) dockOpen(_dockBeforeWorld, true);
     _dockBeforeWorld = null;
   }
   dockRefreshRail();
 }
-function _dockForgetWorld() { _dockBeforeWorld = null; }
+function _dockForgetWorld() { _dockBeforeWorld = null; _dockHears.delete(_dockForgetWorld); }
 
-// The dock's zoom as the browser applied it. ⚠ OFF A BORDERLESS BUTTON, never the dock: a 1px border is snapped, not zoomed, and skews the
-// ratio by a different amount with the pane open, which nudged the toolbar a pixel.
-function _dockZoom(dock) {
-  const b = dock.querySelector('.rail-btn');
-  return b && b.offsetWidth > 0 ? b.getBoundingClientRect().width / b.offsetWidth : 1;
-}
-
-function _dockBarW() {
-  return Math.max(...['toolbar-bottom', 'context-row'].map(id => {
-    const el = document.getElementById(id);
-    return el ? el.getBoundingClientRect().width : 0;
-  }));
-}
-// ⚠ THE TOOLBAR IS CENTRED ON THE WINDOW, ALWAYS. No pane, panel or minimap moves it; the pane
-// stops short of it instead, and only the narrowest width a pane can take ever covers it.
-function _dockMaxW(dock) {
-  const rail = dock.querySelector('.ui-dock-rail').getBoundingClientRect().width;
-  const room = (window.innerWidth / 2 - _dockBarW() / 2 - DOCK_TOOLBAR_GAP - rail) / _dockZoom(dock);
-  return Math.max(DOCK_MIN_W, Math.min(DOCK_MAX_W, room));
-}
-
-// Applies the width the DM asked for, as far as the window allows. The asked-for width is what
-// persists, so a bigger window gets it back.
-function dockLayout() {
-  const dock = _dockEl();
-  if (!dock) return;
-  const w = Math.max(DOCK_MIN_W, Math.min(_dockMaxW(dock), _dockWantW));
-  dock.style.setProperty('--dock-pane-w', w + 'px');
-}
-
-function _dockInitEdge(edge) {
-  if (!edge) return;
-  edge.addEventListener('mousedown', e => {
-    const dock = _dockEl(), z = _dockZoom(dock), w0 = dock.querySelector('.ui-dock-pane').offsetWidth;
-    fwEdge(edge, e, dx => {
-      _dockWantW = Math.max(DOCK_MIN_W, Math.min(_dockMaxW(dock), w0 - dx / z));
-      dockLayout();
-    }, () => { try { localStorage.setItem(DOCK_WIDTH_KEY, String(Math.round(_dockWantW))); } catch (_) {} });
-  });
-}
+// How wide the bars in the middle of the window are, in screen px: the pane and the minimap stop short of them.
+function _dockBarW() { return Math.max(0, ...DOCK_BARS.map(n => (kit.box(n) || { width: 0 }).width)); }

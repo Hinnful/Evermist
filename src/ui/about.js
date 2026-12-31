@@ -1,44 +1,46 @@
 'use strict';
+// about.js — Help: the keys, and a footer that says what the app is, how its update stands (updater.js), What's new and the Licences
+// pop-out over it.
 
-// about.js — Help's footer: the app mark, "Evermist <version> · repo", What's new and the Licences popover; and
-// Settings' language switch.
+const _AB_KEYS = [
+  [['Tools', [['Select', 'V'], ['Rectangle', 'R'], ['Circle', 'O'], ['Polygon', 'P'], ['Effects, on and off', 'E'], ['Cone, in Effects', 'C'], ['Brush, in Fog', 'B'], ['Brush or effect size', '[', ']'], ['Snap to grid', 'N']]]],
+  [['Edit', [['Undo', 'Ctrl', 'Z'], ['Redo', 'Ctrl', 'Y'], ['Copy, cut, paste', 'Ctrl', 'C', 'X', 'V'], ['Duplicate', 'Ctrl', 'D'], ['Delete room or point', 'Del', 'Backspace'], ['Add a point on an edge', 'Double-click'],
+    ['Finish a drawn shape', 'Enter'], ['Drop the selection, then close the window', 'Esc']]],
+  ['While drawing', [['Merge', 'Shift'], ['Cut out', 'Alt'], ['Split', 'Ctrl']]]],
+  [['Map', [['Scroll with two fingers - pan'], ['Pinch - zoom'], ['Pan with a mouse', 'Middle-drag', 'Alt-drag'], ['Fit to screen', 'F'], ['Grid', 'G'], ['Room fog', 'T'], ['Room names', 'L']]],
+    ['TV', [['Send to the TV', 'Space', 'Shift+S'], ['Ping a point', 'Ctrl', 'Middle-click'], ['Ping a point', 'Q'], ['Players\' view - hold', 'H']]],
+    ['Campaign', [['Open or close', 'M'], ['Open a map', 'Double-click'], ['Pick more maps', 'Shift', 'Click'], ['Pick with a box', 'Shift', 'Drag'], ['Find', 'Ctrl', 'F'], ['Finish a road', 'Enter'],
+      ['Group the picked maps', 'Ctrl', 'G'], ['Ungroup', 'Ctrl', 'Shift', 'G'], ['Zoom to fit', 'Shift', '1'], ['Zoom to group', 'Shift', '2']]]],
+];
 
-const ABOUT_MARK_SVG =
-  '<svg class="about-mark" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<defs><clipPath id="abk"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z"/></clipPath><mask id="abf" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M512 262L295.5 637M295.5 637L728.5 637M728.5 637L512 262M512 262L512 12M512 262L79 262M512 262L945 262M295.5 637L79 262M295.5 637L79 762M295.5 637L512 1012M728.5 637L945 262M728.5 637L945 762M728.5 637L512 1012M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask><mask id="abm" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path d="M187.2 824.5L512 262L836.8 824.5" stroke="#000" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><g transform="translate(512 512) scale(1.024) translate(-512 -512)"><path d="M910.4 242Q945 262 945 302L945 722Q945 762 910.4 782L546.6 992Q512 1012 477.4 992L113.6 782Q79 762 79 722L79 302Q79 262 113.6 242L477.4 32Q512 12 546.6 32Z" fill="#0c1834"/><g clip-path="url(#abk)"><g mask="url(#abf)"><path d="M512 262L295.5 637L728.5 637Z" fill="#2f62bd"/><path d="M512 262L512 12L79 262Z" fill="#4a80d6"/><path d="M512 262L945 262L512 12Z" fill="#3d72cc"/><path d="M512 262L79 262L295.5 637Z" fill="#346ac2"/><path d="M512 262L728.5 637L945 262Z" fill="#2858a8"/><path d="M295.5 637L79 262L79 762Z" fill="#2e60b4"/><path d="M295.5 637L79 762L512 1012Z" fill="#1f4890"/><path d="M295.5 637L512 1012L728.5 637Z" fill="#24509c"/><path d="M728.5 637L512 1012L945 762Z" fill="#1a3f80"/><path d="M728.5 637L945 762L945 262Z" fill="#1f4790"/><path d="M295.5 637L79 762L187.2 824.5Z" fill="#5a82c4"/><path d="M728.5 637L836.8 824.5L945 762Z" fill="#5a82c4"/></g><g mask="url(#abm)"><path d="M512 262L187.2 824.5L512 1012Z" fill="#d6e3f6"/><path d="M512 262L512 1012L836.8 824.5Z" fill="#1d3566"/><path d="M512 262L295.5 637L512 637Z" fill="#ffffff"/></g></g></g>' +
-  '</svg>';
+// ⚠ The SRD credit is word for word: CC-BY 4.0 asks for it.
+const _AB_CREDITS = [
+  { label: 'Evermist', own: true, licence: 'MIT' },
+  { label: 'Rules and creatures', credit: 'Uses SRD 5.2.1 by Wizards of the Coast LLC, CC-BY 4.0', licence: 'CC-BY 4.0' },
+  { label: 'Built-in sounds, Freesound', licence: 'CC0' },
+  { label: 'Font Alegreya', licence: 'SIL OFL 1.1' },
+  { label: 'PixiJS, Electron', own: true, licence: 'MIT' },
+  { label: 'pdf.js', own: true, licence: 'Apache 2.0' },
+];
 
-let _abPop = null, _abBtn = null;
+let _abWin = null, _abLicences = null, _abVersion = '';
 
+const _abShow = () => ({ title: 'Help', closeName: 'legend-close', body: kit.keyColumns(_AB_KEYS),
+  aside: kit.inline([kit.inline([kit.brandMark(), kit.note(`Evermist${_abVersion ? ' ' + _abVersion : ''} · github.com/Hinnful/Evermist`, { kind: 'line', name: 'about-meta', own: true })], { name: 'about-brand' }),
+    updateLine()]),
+  foot: [{ name: 'about-licences', label: 'Licences', act: 'licences' }, { name: 'about-whatsnew', label: 'What\'s new', act: 'whatsNew' }] });
+
+// ⚠ Made from the start: the update proofs (tools/*-update-proof.js) press its update button with Help shut.
 function initAbout() {
-  if (typeof isPlayer !== 'undefined' && isPlayer) return;
-  const brand = document.getElementById('about-brand');
-  if (!brand) return;
-  document.getElementById('settings-lang').appendChild(buildLanguageSwitch());
-
-  brand.innerHTML = ABOUT_MARK_SVG + uiNoteHtml({ kind: 'line', id: 'about-meta', attrs: { 'data-no-i18n': true } });
-  const meta = document.getElementById('about-meta');
-  const say = v => { meta.textContent = `Evermist${v ? ' ' + v : ''} · github.com/Hinnful/Evermist`; };
-  say('');
+  _abLicences = kit.popout('about-licences-pop', { wide: true, over: { side: 'above', gap: 8, align: 'end' }, show: () => ({ title: 'Licences', closeName: 'about-licences-close', body: kit.credits(_AB_CREDITS) }) });
+  _abWin = kit.window('legend-win', { size: 'l', level: 'page', made: true, show: _abShow, again: (key, e) => e.code === 'Slash' && e.shiftKey,
+    acts: { licences: (at, { from }) => _abLicences.open(from), whatsNew: (at, { from }) => openChangelog(from), update: () => updateLineRun() },
+    shut: () => _abLicences.shut() });
   // ⚠ The version comes from package.json through main, never a literal here, which goes stale on the next bump.
-  if (window.electronAPI && window.electronAPI.getAppVersion) {
-    window.electronAPI.getAppVersion().then(v => { if (v) say(v); }).catch(() => {});
-  }
-
-  const whatsNew = document.getElementById('about-whatsnew');
-  whatsNew.addEventListener('click', () => openChangelog(whatsNew));
-  _abPop = document.getElementById('about-licences-pop');
-  _abBtn = document.getElementById('about-licences');
-  _abBtn.addEventListener('click', () => { if (motionOpen(_abPop)) aboutLicencesClose(); else _abLicOpen(); });
-  document.getElementById('about-licences-close').addEventListener('click', aboutLicencesClose);
+  if (window.electronAPI && window.electronAPI.getAppVersion) window.electronAPI.getAppVersion().then(v => { if (v) { _abVersion = v; aboutDraw(); } }).catch(() => {});
 }
 
-function _abLicOpen() {
-  _abPop.hidden = false;
-  placeSurface(_abPop, _abBtn, { side: 'above', gap: 8, align: 'end' });
-  motionShow(_abPop, 'popup', { from: _abBtn });
-  uiSurfaceOpen(_abPop, { owner: () => _abBtn, wheel: false, onClose: () => motionHide(_abPop, 'popup', { from: _abBtn, done: () => { _abPop.hidden = true; } }) });
-}
+function aboutDraw() { if (_abWin) _abWin.draw(); }
 
-// Help calls it on its way out, so the popover never outlives the window.
-function aboutLicencesClose() { uiSurfaceClose(_abPop); }
+// Help. `?` closes it too, and the Licences pop-out never outlives it.
+function toggleLegend() { if (_abWin.isOpen()) _abWin.shut(); else _abWin.open('btn-help'); }

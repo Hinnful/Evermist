@@ -10,8 +10,8 @@ const UP_SEEN_KEY = 'evermistSeenVersion';
 const UP_MOVE_KEY = 'evermistMoveOffered';
 const UP_INSTALLED_MS = 12000;
 
-let _upToast = null;
-let _upHideTimer = 0;
+let _upStatus = null;                 // the last main said
+let _upSaid = null, _upOff = 0;       // the toast up: { say, label, run }
 
 // ⚠ THE LAST SAVE FIRST: the Windows installer kills the app about a second after the quit, well inside the
 // close's own wait for it (main.js holdCloseForSave).
@@ -26,74 +26,39 @@ function initUpdater() {
   if (typeof isPlayer !== 'undefined' && isPlayer) return;
   if (typeof isPane !== 'undefined' && isPane) return;
 
-  const slot = document.getElementById('about-update');
   const api = window.electronAPI;
-  if (!slot || !api || !api.onUpdateStatus) return;
-
-  function showDownloading(status) {
-    slot.replaceChildren(uiNote({ kind: 'line', label: typeof status.percent === 'number'
-      ? t('Downloading update {pct}%', { pct: status.percent })
-      : 'Downloading update' }));
-  }
-
-  function showReady(status) {
-    slot.textContent = '';
-    const label = uiNote({ kind: 'line', label: t('Version {v} is ready', { v: status.version }) });
-
-    const btn = uiButton({ kind: 'primary', dense: true, label: 'Restart to update', cls: 'about-update-btn', onClick: installUpdateAfterSave });
-
-    slot.append(label, btn);
-    upToast(t('Version {v} is ready to install', { v: status.version }), 'Restart now',
-      installUpdateAfterSave, 0);
-  }
-
-  function showManual() {
-    slot.textContent = '';
-    const label = uiNote({ kind: 'line', label: 'Updates are manual on this platform' });
-
-    const btn = uiButton({ kind: 'primary', dense: true, label: 'Open releases page', cls: 'about-update-btn', onClick: () => api.openReleasesPage() });
-
-    slot.append(label, btn);
-  }
-
-  // A Mac copy outside Applications cannot replace itself. The toast offers the move once; the
-  // About line keeps offering it.
-  function showMove() {
-    slot.textContent = '';
-    const label = uiNote({ kind: 'line', label: 'Move to Applications to get updates' });
-
-    const btn = uiButton({ kind: 'primary', dense: true, label: 'Move and restart', cls: 'about-update-btn', onClick: () => api.moveToApplications() });
-
-    slot.append(label, btn);
-    let offered = true;
-    try { offered = !!localStorage.getItem(UP_MOVE_KEY); localStorage.setItem(UP_MOVE_KEY, '1'); } catch (_) {}
-    if (!offered) {
-      upToast('Move Evermist to Applications so it can update itself', 'Move and restart',
-        () => api.moveToApplications(), 0);
-    }
-  }
-
-  function render(status) {
-    const state = status && status.state;
-
-    if (state === 'downloading') showDownloading(status);
-    else if (state === 'ready') showReady(status);
-    else if (state === 'manual') showManual();
-    else if (state === 'move') showMove();
-    else {
-      // 'none' and 'error' both show nothing. Being offline is the usual error and there is
-      // nothing the DM can do about it from the table.
-      slot.style.display = 'none';
-      return;
-    }
-
-    slot.style.display = '';
-  }
-
-  api.onUpdateStatus(render);
-  api.getUpdateState().then(render).catch(() => {});
+  if (!api || !api.onUpdateStatus) return;
+  api.onUpdateStatus(_upHeard);
+  api.getUpdateState().then(_upHeard).catch(() => {});
   announceInstalledVersion();
 }
+
+function _upHeard(status) {
+  _upStatus = status;
+  aboutDraw();
+  if (!status) return;
+  if (status.state === 'ready') upToast(t('Version {v} is ready to install', { v: status.version }), 'Restart now', installUpdateAfterSave, 0);
+  if (status.state !== 'move') return;
+  // A Mac copy outside Applications cannot replace itself. The toast offers the move once; Help's line keeps offering it.
+  let offered = true;
+  try { offered = !!localStorage.getItem(UP_MOVE_KEY); localStorage.setItem(UP_MOVE_KEY, '1'); } catch (_) {}
+  if (!offered) upToast('Move Evermist to Applications so it can update itself', 'Move and restart', () => window.electronAPI.moveToApplications(), 0);
+}
+
+// How the update stands, in Help's footer (about.js): words and what can be done. 'none' and 'error' say nothing: being
+// offline is the usual error and there is nothing the DM can do about it from the table.
+const _UP_LINES = {
+  downloading: s => [typeof s.percent === 'number' ? t('Downloading update {pct}%', { pct: s.percent }) : 'Downloading update'],
+  ready: s => [t('Version {v} is ready', { v: s.version }), 'Restart to update', installUpdateAfterSave],
+  manual: () => ['Updates are manual on this platform', 'Open releases page', () => window.electronAPI.openReleasesPage()],
+  move: () => ['Move to Applications to get updates', 'Move and restart', () => window.electronAPI.moveToApplications()],
+};
+const _upLine = () => (_upStatus && Object.hasOwn(_UP_LINES, _upStatus.state) ? _UP_LINES[_upStatus.state](_upStatus) : null);
+function updateLine() {
+  const line = _upLine();
+  return kit.inline(line && [kit.note(line[0], { kind: 'line' }), line[1] && kit.press({ kind: 'primary', dense: true, label: line[1], act: 'update' })], { name: 'about-update', shown: !!line });
+}
+function updateLineRun() { const line = _upLine(); if (line && line[2]) line[2](); }
 
 // The app never learns that it restarted INTO a new version — electron-updater installs on quit
 // and the fresh process starts clean. So the version is remembered here and compared on the next
@@ -112,25 +77,20 @@ function announceInstalledVersion() {
   }).catch(() => {});
 }
 
+const _upToast = kit.toast('up-toast', {
+  show: () => ({ icon: 'download', say: _upSaid.say, action: { label: _upSaid.label, act: 'run' }, close: 'dismiss' }),
+  acts: { run: () => { const { run } = _upSaid; hideUpdateToast(); run(); }, dismiss: () => hideUpdateToast() },
+});
+
 // One at a time. hideMs 0 keeps it up until the DM dismisses it, for an action still pending.
-function upToast(message, ctaLabel, onCta, hideMs) {
-  if (!_upToast) _upToast = toastEl('up-toast', 'download');
-  clearTimeout(_upHideTimer);
-  _upToast.innerHTML = uiIcon('download', 16);
-
-  const msg = document.createElement('span');
-  msg.className = 'm';
-  msg.textContent = message;
-
-  const cta = uiButton({ kind: 'accent', label: ctaLabel, onClick: () => { hideUpdateToast(); onCta(); } });
-  const x = uiButton({ kind: 'icon', icon: 'x', title: 'Dismiss', attrs: { 'aria-label': 'Dismiss' }, onClick: hideUpdateToast });
-
-  _upToast.append(msg, cta, x);
-  showToast(_upToast);
-  if (hideMs) _upHideTimer = setTimeout(hideUpdateToast, hideMs);
+function upToast(say, label, run, hideMs) {
+  clearTimeout(_upOff);
+  _upSaid = { say, label, run };
+  _upToast.open();
+  if (hideMs) _upOff = setTimeout(() => hideUpdateToast(), hideMs);
 }
 
 function hideUpdateToast() {
-  clearTimeout(_upHideTimer);
-  hideToast(_upToast);
+  clearTimeout(_upOff);
+  _upToast.shut();
 }

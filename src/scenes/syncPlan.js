@@ -287,7 +287,7 @@ function syPicFilesGone(records, blobs, gone) {
   const ids = new Set();
   const out = (records || []).filter(r => {
     if (!r.key.startsWith('pic:')) return false;
-    const id = r.key.slice(4), at = Object.prototype.hasOwnProperty.call(gone || {}, id) ? gone[id] : 0;
+    const id = r.key.slice(4), at = Object.hasOwn(gone || {}, id) ? gone[id] : 0;
     if (!(at > 0 && at >= r.edited)) return false;
     ids.add(id);
     return true;
@@ -323,7 +323,7 @@ const syKeptDue = (names, now) => (names || []).filter(n => { const m = SY_KEPT_
 const SY_KEPT_MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', bin: '', webm: 'video/webm', mp4: 'video/mp4' };
 function syKeptParse(name) {
   const m = typeof name === 'string' ? SY_KEPT_RE.exec(name) : null;
-  if (!m || !Object.prototype.hasOwnProperty.call(SY_KEPT_MIME, m[3])) return null;
+  if (!m || !Object.hasOwn(SY_KEPT_MIME, m[3])) return null;
   return { name, sceneId: m[1], at: Number(m[2]), ext: m[3], video: m[3] === 'webm' || m[3] === 'mp4', mime: SY_KEPT_MIME[m[3]] };
 }
 // The kept map files behind the Campaign map's "Restore previous picture": the well-formed names, newest first.

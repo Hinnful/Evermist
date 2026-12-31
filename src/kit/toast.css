@@ -1,0 +1,30 @@
+/* toast.css — the toast stack over the toolbar, a toast's running-out line, and a callout standing beside what it speaks of. */
+  /* The stack: one style, one place, above the row over the toolbar and above every veil: a message lands whenever it lands, and a veil
+     would swallow the press that answers it. The stack takes no presses; its toasts do. */
+  .sm-toasts {
+    position: fixed; left: 50%; bottom: calc(var(--sm-toasts-bottom) + var(--sm-toasts-bottom-2) * var(--ui-zoom, 1.2)); z-index: 10050;
+    width: max-content; transform: translateX(-50%);
+    display: flex; flex-direction: column-reverse; align-items: center; gap: var(--sp-m);
+    pointer-events: none;
+  }
+  body.player-mode .sm-toasts { display: none !important; }
+  /* Each is a toast (.ui-toast), at the UI's zoom; a long message wraps instead of cutting off. */
+  .sm-toast { zoom: var(--ui-zoom, 1.2); }
+  .sm-toast > svg.i-trash { transform: none; }
+  .sm-toast > .timer { animation: runsOut var(--runs) linear forwards; }
+  @keyframes runsOut { from { width: 100%; } to { width: 0%; } }
+
+  /* The toast's callout (components.css .ui-toast.callout), placed by what it points at. It takes a press only on its own button. */
+  .ui-toast.afloat { position: fixed; z-index: 105; zoom: var(--ui-zoom, 1.2); }
+  /* Over every free window (160 at most, freeWindow.js): it points into one. */
+  .ui-toast.afloat.high { z-index: 165; }
+  /* Over a tool, or left of the dock; its side puts the arrow on it (uiToastSide). */
+  .ui-toast.hangs-up { transform: translate(-50%, -100%); }
+  .ui-toast.hangs-left { transform: translateX(-100%); }
+  body:is(.player-mode, .pane-mode) .ui-toast.afloat { display: none; }
+  /* The button it speaks of: three pulses, then it stops by itself. */
+  .rings { animation: rings 0.7s ease-in-out 3; }
+  @keyframes rings {
+    0%, 100% { background-color: transparent; box-shadow: none; }
+    50% { background-color: var(--b-tint); box-shadow: 0 0 0 var(--rings-shadow) var(--b-icon); }
+  }

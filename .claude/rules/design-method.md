@@ -3,7 +3,9 @@ paths:
   - "index.html"
   - "stage.html"
   - "splash.html"
-  - "src/css/**"
+  - "closed-screens/**"
+  - "src/kit/**"
+  - "src/pages/**"
   - "src/ui/**"
   - "src/combat/**"
   - "src/gallery/**"
@@ -16,23 +18,17 @@ paths:
   - "src/fog/fogControls.js"
   - "src/i18n/i18n.js"
   - "src/mcp/mcpConnect.js"
-  - "src/player/initiativePanel.js"
-  - "src/player/minimap.js"
-  - "src/player/panes.js"
-  - "src/player/tvControl.js"
-  - "src/player/tvOneInch.js"
+  - "src/player/**"
+  - "src/reference/bookImport.js"
+  - "src/reference/loadWindow.js"
   - "src/render/fogPreview.js"
   - "src/render/gridCalibrate.js"
   - "src/render/playersView.js"
-  - "src/reference/articlePage.js"
-  - "src/reference/loadWindow.js"
-  - "src/notes/linkCard.js"
-  - "src/reference/ruleLinks.js"
   - "src/rooms/floorPlan.js"
   - "src/rooms/roomCard.js"
   - "src/rooms/roomPanel.js"
   - "src/rooms/roomSwitcher.js"
-  - "src/scenes/mapLoader.js"
+  - "src/scenes/mapProgress.js"
   - "src/scenes/sceneDelete.js"
   - "src/scenes/syncSettings.js"
   - "src/scenes/trashPanel.js"
@@ -41,31 +37,22 @@ paths:
   - "src/shapes/shapeMenu.js"
   - "docs/design-system/**"
   - "test/design*.test.js"
-  - "test/blueMeaning.test.js"
+  - "test/kitRules.test.js"
   - "test/catalog.test.js"
-  - "test/heldBy.test.js"
   - "test/texts.test.js"
   - "tools/behaviour-check.js"
-  - "tools/board-check.js"
   - "tools/catalog.html"
   - "tools/catalog/**"
-  - "tools/coverage.js"
-  - "tools/coverage/**"
-  - "tools/design-growth.js"
   - "tools/design-registry.js"
   - "tools/design-registry/*.js"
   - "tools/rig/look.js"
-  - "tools/rig/states.js"
-  - "tools/rig/scenarios/controls.js"
-  - "tools/rig/scenarios/coverage.js"
-  - "tools/rig/scenarios/twins.js"
 ---
 
 # The design method
 
 How an interface is built and grows, for any application on any technology that has the thing a rule names: a rule about the
 pointer binds where there is one, a rule about a key where there are keys. It says what must hold; which value, component or colour
-holds it is a table of the project's registry, called here by its name. What only this project has stands in its own rules file.
+holds it is a table of the project's values, called here by its name. What only this project has stands in its own rules file.
 "The work" is what the user works on under the windows: a document, a drawing, a page.
 
 ## Four axes
@@ -99,18 +86,14 @@ draws a line or a shadow of its own.
 
 **A yes/no is always the switch**, never a two-item well.
 
-## Tokens
+## Values
 
-**Every value stands in one data file, in two layers.** The raw layer is the palette and the scales, by neutral names; the role layer says what
-a value is for and points at a raw one, holding none itself. The styles and the registry's tables are written from the data by a
-command, never by hand. Another application, on any technology, keeps the roles and brings its own raw layer; each role says whether it
-is any application's or belongs to this one's subject.
+**Every value stands in one place.** What many parts share stands in one data file, in two layers: the raw one is the palette and the scales, by
+neutral names; the role one says what a value is for and points at a raw one, holding none itself. The styles and the tables are
+written from the data by a command, never by hand. A measure one part takes for itself stands beside them, under that part's name.
 
-Colours come from the Token table and nowhere else. Three things stay literal: a near-black shadow, veil or dark ground behind a
-picture (never as text colour), and white text on a solid fill laid by the same rule.
-
-A set of colours that belongs to the subject of the application, not to its interface, keeps its own (the Domain table). The interface
-palette and the shape rule do not reach it, and only the selectors of its row use it.
+Colours come from the Token table and nowhere else. A set of colours that belongs to the subject of the application, not to its
+interface, keeps its own (the Domain table), and the interface palette and the shape rule do not reach it.
 
 A change of hue is not on the table: the palette is unified and lifted for contrast, never recoloured.
 
@@ -119,20 +102,14 @@ layer has one.
 
 ## Scales
 
-Every size is a step of a scale: heights, corners, text styles and spaces each have their table. Heights bind the atoms; a layout size
-(a pane, a list, a canvas) is free. Type sizes and gaps bind every rule in every stylesheet. **Every space, height and radius is one
-token**, so changing one is one line of the data. Every value has a row in one of the tables, and every row its value: a new step of a
-scale is a decision for the scale's table. Only zero, a 1px hairline, a drawing's
-own size inside an icon or a pseudo-element and the layout sizes stay literal.
+Every size is a step of a scale: heights, corners, text styles and spaces each have their table; a layout size (a pane, a list, a
+drawing) is its part's own. A new step of a scale is a decision for the scale's table: a value between two rows takes the nearer, a tie
+the larger.
 
-**One text style is one value.** Components and screens take a style of the Style table whole, never a size, weight, family, line
-height or letter spacing of their own, so changing a style is one line. An atom may set only a unitless line height for text that runs
-onto more lines, which follows the style's size.
+**One text style is one value.** A part takes a style of the Style table whole, never a size, weight, family, line height or letter
+spacing of its own; it may set only a unitless line height for text that runs onto more lines.
 
 **Each level is a visible step**: a title is at least 2px larger than what sits under it, never only bolder.
-
-Gap, padding and margin take a value from the Gap table: a value between two rows of it takes the nearer, a tie the larger. Padding and
-margin inside an atom come with the atom.
 
 **Proximity**: a label sits nearer the thing it names than anything else. A sub-header stands nearer its control than the block above,
 and a section title nearer its own content. Switch rows of one group touch and read as one list; they sit together as one block after
@@ -147,50 +124,41 @@ a number or a source under a name. An icon, a plate, a switch or a button centre
 text, by the middle of its box; a glyph with no capitals by its ink. Beside a block of two or more lines of text (a
 name over its source, a title over its description), a box centres on the block as laid out, from its first line's
 line box top to its last line's line box bottom; a single line keeps its capitals' middle. Text in a plate centres on cap height,
-never on baseline maths, and the plate centres on the row; each text is trimmed to its capitals and moved
+never on baseline maths, in a line of words as in a row, and the plate centres on the row; each text is trimmed to its capitals and moved
 by layout alone, never a pixel nudge. A glyph with no capitals beside text (✓ › → × + ·, an arrow key) is
 an icon of the library, which centres by its box, never a text character; a character the user types,
 shown as the key to press, stays text. The components hold this rule.
 
 **No uppercase**: a heading is sentence case. **No coloured stripe on a block's left edge**; a divider is a grey line.
 
-## Atoms
+## The library
 
-An atom is the smallest piece a screen is built from, with one look and one size. The Atom table says which selector is which atom; a
-new control has its record before it ships. An atom's component draws it alone: every property it owns (height, padding, radius,
-fill, colour, font, line height, gap, alignment, its icon's size) is set with the component and nowhere else. What stays with a screen
-is its layout: width, margins, place. A catalog draws every component in every variant and state.
+**A screen is put together from the library and draws nothing of its own.** It says what is shown and what each press does; how it looks,
+spacing and alignment included, is the library's business alone.
 
-**A component is one record** in one data file, atoms and molecules alike, and everything said about it stands there: its name, whether
-any application has it or it belongs to this one's subject, what draws it and what builds it, the measures it alone holds, the parts that
-stand inside it, its variants and what each is for, the states it may wear, and its words in the catalog. The registry's tables of
-components and the catalog's pages are written from the records by a command, never by hand, so one component is changed in one
-place and another application, on any technology, reads the same record. What a record cannot know stays with the screen: where one
-control stands in the application, and what pressing it does there.
-
-**The system grows only by a record.** A component is an atom, a molecule or a part, and a word beside its class is a
-variant of it or a state of the State table. A part stands only inside a component. A state says what a component is now, never what it
-is. The State table is the closed list of its words, and a component wears only those its own record lists: a state new to it is a decision
-as a new variant is. A new variant is a decision: first the variant that has its role, then a new one.
-
-A component is made for a role, and a role is met in many places. One that a single screen uses says why it is no one-off (the One
-place table), and so does a variant (the One-place variant table); what a builder gives a part itself is no screen's choice and needs none.
-An element used once is normal where its screen is unique. Merging a variant into another changes the look, so the owner decides from a
-Before and an After.
+- **A part has a role, never a screen's name**: what the user does or reads by it. The part of that role is taken; a thing that differs by
+  its look alone is a variant of what is there.
+- **A part is the whole element with its behaviour**: a button with a list, never a chevron to put beside a button.
+- **Everything is laid by a few parts, each drawn once**: a plate that holds things in its middle, a tag that is one word on its plate, a
+  line, a stack, a box, words trimmed to their capitals. A component takes them, names steps of the scales and gives its colours; it writes
+  no height, padding, corner or alignment, so a slip is put right in one place.
+- **A state says what a component is now, never what it is.** Merging a variant into another changes the look, so the owner decides from
+  a Before and an After.
+- **A catalogue draws every component** in every variant and state, by the library itself.
 
 ### Button identity
 
 - **Three tiers and a destructive kind.** Primary is the solid accent, the action a window or row exists for (more
   than one may show; the rule marks what to press). Secondary is the grey plate. Tertiary has no
   fill until hover, and sits only inside something that already reads as clickable: a pane, a header, a row, a well.
-- **The solid accent is press this, the accent tint is picked.** The buttons that may be solid are a written list. The tint with an
+- **The solid accent is press this, the accent tint is picked.** The tint with an
   accent icon marks what is on or in hand: the tool, the row under the pointer in any list, a ticked box, the open tab. A picked value
   in a well and a field stay grey.
 - **Grey surfaces, no outlines.** Fields and buttons are filled grey, hover one step lighter; a control that
   writes its own hex drifts. No button has an outline at rest.
 - **Destructive has no fill and carries the trash**, red only under the pointer, and
   sits on the right of every footer, dialog and list toolbar. A delete question's last button is solid red;
-  nothing else destructive is red at rest.
+  nothing else destructive is red at rest. The kind is for what takes something away and its word says so; what deletes always wears it.
 - **Two control heights: the default, and a smaller one in dense places.** Close is the same icon button in both. The variants keep one
   height, one side padding, one icon size and the label trimmed to its capitals; only the width follows the label.
 - **An icon beside a label is centred in the row and never moved**: the label trims to its capitals, so the two
@@ -210,7 +178,7 @@ Before and an After.
 
 Every icon is one drawing of one library: one key a thing, the same drawing wherever that thing shows, every line round at its ends and
 corners, a media control (play, pause, stop) filled. Its place sets its size, from the Icon size table and nothing else; every line draws
-one width on screen at every size. What draws its own stands in the Icon exempt table with its reason.
+one width on screen at every size.
 
 ## States
 
@@ -237,8 +205,8 @@ WCAG 2 relative luminance; a tint is composed over the window's ground. Main tex
 holds 7:1 on every surface it sits on. State text, labels, meta and
 placeholders hold 4.5:1, white on the solid buttons and their hover too. Icons and thin indicators hold 3:1.
 Meta inside a picked, pressed or selected-hovered element uses the main text colour, since the dim one falls short there.
-The minimums hold on the ground a text is really drawn on (a picture as the worse of black and white), and a pair in the table of pairs
-holds its own.
+The minimums hold for every text, one nobody presses too, on the ground it is really drawn on (a picture as the worse of black and
+white), and a pair in the table of pairs holds its own.
 
 What is dim on purpose (disabled, spent, a separator, a sample, a faint control over a picture) stands in the Kept dim table, which
 says what of it takes the muted grey, a grey nothing else may wear. A rule that writes a text
@@ -246,7 +214,7 @@ colour and a ground together writes a pair of the table, or stands on what is ke
 
 ## Molecules
 
-A molecule is atoms in one order, taken whole rather than redrawn per screen. The Molecule table says what draws each.
+What is put together the same way everywhere is one part, taken whole.
 
 **A padding is one value or two** (vertical, horizontal), never three or four different sides or one side alone; only typed text is
 lifted onto its capitals by its font's own measure. A
@@ -308,8 +276,7 @@ from its own padding, written once with the component (a callout's action, a men
 - **Message**: a title, its text, one primary button, centred.
 - **Rename in place**: one look, the edit ring of a name.
 
-What is drawn on a canvas is a closed list. No scan reads a canvas and no Tab reaches it, so a control is never drawn on one, and a new
-canvas is a decision for these rules.
+No check reads a canvas and no Tab reaches it, so a control is never drawn on one.
 
 ## Motion
 
@@ -451,8 +418,7 @@ Esc. One Esc puts down one thing, the nearest first. A window gives its one step
 mode) is a step of one written order for the whole app: a screen says what it can put down and never which goes first. A new free window
 needs its steps decided there first.
 
-Look-alikes: one thing the user does has one answer on every screen. An audit gives every member of a group the
-same presses in the app; no release waits for it:
+Look-alikes: one thing the user does has one answer on every screen:
 
 - `twins.lists`: a right click anywhere on a control with a chevron opens its list, as a press on the chevron does.
 - `twins.windows`: a window or a pane opens with the keys left to the work and no caret in its search, its close names Esc, and Esc
@@ -480,25 +446,14 @@ Rename in place:
 - `row.empty`: an emptied name keeps the old one.
 - `row.delete`: Delete and Backspace edit only the text.
 
-**Nothing closes a surface on its own.** A new Esc handler, or a press listener on the whole page that
-closes something, is one of the shared parts above or a decision for these rules.
-
-## Every rule has a check
-
-Every rule here is held by a check that can stop a release, never by care: the Rule table names it, a file and a phrase of its code. A
-rule nothing can stop stands in the Accepted gap table with its reason. An element that paints or takes input is a component, a part of
-one, content or a violation, judged by default-deny.
+**Nothing closes a surface on its own.** A new way to close something is one of the shared parts above or a decision for these rules.
 
 ## Building a screen
 
 1. Name each element by its role: action, choice, field, thing, indicator, surface.
-2. Take that role's atom, and a variant it has. If none fits, stop: a new component, variant, state or token is a decision, and
-   its record or its value lands with it.
+2. Take that role's part of the library. If there is none, add it there first; never draw it on the screen.
 3. For an action, pick a tier; one primary per area of the screen.
-4. Take states from the state table and values only from the tokens.
-5. A repeated set of atoms is a molecule; take it whole.
-6. What opens, closes, moves or is renamed takes the shared part of "Behaviour". Never write its Esc, outside press, drag or front order again.
-7. A new or changed rule of behaviour lands in one change: its line under "Behaviour", its row in the Rule table, its live example and
-   the check that performs it, seen red once on a broken copy.
-8. A new control answers as its look-alikes do (what opens a list, takes a tool, opens a window, stands in a list). It owes no scenario
-   and no row of its own: the lists of an audit are brought up to date by whoever runs the audit.
+4. What opens, closes, moves or is renamed takes the shared part of "Behaviour". Never write its Esc, outside press, drag or front order again.
+5. A new or changed rule of behaviour lands in one change: its line under "Behaviour", its live example in the catalogue and the check that
+   performs it, seen red once on a broken copy.
+6. A new control answers as its look-alikes do (what opens a list, takes a tool, opens a window, stands in a list). It owes no scenario.

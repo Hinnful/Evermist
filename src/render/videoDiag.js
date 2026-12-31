@@ -3,7 +3,7 @@
 
 // Kept for video-stall investigation. Disk logging is always on during playback.
 var _diagActive   = false;
-var _diagEl       = null;
+var _diagOut      = null;
 var _diagInterval = null;
 var _diagLog      = [];   // ring buffer, newest appended last; disk log is unbounded
 var _diagT0       = null; // perf timestamp of first event
@@ -16,7 +16,7 @@ function _diagStartFps() {
   if (_diagFpsSince) return;
   _diagFpsSince = performance.now();
   (function tick() {
-    requestAnimationFrame(tick);
+    kit.nextFrame(tick);
     _diagFpsCount++;
     var now = performance.now(), span = now - _diagFpsSince;
     if (span < 1000) return;
@@ -50,13 +50,12 @@ function _diagWhat() {
   var w = (typeof mapWidth !== 'undefined' && mapWidth) ? mapWidth : 0;
   var h = (typeof mapHeight !== 'undefined' && mapHeight) ? mapHeight : 0;
   var scene = (typeof currentScene !== 'undefined' && currentScene) ? currentScene.id : 'none';
-  var dur = (typeof mapVideo !== 'undefined' && mapVideo && isFinite(mapVideo.duration))
-    ? mapVideo.duration.toFixed(1) + 's' : '?';
+  var long = kit.probe.film().long, dur = long ? long.toFixed(1) + 's' : '?';
   return 'scene=' + scene + ' map=' + w + 'x' + h + ' clip=' + dur;
 }
 
 function _diagWriteDisk(relStamp, msg) {
-  if (typeof window === 'undefined' || !window.electronAPI || !window.electronAPI.diagAppendLine) return;
+  if (!window.electronAPI || !window.electronAPI.diagAppendLine) return;
   var wallMs = Date.now();
   var line = '[' + wallMs + '] [' + _diagSource() + '] [' + relStamp + '] ' + msg;
   try { window.electronAPI.diagAppendLine(_diagMode(), line); } catch (_) {}
@@ -72,68 +71,51 @@ function _diagAppend(msg) {
 }
 
 function _diagRender() {
-  if (!_diagEl) return;
+  if (!_diagOut) return;
   var mode = (typeof isPlayer !== 'undefined' && isPlayer) ? 'PLAYER' : 'DM';
-  var ve   = (typeof videoEnabled   !== 'undefined') ? videoEnabled   : '?';
-  var vda  = (typeof videoDOMActive !== 'undefined') ? videoDOMActive : '?';
-  var mv   = (typeof mapVideo !== 'undefined') ? mapVideo : null;
-  var rs   = mv ? mv.readyState   : '—';
-  var pa   = mv ? mv.paused       : '—';
-  var ct   = mv ? mv.currentTime.toFixed(3) : '—';
-  var loopAge = _videoLoopStartedAt
-    ? ((performance.now() - _videoLoopStartedAt) / 1000).toFixed(1) + 's' : '—';
-  var rvfc = (typeof videoRVFCId !== 'undefined') ? videoRVFCId : '?';
-  var wdog = _videoWatchdogId ? 'ON' : 'off';
+  var film = kit.probe.film();
+  var rs   = film.open ? film.ready   : '—';
+  var pa   = film.open ? film.paused  : '—';
+  var ct   = film.open ? film.seconds.toFixed(3) : '—';
+  var loopAge = film.since
+    ? ((performance.now() - film.since) / 1000).toFixed(1) + 's' : '—';
 
   // Detect readyState changes between renders
-  if (mv && rs !== _diagPrevRS) {
+  if (film.open && rs !== _diagPrevRS) {
     if (_diagPrevRS !== -1) _diagAppend('rs changed ' + _diagPrevRS + '→' + rs);
     _diagPrevRS = rs;
   }
 
   var lines = [
     '── VIDEO DIAG [' + mode + '] (` to close) ──',
-    've=' + ve + '  vda=' + vda + '  wdog=' + wdog,
+    've=' + film.on + '  vda=' + film.shown + '  wdog=' + (film.watched ? 'ON' : 'off'),
     'rs=' + rs + (rs < 4 && rs !== '—' ? ' ⚠' : '') +
       '  paused=' + pa + '  ct=' + ct,
-    'loopAge=' + loopAge + '  RVFC=' + rvfc,
+    'loopAge=' + loopAge + '  RVFC=' + (film.alive ? 'on' : 'off'),
     'fps=' + _diagFps + (_diagFps && _diagFps < 20 ? ' ⚠' : ''),
     '── Events (newest first) ──',
   ].concat(_diagLog.slice().reverse());
 
-  _diagEl.textContent = lines.join('\n');
+  _diagOut.say(lines.join('\n'));
 }
 
 function _diagToggle() {
   _diagActive = !_diagActive;
   if (_diagActive) {
-    if (!_diagEl) {
-      _diagEl = document.createElement('div');
-      _diagEl.style.cssText = 'position:fixed;top:10px;right:10px;z-index:99999;' +
-        'background:rgba(0,0,0,0.88);color:#0f0;font-family:monospace;font-size:11px;' +
-        'line-height:1.5;padding:8px 10px;max-height:82vh;overflow-y:auto;' +
-        'pointer-events:none;white-space:pre;border:1px solid #0f0;min-width:280px;';
-      document.body.appendChild(_diagEl);
-    }
+    if (!_diagOut) _diagOut = kit.readout();
     _diagT0 = null; _diagLog = []; _diagPrevRS = -1;
     _diagAppend('diag opened');
     _diagRender();
     _diagInterval = setInterval(_diagRender, 250);
   } else {
     if (_diagInterval) { clearInterval(_diagInterval); _diagInterval = null; }
-    if (_diagEl) { _diagEl.remove(); _diagEl = null; }
+    if (_diagOut) { _diagOut.shut(); _diagOut = null; }
   }
 }
 
 // ⚠ EVERY WINDOW. A sag shows on the Player and the two-map halves, and none of them has a
 // keyboard to open an overlay with.
-if (typeof document !== 'undefined') _diagStartFps();
+_diagStartFps();
 
-if (typeof document !== 'undefined' && !(typeof isPlayer !== 'undefined' && isPlayer)) {
-  document.addEventListener('keydown', function(e) {
-    // A backtick, or a Russian ё on the same key, belongs to the room name or note it is typed into.
-    if (uiTyping(e.target)) return;
-    if (e.code === 'Backquote') _diagToggle();
-  });
-}
-
+// A backtick, or a Russian ё on the same key, belongs to the room name or note it is typed into.
+if (!(typeof isPlayer !== 'undefined' && isPlayer)) kit.keyHere('Backquote', () => _diagToggle());

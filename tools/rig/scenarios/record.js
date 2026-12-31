@@ -130,8 +130,10 @@ globalThis.__wmZoom = (zTo, ms) => new Promise(res => {
 // The Notes window opened and moved to a screen point (top left), then its right edge, so the map can sit beside it.
 globalThis.__nwAt = (l, t, w, h) => {
   nwShow();
-  const el = _nwWin.el(), z = _nwWin.zoom();
-  _nwWin.size(l / z, t / z, w ? w / z : el.offsetWidth, h ? h / z : el.offsetHeight);
+  const el = document.getElementById('notes-window'), z = kit.zoom();
+  if (w) el.style.width = w / z + 'px';
+  if (h) el.style.height = h / z + 'px';
+  fwHold(el, l / z, t / z);
   return Math.round(el.getBoundingClientRect().right);
 };
 globalThis.__roomCentre = p => { const xs = p.vertices.map(v => v.x), ys = p.vertices.map(v => v.y);
@@ -231,7 +233,7 @@ module.exports = async function record(rig) {
     const pickRoom = async (r) => {
       await lib.hold(DWELL, 'on the room');
       await dm.evaluate('__curDip(); __rigClick(' + r.c.x + ', ' + r.c.y + '); 0');
-      await lib.settle(dm, 'document.getElementById("room-fog").style.display === "flex"', 5000);
+      await lib.settle(dm, '!document.getElementById("room-fog").hidden', 5000);
     };
     await dm.evaluate('(p => __curSet(p.x, p.y))(__mapPt(' + rooms[0].c.x + ', ' + rooms[0].c.y + ')); 0');
     await pickRoom(rooms[0]);
@@ -242,8 +244,8 @@ module.exports = async function record(rig) {
     for (let i = 0; i < rooms.length; i++) {
       const r = rooms[i];
       if (i) await pickRoom(r);
-      await go('#room-fog .fx-dir[data-dir="reveal"]');
-      await press('#room-fog .fx-dir[data-dir="reveal"]');
+      await go('#room-fog [data-dir="reveal"]');
+      await press('#room-fog [data-dir="reveal"]');
       // The pointer leaves for the next room while this one still clears on the TV, as a DM's hand does.
       const next = rooms[i + 1];
       await lib.hold(350, 'the room starts to clear');
@@ -290,7 +292,7 @@ module.exports = async function record(rig) {
     const A = { x: T.x0 + W * 0.2, y: T.y0 + H * 0.2 }, B = { x: T.x1 - W * 0.2, y: T.y1 - H * 0.2 };
     const a = screencast(dm, path.join(OUT, 'rooms', 'dm'));
     // The clip opens with the room tool in hand and the pointer on the first corner, so the drawing starts at once.
-    await dm.evaluate('setShapeOp("new"); setShape("rect"); document.getElementById("btn-reveal").click(); 0');
+    await dm.evaluate('setShapeOp("new"); setShape("rect"); setPaintDirection("reveal"); 0');
     await dm.evaluate('(p => __curSet(p.x, p.y))(__mapPt(' + A.x + ', ' + A.y + ')); 0');
     await dm.evaluate('__mapHover(' + A.x + ', ' + A.y + ', 50)');
     await lib.hold(400, 'the tool is in hand');
@@ -429,10 +431,10 @@ module.exports = async function record(rig) {
     await tapPt(centreOf('#rp-name'));
     await lib.hold(250, 'the field takes the caret');
     await typeKeys(dm, 'cell', 110);
-    await lib.settle(dm, 'document.querySelectorAll("#rp-mt-list .rp-mt-opt").length > 0', 5000);
-    rig.note('module rows: ' + await dm.evaluate('JSON.stringify([...document.querySelectorAll("#rp-mt-list .rp-mt-opt")].map(o => o.textContent.trim()))'));
+    await lib.settle(dm, 'document.querySelectorAll("#rp-mt-list .ui-menu-row").length > 0', 5000);
+    rig.note('module rows: ' + await dm.evaluate('JSON.stringify([...document.querySelectorAll("#rp-mt-list .ui-menu-row")].map(o => o.textContent.trim()))'));
     await lib.hold(500, 'the list of matches');
-    await tapPt('(o => (r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(o.getBoundingClientRect()))([...document.querySelectorAll("#rp-mt-list .rp-mt-opt")].find(o => /(^|\\s|\\.)Cell\\b/.test(o.textContent) && !/Gas Cell/.test(o.textContent)))');
+    await tapPt('(o => (r => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))(o.getBoundingClientRect()))([...document.querySelectorAll("#rp-mt-list .ui-menu-row")].find(o => /(^|\\s|\\.)Cell\\b/.test(o.textContent) && !/Gas Cell/.test(o.textContent)))');
     await lib.settle(dm, '/Cell$/.test(polygons.find(p => p.id === ' + CELL + ').name)', 5000);
     await lib.hold(1800, 'the name and the description fill in');
     // The caret at the end of the description: a click after its last word, then Ctrl+End for good measure.
@@ -442,8 +444,8 @@ module.exports = async function record(rig) {
     await dm.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35, modifiers: 2 });
     await lib.hold(250, 'the caret is at the end');
     await typeKeys(dm, ' See @Ortw', 85);
-    await lib.settle(dm, 'document.querySelector(".ne-pop")', 5000);
-    rig.note('picker: ' + await dm.evaluate('(p => p ? p.textContent.replace(/\\s+/g, " ").trim() : "none")(document.querySelector(".ne-pop"))'));
+    await lib.settle(dm, 'document.querySelector(".pick-pop")', 5000);
+    rig.note('picker: ' + await dm.evaluate('(p => p ? p.textContent.replace(/\\s+/g, " ").trim() : "none")(document.querySelector(".pick-pop"))'));
     await lib.hold(550, 'the picker lists the match');
     await pressEnter(dm);
     await lib.settle(dm, 'document.querySelectorAll("#rp-desc .mn").length === 1', 5000);
@@ -504,7 +506,7 @@ module.exports = async function record(rig) {
     const glideTo = async sel => { const p = await ptOf(sel); await glideReal(p.x, p.y); return p; };
     const tap = async sel => { const p = await glideTo(sel); await tapAt(p.x, p.y); };
     const spider = await dm.evaluate('cbState.rows.find(r => /Spider/.test(r.name)).id');
-    const row = '.cb-row[data-id="' + spider + '"]';
+    const row = '.cells-row[data-id="' + spider + '"]';
     const a = screencast(dm, path.join(OUT, 'fight', 'dm')), b = screencast(tv, path.join(OUT, 'fight', 'tv'));
     const hp = await ptOf(row + ' input[data-f="hp"]');
     await dm.evaluate('__curSet(' + hp.x + ', ' + (hp.y + 60) + '); 0');
@@ -520,8 +522,8 @@ module.exports = async function record(rig) {
     await typeKeys(dm, '-14', 120);
     await pressEnter(dm);
     await lib.hold(900, 'the row turns bloodied');
-    await tap(row + ' .cb-cell.atk');
-    await tap('#cb-foot [data-a="stat"]');
+    await tap(row + ' [data-key=atk]');
+    await tap('#cb-foot [data-act="stats"]');
     await lib.settle(dm, 'motionOpen(document.getElementById("bs-panel"))', 5000);
     await lib.hold(600, 'the stat block opens');
     // The wheel runs down the stat block to its actions and whatever follows them.
@@ -532,7 +534,7 @@ module.exports = async function record(rig) {
       await lib.hold(120, 'one notch');
     }
     await lib.hold(600, 'the actions read');
-    await tap('#bs-head [data-a="close"]');
+    await tap('#bs-head [data-act="_shut"]');
     await lib.hold(350, 'the stat block closes');
     await glideTo('#cb-tv');
     // The TV's corner joins the picture as Start fight is pressed.
@@ -550,13 +552,13 @@ module.exports = async function record(rig) {
     await lib.hold(300, 'the suggestion');
     await tap('#cb-suggest [data-i="0"]');
     await lib.settle(dm, 'cbState.rows.some(r => r.name === "Mimic")', 3000);
-    const mimic = '.cb-row[data-id="' + await dm.evaluate('cbState.rows.find(r => r.name === "Mimic").id') + '"]';
+    const mimic = '.cells-row[data-id="' + await dm.evaluate('cbState.rows.find(r => r.name === "Mimic").id') + '"]';
     await lib.hold(200, 'the new row');
     await tap(mimic + ' input[data-f="init"]');
     await typeKeys(dm, '16', 120);
     await pressEnter(dm);
     await lib.hold(800, 'a new line on the TV');
-    await tap('#cb-fight .cb-initsort');
+    await tap('#cb-fight [data-sort]');
     await lib.hold(1900, 'the mimic second on the TV');
     await glideReal(hp.x, hp.y + 60);
     await lib.hold(400, 'closing beat');
@@ -620,9 +622,9 @@ module.exports = async function record(rig) {
       await dm.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
     };
     const pick = async (material, shapeId) => {
-      await quick('#mat-pick .mt-btn');
-      await lib.settle(dm, 'document.querySelector("#mat-grid [data-material=\\"' + material + '\\"]")', 3000);
-      await quick('#mat-grid [data-material="' + material + '"]');
+      await quick('#mat-pick .ui-field-value');
+      await lib.settle(dm, 'document.querySelector("#mat-grid [data-at=\\"' + material + '\\"]")', 3000);
+      await quick('#mat-grid [data-at="' + material + '"]');
       await quick('#fx-shapes .ui-chev');
       await lib.settle(dm, 'document.querySelector(".ui-menu-pop [data-id=\\"' + shapeId + '\\"]")', 3000);
       await quick('.ui-menu-pop [data-id="' + shapeId + '"]');
@@ -702,7 +704,7 @@ module.exports = async function record(rig) {
     await lib.hold(3800, 'the rain sets in and the puddles fill');
     await pickWx('snowfall');
     await lib.hold(6500, 'the snow settles');
-    await tap('#cp-tod-row [data-tod="dusk"]');
+    await tap('#cp-tod-row [data-at="dusk"]');
     await lib.hold(2800, 'dusk');
     await glideReal(rest.x, rest.y + 40);
     await lib.hold(400, 'closing beat');
@@ -807,7 +809,7 @@ module.exports = async function record(rig) {
     await dm.evaluate('__curTo(' + inn.x + ', ' + inn.y + ', 900)');
     await dm.evaluate('__wmZoom(1.15, 2600)');
     await lib.hold(500, 'the floors show');
-    await dm.evaluate(`(async () => { const c = [...document.querySelectorAll('.wm-card')].find(c => c.querySelector('.wm-nm').textContent === 'Bell Tower').firstChild;
+    await dm.evaluate(`(async () => { const c = [...document.querySelectorAll('.board-map')].find(c => c.querySelector('.ui-plate').textContent === 'Bell Tower').firstChild;
       const r = c.getBoundingClientRect(); await __curTo(r.x + r.width / 2, r.y + r.height / 2, 800); __curDip();
       await new Promise(f => setTimeout(f, 120)); __curDip(); c.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); return 0; })()`);
     await dm.waitFor('!worldMapOpen && panes.B.sceneId === ' + JSON.stringify(id['Bell Tower']), 60000, 'the bell tower in the second column');

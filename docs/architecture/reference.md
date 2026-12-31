@@ -3,15 +3,15 @@
 Split out of [ARCHITECTURE.md](../ARCHITECTURE.md): the Reference («Справочник»), its spells and articles, the import of
 a whole book, and how a creature's spell reaches it, in the present tense. The module rows are in [module-map.md](module-map.md).
 
-**The window.** The rail's «Справочник», under the Bestiary, opens the same window as the Bestiary's (`ui/catalogue.js` in
-`ui/catalogueWindow.js` over `ui/freeWindow.js`): list left, page right, the three widths, back and forward, crumbs.
+**The window.** The rail's «Справочник», under the Bestiary, opens the same window as the Bestiary's (`ui/catalogue.js` over
+`kit.float`): list left, page right, the three widths, back and forward, crumbs.
 `spellBook.js` lists two kinds of record of the picked game system together: spells and articles (rules, conditions,
 tables, parts of chapters). A uid's first letter tells them apart, `s` or `a` (`articleIs`). The columns are Level, Name,
 Kind, Source; the filters Level, Kind and Source, and School, Tradition and Trait once the Kind filter holds spells alone. The search
 matches both names, a spell's old names too, and then the text: rows found by their text stand under «В тексте» with the words round the find. The table draws 150 rows and
-adds more as it scrolls (`CAT_ROWS`), since a book brings hundreds. Its place is `evermist.spellBookWin`.
+adds more as it scrolls (`kit.table`), since a book brings hundreds. Its place is `evermist.spellBookWin`.
 
-**The pages.** `spellPage.js` draws a spell from the Bestiary page's parts, `articlePage.js` an article: its kind, level and
+**The pages.** `spellPage.js` puts together a spell, `articlePage.js` an article: its kind, level and
 English name, then its text, «Ваши заметки» and «Упоминается в». The text of both is `entryMarks.js`'s: lists, tables,
 sub-headings, sidebars, words read to the players, bold and italic, links. Edit is the same page with the creature's own
 editor (`entryEditor.js`) on every block: Enter, the «/» menu, «@», the drag handle, the bar over a selection. What is typed is written back
@@ -53,12 +53,12 @@ for 2014; Pathfinder from its book, else what its reader saw). `spellFind` match
 then the other names, and among the versions found takes the creature's edition, else the newest. `spellLinks.js`
 dashes a label with no match, and a click on a name opens the Reference beside the Bestiary, narrow and page only, on that
 spell, or, with no match, on the list with the name in its search and Load text. Beside the Bestiary its size is
-`evermist.spellBookAside`. A crystal's click stays `bestiaryPage.js`'s.
+`evermist.spellBookAside`. A crystal's click is the kit's, told to `creaturePage.js`.
 
 **Rules in a text.** `ruleTerms.js` makes an index of the Reference's terms: conditions, actions and glossary entries, by every
 form of both names and of the words the DM typed under «Узнавать в тексте ещё как» (`also`). Words every stat block says in passing
-(attack, target, damage) and Pathfinder's chapter parts are left out. `_bpRunsHtml` (`bestiaryPage.js`) passes each run of a creature's, a spell's or an article's
-text through `ruleLinks.js`: the first mention on a page becomes a link, whose card (`linkCard.js`) holds the whole rule, and a press opens it beside the
+(attack, target, damage) and Pathfinder's chapter parts are left out. `rtRuns` (`kit/richText.js`) passes each run of a creature's, a spell's or an article's
+text through the rules `pageNames.js` lists: the first mention on a page becomes a link, whose card (`linkCard.js`) holds the whole rule, and a press opens it beside the
 Bestiary. A condition with a number after it has the number in its link, whose −/+ in edit rewrites the number in the text. A chip in the
 fight table finds its rule by the condition's name. Of two rules of one name the page's own book wins.
 

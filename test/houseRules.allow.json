@@ -11,14 +11,13 @@
     "src/fog/fogGeometry.js": 15,
     "src/player/paneRuntime.js": 10,
     "src/player/playerWindow.js": 10,
-    "src/render/effects.js": 21,
-    "src/render/render.js": 10,
-    "src/render/video.js": 11,
     "src/rooms/vttPlan.js": 11,
     "src/state.js": 11
   },
+  "noLineCap": {
+    "src/i18n/ru.js": "a dictionary: a line a text"
+  },
   "fileLines": {
-    "src/fog/fog.js": 695,
     "src/fog/fogGeometry.js": 757,
     "src/rooms/vttPlan.js": 621
   }

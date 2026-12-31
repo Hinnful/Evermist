@@ -61,7 +61,7 @@ async function openExample(dm, words) {
   // seconds apart on a slow runner and can miss a window up for one second.
   await dm.evaluate(`(() => { const s = globalThis.__rigLoading = { labels: [], first: 0, last: 0, under: false };
     s.timer = setInterval(() => {
-      const up = getComputedStyle(document.getElementById('map-progress')).display !== 'none';
+      const win = document.getElementById('map-progress'), up = !!win && win.checkVisibility();
       if (!up) return;
       const now = performance.now(), label = document.getElementById('map-progress-label').textContent;
       if (!s.first) s.first = now;
@@ -98,14 +98,14 @@ async function fightRows(rig, dm, words, shot, others) {
   rig.check(title === words.fight, '24: the fight table opened on "' + title + '", not "' + words.fight + '"');
   // The column read once the table has come to rest, as the DM's eye waits for it.
   await lib.settle(dm, `!document.getElementById('cb-fight').getAnimations({ subtree: true }).length`, 3000);
-  const col = await dm.evaluate(`({ list: [...document.querySelectorAll('#cf-list .cf-row .lib-name')].filter(e => e.checkVisibility()).map(e => e.textContent.trim()),
-    lit: [...document.querySelectorAll('#cf-list .cf-row.on .lib-name')].map(e => e.textContent.trim()) })`);
+  const col = await dm.evaluate(`({ list: [...document.querySelectorAll('#cf-list .lib-row .lib-name')].filter(e => e.checkVisibility()).map(e => e.textContent.trim()),
+    lit: [...document.querySelectorAll('#cf-list .lib-row.on .lib-name')].map(e => e.textContent.trim()) })`);
   const want = others.concat(words.fight);
   rig.check(JSON.stringify(col.list) === JSON.stringify(want), '24: the fight column lists ' + JSON.stringify(col.list) + ', not ' + JSON.stringify(want));
   rig.check(JSON.stringify(col.lit) === JSON.stringify([words.fight]), '24: the fight column lights ' + JSON.stringify(col.lit) + ', not "' + words.fight + '"');
-  await u.click({ sel: '#cf-list .cf-row .lib-name', text: words.fight });
-  const read = `[...document.querySelectorAll('#cb-list .cb-row')].map(r => ({ id: r.dataset.id, name: r.querySelector('[data-f=name]').value,
-    ally: r.classList.contains('side-ally'), ac: r.querySelector('[data-f=ac]').value, max: (r.querySelector('.cb-cell.hp .max') || {}).textContent || '' }))`;
+  await u.click({ sel: '#cf-list .lib-row .lib-name', text: words.fight });
+  const read = `[...document.querySelectorAll('#cb-list .cells-row')].map(r => ({ id: r.dataset.id, name: r.querySelector('[data-f=name]').value,
+    ally: r.classList.contains('side-ally'), ac: r.querySelector('[data-f=ac]').value, max: (r.querySelector('[data-key=hp] .max') || {}).textContent || '' }))`;
   await lib.settle(dm, `${read}.length === 6`, 8000);
   const rows = await dm.evaluate(read);
   const party = rows.slice(0, 4).map(r => [r.name, r.ally, r.ac, r.max]);
@@ -181,7 +181,7 @@ module.exports = async function exampleMap(rig) {
 
   // ── 18. Pictures ──────────────────────────────────────────────────────────
   await lib.step(rig, '18: the pictures', async () => {
-    const { g, groups } = await libGroup(dm, 'gallery', '.ga-name', EN.group, EN.pictures.length);
+    const { g, groups } = await libGroup(dm, 'gallery', '.lib-pic > .lib-name', EN.group, EN.pictures.length);
     rig.check(!!g && EN.pictures.every(n => g.items.includes(n)) && g.items.length === EN.pictures.length,
       '18: Pictures has no group "' + EN.group + '" with ' + JSON.stringify(EN.pictures) + ': ' + JSON.stringify(groups));
     await dm.screenshot(path.join(rig.outDir, 'en-pictures.png'));
@@ -190,15 +190,15 @@ module.exports = async function exampleMap(rig) {
 
   // ── 22. Music ─────────────────────────────────────────────────────────────
   await lib.step(rig, '22: the music', async () => {
-    const { g, groups } = await libGroup(dm, 'music', '.mu-row-name', EN.group, 3);
+    const { g, groups } = await libGroup(dm, 'music', '.lib-row > .lib-name', EN.group, 3);
     rig.check(!!g && JSON.stringify(g.items) === JSON.stringify(EN.music), '22: Music has no group "' + EN.group + '" with ' + JSON.stringify(EN.music) + ': ' + JSON.stringify(groups));
     await dm.screenshot(path.join(rig.outDir, 'en-music.png'));
-    await dm.evaluate('_muEnsureDecks(); _muDecks.forEach(d => { d.el.muted = true; }); 0'); // setup: a silent run
-    await u.click({ sel: '#dock-pane-music .mu-row-name', text: EN.music[0] });
+    await dm.evaluate('_muDeck.volume(0); 0'); // setup: a silent run
+    await u.click({ sel: '#dock-pane-music .lib-row > .lib-name', text: EN.music[0] });
     const playing = await lib.settle(dm, '!!_muPlaying && musicLabel(_muPlaying) === ' + JSON.stringify(EN.music[0]), 15000);
     rig.check(playing, '22: a click on "' + EN.music[0] + '" did not play it: playing ' + await dm.evaluate('_muPlaying'));
-    const t0 = await dm.evaluate('_muDecks[_muActive].el.currentTime');
-    const moved = await lib.poll(async () => { const t = await dm.evaluate('_muDecks[_muActive].el.currentTime'); return t - t0 > 0.2 ? { t } : null; }, 20000, 200);
+    const t0 = await dm.evaluate('_muDeck.at()');
+    const moved = await lib.poll(async () => { const t = await dm.evaluate('_muDeck.at()'); return t - t0 > 0.2 ? { t } : null; }, 20000, 200);
     rig.check(!!moved, '22: "' + EN.music[0] + '" is named as playing but its time never advanced');
     await u.click('#btn-mu-pause');
     await lib.closePane(dm);

@@ -29,7 +29,7 @@ const [NEW_DIR, OLD_DIR] = process.argv.slice(2).map(d => path.resolve(d || ''))
 const FEED_PORT = 8765;
 const PORT = 9333;
 const APP = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'evermist-appimage-')), 'Evermist.AppImage');
-const READY = "(document.querySelector('#about-update .about-update-btn') || {}).textContent === 'Restart to update'";
+const READY = "(document.querySelector('#about-update .ui-btn') || {}).textContent === 'Restart to update'";
 const MATCH = 'Evermist.AppImage|mount_Evermi';
 // Every copy logs here, the one the updater relaunches included (it inherits the environment), so a copy that dies
 // leaves its reason behind for the FAIL line.
@@ -92,7 +92,7 @@ function expect(got, want, what) {
 async function hop(want) {
   const { proc, dm } = await launch();
   await dm.waitFor(READY, 600000, 'version ' + want + ' to be ready');
-  await dm.evaluate("document.querySelector('#about-update .about-update-btn').click()");
+  await dm.evaluate("document.querySelector('#about-update .ui-btn').click()");
   await waitFor(() => installed() === want, 120000, 'the swap to ' + want);
   expect(installed(), want, 'Restart swaps in ' + want);
   await exited(proc);

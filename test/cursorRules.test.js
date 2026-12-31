@@ -1,6 +1,6 @@
 'use strict';
 
-// Every pointer comes from the pack (src/cursor/cursorPack.js). A system keyword left in a rule shows the plain
+// Every pointer comes from the pack (src/kit/pointers.js). A system keyword left in a rule shows the plain
 // OS cursor wherever it applies.
 
 const { describe, it } = require('node:test');
@@ -33,11 +33,12 @@ function branches(rhs) {
   if (q < 0 || c < 0) return [rhs.trim()];
   return [rhs.slice(q + 1, c).trim()].concat(branches(rhs.slice(c + 1)));
 }
-const VALUE = /^(?:cursorFor\(.*\)|''|'none'|""|"none")$/;
+// The library names the pack's kind itself (kit.map.pointer, src/kit/mapLayers.js).
+const VALUE = /^(?:cursorFor\(.*\)|'var\(--cur-' \+ kind \+ '\)'|''|'none'|""|"none")$/;
 
 describe('cursors come from the pack', () => {
   it('sets every CSS cursor to a var(--cur-*) or none', () => {
-    const sheets = fs.readdirSync(path.join(ROOT, 'src/css')).filter((f) => f.endsWith('.css')).map((f) => 'src/css/' + f);
+    const sheets = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => 'src/' + f.replace(/\\/g, '/'));
     const faults = [];
     for (const rel of sheets.concat(['splash.html', 'stage.html', 'index.html'])) {
       const text = rel.endsWith('.html') ? (read(rel).match(/<style>[\s\S]*?<\/style>/g) || []).join('\n') : read(rel);
@@ -46,7 +47,7 @@ describe('cursors come from the pack', () => {
         if (!/^var\(--cur-[a-z]+\)$/.test(v) && v !== 'none') faults.push(rel + ': cursor: ' + v);
       }
     }
-    assert.deepEqual(faults, [], 'write cursor: var(--cur-<kind>) with a kind from cursorPack.js, or none');
+    assert.deepEqual(faults, [], 'write cursor: var(--cur-<kind>) with a kind from pointers.js, or none');
   });
 
   it('sets every .style.cursor through cursorFor, or to \'\' or \'none\'', () => {
@@ -58,6 +59,6 @@ describe('cursors come from the pack', () => {
         if (!branches(m[1]).every((v) => VALUE.test(v))) faults.push(rel + ':' + (i + 1) + ': ' + line.trim());
       });
     }
-    assert.deepEqual(faults, [], 'write el.style.cursor = cursorFor(kind), with a kind from cursorPack.js, or \'\' or \'none\'');
+    assert.deepEqual(faults, [], 'write el.style.cursor = cursorFor(kind), with a kind from pointers.js, or \'\' or \'none\'');
   });
 });

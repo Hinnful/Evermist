@@ -1,39 +1,46 @@
 'use strict';
 // worldMapEdit.js — what the DM does on the world map: pick, drag, drop, rename and add.
-// The left button picks and drags, the middle button pans, the wheel zooms; the layer keeps every
-// pointer and wheel event to itself so none reaches the map underneath (input.js). Drawing a place and
+// The left button picks and drags, the middle button pans, the wheel zooms; the board tells every
+// pointer and key here and lets none reach the map underneath (kit/board.js). Drawing a place and
 // editing its corners is worldMapShapes.js.
 
 let _wmDrag = null;
-let _wmDropEl = null;
-let _wmEdit = null;              // { el, kind: 'scene' | 'place', key, old }
+let _wmDropId = '';              // the loose scene a carried one would land on
+let _wmMoving = false;           // things are being carried
+let _wmAddTo = {};               // where the maps being asked for go: { at } a point, { into } a group's name
+
+// What the board tells; it is made with this (worldMapInit).
+const _wmHears = {
+  press: e => _wmDown(e),
+  move(e) { _wmMove(e); _wptMove(e); },
+  lift(e) { _wmUp(e); _wptUp(); },
+  double: e => _wmDbl(e),
+  right: e => worldMapMenuOpen(e),
+  hand: e => _wmFanPress(e),
+  wheel: e => _wmWheel(e),
+  drag: { on: () => worldMapOpen && ((!!_wmDrag && _wmDrag.moved) || (!!_wptDrag && _wptDrag.moved)), cancel() { if (_wptDrag) _wptCancel(); else _wmDragCancel(); } },
+  keys: { on: () => worldMapOpen, key: e => worldMapKeys(e), esc: _wmEsc },
+};
+
+function _wmMoves(on) { _wmMoving = on; _wmBoard.is('moving', on); }
 
 function worldMapEditInit() {
-  _wm.addEventListener('mousedown', _wmDown);
-  _wm.addEventListener('wheel', _wmWheel, { passive: false });
-  _wm.addEventListener('dblclick', _wmDbl);
-  _wm.addEventListener('contextmenu', e => e.preventDefault());
-  window.addEventListener('mousemove', _wmMove);
-  window.addEventListener('mouseup', _wmUp);
-  uiDragWire(() => worldMapOpen && !!_wmDrag && _wmDrag.moved, _wmDragCancel);
-  document.addEventListener('keydown', worldMapKeys, true);
-  uiEscSteps(_wmEsc, { early: true, when: _wmHasKeys });
+  kit.view('wm-files', { show: () => kit.files({ name: 'wm-file-input', many: true, accept: 'image/*,video/mp4,video/webm,.dd2vtt,.uvtt,.df2vtt', act: 'add' }), acts: { add: (at, { value }) => _wmAddFiles(value) } });
+}
 
-  const file = document.getElementById('wm-file-input');
-  // The menus name where the maps go before they click this; a plain click adds into the picked group, or the picked map's.
-  document.getElementById('wm-add').addEventListener('click', () => { if (!_wmAddIn && !_wmAddAt) _wmAddIn = worldMapPlaceName(); file.click(); });
-  file.addEventListener('change', () => {
-    const files = Array.from(file.files || []);
-    file.value = '';
-    const into = worldPlaceByName(_wmAddIn), spot = into ? wmPolyCentre(wmOutline(into)) : _wmAddAt, last = allScenes.find(s => s.id === worldMapPicked().slice(-1)[0]);
-    _wmAddAt = null;
-    _wmAddIn = '';
-    if (!files.length) return;
-    const from = { at: spot || (last ? last.worldPos : { x: _wmCam.cx, y: _wmCam.cy }), beside: !spot && !!last, into };
-    const before = new Set(allScenes.map(s => s.id));
-    addMapsToLibrary(files, from.at).then(() => _wmAddLand(allScenes.filter(s => !before.has(s.id)).map(s => s.id), from));
-  });
-  file.addEventListener('cancel', () => { _wmAddAt = null; _wmAddIn = ''; });
+function _wmAddFiles(files) {
+  if (!files.length) return;
+  const into = worldPlaceByName(_wmAddTo.into), spot = into ? wmPolyCentre(wmOutline(into)) : _wmAddTo.at, last = allScenes.find(s => s.id === worldMapPicked().slice(-1)[0]);
+  const from = { at: spot || (last ? last.worldPos : { x: _wmCam.cx, y: _wmCam.cy }), beside: !spot && !!last, into };
+  const before = new Set(allScenes.map(s => s.id));
+  addMapsToLibrary(files, from.at).then(() => _wmAddLand(allScenes.filter(s => !before.has(s.id)).map(s => s.id), from));
+}
+
+// The toolbar's Map, and the menus' own rows, which name where the maps go; else they go into the picked group, or
+// the picked map's.
+function worldMapAddAsk(to) {
+  _wmAddTo = to || { into: worldMapPlaceName() };
+  kit.askFiles('wm-file-input');
 }
 
 // New scenes land one by one in the next clear spot, then the first is picked and they are all brought into view, at a
@@ -61,34 +68,33 @@ function _wmAddLand(ids, from) {
 // A card, a name or a marker is the layer's own; the ground between them, and so every place's polygon,
 // is the room code's (selectMouseDown and its kin), run on the world's camera.
 
-function _wmGrab(e) {
-  const t = e.target.closest('.wm-card, .wm-hl, .wm-lm, .wm-fc[data-id]');
-  if (!t) {
-    const road = e.target.closest('.roadhit, .wm-rn');
-    return road ? { kind: 'road', uid: road.dataset.uid } : { kind: 'none' };
-  }
-  const onName = !!e.target.closest('.wm-nm, .wm-lbl, .wm-hl'), onDot = !!e.target.closest('.wm-dot');
-  const c = t.classList;
-  if (c.contains('wm-fc')) return { kind: 'card', id: t.dataset.id, onName, onDot };
-  if (c.contains('wm-hl')) return { kind: 'place', name: t.dataset.place, onName, onDot };
-  return { kind: c.contains('wm-card') ? 'card' : 'lm', id: t.dataset.id, onName, onDot };
+// What a press took hold of. A map in a hand of cards is a card, and the marker the ground: its own drag is worldParty.js's.
+function _wmGrab({ on }) {
+  if (on.kind === 'area') return { kind: 'place', name: on.id };
+  if (on.kind === 'way') return { kind: 'road', uid: on.id };
+  if (on.kind === 'map' || (on.kind === 'hand' && on.id)) return { kind: 'card', id: on.id };
+  return on.kind === 'pin' ? { kind: 'lm', id: on.id } : { kind: 'none' };
 }
 
 const _wmAt = id => { const s = allScenes.find(x => x.id === id); return s ? { id, x: s.worldPos.x, y: s.worldPos.y } : null; };
 const _wmMembers = name => allScenes.filter(s => sanitizeGroupName(s.group) === name).map(s => _wmAt(s.id));
 
+// Answers true for a press the browser may do nothing with.
 function _wmDown(e) {
-  e.stopPropagation();
-  if (_wmAnim || uiTyping(e.target)) return;
+  if (e.on.kind === 'hand' && e.button !== 2) return false;   // its click is worldMapFan.js's
+  if (e.on.kind === 'flag' && e.button === 0 && _wmTool === 'select') { _wptDown(e); return true; }
+  if (_wmAnim || e.typing) return false;
   const base = { sx: e.clientX, sy: e.clientY, moved: false, shift: e.shiftKey, more: e.shiftKey || e.ctrlKey || e.metaKey };
   if (e.button === 1) {
-    e.preventDefault();
     _wmDrag = { ...base, kind: 'pan', c0: { ..._wmCam } };
-    _wm.classList.add('panning');
-    return;
+    _wmBoard.is('panning', true);
+    return true;
   }
-  if (e.button !== 0) return;
-  if (_wmTool !== 'select') { worldMapDrawDown(e, base); return; }
+  if (e.button === 0) { if (_wmTool === 'select') _wmTake(e, base); else worldMapDrawDown(e, base); }
+  return false;
+}
+
+function _wmTake(e, base) {
   const d = { ...base, ..._wmGrab(e) };
   if (d.kind === 'none' && e.shiftKey) { worldMapMarqueeStart(d); _wmDrag = d; return; }
   if (d.kind === 'none') { _wmGroundDown(e, d); return; }
@@ -141,9 +147,9 @@ function _wmGroundDown(e, d) {
 
 // The cursor over the ground says what a press there would do, as it does on the map.
 function worldMapHover(e) {
-  if (_wmTool !== 'select' || _wmAnim || !e.target.closest) return;
-  const ground = e.target === _wm || e.target === _wmWorld || !e.target.closest('.wm-card, .wm-hl, .wm-lm, .wm-fan, .ui-menu-pop, .roadhit, .wm-rn');
-  _wm.style.cursor = ground && _wm.contains(e.target) ? cursorFor(_wmWithCamera(() => selectHoverCursor(_wmToWorld(e.clientX, e.clientY), e))) : '';
+  if (_wmTool !== 'select' || _wmAnim) return;
+  const ground = !!e.on && (e.on.kind === 'none' || e.on.kind === 'flag');
+  _wmBoard.pointer(ground ? _wmWithCamera(() => selectHoverCursor(_wmToWorld(e.clientX, e.clientY), e)) : null);
 }
 
 // While a place is carried, the scenes filed under it go with it.
@@ -156,7 +162,7 @@ function _wmMove(e) {
   const d = _wmDrag;
   if (!d) { worldMapDrawHover(e); worldMapHover(e); return; }
   const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
-  if (!d.moved && Math.hypot(dx, dy) < DRAG_START_PX) return;
+  if (!d.moved && Math.hypot(dx, dy) < kit.dragPx) return;
   d.moved = true;
   if (d.kind === 'none' || d.kind === 'road') return;
   if (d.kind === 'marquee') { worldMapMarqueeMove(e, d); return; }
@@ -167,7 +173,7 @@ function _wmMove(e) {
     return;
   }
   if (d.kind === 'draw') { worldMapDrawMove(e, d); return; }
-  _wm.classList.add('moving');
+  _wmMoves(true);
   if (d.kind === 'shapes') {
     const raw = _wmToWorld(e.clientX, e.clientY);
     _wmWithCamera(() => selectMouseMove(raw, e.clientX, e.clientY, e));
@@ -185,16 +191,20 @@ function _wmMove(e) {
     return;
   }
   if (!d.pushed) { worldUndoPush(); d.pushed = true; }
-  const c = _wmEls.get('c' + d.id), w = _wmToWorld(e.clientX, e.clientY);
-  c.classList.add('dragging');
-  _wmPx(c, '--px', w.x - d.ox - WM_CARD_W / 2);
-  _wmPx(c, '--py', w.y - d.oy - WM_CARD_H / 2);
+  const w = _wmToWorld(e.clientX, e.clientY);
+  _wmBoard.carry(d.id, w.x - d.ox - WM_CARD_W / 2, w.y - d.oy - WM_CARD_H / 2);
   worldPartyFollow(d.id, { x: w.x - d.ox, y: w.y - d.oy });
-  if (_wmDropEl) _wmDropEl.classList.remove('drop');
-  const under = document.elementFromPoint(e.clientX, e.clientY);
-  _wmDropEl = under && under.closest('.wm-card.loose');
-  if (_wmDropEl) _wmDropEl.classList.add('drop');
+  const under = _wmBoard.under(e.clientX, e.clientY);
+  _wmDropOn(under.kind === 'map' && _wmLoose(under.id) ? under.id : '');
 }
+
+// A scene in no place and on no road, which another dropped on it makes a place with.
+function _wmLoose(id) {
+  const s = allScenes.find(x => x.id === id);
+  return !!s && !sanitizeGroupName(s.group) && !_wmRoadPos[id];
+}
+
+function _wmDropOn(id) { _wmDropId = id; if (id) _wmBoard.light('map', id); else _wmBoard.light(); }
 
 function _wmCommitLive() {
   const live = _wmLive;
@@ -206,16 +216,16 @@ function _wmCommitLive() {
 function _wmDragCancel() {
   const d = _wmDrag;
   _wmDrag = null;
-  _wm.classList.remove('moving', 'panning');
-  if (_wmDropEl) _wmDropEl.classList.remove('drop');
-  _wmDropEl = null;
+  _wmMoves(false);
+  _wmBoard.is('panning', false);
+  _wmDropOn('');
   _wmLive = {};
   if (d.kind === 'pan') { Object.assign(_wmCam, { cx: d.c0.cx, cy: d.c0.cy }); _wmApplyCam(); return; }
   if (d.kind === 'draw') { worldMapDrawCancel(); return; }
   if (d.kind === 'marquee') { worldMapMarqueeEnd(); worldMapPickSet(d.base, d.base[d.base.length - 1] || null); return; }
   if (d.kind === 'shapes') { _wmWithCamera(selectDragCancel); _wmSyncSelection(); return; }
   if (d.kind === 'place') d.rec.vertices = d.v0;
-  if (d.kind === 'card') _wmEls.get('c' + d.id).classList.remove('dragging');
+  if (d.kind === 'card') _wmBoard.land(d.id);
   if (d.pushed) worldUndoDropLast();
   worldMapRefresh();
 }
@@ -230,10 +240,10 @@ function _wmUpNow(e) {
   const d = _wmDrag;
   if (!d) return;
   _wmDrag = null;
-  _wm.classList.remove('moving', 'panning');
-  const target = _wmDropEl;
-  _wmDropEl = null;
-  if (target) target.classList.remove('drop');
+  _wmMoves(false);
+  _wmBoard.is('panning', false);
+  const mate = _wmDropId;
+  _wmDropOn('');
   if (d.kind === 'draw') { worldMapDrawUp(e, d); return; }
   if (d.kind === 'marquee') { worldMapMarqueeEnd(); return; }
   if (d.kind === 'shapes') {
@@ -249,7 +259,7 @@ function _wmUpNow(e) {
     _wmCommitLive();
     worldPlaceCommit();
   } else if (d.kind === 'card') {
-    _wmDrop(d, e, target);
+    _wmDrop(d, e, allScenes.find(s => s.id === mate));
   }
 }
 
@@ -262,10 +272,9 @@ function _wmClick(d) {
 
 // A dropped scene is in whichever place's outline holds all of it. Dropped on a loose scene it makes a
 // place of its own: the rectangle that fits both, named on the spot.
-function _wmDrop(d, e, target) {
+function _wmDrop(d, e, mate) {
   const w = _wmToWorld(e.clientX, e.clientY);
   const pos = { x: w.x - d.ox, y: w.y - d.oy };
-  const mate = target && allScenes.find(s => s.id === target.dataset.id);
   let fresh = null;
   if (mate) {
     const pair = wmPairPlace(mate.worldPos);
@@ -278,15 +287,13 @@ function _wmDrop(d, e, target) {
     worldRoadsCommit();
     worldAssignAll();
   }
-  _wmEls.get('c' + d.id).classList.remove('dragging');
+  _wmBoard.land(d.id);
   worldMapSelect(fresh ? { sceneId: null, place: fresh } : { sceneId: d.id, place: '' });
-  if (fresh && _wmNameShown(fresh)) _wmRenameStart(_wmEls.get('h' + fresh), 'place', fresh);
+  if (fresh && _wmNameShown(fresh)) _wmRenameStart('place', fresh);
 }
 
 const _wmWheelSt = wheelState();
 function _wmWheel(e) {
-  e.preventDefault();
-  e.stopPropagation();
   if (_wmAnim) return;
   const kind = classifyWheel(e, _wmWheelSt, e.timeStamp);
   if (kind === 'touchpad') {
@@ -295,65 +302,41 @@ function _wmWheel(e) {
     _wmApplyCam();
     return;
   }
-  const r = _wm.getBoundingClientRect();
   const dy = kind === 'pinch' ? -Math.log(wheelZoomFactor('pinch', e.deltaY)) / WHEEL_SCROLL_K : e.deltaY;
-  _wmCam = wmZoomAround(_wmCam, _wmView(), e.clientX - r.left, e.clientY - r.top, dy, _wmFloor());
+  _wmCam = wmZoomAround(_wmCam, _wmView(), e.clientX, e.clientY, dy, _wmFloor());
   _wmApplyCam();
 }
 
 // ─── Renaming ────────────────────────────────────────────────────────────────
 
+const _WM_NAMED = { area: 'place', way: 'road', map: 'scene', pin: 'pin' };
 function _wmDbl(e) {
-  e.stopPropagation();
+  const { on } = e;
+  if (on.kind === 'hand') { _wmFanDouble(on.id); return; }
   if (_wmTool === 'poly' || _wmTool === 'road') { worldMapPathFinish(); return; }
-  const name = e.target.closest('.wm-nm, .wm-lbl, .wm-hl, .wm-rn');
-  if (name) {
-    const host = name.closest('.wm-card, .wm-lm, .wm-hl, .wm-rn');
-    if (host.classList.contains('wm-rn')) _wmRenameStart(name, 'road', host.dataset.uid);
-    else if (host.classList.contains('wm-card') || host.classList.contains('wm-lm')) _wmRenameStart(name, 'scene', host.dataset.id);
-    else _wmRenameStart(name, 'place', host.dataset.place);
-    return;
-  }
-  const card = e.target.closest('.wm-card'), lm = e.target.closest('.wm-lm .wm-dot'), line = e.target.closest('.roadhit');
-  const road = line ? worldRoadByUid(line.dataset.uid) : null;
-  if (card) worldMapOpenScene(card.dataset.id);
-  else if (lm) worldMapOpenScene(lm.parentElement.dataset.id);
+  if (on.name) { _wmRenameStart(_WM_NAMED[on.kind], on.id); return; }
+  const road = on.kind === 'way' ? worldRoadByUid(on.id) : null;
+  if (on.kind === 'map' || (on.kind === 'pin' && on.dot)) worldMapOpenScene(on.id);
   else if (road && !(road.id === selectedPolygonId && shapeEditMode)) {
     worldMapSelect({ sceneId: null, place: '', road: road.uid });
     enterShapeEditMode(road.id);
     worldMapRefresh();
-  } else if (_wmTool === 'select' && !e.target.closest('.wm-lm')) {
+  } else if (_wmTool === 'select' && on.kind !== 'pin') {
     _wmWithCamera(() => selectDblClick(_wmToWorld(e.clientX, e.clientY)));
     _wmSyncSelection();
   }
 }
 
-function _wmRenameStart(el, kind, key) {
-  uiFieldSettle(_wm);
-  if (el.classList.contains('wm-hl')) el = el.firstChild;   // a place's plate holds the name and its count: the name alone is edited
-  const plate = el.closest('.wm-hl');
-  if (plate) plate.classList.add('editing');
-  _wmEdit = { el, kind, key, old: el.textContent };
-  _wmEditing = el;
-  uiEditHere(el, el.textContent, _wmRenameDone);
+// `kind`: 'place', 'road', 'scene' on its print, 'pin' the same scene's name beside its diamond.
+function _wmRenameStart(kind, key) {
+  _wmBoard.rename({ place: 'area', road: 'way', scene: 'map', pin: 'pin' }[kind], key, (text, was) => {
+    // Emptied, a name keeps the old one.
+    if (!text.trim() || text === was) { /* as it was */ }
+    else if (kind === 'road') worldRoadRenameStep(key, text);
+    else if (kind === 'place') {
+      const next = sanitizeGroupName(text);
+      if (next && next !== was) renameGroupAsking(was, next);
+    } else renameScene(key, text);
+    worldMapRefresh();
+  });
 }
-
-function _wmRenameDone(text) {
-  const ed = _wmEdit;
-  if (!ed) return;
-  _wmEdit = null;
-  _wmEditing = null;
-  const plate = ed.el.closest('.wm-hl');
-  if (plate) plate.classList.remove('editing');
-  ed.el.textContent = ed.old;
-  // Emptied, a name keeps the old one.
-  if (!text.trim() || text === ed.old) { /* as it was */ }
-  else if (ed.kind === 'scene') renameScene(ed.key, text);
-  else if (ed.kind === 'road') worldRoadRenameStep(ed.key, text);
-  else {
-    const next = sanitizeGroupName(text);
-    if (next && next !== ed.old) renameGroupAsking(ed.old, next);
-  }
-  worldMapRefresh();
-}
-

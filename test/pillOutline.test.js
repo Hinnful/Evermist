@@ -2,7 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { uiPillOutline } = require('../src/ui/pillFit.js');
+const { uiPillOutline } = require('../src/kit/pillFit.js');
 
 // Segments as [top, right] in CSS px; the plan read back as each segment's corners and growth.
 const plan = segs => {

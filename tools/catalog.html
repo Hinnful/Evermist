@@ -3,39 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <title>Каталог дизайн-системы</title>
-<!-- The design system's catalog: every component of docs/design-system/registry.md by task, each with an example from
-     the app, and every value in its role table, drawn by the app's components on its own stylesheets in index.html's
+<!-- The design system's catalog: every component of docs/design-system/components.json by task, each with an example from
+     the app, and every value in its role table, drawn by the library (src/kit/) on its own stylesheets in index.html's
      order, with how many places use each (tools/catalog/). Outside the build; `npm start catalog` opens it.
      `node tools/board-check.js "tools/catalog.html?all"` holds every view to "Alignment", "States" and "Contrast",
      `--changed` in its place the components a change can have moved,
-     and `node tools/behaviour-check.js` performs every rule of the live examples (catalog/stage.html). -->
-<link rel="stylesheet" href="../src/css/base.css">
-<link rel="stylesheet" href="../src/css/components.css">
-<link rel="stylesheet" href="../src/css/controlPanel.css">
-<link rel="stylesheet" href="../src/css/toolbar.css">
-<link rel="stylesheet" href="../src/css/roomCard.css">
-<link rel="stylesheet" href="../src/css/playerPane.css">
-<link rel="stylesheet" href="../src/css/legend.css">
-<link rel="stylesheet" href="../src/css/sceneManager.css">
-<link rel="stylesheet" href="../src/css/about.css">
-<link rel="stylesheet" href="../src/css/music.css">
-<link rel="stylesheet" href="../src/css/gallery.css">
-<link rel="stylesheet" href="../src/css/panes.css">
-<link rel="stylesheet" href="../src/css/combat.css">
-<link rel="stylesheet" href="../src/css/dock.css">
-<link rel="stylesheet" href="../src/css/notesWindow.css">
-<link rel="stylesheet" href="../src/css/worldMap.css">
-<link rel="stylesheet" href="../src/css/search.css">
-<link rel="stylesheet" href="../src/css/hints.css">
-<link rel="stylesheet" href="../src/css/overlays.css">
+     and `node tools/behaviour-check.js` performs every rule of the live examples (catalog/stage.html).
+     ⚠ Of the library's scripts only what draws a part stands here, so a change of any other reads no page again. -->
+<link rel="stylesheet" href="../src/kit/values.css">
+<link rel="stylesheet" href="../src/kit/base.css">
+<link rel="stylesheet" href="../src/kit/primitives.css">
+<link rel="stylesheet" href="../src/kit/components.css">
+<link rel="stylesheet" href="../src/kit/page.css">
+<link rel="stylesheet" href="../src/kit/dock.css">
+<link rel="stylesheet" href="../src/kit/pane.css">
+<link rel="stylesheet" href="../src/kit/list.css">
+<link rel="stylesheet" href="../src/kit/table.css">
+<link rel="stylesheet" href="../src/kit/cellTable.css">
+<link rel="stylesheet" href="../src/kit/float.css">
+<link rel="stylesheet" href="../src/kit/note.css">
+<link rel="stylesheet" href="../src/kit/sound.css">
+<link rel="stylesheet" href="../src/kit/mapLayers.css">
+<link rel="stylesheet" href="../src/kit/map/map.css">
+<link rel="stylesheet" href="../src/kit/toolBar.css">
+<link rel="stylesheet" href="../src/kit/board.css">
+<link rel="stylesheet" href="../src/kit/toast.css">
+<link rel="stylesheet" href="../src/kit/windows.css">
+<link rel="stylesheet" href="../src/kit/windowPicks.css">
+<link rel="stylesheet" href="../src/kit/pages.css">
+<link rel="stylesheet" href="../src/kit/minimap.css">
+<link rel="stylesheet" href="../src/kit/tv/tv.css">
+<link rel="stylesheet" href="../src/kit/companion.css">
 <link rel="stylesheet" href="catalog/catalog.css">
-<script src="../src/ui/icons.js" defer></script>
-<script src="../src/ui/components.js" defer></script>
-<script src="../src/ui/controls.js" defer></script>
-<script src="../src/ui/pageParts.js" defer></script>
-<script src="../src/ui/pillFit.js" defer></script>
-<script src="../src/ui/motionPlan.js" defer></script>
-<script src="../src/ui/motion.js" defer></script>
+<script src="../src/i18n/i18nPlan.js" defer></script>
+<script src="../src/kit/icons.js" defer></script>
+<script src="../src/kit/components.js" defer></script>
+<script src="../src/kit/controls.js" defer></script>
+<script src="../src/kit/pageParts.js" defer></script>
+<script src="../src/kit/kit.js" defer></script>
+<script src="../src/kit/speak.js" defer></script>
+<script src="../src/kit/view.js" defer></script>
+<script src="../src/kit/parts.js" defer></script>
+<script src="../src/kit/toolList.js" defer></script>
+<script src="../src/kit/pillFit.js" defer></script>
+<script src="../src/kit/motionPlan.js" defer></script>
+<script src="../src/kit/motion.js" defer></script>
+<script src="../src/kit/lines.js" defer></script>
+<script src="../src/kit/readingPage.js" defer></script>
+<script src="../src/kit/toolBar.js" defer></script>
+<script src="../src/kit/cellTable.js" defer></script>
 <script src="catalog/names.js" defer></script>
 <script src="catalog/behaviour.js" defer></script>
 <script src="catalog/usage.js" defer></script>

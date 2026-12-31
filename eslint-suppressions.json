@@ -4,22 +4,7 @@
       "count": 1
     }
   },
-  "src/scenes/mapConvert.js": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "src/scenes/sceneSwitch.js": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/ui/input.js": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/ui/toolbar.js": {
     "max-lines-per-function": {
       "count": 1
     }

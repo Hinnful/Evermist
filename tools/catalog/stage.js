@@ -10,24 +10,13 @@
 const SG_PAGE = location.hash.slice(1);   // field, menu, window, rail, row or a page of stageControls.js; no query, the preview server drops one
 const SG_CONTROLS = ['switch', 'tick', 'slider', 'swatch', 'picker', 'scroll'];
 
-// ── What the app's scripts read from modules the stage leaves out ──
-const container = document.getElementById('sg-map'), isPane = false, _wm = null;
+const container = document.getElementById('sg-map');
 const t = (s) => (typeof RU[s] === 'string' ? RU[s] : s);
-function paneMenuSend() {}
 let _sgHint = null;   // the toast page's first-time hint (stageWindows.js)
-function _hintReplace() {}
-function hintBox() { return _sgHint ? _sgHint.getBoundingClientRect() : null; }
-// Standing before confirmDialog.js looks for it, as index.html's does; the toast's page fills it.
-if (SG_PAGE === 'toast') document.body.insertAdjacentHTML('beforeend', '<div class="ui-dock" id="dock"></div><div class="ui-pic" id="minimap-panel" hidden></div>');
-function dockMapInset() { const d = document.getElementById('dock'); return d ? innerWidth - d.getBoundingClientRect().left : 0; }
-function dockFreeRight() { return document.querySelector('.ui-dock-rail').getBoundingClientRect().left; }
-function _rpScreenToStyle(panel, x, y) {
-  const r = panel.getBoundingClientRect(), cs = getComputedStyle(panel);
-  return { left: x - r.left + (parseFloat(cs.left) || 0), top: y - r.top + (parseFloat(cs.top) || 0) };
-}
-// A window's place is kept for this visit only: the real storage is the catalog's.
+// Standing before toast.js looks for it, as the app's page has it; the toast's page fills it.
+if (SG_PAGE === 'toast') document.body.insertAdjacentHTML('beforeend', '<div id="dock"></div><div class="ui-pic" id="minimap-panel" hidden></div>');
+// A window's place is kept for this visit only (frame.js, `kit.answers`).
 const _sgKept = {};
-Object.defineProperty(window, 'localStorage', { value: { getItem: (k) => (k in _sgKept ? _sgKept[k] : null), setItem: (k, v) => { _sgKept[k] = String(v); } } });
 
 const _sgTell = (rule) => parent.postMessage({ stage: SG_PAGE, rule }, '*');
 
@@ -49,14 +38,14 @@ function _sgRowsDraw() {
   if (!_sgRows.length) _sgRows = SG_TRACKS.map((name) => ({ key: 't' + _sgNext++, name }));
   // The ⋯ shows under the pointer, as in the app, and on one row always, so there is something to press.
   const at = Math.min(1, _sgRows.length - 1);
-  document.querySelector('.mu-list').innerHTML = _sgRows.map((r, i) => uiRowHtml({ edge: true, cls: 'mu-row', attrs: { 'data-lib-key': r.key },
+  document.querySelector('.lib-list').innerHTML = _sgRows.map((r, i) => uiRowHtml({ edge: true, cls: 'lib-row', attrs: { 'data-lib-key': r.key },
     html: '<span class="ic">' + uiIcon('music', 12) + '</span><span class="nm lib-name">' + _uiEsc(r.name) + '</span>' +
       (SG_PAGE === 'menu' ? uiButtonHtml({ kind: 'icon', dense: true, icon: 'more', title: t('More'), cls: 'lib-more' + (i === at ? '' : ' peek') }) : '') })).join('');
 }
 const _sgRowEl = (key) => document.querySelector('[data-lib-key="' + key + '"]');
 function _sgRename(key) {
   const row = _sgRows.find((r) => r.key === key);
-  libEditName(_sgRowEl(key).querySelector('.lib-name'), row.name, (name) => { if (name) { row.name = name; _sgRowsDraw(); } });
+  uiNameEdit(_sgRowEl(key).querySelector('.lib-name'), row.name, (name) => { if (name) { row.name = name; _sgRowsDraw(); } });
 }
 function _sgRowMenu(key) {
   const at = _sgRows.findIndex((r) => r.key === key);
@@ -73,7 +62,7 @@ function _sgLibraryBuild() {
   _sgPick(0);
   // Scrolled a little, so the wheel moves it either way.
   container.scrollTop = container.scrollHeight / 8;
-  const list = document.querySelector('.mu-list');
+  const list = document.querySelector('.lib-list');
   // `filtering` keeps the rows where they are: a drag to reorder is no rule here.
   if (SG_PAGE === 'row') libraryList(list, { scroller: list.parentElement, filtering: () => true, rename: _sgRename });
   else list.addEventListener('click', (e) => { const b = e.target.closest('.lib-more'); if (b) _sgRowMenu(b.closest('[data-lib-key]').dataset.libKey); });
@@ -161,8 +150,7 @@ function _sgWindow(o) {
 function _sgWindowsBuild() {
   const sg = document.getElementById('sg');
   sg.classList.add('win');
-  sg.insertAdjacentHTML('beforeend', '<div class="ui-dock-rail">' + SG_WINDOWS.map((o) => '<button type="button" class="ui-rail rail-btn" id="sg-rail-' + o.p + '"><span class="rail-ind">' +
-    uiIcon(o.icon, 18) + '</span><span class="rail-lbl">' + o.title + '</span></button>').join('') + '</div>');
+  sg.insertAdjacentHTML('beforeend', '<div class="ui-dock-rail" data-nobar>' + SG_WINDOWS.map((o) => uiRailHtml({ id: 'sg-rail-' + o.p, icon: o.icon, label: o.title })).join('') + '</div>');
   _sgWins = SG_WINDOWS.map(_sgWindow);
 }
 
@@ -180,7 +168,7 @@ function _sgSee() {
     }
     return { wins };
   }
-  const field = document.querySelector('.mu-row .ui-field.name'), rows = [...document.querySelectorAll('[data-lib-key]')];
+  const field = document.querySelector('.lib-row .ui-field.name'), rows = [...document.querySelectorAll('[data-lib-key]')];
   return { menu: [...document.querySelectorAll('.ui-menu-pop')].some(motionOpen), owner: document.querySelector('.lib-more.lit'), rooms: _sgRoomEls().length, picked: _sgPicked(),
     names: rows.map((r) => (r.querySelector('.lib-name') || { textContent: null }).textContent),
     edit: field && { row: rows.indexOf(field.closest('[data-lib-key]')), typed: field.value, was: _sgRows.find((r) => r.key === field.closest('[data-lib-key]').dataset.libKey).name } };
@@ -276,4 +264,7 @@ window.addEventListener('scroll', () => { if (performance.now() - _sgTurned < 10
 // A right-click's menu on a row is the library's whole one, with groups the stage has not.
 window.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
 
-document.addEventListener('DOMContentLoaded', () => (SC[SG_PAGE] ? SC[SG_PAGE].build : SG_PAGE === 'field' ? _sgFieldsBuild : SG_PAGE === 'window' || SG_PAGE === 'rail' ? _sgWindowsBuild : _sgLibraryBuild)());
+document.addEventListener('DOMContentLoaded', () => {
+  kit.answers({ keep: { get: (k) => _sgKept[k] || null, set: (k, text) => { _sgKept[k] = text; } } });
+  (SC[SG_PAGE] ? SC[SG_PAGE].build : SG_PAGE === 'field' ? _sgFieldsBuild : SG_PAGE === 'window' || SG_PAGE === 'rail' ? _sgWindowsBuild : _sgLibraryBuild)();
+});

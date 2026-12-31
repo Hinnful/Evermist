@@ -209,7 +209,7 @@ function applyPlanWithGuard(derived) {
   if (!derived || !derived.rooms.length) return;
   const existing = Array.isArray(polygons) ? roomHeads(polygons).length : 0;
   if (!existing) { applyPlanToScene(derived); return; }
-  confirmDialog({
+  kit.ask({
     title: 'Replace existing rooms?',
     message: t('This map has {rooms} drawn. Importing the floor plan removes them and draws {fresh}{doors}.', {
       rooms: t.plural(existing, '{n} room', '{n} rooms'),
@@ -225,39 +225,22 @@ function applyPlanWithGuard(derived) {
 
 // ⚠ NOT A DIALOG. An import is good news, not a question, and a modal here blocks panning the map
 // it is talking about. One CTA, one close, no backdrop, and no open-wall report.
-let _fpNoticeRoot = null;
-
-function _fpBuildNotice() {
-  if (_fpNoticeRoot) return;
-  const root = toastEl('fp-notice', 'plan');
-  root.querySelector('.m').id = 'fp-notice-msg';
-  root.insertAdjacentHTML('beforeend',
-    uiButtonHtml({ kind: 'accent', label: 'Draw them', attrs: { id: 'fp-notice-cta' } }) +
-    uiButtonHtml({ kind: 'icon', icon: 'x', title: 'Dismiss', attrs: { id: 'fp-notice-x', 'aria-label': 'Dismiss' } }));
-  _fpNoticeRoot = root;
-  document.getElementById('fp-notice-x').addEventListener('click', hideFloorPlanNotice);
+let _fpOffered = null;   // { say, derived } while one is offered
+const _fpNotice = kit.toast('fp-notice', {
+  show: () => ({ icon: 'plan', say: _fpOffered.say, sayName: 'fp-notice-msg', action: { name: 'fp-notice-cta', label: 'Draw them', act: 'draw' }, close: { name: 'fp-notice-x', act: 'dismiss' } }),
+  acts: { draw: () => { hideFloorPlanNotice(); applyPlanWithGuard(_fpOffered.derived); }, dismiss: () => hideFloorPlanNotice() },
   // A keystroke must not reach the global map shortcuts.
-  root.addEventListener('keydown', e => e.stopPropagation());
-  fwEscape(root, hideFloorPlanNotice);
-}
+  esc: () => hideFloorPlanNotice() });
 
-function hideFloorPlanNotice() {
-  hideToast(_fpNoticeRoot);
-}
+function hideFloorPlanNotice() { _fpNotice.shut(); }
 
 function showFloorPlanNotice(sceneName, derived) {
   if (!derived || !derived.rooms.length) return;
-  _fpBuildNotice();
-  document.getElementById('fp-notice-msg').textContent =
-    t(sceneName ? '{name} has a floor plan with {rooms}{doors}' : 'This map has a floor plan with {rooms}{doors}', {
-      rooms: t.plural(derived.rooms.length, '{n} room', '{n} rooms'), name: sceneName,
-      doors: (n => n ? ' ' + t.plural(n, 'and {n} door', 'and {n} doors') : '')(planDoorsFor(derived).length),
-    });
-  document.getElementById('fp-notice-cta').onclick = () => {
-    hideFloorPlanNotice();
-    applyPlanWithGuard(derived);
-  };
-  showToast(_fpNoticeRoot);
+  _fpOffered = { derived, say: t(sceneName ? '{name} has a floor plan with {rooms}{doors}' : 'This map has a floor plan with {rooms}{doors}', {
+    rooms: t.plural(derived.rooms.length, '{n} room', '{n} rooms'), name: sceneName,
+    doors: (n => n ? ' ' + t.plural(n, 'and {n} door', 'and {n} doors') : '')(planDoorsFor(derived).length),
+  }) };
+  _fpNotice.open();
 }
 
 // The stored plan for the current scene, offered rather than drawn. Used by the post-import
@@ -314,7 +297,7 @@ function removeFloorPlan() {
 async function loadPlanFile(file) {
   if (!currentScene || !file) return;
   if (await file.text().then(text => attachPlanText(text, file.name), () => false)) { offerStoredFloorPlan(); return; }
-  uiFailed('The floor plan could not be read', null, 'This file is not a floor plan Evermist can read. Nothing was changed.');
+  kit.failed('The floor plan could not be read', null, 'This file is not a floor plan Evermist can read. Nothing was changed.');
 }
 
 // ─── The Fog tab button ───────────────────────────────────────────────────────
@@ -326,10 +309,5 @@ function refreshFloorPlanUI() {
   hideFloorPlanNotice();
   // A plan stored before plans were kept compact loses its image here, and the next save stores it so.
   if (currentScene && currentScene.floorPlan) currentScene.floorPlan = compactPlanText(currentScene.floorPlan);
-  const btn = document.getElementById('btn-floorplan');
-  if (!btn) return;
-  uiDisable(btn, !hasFloorPlan() && 'The floor plan has no rooms');
-  uiDisable(document.getElementById('cp-src-plan'), !currentScene && 'Open a map first');
-  refreshRoomsControlUI();
-  refreshLightsControlUI();
+  mapSettingsDraw();
 }

@@ -14,7 +14,7 @@ module.exports = async function launch(rig) {
   // ── A. The DM window loads and finishes starting ──────────────────────────
   // RED ON: pixiApp set to null and sceneStore.listScenes made to throw before the checks — 2026-11-05
   const up = await dm.evaluate(`({
-    ready: typeof _cpGridPicker !== 'undefined' && !!_cpGridPicker,
+    ready: typeof _msPicker !== 'undefined' && !!_msPicker,
     bridge: !!window.electronAPI && Object.keys(window.electronAPI).length > 0,
     page: location.pathname.endsWith('index.html'),
   })`);

@@ -47,7 +47,7 @@ function worldEnsurePositions() {
 function renameScene(id, name) {
   const v = String(name || '').replace(/\s+/g, ' ').trim() || 'Untitled';
   worldSceneSet(id, { name: v });
-  updateTriggerName();
+  mapSettingsDraw();
   return v;
 }
 
@@ -74,7 +74,7 @@ function renameGroupAsking(from, next) {
     worldUndoSeal();
     return;
   }
-  messageDialog({ title: 'Nothing changed', message: t('There is already a group called “{name}”. Pick another name.', { name: next }) });
+  kit.say({ title: 'Nothing changed', message: t('There is already a group called “{name}”. Pick another name.', { name: next }) });
 }
 
 // Deletes the place, never the maps: its scenes are left with no place. It goes to the Trash first (worldTrash.js),

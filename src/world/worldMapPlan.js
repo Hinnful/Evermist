@@ -4,8 +4,8 @@
 
 // A place is built like a room, so the room's own geometry draws and measures it. fogGeometry.js loads
 // first in the browser; here it is required, as shapeHit.js does.
-var roundEffectRing, flattenRing;
-if (typeof module !== 'undefined' && module.exports) ({ roundEffectRing, flattenRing } = require('../fog/fogGeometry'));
+var { roundEffectRing, flattenRing } =
+  typeof module !== 'undefined' && module.exports ? require('../fog/fogGeometry') : window;
 
 const WM_CARD_W = 110, WM_CARD_H = 77;
 const WM_PAD = 34, WM_LABEL = 22;
@@ -226,7 +226,7 @@ function wmCleanEdits(raw) {
 // `unknown`, which the writer spreads back, so a later release's extra field survives a round trip through this
 // one. A live record already carries its `unknown`, and its runtime fields are listed in `known`. Null for none.
 function wmUnknownFields(raw, known) {
-  if (Object.prototype.hasOwnProperty.call(raw, 'unknown')) return raw.unknown && typeof raw.unknown === 'object' ? { ...raw.unknown } : null;
+  if (Object.hasOwn(raw, 'unknown')) return raw.unknown && typeof raw.unknown === 'object' ? { ...raw.unknown } : null;
   const out = {};
   for (const k of Object.keys(raw)) if (!known.includes(k)) out[k] = raw[k];
   return Object.keys(out).length ? out : null;
@@ -283,7 +283,7 @@ function wmParseShapes(raw) {
   if (raw == null) return { shapes, broken: false };
   let obj = null;
   try { obj = JSON.parse(raw); } catch (_) { return { shapes, broken: false }; }
-  if (!obj || typeof obj !== 'object' || !Object.prototype.hasOwnProperty.call(obj, 'placeShapes')) return { shapes, broken: false };
+  if (!obj || typeof obj !== 'object' || !Object.hasOwn(obj, 'placeShapes')) return { shapes, broken: false };
   const src = obj.placeShapes;
   if (!src || typeof src !== 'object' || Array.isArray(src)) return { shapes, broken: true };
   let broken = false;

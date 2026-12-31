@@ -1,52 +1,26 @@
 'use strict';
 
 // look.js — the passive observer on every DM window a run opens. Each time the page comes to rest (no change for a
-// moment and no motion running), it reads what is on screen for five gross faults and keeps one line per fault:
+// moment and no motion running), it reads what is on screen for a few gross faults and keeps one line per fault:
 // - text cut: vertically, or sideways with no ellipsis, by a box that hides what overflows (a field by its value);
 // - a floating surface within 8px of the window's edge or past it (a square edge flush with the window is docked);
 // - a visible control that something else covers at its middle (a veil over the whole window is a dialog's);
-// - a <button> or <input> with no component class (registry.md, "Atoms");
-// - a sub-header outside the Labelled molecule, or not 6 (at its zoom) from the thing under it (design-method.md,
-//   "Molecules"); a sub-header with its value on the right is measured whole;
-// - text whose size and weight match no row of the Style table (registry.md, "Scales"), once per kind of element;
-// - an icon outside the set (an svg not from icons.js) or off its size (no row of the Icon size table), Icon exempt aside;
 // - text on its ground under the minimums (design-method.md, "Contrast"): the colour read against what is painted under its
 //   middle (the hit stack there, opacity groups composed, a picture or canvas as the worse of black and white), once per
-//   kind of element; disabled, spent, the Contrast section's dim-on-purpose marks and the Icon exempt marks aside;
+//   kind of element; what is kept dim on purpose (registry.md, "Contrast") and a drawing that is no icon aside;
 // - a disabled control with no why: no title and no second line, or a native disabled one whose tooltip never shows
 //   (design-method.md, "States"); a menu whose destructive row is not last; a footer with more than one main button,
 //   or its main one not last (design-method.md, "Molecules").
 // run.js prints the lines as `LOOK:` in the run's report. It never fails a scenario and never touches the page.
 
-const { registryText, table, ticks } = require('../coverage/registry');
+const { readPairs, readDim } = require('../design-registry/registry');
 
 const MARGIN = 8;
-const SUB_GAP = 6;
 
-// The Style table's rows as [size from, size to, weight from, weight to].
-function styleRoles() {
-  return table(registryText(), 'Style').map(([, size, weight]) => [/`([\d.]+)(?:-([\d.]+))?`/.exec(size), /^(\d{3})(?:-(\d{3}))?/.exec(weight)])
-    .filter(([s, w]) => s && w).map(([s, w]) => [+s[1], +(s[2] || s[1]), +w[1], +(w[2] || w[1])]);
-}
-
-// The Icon size table's sizes and the Icon exempt table's marks that are selectors.
-function iconRules() {
-  const md = registryText();
-  return { sizes: table(md, 'Icon size').map((r) => +ticks(r[0])[0]), exempt: table(md, 'Icon exempt').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
-}
-
-// The table of pairs as [text token, ground token, minimum], and the marks the Kept dim table keeps dim on purpose.
-function contrastRules() {
-  const md = registryText(), pairs = table(md, 'Text').map(([t, on, min]) => [t.replace(/`/g, ''), on.replace(/`/g, ''), +min]);
-  return { pairs, dim: table(md, 'Kept dim').flatMap((r) => ticks(r[1])).filter((t) => /^[.#]/.test(t)) };
-}
-
-const OBSERVER = (roles, icons, contrast) => `(() => {
+const OBSERVER = (pairs, dim) => `(() => {
   if (window.__rigLook) return 0;
-  const ROLES = ${JSON.stringify(roles)};
-  const ICON_SIZES = ${JSON.stringify(icons.sizes)}, ICON_EXEMPT = ${JSON.stringify(icons.exempt.join(', '))};
-  const MARGIN = ${MARGIN}, SUB_GAP = ${SUB_GAP};
-  const PAIRS = ${JSON.stringify(contrast.pairs)}, DIM = ${JSON.stringify([':disabled', '[aria-disabled=true]', '.disabled', ...contrast.dim].join(', '))};
+  const MARGIN = ${MARGIN};
+  const PAIRS = ${JSON.stringify(pairs)}, DIM = ${JSON.stringify([':disabled', '[aria-disabled=true]', '.disabled', ...dim].join(', '))};
   const lines = [], said = new Set();
   const say = (s) => { if (lines.length < 200 && !said.has(s)) { said.add(s); lines.push(s); } };
   const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 3).map((c) => '.' + c).join('');
@@ -103,8 +77,8 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
   const edges = (e) => {
     const cs = getComputedStyle(e);
     if (!/fixed|absolute/.test(cs.position)) return;
-    // The Campaign's cards and marks ride its camera past the window on purpose (registry.md, "Exempt").
-    if (e.closest('.wm-card, .wm-fc, .wm-lm, .wp-here')) return;
+    // The Campaign's cards and marks ride its camera past the window on purpose.
+    if (e.closest('.board-map, .board-hand, .board-pin, .board-flag')) return;
     const r = e.getBoundingClientRect();
     if (r.width < 40 || r.height < 20 || (r.width >= innerWidth - 1 && r.height >= innerHeight - 1)) return;
     const c = cs.backgroundColor.match(/[\\d.]+/g) || [];
@@ -136,48 +110,6 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
     // An open dock pane may cover the toolbar's end in a narrow window (dm-ui).
     if (hit.closest('#dock') && e.closest('#toolbar-bottom, #tb-whole')) return;
     say('control covered: ' + where(e) + words(e) + ' lies under ' + where(hit));
-  };
-  const bare = (e) => {
-    if (!shown(e)) return;
-    const own = (n) => [...n.classList].some((c) => c.startsWith('ui-'));
-    if (e.tagName === 'BUTTON') { if (!own(e)) say('button with no component: ' + where(e) + words(e)); return; }
-    if (/^(color|file|hidden)$/.test(e.type)) return;
-    for (let n = e, i = 0; n && i < 4; n = n.parentElement, i++) if (own(n)) return;
-    say('input with no component: ' + where(e));
-  };
-  const labelled = (e) => {
-    if (!shown(e)) return;
-    const unit = e;
-    const field = unit.parentElement;
-    if (!field || !field.matches('.ui-labelled')) { say('sub-header outside a Labelled: ' + where(e) + words(e)); return; }
-    // The thing under it may lie past the window or a scrolling box's edge; laid out is enough.
-    const laid = (n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
-    let next = unit.nextElementSibling;
-    while (next && !laid(next)) next = next.nextElementSibling;
-    if (!next) { say('sub-header names nothing: ' + where(e) + words(e) + ' has nothing shown under it'); return; }
-    const want = SUB_GAP * (e.currentCSSZoom || 1), got = next.getBoundingClientRect().top - unit.getBoundingClientRect().bottom;
-    if (Math.abs(got - want) > 0.5) say('sub-header ' + got.toFixed(1) + 'px from ' + name(next) + ' (' + want.toFixed(1) + ' wanted): ' + where(e) + words(e));
-  };
-  // The same kind of element says it once, and these lines stop at 40 so they never crowd out the rest.
-  const kinds = new Set();
-  const role = (e) => {
-    // The Campaign's cards and marks wear the map's own plate type at the camera's scale (registry.md, "Exempt").
-    if (kinds.size >= 40 || e.closest('svg, canvas, script, style, [data-rig-look-skip], .wm-card, .wm-fc, .wm-lm, .wp-here')) return;
-    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !(/^(INPUT|TEXTAREA)$/.test(e.tagName) && e.value)) return;
-    const cs = getComputedStyle(e), w = parseInt(cs.fontWeight, 10), z = e.currentCSSZoom || 1;
-    const fits = (px) => ROLES.some(([a, b, wa, wb]) => px >= a - 0.05 && px <= b + 0.05 && w >= wa && w <= wb);
-    const px = parseFloat(cs.fontSize);
-    if (fits(px) || fits(px / z) || !shown(e)) return;
-    const kind = px + '/' + w + ' ' + name(e);
-    if (kinds.has(kind)) return;
-    kinds.add(kind);
-    say('text off the Style table: ' + px + 'px at ' + w + (z !== 1 ? ' (zoom ' + z.toFixed(2) + ')' : '') + ', ' + where(e) + words(e));
-  };
-  const icon = (e) => {
-    if (e.parentElement.closest('svg') || (ICON_EXEMPT && e.closest(ICON_EXEMPT)) || !shown(e)) return;
-    if (!e.classList.contains('ui-icon')) { say('icon outside the set: ' + where(e) + words(e)); return; }
-    const w = e.getBoundingClientRect().width / (e.currentCSSZoom || 1);
-    if (!ICON_SIZES.some((n) => Math.abs(w - n) < 0.25)) say('icon off its size: ' + where(e) + ' is ' + w.toFixed(1) + ' (' + ICON_SIZES.join(', ') + ')');
   };
   // Text and icons against the paint under them. A colour is premultiplied [r, g, b, a]; layers compose bottom up, an
   // opacity group of the text's own chain composed whole, as the browser does.
@@ -217,7 +149,7 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
   let opac = new Map();
   const opacity = (n) => { let o = opac.get(n); if (o === undefined) { o = +getComputedStyle(n).opacity; opac.set(n, o); } return o; };
   const ground = (e, isIcon) => {
-    if (groundKinds.size >= 40 || e.closest(DIM) || e.closest('[data-rig-look-skip], .wm-card, .wm-fc, .wm-lm, .wp-here') || (isIcon && ICON_EXEMPT && e.closest(ICON_EXEMPT))) return;
+    if (groundKinds.size >= 40 || e.closest(DIM) || e.closest('[data-rig-look-skip], .board-map, .board-hand, .board-pin, .board-flag')) return;
     const field = /^(INPUT|TEXTAREA)$/.test(e.tagName);
     if (field && (/^(range|checkbox|radio|color|file|hidden|button|submit)$/.test(e.type) || (!e.value && !e.placeholder))) return;
     const kind = name(e) + (field && !e.value ? '::placeholder' : '');
@@ -295,14 +227,11 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
   const scan = () => {
     opac = new Map();
     for (const e of document.body.querySelectorAll('*')) {
-      if (e.tagName === 'svg') { icon(e); if (!e.parentElement.closest('svg')) ground(e, true); continue; }
+      if (e.tagName === 'svg') { if (e.classList.contains('ui-icon')) ground(e, true); continue; }
       if (!e.closest('svg, canvas, script, style') && ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(INPUT|TEXTAREA)$/.test(e.tagName))) ground(e, false);
       clipped(e);
-      role(e);
       edges(e);
       if (e.matches('button, input:not([type=hidden]), select, textarea, a[href], [role=button], [role=switch]')) covered(e);
-      if (e.matches('button, input')) bare(e);
-      if (e.classList.contains('ui-sub')) labelled(e);
       if (e.matches(':disabled, [aria-disabled="true"]') && !e.matches('fieldset, option, optgroup')) why(e);
       if (e.classList.contains('ui-menu')) menu(e);
       if (e.classList.contains('ui-wfoot')) foot(e);
@@ -329,7 +258,7 @@ const OBSERVER = (roles, icons, contrast) => `(() => {
 
 // On a DM window's page now, and on every page it loads after (a reload starts a fresh document).
 async function install(session) {
-  const js = OBSERVER(styleRoles(), iconRules(), contrastRules());
+  const js = OBSERVER(readPairs(), readDim().flatMap((d) => d.marks).filter((m) => !m.includes('::')));
   try {
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: js });
     await session.evaluate(js);

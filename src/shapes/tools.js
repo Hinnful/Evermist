@@ -56,26 +56,26 @@ function segmentsIntersect(p1, p2, p3, p4) {
 }
 
 // ─── The tools ────────────────────────────────────────────────────────────────
-// ⚠ ONE ROW PER TOOL, AND THE ROW IS THE WHOLE CONTRACT: a new tool is a file, a row and its `btn-<name>` in
-// index.html, and every list below reads the rows in their order. `modes`: the bars that offer it (none: never
-// picked). `label` and `key`: a shape the Room button wears, its name and letter. `hand`: Shift, Alt and Ctrl repair
-// with it (repairKeys.js). `preview(sx, sy)`: its outline under the pointer, in render.js's stroke.
+// ⚠ ONE ROW PER TOOL, AND THE ROW IS THE WHOLE CONTRACT: a new tool is a file and a row, and a tool of the bar
+// (toolbar.js) when it is no shape; every list below reads the rows in their order. `modes`: the bars that offer it (none: never
+// picked). `label`, `icon` and `key`: a shape the Room button wears, its name, picture and letter. `hand`: Shift, Alt and Ctrl
+// repair with it (repairKeys.js). `preview(sx, sy, tone)`: its outline under the pointer.
 // The mouse: with no `drags` it acts on the click (`down`); a dragging one gets start, move and finish, with the fog
 // settled around it, and `paints` writes the fog mid-drag. Line, Wall and Ring arm a size, whose click is `preset`'s.
 const BOTH_MODES = ['rooms', 'effects'];
 const TOOLS = {
   select: { modes: BOTH_MODES, down: (raw, e) => editRowMouseDown(raw, e) || selectMouseDown(raw, e) },   // an open edit's Pen first (editRow.js)
-  poly:   { modes: BOTH_MODES, label: 'Polygon', key: 'P', hand: true, down: (raw, e) => toolPolyDown(raw, e) },
-  rect:   { modes: BOTH_MODES, label: 'Rectangle', key: 'R', hand: true, preview: (sx, sy) => toolRectPreview(sx, sy),
+  poly:   { modes: BOTH_MODES, label: 'Polygon', icon: 'polygon', key: 'P', hand: true, down: (raw, e) => toolPolyDown(raw, e) },
+  rect:   { modes: BOTH_MODES, label: 'Rectangle', icon: 'rect', key: 'R', hand: true, preview: (sx, sy, tone) => toolRectPreview(sx, sy, tone),
             drags: true, start: pos => toolRectStart(pos),   finish: (pos, e) => toolRectFinish(pos, e) },
-  circle: { modes: BOTH_MODES, label: 'Circle', key: 'O', hand: true, preview: (sx, sy) => toolCirclePreview(sx, sy),
+  circle: { modes: BOTH_MODES, label: 'Circle', icon: 'circle', key: 'O', hand: true, preview: (sx, sy, tone) => toolCirclePreview(sx, sy, tone),
             drags: true, start: pos => toolCircleStart(pos), finish: (pos, e) => toolCircleFinish(pos, e) },
-  cone:   { modes: ['effects'], label: 'Cone', key: 'C', hand: true, preview: (sx, sy) => toolConePreview(sx, sy),
+  cone:   { modes: ['effects'], label: 'Cone', icon: 'cone', key: 'C', hand: true, preview: (sx, sy, tone) => toolConePreview(sx, sy, tone),
             drags: true, start: pos => toolConeStart(pos),   finish: (pos, e) => toolConeFinish(pos, e) },
-  line:   { modes: ['effects'], label: 'Line' },
-  wall:   { modes: ['effects'], label: 'Wall' },
-  ring:   { modes: ['effects'], label: 'Ring' },
-  brush:  { modes: ['rooms'], key: 'B', preview: (sx, sy) => toolBrushPreview(sx, sy),
+  line:   { modes: ['effects'], label: 'Line', icon: 'line' },
+  wall:   { modes: ['effects'], label: 'Wall', icon: 'wall' },
+  ring:   { modes: ['effects'], label: 'Ring', icon: 'ring' },
+  brush:  { modes: ['rooms'], key: 'B', preview: (sx, sy, tone) => toolBrushPreview(sx, sy, tone),
             drags: true, paints: true, start: pos => toolBrushStart(pos),  move: pos => toolBrushMove(pos) },
   door:   { modes: ['rooms'], down: raw => doorMouseDown(raw.x, raw.y) },
   cut:    { modes: BOTH_MODES, down: raw => cutMouseDown(raw.x, raw.y) },
@@ -85,13 +85,13 @@ const TOOLS = {
 // ─── What the rows answer ─────────────────────────────────────────────────────
 function toolNames(has) { return Object.keys(TOOLS).filter(n => has(TOOLS[n])); }
 
-// The tools each mode's bar offers (toolbar.js), every tool with a button, and the shapes a Room button can wear.
+// The tools each mode's bar offers (toolbar.js), and the shapes the Room tool can wear.
 const MODE_SHAPES = { rooms: toolNames(r => (r.modes || []).indexOf('rooms') >= 0),
                       effects: toolNames(r => (r.modes || []).indexOf('effects') >= 0) };
-const TOOL_BUTTONS = toolNames(r => r.modes);
 const SHAPE_FAMILY = toolNames(r => r.label);
 const SHAPE_ROWS = {};
 SHAPE_FAMILY.forEach(s => { SHAPE_ROWS[s] = [TOOLS[s].label, TOOLS[s].key || '']; });
+function shapeIcon(s) { return TOOLS[s].icon; }
 const HAND_SHAPES = toolNames(r => r.hand);
 // The tool a bare letter picks (input.js reads it off the physical key, so a Russian layout works).
 const TOOL_KEYS = {};
@@ -120,13 +120,13 @@ function toolMouseDown(raw, e) {
   }
   isDrawing = true;
   fogPainting = !!t.paints;
-  if (!isPlayer && fogPainting) pixiSetFogBrushing(true);
+  if (!isPlayer && fogPainting) kit.fog.brushing(true);
   fogModifiedThisStroke = false;
   t.start(raw);
 }
 
 function toolMouseMove(pos, e, screenX, screenY) {
-  if (shape === 'select' && !selectDragging()) container.style.cursor = cursorFor(turnCursor(editRowHoverCursor() || selectHoverCursor(pos, e), seatTurn));
+  if (shape === 'select' && !selectDragging()) kit.map.pointer(turnCursor(editRowHoverCursor() || selectHoverCursor(pos, e), seatTurn));
   if (selectMouseMove(pos, screenX, screenY, e)) return;
 
   if (!isDrawing) return;
@@ -147,7 +147,7 @@ function toolMouseUp(pos, e) {
 }
 
 function _fogPaintingEnd() {
-  if (!isPlayer && fogPainting) pixiSetFogBrushing(false);
+  if (!isPlayer && fogPainting) kit.fog.brushing(false);
   fogPainting = false;
 }
 
@@ -183,5 +183,5 @@ function settleFogAfterStroke() {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { segmentsIntersect, TOOLS, MODE_SHAPES, TOOL_BUTTONS, SHAPE_FAMILY, SHAPE_ROWS, HAND_SHAPES, TOOL_KEYS, fxShapeOrder };
+  module.exports = { segmentsIntersect, TOOLS, MODE_SHAPES, SHAPE_FAMILY, SHAPE_ROWS, HAND_SHAPES, TOOL_KEYS, fxShapeOrder };
 }

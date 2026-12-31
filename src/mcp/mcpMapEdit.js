@@ -3,8 +3,6 @@
 // store when it is closed. Refused when the TV shows it, a column of two maps holds it, or the DM is mid-gesture on it.
 // ⚠ NOTHING HERE POSTS TO THE PLAYER. A live change takes the DM's own paths, which a closed or held TV gates.
 
-const _MCP_FOG_FILL = '#1a1a2e';
-
 // A drag, a shape being drawn, a brush stroke or the grid's calibration square in progress.
 function _mcpDmEditing() {
   return isDrawing || !!activePolygon || selectDragging() || gridCalArmed;
@@ -21,25 +19,10 @@ function _mcpMapBlocked(scene, what) {
   return null;
 }
 
-function _mcpFogBlob(canvas) {
-  return new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('The fog could not be encoded.'))), 'image/png'));
-}
-
-// The painted fog as a canvas of the fog's size, from a canvas or a Blob. Nothing, or a fog that will not
-// decode, is fully fogged, as a scene load does.
-async function _mcpFogCanvas(src, w, h) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  try {
-    const img = src instanceof Blob ? await createImageBitmap(src) : src;
-    ctx.drawImage(img, 0, 0, w, h);
-    if (img !== src) img.close();
-  } catch (_) {
-    ctx.fillStyle = _MCP_FOG_FILL;
-    ctx.fillRect(0, 0, w, h);
-  }
-  return c;
+async function _mcpFogBlob(picture) {
+  const blob = await kit.fog.bytes(picture);
+  if (!blob) throw new Error('The fog could not be encoded.');
+  return blob;
 }
 
 // The named fields in the plain shape, from the window's state or the store, with the map's size.
@@ -47,7 +30,7 @@ async function _mcpMapRead(scene, keys) {
   if (_mcpHolder(scene.id) === 'here') {
     const d = mcpMapSnapshot({ polygons, nextPolygonId, effects, nextEffectId, ...lightsSceneFields(),
       gridConfig: captureGridConfig(), fogTheme, weather: weatherId, timeOfDay: timeOfDayId, floorPlan: currentScene.floorPlan, floorPlanName: currentScene.floorPlanName }, keys);
-    if (keys.includes('fog')) d.fog = cloneCanvas(baseFogCanvas);
+    if (keys.includes('fog')) d.fog = kit.fog.copy();
     return Object.assign(d, { mapWidth, mapHeight });
   }
   const rec = await sceneStore.loadScene(scene.id);
@@ -55,7 +38,8 @@ async function _mcpMapRead(scene, keys) {
   const d = mcpMapRecordRead(rec, keys, { grid: captureGridConfig() });
   if (keys.includes('fog')) {
     const src = rec.baseFogBlob || (rec.baseFogPNG ? await (await fetch(rec.baseFogPNG)).blob() : null);
-    d.fog = await _mcpFogCanvas(src, Math.ceil(rec.mapWidth / FOG_SCALE), Math.ceil(rec.mapHeight / FOG_SCALE));
+    // Nothing, or a fog that will not decode, is fully fogged, as a scene load does.
+    d.fog = await kit.fog.picture(src, rec.mapWidth, rec.mapHeight);
   }
   return Object.assign(d, { mapWidth: rec.mapWidth, mapHeight: rec.mapHeight });
 }
@@ -68,7 +52,7 @@ function _mcpLiveWrite(keys, d) {
   undoOutsideChange(shapes, settings, () => {
     if (shapes) {
       restoreState({
-        baseFog: has('fog') ? d.fog : baseFogCanvas,
+        baseFog: has('fog') ? d.fog : kit.fog.copy(),
         polygons: has('polygons') ? d.polygons : polygons,
         nextPolygonId: has('nextPolygonId') ? d.nextPolygonId : nextPolygonId,
         effects: has('effects') ? d.effects : effects,
@@ -93,7 +77,7 @@ async function _mcpMapWrite(id, keys, data, what, from) {
   const at = _mcpHolder(id);
   let fog;
   if (keys.includes('fog')) {
-    fog = at === 'here' ? await _mcpFogCanvas(data.fog, baseFogCanvas.width, baseFogCanvas.height)
+    fog = at === 'here' ? await kit.fog.picture(data.fog, mapWidth, mapHeight)
       : data.fog instanceof Blob ? data.fog : await _mcpFogBlob(data.fog);
   }
   const why = _mcpMapBlocked(scene, what);
@@ -120,10 +104,7 @@ function _mcpMapPrint(d, keys) {
   }
   let text = esCanon(plain);
   if (keys.includes('fog')) {
-    const px = d.fog.getContext('2d').getImageData(0, 0, d.fog.width, d.fog.height).data;
-    let h = 0x811c9dc5;
-    for (let i = 3; i < px.length; i += 4) h = Math.imul(h ^ px[i], 16777619);
-    text += '|' + (h >>> 0);
+    text += '|' + kit.fog.print(d.fog);
   }
   return text;
 }

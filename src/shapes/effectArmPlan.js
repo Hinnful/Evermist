@@ -32,7 +32,7 @@ function effectArmParse(text) {
   try { saved = JSON.parse(text); } catch (_) { return out; }
   if (!saved || typeof saved !== 'object') return out;
   for (const m of Object.keys(out)) {
-    const a = Object.prototype.hasOwnProperty.call(saved, m) ? saved[m] : null;
+    const a = Object.hasOwn(saved, m) ? saved[m] : null;
     if (effectArmOk(a)) out[m] = { shape: a.shape, size: a.size };
   }
   return out;

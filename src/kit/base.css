@@ -1,0 +1,52 @@
+/* base.css — reset, canvas layers, player mode. Loads right after values.css. */
+  /* The TV turn order's face (tv/turns.js); OFL.txt must ship beside it. */
+  @font-face {
+    font-family: Alegreya;
+    src: url("../../assets/fonts/Alegreya%5Bwght%5D.ttf") format("truetype");
+    font-weight: 400 900;
+    font-display: swap;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+  }
+  /* Every pointer is the pack's (pointers.js); an element with no rule of its own shows the arrow. */
+  html { cursor: var(--cur-arrow); }
+  /* :where keeps it at zero specificity, so a field's own cursor rule still wins. */
+  :where(input:not([type=range], [type=color], [type=checkbox], [type=radio], [type=button], [type=file]),
+    textarea, [contenteditable]:not([contenteditable=false])) { cursor: var(--cur-text); }
+  body {
+    background: var(--page-ground);
+    color: var(--g-text);
+    font-family: var(--t-face);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    position: relative;
+  }
+  body.player-mode { background: var(--fog-base); }
+  /* Every action's disabled look, once (its keyboard focus is components.css's: design-method.md, "States"). A disabled
+     control or field is aria-disabled with its why as the title (uiDisable); its own hover rule carries both
+     :not(:disabled) and the aria form, so the pointer changes nothing on it. */
+  :is(button, [role="button"]):disabled, [aria-disabled="true"] { opacity: 0.4; cursor: var(--cur-arrow); }
+
+  /* ===== FLOATING PANELS ===== */
+  /* ONE surface for every floating thing, defined here so they cannot drift. A panel that
+     writes its own hex instead of these is the bug this replaced. */
+
+  /* ===== PRESS (registry.md, "Motion", press) ===== */
+  /* The control shrinks under the pointer at once and eases back; `scale` leaves each control's own transform alone.
+     The transition list replaces each atom's own, so it carries their colour, and the three below their extra track. */
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]), :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-out) var(--m-move); }
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active, :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), scale var(--m-press-in) var(--m-enter); }
+  :where(.on-mini.faint, .on-mini.plain, .pair-shut):not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-out) var(--m-move); }
+  :where(.on-mini.faint, .on-mini.plain, .pair-shut):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), opacity var(--m-hover) linear, scale var(--m-press-in) var(--m-enter); }
+  .pl-play:not(:disabled):not([aria-disabled="true"]) { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-out) var(--m-move); }
+  .pl-play:not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { transition: background var(--m-hover), color var(--m-hover), border-color var(--m-hover), transform var(--m-hover) var(--m-move), scale var(--m-press-in) var(--m-enter); }
+  :where(.ui-btn:not(.icon, .icon-only, .round, .link), .ui-tool.labeled):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale); }
+  :where(.ui-btn:is(.icon, .icon-only, .round), .ui-well-item, .ui-tool:not(.labeled), .rail-btn):not(:disabled):not([aria-disabled="true"]):not(:focus-visible):active { scale: var(--m-press-scale-small); }
+
+  /* ===== PLAYER MODE ===== */
+  body.player-mode .mini { display: none !important; }
+

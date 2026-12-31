@@ -14,13 +14,13 @@ let _playerPrewarm = null;
 // the display push describing its own half, so its map texture was never sized to the screen.
 function playerWindowName() {
   // A Player FRAME sits inside the shell, and the shell is the window main.js knows about.
-  if (isPlayer && parent !== window) { try { return parent.name || 'evermist-player'; } catch (_) {} }
-  return 'evermist-player';
+  const shell = isPlayer && kit.pages.above();
+  return (shell && shell.name) || 'evermist-player';
 }
 
 function playerWindowUrl() {
-  const sp = new URLSearchParams(window.location.search);
-  let url = window.location.href.split('?')[0] + '?mode=player';
+  const sp = new URLSearchParams(location.search);
+  let url = location.href.split('?')[0] + '?mode=player';
   if (sp.get('stress') === '1') url += '&stress=1';
   const stressMs = sp.get('stressMs');
   if (stressMs) url += '&stressMs=' + encodeURIComponent(stressMs);
@@ -29,11 +29,9 @@ function playerWindowUrl() {
   return url;
 }
 
-function openPlayerWindow() {
-  return window.open(playerWindowUrl(), playerWindowName(), 'toolbar=no,menubar=no,scrollbars=no');
-}
+function openPlayerWindow() { return kit.pages.open(playerWindowUrl(), playerWindowName()); }
 
-// ⚠ NEVER WHILE A PLAYER IS OPEN. window.open reuses a browsing context by NAME, so warming one
+// ⚠ NEVER WHILE A PLAYER IS OPEN. A name is one window (kit.pages.open), so warming one
 // over a live Player re-navigates it and the TV reloads mid-session.
 function prewarmPlayer() {
   if (isPlayer || isPane || panesActive) return;   // two-map mode has one shell, opened by the DM
@@ -75,12 +73,12 @@ function bootUnderSplash() {
     gpuNoticeShow();
     // Any effect program the splash did not build (an app started unseen), one at a time while the DM is idle, then
     // the TV's fog themes.
-    if (!appInBackground) fxWhenIdle(() => effectsWarmNext() || _tvWarmFogThemeNext());
+    if (!appInBackground) kit.whenQuiet(() => kit.effects.warm.one() || _tvWarmFogThemeNext());
   };
-  if (!cloudPattern) generateCloudFrames(512, CLOUD_FRAME_COUNT);
+  kit.fog.clouds();
   const started = Date.now();
   const afterClouds = () => {
-    if (cloudFrames.length !== CLOUD_FRAME_COUNT && Date.now() - started < BOOT_STEP_MS) {
+    if (!kit.fog.cloudsWhole() && Date.now() - started < BOOT_STEP_MS) {
       setTimeout(afterClouds, 50);
       return;
     }
@@ -89,19 +87,18 @@ function bootUnderSplash() {
     const warm = _playerPrewarm;
     if (!warm) { tellMain(); return; }
     // toolbar.js's handler drops this window's messages until the button adopts it.
-    const onReady = (e) => {
-      if (e.source !== warm || !e.data || e.data.type !== 'PLAYER_READY') return;
-      window.removeEventListener('message', onReady);
-      try { warm.pixiWarmFogTheme(fogTheme); } catch (err) { /* the window went away */ }
+    const deaf = kit.pages.heardFrom(() => warm, msg => {
+      if (msg.type !== 'PLAYER_READY') return;
+      deaf();
+      warm.asks('warmFog', fogTheme);
       tellMain();
-    };
-    window.addEventListener('message', onReady);
-    setTimeout(() => { window.removeEventListener('message', onReady); tellMain(); }, BOOT_STEP_MS);
+    });
+    setTimeout(() => { deaf(); tellMain(); }, BOOT_STEP_MS);
   };
   const mapOpen = Promise.race([scenesReady, new Promise(r => setTimeout(r, BOOT_STEP_MS))]);
   mapOpen.then(() => {
     _bootReport('map');
-    return appInBackground ? null : effectsWarmAll(BOOT_STEP_MS).then(modeFrameBuild);
+    return appInBackground ? null : kit.effects.warm.needed(BOOT_STEP_MS).then(toolsWarm);
   }).then(() => {
     _bootReport('effects');
     afterClouds();
@@ -113,18 +110,20 @@ function _tvWindow() {
   return playerWindow && !playerWindow.closed ? playerWindow : _playerPrewarm && !_playerPrewarm.closed ? _playerPrewarm : null;
 }
 
-// The next fog theme compiled in the TV window (playerFogWarm.js); false when none is left or there is no TV window.
+// The next fog theme compiled in the TV window (player.js); false when none is left or there is no TV window.
 function _tvWarmFogThemeNext() {
   const w = _tvWindow();
-  try { return !!w && typeof w.pixiWarmFogThemeNext === 'function' && w.pixiWarmFogThemeNext(); } catch (e) { return false; }
+  return !!w && !!w.asks('warmNextFog');
 }
 
 // An effect kind the DM window has just compiled, compiled in the TV window too while the GPU's cache holds it: left
 // to the first map on the TV, it compiled in full there and froze both windows.
 function tvWarmEffectKind(kind) {
   const w = _tvWindow();
-  try { if (w && typeof w.effectsWarm === 'function') w.effectsWarm([kind]); } catch (e) { /* the window went away */ }
+  if (w) w.asks('warmEffects', [kind]);
 }
+// The kinds this window holds, for the TV's to take from the GPU's cache as it starts.
+if (!isPlayer) kit.pages.gives({ warmedEffects: () => kit.effects.warm.kinds() });
 
 // Same name reuse, the other way round: a window still closing can answer to the name, so the
 // warm handle lands on a corpse. Bounded, or a window that never closes stops the warming.
@@ -142,7 +141,7 @@ function prewarmPlayerAfter(dying) {
 // Answers the window still closing, for whatever is warmed next under its name.
 function closePrewarmedPlayer() {
   const dying = _playerPrewarm;
-  if (_playerPrewarm && !_playerPrewarm.closed) _playerPrewarm.close();
+  if (_playerPrewarm && !_playerPrewarm.closed) _playerPrewarm.shut();
   _playerPrewarm = null;
   return dying;
 }
@@ -151,13 +150,13 @@ function closePrewarmedPlayer() {
 function revealPlayerWindow() {
   playerWindow = (_playerPrewarm && !_playerPrewarm.closed) ? _playerPrewarm : openPlayerWindow();
   _playerPrewarm = null;
-  if (!playerWindow) return;   // window.open can answer null; a throw here kills the button
+  if (!playerWindow) return;   // the system may allow none; a throw here kills the button
   if (window.electronAPI && window.electronAPI.playerReveal) {
     window.electronAPI.playerReveal(playerWindowName());
   }
   // ⚠ A pre-warmed window announced itself while playerWindow was still null, so its PLAYER_READY
   // was dropped by the handler's source check. Ask again or nothing is ever sent to it.
-  playerWindow.postMessage({ type: 'player-hello' }, '*');
+  playerWindow.tell({ type: 'player-hello' });
 }
 
 // The Player button is a toggle: window.open on an already-open named window only re-navigates
@@ -165,10 +164,10 @@ function revealPlayerWindow() {
 function togglePlayerWindow() {
   if (playerWindow && !playerWindow.closed) {
     const dying = playerWindow;
-    playerWindow.close();
+    playerWindow.shut();
     playerWindow = null;
     playerIsFullscreen = false;   // the next window reports its own state with PLAYER_READY
-    if (typeof refreshPlayerControlUI === 'function') refreshPlayerControlUI();
+    tvRefresh();
     prewarmPlayerAfter(dying);   // the next press should be as fast as this one was
     return;
   }
@@ -189,7 +188,7 @@ function initPlayerMapRetry() {
     if (mapOffscreen || !playerReplyTarget() || attempts >= 6) return;
     if (!_playerMapLoad) {
       attempts++;
-      playerReplyTarget().postMessage({ type: 'need-map' }, '*');
+      playerReplyTarget().tell({ type: 'need-map' });
     }
     setTimeout(tryNeedMap, 5000);
   }
@@ -200,7 +199,7 @@ function initPlayerMapRetry() {
 // ⚠ currentScene is null while a switch or an import swaps the globals, and a push then carries
 // the old map with the new map's size and a blank fog. A deferred resync flushes once it lands.
 function canSendToPlayer() {
-  return !!(currentScene && mapOffscreen && fogDataCanvas && playerWindow && !playerWindow.closed && !tvHeld);
+  return !!(currentScene && mapOffscreen && kit.fog.has() && playerWindow && !playerWindow.closed && !tvHeld);
 }
 
 // The DM's own push (Send, Space, Shift+S) lifts a hold; every automatic path stays behind it. In
@@ -216,7 +215,7 @@ function deliverToPlayer() {
   if (tvWaiting('theme')) syncFogThemeToPlayer(true);
   if (tvWaiting('scene')) {
     tvRelease('scene');
-    playerWindow.postMessage({ type: 'scene-transition', phase: 'out' }, '*');
+    playerWindow.tell({ type: 'scene-transition', phase: 'out' });
     tvSceneSendTimer = setTimeout(() => { tvSceneSendTimer = 0; deliverHeld(true); }, FOG_SCENE_COVER_MS);
     return;
   }
@@ -303,9 +302,7 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
   const viewHeld = tvWaiting('view');
   tvDelivered();
 
-  // The fog's own pixels at 1/4 scale (native fogDataCanvas size). ⚠ NEVER ENCODED: a PNG encode of a
-  // big map's fog ran 60+ ms on this thread, on the click's own path, and the Player decoded it again.
-  const fogImage = fogDataCtx.getImageData(0, 0, fogDataCanvas.width, fogDataCanvas.height);
+  const fogImage = kit.fog.pixels();
 
   // fogOnly=true (Auto-sync): omit view so player keeps its pan/zoom.
   // fogOnly=false (manual Send/Sync): include view so player follows DM viewport.
@@ -313,8 +310,8 @@ function sendToPlayer(fogOnly = false, sceneChange = false) {
   if (!fogOnly) view = viewHeld ? { ...minimapView } : dmVisibleRegion();
 
   // Only trigger a Player transition when fog actually changed.
-  // Grid toggles / manual Send leave fogTransRafId null → fogChanged=false → no flash.
-  const fogChanged = fogTransRafId !== null;
+  // Grid toggles / manual Send start no fade → fogChanged=false → no flash.
+  const fogChanged = kit.fog.fading();
 
   if (!playerMapSent) {
     const sendMap = (mapUrl, mapType, mapSrc) => {
@@ -393,7 +390,7 @@ function setSceneFit(tile) {
 // The DM sees the ping too, so they know what the TV got. A column's playerWindow is its own half.
 function pingAt(mx, my) {
   showPing(mx, my);
-  if (canSendToPlayer() && !tvShowsOtherMap()) playerWindow.postMessage({ type: 'ping', x: mx, y: my }, '*');
+  if (canSendToPlayer() && !tvShowsOtherMap()) playerWindow.tell({ type: 'ping', x: mx, y: my });
 }
 
 // ─── Auto-Sync helper ─────────────────────────────────────────────────────────

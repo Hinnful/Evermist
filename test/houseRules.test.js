@@ -36,7 +36,7 @@ const MAX_COMMENT_PCT = 20;
 const MAX_COMMENT_BLOCK = 8;
 const MAX_FILE_LINES = 600;
 // The Russian dictionary is data and grows with every label, so the line cap skips it.
-const LINE_CAP_EXEMPT = new Set(['src/i18n/ru.js']);
+const LINE_CAP_EXEMPT = new Set(Object.keys(ALLOW.noLineCap));
 
 // History belongs in git and the brain. These markers have no present-tense use.
 const HISTORY = /\b\d{4}-\d{2}-\d{2}\b|\ban earlier version\b|\b(?:was|were) (?:tried|rejected|reverted)\b|\b(?:in|since|until|before) v?\d+\.\d+\.\d+\b/i;
@@ -239,7 +239,7 @@ describe('house rules: docs and maps', () => {
   });
 
   // What a screen looks like or is set to on this computer: losing one loses none of the DM's work.
-  const VIEW_KEYS = ['SEAT_TURN_KEY', 'NW_KEY', 'MU_VOL_KEY', 'SB_VOL_KEY', 'HC_OPENS_KEY', 'DOCK_PANE_KEY', 'DOCK_WIDTH_KEY', 'this.o.key', 'c.shutKey',
+  const VIEW_KEYS = ['SEAT_TURN_KEY', 'NW_KEY', 'MU_VOL_KEY', 'SB_VOL_KEY', 'HC_OPENS_KEY', 'DOCK_PANE_KEY', 'DOCK_WIDTH_KEY', 'viewKey', 'c.shutKey',
     'GALLERY_MIGRATED_KEY', 'UP_MOVE_KEY', 'UP_SEEN_KEY', "'evermist-current-scene-id'", 'DOOR_SIZE_KEY', 'SR_RECENT_KEY', 'LAST_RUN_KEY', "'evermist.straightWalls'",
     "'evermist-auto-sync'", 'FX_ARMS_KEY', 'SLK_ASIDE_KEY', 'CB_COLS_KEY', 'CB_POS_KEY', 'MAP_COMPRESS_KEY', 'I18N_KEY', 'TOLD_KEY', 'TV_SCREEN_KEY', 'TV_SIZES_KEY',
     'COMPANION_OFF_KEY', 'HINTS_SEEN_KEY', 'HINTS_OFF_KEY',

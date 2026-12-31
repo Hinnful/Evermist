@@ -1,5 +1,5 @@
 'use strict';
-// roomPanel.js — the room-name labels drawn on the DM map, and the pure geometry that places
+// roomPanel.js — the room-name labels on the DM map, and the pure geometry that places
 // them. A room is a polygon; `polygon` stays the word in code.
 //
 // The card itself is roomCard.js. Layout rules are the dm-ui skill's.
@@ -22,8 +22,8 @@ function normalizeRoomFields(polys, nameFor) {
   }));
 }
 
-// Newlines collapse to spaces: drawRoomLabels() feeds this to fillText(), where a pasted
-// multi-line name renders as a control glyph.
+// Newlines collapse to spaces: a label on the map is one line, where a pasted multi-line name
+// renders as a control glyph.
 function sanitizeRoomName(raw, fallback) {
   const v = String(raw == null ? '' : raw)
     .replace(/[\r\n\t]+/g, ' ')
@@ -63,13 +63,6 @@ function roomLabelFontPx(zoomLevel, uiZoom, small) {
   const uz = uiZoom > 0 ? uiZoom : 1;
   const z = zoomLevel > 0 ? zoomLevel : 1;
   return Math.round((small ? 11 : 12) * uz * Math.max(1, Math.min(2.5, Math.pow(z, 0.4))));
-}
-
-// A plate's box for type of fontPx and text textW wide: padding and radius are fractions of the type
-// (em from the --plate-* tokens), so a plate keeps its shape at every size.
-function plateMetrics(fontPx, textW, skin) {
-  const padX = fontPx * skin.padX, padY = fontPx * skin.padY;
-  return { padX, padY, radius: fontPx * skin.radius, w: textW + padX * 2, h: fontPx + padY * 2 };
 }
 
 // Horizontal spans of a polygon's interior at height y. Even-odd scanline: each pair of edge
@@ -137,8 +130,8 @@ function fitLabelBox(poly, textW, textH, pad, cornerR, rows) {
   return best;
 }
 
-// Label text metrics by polygon id: drawCursor() runs on every mouse move, so measureText() must
-// not run per room per frame.
+// Label text metrics by polygon id: drawCursor() runs on every mouse move, so no text is measured
+// per room per frame.
 const _rpLabelCache = new Map();
 
 function _rpInvalidateLabel(id) { _rpLabelCache.delete(id); }
@@ -147,8 +140,8 @@ function _rpInvalidateLabel(id) { _rpLabelCache.delete(id); }
 function resetRoomLabelCache() { _rpLabelCache.clear(); }
 
 // ─── Room labels on the DM map ────────────────────────────────────────────────
-// Names are drawn on the map so the DM can read the dungeon at a glance. DM-only: this paints on
-// the cursor overlay, which the Player window doesn't have.
+// Names are drawn on the map so the DM can read the dungeon at a glance. DM-only: they are
+// marks, which the Player's screen never shows.
 //
 // Placement is TOP-LEFT INSIDE the room. The bounding-box corner is outside the shape on a circle
 // or a heavily rounded rectangle, so the anchor comes from fitLabelBox().
@@ -158,87 +151,29 @@ function resetRoomLabelCache() { _rpLabelCache.clear(); }
 // collapses the left gap. Screen px, ÷ zoom on the way into the fit.
 const RP_LABEL_GAP = 10;
 
-// The plate skin lives once, as tokens on :root (base.css); the canvas reads them here.
-let _rpSkin = null;
-function rpPlateSkin() {
-  if (_rpSkin) return _rpSkin;
-  const cs = getComputedStyle(document.documentElement);
-  const g = n => cs.getPropertyValue(n).trim(), v = n => g('--plate-' + n);
-  return (_rpSkin = {
-    padX: parseFloat(v('pad-x')), padY: parseFloat(v('pad-y')), radius: parseFloat(v('radius')),
-    bg: g('--g-bg'), line: v('line'), text: g('--g-text'), family: g('--t-face'), weight: v('weight'),
-    shadowColor: v('shadow-color'), shadowY: parseFloat(v('shadow-y')), shadowBlur: parseFloat(v('shadow-blur')),
-  });
-}
-
-
-function _rpLabelFont(px) {
-  const k = rpPlateSkin();
-  return k.weight + ' ' + px + 'px ' + k.family;
-}
-
-// One plate: sx is its left edge and sy its vertical centre, the glyphs one padX in. ctx is already upright.
-function _rpPlate(ctx, skin, pm, sx, sy, bw, text) {
-  const top = sy - pm.h / 2, r = pm.radius;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(sx, top, bw, pm.h, r); else ctx.rect(sx, top, bw, pm.h);
-  ctx.shadowColor = skin.shadowColor;
-  ctx.shadowBlur = skin.shadowBlur;
-  ctx.shadowOffsetY = skin.shadowY;
-  ctx.fillStyle = skin.bg;
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(sx + 0.5, top + 0.5, bw - 1, pm.h - 1, Math.max(0, r - 0.5));
-  else ctx.rect(sx + 0.5, top + 0.5, bw - 1, pm.h - 1);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = skin.line;
-  ctx.stroke();
-  ctx.fillStyle = skin.text;
-  ctx.fillText(text, sx + pm.padX, sy);
-}
-
 // Several effects picked: the main wears the room's "1" plate, centred inside its top, since an effect has no label.
 function _rpEffectMainPlate() {
-  if (!cursorCtx || worldMapOpen || !pickedExtras().length) return;
+  if (worldMapOpen || !pickedExtras().length) return;
   const poly = findActiveShape();
   if (!poly || !poly.vertices || poly.vertices.length < 3) return;
-  const ctx = cursorCtx, skin = rpPlateSkin();
-  const fontPx = roomLabelFontPx(zoom, uiZoom());
-  const pm = plateMetrics(fontPx, 0, skin);
-  ctx.save();
-  ctx.font = _rpLabelFont(fontPx);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.setLineDash([]);
+  const fontPx = roomLabelFontPx(zoom, kit.zoom()), plate = kit.marks.plate(fontPx);
   const bb = shapeBBox(seatTurn ? turnShape(poly, seatTurn) : poly);
-  const at = turnVec((bb.minX + bb.maxX) / 2, bb.minY + (RP_LABEL_GAP + pm.h / 2) / zoom, unturn(seatTurn));
-  const { sx, sy } = toScreen(at.x, at.y);
-  const bw = ctx.measureText('1').width + pm.padX * 2;
-  uprightAt(ctx, sx, sy);
-  _rpPlate(ctx, skin, pm, sx - bw / 2, sy, bw, '1');
-  ctx.restore();
+  const at = viewPoint(turnVec((bb.minX + bb.maxX) / 2, bb.minY + (RP_LABEL_GAP + plate.h / 2) / zoom, unturn(seatTurn)));
+  const w = kit.marks.width('1', fontPx) + plate.pad * 2;
+  kit.marks.plates([{ x: at.x - w / 2, y: at.y, w, words: '1', about: at.x }], fontPx);
 }
 
 function drawRoomLabels() {
-  if (typeof isPlayer !== 'undefined' && isPlayer) return;
+  if (isPlayer) return;
   // A room name over a fire the DM is drawing is chrome for a shape they cannot touch.
   if (placeMode !== 'rooms') { _rpEffectMainPlate(); return; }
-  if (!showRoomLabels || !polygons.length || !cursorCtx) return;
+  if (!showRoomLabels || !polygons.length) return;
 
-  const ctx = cursorCtx;
-  const skin = rpPlateSkin();
-  const fontPx = roomLabelFontPx(zoom, uiZoom());
-  ctx.save();
-  ctx.font         = _rpLabelFont(fontPx);
-  ctx.textAlign    = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.setLineDash([]);
-  ctx.shadowBlur   = 0;
-
-  const vw = cursorCanvas.width, vh = cursorCanvas.height;
-  const measure = t => ctx.measureText(t).width;
-  const pm = plateMetrics(fontPx, 0, skin), padX = pm.padX, textH = pm.h;   // plate height, screen px
+  const fontPx = roomLabelFontPx(zoom, kit.zoom());
+  const { w: vw, h: vh } = kit.marks.size();
+  const measure = words => kit.marks.width(words, fontPx);
+  const { h: textH, pad: padX } = kit.marks.plate(fontPx);   // screen px
+  const plates = [];
 
   // With several picked, the first wears a "1" where its name sat. ⚠ Ids are numbered per list, so only a room pick counts.
   const roomPick = !worldMapOpen;
@@ -253,7 +188,7 @@ function drawRoomLabels() {
     const name = isMain ? '1' : head.name != null ? head.name : t('Room {n}', { n: head.id });
     if (!name) continue;
 
-    // Neither measureText nor the row scan may run per room per frame. The fit is in MAP units, so
+    // Neither the measure nor the row scan may run per room per frame. The fit is in MAP units, so
     // the cached anchor is pan-independent.
     // ⚠ The zoom is in the key, in 2% steps: below 100% fontPx stops changing while the fit, made in
     // map units, still does.
@@ -300,19 +235,15 @@ function drawRoomLabels() {
     if (seatTurn ? (sx < -bw || sy < -bw || sx > vw + bw || sy > vh + bw)
                  : (sx < -bw || sy < -textH || sx > vw || sy > vh + textH)) continue;
 
-    ctx.save();
-    uprightAt(ctx, sx, sy);
-    _rpPlate(ctx, skin, pm, sx, sy, bw, entry.text);
-    ctx.restore();
+    plates.push({ x: sx, y: sy, w: bw, words: entry.text });
   }
-
-  ctx.restore();
+  kit.marks.plates(plates, fontPx);
 }
 
 function toggleRoomLabels() {
   if (!panesActive) undoSettingsPush();   // with two maps the history is a column's
   showRoomLabels = !showRoomLabels;
-  refreshRoomsControlUI();
+  mapSettingsDraw();
   paneBroadcast('room-labels', { on: showRoomLabels });
   drawCursor(lastScreenX, lastScreenY);
 }
@@ -321,7 +252,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     normalizeRoomFields, sanitizeRoomName, sanitizeRoomDesc,
     ellipsizeToWidth,
-    roomLabelFontPx, plateMetrics, polygonRowSpans, cornerInsetAt, fitLabelBox,
+    roomLabelFontPx, polygonRowSpans, cornerInsetAt, fitLabelBox,
     ROOM_NAME_MAX, ROOM_DESC_MAX,
   };
 }

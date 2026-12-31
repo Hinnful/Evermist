@@ -1,0 +1,16 @@
+/* windowPicks.css — what is picked in a window of settings (windowPicks.js). */
+
+  .ui-btn.picked { width: 100%; }
+  .ui-btn.picked > .ui-chev { margin-left: auto; }
+  .plates { display: flex; flex-direction: column; gap: var(--sp-xs); }
+  .plates > .ui-row { min-width: 0; }
+
+  /* The players' screen three ways round, as the one who looks sees it: each a picture tile (.ui-tile), upright for a seat at its side. */
+  .turn-tiles { display: flex; justify-content: center; gap: var(--sp-m); }
+  .turn-tiles > .ui-tile { min-width: 0; width: var(--turn-tile); aspect-ratio: 102 / 57; }
+  .turn-tiles.side > .ui-tile { width: var(--turn-tile-side); aspect-ratio: 60 / 107; }
+  .turn-tiles canvas { position: absolute; left: 50%; top: 50%; width: var(--turn-tile); height: var(--turn-tile-across); translate: -50% -50%; }
+  .turn-tiles.side canvas { width: var(--turn-tile-side-pic); height: var(--turn-tile-side-pic-across); }
+
+  .end-field { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-m); }
+  .end-field > .ui-field { width: var(--end-field); text-align: right; }
