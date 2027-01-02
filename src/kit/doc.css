@@ -1,0 +1,92 @@
+/* doc.css — a page as a run of blocks (kit/doc.js), read and typed in one look: what stands between two blocks, each kind's own look, an open
+   link, the «/» and its menu, the handle. A place that is typed in has no frame: the caret says where it is. */
+
+  /* ===== THE RUN ===== */
+  /* One thing with its next 8, lines that read as one list 2, a section 24 off what stands over it, a level 16 over its spells. */
+  .doc { position: relative; outline: none; color: var(--g-text); font: var(--t-reading); }
+  .doc-b { position: relative; margin-top: var(--sp-m); }
+  .doc-b:first-child { margin-top: 0; }
+  .doc-x { outline: none; white-space: pre-wrap; overflow-wrap: break-word; min-height: 1lh; }
+  .ed .doc-x { cursor: var(--cur-text); }
+  .doc-x .n { color: var(--g-text); font-weight: 600; }
+  .doc-x.empty::before { content: attr(data-ph); float: left; height: 0; color: var(--g-dim); pointer-events: none; }
+  /* An empty line of text says what to do only while the caret is in it, or on a page with nothing else. */
+  .k-p:not(:only-child) > .doc-x.empty:not(:focus)::before { content: none; }
+
+  :is(.k-h, .k-cast) { margin-top: var(--sp-xxl); padding-bottom: var(--sp-s); border-bottom: var(--hair) solid var(--g-pick); }
+  :is(.k-h, .k-cast) > .doc-x { font: var(--t-heading); }
+  :is(.k-h, .k-cast) + .doc-b { margin-top: var(--sp-l); }
+  .doc:not(.ed) .k-h { cursor: var(--cur-pointer); }
+  .k-sub { margin-top: var(--sp-xl); }
+  .k-sub > .doc-x { font: var(--t-section); line-height: var(--h-small); }
+  .k-lv { margin-top: var(--sp-xl); }
+  .k-lv > .doc-x { color: var(--g-dim); font: var(--t-plain); line-height: var(--h-small); }
+  .k-lv + .k-p { margin-top: var(--sp-xxs); }
+  .k-li { margin-top: var(--sp-xxs); padding-left: var(--sp-xl); }
+  .doc-b:not(.k-li) + .k-li { margin-top: var(--sp-m); }
+  .k-li::before { content: ''; position: absolute; left: var(--sp-xs); top: calc(.5lh - var(--sp-xxs)); width: var(--sp-xs); height: var(--sp-xs); border-radius: var(--rad-pill); background: var(--g-dim); }
+  .k-line + .k-line { margin-top: var(--sp-xxs); }
+  :is(.k-big, .k-abil, .k-saves) + :is(.k-line, .k-recall) { margin-top: var(--sp-xl); }
+  :is(.k-line, .k-recall, .k-big, .k-abil, .k-saves) + :is(.k-big, .k-abil, .k-saves) { margin-top: var(--sp-xl); }
+  .k-recall + .k-line { margin-top: var(--sp-xxs); }
+  .doc-kv { display: flex; gap: var(--sp-s); }
+  .doc-kv > b { flex: none; }
+  .doc-kv > .doc-x { flex: 1; min-width: 0; }
+  .k-tags { margin-bottom: var(--sp-l); }
+  .k-tags > .doc-x { color: var(--g-dim); }
+  :is(.k-side, .k-read, .k-tb) { margin-block: var(--sp-l); }
+  .doc-tb { overflow-x: auto; }
+  .ed .em-td { min-width: var(--doc-cell-least); }
+
+  /* Digits the screen adds to a text, none of its letters. */
+  .doc-more::after { content: attr(data-say); color: var(--g-dim); }
+
+  /* ===== A LINK AND A NUMBER ===== */
+  /* A mark is one thing to the caret, so its words are not picked letter by letter. */
+  .doc-m { display: inline-block; white-space: nowrap; }
+  .ed .doc-m { user-select: none; }
+  .ed .doc-m :is(.ui-mention, .ui-gems > i, .ui-value) { cursor: var(--cur-text); }
+  /* A state's number: a link's tail, or alone. */
+  .ui-value { --p-h: 2cap; --p-x: var(--sp-s); --p-r: var(--rad-small); background: var(--b-tint); color: var(--b-icon); font-variant-numeric: tabular-nums; }
+  .ui-counted > .ui-value { --p-r: 0 var(--rad-pill) var(--rad-pill) 0; }
+  .ui-counted > .ui-gems:has(+ .ui-value) { --p-r: 0; }
+
+  /* Opened it is the same pill a step lighter, its letters over the field they are typed into: a crystal takes the place of its letter. */
+  .doc-pill { display: inline-flex; align-items: baseline; height: 2cap; padding-inline: var(--sp-s); border-radius: var(--rad-pill); background: var(--b-tint-h); line-height: 2cap; white-space: nowrap; }
+  .doc-pill[data-kind="monster"] { background: var(--enemy-tint-h); }
+  .doc-pill.alone { background: var(--g-lay-pick); }
+  .doc-line { position: relative; height: 2cap; min-width: var(--doc-caret); }
+  .doc-mirror { white-space: pre; color: var(--g-text); pointer-events: none; }
+  .doc-mirror > i { position: relative; font-style: normal; color: transparent; line-height: 0; }
+  .doc-mirror .sp-gem { position: absolute; left: 50%; top: 50%; width: var(--sp-gem-width); height: var(--sp-gem-p-h); translate: -50% -50%; }
+  .doc-mirror .f { fill: var(--crystal); }
+  .doc-mirror .t { fill: var(--crystal-top); }
+  .doc-mirror .o { fill: none; }
+  .doc-mirror .num > u { position: absolute; inset: 0; display: grid; place-items: center; color: var(--g-text); text-decoration: none; line-height: 1; }
+  :is(.doc-name, .doc-find) { field-sizing: content; box-sizing: border-box; min-width: var(--doc-caret); height: 2cap; margin: 0; padding: 0; border: 0; outline: none; background: none; font: inherit; line-height: inherit; cursor: var(--cur-text); }
+  .doc-name { position: absolute; left: 0; top: 0; width: calc(100% + var(--doc-caret)); field-sizing: fixed; color: transparent; caret-color: var(--g-text); }
+  .doc-name::selection { background: var(--doc-selected); color: transparent; }
+  .doc-slash { display: inline-flex; align-items: baseline; height: 2cap; margin-left: var(--sp-s); color: var(--g-text); }
+  .doc-find { color: var(--g-text); caret-color: var(--g-text); }
+  .doc-find::placeholder { color: var(--doc-hint); }
+
+  /* ===== «/» ===== */
+  .doc-ask { padding: var(--sp-xxs) var(--sp-s); border-radius: var(--rad-small); background: var(--g-hover); color: var(--g-text); font-weight: 400; white-space: pre; }
+  .doc-ask.none::after { content: attr(data-hint); margin-left: var(--sp-xxs); color: var(--g-dim); }
+  /* As tight as the text it stands under, and no wider than one row asks when there is one. A name is whole before what stands at its end. */
+  .doc-menu { position: fixed; z-index: 600; zoom: var(--ui-zoom, 1.2); width: max-content; min-width: var(--doc-menu-width); max-width: calc(12 * var(--h-bar)); max-height: var(--doc-menu-most); overflow-y: auto; }
+  .doc-menu.one { min-width: var(--doc-menu-least); }
+  .doc-menu .ui-menu-row > .nm { flex: 1 1 auto; }
+  .doc-menu .ui-menu-row > .ky { flex: 0 1000 auto; min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
+  .doc-menu .ui-menu-row { --p-h: var(--doc-row); --p-x: var(--sp-m); --p-gap: var(--sp-m); }
+  .doc-menu .hot .ui-value { background: var(--g-bg); }
+  .doc-hd { padding: var(--sp-m) var(--sp-m) var(--sp-xs); color: var(--g-dim); font: var(--t-meta); }
+  .doc-mi { flex: none; display: flex; align-items: center; justify-content: center; width: calc(var(--icon-16) * var(--hair)); }
+  .doc-mi > .i-act { max-width: 100%; height: auto; }
+
+  /* ===== THE HANDLE AND THE PICK ===== */
+  .doc-grip { position: absolute; left: calc(-1 * var(--h-dense)); top: 0; display: flex; align-items: center; justify-content: center; width: var(--h-dense); height: 1lh; visibility: hidden; }
+  :is(.k-h, .k-cast) > .doc-grip { font: var(--t-heading); }
+  :is(.k-side, .k-read) > .doc-grip { top: var(--sp-s); }
+  .doc-b:hover > .doc-grip, .doc-grip:has(.open), [data-shut] > .doc-grip { visibility: visible; }
+  .doc-b.picked::after { content: ''; position: absolute; inset: calc(-1 * var(--sp-xxs)) calc(-1 * var(--sp-xs)); border-radius: var(--rad-small); background: var(--b-tint); pointer-events: none; }

@@ -60,7 +60,7 @@ const _bsCat = new Catalogue({
   options: (list, f, k) => bsOptions(list, f, k, v => _bsName(bsFilters(f.system).find(F => F.k === k), v)),
   filterName: F => _bsWord(F.label), valueName: _bsName, range: () => (bs.f.system === GS_PF2 ? BS_RANGE_PF2 : BS_RANGE),
   textOf: bsTextOf,
-  empty: _bsEmpty, body: (b, editing) => creaturePage(b, editing, false, bpEntrySpent(b)), mount: creatureNotes,
+  empty: _bsEmpty, body: (b, editing) => creaturePage(b, editing, false, _bsDoc), mount: creatureNotes,
   restore: true, drawn: () => slkMark(),
   own: bcPage, leave: () => { bs.copy = null; }, turned: () => cbRender(),
   create: () => _bsNew(), duplicate: _bsAdd, remove: _bsRemove, key: _bsKey,
@@ -77,6 +77,11 @@ const bs = _bsCat.s;
 // A page being edited holds a synced bestiary back until the DM is done.
 function bsEditing() { return _bsCat.typing(); }
 function bestiaryRender() { _bsCat.render(); }
+// The creature `id` changed from elsewhere (Claude, another computer): its open page follows, and keeps the caret of one that is typed in.
+function bestiaryChanged(id) {
+  if (!bsIsOpen() || bs.copy !== null || !bs.open || (id && bs.open !== id)) return;
+  if (bs.editing) _bsDoc.sync(); else _bsRenderPage();
+}
 function _bsRenderPage() { _bsCat.renderPage(); }
 function bestiaryGameSystem() { _bsCat.systemChanged(); }
 function bestiarySaid(system, n) { _bsCat.said(system, n); }
@@ -160,9 +165,10 @@ function bestiarySetOpen(open, fromFight) {
   return !!open;
 }
 
+let _bsDoc = null;   // an entry's run of blocks (creaturePage.js)
 function initBestiary() {
   _bsCat.win.make();
-  creatureWire(_bsCat.place, {
+  _bsDoc = creatureWire(_bsCat.place, {
     block: () => cbState.blocks[bs.open],
     // The crumbs and the table follow a rename without redrawing the page being typed in.
     edited: field => {
@@ -170,7 +176,7 @@ function initBestiary() {
       bestiaryRender();
     },
     redraw: _bsRenderPage,
-  }, { entry: () => cbState.blocks[bs.open], spent: () => bpEntrySpent(cbState.blocks[bs.open]), spend: s => entrySpentSet(cbState.blocks[bs.open], s),
+  }, { editing: () => bs.editing, entry: () => cbState.blocks[bs.open], spent: () => bpEntrySpent(cbState.blocks[bs.open]), spend: s => entrySpentSet(cbState.blocks[bs.open], s),
     acts: { ..._bsCat.pageActs(), restore: () => { entrySpentSet(cbState.blocks[bs.open], {}); _bsRenderPage(); } } });
   bcInit(_bsCat.place);
 }

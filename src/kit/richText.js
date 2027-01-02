@@ -65,9 +65,9 @@ function _rtCounterHtml(n, bare) {
 }
 
 // One line's runs. Reading, `rc.n` keys the counters; editing (`ed`), every mark is an atom the caret steps over and the
-// text stays raw, so what is reached for (dice, or the words `bold` finds) is lit only when reading.
-function rtRuns(runs, rc, ed, bold) {
-  const parts = [], lit = bold ? h => h.replace(bold, '$1<b>$2</b>') : _rtDice;
+// text stays raw, so what is reached for (dice) is lit only when reading.
+function rtRuns(runs, rc, ed) {
+  const parts = [], lit = _rtDice;
   for (const r of runs) {
     if (r.k === 'ctr') { parts.push({ ctr: r.n }); continue; }
     if (r.k === 'glyph') { parts.push({ h: rtGlyph(r.g, ed) }); continue; }
@@ -113,8 +113,8 @@ function _rtTable(rows, cell) {
 
 // An entry's blocks inside one paragraph: a list, a table, a sidebar and the like are block spans in it, so no parser splits
 // the paragraph round them. Editing, an empty item, cell or last line holds a <br> for the caret.
-function rtBlocks(blocks, rc, ed, bold) {
-  const line = runs => rtRuns(runs, rc, ed, bold), hold = h => h || (ed ? '<br>' : '');
+function rtBlocks(blocks, rc, ed) {
+  const line = runs => rtRuns(runs, rc, ed), hold = h => h || (ed ? '<br>' : '');
   return blocks.map((b, i) => {
     if (b.k === 'p') { const h = b.lines.map(line).join(ed ? '\n' : '<br>'); return i ? hold(h) : h; }
     if (b.k === 'list') return `<span class="em-bk em-ul">${b.items.map(it => `<span class="em-li">${hold(line(it))}</span>`).join('')}</span>`;
@@ -125,4 +125,4 @@ function rtBlocks(blocks, rc, ed, bold) {
 }
 
 // An entry's text as it is read; `n` is the entry's name, which keys its counters.
-function _rtRead(text, rc, n, bold) { return rtBlocks(emParse(text), rc ? Object.assign(rc, { n: n || '', ci: 0 }) : null, false, bold); }
+function _rtRead(text, rc, n) { return rtBlocks(emParse(text), rc ? Object.assign(rc, { n: n || '', ci: 0 }) : null, false); }

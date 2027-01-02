@@ -111,6 +111,8 @@ function mcpReplacedEntry(blocks, old, parsed) {
   // A Pathfinder creature's text carries no lore, so the DM's own stays; a hazard's text carries its description.
   if (old.system === 'pf2') { entry.system = 'pf2'; for (const k of parsed.kind === 'hazard' ? ['notes'] : ['notes', 'lore']) if (old[k] !== undefined) entry[k] = old[k]; }
   else Object.assign(entry, { notes: old.notes || '', lore: parsed.lore || old.lore || '' });
+  // The DM's own attack line, and the page's blocks, which take the new text piece by piece (pageSync.js).
+  for (const k of ['quick', 'page']) if (old[k] !== undefined) entry[k] = old[k];
   delete entry.uid;
   if (old.uid) entry.uid = old.uid;
   if (_taken(blocks, entry.name, entry.source, old)) return { error: 'Another monster of the source "' + entry.source + '" is already called "' + entry.name + '", so nothing was changed.' };

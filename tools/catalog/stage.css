@@ -34,3 +34,6 @@ html, body { height: 100%; overflow: hidden; background: transparent; user-selec
 #minimap-panel { width: 240px; height: 90px; display: grid; place-items: start end; }
 #minimap-panel[hidden] { display: none; }
 #sw-setup { height: 78vh; }
+
+/* A page as a run of blocks (stageDoc.js). */
+.sd-page { flex: 1; align-self: stretch; overflow-y: auto; }

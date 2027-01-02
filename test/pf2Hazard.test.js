@@ -16,7 +16,7 @@ const { pf2RowXp } = require('../src/combat/difficultyPlan.js');
 const { combatInitMod, combatCleanBlock, combatCleanRow } = require('../src/combat/combatPlan.js');
 const { bsExportFile, bsReadFile, bsOptions, bsNoFilter } = require('../src/combat/bestiaryPlan.js');
 const { combatMerge } = require('../src/combat/fightPlan.js');
-const { pf2EditValue, pf2EditSet } = require('../src/combat/pf2EditPlan.js');
+const { pf2EditSet } = require('../src/combat/pf2EditPlan.js');
 
 const SIMPLE = `GLASS TRIPWIRE HAZARD 3
 UNCOMMON MECHANICAL TRAP
@@ -155,10 +155,9 @@ describe('a hazard record kept', () => {
 describe('a hazard edited', () => {
   it('toggles Complex from the tags line and writes the new values back', () => {
     const b = read(SIMPLE);
-    assert.equal(pf2EditValue(b, 'traits'), 'Uncommon, Mechanical, Trap');
-    assert.deepEqual(pf2EditSet(b, 'traits', 'Complex, Uncommon, Mechanical, Trap'), { field: 'traits' });
-    assert.deepEqual([b.complex, b.traits, pf2EditValue(b, 'traits')], [true, ['Mechanical', 'Trap'], 'Complex, Uncommon, Mechanical, Trap']);
-    assert.deepEqual(pf2EditSet(b, 'traits', 'Сложная, Uncommon, Mechanical, Trap'), null);
+    assert.equal(pf2EditSet(b, 'traits', 'Complex, Uncommon, Mechanical, Trap'), true);
+    assert.deepEqual([b.complex, b.rarity, b.traits], [true, 'uncommon', ['Mechanical', 'Trap']]);
+    assert.equal(pf2EditSet(b, 'traits', 'Сложная, Uncommon, Mechanical, Trap'), false);
     pf2EditSet(b, 'traits', 'Uncommon, Trap');
     assert.deepEqual([b.complex, b.traits], [false, ['Trap']]);
     pf2EditSet(b, 'saves.will', '+9');

@@ -240,19 +240,24 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `combat/statBlockBook.js` | Pure: a book into stat blocks, and the clean-read gate; which system a book or a page reads as. Tested |
 | `combat/pf2Parse.js` | Pure: one Pathfinder 2e stat block, pasted, from a book's box, an Archives of Nethys or a pf2.ru page, into a creature record, and its clean-read gate; a hazard's head handed to `pf2Hazard.js`. Tested |
 | `combat/pf2Hazard.js` | Pure: one Pathfinder 2e hazard (trap, haunt, environmental) into a record from the same lines, its clean-read gate, its Initiative from Stealth, its strikes with no multiple attack penalty. Tested |
-| `combat/pf2EditPlan.js` | Pure: a Pathfinder 2e creature's edit mode, each derived value as a line of text and that text written back in the reader's shape (traits line, saves, AC and HP, a Strike, a rank row, the cost list, the sections). Tested |
+| `combat/pf2EditPlan.js` | Pure: the lines of a Pathfinder 2e creature's page written back in the reader's shape (traits, saves, AC and HP), and a Strike's and a caster's own text. Tested |
 | `combat/pf2Book.js` | Pure: a book's Pathfinder 2e boxes or a paste cut into one creature or hazard each, a box's end found by its fonts; the head run `pdfExtract.js` lays boxes out by. Tested |
 | `combat/statBlockList.js` | Pure: a site's list page read into each monster's link, name and book (dnd.su, pf2.ru, Archives of Nethys, ttg.club, told apart by structure), which are already in, and the pace between pages. Tested |
 | `combat/statBlockImport.js` | A monster page into entries for the import queue, what is already in, and the book import |
 | `combat/bestiary.js` | The bestiary, a catalogue window: a creature's columns, filter words, New, copy and paste, export; opens straight on a page (`bestiaryOpenOn`) |
 | `pages/pageNames.js` | What a page's texts name (spells, articles, creatures, rules) and the crystals spent on an entry (`evermist.entrySpent`, this computer only). Data only |
-| `pages/creaturePage.js` | A creature's page, D&D's, read and in edit; the typing and presses of every Bestiary page (`creatureWire`) |
-| `pages/pf2Page.js` | A Pathfinder 2e creature's page, read and in edit, its derived values written through `pf2EditPlan.js`; the parts a hazard shares |
-| `pages/hazardPage.js` | A Pathfinder 2e hazard's page, read and in edit mode: tags, cards (Notice, Disable, AC, HP, the saves), the description, the lines, Strikes, reactions and actions, routine and reset |
+| `pages/creaturePage.js` | The page of a creature, D&D's and Pathfinder's, and of a hazard, as a run of blocks read and typed in one look: its cards, and the typing and presses of every Bestiary page (`creatureWire`) |
+| `pages/pageAsks.js` | What a creature's page says and offers as blocks: the words of its headings and lines, what «/» puts on it by system, what a block can become, what its links lead to |
+| `pages/pf2Page.js` | Pathfinder's own words on a page: sizes, rarities, costs, labels; Recall Knowledge |
 | `pages/fightCopyPage.js` | A fight row's copy as a page in the Bestiary window: crumbs, the strip and Save to Bestiary, the pencil, the book to its entry; its notes are the entry's |
 | `combat/spellcasting.js` | Pure: a spellcasting entry read into its lead and groups of spells by level or frequency, and the crystals' keys and counts. Tested |
 | `combat/limitedUses.js` | Pure: a limited ability's count read off its name (a day, after a rest), the legendary pool off its section's opening, and their crystals' keys. Tested |
 | `combat/entryMarks.js` | Pure: an entry's marks as plain text (counter, action glyph, list, table, a «@» mention token) read into blocks and written back, a counter's key, a two-word name's first mention on a page, an entry moved or turned into another block. Tested |
+| `combat/pageMarks.js` | Pure: the text of a page's block: an entry's marks, a counter that carries its key, a state number, a link by its name alone; the same as the old fields store it, and where an action's name ends. Tested |
+| `combat/pageCaster.js` | Pure: a D&D caster as levels and rows of spells, and those as the one entry `spellcasting.js` reads. Tested |
+| `combat/pagePf2.js` | Pure: a Pathfinder 2e action, Strike, caster and traits line as blocks' text, and read back into the structured record. Tested |
+| `combat/pageBlocks.js` | Pure: a creature's or a hazard's record as the blocks of its page, the blocks cut into entries, cards and lines, and each of those as the old fields hold it. Tested |
+| `combat/pageSync.js` | Pure: `page`, the blocks a record carries beside its old fields: read, written piece by piece, followed when another writer changed a field, cleaned, an elite or weak row's numbers laid over it. Tested |
 | `spells/spellPlan.js` | Pure Reference kernel: a spell cleaned, the deletion records (`evermist.spellsGone`), the one `spells` text, two copies merged per spell by the later of edit and deletion; a creature's edition and the spell its label means. Tested |
 | `spells/spellParse.js` | Pure: one spell page (dnd.su, next.dnd.su, ttg.club 2014 and 2024, Archives of Nethys, pf2.ru) read into a spell record, and its clean-read gate. Tested |
 | `spells/spellPdf.js` | Pure: a PDF book's spells, D&D's by a level line over the casting time and Pathfinder's by a "NAME SPELL n" head, page furniture and headings kept out of their text, and the ones that did not read clean. Tested |
@@ -273,7 +278,7 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `spells/spellImport.js` | A page behind a link into a spell, for the queue the windows share; one already in from the same source skipped |
 | `spells/spellBook.js` | The Reference, a catalogue window (`evermist.spellBookWin`) over the spells and the articles: columns, filter words, New, Duplicate, Delete, the draft edit mode saves; both read for the search, mentions and creature links |
 | `spells/spellLinks.js` | A creature's spell and the Book: a name's click opens the Book beside the Bestiary on that spell (`evermist.spellBookAside`), a spell it lacks dashed and opened as a search with Import |
-| `combat/entryEditor.js` | What a typed text (`kit.rich`) asks of a page being edited: the marks an entry can carry, what a line can become, where an entry may go, what «@» offers |
+| `combat/entryEditor.js` | What a typed text (`kit.rich`) asks of a spell's or an article's page being edited: what a line can become, where a block may go; what «@» offers on any page |
 | `ui/importQueue.js` | A queue of pasted links, a list link as one job at the site's pace, Stop, Retry, a page dropped while read; each kind passes how a page is read, saved, taken out and named. Tested |
 | `ui/catalogue.js` | A catalogue in a window of its own (`kit.float`), one for the Bestiary and the Reference: list, filters, ticks, sort, the queue of an import, New, Duplicate, Delete, the page with Edit and Done, keys, Esc's steps |
 | `ui/catalogueMenus.js` | A catalogue window's menus: a filter's values or range, the folded filters, Load text's, New's |
@@ -353,11 +358,19 @@ Loaded when you work on app code. A new module gets a row here and a line in `do
 | `kit/float.js` | `kit.float`: a free window with a list and the page of what was picked, drawn by the window |
 | `kit/floatPair.js` | `kit.float` for a window whose list and page the screen draws (Notes) |
 | `kit/freeWindow.js` | What every free window goes by: open and shut, header drag, resize handles (`fwEdge`), 8px inside the app, back and forward, crumbs, which one is in front, Esc's one step (`fwEscape`) |
-| `kit/readingPage.js` | The parts of a page that is read and typed on: cards, lines, sections, entries, actions, a caster's rows, the head with Restore all, the notes under it |
+| `kit/readingPage.js` | The parts of a page that is read and typed on: cards, lines, sections, entries, the head with Restore all, the notes under it |
 | `kit/richText.js` | An entry's text drawn with its marks, read and in edit: links at a first mention, rules, counters, glyphs, lists, tables, sidebars |
 | `kit/rich.js` | `kit.rich`: a text typed with its marks in it, each an atom the caret steps over; Enter and Tab in a list or a table, bold and italic |
 | `kit/richTyping.js` | What is typed to get a mark: the «/» menu, the «@» list, a counter's − and +, the bar over picked words |
 | `kit/richDrag.js` | The ⋮⋮ handle of an entry on a page being edited: its drag and its menu |
+| `kit/richPill.js` | A link opened in such a text: the page of blocks' own open link, with the caret in its name |
+| `kit/docText.js` | A page of blocks' text as units, a letter or a mark each one step of the caret; its links as they are drawn; an open link's line; what «/» and «@» ask. Pure. Tested |
+| `kit/doc.js` | `kit.doc`: a page as a run of blocks, each drawn by its kind, read and typed in one look |
+| `kit/docEdit.js` | What is typed on it: the caret across blocks, Enter, Backspace, bold and italic, the page's own undo |
+| `kit/docPill.js` | A link opened on it: one line of text with its crystals and its number as letters |
+| `kit/docMenu.js` | «/» and «@» on it: one menu at the caret, and what each row puts there |
+| `kit/docPick.js` | Presses on it, several blocks picked at once, copy, cut and paste |
+| `kit/docDrag.js` | The handle of a block: its drag and its menu |
 | `kit/note.js` | `kit.noteField`: a note, plain words with links in them, its undo, and the rows that end it («Appears in») |
 | `kit/linkPick.js` | The list «@» opens at the caret, in a note and in a text with marks alike |
 | `kit/linkCard.js` | The card under a link the pointer rests on, one for every link; what it says is the app's (`links.card`) |
@@ -511,7 +524,8 @@ kit/components.js → ui/find.js → kit/controls.js → kit/pageParts.js → ki
 kit/parts.js → kit/frame.js → kit/pillFit.js → kit/motionPlan.js → kit/placePlan.js → kit/motion.js →
 kit/place.js → kit/menu.js → kit/field.js → kit/escape.js → kit/colorPicker.js → kit/confirmDialog.js →
 kit/libraryList.js → kit/freeWindow.js → kit/richText.js → kit/rich.js → kit/richTyping.js → kit/richDrag.js →
-kit/readingPage.js → kit/surfaces.js → kit/callout.js → kit/toast.js → kit/windows.js → kit/typeList.js →
+kit/richPill.js → kit/docText.js → kit/doc.js → kit/docEdit.js → kit/docPill.js → kit/docMenu.js → kit/docPick.js →
+kit/docDrag.js → kit/readingPage.js → kit/surfaces.js → kit/callout.js → kit/toast.js → kit/windows.js → kit/typeList.js →
 kit/sheet.js → kit/pageWide.js → kit/lines.js → kit/dock.js → kit/list.js → kit/table.js → kit/tableFilters.js →
 kit/float.js → kit/floatPair.js → kit/cellTable.js → kit/pickedBar.js → kit/floatTable.js → kit/linkPick.js →
 kit/note.js → kit/linkCard.js → kit/sound.js → kit/picture.js → kit/ink.js → kit/mapLayers.js → kit/gridLines.js →
@@ -576,8 +590,9 @@ combat/pf2Strikes.js → combat/attackPills.js → combat/pf2Traits.js → comba
 combat/pf2Conditions.js → combat/difficultyPlan.js → combat/combatStatBlock.js → combat/statBlockParse.js →
 combat/pf2Parse.js → combat/pf2Hazard.js → combat/pf2EditPlan.js → combat/pf2Book.js → combat/statBlockBook.js →
 combat/statBlockList.js → ui/importQueue.js → combat/statBlockImport.js → combat/spellcasting.js →
-combat/limitedUses.js → combat/entryMarks.js → pages/pageNames.js → pages/creaturePage.js → pages/pf2Page.js →
-combat/entryEditor.js → pages/hazardPage.js → pages/fightCopyPage.js → ui/catalogue.js → ui/catalogueMenus.js →
+combat/limitedUses.js → combat/entryMarks.js → combat/pageMarks.js → combat/pageCaster.js → combat/pagePf2.js →
+combat/pageBlocks.js → combat/pageSync.js → pages/pageNames.js → pages/creaturePage.js → pages/pf2Page.js →
+pages/pageAsks.js → combat/entryEditor.js → pages/fightCopyPage.js → ui/catalogue.js → ui/catalogueMenus.js →
 combat/bestiaryWindow.js → combat/gameSystem.js → combat/bestiary.js → combat/combatTracker.js →
 combat/combatRows.js → combat/combatHead.js → combat/combatFights.js → combat/combatSort.js →
 combat/initiativeTv.js → combat/combatFooter.js → reference/recordPlan.js → reference/articlePlan.js →

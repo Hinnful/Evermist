@@ -1,22 +1,19 @@
 'use strict';
-// entryEditor.js — what the library's typed text (kit/rich.js) asks of a page being edited: the marks its entries can carry, what a line
-// or an entry can be turned into, where one may be carried, what «@» offers. The record changes through entryMarks.js.
+// entryEditor.js — what the library's typed text (kit/rich.js) asks of a spell's or an article's page being edited: the marks its text can carry, what a
+// line or a block can be turned into, where one may be carried, what «@» offers, on a creature's page too (entryOffers). The record changes
+// through entryMarks.js.
 
-// An entry was added, moved or turned: a creature is saved with the bestiary, a spell or an article by its own window.
+// A block was added, moved or turned: a spell or an article is saved by its own window.
 function emSaved(ed) {
   ed.edited('secs');
-  if (ed.save) ed.save(); else cbSave();
+  ed.save();
 }
 
-// What a line or a block can be, as [name, kind, icon]. A spell's and an article's sub-heading is a block of its own; in a
-// creature's entry it stands inside the text, and a section holds entries.
-function _emKinds(b) {
-  return [['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ...(b.ref ? [] : [['Section', 'head', 'heading']]),
-    ['Sub-heading', b.ref ? 'head' : 'sub', 'heading'], ['Sidebar', 'side', 'boxed'], ['Read to the players', 'read', 'volume']];
-}
+// What a line or a block can be, as [name, kind, icon]; a sub-heading is a block of its own.
+const EM_KINDS = [['Text', 'text', 'paragraph'], ['List', 'list', 'list'], ['Table', 'table', 'table'], ['Sub-heading', 'head', 'heading'], ['Sidebar', 'side', 'boxed'], ['Read to the players', 'read', 'volume']];
 
 // The page system's spells, articles and creatures.
-function _emOffers(b) {
+function entryOffers(b) {
   const sys = gsOf(b);
   return mxCandidates('monster:' + b.id).filter(c => {
     if (c.kind === 'monster') { const x = cbState.blocks[c.key.slice(8)]; return x && gsOf(x) === sys; }
@@ -26,13 +23,13 @@ function _emOffers(b) {
   });
 }
 
-// A line made a heading entry after this one, on both systems, the text after it that heading's first entry. A nameless entry left
+// A line made a heading entry after this one, the text after it that heading's first entry. A nameless entry left
 // with no text was only the line the heading was made of. Answers the path of the heading's name.
 function _emSplit(ed, path, before, name, after) {
   const b = ed.block(), [, s, n] = path.split('.'), list = b.secs[s], i = +n;
   list[i].t = before;
   const gone = !list[i].n && !before ? 1 : 0;
-  list.splice(i + 1 - gone, gone, { n: name || t(b.ref ? 'Sub-heading' : 'Section'), t: '', h: 1 }, ...(after ? [{ n: '', t: after }] : []));
+  list.splice(i + 1 - gone, gone, { n: name || t('Sub-heading'), t: '', h: 1 }, ...(after ? [{ n: '', t: after }] : []));
   emSaved(ed);
   ed.redraw();
   return `secs.${s}.${i + 1 - gone}.n`;
@@ -40,36 +37,26 @@ function _emSplit(ed, path, before, name, after) {
 
 const _emEntry = (b, path) => { const [, s, i] = String(path).split('.'); return (b.secs[s] || [])[+i]; };
 
-// Where an entry may land: any D&D section; on a Pathfinder page a section that draws its kind, which names the list.
-function _emLands(b, e, { sec, fold }) {
-  if (b.ref || gsOf(b) !== GS_PF2) return sec || null;
-  const rule = _PFE_SEC[(fold || '').replace(/^pf-/, '')];
-  return rule && rule[1](e) ? rule[0] : null;
-}
-
-// The menu at an entry's handle. A strike or a spell list keeps its kind, so it offers only Delete.
+// The menu at a block's handle.
 function _emMenu(ed, path) {
   const b = ed.block(), e = _emEntry(b, path), [, s, i] = path.split('.');
   const put = (...made) => { b.secs[s].splice(+i, 1, ...made); emSaved(ed); ed.redraw(); };
-  return [...(e.kind ? [] : [{ head: 'Turn into' }, ..._emKinds(b).map(([label, kind, icon]) => ({ label, icon, run: () => put(...emTurn(e, kind)) })), { sep: true }]),
-    { label: 'Delete', danger: true, run: () => { if (e.kind === 'spells') pf2ClearSpent(b, e.n); put(); } }];
+  return [{ head: 'Turn into' }, ...EM_KINDS.map(([label, kind, icon]) => ({ label, icon, run: () => put(...emTurn(e, kind)) })), { sep: true }, { label: 'Delete', danger: true, run: () => put() }];
 }
 
-// `ed` is the page's (creaturePage.js, spellPage.js): block() what is edited, edited(field), redraw(), and save() where it is not the
-// bestiary's. Answers `kit.wire`'s `rich`.
+// `ed` is the page's (spellPage.js): block() what is edited, edited(field), redraw() and save(). Answers `kit.wire`'s `rich`.
 function entryRich(ed) {
   const pf2 = () => gsOf(ed.block()) === GS_PF2;
   return {
     on: () => !!ed.block(),
     names: () => pageNames(ed.block()),
-    // Crystals are spent on a creature's page alone.
-    counters: () => !ed.block().ref,
     glyphs: () => (pf2() ? EM_GLYPHS.map(k => [k, t(PF2_COST_WORDS[k])]) : []),
-    kinds: () => _emKinds(ed.block()),
-    offers: () => _emOffers(ed.block()),
+    kinds: () => EM_KINDS,
+    named: (kind, name) => paNamed(ed.block(), kind, name),
+    offers: () => entryOffers(ed.block()),
     split: (path, before, name, after) => _emSplit(ed, path, before, name, after),
     at: path => _emEntry(ed.block(), path),
-    lands: (path, sec) => _emLands(ed.block(), _emEntry(ed.block(), path), sec),
+    lands: (path, { sec }) => sec || null,
     count: list => (ed.block().secs[list] || []).length,
     move(from, to) {
       if (!emMove(ed.block().secs, { s: from.list, i: from.i }, { s: to.list, i: to.i })) return;

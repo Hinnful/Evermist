@@ -4,8 +4,7 @@
 
 const RICH_BAR_MS = 300;   // a counter's bar stays this long after the pointer left, so it can be crossed to
 
-// What a page's texts ask of the screen, `kit.wire`'s `rich`: on() whether they are typed now; names() what its texts share (richText.js); counters() whether a text of it
-// counts; glyphs() the costs one can carry, [[mark, words]]; kinds() what a line can become, [[words, kind, icon]], `kind` one of text,
+// What a page's texts ask of the screen, `kit.wire`'s `rich`: on() whether they are typed now; names() what its texts share (richText.js); glyphs() the costs one can carry, [[mark, words]]; kinds() what a line can become, [[words, kind, icon]], `kind` one of text,
 // list, sub, side, read, table and head; offers() what «@» lists (note.js); split(path, before, name, after) a line made a heading:
 // answers the path of its name. The handle's are richDrag.js's.
 
@@ -88,7 +87,6 @@ function _richRows(s) {
   const mi = h => `<span class="em-mi">${h}</span>`, o = s.o;
   const all = [{ head: 'Elements' },
     { label: _kt('Link'), key: '@', icon: mi(uiIcon('link', 16)), run: () => { _richTake(s).insertNode(document.createTextNode('@')); _richAfterAt(s); } },
-    ...(o.counters() ? [{ label: _kt('Counter'), icon: mi(uiGemsHtml({ n: 1 })), run: () => _richPut(s, _rtCounterHtml(3)) }] : []),
     ...o.glyphs().map(([k, label]) => ({ label, icon: mi(uiAction(k)), run: () => _richPut(s, rtGlyph(k, true)) })),
     { head: 'Blocks' },
     ...o.kinds().map(([label, kind, icon]) => ({ label: _kt(label), icon: mi(uiIcon(icon, 16)), run: () => _richBlock(s, kind) }))];
@@ -217,7 +215,7 @@ function _richWire(el, o) {
     if (!typed(f) || !o.on()) return;
     const k = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && { KeyB: 'b', KeyI: 'i' }[e.code];
     if (k) { e.preventDefault(); e.stopPropagation(); _richStyleSel(f, o, k); return; }
-    if (_richBlockKey(f, e, o)) e.stopPropagation();
+    if (_richPillKey(f, e, o) || _richBlockKey(f, e, o)) e.stopPropagation();
   });
   el.addEventListener('beforeinput', e => { if (typed(e.target) && o.on()) _richSpBefore(e); });
   el.addEventListener('focusout', e => {
@@ -231,6 +229,7 @@ function _richWire(el, o) {
     document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || '');
   });
   _richStyleWire(el, o);
+  _richPillWire(el, o);
   el.addEventListener('mousedown', e => { _richSp = null; if (e.target.closest('.em-pm')) e.preventDefault(); });
   el.addEventListener('click', e => { const d = o.on() && e.target.closest('.em-pm [data-d]'); if (d) _richStep(d); });
   el.addEventListener('mouseover', e => { const c = e.target.closest('.bp-ed .em-ctr'); if (c) _richBar(c); });

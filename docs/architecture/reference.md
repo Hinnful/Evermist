@@ -13,8 +13,8 @@ adds more as it scrolls (`kit.table`), since a book brings hundreds. Its place i
 
 **The pages.** `spellPage.js` puts together a spell, `articlePage.js` an article: its kind, level and
 English name, then its text, «Ваши заметки» and «Упоминается в». The text of both is `entryMarks.js`'s: lists, tables,
-sub-headings, sidebars, words read to the players, bold and italic, links. Edit is the same page with the creature's own
-editor (`entryEditor.js`) on every block: Enter, the «/» menu, «@», the drag handle, the bar over a selection. What is typed is written back
+sub-headings, sidebars, words read to the players, bold and italic, links. Edit is the same page with an
+editor (`entryEditor.js`, `kit.rich`) on every block: a pressed link opens with the caret in its name (`richPill.js`); Enter, the «/» menu, «@», the drag handle, the bar over a selection. What is typed is written back
 through `refBlockWrite`, so a table edited cell by cell stays one text.
 
 **A book.** Load text takes a PDF from either window or from Map settings and reads it once

@@ -15,16 +15,16 @@ class _KitFloat extends FreeWindow {
 }
 
 // ── What is being read stays where it is ──
-// The scroll, and where on screen the section at the top of the view stands, with those after it in case the other way of drawing
+// The scroll, and where on screen the section or the block at the top of the view stands, with those after it in case the other way of drawing
 // has no such section. One that starts in the lower half is not the one being read.
 function _floatHold(page) {
   const body = page.querySelector('.bs-page-body');
   if (!body) return null;
   const view = body.getBoundingClientRect(), secs = [];
   if (body.scrollTop) {
-    for (const sec of body.querySelectorAll('[data-fold]')) {
+    for (const sec of body.querySelectorAll('[data-fold], [data-b]')) {
       const r = sec.getBoundingClientRect();
-      if (r.bottom > view.top + 1 && (secs.length || r.top < view.top + view.height / 2)) secs.push({ k: sec.dataset.fold, y: r.top });
+      if (r.bottom > view.top + 1 && (secs.length || r.top < view.top + view.height / 2)) secs.push({ k: sec.dataset.b ? `[data-b="${sec.dataset.b}"]` : `[data-fold="${sec.dataset.fold}"]`, y: r.top });
     }
   }
   return { key: page.dataset.key, mode: page.dataset.mode, top: body.scrollTop, secs };
@@ -36,7 +36,7 @@ function _floatKeep(page, held) {
   body.scrollTop = held.top;
   if (held.mode === page.dataset.mode) return;
   for (const { k, y } of held.secs) {
-    const sec = body.querySelector(`[data-fold="${k}"]`);
+    const sec = body.querySelector(k);
     if (!sec) continue;
     const off = () => (sec.getBoundingClientRect().top - y) / uiZoom();
     body.scrollTop += off();

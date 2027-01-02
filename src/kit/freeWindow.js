@@ -83,7 +83,7 @@ function fwEscape(w, step) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     e.preventDefault();
     e.stopPropagation();
-    step();
+    if (!docPicksDrop(w)) step();
   });
 }
 

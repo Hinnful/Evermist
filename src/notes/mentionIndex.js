@@ -216,12 +216,18 @@ function _mxTargetOf(row) {
   return { kind: row.kind, id: row.id };
 }
 
-// The notes that mention `ref`, as { key, name, word, where, target }, the note shown (`selfKey`) left out.
+// A creature whose own text names `ref`: its blocks, or its fields where it has none (pageSync.js).
+function _mxCreatureNames(id, ref) {
+  const b = cbState.blocks[id];
+  return !!b && JSON.stringify([b.page ? b.page.blocks : b.secs, b.lore]).includes('](' + ref + ')');
+}
+
+// What mentions `ref`, a note or a creature's page, as { key, name, word, where, target }, the thing shown (`selfKey`) left out.
 function mxAppearsIn(ref, selfKey) {
   if (!ref) return [];
   const out = [];
   for (const row of searchEntries()) {
-    if (!row.text || row.key === selfKey || !mpFindRef(row.text, ref)) continue;
+    if (row.key === selfKey || !(row.text && mpFindRef(row.text, ref)) && !(row.kind === 'monster' && _mxCreatureNames(row.id, ref))) continue;
     const word = row.kind === 'campaign' ? 'Campaign' : MX_WORDS[row.kind === 'place' ? 'group' : row.kind];
     out.push({ key: row.key, name: row.kind === 'campaign' ? t('Campaign') : row.label || row.name, word, where: row.kind === 'room' ? row.where : '', target: _mxTargetOf(row) });
   }

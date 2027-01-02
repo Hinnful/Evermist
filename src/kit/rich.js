@@ -14,10 +14,11 @@ function _richInner(text, rc) {
 // path: the value's name on its page; ph: what an empty one says; names: what the texts of the page share (rc).
 kit.rich = (path, text, ph, names) => _kn(uiEditHtml({ long: true, cls: 'em-ed', ph: _kt(ph), html: _richInner(String(text == null ? '' : text), names), attrs: { 'data-em': true, 'data-p': path } }));
 
-// An atom's stored form, or null for any other node.
+// An atom's stored form, or null for any other node. An open link is the one it was until it is left.
 function _richAtom(n) {
   const c = n.classList;
   if (!c) return null;
+  if (_richOpen && n === _richOpen.box) return _richAtom(_richOpen.atom);
   if (c.contains('em-cv')) return _richInStyle(n, n.dataset.nm + n.dataset.gap + n.dataset.n);
   if (c.contains('em-ctr')) return `{@counter ${n.dataset.n}}`;
   if (c.contains('em-g')) return `{@as ${n.dataset.g}}`;

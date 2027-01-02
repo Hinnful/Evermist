@@ -60,7 +60,7 @@
 /* ===== TAG ===== */
 /* One word that is its own plate, with no element inside to trim: --p-h tall whatever its font, its capitals in the middle. In a line of
    words it breaks with them (a link), elsewhere it is a block that ends in an ellipsis or centres. */
-.ui-mention, .ui-thing-ctl > .tx, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child, .ui-stat.line > .v, .ui-stat.cell > .foot,
+.ui-mention, .ui-value, .ui-thing-ctl > .tx, .ui-plate, .ui-thing.clip, .ui-pill.wrap > .ui-thing:first-child, .ui-stat.line > .v, .ui-stat.cell > .foot,
 .ui-heading > :is(.nm, .mt), .ui-player .state > span:last-child, .ui-mapcard > .col, .ui-frame > span, .ui-edit {
   text-box: trim-both cap alphabetic; min-height: var(--p-min, auto); padding: calc((var(--p-h) - 1cap) / 2) var(--p-x, 0); border-radius: var(--p-r, 0);
 }

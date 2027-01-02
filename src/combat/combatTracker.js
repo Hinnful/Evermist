@@ -79,6 +79,7 @@ function cbMergePayload(json) {
   cbTrashMoves(combatMergeMoves(was, cbState));
   cbSave();
   cbRender();
+  bestiaryChanged();
   cbFightsTitle();
   return { ok: true, added: cbState.fights.map(f => f.id).filter(id => !was.fights.some(f => f.id === id)) };
 }

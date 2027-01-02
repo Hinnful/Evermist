@@ -35,7 +35,9 @@ function _mcpReadStatBlock(args) {
     && (args.system === undefined || gsOf(b) === args.system));
   if (!hits.length) return _mcpNo('No monster is called "' + (args.name || '') + '" in the bestiary. list_bestiary searches it.');
   if (hits.length > 1) return _mcpNo('More than one monster is called "' + args.name + '". Give its source or system: ' + hits.map(b => (b.source || '(none)') + ' (' + gsOf(b) + ')').join(', ') + '.');
-  return _mcpOk(Object.assign(combatSnapshot(hits[0]), { system: gsOf(hits[0]), kind: _mcpKind(hits[0]) }));
+  const said = combatSnapshot(hits[0]);
+  delete said.page;   // the same words again, as the page's blocks
+  return _mcpOk(Object.assign(said, { system: gsOf(hits[0]), kind: _mcpKind(hits[0]) }));
 }
 
 // New text for one monster, read the way add_monster reads it: a Pathfinder creature's as Pathfinder text. A block that
@@ -53,13 +55,16 @@ function _mcpEditMonster(args) {
   const made = mcpReplacedEntry(cbState.blocks, found.entry, parsed);
   if (made.error) return _mcpNo(made.error);
   const old = found.entry, id = old.id;
+  // The DM's own words for a section go back beside the new text, so the previous release has them too.
+  if (made.entry.page) pgWrite(made.entry, pgRead(made.entry, paWords()).blocks, paWords());
   cbState.blocks[id] = made.entry;
   if (!cbSave(true)) { cbState.blocks[id] = old; return _mcpNo('Nothing was changed: Evermist\'s storage is full.'); }
   bestiaryRender();
+  bestiaryChanged(id);
   const left = JSON.stringify(cbState.blocks[id]);
   return mcpDone('replaced the stat block of "' + old.name + '"', async () => {
     if (JSON.stringify(cbState.blocks[id]) !== left) throw Object.assign(new Error('Not undone: the monster "' + made.entry.name + '" has changed there since Claude\'s change, and undoing it would erase that too.'), { mcpKeep: true });
-    cbState.blocks[id] = old; cbSave(); bestiaryRender();
+    cbState.blocks[id] = old; cbSave(); bestiaryRender(); bestiaryChanged(id);
   },
     'Replaced the stat block of "' + old.name + '"' + (made.entry.name !== old.name ? ', now "' + made.entry.name + '"' : '') + '. Fights already built keep their own copies.');
 }

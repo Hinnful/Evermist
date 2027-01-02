@@ -240,10 +240,13 @@ function _sgKeyed(e, b, a) {
 // ── Every input, read ahead of the app's own listeners ──
 let _sgPress = null;
 // Once the app's listeners, the click of a release and the field's own editing are through: all of it is one task.
-const _sgAfter = (fn) => setTimeout(() => fn(_sgSee()), 0);
+// An input that comes before that turn is read after this one: what it does would be taken for this one's.
+let _sgDue = null;
+const _sgSettle = () => { const fn = _sgDue; _sgDue = null; if (fn) fn(_sgSee()); };
+const _sgAfter = (fn) => { _sgSettle(); _sgDue = fn; setTimeout(() => { if (_sgDue === fn) _sgSettle(); }, 0); };
 // A common control is read by the pointer's events: a greyed one lets no mouse event through.
 const _sgBy = SG_CONTROLS.includes(SG_PAGE) ? ['pointerdown', 'pointerup'] : ['mousedown', 'mouseup'];
-window.addEventListener(_sgBy[0], (e) => { _sgPress = e.button === 0 ? { target: e.target, from: { x: e.clientX, y: e.clientY }, b: _sgSee() } : null; }, true);
+window.addEventListener(_sgBy[0], (e) => { _sgSettle(); _sgPress = e.button === 0 ? { target: e.target, from: { x: e.clientX, y: e.clientY }, b: _sgSee() } : null; }, true);
 window.addEventListener(_sgBy[1], (e) => {
   const p = _sgPress;
   _sgPress = null;
@@ -252,6 +255,7 @@ window.addEventListener(_sgBy[1], (e) => {
 }, true);
 let _sgKey = null;
 window.addEventListener('keydown', (e) => {
+  _sgSettle();
   const b = _sgSee();
   if (!SC[SG_PAGE]) _sgAfter((a) => _sgKeyed(e, b, a)); else if (!e.repeat) _sgKey = { on: e.target, b };
 }, true);

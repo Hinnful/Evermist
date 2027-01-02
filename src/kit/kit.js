@@ -65,10 +65,12 @@ function _kitClick(root, o, e) {
 // `o`: on() whether this wire answers now (one root may hold two); typed(path, text); left(path, text) once a value is
 // left, answering what to show in it instead; notes(text) and noted(), the notes typed and stored; acts, by name;
 // spend(key, n, on) answering what is spent after it; link(ref); rich, what its typed
-// texts ask (richTyping.js).
+// texts ask (richTyping.js); enter, what Enter does in a value by its path, in place of leaving it.
 kit.wire = (place, o) => {
   const root = _kitEl(place);
-  const hear = (type, fn) => root.addEventListener(type, e => { if (e.target.dataset && o.on()) fn(e, e.target, e.target.dataset); });
+  // What stands in a run of blocks is that run's (doc.js).
+  const hear = (type, fn) => root.addEventListener(type, e => { if (e.target.dataset && o.on() && !e.target.closest('[data-doc]')) fn(e, e.target, e.target.dataset); });
+  if (o.enter) uiFieldWire(root, { on: '[data-p]', keys: (e, el) => { const fn = e.key === 'Enter' && o.on() && o.enter[el.dataset.p]; if (fn) fn(); return !!fn; } });
   hear('input', (e, f, d) => {
     if (d.notes !== undefined) { o.notes(f.value); return; }
     if (!d.p) return;
@@ -87,10 +89,7 @@ kit.wire = (place, o) => {
 };
 
 // A value on the page, and one put there from elsewhere.
-kit.value = (place, path) => { const f = _kitEl(place).querySelector(_kitPath(path)); return f ? _kitText(f) : ''; };
 kit.setValue = (place, path, text) => { const f = _kitEl(place).querySelector(_kitPath(path)); if (f) f.textContent = text; };
-// Whether the caret is in a value whose path starts so.
-kit.typing = (place, start) => { const a = document.activeElement; return !!a && _kitEl(place).contains(a) && String(a.dataset.p || '').startsWith(start) ? a.dataset.p : ''; };
 
 // The caret at the end of a value, its section unfolded; `all` picks the value whole.
 kit.focus = (place, path, all) => {
@@ -100,13 +99,4 @@ kit.focus = (place, path, all) => {
   f.focus();
   getSelection().selectAllChildren(f);
   if (!all) getSelection().collapseToEnd();
-};
-
-// A named place of the page drawn again alone, the caret kept in the value it was in, or put in `path`.
-kit.redraw = (place, slot, part, path) => {
-  const root = _kitEl(place), box = root.querySelector(`[data-slot="${CSS.escape(slot)}"]`), a = document.activeElement;
-  if (!box) return;
-  const at = path || (box.contains(a) && a.dataset.p);
-  box.innerHTML = _kh(part);
-  if (at) kit.focus(root, at);
 };

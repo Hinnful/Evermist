@@ -32,7 +32,7 @@ function pageNames(r, spent = null) {
 
 // A «@» mention's spell or creature as it is now: a rename shows the new name; one since deleted keeps the stored one.
 function pageMention(r) {
-  if (r.kind === 'spell') { const x = (spellBookIndex() || []).find(s => s.uid === r.id); return { kind: 'spell', name: x ? x.name : r.name }; }
+  if (r.kind === 'spell') { const x = (spellBookIndex() || []).find(s => s.uid === r.id); return { kind: 'spell', name: x ? x.name : r.name, gone: !x && !!spellBookIndex() }; }
   if (r.kind === 'article') { const x = articleIndex().find(s => s.uid === r.id); return { kind: 'article', id: r.id, name: x ? x.name : r.name, gone: !x }; }
   // A creature a spell summons may come in after the spell: then its name finds it.
   const all = Object.values(cbState.blocks), b = all.find(x => x && x.uid === r.id) || all.find(x => x && articleName(x.name) === articleName(r.name));

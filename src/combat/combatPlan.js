@@ -168,6 +168,7 @@ function combatRowIsFresh(row) {
   const blank = combatSnapshot(combatBlankBlock('', row.sb.name));
   if (row.sb.system !== undefined) blank.system = row.sb.system;   // a Pathfinder fight's own blank copy
   const keys = new Set([...Object.keys(blank), ...Object.keys(row.sb)]);
+  keys.delete('page');   // the same facts as blocks (pageSync.js)
   return [...keys].every(k => JSON.stringify(row.sb[k]) === JSON.stringify(blank[k]));
 }
 
@@ -181,6 +182,7 @@ function combatCleanBlock(b) {
   if (c.id === undefined) delete c.id;
   for (const k of CB_TEXT_KEYS) if (typeof c[k] !== 'string') c[k] = c[k] == null ? '' : String(c[k]);
   if (c.quick !== undefined && typeof c.quick !== 'string') c.quick = String(c.quick);
+  if (c.page !== undefined) { c.page = (typeof pgClean === 'function' ? pgClean : require('./pageSync.js').pgClean)(c.page); if (!c.page) delete c.page; }
   const abil = Array.isArray(b.abil) ? b.abil : [];
   c.abil = [0, 1, 2, 3, 4, 5].map(i => (abil[i] == null ? '10' : String(abil[i])));
   c.secs = {};

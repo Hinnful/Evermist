@@ -79,6 +79,14 @@ const UP = `(() => {
     map: ground ? Math.round(ground.getBoundingClientRect().top) : 0, toast: box('sw-toast'), dock: box('dock'), hint: up('sw-hint-ok'), card: up('sw-show'), setup: box('sw-setup'), row: box('context-row'), knob: by('sw-size') ? by('sw-size').value : '',
     panel: box('sw-panel'), list: box('sw-list'), right: rail ? rail.getBoundingClientRect().left : 0, bottom: innerHeight };
 })()`;
+// A page of blocks as drawn: each block's kind and words, the links and which are dashed, the crystals, the numbers, the open link, the menu, the picked.
+const DOC = `(() => {
+  const say = (e) => e.textContent.replace(/\\u200b/g, ''), all = [...document.querySelectorAll('[data-doc] [data-b]')], line = document.querySelector('.doc-pill input'), has = document.activeElement;
+  return { words: all.map(say), h: all.filter((b) => parseFloat(getComputedStyle(b.querySelector('.doc-x') || b).fontSize) > 16).length, links: [...document.querySelectorAll('[data-doc] .ui-mention')].map((e) => say(e) + (getComputedStyle(e).outlineStyle === 'dashed' ? '?' : '')),
+    gems: document.querySelectorAll('[data-doc] .sp-gem').length, val: [...document.querySelectorAll('[data-doc] .ui-value')].map(say).join(), line: line && line.value, at: line && line.selectionStart,
+    menu: [...document.querySelectorAll('.doc-menu, .ui-menu-pop')].filter((e) => e.getClientRects().length && !e.getAnimations().length).length, cells: document.querySelectorAll('[data-doc] .em-td').length, cell: !!(has && has.closest('.em-td')),
+    on: all.findIndex((b) => b.contains(has)), picked: all.filter((b) => getComputedStyle(b, '::after').content !== 'none').length };
+})()`;
 const mid = (b, at = 0.5) => ({ x: b.l + b.w * at, y: b.t + b.h / 2 });
 const sliderOf = (id) => ':has(> #' + id + ')';
 
@@ -157,7 +165,92 @@ async function railOpen(c) {
 }
 
 // Each rule by its id: what is done and what must be seen. `also` names the rules its own steps prove on the way.
+const DOC_LINK = '.k-act .ui-mention', DOC_TEXT = '.k-p > .doc-x', DOC_ITEM = '.k-li > .doc-x';
+const docEnd = async (c, sel) => { await c.u.click(sel); await c.u.press('End'); };
+// Words typed at a text's end, a menu waited for, and Enter.
+async function docAsk(c, text, sel = DOC_TEXT) {
+  await docEnd(c, sel);
+  for (const l of text) await c.u.type(l);
+  const s = await c.until(DOC, (x) => x.menu === 1, text + ' opened no menu');
+  return s;
+}
+async function docMany(c) {
+  const a = await boxOf(c, '.k-act > .doc-x'), b = await boxOf(c, DOC_TEXT);
+  await c.u.drag({ x: a.l + 20, y: a.t + a.h / 2 }, { x: b.l + 40, y: b.t + b.h / 2 });
+  await c.hold(80);
+  return c.until(DOC, (s) => s.picked === 3, 'the blocks between the press and the release are not picked');
+}
 const PERFORM = {
+  'doc.pill': { run: async (c) => {
+    const b = await boxOf(c, DOC_LINK);
+    await c.u.click({ x: b.l + b.w * 0.4, y: b.t + b.h / 2 });
+    const s = await c.until(DOC, (x) => x.line === 'Огненный шар', 'the link did not open');
+    need(s.at > 1 && s.at < 9, 'the caret stands at ' + s.at + ', not where it was pressed');
+  } },
+  'doc.letter': { also: ['doc.pill'], run: async (c) => {
+    await c.u.click(DOC_LINK);
+    await c.until(DOC, (x) => x.line, 'the link did not open');
+    await c.u.press('Backspace');
+    await c.until(DOC, (x) => x.line && x.line.length === 11, 'no letter went');
+    await c.hold(80);
+    await c.u.press('Escape');
+    await c.until(DOC, (x) => x.line === null && /\?$/.test(x.links[0]), 'the link with a name nobody has is not dashed');
+  } },
+  'doc.crystal': { run: async (c) => {
+    await docEnd(c, { sel: '.k-act > .doc-x', nth: 1 });
+    await c.u.press('Backspace');
+    await c.until(DOC, (x) => x.gems === 1, 'one crystal did not go');
+  } },
+  'doc.inside': { also: ['doc.pill'], run: async (c) => {
+    await c.u.click(DOC_LINK);
+    await c.until(DOC, (x) => x.line, 'the link did not open');
+    await c.u.type('/');
+    await c.until(DOC, (x) => x.menu === 1, 'the «/» in a link opened no menu');
+    await c.u.press('Enter');
+    await c.until(DOC, (x) => x.gems === 3 && x.line, 'no crystal came into the link');
+  } },
+  'doc.counter': { run: async (c) => { await docAsk(c, ' /счётчик 5'); await c.u.press('Enter'); const s = await c.until(DOC, (x) => x.gems === 7, 'five crystals did not come'); need(!/счётчик/.test(s.words.join()), 'the words typed after the «/» stayed'); } },
+  'doc.state': { run: async (c) => { await docAsk(c, ' /счётчик состояния 2'); await c.u.press('Enter'); await c.until(DOC, (x) => x.val === '2', 'the number did not come'); } },
+  'doc.link': { run: async (c) => { await docAsk(c, ' @мол'); await c.u.press('Enter'); await c.until(DOC, (x) => x.links.includes('Молния'), 'the link did not come'); } },
+  'doc.block': { run: async (c) => { await docAsk(c, '/табл', DOC_ITEM); await c.u.press('Enter'); const s = await c.until(DOC, (x) => x.cells === 4 && x.cell, 'no table came with the caret in it'); need(s.words.length === 6 && !s.words[5], 'the table is not in place of the empty block, with room to write on under it'); } },
+  'doc.esc': { run: async (c) => {
+    const was = await docAsk(c, ' /');
+    await c.u.press('Escape');
+    const s = await c.until(DOC, (x) => x.menu === 0, 'Esc left the menu');
+    need(s.on === was.on && /\/$/.test(s.words[3]), 'Esc took more than the menu');
+  } },
+  'doc.enter': { run: async (c) => {
+    await c.u.click(DOC_TEXT);
+    await c.u.press('Home');
+    for (let i = 0; i < 5; i++) await c.u.press('ArrowRight');
+    await c.u.press('Enter');
+    await c.until(DOC, (x) => x.words[3] === 'Потом' && x.words[4].trim() === 'уходит.' && x.on === 4, 'the text after the caret is not a block of its own');
+  } },
+  'doc.join': { run: async (c) => { await c.u.click(DOC_TEXT); await c.u.press('Home'); await c.u.press('Backspace'); await c.until(DOC, (x) => x.words.length === 4 && /Потом уходит\.$/.test(x.words[2]), 'the text did not join the one over it'); } },
+  'doc.across': { run: async (c) => { await c.u.click(DOC_TEXT); await c.u.press('ArrowDown'); await c.until(DOC, (x) => x.on === 4, 'the caret is not in the next block'); } },
+  'doc.drag': { run: async (c) => {
+    await c.u.hover(DOC_TEXT);
+    const a = await boxOf(c, '.k-p [data-grip]'), b = await boxOf(c, '.k-act');
+    await c.u.drag({ x: a.l + a.w / 2, y: a.t + a.h / 2 }, { x: b.l + 40, y: b.t + 2 });
+    await c.until(DOC, (x) => x.words[1] === 'Потом уходит.' && x.words.length === 5, 'the block is not where the line stood');
+  } },
+  'doc.turn': { run: async (c) => {
+    await c.u.hover(DOC_TEXT);
+    await c.u.click('.k-p [data-grip]');
+    await c.until(DOC, (x) => x.menu === 1, 'the handle opened no menu');
+    await c.u.click({ sel: '.ui-menu-pop .ui-menu-row', nth: 1 });
+    await c.until(DOC, (x) => x.h === 2, 'the block is no heading');
+  } },
+  'doc.many': { run: docMany },
+  'doc.gone': { also: ['doc.many'], run: async (c) => { await docMany(c); await c.u.press('Delete'); await c.until(DOC, (x) => x.words.length === 2, 'the picked blocks stayed'); } },
+  'doc.undo': { also: ['doc.many', 'doc.gone'], run: async (c) => { const was = await c.see(DOC); await docMany(c); await c.u.press('Delete'); await c.until(DOC, (x) => x.words.length === 2, 'the picked blocks stayed'); await c.u.press('z', { ctrl: true }); await c.until(DOC, (x) => same(x.words, was.words) && same(x.links, was.links), 'the blocks did not come back'); } },
+  'doc.paste': { also: ['doc.many'], run: async (c) => {
+    await docMany(c);
+    await c.u.press('c', { ctrl: true });
+    await c.u.click(DOC_ITEM);
+    await c.u.press('v', { ctrl: true });
+    await c.until(DOC, (x) => x.words.length === 7 && x.links.length === 2, 'the copies did not come with their links');
+  } },
   'field.esc': { run: (c) => keptBy(c, () => c.u.press('Escape'), 'Esc') },
   'field.enter': { run: (c) => keptBy(c, () => c.u.press('Enter'), 'Enter') },
   'field.elsewhere': { run: (c) => keptBy(c, () => c.u.click(ROOM), 'a press elsewhere') },

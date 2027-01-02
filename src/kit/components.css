@@ -1131,8 +1131,6 @@ button.ui-crumb:is(:hover, .open) { background: var(--g-field); color: var(--g-t
 .ui-page .mt { color: var(--g-dim); }
 .ui-page .mt.small { font: var(--t-plain); }
 /* A way of casting's name, a step over the names in it, and the dim word over each of its lists. */
-.ui-page .sp-name { font: var(--t-wtitle); line-height: 1.25; }
-.ui-page .sp-lb { color: var(--g-dim); font: var(--t-plain); }
 .ui-page .k { color: var(--g-dim); font: var(--t-control); }
 /* A table in its words reads as the app's do: a line between rows, no frame, the first row dim as a column's title. */
 .ui-page .em-td { border-bottom: var(--hair) solid var(--g-field); }

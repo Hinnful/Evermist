@@ -47,15 +47,12 @@ function bcClose(rowId) {
   cbRender();
 }
 
-// An edit in the table reaches the page: a value on a page being edited follows in place, a read page redraws.
+// An edit in the table reaches the page: a page being edited follows in place, a read page is drawn again.
 function bcRowEdited(row, field) {
   if (bs.copy !== row.id) return;
   _bcSavedRow = null;
   if (!bs.editing) { _bsRenderPage(); return; }
-  const page = _bsCat.place, big = field === 'ac' || field === 'hp';
-  // A Pathfinder page types AC and HP through its own paths (pf2Page.js).
-  if (big && gsOf(row.sb) === GS_PF2) for (const s of ['n', 'note']) kit.setValue(page, `=${field}.${s}`, pf2Value(row.sb, `${field}.${s}`));
-  else if (big) { const v = combatSplitBig(row.sb[field]); kit.setValue(page, field + '.n', v.n); kit.setValue(page, field + '.note', v.note); } else kit.setValue(page, field, row.sb[field]);
+  if (field === 'name') kit.setValue(_bsCat.place, field, row.sb[field]); else _bcDoc.sync();
   _bcHeadSync(row);
 }
 
@@ -74,7 +71,7 @@ function _bcSheet(row, e) {
   return kit.sheet({
     head: bs.editing ? kit.editHead(cbRowBlock(row), 'edit')
       : kit.head({ name: row.name, restore: kit.restore('restore'), tools: [icon('edit', 'edit', 'Edit'), e && icon('book', 'beast', 'Open the Bestiary entry')] }),
-    strip: _bcStrip(row, e), page: creaturePage(bs.editing ? cbRowBlock(row) : combatRowView(row), bs.editing, !e, row.spent),
+    strip: _bcStrip(row, e), page: creaturePage(cbRowBlock(row), bs.editing, !e, _bcDoc),
   });
 }
 
@@ -110,13 +107,14 @@ function _bcSave(row) {
   _bsRenderPage();
 }
 
+let _bcDoc = null;   // the copy's run of blocks (creaturePage.js)
 function bcInit(page) {
-  creatureWire(page, {
+  _bcDoc = creatureWire(page, {
     block: () => { const r = bcRow(); return r && cbRowBlock(r); },
     edited: f => { const r = bcRow(); if (r) _bcCopyEdited(r, f); },
     redraw: _bsRenderPage,
   }, {
-    entry: () => _bcEntry(bcRow()), spent: () => bcRow().spent,
+    editing: () => bs.editing, adj: () => bcRow().adj, entry: () => _bcEntry(bcRow()), spent: () => bcRow().spent,
     spend: s => { const r = bcRow(); if (Object.keys(s).length) r.spent = s; else delete r.spent; cbSave(); },
     acts: {
       edit: () => _bsCat.setEditing(!bs.editing), save: () => _bcSave(bcRow()), book: () => _bsCat.show(_bcEntry(bcRow()).id),

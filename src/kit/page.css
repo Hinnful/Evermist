@@ -14,24 +14,19 @@
 
   /* ===== STACKS AND ROWS ===== */
   /* Things one under another: the page's blocks 24 apart, inside a section 12, lines that read as one list 2. No margin anywhere. */
-  .bp-read, .bp-lines, .bp-kvs, .bp-sec, .bp-sec-b, .sp-cast, .sp-head, .sp-list, .sp-lists, .pf-ab, .pfE { display: flex; flex-direction: column; gap: var(--gap); }
+  .bp-read, .bp-lines, .bp-sec, .bp-sec-b { display: flex; flex-direction: column; gap: var(--gap); }
   .bp-read { --gap: var(--sp-xxl); max-width: var(--bp-read-most); min-height: var(--page-tall, 0); padding: var(--sp-xl) var(--sp-xxl); }
-  .bp-lines, .bp-kvs { --gap: var(--sp-xxs); }
-  .bp-sec, .bp-sec-b, .pfE { --gap: var(--sp-l); }
-  .pf-ab { --gap: var(--sp-s); }
+  .bp-lines { --gap: var(--sp-xxs); }
+  .bp-sec, .bp-sec-b { --gap: var(--sp-l); }
   .bp-read p { margin: 0; }
   :is(.bp-read, .bp-sec-b, .bp-lines) > .ui-btn { align-self: flex-start; }
   .bp-sec.shut { --gap: 0; }
   .bp-sec.shut > .bp-sec-b { display: none; }
-  /* Things in a row that runs on: tags, an action's head, a caster's list. */
-  .pf-tags, .pf-ah, .sp-grp, .pfE-t, .pfE-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+  /* Things in a row that runs on: tags. */
+  .pf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
   .pf-tags { --gap: var(--sp-xs); }
-  .pf-ah { --gap: var(--sp-s); }
-  .pfE-v { --gap: var(--sp-xs) var(--sp-m); }
-  .pfE-t { --gap: 0 var(--sp-m); align-items: baseline; }
-  .pfE-v { min-height: var(--h-dense); }
   .pfe-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-l); }
-  .pfe-lv, .pfE-t .m { white-space: nowrap; }
+  .pfe-lv { white-space: nowrap; }
   .bp-notes { --lines: 5; resize: vertical; }
 
   /* ===== CARDS ===== */
@@ -49,34 +44,11 @@
   .ui-stat.cell .pg-num .sg { position: absolute; right: 100%; }
   .pf2 .ui-stat.cell .pg-num .sg { position: static; display: inline-block; width: 0.32em; direction: rtl; white-space: nowrap; }
 
-  /* ===== ACTIONS AND SPELLS ===== */
-  .pf-ah .n { display: inline-flex; align-items: baseline; gap: var(--sp-m); }
-  .pf-g { align-self: center; display: flex; align-items: center; }
-  .pf-map { font-variant-numeric: tabular-nums; }
-  /* A way of casting: its name over what it says, what its spells share, its lists, each under its dim label. A block of its own among the
-     entries, so it stands off them. */
-  .sp-cast { --gap: var(--sp-xl); }
-  .sp-head { --gap: var(--sp-xs); }
-  .sp-lists { --gap: var(--sp-lists-gap); }
-  .sp-list { --gap: var(--sp-list-gap); }
-  .sp-lb { text-box: trim-both cap alphabetic; }
-  .sp-cast:not(:first-child), .sp-cast + * { padding-top: var(--sp-l); }
-  /* What they share stays at the top of the page's body till the block ends; its ground reaches past it and takes no room. */
-  .sp-stock { position: sticky; top: 0; z-index: 1; padding-block: var(--sp-m); margin-block: calc(-1 * var(--sp-m)); background: var(--g-bg); }
-  .sp-grp { --gap: var(--sp-grp-gap) var(--sp-xs); align-items: flex-start; }
-  .sp-ln { line-height: var(--h-dense); margin-block: var(--sp-ln-margin); }
-  .sp-ln > .ui-mention { white-space: nowrap; }
-  /* Typed, a row per rank, its label in a column of its own. */
-  .pfE-g { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-xl); align-items: start; }
-  .pfE-g.bare { grid-template-columns: minmax(0, 1fr); }
-  .pfE-k { display: flex; align-items: center; height: var(--h-dense); }
-  .pfE-k > span { text-box: trim-both cap alphabetic; }
-
   /* ===== AN ENTRY'S MARKS ===== */
   /* An action glyph centred on the capitals; a list, a table and a box are block spans inside the entry's paragraph, read and edited
      alike, off the text round them by less than the gap between entries. */
   .em-g { display: inline-block; vertical-align: calc(0.5cap - var(--em-g-vertical-align)); }
-  :is(.em-g, .pf-g, .pfe-mg) svg { display: block; }
+  .em-g svg { display: block; }
   .em-bk { display: block; padding-block: var(--sp-s); }
   .pf2 .em-bk { padding-block: var(--sp-xs); }
   .em-li { display: list-item; list-style: disc inside; }
@@ -93,20 +65,15 @@
   /* ===== EDIT MODE ===== */
   /* The read page itself: each value on it is typed in place (.ui-edit, components.css). An empty name keeps its dot's width, hidden,
      so the text never moves as the name is typed. */
-  .bp-ed .n:has(> .ui-edit:empty) + .bp-dot { visibility: hidden; }
   .bp-ed .bp-lines { --gap: var(--sp-m); }
-  .bp-ed .pfE-v { display: block; }
-  .bp-ed .pfE-k { display: block; height: auto; }
-  .bp-ed .pfE-k .ui-edit { white-space: nowrap; }
-  .bp-ed .pfE-g { align-items: baseline; row-gap: var(--sp-m); }
   /* An entry: its text, then the × in a 24 column 8 past it, on the first line; the ⋮⋮ (richDrag.js) in the page's left padding. Both
      show under the pointer. */
   .bp-ed .bp-ent:not(.em-hd) { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--h-dense); column-gap: var(--sp-m); align-items: start; }
   .bp-xc { display: flex; justify-content: flex-end; height: 1lh; }
   .em-gr { position: absolute; left: calc(-1 * var(--h-dense)); top: 0; display: flex; align-items: center; width: var(--h-dense); height: 1lh; }
-  .em-hd > .bp-x, .bp-sx { margin-left: auto; }
-  .bp-x, .bp-sx, .em-gr, .pfe-cost.none:not(.open) { visibility: hidden; }
-  .bp-ent:hover > .em-gr, .em-gr:has(.open), .bp-ent:hover .bp-x, .ui-heading:hover .bp-sx, .pf-ah:hover .pfe-cost { visibility: visible; }
+  .em-hd > .bp-x { margin-left: auto; }
+  .bp-x, .em-gr { visibility: hidden; }
+  .bp-ent:hover > .em-gr, .em-gr:has(.open), .bp-ent:hover .bp-x { visibility: visible; }
   .bp-ed .em-mn, .bp-ed .em-mn > .ui-mention { cursor: var(--cur-text); }
   .bp-ed .em-cv, .bp-ed .em-ctr .ui-gems > i { cursor: var(--cur-arrow); }
   /* A counter's minus and plus hang under the crystals from their left edge, so a count that grows or shrinks never moves them, and a
@@ -121,7 +88,6 @@
   body > .em-dline { position: fixed; right: auto; z-index: 600; }
   .em-ghost .bp-ent { margin: 0; }
   /* The menus' glyphs: the costs in a 46 column, the «/» menu's icons in a 16 one, a wider action glyph scaled into it. */
-  .pfe-mg { flex: none; display: flex; align-items: center; width: var(--pfe-mg-width); }
   .em-mi { flex: none; display: flex; align-items: center; justify-content: center; width: calc(var(--icon-16) * var(--hair)); height: calc(var(--icon-16) * var(--hair)); }
   .em-mi > .ui-icon { display: block; --ic: var(--icon-16); }
   .em-mi > .i-act { max-width: 100%; height: auto; }
